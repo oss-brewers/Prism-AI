@@ -37,7 +37,6 @@ public sealed class UnindexedDimensionTests(PostgresFixture server)
         using var owner = Connect(host);
         await owner.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: Cancellation);
         owner.Workspace = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Unindexed team" }, cancellationToken: Cancellation))!.Id!;
-        await RetrievalApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey });
         var (created, dataset) = await RetrievalApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = "Empty", embeddingModel = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
         created.Should().Be(HttpStatusCode.Created, dataset.ToString());
 

@@ -103,8 +103,7 @@ internal sealed class LifecycleApi : IAsyncDisposable
     {
         var maker = integrations ?? owner;
         maker.Browser.Workspace = workspace;
-        var instance = $"instance-{IdFactory.System.NewGuid():N}";
-        (await maker.Browser.PostAsync("/api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = instance, apiKey = ScriptedModelProvider.ValidKey })).StatusCode.Should().Be(HttpStatusCode.Created);
+        var instance = "main"; // Prism Gateway's deployment connection of the scripted provider (C2.3).
         owner.Browser.Workspace = workspace;
         var dataset = await ReadAsync<JsonElement>(await owner.Browser.PostAsync("/api/v1/datasets", new { name = $"dataset-{IdFactory.System.NewGuid():N}", sharingScope, embeddingModel = $"{ScriptedModelProvider.EmbeddingModel}@{instance}@{ScriptedModelProvider.ProviderId}" }));
         return (dataset.GetProperty("id").GetString()!, dataset.GetProperty("embeddingDimensions").GetInt32());

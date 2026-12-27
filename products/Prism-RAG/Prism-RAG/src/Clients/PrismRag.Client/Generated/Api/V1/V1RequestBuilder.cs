@@ -17,7 +17,6 @@ using PrismRag.Client.Generated.Api.V1.Connectors;
 using PrismRag.Client.Generated.Api.V1.DataSources;
 using PrismRag.Client.Generated.Api.V1.DataSourcesTest;
 using PrismRag.Client.Generated.Api.V1.Datasets;
-using PrismRag.Client.Generated.Api.V1.DefaultModels;
 using PrismRag.Client.Generated.Api.V1.Documents;
 using PrismRag.Client.Generated.Api.V1.Files;
 using PrismRag.Client.Generated.Api.V1.FilesDelete;
@@ -34,19 +33,14 @@ using PrismRag.Client.Generated.Api.V1.McpServersExport;
 using PrismRag.Client.Generated.Api.V1.McpServersImport;
 using PrismRag.Client.Generated.Api.V1.Me;
 using PrismRag.Client.Generated.Api.V1.Memories;
-using PrismRag.Client.Generated.Api.V1.ModelGroups;
-using PrismRag.Client.Generated.Api.V1.ModelProviders;
-using PrismRag.Client.Generated.Api.V1.ModelsRequests;
 using PrismRag.Client.Generated.Api.V1.Oauth;
 using PrismRag.Client.Generated.Api.V1.Operations;
 using PrismRag.Client.Generated.Api.V1.Pipelines;
-using PrismRag.Client.Generated.Api.V1.ProviderInstances;
 using PrismRag.Client.Generated.Api.V1.Public;
 using PrismRag.Client.Generated.Api.V1.Retrieval;
 using PrismRag.Client.Generated.Api.V1.SearchApps;
 using PrismRag.Client.Generated.Api.V1.SkillSpaces;
 using PrismRag.Client.Generated.Api.V1.Skills;
-using PrismRag.Client.Generated.Api.V1.Speech;
 using PrismRag.Client.Generated.Api.V1.System;
 using PrismRag.Client.Generated.Api.V1.ToolCredentials;
 using PrismRag.Client.Generated.Api.V1.Uploads;
@@ -140,11 +134,6 @@ namespace PrismRag.Client.Generated.Api.V1
         {
             get => new global::PrismRag.Client.Generated.Api.V1.DataSourcesTest.DataSourcesTestRequestBuilder(PathParameters, RequestAdapter);
         }
-        /// <summary>The defaultModels property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.DefaultModels.DefaultModelsRequestBuilder DefaultModels
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.DefaultModels.DefaultModelsRequestBuilder(PathParameters, RequestAdapter);
-        }
         /// <summary>The documents property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Documents.DocumentsRequestBuilder Documents
         {
@@ -225,21 +214,6 @@ namespace PrismRag.Client.Generated.Api.V1
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Memories.MemoriesRequestBuilder(PathParameters, RequestAdapter);
         }
-        /// <summary>The modelGroups property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.ModelGroups.ModelGroupsRequestBuilder ModelGroups
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.ModelGroups.ModelGroupsRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The modelProviders property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.ModelProviders.ModelProvidersRequestBuilder ModelProviders
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.ModelProviders.ModelProvidersRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The models property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.ModelsRequests.ModelsRequestBuilder Models
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.ModelsRequests.ModelsRequestBuilder(PathParameters, RequestAdapter);
-        }
         /// <summary>The oauth property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Oauth.OauthRequestBuilder Oauth
         {
@@ -254,11 +228,6 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.Pipelines.PipelinesRequestBuilder Pipelines
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Pipelines.PipelinesRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The providerInstances property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.ProviderInstances.ProviderInstancesRequestBuilder ProviderInstances
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.ProviderInstances.ProviderInstancesRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The public property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Public.PublicRequestBuilder Public
@@ -284,11 +253,6 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.SkillSpaces.SkillSpacesRequestBuilder SkillSpaces
         {
             get => new global::PrismRag.Client.Generated.Api.V1.SkillSpaces.SkillSpacesRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The speech property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.Speech.SpeechRequestBuilder Speech
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.Speech.SpeechRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The system property</summary>
         public global::PrismRag.Client.Generated.Api.V1.System.SystemRequestBuilder System

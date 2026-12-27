@@ -1,131 +1,109 @@
+using System.Globalization;
 using Microsoft.Extensions.AI;
-using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Errors;
-using PrismRag.Abstractions.Models;
-using PrismRag.Abstractions.Security;
+using Gateway = Prism.Gateway;
+using Providers = Prism.Gateway.Providers;
 
 namespace PrismRag.Testing.Models;
 
 /// <summary>
-/// A model provider for tests, registered by the in-memory plugin as <c>scripted</c>. It accepts one API key, lists
-/// two models and ships three presets, and its <c>mode</c> setting makes it behave like a provider without a listing
-/// (<c>presets</c>), one whose listing fails (<c>failing</c>), one that never answers (<c>hang</c>), one whose chat echoes every prompt (<c>echo</c>), or one whose chat
-/// fails every call (<c>down</c>). A refused key
-/// is quoted back in the message, as careless providers do, so that a test can prove the platform masks it. Its
-/// <c>requestsPerMinute</c> and <c>tokensPerMinute</c> settings give an instance rate limits, and its <c>balance</c>
-/// setting the account balance it reports (FR-MOD-015).
+/// Scripted models as a provider of Prism Gateway (C2.3), for every test host: the gateway serves every model from C2.3,
+/// and a host's connections name this provider (<c>Prism:Gateway:Connections:main:Provider = scripted</c>). A model whose
+/// name has <c>embed</c>, <c>hash</c> or <c>wide</c> in it embeds by hashing, as wide as the number its name ends in
+/// (<c>scripted-embed-128</c>), the connection's setting <c>dimensions:&lt;model&gt;</c>, or <see cref="DefaultEmbeddingDimensions"/>; one with <c>rerank</c> in it reranks; any other chats with a
+/// <see cref="ScriptedChatClient"/>. The connection's setting <c>mode</c> is <c>echo</c> (the answer is the prompt) or
+/// <c>down</c> (every call fails for a reason that may pass).
 /// </summary>
-public sealed class ScriptedModelProvider(ISecretStore secrets) : IModelProviderPlugin, IModelPresets, IChatModelFactory, IEmbeddingModelFactory, IAccountBalanceProvider
+public sealed class ScriptedModelProvider : Providers.IChatModelProvider, Providers.IEmbeddingModelProvider
 {
     /// <summary>The provider's id.</summary>
     public const string ProviderId = "scripted";
 
-    /// <summary>The API key the provider accepts.</summary>
+    /// <summary>A key the provider takes, for tests that give one.</summary>
     public const string ValidKey = "scripted-valid-key-7f3a";
 
-    /// <summary>The chat model it lists.</summary>
+    /// <summary>The name of the scripted chat model of the fixtures.</summary>
     public const string ChatModel = "scripted-chat";
 
-    /// <summary>The embedding model it lists.</summary>
+    /// <summary>The name of the scripted embedding model of the fixtures.</summary>
     public const string EmbeddingModel = "scripted-embed";
 
-    /// <summary>A model only its presets know.</summary>
-    public const string PresetOnlyModel = "scripted-legacy";
-
-    private int _listings;
+    /// <summary>The width of a scripted embedding model's vectors when the connection does not say otherwise.</summary>
+    public const int DefaultEmbeddingDimensions = 64;
 
     /// <inheritdoc />
-    public ModelProviderDescriptor Descriptor { get; } = new()
+    public string Id => ProviderId;
+
+    /// <inheritdoc />
+    public IReadOnlySet<Gateway.ModelKind> Kinds { get; } = new HashSet<Gateway.ModelKind> { Gateway.ModelKind.Chat, Gateway.ModelKind.Embedding };
+
+    /// <inheritdoc />
+    public Providers.ConnectionSchema Schema { get; } = new([new Providers.ConnectionSetting("mode", "echo or down", Required: false, Default: null)], CredentialRequired: false, new Uri("https://scripted.invalid/"));
+
+    /// <inheritdoc />
+    public IReadOnlyList<Gateway.ModelDescriptor> DescribeKnownModels(string connection) =>
+        [Describe(connection, ChatModel, null), Describe(connection, EmbeddingModel, null)];
+
+    /// <inheritdoc />
+    public ValueTask<Gateway.ModelDescriptor?> DescribeAsync(Providers.ConnectionContext connection, string model, CancellationToken ct)
     {
-        Id = ProviderId,
-        DisplayName = "Scripted models (testing)",
-        Capabilities = ModelCapabilities.Chat | ModelCapabilities.Streaming | ModelCapabilities.Tools | ModelCapabilities.Embedding,
-        SettingsSchema = JsonSchemaDocument.Parse("""
-            {
-              "type": "object",
-              "properties": {
-                "organisation": { "type": "string", "title": "Organisation" },
-                "retries": { "type": "integer", "title": "Retries" },
-                "mode": { "type": "string", "title": "Mode", "enum": ["listing", "presets", "failing", "hang", "echo", "down"] },
-                "balance": { "type": "number", "title": "Balance" },
-                "requestsPerMinute": { "type": "integer", "title": "Requests a minute" },
-                "tokensPerMinute": { "type": "integer", "title": "Tokens a minute" }
-              }
-            }
-            """),
-        Regions = ["eu", "us"],
-    };
+        ArgumentNullException.ThrowIfNull(connection);
+        ArgumentNullException.ThrowIfNull(model);
 
-    /// <inheritdoc />
-    public IReadOnlyList<ModelDescriptor> Presets { get; } =
-    [
-        new(ChatModel, ModelCapabilities.Chat | ModelCapabilities.Streaming | ModelCapabilities.Tools, ContextWindow: 8192, MaxOutputTokens: 1024),
-        new(EmbeddingModel, ModelCapabilities.Embedding, ContextWindow: 512, EmbeddingDimensions: 64),
-        new(PresetOnlyModel, ModelCapabilities.Chat, ContextWindow: 4096),
-    ];
-
-    /// <summary>How many times the provider was asked for its models, for tests of caching.</summary>
-    public int Listings => Volatile.Read(ref _listings);
-
-    /// <inheritdoc />
-    public async Task<ConnectionCheck> CheckConnectionAsync(ProviderInstance instance, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(instance);
-        if (Mode(instance) == "hang")
-        {
-            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
-        }
-
-        if (instance.Credential is not { } credential)
-        {
-            return ConnectionCheck.Failure("Enter an API key.");
-        }
-
-        var key = await secrets.RevealAsync(credential, cancellationToken).ConfigureAwait(false);
-        return key == ValidKey ? ConnectionCheck.Success(TimeSpan.FromMilliseconds(12)) : ConnectionCheck.Failure($"The provider refused the key {key}.");
+        // A model the tests name as missing is one the provider does not know.
+        return model is "nothing" || model.StartsWith("no-such", StringComparison.Ordinal)
+            ? ValueTask.FromResult<Gateway.ModelDescriptor?>(null)
+            : ValueTask.FromResult<Gateway.ModelDescriptor?>(Describe(connection.Name, model, connection.Settings));
     }
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<ModelDescriptor>> ListModelsAsync(ProviderInstance instance, CancellationToken cancellationToken)
+    public ValueTask<IReadOnlyList<string>> ListModelsAsync(Providers.ConnectionContext connection, CancellationToken ct) =>
+        ValueTask.FromResult<IReadOnlyList<string>>([ChatModel, EmbeddingModel]);
+
+    /// <inheritdoc />
+    public ValueTask<Gateway.ConnectionCheck> CheckAsync(Providers.ConnectionContext connection, CancellationToken ct)
     {
-        ArgumentNullException.ThrowIfNull(instance);
-        Interlocked.Increment(ref _listings);
-        return Mode(instance) switch
+        ArgumentNullException.ThrowIfNull(connection);
+        return ValueTask.FromResult(new Gateway.ConnectionCheck { Connection = connection.Name, Reachable = true, Authenticated = true, Duration = TimeSpan.FromMilliseconds(12) });
+    }
+
+    /// <inheritdoc />
+    public IChatClient CreateChatClient(Providers.ConnectionContext connection, Gateway.ModelDescriptor model)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        return connection.GetSetting("mode") switch
         {
-            "presets" => throw new NotSupportedException("The provider has no listing."),
-            "failing" => throw new HttpRequestException("The provider's listing answered 503."),
-            _ => Task.FromResult<IReadOnlyList<ModelDescriptor>>(
-            [
-                new(ChatModel, ModelCapabilities.Chat | ModelCapabilities.Streaming | ModelCapabilities.Tools),
-                new(EmbeddingModel, ModelCapabilities.Embedding, EmbeddingDimensions: 64),
-            ]),
+            "echo" => new ScriptedChatClient { EchoWhenUnscripted = true },
+            "down" => new ScriptedChatClient { FailWhenUnscripted = () => new TransientPortException("The scripted provider is down.") },
+            _ => new ScriptedChatClient(),
         };
     }
 
     /// <inheritdoc />
-    public IChatClient CreateChatClient(ProviderInstance instance, ModelDescriptor model) => Mode(instance) switch
-    {
-        // An instance in echo mode answers every prompt with itself; one that is down fails every call.
-        "echo" => new ScriptedChatClient { EchoWhenUnscripted = true },
-        "down" => new ScriptedChatClient { FailWhenUnscripted = () => new TransientPortException("The scripted provider is down.") },
-        _ => new ScriptedChatClient(),
-    };
-
-    /// <inheritdoc />
-    public IEmbeddingGenerator<string, Embedding<float>> CreateEmbeddingGenerator(ProviderInstance instance, ModelDescriptor model)
+    public IEmbeddingGenerator<string, Embedding<float>> CreateEmbeddingGenerator(Providers.ConnectionContext connection, Gateway.ModelDescriptor model)
     {
         ArgumentNullException.ThrowIfNull(model);
         return new HashEmbeddingGenerator(model.EmbeddingDimensions ?? HashEmbeddingGenerator.DefaultDimensions);
     }
 
-    /// <summary>The balance the instance's <c>balance</c> setting holds, in dollars; none when it holds none.</summary>
-    public Task<AccountBalance?> GetBalanceAsync(ProviderInstance instance, CancellationToken cancellationToken)
+    /// <summary>What a scripted model is, by its name and the connection's settings.</summary>
+    public static Gateway.ModelDescriptor Describe(string connection, string model, IReadOnlyDictionary<string, string>? settings)
     {
-        ArgumentNullException.ThrowIfNull(instance);
-        return Task.FromResult(instance.Settings.TryGetValue("balance", out var text) && decimal.TryParse(text, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var amount)
-            ? new AccountBalance(amount, "USD")
-            : null);
+        ArgumentNullException.ThrowIfNull(model);
+        var reference = new Gateway.ModelRef(connection, model);
+        if (IsEmbedding(model))
+        {
+            var suffix = model[(model.LastIndexOf('-', StringComparison.Ordinal) + 1)..];
+            var dimensions = settings is not null && settings.TryGetValue("dimensions:" + model, out var text) && int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var given)
+                ? given
+                : suffix.Length > 0 && suffix.All(char.IsAsciiDigit) && int.TryParse(suffix, NumberStyles.Integer, CultureInfo.InvariantCulture, out var named) ? named
+                : model.Contains("wide", StringComparison.OrdinalIgnoreCase) ? 128 : DefaultEmbeddingDimensions;
+            return new Gateway.ModelDescriptor(reference, Gateway.ModelKind.Embedding, Gateway.ModelCapabilities.None, ContextWindow: 512, EmbeddingDimensions: dimensions);
+        }
+
+        return new Gateway.ModelDescriptor(reference, Gateway.ModelKind.Chat, Gateway.ModelCapabilities.Streaming | Gateway.ModelCapabilities.Tools, ContextWindow: 8192, MaxOutputTokens: 1024);
     }
 
-    private static string Mode(ProviderInstance instance) => instance.Settings.TryGetValue("mode", out var mode) ? mode : "listing";
+    private static bool IsEmbedding(string model) =>
+        model.Contains("embed", StringComparison.OrdinalIgnoreCase) || model.Contains("hash", StringComparison.OrdinalIgnoreCase) || model.Contains("wide", StringComparison.OrdinalIgnoreCase);
 }

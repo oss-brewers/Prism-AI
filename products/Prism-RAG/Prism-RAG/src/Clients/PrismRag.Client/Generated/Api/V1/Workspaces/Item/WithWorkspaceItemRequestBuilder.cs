@@ -12,7 +12,6 @@ using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Quotas;
 using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Retention;
 using PrismRag.Client.Generated.Api.V1.Workspaces.Item.TraceExport;
 using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Transfer;
-using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Usage;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
 using System.IO;
@@ -71,11 +70,6 @@ namespace PrismRag.Client.Generated.Api.V1.Workspaces.Item
         public global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Transfer.TransferRequestBuilder Transfer
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Transfer.TransferRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The usage property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Usage.UsageRequestBuilder Usage
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Usage.UsageRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.WithWorkspaceItemRequestBuilder"/> and sets the default values.

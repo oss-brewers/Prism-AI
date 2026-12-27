@@ -48,7 +48,7 @@ public sealed class TelemetryNamesTests
     [Fact]
     public void Sources_and_meters__are_named_under_prism_rag__save_the_frameworks()
     {
-        var names = TelemetryCatalog.Sources.Select(source => source.Name).Concat(TelemetryCatalog.Meters).Where(name => !name.StartsWith("Microsoft.", StringComparison.Ordinal) && !name.StartsWith("System.", StringComparison.Ordinal));
+        var names = TelemetryCatalog.Sources.Select(source => source.Name).Concat(TelemetryCatalog.Meters).Where(name => !name.StartsWith("Microsoft.", StringComparison.Ordinal) && !name.StartsWith("System.", StringComparison.Ordinal) && name != TelemetryCatalog.GatewayMeter);
 
         Assert.All(names, name => Assert.StartsWith("Prism.Rag.", name, StringComparison.Ordinal));
         Assert.Equal("Prism.Rag.*", ServiceDefaultsExtensions.TelemetryWildcard);
@@ -58,7 +58,7 @@ public sealed class TelemetryNamesTests
     [Fact]
     public void Instruments__are_named_prism_rag_and_carry_the_suites_attributes()
     {
-        var own = TelemetryCatalog.Instruments.Where(instrument => instrument.Meter != TelemetryCatalog.AspNetCoreMeter && !instrument.Name.StartsWith("gen_ai.", StringComparison.Ordinal) && !instrument.Name.StartsWith("http.", StringComparison.Ordinal));
+        var own = TelemetryCatalog.Instruments.Where(instrument => instrument.Meter != TelemetryCatalog.AspNetCoreMeter && !instrument.Name.StartsWith("gen_ai.", StringComparison.Ordinal) && !instrument.Name.StartsWith("http.", StringComparison.Ordinal) && instrument.Meter != TelemetryCatalog.GatewayMeter);
 
         Assert.All(own, instrument => Assert.StartsWith("prism.rag.", instrument.Name, StringComparison.Ordinal));
         Assert.DoesNotContain(TelemetryCatalog.Instruments.SelectMany(instrument => instrument.Attributes), attribute => attribute.StartsWith("prismrag.", StringComparison.Ordinal));

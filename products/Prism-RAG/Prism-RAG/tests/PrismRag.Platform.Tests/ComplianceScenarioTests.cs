@@ -31,7 +31,7 @@ public sealed class ComplianceScenarioTests(PostgresFixture server) : IAsyncLife
     public static readonly IReadOnlyList<string> ScenarioActions =
     [
         "auth.sign_in", "workspace.create", "workspace.member_invite", "workspace.invitation_accept", "workspace.member_role_change",
-        "api_key.create", "api_key.revoke", "provider_instance.create", "retention.change", "workspace.export", "workspace.export_download",
+        "api_key.create", "api_key.revoke", "retention.change", "workspace.export", "workspace.export_download",
         "document.delete", "workspace.member_remove", "workspace.delete",
     ];
 

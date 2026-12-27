@@ -16,8 +16,6 @@ public sealed class PluginEntry() : PrismRagPluginBase(PluginId, "Company.Plugin
 public sealed class PluginEntry() : PrismRagPluginBase(PluginId, "Company.Plugin", PortId.BlobStore)
 #elif (kind == "queue")
 public sealed class PluginEntry() : PrismRagPluginBase(PluginId, "Company.Plugin", PortId.JobQueue)
-#elif (kind == "model")
-public sealed class PluginEntry() : PrismRagPluginBase(PluginId, "Company.Plugin", PortId.ModelProvider)
 #elif (kind == "parser")
 public sealed class PluginEntry() : PrismRagPluginBase(PluginId, "Company.Plugin", PortId.DocumentParser)
 #elif (kind == "chunker")
@@ -54,8 +52,6 @@ public sealed class PluginEntry() : PrismRagPluginBase(PluginId, "Company.Plugin
         builder.AddBlobStore<Implementation>(ProviderKey);
 #elif (kind == "queue")
         builder.AddJobQueue<Implementation>(ProviderKey);
-#elif (kind == "model")
-        builder.AddModelProvider<Implementation>();
 #elif (kind == "parser")
         builder.AddDocumentParser<Implementation>();
 #elif (kind == "chunker")

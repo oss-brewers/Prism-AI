@@ -27,7 +27,7 @@ public sealed class KnowledgeHost(PostgresFixture server) : IAsyncLifetime
     public const string Instance = "main";
 
     /// <summary>The team's default embedding model.</summary>
-    public static string EmbeddingModel => $"{ScriptedModelProvider.EmbeddingModel}@{Instance}@{ScriptedModelProvider.ProviderId}";
+    public static string EmbeddingModel => $"{Instance}/{ScriptedModelProvider.EmbeddingModel}";
 
     /// <summary>The largest file the tests' host accepts.</summary>
     public const long MaxFileBytes = 256 * 1024;
@@ -73,8 +73,6 @@ public sealed class KnowledgeHost(PostgresFixture server) : IAsyncLifetime
         var team = await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Knowledge team" }, cancellationToken: TestContext.Current.CancellationToken);
         Team = team!.Id!;
         owner.Workspace = Team;
-        await SendAsync<JsonElement>(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = Instance, apiKey = ScriptedModelProvider.ValidKey }, HttpStatusCode.Created);
-        await SendAsync<JsonElement>(owner, HttpMethod.Put, "api/v1/default-models/embedding", new { model = EmbeddingModel });
     }
 
     public async ValueTask DisposeAsync()

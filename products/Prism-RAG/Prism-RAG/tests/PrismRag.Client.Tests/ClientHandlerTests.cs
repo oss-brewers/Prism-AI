@@ -164,19 +164,19 @@ public sealed class ClientHandlerTests
         using var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = new Uri("https://rag.example.com"), ApiKey = "k", Transport = transport, MaxRetries = 0 });
 
         var events = new List<ServerEvent>();
-        await foreach (var item in client.PostEventsAsync("/api/v1/models/chat", new PlaygroundChatRequest { Model = "m@i@p", Prompt = "Hello" }, Cancellation))
+        await foreach (var item in client.PostEventsAsync("/api/v1/assistants/a/completions", new CompletionRequest { Question = "Hello" }, Cancellation))
         {
             events.Add(item);
         }
 
         events.Select(item => item.Event).Should().Equal("delta", "done");
-        sent.Should().Contain("\"prompt\":\"Hello\"");
+        sent.Should().Contain("\"question\":\"Hello\"");
         transport.Requests[0].Headers.Accept.ToString().Should().Contain("text/event-stream");
-        var refused = async () => await client.PostEventsAsync("/api/v1/models/chat", new PlaygroundChatRequest { Model = "m@i@p", Prompt = "refused" }, Cancellation).ToListAsync(Cancellation);
+        var refused = async () => await client.PostEventsAsync("/api/v1/assistants/a/completions", new CompletionRequest { Question = "refused" }, Cancellation).ToListAsync(Cancellation);
         var problem = (await refused.Should().ThrowAsync<Problem>()).Which;
         problem.Code.Should().Be("validation.failed");
         problem.ResponseStatusCode.Should().Be(400);
-        var broken = async () => await client.PostEventsAsync("/api/v1/models/chat", new PlaygroundChatRequest { Model = "m@i@p", Prompt = "broken" }, Cancellation).ToListAsync(Cancellation);
+        var broken = async () => await client.PostEventsAsync("/api/v1/assistants/a/completions", new CompletionRequest { Question = "broken" }, Cancellation).ToListAsync(Cancellation);
         (await broken.Should().ThrowAsync<Problem>()).Which.ResponseStatusCode.Should().Be(502);
     }
 

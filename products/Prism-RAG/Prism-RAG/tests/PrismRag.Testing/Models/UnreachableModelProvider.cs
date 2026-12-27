@@ -1,29 +1,40 @@
-using PrismRag.Abstractions.Models;
+using Microsoft.Extensions.AI;
+using Gateway = Prism.Gateway;
+using Providers = Prism.Gateway.Providers;
 
 namespace PrismRag.Testing.Models;
 
-/// <summary>
-/// A model provider for tests, registered by the in-memory plugin as <c>unreachable</c>: it ships no presets and every
-/// call fails, as a provider does whose network is down, so that a test can see how the platform reports it.
-/// </summary>
-public sealed class UnreachableModelProvider : IModelProviderPlugin
+/// <summary>A provider of Prism Gateway whose connections cannot be reached (C2.3): every call fails with no route to its host.</summary>
+public sealed class UnreachableModelProvider : Providers.IChatModelProvider
 {
     /// <summary>The provider's id.</summary>
     public const string ProviderId = "unreachable";
 
     /// <inheritdoc />
-    public ModelProviderDescriptor Descriptor { get; } = new()
-    {
-        Id = ProviderId,
-        DisplayName = "Unreachable models (testing)",
-        Capabilities = ModelCapabilities.Chat,
-    };
+    public string Id => ProviderId;
 
     /// <inheritdoc />
-    public Task<ConnectionCheck> CheckConnectionAsync(ProviderInstance instance, CancellationToken cancellationToken) =>
+    public IReadOnlySet<Gateway.ModelKind> Kinds { get; } = new HashSet<Gateway.ModelKind> { Gateway.ModelKind.Chat };
+
+    /// <inheritdoc />
+    public Providers.ConnectionSchema Schema { get; } = new([], CredentialRequired: false, new Uri("https://unreachable.invalid/"));
+
+    /// <inheritdoc />
+    public IReadOnlyList<Gateway.ModelDescriptor> DescribeKnownModels(string connection) => [];
+
+    /// <inheritdoc />
+    public ValueTask<Gateway.ModelDescriptor?> DescribeAsync(Providers.ConnectionContext connection, string model, CancellationToken ct) =>
         throw new HttpRequestException("No route to host.");
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<ModelDescriptor>> ListModelsAsync(ProviderInstance instance, CancellationToken cancellationToken) =>
+    public ValueTask<IReadOnlyList<string>> ListModelsAsync(Providers.ConnectionContext connection, CancellationToken ct) =>
+        throw new HttpRequestException("No route to host.");
+
+    /// <inheritdoc />
+    public ValueTask<Gateway.ConnectionCheck> CheckAsync(Providers.ConnectionContext connection, CancellationToken ct) =>
+        throw new HttpRequestException("No route to host.");
+
+    /// <inheritdoc />
+    public IChatClient CreateChatClient(Providers.ConnectionContext connection, Gateway.ModelDescriptor model) =>
         throw new HttpRequestException("No route to host.");
 }

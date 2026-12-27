@@ -43,15 +43,6 @@ internal sealed class PlatformDesignTimeFactory : IDesignTimeDbContextFactory<Pl
         (Platform.Infrastructure.PlatformDbContext)ModuleContexts.Platform(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
 }
 
-/// <summary>Builds the models module's context for the <c>dotnet ef</c> tool.</summary>
-[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
-internal sealed class ModelsDesignTimeFactory : IDesignTimeDbContextFactory<PrismRag.Models.Infrastructure.ModelsDbContext>
-{
-    /// <inheritdoc />
-    public PrismRag.Models.Infrastructure.ModelsDbContext CreateDbContext(string[] args) =>
-        (PrismRag.Models.Infrastructure.ModelsDbContext)ModuleContexts.Models(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
-}
-
 /// <summary>Builds the knowledge module's context for the <c>dotnet ef</c> tool.</summary>
 [ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
 internal sealed class KnowledgeDesignTimeFactory : IDesignTimeDbContextFactory<Knowledge.Infrastructure.KnowledgeDbContext>
@@ -167,7 +158,7 @@ public static class ModuleContexts
     /// </summary>
     public static IReadOnlyList<string> PlatformUnisolatedTables { get; } = ["audit_events"];
 
-    /// <summary>The name the models module's migrations are recorded under.</summary>
+    /// <summary>The name the models module's migrations were recorded under, until C2.3 removed the module and dropped its tables.</summary>
     public const string ModelsModule = "models";
 
     /// <summary>The name the knowledge module's migrations are recorded under.</summary>
@@ -278,13 +269,6 @@ public static class ModuleContexts
         new Knowledge.Infrastructure.KnowledgeDbContext(
             (DbContextOptions<Knowledge.Infrastructure.KnowledgeDbContext>)new DbContextOptionsBuilder<Knowledge.Infrastructure.KnowledgeDbContext>()
                 .UsePrismRagPostgres<Knowledge.Infrastructure.KnowledgeDbContext>(connectionString, MigrationsAssembly.Name)
-                .Options);
-
-    /// <summary>The models module's context on the database, with this assembly's migrations.</summary>
-    public static DbContext Models(string connectionString) =>
-        new PrismRag.Models.Infrastructure.ModelsDbContext(
-            (DbContextOptions<PrismRag.Models.Infrastructure.ModelsDbContext>)new DbContextOptionsBuilder<PrismRag.Models.Infrastructure.ModelsDbContext>()
-                .UsePrismRagPostgres<PrismRag.Models.Infrastructure.ModelsDbContext>(connectionString, MigrationsAssembly.Name)
                 .Options);
 
     /// <summary>The platform module's context on the database, with this assembly's migrations.</summary>

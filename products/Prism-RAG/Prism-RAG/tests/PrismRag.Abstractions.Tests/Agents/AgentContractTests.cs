@@ -204,9 +204,6 @@ public sealed class PluginBuilderAgentExtensionsTests
             return this;
         }
 
-        public IPluginBuilder AddModelProvider<T>()
-            where T : class, PrismRag.Abstractions.Models.IModelProviderPlugin => this;
-
         public IPluginBuilder AddDocumentParser<T>()
             where T : class, PrismRag.Abstractions.Documents.IDocumentParser => this;
 

@@ -335,7 +335,6 @@ public sealed class PipelineTestRunEnrichmentTests
             ["Prism:Rag:Plugins:Load:Enabled:7"] = "enrichment.builtin",
         }, plugins: [typeof(PrismRag.Plugins.Enrichment.EnrichmentPlugin).Assembly]);
         using var owner = await host.OwnerAsync();
-        (await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = PrismRag.Testing.Models.ScriptedModelProvider.ProviderId, name = "echo", apiKey = PrismRag.Testing.Models.ScriptedModelProvider.ValidKey, settings = new Dictionary<string, string> { ["mode"] = "echo" } })).Status.Should().Be(HttpStatusCode.Created);
         var model = $"{PrismRag.Testing.Models.ScriptedModelProvider.ChatModel}@echo@{PrismRag.Testing.Models.ScriptedModelProvider.ProviderId}";
         var canvas = PipelineCanvases.Of(
             [PipelineCanvases.Node("begin", "begin"), PipelineCanvases.Node("parse", "parser"), PipelineCanvases.Node("chunk", "chunker.token"), PipelineCanvases.Node("enrich", "transformer", new { questions = new { count = 2 }, model }), PipelineCanvases.Node("index", "indexer")],

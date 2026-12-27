@@ -373,7 +373,6 @@ internal static class MigrationTargets
         new(InfrastructureModule.Name, 0, () => new InfrastructureDbContext(OptionsFor<InfrastructureDbContext>(connectionString))),
         new(ModuleContexts.IdentityModule, 10, () => ModuleContexts.Identity(connectionString)),
         new(ModuleContexts.PlatformModule, 20, () => ModuleContexts.Platform(connectionString)),
-        new(ModuleContexts.ModelsModule, 30, () => ModuleContexts.Models(connectionString)),
         new(ModuleContexts.KnowledgeModule, 40, () => ModuleContexts.Knowledge(connectionString)),
         new(ModuleContexts.AiRuntimeModule, 50, () => ModuleContexts.AiRuntime(connectionString)),
         new(ModuleContexts.IngestionModule, 60, () => ModuleContexts.Ingestion(connectionString)),

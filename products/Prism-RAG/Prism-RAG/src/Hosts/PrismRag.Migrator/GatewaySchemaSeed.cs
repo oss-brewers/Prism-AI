@@ -6,7 +6,7 @@ using PrismRag.Infrastructure.Models;
 namespace PrismRag.Migrator;
 
 /// <summary>
-/// The step "Prism Gateway's schema" (C2.1): on the path <c>gateway</c>, the gateway's own migrations (the schema
+/// The step "Prism Gateway's schema" (C2.1): the gateway's own migrations (the schema
 /// <c>prism_gateway</c> and its roles, under the gateway's advisory lock) are applied with Prism-RAG's, under the owner's
 /// connection, so that the hosts find the gateway's stores ready. Applying them again changes nothing.
 /// </summary>
@@ -24,7 +24,7 @@ internal sealed class GatewaySchemaSeed(IConfiguration configuration, string con
     /// <inheritdoc />
     public async Task ApplyAsync(DbConnection connection, CancellationToken cancellationToken)
     {
-        if (ModelPathRegistration.Read(configuration).Path != ModelPaths.Gateway)
+        if (string.Equals(configuration[ModelPathRegistration.StoreKey], "memory", StringComparison.OrdinalIgnoreCase))
         {
             return;
         }

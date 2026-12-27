@@ -23,19 +23,6 @@ public sealed class CliCommandCoverageTests
         "workspace members list",
         "workspace members invite --email a@example.com --role editor",
         "workspace members remove a@example.com --yes",
-        "provider catalog",
-        "provider instance list",
-        "provider instance add openai --name main --api-key-stdin",
-        "provider instance check main",
-        "provider instance remove main --yes",
-        "provider models list main",
-        "provider models enable main gpt-4o",
-        "provider models disable main gpt-4o",
-        "provider models add main my-model --capability chat --context-window 8192 --max-output-tokens 1024",
-        "provider models remove main my-model --yes",
-        "provider default get",
-        "provider default set chat gpt-4o@main@openai",
-        "provider default reset chat",
         "dataset list",
         "dataset create --name Handbook",
         "dataset get Handbook",
@@ -82,11 +69,6 @@ public sealed class CliCommandCoverageTests
         "key create --name ci --scope datasets:read",
         "key revoke 0198c8f5-1b2c-7000-8000-000000000001 --yes",
         "source list",
-        "model chat --model gpt-4o@main@openai Hello",
-        "model embed one two",
-        "model rerank --query leave first second",
-        "model transcribe meeting.wav",
-        "model speak Hello --out hello.mp3",
         "admin status",
         "admin bootstrap --server https://rag.example.com --code abc --email a@example.com --display-name Admin --password-stdin",
         "admin migrate --dry-run",
@@ -146,8 +128,6 @@ public sealed class CliCommandCoverageTests
     [InlineData("agent runs", "list get cancel")]
     [InlineData("pipeline", "list get import delete")]
     [InlineData("key", "list create revoke")]
-    [InlineData("provider instance", "list add check remove")]
-    [InlineData("provider models", "list add remove")]
     [InlineData("source", "list add remove")]
     [InlineData("workspace", "list use")]
     [InlineData("workspace members", "list invite remove")]

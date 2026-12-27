@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Client;
 using PrismRag.Client.Generated.Models;
 using PrismRag.Testing.ApiHost;
@@ -112,7 +114,13 @@ public sealed class EvaluationHost : IAsyncDisposable
                     ["Prism:Rag:Plugins:Load:Enabled:4"] = "parsing.pdf",
                     ["Prism:Rag:Plugins:Load:Enabled:5"] = "chunking.builtin",
                     ["Prism:Rag:Plugins:Load:Enabled:6"] = "analysis.standard",
-                    ["Prism:Rag:Plugins:Load:Enabled:7"] = "models.openai-compatible",
+                    // The provider's models through Prism Gateway (C2.3): one connection, main, and the defaults.
+                    ["Prism:Gateway:Connections:main:Provider"] = Prism.Gateway.Providers.OpenAI.OpenAICompatibleModelProvider.ProviderId,
+                    ["Prism:Gateway:Connections:main:Endpoint"] = provider.BaseUrl?.ToString(),
+                    ["Prism:Gateway:Connections:main:Credential"] = provider.ApiKey,
+                    ["Prism:Gateway:Connections:main:AllowInsecureTransport"] = "true",
+                    ["Prism:Gateway:Defaults:Chat"] = $"main/{provider.ChatModel}",
+                    ["Prism:Gateway:Defaults:Embedding"] = $"main/{provider.EmbeddingModel}",
 
                     // The CJK analyser serves the Chinese suite's dataset (WP-5.14); it serves no other language.
                     ["Prism:Rag:Plugins:Load:Enabled:9"] = "analysis.cjk",
@@ -131,11 +139,14 @@ public sealed class EvaluationHost : IAsyncDisposable
                     typeof(PrismRag.Plugins.Parsing.Pdf.ParsingPdfPlugin).Assembly,
                     typeof(PrismRag.Plugins.Chunking.ChunkingPlugin).Assembly,
                     typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly,
-                    typeof(PrismRag.Plugins.Models.OpenAICompatible.ModelsOpenAICompatiblePlugin).Assembly,
                     typeof(PrismRag.Plugins.Search.Qdrant.SearchQdrantPlugin).Assembly,
                     typeof(PrismRag.Plugins.Analysis.Cjk.AnalysisCjkPlugin).Assembly,
                 ],
-                Configure = models.Configure,
+                Configure = builder =>
+                {
+                    models.Configure(builder);
+                    builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<Prism.Gateway.Providers.IModelProvider, Prism.Gateway.Providers.OpenAI.OpenAICompatibleModelProvider>());
+                },
             },
             cancellationToken).ConfigureAwait(false);
 
@@ -146,17 +157,6 @@ public sealed class EvaluationHost : IAsyncDisposable
 
         var client = Connect(host);
         await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: cancellationToken).ConfigureAwait(false);
-        using (var instance = await client.Http.PostAsJsonAsync(new Uri("api/v1/provider-instances", UriKind.Relative), new { providerId = provider.ProviderId, name = "main", apiKey = provider.ApiKey, baseUrl = provider.BaseUrl }, cancellationToken).ConfigureAwait(false))
-        {
-            instance.EnsureSuccessStatusCode();
-        }
-
-        foreach (var (capability, model) in new[] { ("embedding", provider.EmbeddingModel), ("chat", provider.ChatModel) })
-        {
-            using var set = await client.Http.PutAsJsonAsync(new Uri($"api/v1/default-models/{capability}", UriKind.Relative), new { model = $"{model}@main@{provider.ProviderId}" }, cancellationToken).ConfigureAwait(false);
-            set.EnsureSuccessStatusCode();
-        }
-
         return new EvaluationHost(server, host, client, qdrant);
     }
 

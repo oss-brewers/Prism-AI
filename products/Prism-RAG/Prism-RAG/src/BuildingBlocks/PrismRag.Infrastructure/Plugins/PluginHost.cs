@@ -24,6 +24,9 @@ public static class PluginHost
     {
         ["PrismRag.Abstractions.Agents.IAgentToolProvider"] = PortId.AgentTool,
 
+        // A provider of Prism Gateway (C2.3), for a kind of model the gateway does not ship, such as the HTTP reranking client.
+        ["Prism.Gateway.Providers.IModelProvider"] = PortId.GatewayProvider,
+
         // The tools of MCP servers (WP-6.9) are made per server the workspace registered, not by a provider of its own.
         ["PrismRag.AI.Agents.IMcpToolSource"] = PortId.AgentTool,
         ["PrismRag.Abstractions.Agents.IWorkflowNodeFactory"] = PortId.WorkflowNode,

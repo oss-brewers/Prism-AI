@@ -99,9 +99,8 @@ public sealed class WorkspaceDeletionTests(PostgresFixture server) : IAsyncLifet
         var (dataset, dimensions) = await LifecycleApi.DatasetAsync(owner, workspace);
         var document = await LifecycleApi.UploadAsync(member, workspace, dataset, "handbook.txt", "Annual leave is twenty-five days.", parse: true);
         await LifecycleApi.IndexedAsync(member, workspace, dataset, document);
-        var instance = $"chat-{IdFactory.System.NewGuid():N}";
+        var instance = "main"; // Prism Gateway's deployment connection of the scripted provider (C2.3).
         owner.Browser.Workspace = workspace;
-        (await owner.Browser.PostAsync("/api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = instance, apiKey = ScriptedModelProvider.ValidKey })).StatusCode.Should().Be(HttpStatusCode.Created);
         var assistant = (await LifecycleApi.ReadAsync<JsonElement>(await owner.Browser.PostAsync("/api/v1/assistants", new { name = "Helper", chatModel = $"{ScriptedModelProvider.ChatModel}@{instance}@{ScriptedModelProvider.ProviderId}" }))).GetProperty("id").GetString();
         (await owner.Browser.PostAsync($"/api/v1/assistants/{assistant}/conversations", new { title = "Questions" })).StatusCode.Should().Be(HttpStatusCode.Created);
         (await owner.Browser.PostAsync("/api/v1/api-keys", new CreateApiKeyRequest("reader", ["datasets:read"]))).StatusCode.Should().Be(HttpStatusCode.Created);

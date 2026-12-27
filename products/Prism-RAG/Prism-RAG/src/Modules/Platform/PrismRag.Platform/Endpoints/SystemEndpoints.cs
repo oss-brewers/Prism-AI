@@ -7,7 +7,6 @@ using PrismRag.Abstractions.Operations;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Plugins;
-using PrismRag.Infrastructure.Resilience;
 
 namespace PrismRag.Platform.Endpoints;
 
@@ -87,16 +86,8 @@ internal static class SystemEndpoints
             !string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]),
             configuration["OTEL_SERVICE_NAME"] is { Length: > 0 } name ? name : environment.ApplicationName));
 
-    // A host without the Models module tracks no provider.
-    internal static IReadOnlyList<ProviderHealthResponse> GetProviders(IServiceProvider services) =>
-        services.GetService(typeof(ProviderHealthTracker)) is ProviderHealthTracker tracker
-            ? [.. tracker.All.Select(health => new ProviderHealthResponse(health.Instance, health.State switch
-            {
-                ProviderCircuitState.Open => "open",
-                ProviderCircuitState.HalfOpen => "half-open",
-                _ => "closed",
-            }, health.Since))]
-            : [];
+    // Prism Gateway keeps the health of its connections (C2.3); the host tracks no provider of its own.
+    internal static IReadOnlyList<ProviderHealthResponse> GetProviders(IServiceProvider services) => [];
 
     private static string? HealthName(HealthState? state) => state switch
     {

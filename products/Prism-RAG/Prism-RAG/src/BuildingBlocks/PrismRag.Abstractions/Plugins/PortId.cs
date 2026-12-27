@@ -44,8 +44,8 @@ public readonly record struct PortId(string Value)
 
     // Catalogue ports: many implementations are active together.
 
-    /// <summary>Model providers.</summary>
-    public static PortId ModelProvider { get; } = new("ModelProvider");
+    /// <summary>Model providers that plug into Prism Gateway, for a kind of model the gateway does not ship (C2.3).</summary>
+    public static PortId GatewayProvider { get; } = new("GatewayProvider");
 
     /// <summary>Document parsers.</summary>
     public static PortId DocumentParser { get; } = new("DocumentParser");

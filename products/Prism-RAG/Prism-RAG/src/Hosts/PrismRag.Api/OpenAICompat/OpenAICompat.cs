@@ -625,24 +625,20 @@ internal sealed partial class MarkerRewriter
 
 /// <summary>
 /// <c>GET /openai/v1/models</c>: the assistants the caller may chat with, as <c>assistant/{id}</c>; the published agents
-/// they may run, as <c>agent/{id}</c>; and the workspace's chat and embedding models, as <c>model@instance@provider</c>.
+/// they may run, as <c>agent/{id}</c>. The models themselves are Prism Gateway's, which lists them (C2.3).
 /// </summary>
 internal static class ModelsEndpoint
 {
-    public static async Task<IResult> HandleAsync(IAssistantCompletionService completions, IAgentCompletions agents, IModelDirectory directory, CancellationToken cancellationToken)
+    public static async Task<IResult> HandleAsync(IAssistantCompletionService completions, IAgentCompletions agents, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(completions);
         ArgumentNullException.ThrowIfNull(agents);
-        ArgumentNullException.ThrowIfNull(directory);
         var assistants = await completions.ListAssistantsAsync(cancellationToken).ConfigureAwait(false);
         var runnable = await agents.ListAsync(cancellationToken).ConfigureAwait(false);
-        var usable = await directory.UsableAsync(null, cancellationToken).ConfigureAwait(false);
         var data = new JsonArray(
         [
             .. assistants.Select(assistant => (JsonNode)Model(OpenAICompatEndpoints.AssistantPrefix + assistant.Id, assistant.CreatedAt, "prismrag", assistant.Name)),
             .. runnable.Select(agent => (JsonNode)Model(ModelTargetResolver.AgentPrefix + agent.Id, agent.CreatedAt, "prismrag", agent.Name)),
-            .. usable.Where(model => model.Capabilities.Contains("chat") || model.Capabilities.Contains("embedding"))
-                .Select(model => (JsonNode)Model(model.Reference, DateTimeOffset.UnixEpoch, model.ProviderId, model.Name)),
         ]);
         return Results.Json(new JsonObject { ["object"] = "list", ["data"] = data });
     }

@@ -35,40 +35,38 @@ data:
   Prism__Rag__Plugins__Load__Enabled__9: parsing.pdf
   Prism__Rag__Plugins__Load__Enabled__10: layout.onnx
   Prism__Rag__Plugins__Load__Enabled__11: chunking.builtin
-  Prism__Rag__Plugins__Load__Enabled__12: models.openai
-  Prism__Rag__Plugins__Load__Enabled__13: models.openai-compatible
-  Prism__Rag__Plugins__Load__Enabled__14: models.ollama
-  Prism__Rag__Plugins__Load__Enabled__15: workflowhost.inprocess
-  Prism__Rag__Plugins__Load__Enabled__16: nodes.builtin
-  Prism__Rag__Plugins__Load__Enabled__17: tools.retrieval
-  Prism__Rag__Plugins__Load__Enabled__18: tools.http
-  Prism__Rag__Plugins__Load__Enabled__19: tools.web
-  Prism__Rag__Plugins__Load__Enabled__20: tools.scholar
-  Prism__Rag__Plugins__Load__Enabled__21: tools.email
-  Prism__Rag__Plugins__Load__Enabled__22: tools.mcp
-  Prism__Rag__Plugins__Load__Enabled__23: tools.code
-  Prism__Rag__Plugins__Load__Enabled__24: sandbox.remote
-  Prism__Rag__Plugins__Load__Enabled__25: connector.s3
-  Prism__Rag__Plugins__Load__Enabled__26: connector.azure-blob
-  Prism__Rag__Plugins__Load__Enabled__27: connector.gcs
-  Prism__Rag__Plugins__Load__Enabled__28: connector.webdav
-  Prism__Rag__Plugins__Load__Enabled__29: connector.sitemap
-  Prism__Rag__Plugins__Load__Enabled__30: connector.rss
-  Prism__Rag__Plugins__Load__Enabled__31: connector.rest
-  Prism__Rag__Plugins__Load__Enabled__32: connector.sharepoint
-  Prism__Rag__Plugins__Load__Enabled__33: connector.onedrive
-  Prism__Rag__Plugins__Load__Enabled__34: connector.google-drive
-  Prism__Rag__Plugins__Load__Enabled__35: connector.confluence
-  Prism__Rag__Plugins__Load__Enabled__36: connector.notion
-  Prism__Rag__Plugins__Load__Enabled__37: connector.github
-  Prism__Rag__Plugins__Load__Enabled__38: channel.teams
-  Prism__Rag__Plugins__Load__Enabled__39: channel.slack
-  Prism__Rag__Plugins__Load__Enabled__40: channel.slack-socket
-  Prism__Rag__Plugins__Load__Enabled__41: channel.discord
-  Prism__Rag__Plugins__Load__Enabled__42: channel.telegram
-  Prism__Rag__Plugins__Load__Enabled__43: channel.telegram-polling
-  Prism__Rag__Plugins__Load__Enabled__44: channel.whatsapp
-  Prism__Rag__Plugins__Load__Enabled__45: tools.sql
+  Prism__Rag__Plugins__Load__Enabled__12: rerank.http
+  Prism__Rag__Plugins__Load__Enabled__13: workflowhost.inprocess
+  Prism__Rag__Plugins__Load__Enabled__14: nodes.builtin
+  Prism__Rag__Plugins__Load__Enabled__15: tools.retrieval
+  Prism__Rag__Plugins__Load__Enabled__16: tools.http
+  Prism__Rag__Plugins__Load__Enabled__17: tools.web
+  Prism__Rag__Plugins__Load__Enabled__18: tools.scholar
+  Prism__Rag__Plugins__Load__Enabled__19: tools.email
+  Prism__Rag__Plugins__Load__Enabled__20: tools.mcp
+  Prism__Rag__Plugins__Load__Enabled__21: tools.code
+  Prism__Rag__Plugins__Load__Enabled__22: sandbox.remote
+  Prism__Rag__Plugins__Load__Enabled__23: connector.s3
+  Prism__Rag__Plugins__Load__Enabled__24: connector.azure-blob
+  Prism__Rag__Plugins__Load__Enabled__25: connector.gcs
+  Prism__Rag__Plugins__Load__Enabled__26: connector.webdav
+  Prism__Rag__Plugins__Load__Enabled__27: connector.sitemap
+  Prism__Rag__Plugins__Load__Enabled__28: connector.rss
+  Prism__Rag__Plugins__Load__Enabled__29: connector.rest
+  Prism__Rag__Plugins__Load__Enabled__30: connector.sharepoint
+  Prism__Rag__Plugins__Load__Enabled__31: connector.onedrive
+  Prism__Rag__Plugins__Load__Enabled__32: connector.google-drive
+  Prism__Rag__Plugins__Load__Enabled__33: connector.confluence
+  Prism__Rag__Plugins__Load__Enabled__34: connector.notion
+  Prism__Rag__Plugins__Load__Enabled__35: connector.github
+  Prism__Rag__Plugins__Load__Enabled__36: channel.teams
+  Prism__Rag__Plugins__Load__Enabled__37: channel.slack
+  Prism__Rag__Plugins__Load__Enabled__38: channel.slack-socket
+  Prism__Rag__Plugins__Load__Enabled__39: channel.discord
+  Prism__Rag__Plugins__Load__Enabled__40: channel.telegram
+  Prism__Rag__Plugins__Load__Enabled__41: channel.telegram-polling
+  Prism__Rag__Plugins__Load__Enabled__42: channel.whatsapp
+  Prism__Rag__Plugins__Load__Enabled__43: tools.sql
   # The providers of the infrastructure ports: PostgreSQL for search, the queue, the bus and the leases, an S3-compatible
   # store for the blobs. An overlay switches them (queue.nats, cache.redis, search.qdrant) with the plugin's settings.
   Prism__Rag__Plugins__SearchIndex__Provider: postgres

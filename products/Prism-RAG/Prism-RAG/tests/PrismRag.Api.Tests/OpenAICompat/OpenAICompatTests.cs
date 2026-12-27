@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using OpenAI;
 using OpenAI.Chat;
-using PrismRag.Abstractions.Operations;
 using PrismRag.Client;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
@@ -64,7 +63,7 @@ public sealed class OpenAIHost(PostgresFixture server) : IAsyncLifetime
     public static string EmbeddingModel => $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}";
 
     /// <summary>What the gateway metered.</summary>
-    public RecordingUsageSink Usage { get; } = new();
+    public Prism.Gateway.Testing.RecordingUsageSink Usage { get; } = new();
 
     /// <summary>The owner, whose key calls.</summary>
     public UserId Owner { get; private set; }
@@ -85,7 +84,7 @@ public sealed class OpenAIHost(PostgresFixture server) : IAsyncLifetime
                 Configure = builder =>
                 {
                     Script.Configure(builder);
-                    builder.Services.AddSingleton<IUsageSink>(Usage);
+                    builder.Services.AddSingleton<Prism.Gateway.Hosting.IUsageSink>(Usage);
                 },
             },
             TestContext.Current.CancellationToken);
@@ -97,11 +96,7 @@ public sealed class OpenAIHost(PostgresFixture server) : IAsyncLifetime
         using var owner = await SignedInAsync(Email);
         Team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "OpenAI team" }, cancellationToken: TestContext.Current.CancellationToken))!.Id!;
         owner.Workspace = Team;
-        await SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey });
-        await SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "echo", apiKey = ScriptedModelProvider.ValidKey, settings = new Dictionary<string, string> { ["mode"] = "echo" } });
         Owner = UserId.Parse((await owner.Http.GetFromJsonAsync<JsonElement>(new Uri("api/v1/me", UriKind.Relative), TestContext.Current.CancellationToken)).GetProperty("id").GetString()!);
-        await SendAsync(owner, HttpMethod.Put, "api/v1/default-models/chat", new { model = ChatModel });
-        await SendAsync(owner, HttpMethod.Put, "api/v1/default-models/embedding", new { model = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
         Assistant = (await SendAsync(owner, HttpMethod.Post, "api/v1/assistants", new { name = "Helper" })).GetProperty("id").GetString()!;
         KnowledgeAssistant = (await SendAsync(owner, HttpMethod.Post, "api/v1/assistants", new { name = "Handbook", datasets = new[] { DatasetId.New().ToString() } })).GetProperty("id").GetString()!;
         Key = (await SendAsync(owner, HttpMethod.Post, "api/v1/api-keys", new { name = "openai", scopes = new[] { "chat:use" } })).GetProperty("secret").GetString()!;
@@ -428,7 +423,7 @@ public sealed class ChatCompletionsEndpointTests : IClassFixture<OpenAIHost>, ID
 public sealed class ModelsEndpointTests(OpenAIHost fixture) : IClassFixture<OpenAIHost>
 {
     [Fact]
-    public async Task The_list__has_the_callers_own_assistants__and_the_workspaces_chat_and_embedding_models()
+    public async Task The_list__has_the_callers_own_assistants__and_no_models_which_Prism_Gateway_lists()
     {
         using var member = await fixture.MemberAsync();
         await OpenAIHost.SendAsync(member, HttpMethod.Post, "api/v1/assistants", new { name = "Not yours" });
@@ -442,8 +437,7 @@ public sealed class ModelsEndpointTests(OpenAIHost fixture) : IClassFixture<Open
         assistants.Select(model => model.GetProperty("id").GetString()).Should().BeEquivalentTo($"assistant/{fixture.Assistant}", $"assistant/{fixture.KnowledgeAssistant}");
         assistants.Should().OnlyContain(model => model.GetProperty("object").GetString() == "model" && model.GetProperty("owned_by").GetString() == "prismrag");
         models.Select(model => model.GetProperty("name").GetString()).Should().NotContain("Not yours");
-        models.Select(model => model.GetProperty("id").GetString()).Should().Contain([OpenAIHost.ChatModel, OpenAIHost.EmbeddingModel, OpenAIHost.EchoModel]);
-        models.Single(model => model.GetProperty("id").GetString() == OpenAIHost.ChatModel).GetProperty("owned_by").GetString().Should().Be(ScriptedModelProvider.ProviderId);
+        models.Should().OnlyContain(model => model.GetProperty("id").GetString()!.StartsWith("assistant/", StringComparison.Ordinal), "models are Prism Gateway's to list (C2.3)");
         models.Should().NotContain(model => model.GetProperty("id").GetString()!.StartsWith("agent/", StringComparison.Ordinal), "the key has no agents:run");
     }
 

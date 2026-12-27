@@ -58,16 +58,8 @@
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Secrets/PrismRag.Plugins.Secrets.Vault/PrismRag.Plugins.Secrets.Vault.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Secrets/PrismRag.Plugins.Secrets.AzureKeyVault/PrismRag.Plugins.Secrets.AzureKeyVault.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Secrets/PrismRag.Plugins.Secrets.Aws/PrismRag.Plugins.Secrets.Aws.csproj" />
-    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.OpenAI/PrismRag.Plugins.Models.OpenAI.csproj" />
-    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.OpenAICompatible/PrismRag.Plugins.Models.OpenAICompatible.csproj" />
-    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.Ollama/PrismRag.Plugins.Models.Ollama.csproj" />
-    <!-- The rerank models over HTTP (WP-5.10). -->
-    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.RerankHttp/PrismRag.Plugins.Models.RerankHttp.csproj" />
-    <!-- The vendor model providers (WP-9.5): each offers its models once an instance of it is added. -->
-    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.AzureOpenAI/PrismRag.Plugins.Models.AzureOpenAI.csproj" />
-    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.Anthropic/PrismRag.Plugins.Models.Anthropic.csproj" />
-    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.Google/PrismRag.Plugins.Models.Google.csproj" />
-    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.Bedrock/PrismRag.Plugins.Models.Bedrock.csproj" />
+    <!-- The rerank models over HTTP, Prism Gateway's reranking provider (WP-5.10, C2.3). Prism Gateway serves every other model. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Rerank/PrismRag.Plugins.Rerank.Http/PrismRag.Plugins.Rerank.Http.csproj" />
     <!-- The search store on Qdrant (WP-5.13): it reads nothing until it is enabled and selected, or named as the target of a migration. -->
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.Qdrant/PrismRag.Plugins.Search.Qdrant.csproj" />
     <!-- The search stores on Elasticsearch and OpenSearch (WP-10.3): each reads nothing until it is enabled and selected, or named as the target of a migration. -->

@@ -81,41 +81,39 @@ services:
       Prism__Rag__Plugins__Load__Enabled__7: parsing.office
       Prism__Rag__Plugins__Load__Enabled__8: parsing.pdf
       Prism__Rag__Plugins__Load__Enabled__9: chunking.builtin
-      Prism__Rag__Plugins__Load__Enabled__10: models.openai
-      Prism__Rag__Plugins__Load__Enabled__11: models.openai-compatible
-      Prism__Rag__Plugins__Load__Enabled__12: models.ollama
-      Prism__Rag__Plugins__Load__Enabled__13: workflowhost.inprocess
-      Prism__Rag__Plugins__Load__Enabled__14: nodes.builtin
-      Prism__Rag__Plugins__Load__Enabled__15: tools.retrieval
-      Prism__Rag__Plugins__Load__Enabled__16: tools.http
-      Prism__Rag__Plugins__Load__Enabled__17: tools.web
-      Prism__Rag__Plugins__Load__Enabled__18: tools.scholar
-      Prism__Rag__Plugins__Load__Enabled__19: tools.email
-      Prism__Rag__Plugins__Load__Enabled__20: tools.mcp
-      Prism__Rag__Plugins__Load__Enabled__21: tools.code
-      Prism__Rag__Plugins__Load__Enabled__22: sandbox.container
-      Prism__Rag__Plugins__Load__Enabled__23: sandbox.remote
-      Prism__Rag__Plugins__Load__Enabled__24: connector.s3
-      Prism__Rag__Plugins__Load__Enabled__25: connector.azure-blob
-      Prism__Rag__Plugins__Load__Enabled__26: connector.gcs
-      Prism__Rag__Plugins__Load__Enabled__27: connector.webdav
-      Prism__Rag__Plugins__Load__Enabled__28: connector.sitemap
-      Prism__Rag__Plugins__Load__Enabled__29: connector.rss
-      Prism__Rag__Plugins__Load__Enabled__30: connector.rest
-      Prism__Rag__Plugins__Load__Enabled__31: connector.sharepoint
-      Prism__Rag__Plugins__Load__Enabled__32: connector.onedrive
-      Prism__Rag__Plugins__Load__Enabled__33: connector.google-drive
-      Prism__Rag__Plugins__Load__Enabled__34: connector.confluence
-      Prism__Rag__Plugins__Load__Enabled__35: connector.notion
-      Prism__Rag__Plugins__Load__Enabled__36: connector.github
-      Prism__Rag__Plugins__Load__Enabled__37: channel.teams
-      Prism__Rag__Plugins__Load__Enabled__38: channel.slack
-      Prism__Rag__Plugins__Load__Enabled__39: channel.slack-socket
-      Prism__Rag__Plugins__Load__Enabled__40: channel.discord
-      Prism__Rag__Plugins__Load__Enabled__41: channel.telegram
-      Prism__Rag__Plugins__Load__Enabled__42: channel.telegram-polling
-      Prism__Rag__Plugins__Load__Enabled__43: channel.whatsapp
-      Prism__Rag__Plugins__Load__Enabled__44: tools.sql
+      Prism__Rag__Plugins__Load__Enabled__10: rerank.http
+      Prism__Rag__Plugins__Load__Enabled__11: workflowhost.inprocess
+      Prism__Rag__Plugins__Load__Enabled__12: nodes.builtin
+      Prism__Rag__Plugins__Load__Enabled__13: tools.retrieval
+      Prism__Rag__Plugins__Load__Enabled__14: tools.http
+      Prism__Rag__Plugins__Load__Enabled__15: tools.web
+      Prism__Rag__Plugins__Load__Enabled__16: tools.scholar
+      Prism__Rag__Plugins__Load__Enabled__17: tools.email
+      Prism__Rag__Plugins__Load__Enabled__18: tools.mcp
+      Prism__Rag__Plugins__Load__Enabled__19: tools.code
+      Prism__Rag__Plugins__Load__Enabled__20: sandbox.container
+      Prism__Rag__Plugins__Load__Enabled__21: sandbox.remote
+      Prism__Rag__Plugins__Load__Enabled__22: connector.s3
+      Prism__Rag__Plugins__Load__Enabled__23: connector.azure-blob
+      Prism__Rag__Plugins__Load__Enabled__24: connector.gcs
+      Prism__Rag__Plugins__Load__Enabled__25: connector.webdav
+      Prism__Rag__Plugins__Load__Enabled__26: connector.sitemap
+      Prism__Rag__Plugins__Load__Enabled__27: connector.rss
+      Prism__Rag__Plugins__Load__Enabled__28: connector.rest
+      Prism__Rag__Plugins__Load__Enabled__29: connector.sharepoint
+      Prism__Rag__Plugins__Load__Enabled__30: connector.onedrive
+      Prism__Rag__Plugins__Load__Enabled__31: connector.google-drive
+      Prism__Rag__Plugins__Load__Enabled__32: connector.confluence
+      Prism__Rag__Plugins__Load__Enabled__33: connector.notion
+      Prism__Rag__Plugins__Load__Enabled__34: connector.github
+      Prism__Rag__Plugins__Load__Enabled__35: channel.teams
+      Prism__Rag__Plugins__Load__Enabled__36: channel.slack
+      Prism__Rag__Plugins__Load__Enabled__37: channel.slack-socket
+      Prism__Rag__Plugins__Load__Enabled__38: channel.discord
+      Prism__Rag__Plugins__Load__Enabled__39: channel.telegram
+      Prism__Rag__Plugins__Load__Enabled__40: channel.telegram-polling
+      Prism__Rag__Plugins__Load__Enabled__41: channel.whatsapp
+      Prism__Rag__Plugins__Load__Enabled__42: tools.sql
       Prism__Rag__Plugins__JobQueue__Provider: postgres
       Prism__Rag__Plugins__EventBus__Provider: postgres
       Prism__Rag__Plugins__Leases__Provider: postgres

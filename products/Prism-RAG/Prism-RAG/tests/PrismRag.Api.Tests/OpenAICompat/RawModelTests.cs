@@ -128,9 +128,9 @@ public sealed class RawModelCompletionTests : IClassFixture<OpenAIHost>, IDispos
         status.Should().Be(HttpStatusCode.OK, body);
         answer.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString().Should().Contain("Echo this");
         answer.GetProperty("usage").GetProperty("total_tokens").GetInt64().Should().BePositive();
-        metered.User.Should().Be(_fixture.Owner);
+        metered.Tags.UserId.Should().Be(_fixture.Owner.ToString(), "Prism Gateway meters the call under the caller (C2.3)");
         metered.Model.Should().Be(ScriptedModelProvider.ChatModel);
-        metered.Instance.Should().Be("echo");
+        metered.Connection.Should().Be("echo");
     }
 
     [Fact]
@@ -171,12 +171,12 @@ public sealed class RawModelCompletionTests : IClassFixture<OpenAIHost>, IDispos
         embedding.Should().NotBe(HttpStatusCode.OK, "an embedding model does not chat");
     }
 
-    private async Task<PrismRag.Abstractions.Operations.UsageRecord> MeteredAsync(string feature)
+    private async Task<Prism.Gateway.Usage.UsageRecord> MeteredAsync(string feature)
     {
         var until = TimeProvider.System.GetUtcNow().AddSeconds(30);
         while (true)
         {
-            if (_fixture.Usage.Records.LastOrDefault(record => record.Source == feature) is { } found)
+            if (_fixture.Usage.Records.LastOrDefault(record => record.Feature == feature) is { } found)
             {
                 return found;
             }
@@ -253,12 +253,12 @@ public sealed class EmbeddingsEndpointTests(OpenAIHost fixture) : IClassFixture<
     {
         await EmbedAsync(new { model = OpenAIHost.EmbeddingModel, input = "metered text" });
         var until = TimeProvider.System.GetUtcNow().AddSeconds(30);
-        while (fixture.Usage.Records.All(record => record.Source != EmbeddingsEndpoint.Feature) && TimeProvider.System.GetUtcNow() < until)
+        while (fixture.Usage.Records.All(record => record.Feature != EmbeddingsEndpoint.Feature) && TimeProvider.System.GetUtcNow() < until)
         {
             await Task.Delay(50, Cancellation);
         }
 
-        fixture.Usage.Records.Last(record => record.Source == EmbeddingsEndpoint.Feature).User.Should().Be(fixture.Owner);
+        fixture.Usage.Records.Last(record => record.Feature == EmbeddingsEndpoint.Feature).Tags.UserId.Should().Be(fixture.Owner.ToString());
     }
 
     private async Task<(HttpStatusCode Status, string Body)> EmbedAsync(object request, string? key = null)

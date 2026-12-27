@@ -87,9 +87,7 @@ public sealed class EgressInventoryTests(PostgresFixture server) : IAsyncLifetim
         // The index's collection exists once a first document of the dimension is indexed; made here, as the ingestion would.
         await _host.App.Services.GetRequiredService<ISearchIndexProvider>().EnsureCollectionAsync(ChunkCollection.Spec(64), TestContext.Current.CancellationToken);
         (await owner.SendAsync(HttpMethod.Post, "/api/v1/retrieval", new { question = "How long is annual leave?", datasets = new[] { dataset } }, team)).StatusCode.Should().Be(HttpStatusCode.OK);
-        // An assistant on a provider instance that echoes, so that the completion runs end to end in this process.
-        using var echo = await owner.SendAsync(HttpMethod.Post, "/api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "echo", apiKey = ScriptedModelProvider.ValidKey, settings = new Dictionary<string, string> { ["mode"] = "echo" } }, team);
-        echo.StatusCode.Should().Be(HttpStatusCode.Created);
+        // An assistant on the gateway's connection that echoes, so that the completion runs end to end in this process.
         using var made = await owner.SendAsync(HttpMethod.Post, "/api/v1/assistants", new { name = "Echo", chatModel = $"{ScriptedModelProvider.ChatModel}@echo@{ScriptedModelProvider.ProviderId}" }, team);
         var assistant = (await SecurityHost.ReadAsync<System.Text.Json.JsonElement>(made)).GetProperty("id").GetString()!;
         using (var completion = await owner.SendAsync(HttpMethod.Post, $"/api/v1/assistants/{assistant}/completions", new { question = "How long is annual leave?", stream = false }, team))

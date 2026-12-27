@@ -22,7 +22,6 @@ using PrismRag.Ingestion;
 using PrismRag.Knowledge;
 using PrismRag.Memory;
 using PrismRag.Templates;
-using PrismRag.Models;
 using PrismRag.Platform;
 using PrismRag.Retrieval;
 using PrismRag.ServiceDefaults;
@@ -57,7 +56,6 @@ internal static partial class ApiHost
         builder.Services.AddPrismRagDatabaseAvailability();
         builder.Services.AddIdentityModule(builder.Configuration, builder.Environment);
         builder.Services.AddPlatformModule();
-        builder.Services.AddModelsModule(builder.Configuration);
         builder.Services.AddPrismRagModelPath(builder.Configuration);
         builder.Services.AddKnowledgeModule(builder.Configuration);
         builder.Services.AddIngestionModule(builder.Configuration);

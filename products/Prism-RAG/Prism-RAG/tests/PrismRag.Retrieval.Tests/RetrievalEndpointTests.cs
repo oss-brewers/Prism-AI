@@ -51,8 +51,6 @@ public sealed class RetrievalApiHost(PostgresFixture server) : IAsyncLifetime
         Team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Retrieval team" }, cancellationToken: TestContext.Current.CancellationToken))!.Id!;
         owner.Workspace = Team;
         var model = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}";
-        await SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey });
-        await SendAsync(owner, HttpMethod.Put, "api/v1/default-models/embedding", new { model });
         var (_, dataset) = await SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = "Handbook" });
         Dataset = dataset.GetProperty("id").GetString()!;
 

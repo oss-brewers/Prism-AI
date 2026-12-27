@@ -106,9 +106,6 @@ internal sealed class PluginCatalogue : IDisposable
             where TPort : class
             where TImplementation : class, TPort => throw Unwanted();
 
-        public IPluginBuilder AddModelProvider<T>()
-            where T : class, IModelProviderPlugin => Add<IModelProviderPlugin, T>();
-
         public IPluginBuilder AddDocumentParser<T>()
             where T : class, IDocumentParser => Add<IDocumentParser, T>();
 

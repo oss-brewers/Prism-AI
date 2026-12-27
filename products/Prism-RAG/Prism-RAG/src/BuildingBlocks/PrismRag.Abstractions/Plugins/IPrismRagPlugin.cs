@@ -6,7 +6,6 @@ using PrismRag.Abstractions.Channels;
 using PrismRag.Abstractions.Connectors;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Messaging;
-using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Sandbox;
@@ -86,9 +85,6 @@ public interface IPluginBuilder
         where TPort : class
         where TImplementation : class, TPort;
 
-    /// <summary>Adds a model provider to the catalogue.</summary>
-    IPluginBuilder AddModelProvider<T>()
-        where T : class, IModelProviderPlugin;
 
     /// <summary>Adds a document parser to the catalogue.</summary>
     IPluginBuilder AddDocumentParser<T>()

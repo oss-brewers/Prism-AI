@@ -19,7 +19,6 @@
         { "choice": "search-index", "description": "A search store (ISearchIndexProvider)." },
         { "choice": "blob", "description": "A blob store (IBlobStore)." },
         { "choice": "queue", "description": "A job queue (IJobQueue)." },
-        { "choice": "model", "description": "A model provider (IModelProviderPlugin)." },
         { "choice": "parser", "description": "A document parser (IDocumentParser)." },
         { "choice": "chunker", "description": "A chunker (IChunker)." },
         { "choice": "connector", "description": "A data-source connector (IDataSourceConnector)." },

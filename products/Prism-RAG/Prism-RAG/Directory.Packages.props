@@ -92,6 +92,9 @@
     <PackageVersion Include="PrismAI.Gateway" Version="$(PrismGatewayVersion)" />
     <PackageVersion Include="PrismAI.Gateway.Stores.PostgreSql" Version="$(PrismGatewayVersion)" />
     <PackageVersion Include="PrismAI.Gateway.Testing" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway.Providers.OpenAI" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway.Providers.Ollama" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway.Providers.Anthropic" Version="$(PrismGatewayVersion)" />
   </ItemGroup>
   <ItemGroup Label="Framework-coupled (11.0.x line)">
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(EfCoreVersion)" />

@@ -85,8 +85,6 @@ public sealed class ChannelsApiHost : IAsyncLifetime
         using var owner = await SignedInAsync(Email);
         Team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Channels team" }, cancellationToken: cancellation))!.Id!;
         owner.Workspace = Team;
-        (await SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "echo", apiKey = ScriptedModelProvider.ValidKey, settings = new Dictionary<string, string> { ["mode"] = "echo" } })).Status.Should().Be(HttpStatusCode.Created);
-        (await SendAsync(owner, HttpMethod.Put, "api/v1/default-models/chat", new { model = EchoModel })).Status.Should().Be(HttpStatusCode.OK);
         var (created, assistant) = await SendAsync(owner, HttpMethod.Post, "api/v1/assistants", new { name = "Helper" });
         created.Should().Be(HttpStatusCode.Created, assistant.ToString());
         Assistant = assistant.GetProperty("id").GetString()!;

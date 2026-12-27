@@ -178,10 +178,6 @@ internal sealed class SecurityHost : IAsyncDisposable
             await platform.Database.MigrateAsync(cancellation);
         }
 
-        await using (var models = ModuleContexts.Models(database))
-        {
-            await models.Database.MigrateAsync(cancellation);
-        }
 
         await using (var knowledge = ModuleContexts.Knowledge(database))
         {

@@ -4,7 +4,6 @@ using PrismRag.Plugins.Chunking;
 using PrismRag.Plugins.Parsing.Text;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
-using PrismRag.Testing.Models;
 
 namespace PrismRag.Client.Tests;
 
@@ -79,11 +78,6 @@ public sealed class SampleDeployment : IAsyncDisposable
         using var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.CreateHandler() });
         await client.V1.Auth.Bootstrap.PostAsync(new BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Samples" }, cancellationToken: cancellationToken);
         await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: cancellationToken);
-        await SendAsync(client, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey }, cancellationToken);
-        foreach (var (capability, model) in new[] { ("embedding", ScriptedModelProvider.EmbeddingModel), ("chat", ScriptedModelProvider.ChatModel) })
-        {
-            await SendAsync(client, HttpMethod.Put, $"api/v1/default-models/{capability}", new { model = $"{model}@main@{ScriptedModelProvider.ProviderId}" }, cancellationToken);
-        }
 
         var dataset = (await client.V1.Datasets.PostAsync(new CreateDatasetRequest { Name = "Policies" }, cancellationToken: cancellationToken))!.Id!;
         var assistant = await SendAsync(client, HttpMethod.Post, "api/v1/assistants", new { name = "Policies", datasets = new[] { dataset } }, cancellationToken);

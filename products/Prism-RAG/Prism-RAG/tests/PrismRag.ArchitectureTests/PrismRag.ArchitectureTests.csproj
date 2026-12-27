@@ -19,7 +19,6 @@
     <ProjectReference Include="../../src/Modules/Platform/PrismRag.Platform.Contracts/PrismRag.Platform.Contracts.csproj" />
     <ProjectReference Include="../../src/Modules/Platform/PrismRag.Platform/PrismRag.Platform.csproj" />
     <ProjectReference Include="../../src/Modules/Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />
-    <ProjectReference Include="../../src/Modules/Models/PrismRag.Models/PrismRag.Models.csproj" />
     <ProjectReference Include="../../src/Modules/Knowledge/PrismRag.Knowledge.Contracts/PrismRag.Knowledge.Contracts.csproj" />
     <ProjectReference Include="../../src/Modules/Templates/PrismRag.Templates.Contracts/PrismRag.Templates.Contracts.csproj" />
     <ProjectReference Include="../../src/Modules/Templates/PrismRag.Templates/PrismRag.Templates.csproj" />
@@ -51,11 +50,7 @@
     <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
     <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Enrichment/PrismRag.Plugins.Enrichment.csproj" />
     <ProjectReference Include="../../src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
-    <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.OpenAI.Common/PrismRag.Plugins.Models.OpenAI.Common.csproj" />
-    <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.OpenAI/PrismRag.Plugins.Models.OpenAI.csproj" />
-    <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.OpenAICompatible/PrismRag.Plugins.Models.OpenAICompatible.csproj" />
-    <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.RerankHttp/PrismRag.Plugins.Models.RerankHttp.csproj" />
-    <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.Ollama/PrismRag.Plugins.Models.Ollama.csproj" />
+    <ProjectReference Include="../../src/Plugins/Rerank/PrismRag.Plugins.Rerank.Http/PrismRag.Plugins.Rerank.Http.csproj" />
     <ProjectReference Include="../../src/Hosts/PrismRag.Api/PrismRag.Api.csproj" />
     <ProjectReference Include="../../src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj" />
     <ProjectReference Include="../../src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj" />

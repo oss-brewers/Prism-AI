@@ -1376,15 +1376,6 @@ PrismRag.Abstractions.Messaging.QueueStats.Queue.init -> void
 PrismRag.Abstractions.Messaging.QueueStats.QueueStats(string! Queue, long Ready, long Leased, long Delayed, long DeadLettered, System.TimeSpan? OldestReadyAge = null) -> void
 PrismRag.Abstractions.Messaging.QueueStats.Ready.get -> long
 PrismRag.Abstractions.Messaging.QueueStats.Ready.init -> void
-PrismRag.Abstractions.Models.AccountBalance
-PrismRag.Abstractions.Models.AccountBalance.<Clone>$() -> PrismRag.Abstractions.Models.AccountBalance!
-PrismRag.Abstractions.Models.AccountBalance.AccountBalance(decimal Amount, string! Currency) -> void
-PrismRag.Abstractions.Models.AccountBalance.Amount.get -> decimal
-PrismRag.Abstractions.Models.AccountBalance.Amount.init -> void
-PrismRag.Abstractions.Models.AccountBalance.Currency.get -> string!
-PrismRag.Abstractions.Models.AccountBalance.Currency.init -> void
-PrismRag.Abstractions.Models.AccountBalance.Deconstruct(out decimal Amount, out string! Currency) -> void
-PrismRag.Abstractions.Models.AccountBalance.Equals(PrismRag.Abstractions.Models.AccountBalance? other) -> bool
 PrismRag.Abstractions.Models.AudioChunk
 PrismRag.Abstractions.Models.AudioChunk.<Clone>$() -> PrismRag.Abstractions.Models.AudioChunk!
 PrismRag.Abstractions.Models.AudioChunk.AudioChunk(System.ReadOnlyMemory<byte> Data, string! MediaType) -> void
@@ -1394,55 +1385,22 @@ PrismRag.Abstractions.Models.AudioChunk.Deconstruct(out System.ReadOnlyMemory<by
 PrismRag.Abstractions.Models.AudioChunk.Equals(PrismRag.Abstractions.Models.AudioChunk? other) -> bool
 PrismRag.Abstractions.Models.AudioChunk.MediaType.get -> string!
 PrismRag.Abstractions.Models.AudioChunk.MediaType.init -> void
-PrismRag.Abstractions.Models.ConnectionCheck
-PrismRag.Abstractions.Models.ConnectionCheck.<Clone>$() -> PrismRag.Abstractions.Models.ConnectionCheck!
-PrismRag.Abstractions.Models.ConnectionCheck.ConnectionCheck(bool Succeeded, string? Message = null, System.TimeSpan? Latency = null) -> void
-PrismRag.Abstractions.Models.ConnectionCheck.Deconstruct(out bool Succeeded, out string? Message, out System.TimeSpan? Latency) -> void
-PrismRag.Abstractions.Models.ConnectionCheck.Equals(PrismRag.Abstractions.Models.ConnectionCheck? other) -> bool
-PrismRag.Abstractions.Models.ConnectionCheck.Latency.get -> System.TimeSpan?
-PrismRag.Abstractions.Models.ConnectionCheck.Latency.init -> void
-PrismRag.Abstractions.Models.ConnectionCheck.Message.get -> string?
-PrismRag.Abstractions.Models.ConnectionCheck.Message.init -> void
-PrismRag.Abstractions.Models.ConnectionCheck.Succeeded.get -> bool
-PrismRag.Abstractions.Models.ConnectionCheck.Succeeded.init -> void
-PrismRag.Abstractions.Models.IAccountBalanceProvider
-PrismRag.Abstractions.Models.IAccountBalanceProvider.GetBalanceAsync(PrismRag.Abstractions.Models.ProviderInstance! instance, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Models.AccountBalance?>!
-PrismRag.Abstractions.Models.IChatModelFactory
-PrismRag.Abstractions.Models.IChatModelFactory.CreateChatClient(PrismRag.Abstractions.Models.ProviderInstance! instance, PrismRag.Abstractions.Models.ModelDescriptor! model) -> Microsoft.Extensions.AI.IChatClient!
 PrismRag.Abstractions.Models.IDocumentModels
 PrismRag.Abstractions.Models.IDocumentModels.DocumentOcrAsync(PrismRag.Abstractions.Models.ModelUse! use, string? target, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PrismRag.Abstractions.Models.IDocumentOcr!>
 PrismRag.Abstractions.Models.IDocumentModels.SpeechToTextAsync(PrismRag.Abstractions.Models.ModelUse! use, string? target, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PrismRag.Abstractions.Models.ISpeechToText!>
 PrismRag.Abstractions.Models.IDocumentOcr
 PrismRag.Abstractions.Models.IDocumentOcr.RecognizeAsync(PrismRag.Abstractions.Models.OcrRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Models.OcrResult!>!
-PrismRag.Abstractions.Models.IDocumentOcrModelFactory
-PrismRag.Abstractions.Models.IDocumentOcrModelFactory.CreateDocumentOcr(PrismRag.Abstractions.Models.ProviderInstance! instance, PrismRag.Abstractions.Models.ModelDescriptor! model) -> PrismRag.Abstractions.Models.IDocumentOcr!
-PrismRag.Abstractions.Models.IEmbeddingModelFactory
-PrismRag.Abstractions.Models.IEmbeddingModelFactory.CreateEmbeddingGenerator(PrismRag.Abstractions.Models.ProviderInstance! instance, PrismRag.Abstractions.Models.ModelDescriptor! model) -> Microsoft.Extensions.AI.IEmbeddingGenerator<string!, Microsoft.Extensions.AI.Embedding<float>!>!
-PrismRag.Abstractions.Models.IModelPresets
-PrismRag.Abstractions.Models.IModelPresets.Presets.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Models.ModelDescriptor!>!
-PrismRag.Abstractions.Models.IModelProviderPlugin
-PrismRag.Abstractions.Models.IModelProviderPlugin.CheckConnectionAsync(PrismRag.Abstractions.Models.ProviderInstance! instance, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Models.ConnectionCheck!>!
-PrismRag.Abstractions.Models.IModelProviderPlugin.Descriptor.get -> PrismRag.Abstractions.Models.ModelProviderDescriptor!
-PrismRag.Abstractions.Models.IModelProviderPlugin.ListModelsAsync(PrismRag.Abstractions.Models.ProviderInstance! instance, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Models.ModelDescriptor!>!>!
 PrismRag.Abstractions.Models.IModelResolver
 PrismRag.Abstractions.Models.IModelResolver.ChatAsync(PrismRag.Abstractions.Models.ModelUse! use, string? target, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.Extensions.AI.IChatClient!>
 PrismRag.Abstractions.Models.IModelResolver.DescribeAsync(string? target, PrismRag.Abstractions.Models.ModelKind kind, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PrismRag.Abstractions.Models.ModelFacts!>
 PrismRag.Abstractions.Models.IModelResolver.EmbeddingAsync(PrismRag.Abstractions.Models.ModelUse! use, string? target, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.Extensions.AI.IEmbeddingGenerator<string!, Microsoft.Extensions.AI.Embedding<float>!>!>
 PrismRag.Abstractions.Models.IModelResolver.RerankerAsync(PrismRag.Abstractions.Models.ModelUse! use, string? target, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PrismRag.Abstractions.Models.IReranker!>
-PrismRag.Abstractions.Models.IProviderHttpClientFactory
-PrismRag.Abstractions.Models.IProviderHttpClientFactory.CreateClient(PrismRag.Abstractions.Models.ProviderInstance! instance, System.Net.Http.DelegatingHandler? outermost = null) -> System.Net.Http.HttpClient!
-PrismRag.Abstractions.Models.IRerankModelFactory
-PrismRag.Abstractions.Models.IRerankModelFactory.CreateReranker(PrismRag.Abstractions.Models.ProviderInstance! instance, PrismRag.Abstractions.Models.ModelDescriptor! model) -> PrismRag.Abstractions.Models.IReranker!
 PrismRag.Abstractions.Models.IReranker
 PrismRag.Abstractions.Models.IReranker.RerankAsync(string! query, System.Collections.Generic.IReadOnlyList<string!>! documents, PrismRag.Abstractions.Models.RerankOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Models.RerankScore!>!>!
 PrismRag.Abstractions.Models.ISpeechToText
 PrismRag.Abstractions.Models.ISpeechToText.TranscribeAsync(System.IO.Stream! audio, PrismRag.Abstractions.Models.TranscriptionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Models.Transcript!>!
-PrismRag.Abstractions.Models.ISpeechToTextModelFactory
-PrismRag.Abstractions.Models.ISpeechToTextModelFactory.CreateSpeechToText(PrismRag.Abstractions.Models.ProviderInstance! instance, PrismRag.Abstractions.Models.ModelDescriptor! model) -> PrismRag.Abstractions.Models.ISpeechToText!
 PrismRag.Abstractions.Models.ITextToSpeech
 PrismRag.Abstractions.Models.ITextToSpeech.SynthesizeAsync(string! text, PrismRag.Abstractions.Models.SpeechOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Abstractions.Models.AudioChunk!>!
-PrismRag.Abstractions.Models.ITextToSpeechModelFactory
-PrismRag.Abstractions.Models.ITextToSpeechModelFactory.CreateTextToSpeech(PrismRag.Abstractions.Models.ProviderInstance! instance, PrismRag.Abstractions.Models.ModelDescriptor! model) -> PrismRag.Abstractions.Models.ITextToSpeech!
 PrismRag.Abstractions.Models.ITokenCounter
 PrismRag.Abstractions.Models.ITokenCounter.Count(System.Collections.Generic.IEnumerable<Microsoft.Extensions.AI.ChatMessage!>! messages) -> int
 PrismRag.Abstractions.Models.ITokenCounter.Count(string! text) -> int
@@ -1510,20 +1468,6 @@ PrismRag.Abstractions.Models.ModelKind.Rerank = 2 -> PrismRag.Abstractions.Model
 PrismRag.Abstractions.Models.ModelLane
 PrismRag.Abstractions.Models.ModelLane.Background = 1 -> PrismRag.Abstractions.Models.ModelLane
 PrismRag.Abstractions.Models.ModelLane.Interactive = 0 -> PrismRag.Abstractions.Models.ModelLane
-PrismRag.Abstractions.Models.ModelProviderDescriptor
-PrismRag.Abstractions.Models.ModelProviderDescriptor.<Clone>$() -> PrismRag.Abstractions.Models.ModelProviderDescriptor!
-PrismRag.Abstractions.Models.ModelProviderDescriptor.Capabilities.get -> PrismRag.Abstractions.Models.ModelCapabilities
-PrismRag.Abstractions.Models.ModelProviderDescriptor.Capabilities.init -> void
-PrismRag.Abstractions.Models.ModelProviderDescriptor.DisplayName.get -> string!
-PrismRag.Abstractions.Models.ModelProviderDescriptor.DisplayName.init -> void
-PrismRag.Abstractions.Models.ModelProviderDescriptor.Equals(PrismRag.Abstractions.Models.ModelProviderDescriptor? other) -> bool
-PrismRag.Abstractions.Models.ModelProviderDescriptor.Id.get -> string!
-PrismRag.Abstractions.Models.ModelProviderDescriptor.Id.init -> void
-PrismRag.Abstractions.Models.ModelProviderDescriptor.ModelProviderDescriptor() -> void
-PrismRag.Abstractions.Models.ModelProviderDescriptor.Regions.get -> System.Collections.Generic.IReadOnlyList<string!>!
-PrismRag.Abstractions.Models.ModelProviderDescriptor.Regions.init -> void
-PrismRag.Abstractions.Models.ModelProviderDescriptor.SettingsSchema.get -> PrismRag.Abstractions.Common.JsonSchemaDocument!
-PrismRag.Abstractions.Models.ModelProviderDescriptor.SettingsSchema.init -> void
 PrismRag.Abstractions.Models.ModelTarget
 PrismRag.Abstractions.Models.ModelTargets
 PrismRag.Abstractions.Models.ModelTargets.<Clone>$() -> PrismRag.Abstractions.Models.ModelTargets!
@@ -1600,22 +1544,6 @@ PrismRag.Abstractions.Models.OcrTextBlock.Position.get -> PrismRag.Abstractions.
 PrismRag.Abstractions.Models.OcrTextBlock.Position.init -> void
 PrismRag.Abstractions.Models.OcrTextBlock.Text.get -> string!
 PrismRag.Abstractions.Models.OcrTextBlock.Text.init -> void
-PrismRag.Abstractions.Models.ProviderInstance
-PrismRag.Abstractions.Models.ProviderInstance.<Clone>$() -> PrismRag.Abstractions.Models.ProviderInstance!
-PrismRag.Abstractions.Models.ProviderInstance.Credential.get -> PrismRag.Abstractions.Security.SecretRef?
-PrismRag.Abstractions.Models.ProviderInstance.Credential.init -> void
-PrismRag.Abstractions.Models.ProviderInstance.Endpoint.get -> System.Uri?
-PrismRag.Abstractions.Models.ProviderInstance.Endpoint.init -> void
-PrismRag.Abstractions.Models.ProviderInstance.Equals(PrismRag.Abstractions.Models.ProviderInstance? other) -> bool
-PrismRag.Abstractions.Models.ProviderInstance.Id.get -> string!
-PrismRag.Abstractions.Models.ProviderInstance.Id.init -> void
-PrismRag.Abstractions.Models.ProviderInstance.ProviderId.get -> string!
-PrismRag.Abstractions.Models.ProviderInstance.ProviderId.init -> void
-PrismRag.Abstractions.Models.ProviderInstance.ProviderInstance() -> void
-PrismRag.Abstractions.Models.ProviderInstance.Region.get -> string?
-PrismRag.Abstractions.Models.ProviderInstance.Region.init -> void
-PrismRag.Abstractions.Models.ProviderInstance.Settings.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
-PrismRag.Abstractions.Models.ProviderInstance.Settings.init -> void
 PrismRag.Abstractions.Models.RerankOptions
 PrismRag.Abstractions.Models.RerankOptions.<Clone>$() -> PrismRag.Abstractions.Models.RerankOptions!
 PrismRag.Abstractions.Models.RerankOptions.Equals(PrismRag.Abstractions.Models.RerankOptions? other) -> bool
@@ -2068,7 +1996,6 @@ PrismRag.Abstractions.Plugins.IPluginBuilder.AddJobQueue<T>(string! key) -> Pris
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddKnowledgeCompiler<T>() -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddLayoutAnalyzer<T>() -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddLeaseProvider<T>(string! key) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
-PrismRag.Abstractions.Plugins.IPluginBuilder.AddModelProvider<T>() -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddProvider<TPort, TImplementation>(PrismRag.Abstractions.Plugins.PortId port, string! key) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddRetrievalStep<T>() -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddSearchIndexProvider<T>(string! key) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
@@ -3252,24 +3179,15 @@ override PrismRag.Abstractions.Messaging.QueueSignal.ToString() -> string!
 override PrismRag.Abstractions.Messaging.QueueStats.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Messaging.QueueStats.GetHashCode() -> int
 override PrismRag.Abstractions.Messaging.QueueStats.ToString() -> string!
-override PrismRag.Abstractions.Models.AccountBalance.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Models.AccountBalance.GetHashCode() -> int
-override PrismRag.Abstractions.Models.AccountBalance.ToString() -> string!
 override PrismRag.Abstractions.Models.AudioChunk.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Models.AudioChunk.GetHashCode() -> int
 override PrismRag.Abstractions.Models.AudioChunk.ToString() -> string!
-override PrismRag.Abstractions.Models.ConnectionCheck.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Models.ConnectionCheck.GetHashCode() -> int
-override PrismRag.Abstractions.Models.ConnectionCheck.ToString() -> string!
 override PrismRag.Abstractions.Models.ModelDescriptor.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Models.ModelDescriptor.GetHashCode() -> int
 override PrismRag.Abstractions.Models.ModelDescriptor.ToString() -> string!
 override PrismRag.Abstractions.Models.ModelFacts.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Models.ModelFacts.GetHashCode() -> int
 override PrismRag.Abstractions.Models.ModelFacts.ToString() -> string!
-override PrismRag.Abstractions.Models.ModelProviderDescriptor.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Models.ModelProviderDescriptor.GetHashCode() -> int
-override PrismRag.Abstractions.Models.ModelProviderDescriptor.ToString() -> string!
 override PrismRag.Abstractions.Models.ModelTargets.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Models.ModelTargets.GetHashCode() -> int
 override PrismRag.Abstractions.Models.ModelTargets.ToString() -> string!
@@ -3285,9 +3203,6 @@ override PrismRag.Abstractions.Models.OcrResult.ToString() -> string!
 override PrismRag.Abstractions.Models.OcrTextBlock.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Models.OcrTextBlock.GetHashCode() -> int
 override PrismRag.Abstractions.Models.OcrTextBlock.ToString() -> string!
-override PrismRag.Abstractions.Models.ProviderInstance.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Models.ProviderInstance.GetHashCode() -> int
-override PrismRag.Abstractions.Models.ProviderInstance.ToString() -> string!
 override PrismRag.Abstractions.Models.RerankOptions.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Models.RerankOptions.GetHashCode() -> int
 override PrismRag.Abstractions.Models.RerankOptions.ToString() -> string!
@@ -3773,14 +3688,8 @@ static PrismRag.Abstractions.Messaging.QueueSignal.operator !=(PrismRag.Abstract
 static PrismRag.Abstractions.Messaging.QueueSignal.operator ==(PrismRag.Abstractions.Messaging.QueueSignal? left, PrismRag.Abstractions.Messaging.QueueSignal? right) -> bool
 static PrismRag.Abstractions.Messaging.QueueStats.operator !=(PrismRag.Abstractions.Messaging.QueueStats? left, PrismRag.Abstractions.Messaging.QueueStats? right) -> bool
 static PrismRag.Abstractions.Messaging.QueueStats.operator ==(PrismRag.Abstractions.Messaging.QueueStats? left, PrismRag.Abstractions.Messaging.QueueStats? right) -> bool
-static PrismRag.Abstractions.Models.AccountBalance.operator !=(PrismRag.Abstractions.Models.AccountBalance? left, PrismRag.Abstractions.Models.AccountBalance? right) -> bool
-static PrismRag.Abstractions.Models.AccountBalance.operator ==(PrismRag.Abstractions.Models.AccountBalance? left, PrismRag.Abstractions.Models.AccountBalance? right) -> bool
 static PrismRag.Abstractions.Models.AudioChunk.operator !=(PrismRag.Abstractions.Models.AudioChunk? left, PrismRag.Abstractions.Models.AudioChunk? right) -> bool
 static PrismRag.Abstractions.Models.AudioChunk.operator ==(PrismRag.Abstractions.Models.AudioChunk? left, PrismRag.Abstractions.Models.AudioChunk? right) -> bool
-static PrismRag.Abstractions.Models.ConnectionCheck.Failure(string! message) -> PrismRag.Abstractions.Models.ConnectionCheck!
-static PrismRag.Abstractions.Models.ConnectionCheck.Success(System.TimeSpan? latency = null) -> PrismRag.Abstractions.Models.ConnectionCheck!
-static PrismRag.Abstractions.Models.ConnectionCheck.operator !=(PrismRag.Abstractions.Models.ConnectionCheck? left, PrismRag.Abstractions.Models.ConnectionCheck? right) -> bool
-static PrismRag.Abstractions.Models.ConnectionCheck.operator ==(PrismRag.Abstractions.Models.ConnectionCheck? left, PrismRag.Abstractions.Models.ConnectionCheck? right) -> bool
 static PrismRag.Abstractions.Models.ModelCapabilitiesExtensions.Parse(string? text) -> PrismRag.Abstractions.Models.ModelCapabilities
 static PrismRag.Abstractions.Models.ModelCapabilitiesExtensions.Supports(this PrismRag.Abstractions.Models.ModelCapabilities capabilities, PrismRag.Abstractions.Models.ModelCapabilities required) -> bool
 static PrismRag.Abstractions.Models.ModelCapabilitiesExtensions.ToNames(this PrismRag.Abstractions.Models.ModelCapabilities capabilities) -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -3794,8 +3703,6 @@ static PrismRag.Abstractions.Models.ModelFeatures.Compilation(string! kind) -> s
 static PrismRag.Abstractions.Models.ModelFeatures.Enrich(string! enricher) -> string!
 static PrismRag.Abstractions.Models.ModelFeatures.IsKnown(string! feature) -> bool
 static PrismRag.Abstractions.Models.ModelFeatures.Prefixes.get -> System.Collections.Generic.IReadOnlyList<string!>!
-static PrismRag.Abstractions.Models.ModelProviderDescriptor.operator !=(PrismRag.Abstractions.Models.ModelProviderDescriptor? left, PrismRag.Abstractions.Models.ModelProviderDescriptor? right) -> bool
-static PrismRag.Abstractions.Models.ModelProviderDescriptor.operator ==(PrismRag.Abstractions.Models.ModelProviderDescriptor? left, PrismRag.Abstractions.Models.ModelProviderDescriptor? right) -> bool
 static PrismRag.Abstractions.Models.ModelTarget.IsStoredReference(string? text) -> bool
 static PrismRag.Abstractions.Models.ModelTarget.IsValid(string? text) -> bool
 static PrismRag.Abstractions.Models.ModelTargets.None.get -> PrismRag.Abstractions.Models.ModelTargets!
@@ -3809,8 +3716,6 @@ static PrismRag.Abstractions.Models.OcrResult.operator !=(PrismRag.Abstractions.
 static PrismRag.Abstractions.Models.OcrResult.operator ==(PrismRag.Abstractions.Models.OcrResult? left, PrismRag.Abstractions.Models.OcrResult? right) -> bool
 static PrismRag.Abstractions.Models.OcrTextBlock.operator !=(PrismRag.Abstractions.Models.OcrTextBlock? left, PrismRag.Abstractions.Models.OcrTextBlock? right) -> bool
 static PrismRag.Abstractions.Models.OcrTextBlock.operator ==(PrismRag.Abstractions.Models.OcrTextBlock? left, PrismRag.Abstractions.Models.OcrTextBlock? right) -> bool
-static PrismRag.Abstractions.Models.ProviderInstance.operator !=(PrismRag.Abstractions.Models.ProviderInstance? left, PrismRag.Abstractions.Models.ProviderInstance? right) -> bool
-static PrismRag.Abstractions.Models.ProviderInstance.operator ==(PrismRag.Abstractions.Models.ProviderInstance? left, PrismRag.Abstractions.Models.ProviderInstance? right) -> bool
 static PrismRag.Abstractions.Models.RerankOptions.operator !=(PrismRag.Abstractions.Models.RerankOptions? left, PrismRag.Abstractions.Models.RerankOptions? right) -> bool
 static PrismRag.Abstractions.Models.RerankOptions.operator ==(PrismRag.Abstractions.Models.RerankOptions? left, PrismRag.Abstractions.Models.RerankOptions? right) -> bool
 static PrismRag.Abstractions.Models.RerankScore.operator !=(PrismRag.Abstractions.Models.RerankScore? left, PrismRag.Abstractions.Models.RerankScore? right) -> bool
@@ -3892,12 +3797,12 @@ static PrismRag.Abstractions.Plugins.PortId.DocumentParser.get -> PrismRag.Abstr
 static PrismRag.Abstractions.Plugins.PortId.Enricher.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.EventBus.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.FusionStrategy.get -> PrismRag.Abstractions.Plugins.PortId
+static PrismRag.Abstractions.Plugins.PortId.GatewayProvider.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Infrastructure.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Plugins.PortId>!
 static PrismRag.Abstractions.Plugins.PortId.JobQueue.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.KnowledgeCompiler.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.LayoutAnalyzer.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Leases.get -> PrismRag.Abstractions.Plugins.PortId
-static PrismRag.Abstractions.Plugins.PortId.ModelProvider.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.ProtocolAdapter.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.RetrievalStep.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Sandbox.get -> PrismRag.Abstractions.Plugins.PortId

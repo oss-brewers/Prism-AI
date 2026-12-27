@@ -62,16 +62,15 @@ public sealed class DatasetHandlerTests(KnowledgeHost fixture) : IClassFixture<K
     public async Task An_empty_dataset_takes_another_embedding_model_with_its_dimensions__but_one_with_chunks_does_not()
     {
         using var owner = await fixture.OwnerAsync();
-        var instance = (await SendAsync<JsonElement>(owner, HttpMethod.Get, "api/v1/provider-instances")).EnumerateArray().Single(item => item.GetProperty("name").GetString() == Instance).GetProperty("id").GetString();
-        var model = $"hand-embed-{IdFactory.System.NewGuid():N}"[..20];
-        await SendAsync<JsonElement>(owner, HttpMethod.Post, $"api/v1/provider-instances/{instance}/models", new { name = model, capabilities = new[] { "embedding" }, contextWindow = 512, embeddingDimensions = 32 }, HttpStatusCode.Created);
+        // An embedding model 32 wide: the scripted provider reads the width from its name (C2.3).
+        var model = $"hand-embed-x{IdFactory.System.NewGuid():N}"[..20] + "-32";
         var (dataset, etag) = await CreateAsync(owner, new { name = UniqueName("Remodel") });
         var id = dataset.GetProperty("id").GetString()!;
         var path = $"api/v1/datasets/{id}";
 
         using var unknown = await SendRawAsync(owner, HttpMethod.Patch, path, new { embeddingModel = $"nowhere@{Instance}@{ScriptedModelProvider.ProviderId}" }, etag);
         using var badScope = await SendRawAsync(owner, HttpMethod.Patch, path, new { sharingScope = "everyone" }, etag);
-        using var changed = await SendRawAsync(owner, HttpMethod.Patch, path, new { embeddingModel = $"{model}@{Instance}@{ScriptedModelProvider.ProviderId}" }, etag);
+        using var changed = await SendRawAsync(owner, HttpMethod.Patch, path, new { embeddingModel = $"{Instance}/{model}" }, etag);
         var body = JsonElement.Parse(await changed.Content.ReadAsStringAsync(Cancellation));
         await using (var scope = fixture.Host.App.Services.CreateAsyncScope())
         using (WorkspaceScope.Begin(WorkspaceId.Parse(fixture.Team)))

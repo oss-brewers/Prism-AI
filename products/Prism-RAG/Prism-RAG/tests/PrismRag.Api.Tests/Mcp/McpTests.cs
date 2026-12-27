@@ -139,8 +139,6 @@ public sealed class McpHost : IAsyncLifetime
         using var owner = await OwnerAsync(workspace: null);
         var team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = name }, cancellationToken: TestContext.Current.CancellationToken))!.Id!;
         owner.Workspace = team;
-        await SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey });
-        await SendAsync(owner, HttpMethod.Put, "api/v1/default-models/embedding", new { model = Model });
         var (_, dataset) = await SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = datasetName });
         var datasetId = dataset.GetProperty("id").GetString()!;
 

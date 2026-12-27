@@ -7,7 +7,6 @@ using PrismRag.Abstractions.Channels;
 using PrismRag.Abstractions.Connectors;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Messaging;
-using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Plugins;
 using PrismRag.Abstractions.Retrieval;
@@ -93,8 +92,6 @@ internal sealed class PluginBuilder(
         return AddKeyed<TPort, TImplementation>(port, key);
     }
 
-    public IPluginBuilder AddModelProvider<T>()
-        where T : class, IModelProviderPlugin => AddToCatalogue<IModelProviderPlugin, T>(PortId.ModelProvider);
 
     public IPluginBuilder AddDocumentParser<T>()
         where T : class, IDocumentParser => AddToCatalogue<IDocumentParser, T>(PortId.DocumentParser);

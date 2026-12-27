@@ -1,5 +1,4 @@
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using PrismRag.Abstractions.Access;
 using PrismRag.Abstractions.Models;
@@ -124,14 +123,6 @@ public sealed class GatewayModelResolverTests
         refused.Error.Metadata["retryable"].Should().Be(true);
     }
 
-    [Fact]
-    public void The_path_is_builtin_unless_the_setting_says_gateway()
-    {
-        ModelPathRegistration.Read(Configuration(null)).Path.Should().Be(ModelPaths.Builtin);
-        ModelPathRegistration.Read(Configuration("gateway")).Path.Should().Be(ModelPaths.Gateway);
-        var wrong = () => ModelPathRegistration.Read(Configuration("direct"));
-        wrong.Should().Throw<InvalidOperationException>().WithMessage("*direct*");
-    }
 
     [Fact]
     public void A_description_of_the_gateway__keeps_the_window_the_dimensions_and_the_capabilities()
@@ -140,6 +131,16 @@ public sealed class GatewayModelResolverTests
 
         described.Should().BeEquivalentTo(new { Name = "openai/gpt-5", ContextWindow = 400_000, MaxOutputTokens = 128_000 }, options => options.ExcludingMissingMembers());
         described.Capabilities.Should().Be(ModelCapabilities.Chat | ModelCapabilities.Streaming | ModelCapabilities.Vision);
+    }
+
+    [Fact]
+    public async Task A_kind_without_a_default__is_refused_as_not_configured()
+    {
+        var gateway = new FakeGateway { NoModels = true };
+
+        var act = async () => await Resolver(gateway).DescribeAsync(null, ModelKind.Embedding, Cancellation);
+
+        (await act.Should().ThrowAsync<ModelUnavailableException>()).Which.Code.Should().Be(ModelErrorCodes.NotConfigured);
     }
 
     [Fact]
@@ -158,8 +159,6 @@ public sealed class GatewayModelResolverTests
         after.Reference.Should().Be("openai/text-embedding-4");
     }
 
-    private static IConfiguration Configuration(string? path) =>
-        new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Prism:Rag:Models:Path"] = path }).Build();
 
     private static GatewayModelResolver Resolver(FakeGateway gateway, Dictionary<string, string>? features = null) =>
         new(gateway, gateway, new Context(_tenant, system: false), new GatewayModelOptions { Features = features ?? [] }, NullLogger<GatewayModelResolver>.Instance);
@@ -185,6 +184,8 @@ public sealed class GatewayModelResolverTests
 
         public string EmbeddingModel { get; set; } = "text-embedding-3";
 
+        public bool NoModels { get; init; }
+
         public ValueTask<IChatClient> GetChatClientAsync(Gateway.ModelRequest request, CancellationToken ct) => Answer<IChatClient>(request, new NoChat());
 
         public ValueTask<IEmbeddingGenerator<string, Embedding<float>>> GetEmbeddingGeneratorAsync(Gateway.ModelRequest request, CancellationToken ct) =>
@@ -199,7 +200,7 @@ public sealed class GatewayModelResolverTests
         public ValueTask<Gateway.ResolvedRoute> ResolveAsync(string tenant, Gateway.ModelTarget target, IReadOnlyList<Gateway.ModelRef> fallbacks, CancellationToken ct)
         {
             Resolved.Add(target.ToString()!);
-            return ValueTask.FromResult(new Gateway.ResolvedRoute([new Gateway.ModelDescriptor(new Gateway.ModelRef("openai", EmbeddingModel), Gateway.ModelKind.Embedding, Gateway.ModelCapabilities.None, EmbeddingDimensions: 1536)]));
+            return NoModels ? ValueTask.FromResult(new Gateway.ResolvedRoute([])) : ValueTask.FromResult(new Gateway.ResolvedRoute([new Gateway.ModelDescriptor(new Gateway.ModelRef("openai", EmbeddingModel), Gateway.ModelKind.Embedding, Gateway.ModelCapabilities.None, EmbeddingDimensions: 1536)]));
         }
 
         public Gateway.ITokenCounter GetTokenCounter(Gateway.ModelDescriptor model) => throw new NotSupportedException();

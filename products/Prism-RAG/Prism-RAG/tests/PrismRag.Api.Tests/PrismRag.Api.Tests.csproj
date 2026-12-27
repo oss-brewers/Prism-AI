@@ -16,6 +16,7 @@
     <PackageReference Include="ModelContextProtocol" />
     <PackageReference Include="NSubstitute" />
     <PackageReference Include="OpenAI" />
+    <PackageReference Include="PrismAI.Gateway.Testing" />
   </ItemGroup>
 
   <ItemGroup>

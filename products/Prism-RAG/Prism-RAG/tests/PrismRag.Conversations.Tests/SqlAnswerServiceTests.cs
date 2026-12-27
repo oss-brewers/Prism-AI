@@ -175,7 +175,6 @@ public sealed class SqlAnswerServiceTests : IClassFixture<SqlHost>, IDisposable
         var (ours, _) = await _fixture.TableAsync(owner, _fixture.Team, SqlHost.Orders);
         var other = (await owner.V1.Workspaces.PostAsync(new PrismRag.Client.Generated.Models.CreateWorkspaceRequest { Name = $"Other {IdFactory.System.NewGuid():N}" }, cancellationToken: Cancellation))!.Id!;
         using var elsewhere = await _fixture.SignedInAsync(ConversationsHost.Email, other);
-        (await ConversationsHost.SendAsync(elsewhere, HttpMethod.Post, "api/v1/provider-instances", new { providerId = PrismRag.Testing.Models.ScriptedModelProvider.ProviderId, name = "main", apiKey = PrismRag.Testing.Models.ScriptedModelProvider.ValidKey })).Status.Should().Be(HttpStatusCode.Created);
         var (theirs, _) = await _fixture.TableAsync(elsewhere, other, SqlHost.Orders);
 
         var (count, columns, own, written, slow) = await _fixture.InWorkspaceAsync(_fixture.Team, async services =>

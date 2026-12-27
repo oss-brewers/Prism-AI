@@ -1,57 +1,7 @@
-using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
-using Microsoft.Extensions.AI;
-using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Documents;
-using PrismRag.Abstractions.Security;
 
 namespace PrismRag.Abstractions.Models;
-
-/// <summary>What a model provider plugin is and what its instances are configured with.</summary>
-[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record ModelProviderDescriptor
-{
-    /// <summary>The id of the provider, for example <c>openai</c>.</summary>
-    public required string Id { get; init; }
-
-    /// <summary>The name shown to administrators.</summary>
-    public required string DisplayName { get; init; }
-
-    /// <summary>Everything any model of the provider can do.</summary>
-    public required ModelCapabilities Capabilities { get; init; }
-
-    /// <summary>The schema of the settings of one instance. The web client renders the form from it.</summary>
-    public JsonSchemaDocument SettingsSchema { get; init; } = JsonSchemaDocument.Empty;
-
-    /// <summary>The regions an instance can be placed in, when the provider has regions.</summary>
-    public IReadOnlyList<string> Regions { get; init; } = [];
-}
-
-/// <summary>
-/// One configured account of a provider: where it is and how to reach it. Credentials are a reference to a
-/// secret, never the secret.
-/// </summary>
-[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record ProviderInstance
-{
-    /// <summary>The id of the instance.</summary>
-    public required string Id { get; init; }
-
-    /// <summary>The id of the provider it is an instance of.</summary>
-    public required string ProviderId { get; init; }
-
-    /// <summary>The endpoint, when it differs from the provider's default.</summary>
-    public Uri? Endpoint { get; init; }
-
-    /// <summary>The region, when the provider has regions.</summary>
-    public string? Region { get; init; }
-
-    /// <summary>The settings that are not secret, as the provider's schema describes them.</summary>
-    public IReadOnlyDictionary<string, string> Settings { get; init; } = FrozenDictionary<string, string>.Empty;
-
-    /// <summary>The reference to the credentials, when the provider needs any.</summary>
-    public SecretRef? Credential { get; init; }
-}
 
 /// <summary>One model of a provider and what it can do.</summary>
 /// <param name="Name">The name the provider knows the model by.</param>
@@ -72,105 +22,6 @@ public sealed record ModelDescriptor(
     IReadOnlyList<int>? SelectableDimensions = null,
     string? TokenizerId = null,
     IReadOnlyDictionary<string, string>? Extra = null);
-
-/// <summary>Whether an instance could be reached with its settings.</summary>
-/// <param name="Succeeded">True when the provider answered and accepted the credentials.</param>
-/// <param name="Message">What went wrong, for an administrator.</param>
-/// <param name="Latency">How long the provider took to answer.</param>
-public sealed record ConnectionCheck(bool Succeeded, string? Message = null, TimeSpan? Latency = null)
-{
-    /// <summary>A check that passed.</summary>
-    public static ConnectionCheck Success(TimeSpan? latency = null) => new(true, null, latency);
-
-    /// <summary>A check that failed.</summary>
-    public static ConnectionCheck Failure(string message)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(message);
-        return new ConnectionCheck(false, message);
-    }
-}
-
-/// <summary>What is left on a provider account.</summary>
-/// <param name="Amount">The amount.</param>
-/// <param name="Currency">The ISO 4217 code of the currency, or the provider's name for its credits.</param>
-[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record AccountBalance(decimal Amount, string Currency);
-
-/// <summary>
-/// A model provider. It describes itself, checks a connection and lists models; what it can create it says
-/// by implementing the matching factory interfaces. The platform, not the plugin, wraps every client a
-/// factory returns with telemetry, metering, rate limiting and resilience.
-/// </summary>
-public interface IModelProviderPlugin
-{
-    /// <summary>What the provider is.</summary>
-    ModelProviderDescriptor Descriptor { get; }
-
-    /// <summary>Checks that an instance can be reached with its settings.</summary>
-    Task<ConnectionCheck> CheckConnectionAsync(ProviderInstance instance, CancellationToken cancellationToken);
-
-    /// <summary>Lists the models an instance offers.</summary>
-    Task<IReadOnlyList<ModelDescriptor>> ListModelsAsync(ProviderInstance instance, CancellationToken cancellationToken);
-}
-
-/// <summary>Implemented by a provider that has chat models.</summary>
-public interface IChatModelFactory
-{
-    /// <summary>Creates a chat client for a model.</summary>
-    IChatClient CreateChatClient(ProviderInstance instance, ModelDescriptor model);
-}
-
-/// <summary>Implemented by a provider that has embedding models.</summary>
-public interface IEmbeddingModelFactory
-{
-    /// <summary>Creates an embedding generator for a model.</summary>
-    IEmbeddingGenerator<string, Embedding<float>> CreateEmbeddingGenerator(ProviderInstance instance, ModelDescriptor model);
-}
-
-/// <summary>Implemented by a provider that has rerank models.</summary>
-public interface IRerankModelFactory
-{
-    /// <summary>Creates a reranker for a model.</summary>
-    IReranker CreateReranker(ProviderInstance instance, ModelDescriptor model);
-}
-
-/// <summary>Implemented by a provider that has speech-to-text models.</summary>
-public interface ISpeechToTextModelFactory
-{
-    /// <summary>Creates a transcriber for a model.</summary>
-    ISpeechToText CreateSpeechToText(ProviderInstance instance, ModelDescriptor model);
-}
-
-/// <summary>Implemented by a provider that has text-to-speech models.</summary>
-public interface ITextToSpeechModelFactory
-{
-    /// <summary>Creates a synthesiser for a model.</summary>
-    ITextToSpeech CreateTextToSpeech(ProviderInstance instance, ModelDescriptor model);
-}
-
-/// <summary>Implemented by a provider that has document recognition models.</summary>
-public interface IDocumentOcrModelFactory
-{
-    /// <summary>Creates a recogniser for a model.</summary>
-    IDocumentOcr CreateDocumentOcr(ProviderInstance instance, ModelDescriptor model);
-}
-
-/// <summary>Implemented by a provider that can report what is left on an account.</summary>
-public interface IAccountBalanceProvider
-{
-    /// <summary>The balance of an instance's account, or null when the provider does not say.</summary>
-    Task<AccountBalance?> GetBalanceAsync(ProviderInstance instance, CancellationToken cancellationToken);
-}
-
-/// <summary>
-/// Implemented by a provider that ships a catalogue of the models it knows (FR-MOD-006). The platform lists these when
-/// the provider has no listing of its own, and fills in what a listing leaves out, such as the context window.
-/// </summary>
-public interface IModelPresets
-{
-    /// <summary>The models the provider knows, with what each can do.</summary>
-    IReadOnlyList<ModelDescriptor> Presets { get; }
-}
 
 /// <summary>How relevant one document is to a query.</summary>
 /// <param name="Index">The position of the document in the list that was passed in.</param>
@@ -298,18 +149,4 @@ public interface IDocumentOcr
 {
     /// <summary>Recognises the text of a page image or a document.</summary>
     Task<OcrResult> RecognizeAsync(OcrRequest request, CancellationToken cancellationToken = default);
-}
-
-/// <summary>
-/// Gives a model provider plugin the HTTP client of one of its instances (WP-2.8): the platform's resilience pipeline of
-/// that instance (timeouts, retries that honour <c>Retry-After</c>, a circuit breaker, a concurrency limit) and the guard
-/// against requests to private addresses. A plugin that has a factory uses it rather than making a client of its own.
-/// </summary>
-public interface IProviderHttpClientFactory
-{
-    /// <summary>
-    /// A client for the instance. A handler of the plugin's own, such as one that signs requests or reads the provider's
-    /// error statuses, goes outermost, so that it sees each request once and each final answer after the retries.
-    /// </summary>
-    HttpClient CreateClient(ProviderInstance instance, DelegatingHandler? outermost = null);
 }

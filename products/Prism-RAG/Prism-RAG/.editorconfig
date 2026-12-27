@@ -325,7 +325,7 @@ dotnet_diagnostic.CA1031.severity = none
 dotnet_diagnostic.CA1819.severity = none
 
 # RS0030: the tests of the guard drive its primary handler directly, with a client of their own, to see what it refuses before any connection.
-[tests/PrismRag.Infrastructure.Tests/Resilience/ProviderResilienceTests.cs]
+[tests/PrismRag.Infrastructure.Tests/Resilience/SsrfGuardTests.cs]
 dotnet_diagnostic.RS0030.severity = none
 
 # RS0030, CA2000: the fake stores of the connector tests hand out clients over themselves, as the guarded factory would; the store owns its handler.
@@ -392,7 +392,7 @@ dotnet_diagnostic.CS0618.severity = none
 [src/Modules/Templates/PrismRag.Templates.Contracts/**.cs]
 dotnet_diagnostic.CA1720.severity = none
 
-[src/Plugins/Models/PrismRag.Plugins.Models.RerankHttp/GatewayRerankProvider.cs]
+[src/Plugins/Rerank/PrismRag.Plugins.Rerank.Http/GatewayRerankProvider.cs]
 # RS0030, CA2000: Prism Gateway gives a provider its transport, already guarded and pooled by the gateway; the client wraps it without owning it, and lives as long as the reranker the gateway caches.
 dotnet_diagnostic.RS0030.severity = none
 dotnet_diagnostic.CA2000.severity = none

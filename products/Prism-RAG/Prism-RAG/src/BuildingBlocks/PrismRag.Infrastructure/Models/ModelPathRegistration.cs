@@ -6,61 +6,57 @@ using PrismRag.Abstractions.Models;
 
 namespace PrismRag.Infrastructure.Models;
 
-/// <summary>The path to a model of the hosts (C2.1): the platform's model gateway, or Prism Gateway.</summary>
+/// <summary>The path to a model of the hosts: Prism Gateway, the only one from C2.3.</summary>
 public static class ModelPathRegistration
 {
     /// <summary>The setting that chooses the gateway's store: <c>postgresql</c> (the default) or <c>memory</c>, for tests.</summary>
     public const string StoreKey = "Prism:Rag:Models:Store";
 
     /// <summary>
-    /// Reads <c>Prism:Rag:Models</c> and, on the path <c>gateway</c>, adds Prism Gateway with its PostgreSQL stores and
-    /// makes <see cref="GatewayModelResolver"/> the knowledge side's <see cref="IModelResolver"/>. A host calls it after
-    /// the Models module, whose resolver it replaces.
+    /// Reads <c>Prism:Rag:Models</c>, adds Prism Gateway with its PostgreSQL stores (or the in-memory ones, for tests) and
+    /// what Prism-RAG gives it, and makes <see cref="GatewayModelResolver"/> the <see cref="IModelResolver"/>.
     /// </summary>
     /// <param name="services">The host's services.</param>
     /// <param name="configuration">The host's configuration.</param>
     /// <returns>The services.</returns>
-    /// <exception cref="InvalidOperationException">The path is neither <c>builtin</c> nor <c>gateway</c>.</exception>
     public static IServiceCollection AddPrismRagModelPath(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
-        var options = Read(configuration);
-        services.TryAddSingleton(options);
-        if (options.Path != ModelPaths.Gateway)
-        {
-            return services;
-        }
-
+        services.TryAddSingleton(Read(configuration));
         // What Prism-RAG gives the gateway (C2.2): its secret store, outbound guard, redaction, authorisation and audit.
         var gateway = services.AddPrismGateway(configuration)
             .UseSecretProvider<SecretStoreProvider>()
             .UseEndpointGuard<OutboundEndpointGuard>()
             .UseRedactor<GatewayRedactor>()
             .UseAuthorizer<KnowledgeGatewayAuthorizer>()
-            .UseAuditSink<GatewayAuditToSink>();
-        if (!string.Equals(configuration[StoreKey], "memory", StringComparison.OrdinalIgnoreCase))
+            .UseAuditSink<GatewayAuditToSink>()
+
+            // The providers a connection may name; the connections themselves are the operator's (Prism:Gateway:Connections)
+            // or a tenant's, through the gateway's management API (C2.3).
+            .AddModelProvider<Prism.Gateway.Providers.OpenAI.OpenAIModelProvider>()
+            .AddModelProvider<Prism.Gateway.Providers.OpenAI.OpenAICompatibleModelProvider>()
+            .AddModelProvider<Prism.Gateway.Providers.Ollama.OllamaModelProvider>()
+            .AddModelProvider<Prism.Gateway.Providers.Anthropic.AnthropicModelProvider>();
+        // A host without a database (a check of its configuration, a tool) keeps the gateway's stores in memory.
+        var connection = configuration["Prism:Gateway:Stores:PostgreSql:ConnectionString"] ?? configuration.GetConnectionString(Persistence.PersistenceOptions.ConnectionStringName);
+        if (!string.Equals(configuration[StoreKey], "memory", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(connection))
         {
-            gateway.AddPostgreSqlStores(configuration);
+            // The gateway's stores live in Prism-RAG's database, in the gateway's own schema, unless they are given another.
+            gateway.AddPostgreSqlStores(configuration, options => options.ConnectionString ??= configuration.GetConnectionString(Persistence.PersistenceOptions.ConnectionStringName));
         }
 
-        services.Replace(ServiceDescriptor.Scoped<IModelResolver, GatewayModelResolver>());
+        services.TryAddScoped<IModelResolver, GatewayModelResolver>();
+
+        // The token counters, by the tokenizer a model's description names (the Models module registered them until C2.3).
+        services.TryAddSingleton<PrismRag.Abstractions.Models.ITokenCounterProvider, Text.TokenCounterProvider>();
         return services;
     }
 
-    /// <summary>The settings, checked.</summary>
-    /// <exception cref="InvalidOperationException">The path is neither <c>builtin</c> nor <c>gateway</c>.</exception>
+    /// <summary>The settings.</summary>
     public static GatewayModelOptions Read(IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
-        var options = configuration.GetSection(GatewayModelOptions.Section).Get<GatewayModelOptions>() ?? new GatewayModelOptions();
-        if (string.IsNullOrWhiteSpace(options.Path))
-        {
-            options = new GatewayModelOptions { Features = options.Features };
-        }
-
-        return options.Path is ModelPaths.Builtin or ModelPaths.Gateway
-            ? options
-            : throw new InvalidOperationException($"{GatewayModelOptions.Section}:Path is '{options.Path}'; it is '{ModelPaths.Builtin}' or '{ModelPaths.Gateway}'.");
+        return configuration.GetSection(GatewayModelOptions.Section).Get<GatewayModelOptions>() ?? new GatewayModelOptions();
     }
 }

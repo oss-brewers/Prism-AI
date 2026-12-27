@@ -16,22 +16,8 @@ public sealed class GatewayModelOptions
     /// <summary>The model target of a feature or of a prefix of features, for calls that name none (L01, section 5).</summary>
     public Dictionary<string, string> Features { get; init; } = new(StringComparer.Ordinal);
 
-    /// <summary>
-    /// The path to a model: <c>builtin</c>, the platform's model gateway, or <c>gateway</c>, Prism Gateway. Only until
-    /// C2.3 removes the built-in path.
-    /// </summary>
-    public string Path { get; init; } = ModelPaths.Builtin;
 }
 
-/// <summary>The values of <see cref="GatewayModelOptions.Path"/>.</summary>
-public static class ModelPaths
-{
-    /// <summary>The platform's model gateway.</summary>
-    public const string Builtin = "builtin";
-
-    /// <summary>Prism Gateway.</summary>
-    public const string Gateway = "gateway";
-}
 
 /// <summary>
 /// The knowledge side's <see cref="IModelResolver"/> over Prism Gateway (L01, section 5; C2.1): every call is a
@@ -95,7 +81,7 @@ public sealed partial class GatewayModelResolver(
             Use = new Gateway.ModelUse(use.Feature)
             {
                 Lane = use.Lane == ModelLane.Background ? Gateway.ModelLane.Background : Gateway.ModelLane.Interactive,
-                Tags = new Gateway.ModelCallTags { ResourceId = use.ResourceId, RunId = use.RunId, SessionId = use.SessionId, UserId = use.UserId },
+                Tags = new Gateway.ModelCallTags { ResourceId = use.ResourceId, RunId = use.RunId, SessionId = use.SessionId, UserId = use.UserId ?? context.User?.ToString() },
             },
             Requires = Requires(use.Requires),
             Deadline = use.Deadline,
@@ -210,7 +196,9 @@ public sealed partial class GatewayModelResolver(
 
     private static ModelUnavailableException Unavailable(string code, string message, bool retryable, Exception? inner = null)
     {
-        var error = (retryable ? Error.DependencyFailed(code, message) : Error.Unprocessable(code, message)).WithMetadata("retryable", retryable);
+        var error = (code is Gateway.GatewayErrorCodes.ModelUnknown or Gateway.GatewayErrorCodes.ConnectionUnknown or Gateway.GatewayErrorCodes.RouteUnknown
+            ? Error.NotFound(code, message)
+            : retryable ? Error.DependencyFailed(code, message) : Error.Unprocessable(code, message)).WithMetadata("retryable", retryable);
         return new ModelUnavailableException(error, inner);
     }
 

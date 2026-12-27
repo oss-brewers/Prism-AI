@@ -192,9 +192,6 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
     public static async Task ModelsAsync(ApiUser owner, WorkspaceId workspace)
     {
         owner.Browser.Workspace = workspace;
-        (await owner.Browser.PostAsync("/api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = Instance, apiKey = ScriptedModelProvider.ValidKey })).StatusCode.Should().Be(HttpStatusCode.Created);
-        (await owner.Browser.SendAsync(HttpMethod.Put, "/api/v1/default-models/chat", new { model = ChatModel })).IsSuccessStatusCode.Should().BeTrue();
-        (await owner.Browser.SendAsync(HttpMethod.Put, "/api/v1/default-models/embedding", new { model = EmbeddingModel })).IsSuccessStatusCode.Should().BeTrue();
     }
 
     /// <summary>A dataset in the workspace, embedded with the workspace's scripted model; its id and width.</summary>

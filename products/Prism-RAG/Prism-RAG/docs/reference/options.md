@@ -6,7 +6,7 @@
 
 Every key the API host, the worker, the migrator and the sandbox executor read at start-up, with the values it takes, its default and what it does. A key is set in `appsettings.json`, as an environment variable with `__` for each colon (`Prism__Rag__Jobs__Queues__ingestion__Concurrency`), or on the command line. A `*` stands for a segment the deployment names: a list's index or a dictionary's key. The settings an administrator changes while the platform runs are not here: see [Configuration](../operate/configuration.md). A plugin's options are given under `Prism:Rag:Plugins:Catalogue:<plugin id>`, or, for the plugin that provides an infrastructure port, under `Prism:Rag:Plugins:<port>:Options`. A dash in the default column marks a key whose default is not a value of an options object: the code that reads it decides, as its description says.
 
-705 keys.
+693 keys.
 
 ## Environment variables
 
@@ -250,14 +250,6 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | Key | Values | Default | Description |
 |---|---|---|---|
 | `Prism:Rag:Models:Features:*` | a list of text | none | The model target of a feature or of a prefix of features, for calls that name none (L01, section 5). |
-| `Prism:Rag:Models:Gateway:CaptureContent` | `true` or `false` | `false` | The deployment's switch for recording prompts and completions in telemetry. Content is recorded only where a workspace has also opted in (design document 07, section 7.2); it is off by default. |
-| `Prism:Rag:Models:Gateway:EmbeddingConcurrency` | a whole number | `4` | How many batches of one embedding request run at once. |
-| `Prism:Rag:Models:Gateway:InteractiveMaxWait` | a duration, `[d.]hh:mm:ss` | `00:00:02` | How long an interactive use waits for its instance's rate limit before it fails. |
-| `Prism:Rag:Models:Gateway:MaxToolIterations` | a whole number | `10` | The most round trips the tool loop makes for one request. |
-| `Prism:Rag:Models:Gateway:UsageBatchSize` | a whole number | `100` | How many usage records are written in one batch. |
-| `Prism:Rag:Models:Gateway:UsageCapacity` | a whole number | `10000` | How many usage records wait for the sink before the oldest are dropped. |
-| `Prism:Rag:Models:Gateway:UsageFlushInterval` | a duration, `[d.]hh:mm:ss` | `00:00:02` | How long a usage record waits for its batch to fill before the batch is written. |
-| `Prism:Rag:Models:Gateway:UsageSinkRetries` | a whole number | `3` | How many times a batch the sink refused is tried again before it is dropped. |
 | `Prism:Rag:Models:Http:AllowedHosts:*` | a list of text | none | The hosts that may be reached although they resolve to a private address, such as a model server on the same network. |
 | `Prism:Rag:Models:Http:AllowPrivateNetworks` | `true` or `false` | `false` | Whether providers may be reached at private, loopback and link-local addresses at all; off by default. |
 | `Prism:Rag:Models:Http:AttemptTimeout` | a duration, `[d.]hh:mm:ss` | `00:02:00` | How long one attempt may take until the answer's headers arrive. |
@@ -270,11 +262,7 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `Prism:Rag:Models:Http:RetryDelay` | a duration, `[d.]hh:mm:ss` | `00:00:01` | The first wait before a retry; it doubles, with jitter, unless the provider says how long to wait. |
 | `Prism:Rag:Models:Http:SamplingDuration` | a duration, `[d.]hh:mm:ss` | `00:00:30` | The window over which failures are counted. |
 | `Prism:Rag:Models:Http:TotalTimeout` | a duration, `[d.]hh:mm:ss` | `00:03:00` | How long a call may take with its retries, until the answer's headers arrive. |
-| `Prism:Rag:Models:Path` | text | `builtin` | The path to a model: `builtin`, the platform's model gateway, or `gateway`, Prism Gateway. Only until C2.3 removes the built-in path. |
-| `Prism:Rag:Models:PlatformDefaults:*` | a list of text | none | The default models a new workspace starts with (FR-MOD-010), by capability, each a reference such as `Prism:Rag:Models:PlatformDefaults:chat = gpt-4o@main@openai`. |
 | `Prism:Rag:Models:Store` | text | — | The setting that chooses the gateway's store: `postgresql` (the default) or `memory`, for tests. |
-| `Prism:Rag:Models:Usage:EventRetentionMonths` | a whole number | `13` | The months of usage events kept, the current one included; the daily roll-up is kept beyond them. |
-| `Prism:Rag:Models:Usage:RollupInterval` | a duration, `[d.]hh:mm:ss` | `01:00:00` | How often the scheduler role rolls the events of yesterday and today up into the daily table. |
 
 ## `Prism:Rag:ParserHost`
 

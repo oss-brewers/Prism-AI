@@ -70,7 +70,7 @@ public static class TelemetryCatalog
     public const string AspNetCoreMeter = "Microsoft.AspNetCore.Hosting";
 
     /// <summary>The meter, and source, of the model gateway: its own instruments and the generative-AI ones of <c>Microsoft.Extensions.AI</c>.</summary>
-    public const string ModelsMeter = "Prism.Rag.Models";
+    public const string GatewayMeter = "Prism.Gateway";
 
     /// <summary>The meter of the job queues and workers.</summary>
     public const string JobsMeter = "Prism.Rag.Jobs";
@@ -102,7 +102,7 @@ public static class TelemetryCatalog
         new("Prism.Rag.Retrieval", "Each retrieval, with the datasets searched and the number of results."),
         new("Prism.Rag.Conversations", "Each chat turn of an assistant."),
         new("Prism.Rag.Agents", "Each agent invocation, after the generative-AI conventions."),
-        new(ModelsMeter, "Each model call (chat, embeddings), after the generative-AI conventions: operation, provider, model, tokens."),
+        new(GatewayMeter, "Each model call, through Prism Gateway (prism.gateway.call), after the generative-AI conventions: operation, model, connection, feature and lane; the call continues the trace of the work that made it."),
         new("Prism.Rag.Plugin.*", "The spans of a plugin, under its id."),
     ];
 
@@ -118,10 +118,10 @@ public static class TelemetryCatalog
         new(RunsMeter, "prism.rag.runs.node.duration", InstrumentKind.Histogram, "s", "How long a node of a run took, by its type and outcome: the duration of each ingestion stage.", ["node_type", "outcome"]),
         new(RunsMeter, "prism.rag.runs.ended", InstrumentKind.Counter, "{run}", "Runs that came to rest, by kind and status.", ["kind", "status"]),
         new(RunsMeter, "prism.rag.runs.duration", InstrumentKind.Histogram, "s", "How long a run took from its start to its rest, by kind and status.", ["kind", "status"]),
-        new(ModelsMeter, "gen_ai.client.operation.duration", InstrumentKind.Histogram, "s", "The duration of each model call, by operation, provider and model; a failure carries its error type.", ["gen_ai.operation.name", "gen_ai.provider.name", "gen_ai.request.model", "error.type"]),
-        new(ModelsMeter, "gen_ai.client.token.usage", InstrumentKind.Histogram, "{token}", "The tokens of each model call, input and output, by provider and model.", ["gen_ai.operation.name", "gen_ai.provider.name", "gen_ai.request.model", "gen_ai.token.type"]),
-        new(ModelsMeter, "prism.rag.models.usage.dropped", InstrumentKind.Counter, "{record}", "Usage records dropped because the sink could not keep up.", [], Conditional: true),
-        new(ResilienceMeter, "prism.rag.provider.circuit.open", InstrumentKind.Gauge, "{circuit}", "1 while the circuit of a model provider instance is open (calls refused), 0 otherwise; for each instance a breaker reported.", ["provider_instance", "state"], Conditional: true),
+        new(GatewayMeter, "prism.gateway.model.tokens", InstrumentKind.Counter, "{token}", "The tokens of each model call as the provider reported them, by operation, model, connection, feature, lane and type.", ["gen_ai.operation.name", "gen_ai.request.model", "prism.gateway.connection", "prism.gateway.feature", "prism.gateway.lane", "prism.gateway.token.type"]),
+        new(GatewayMeter, "prism.gateway.call.overhead", InstrumentKind.Histogram, "s", "The time of each model call spent in the gateway and not in the provider; its count is the calls.", ["gen_ai.operation.name", "gen_ai.request.model", "prism.gateway.connection", "prism.gateway.feature", "prism.gateway.lane"]),
+        new(GatewayMeter, "prism.gateway.model.errors", InstrumentKind.Counter, "{attempt}", "Failed attempts of model calls, by the gateway's error code.", ["error.type"], Conditional: true),
+        new(GatewayMeter, "prism.gateway.usage.dropped", InstrumentKind.Counter, "{record}", "Usage records the gateway dropped because its ledger could not keep up.", [], Conditional: true),
         new(RetrievalMeter, "prism.rag.retrieval.duration", InstrumentKind.Histogram, "ms", "How long a retrieval took, from the question to the page of results.", []),
         new(RetrievalMeter, "prism.rag.retrieval.step.duration", InstrumentKind.Histogram, "ms", "How long a step of the retrieval pipeline took, without the steps after it.", ["step"]),
         new(RetrievalMeter, "prism.rag.retrieval.candidates", InstrumentKind.Histogram, "{chunk}", "How many candidates recall found.", []),

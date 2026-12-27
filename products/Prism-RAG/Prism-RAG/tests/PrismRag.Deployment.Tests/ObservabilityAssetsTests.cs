@@ -62,7 +62,7 @@ public sealed partial class ObservabilityAssetsTests
         var alerts = rules.ToDictionary(rule => rule["alert"].ToString(), rule => rule["expr"].ToString(), StringComparer.Ordinal);
 
         // Queue age, error rate, provider breaker open, dead letters, disk and memory (the plan's list).
-        alerts.Keys.Should().Contain(["PrismRagQueueAgeHigh", "PrismRagApiErrorRateHigh", "PrismRagProviderCircuitOpen", "PrismRagDeadLetters", "PrismRagDiskSpaceLow", "PrismRagMemoryHigh"]);
+        alerts.Keys.Should().Contain(["PrismRagQueueAgeHigh", "PrismRagApiErrorRateHigh", "PrismRagDeadLetters", "PrismRagDiskSpaceLow", "PrismRagMemoryHigh"]);
         alerts.Values.SelectMany(Metrics).Should().OnlyContain(metric => _known.Contains(metric));
         rules.Should().OnlyContain(rule => ((YamlMappingNode)rule["labels"]).Children.ContainsKey(new YamlScalarNode("severity")) && ((YamlMappingNode)rule["annotations"]).Children.ContainsKey(new YamlScalarNode("summary")));
     }
@@ -82,6 +82,6 @@ public sealed partial class ObservabilityAssetsTests
 
     private static IEnumerable<string> Metrics(string expression) => MetricName().Matches(expression).Select(match => match.Value).Where(name => !_labels.Contains(name));
 
-    [GeneratedRegex(@"\b(?:prism_rag|gen_ai|http_server)_[a-z0-9_]+\b")]
+    [GeneratedRegex(@"\b(?:prism_rag|prism_gateway|gen_ai|http_server)_[a-z0-9_]+\b")]
     private static partial Regex MetricName();
 }

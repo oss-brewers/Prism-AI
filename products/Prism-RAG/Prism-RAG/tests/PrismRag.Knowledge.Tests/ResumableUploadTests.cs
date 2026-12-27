@@ -214,7 +214,6 @@ public sealed class StreamingUploadMemoryTests(PostgresFixture server)
         await client.V1.Auth.SignIn.PostAsync(new Client.Generated.Models.SignInRequest { Email = "memory@example.com", Password = ApiTestHost.Password }, cancellationToken: Cancellation);
         var team = await client.V1.Workspaces.PostAsync(new Client.Generated.Models.CreateWorkspaceRequest { Name = "Memory" }, cancellationToken: Cancellation);
         client.Workspace = team!.Id;
-        await SendAsync<JsonElement>(client, HttpMethod.Post, "api/v1/provider-instances", new { providerId = Testing.Models.ScriptedModelProvider.ProviderId, name = Instance, apiKey = Testing.Models.ScriptedModelProvider.ValidKey }, HttpStatusCode.Created);
         var (dataset, _) = await CreateAsync(client, new { name = "Large files", embeddingModel = EmbeddingModel });
 
         GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);

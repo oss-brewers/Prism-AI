@@ -53,7 +53,9 @@ internal static partial class TargetRules
                 .Where(p => p.StartsWith("src/BuildingBlocks/PrismRag.Infrastructure/", StringComparison.Ordinal))
                 .SelectMany(p => ProjectReferences(tree, p).Where(r => r.Contains("/Modules/", StringComparison.Ordinal) || r.Contains("..\\Modules\\", StringComparison.Ordinal)).Select(r => $"{p} -> {Path.GetFileName(r)}"))),
         new("no-provider-client", "No project constructs a provider's model client", "C2.3",
-            tree => tree.Projects.Where(p => PackageReferences(tree, p).Any(ProviderClientPackages.Contains))),
+            // Source projects only: the API and end-to-end tests drive Prism-RAG's own OpenAI-compatible routes with the
+            // OpenAI client, which is a client of Prism-RAG, not of a provider.
+            tree => tree.Projects.Where(p => p.StartsWith("src/", StringComparison.Ordinal) && PackageReferences(tree, p).Any(ProviderClientPackages.Contains))),
         new("no-agent-framework", "No project references a Microsoft Agent Framework package", "C3.6",
             tree => tree.Projects.Where(p => PackageReferences(tree, p).Any(r => r.StartsWith("Microsoft.Agents.", StringComparison.Ordinal)))),
         new("solution-equals-design", "The solution holds exactly the projects of design 01, section 2", "C3.7",

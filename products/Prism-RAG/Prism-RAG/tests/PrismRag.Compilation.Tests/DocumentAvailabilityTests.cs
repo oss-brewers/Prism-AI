@@ -68,7 +68,6 @@ public sealed class CompilationApiHost : IAsyncLifetime
         await owner.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: cancellation);
         Team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Compilation team" }, cancellationToken: cancellation))!.Id!;
         owner.Workspace = Team;
-        (await SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey })).Status.Should().Be(HttpStatusCode.Created);
     }
 
     public async ValueTask DisposeAsync()

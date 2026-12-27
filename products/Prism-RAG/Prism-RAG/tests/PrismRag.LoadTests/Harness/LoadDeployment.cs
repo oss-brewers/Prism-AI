@@ -243,7 +243,6 @@ public sealed class InProcessDeployment : ILoadDeployment
                     typeof(PrismRag.Plugins.Parsing.Pdf.ParsingPdfPlugin).Assembly,
                     typeof(PrismRag.Plugins.Chunking.ChunkingPlugin).Assembly,
                     typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly,
-                    typeof(PrismRag.Plugins.Models.OpenAICompatible.ModelsOpenAICompatiblePlugin).Assembly,
                     typeof(QueuePostgresPlugin).Assembly,
                     typeof(PrismRag.Plugins.Storage.FileSystem.StorageFileSystemPlugin).Assembly,
                     typeof(SecretsDataProtectionPlugin).Assembly,

@@ -72,8 +72,6 @@ public sealed class AgentsHost(PostgresFixture server) : IAsyncLifetime
         Team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Agents team" }, cancellationToken: TestContext.Current.CancellationToken))!.Id!;
         owner.Workspace = Team;
         OwnerUser = UserId.Parse((await SendAsync(owner, HttpMethod.Get, "api/v1/me")).Body.GetProperty("id").GetString()!);
-        (await SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey })).Status.Should().Be(HttpStatusCode.Created);
-        await SendAsync(owner, HttpMethod.Put, "api/v1/default-models/embedding", new { model = EmbeddingModel });
     }
 
     public async ValueTask DisposeAsync()

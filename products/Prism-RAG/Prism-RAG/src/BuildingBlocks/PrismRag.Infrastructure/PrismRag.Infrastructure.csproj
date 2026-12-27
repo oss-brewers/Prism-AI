@@ -33,6 +33,10 @@
     <!-- Prism Gateway, the path to every model from C2.1 (ADR-R03). -->
     <PackageReference Include="PrismAI.Gateway" />
     <PackageReference Include="PrismAI.Gateway.Stores.PostgreSql" />
+    <!-- The gateway's providers a deployment's connections may name (C2.3): OpenAI, any OpenAI-compatible endpoint, Ollama, Anthropic. -->
+    <PackageReference Include="PrismAI.Gateway.Providers.OpenAI" />
+    <PackageReference Include="PrismAI.Gateway.Providers.Ollama" />
+    <PackageReference Include="PrismAI.Gateway.Providers.Anthropic" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
   </ItemGroup>
 

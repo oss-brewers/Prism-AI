@@ -73,12 +73,10 @@ public sealed class CliJourneyTests : IAsyncLifetime
         var folder = Directory.CreateTempSubdirectory("prismrag-journey-");
         try
         {
-            // The deployment is set up from the terminal: its administrator, a model provider and the default models.
+            // The deployment is set up from the terminal: its administrator; Prism Gateway serves the models (C2.3).
             Json(await cli.RunAsync($"admin bootstrap --server {address} --code {ApiTestHost.BootstrapCode} --email {Email} --display-name Dana --password-stdin -o json", ApiTestHost.Password));
             Json(await cli.RunAsync($"auth login --email {Email} --password-stdin -o json", ApiTestHost.Password));
-            Json(await cli.RunAsync($"provider instance add {ScriptedModelProvider.ProviderId} --name main --api-key-stdin -o json", ScriptedModelProvider.ValidKey));
             Json(await cli.RunAsync($"provider default set embedding {ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId} -o json"));
-            Json(await cli.RunAsync($"provider default set chat {ScriptedModelProvider.ChatModel}@main@{ScriptedModelProvider.ProviderId} -o json"));
             var dataset = Json(await cli.RunAsync("dataset create --name Manuals -o json")).GetProperty("id").GetString()!;
             var assistant = Json(await cli.RunAsync("assistant create --name Support --dataset Manuals -o json")).GetProperty("id").GetString()!;
             Json(await cli.RunAsync("assistant list -o json")).EnumerateArray().Should().ContainSingle(item => item.GetProperty("id").GetString() == assistant);

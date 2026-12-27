@@ -78,15 +78,11 @@ internal static class Maintenance
         return dataset.GetProperty("id").GetString()!;
     }
 
-    /// <summary>An embedding model of the team's instance whose vectors have the width given, which no other test uses.</summary>
-    public static async Task<string> ModelAsync(PrismRagClient owner, int dimensions)
+    /// <summary>An embedding model whose vectors have the width given: the scripted provider reads it from the name (C2.3).</summary>
+    public static Task<string> ModelAsync(PrismRagClient owner, int dimensions)
     {
-        var (_, instances) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, "api/v1/provider-instances");
-        var instance = instances.EnumerateArray().Single(item => item.GetProperty("name").GetString() == "main").GetProperty("id").GetString();
-        var name = $"scripted-embed-{dimensions}";
-        var (status, body) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/provider-instances/{instance}/models", new { name, capabilities = new[] { "embedding" }, contextWindow = 512, embeddingDimensions = dimensions });
-        status.Should().Be(HttpStatusCode.Created, body.ToString());
-        return $"{name}@main@{ScriptedModelProvider.ProviderId}";
+        ArgumentNullException.ThrowIfNull(owner);
+        return Task.FromResult($"main/scripted-embed-{dimensions}");
     }
 
     /// <summary>Starts an operation and waits for its end; answers the operation as the API shows it.</summary>

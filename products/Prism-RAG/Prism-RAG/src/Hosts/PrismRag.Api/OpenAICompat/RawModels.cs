@@ -212,7 +212,8 @@ internal static class RawChatRequest
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(error);
-        return error.Code is ModelsErrorCodes.ModelNotFound or ModelsErrorCodes.ModelDisabled or ModelsErrorCodes.InstanceNotFound or ModelsErrorCodes.ProviderUnknown or ModelsErrorCodes.ReferenceInvalid
+        // Prism Gateway's codes for a model, a connection or a route it does not know (C2.3), and the platform's.
+        return error.Code is "model.unknown" or "connection.unknown" or "route.unknown" or "model.not_permitted" or ModelsErrorCodes.ModelNotFound or ModelsErrorCodes.ModelDisabled or ModelsErrorCodes.InstanceNotFound or ModelsErrorCodes.ProviderUnknown or ModelsErrorCodes.ReferenceInvalid
             ? OpenAIChatRequest.ModelNotFound(target.Name)
             : OpenAIErrorWriter.Write(error);
     }

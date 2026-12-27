@@ -29,7 +29,7 @@ public sealed class MemoryApiHost : IAsyncLifetime
 
     public string Team { get; private set; } = string.Empty;
 
-    public static string EmbeddingModel => $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}";
+    public static string EmbeddingModel => $"main/{ScriptedModelProvider.EmbeddingModel}";
 
     public static string ChatModel => $"{ScriptedModelProvider.ChatModel}@main@{ScriptedModelProvider.ProviderId}";
 
@@ -58,9 +58,6 @@ public sealed class MemoryApiHost : IAsyncLifetime
         using var owner = await SignedInAsync(Email);
         Team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Memory team" }, cancellationToken: cancellation))!.Id!;
         owner.Workspace = Team;
-        (await SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey })).Status.Should().Be(HttpStatusCode.Created);
-        (await SendAsync(owner, HttpMethod.Put, "api/v1/default-models/embedding", new { model = EmbeddingModel })).Status.Should().Be(HttpStatusCode.OK);
-        (await SendAsync(owner, HttpMethod.Put, "api/v1/default-models/chat", new { model = ChatModel })).Status.Should().Be(HttpStatusCode.OK);
     }
 
     public async ValueTask DisposeAsync()

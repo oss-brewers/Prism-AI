@@ -80,7 +80,7 @@ A workspace's owners and admins can register the workspace's own OTLP endpoint (
 | `grafana/dashboards/queues.json` | Depth, age and dead letters per queue; jobs ended and their duration per type |
 | `grafana/dashboards/ingestion.json` | Ingestion runs by status, their duration, each stage's duration and failures, the ingestion queue, embedding tokens |
 | `grafana/dashboards/retrieval.json` | Retrievals, latency (whole and per step), hits and candidates, empty retrievals, the query vector cache's hit rate |
-| `grafana/dashboards/models.json` | Model calls, errors, latency and tokens per provider and model; open provider circuits; dropped usage records |
+| `grafana/dashboards/models.json` | Model calls, errors, latency and tokens per provider and model; dropped usage records |
 | `grafana/dashboards/runs.json` | Runs by kind and status, their duration, node durations and failures |
 | `prometheus/alerts.yaml` | The alert rules below |
 
@@ -108,7 +108,6 @@ Set the deployment's `PrismRag:Models:Gateway:CaptureContent=true` and the works
 | `PrismRag.Models` | `gen_ai.client.operation.duration` | histogram, s | `gen_ai.operation.name`, `gen_ai.provider.name`, `gen_ai.request.model`, `error.type` | `gen_ai_client_operation_duration_seconds_*` |
 | `PrismRag.Models` | `gen_ai.client.token.usage` | histogram, `{token}` | as above, and `gen_ai.token.type` | `gen_ai_client_token_usage_*` |
 | `PrismRag.Models` | `prismrag.models.usage.dropped` | counter, `{record}` | | `prismrag_models_usage_dropped_total` |
-| `PrismRag.Resilience` | `prismrag.provider.circuit.open` | gauge, `{circuit}` | `provider_instance`, `state` | `prismrag_provider_circuit_open` |
 | `PrismRag.Retrieval` | `prismrag.retrieval.duration` | histogram, ms | | `prismrag_retrieval_duration_milliseconds_*` |
 | `PrismRag.Retrieval` | `prismrag.retrieval.step.duration` | histogram, ms | `step` | `prismrag_retrieval_step_duration_milliseconds_*` |
 | `PrismRag.Retrieval` | `prismrag.retrieval.candidates`, `prismrag.retrieval.results` | histogram, `{chunk}` | | `prismrag_retrieval_candidates_*`, `prismrag_retrieval_results_*` |
@@ -126,7 +125,6 @@ The catalogue is [`TelemetryCatalog`](../../src/BuildingBlocks/PrismRag.Infrastr
 |---|---|---|
 | `PrismRagQueueAgeHigh`, `PrismRagQueueAgeCritical` | The oldest ready job of a queue has waited more than 5 or 30 minutes, for 5 minutes | warning, critical |
 | `PrismRagApiErrorRateHigh` | More than 5% of a host's requests answer 5xx, for 10 minutes | critical |
-| `PrismRagProviderCircuitOpen` | A model provider instance's circuit has been open for 2 minutes | warning |
 | `PrismRagModelErrorRateHigh` | More than 20% of a provider's calls fail, for 10 minutes | warning |
 | `PrismRagDeadLetters` | A queue holds dead-lettered jobs, for 5 minutes | warning |
 | `PrismRagUsageRecordsDropped` | A host dropped usage records in the last 15 minutes | warning |

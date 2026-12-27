@@ -4,8 +4,6 @@ using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Storage;
 #elif (kind == "queue")
 using PrismRag.Abstractions.Messaging;
-#elif (kind == "model")
-using PrismRag.Abstractions.Models;
 #elif (kind == "parser" || kind == "chunker")
 using PrismRag.Abstractions.Documents;
 #elif (kind == "connector")
@@ -114,28 +112,6 @@ public sealed class Implementation : IJobQueue
 
     /// <inheritdoc />
     public IAsyncEnumerable<QueueSignal> WaitForWorkAsync(string queue, CancellationToken cancellationToken) => throw new NotImplementedException();
-}
-#elif (kind == "model")
-
-/// <summary>
-/// The model provider. Implement <c>IChatModelFactory</c>, <c>IEmbeddingModelFactory</c> and the other
-/// factory interfaces on this class for what the provider's models can do.
-/// </summary>
-public sealed class Implementation : IModelProviderPlugin
-{
-    /// <inheritdoc />
-    public ModelProviderDescriptor Descriptor { get; } = new()
-    {
-        Id = "company",
-        DisplayName = "Company.Plugin",
-        Capabilities = ModelCapabilities.Chat | ModelCapabilities.Streaming,
-    };
-
-    /// <inheritdoc />
-    public Task<ConnectionCheck> CheckConnectionAsync(ProviderInstance instance, CancellationToken cancellationToken) => throw new NotImplementedException();
-
-    /// <inheritdoc />
-    public Task<IReadOnlyList<ModelDescriptor>> ListModelsAsync(ProviderInstance instance, CancellationToken cancellationToken) => throw new NotImplementedException();
 }
 #elif (kind == "parser")
 

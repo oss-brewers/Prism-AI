@@ -30,6 +30,9 @@ public static class ServiceDefaultsExtensions
     /// <summary>Every activity source and meter of the product starts with this, plugins included.</summary>
     public const string TelemetryWildcard = "Prism.Rag.*";
 
+    /// <summary>Prism Gateway's source and meter, which every model call passes through (C2.3).</summary>
+    public const string GatewayTelemetry = "Prism.Gateway";
+
     /// <summary>The service name the hosts report, unless the deployment sets <c>OTEL_SERVICE_NAME</c> (the suite's names, C0.7).</summary>
     public const string ServiceName = "prism-rag";
 
@@ -88,10 +91,12 @@ public static class ServiceDefaultsExtensions
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
                 .AddRuntimeInstrumentation()
-                .AddMeter(TelemetryWildcard))
+                .AddMeter(TelemetryWildcard)
+                .AddMeter(GatewayTelemetry))
             .WithTracing(tracing => tracing
                 .AddSource(builder.Environment.ApplicationName)
                 .AddSource(TelemetryWildcard)
+                .AddSource(GatewayTelemetry)
                 .AddAspNetCoreInstrumentation(options =>
 
                     // A probe every few seconds would bury the traces that matter.

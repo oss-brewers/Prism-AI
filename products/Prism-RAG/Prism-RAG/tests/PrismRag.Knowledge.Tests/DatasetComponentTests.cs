@@ -70,17 +70,6 @@ public sealed class CreateDatasetTests(KnowledgeHost fixture) : IClassFixture<Kn
         badScope.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
-    [Fact]
-    public async Task Without_a_default_embedding_model__creation_says_none_is_configured()
-    {
-        // The owner's personal workspace has no provider instance, so no default embedding model.
-        using var owner = await fixture.SignedInAsync(Email);
-
-        using var response = await SendRawAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = UniqueName("Lonely") });
-
-        ((int)response.StatusCode).Should().Be(422);
-        (await response.Content.ReadAsStringAsync(Cancellation)).Should().Contain(ModelsErrorCodes.NotConfigured);
-    }
 
     [Fact]
     public async Task A_viewer__cannot_create_a_dataset()

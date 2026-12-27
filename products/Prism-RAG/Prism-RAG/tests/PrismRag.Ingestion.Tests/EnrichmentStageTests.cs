@@ -260,8 +260,6 @@ public sealed class EnrichmentEndToEndTests
             ["Prism:Rag:Plugins:Load:Enabled:7"] = "enrichment.builtin",
         }, plugins: [typeof(PrismRag.Plugins.Enrichment.EnrichmentPlugin).Assembly]);
         using var owner = await host.OwnerAsync();
-        var (created, instance) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "echo", apiKey = ScriptedModelProvider.ValidKey, settings = new Dictionary<string, string> { ["mode"] = "echo" } });
-        created.Should().Be(HttpStatusCode.Created, instance.ToString());
         var document = (await host.UploadFilesAsync(owner, [("hours.txt", System.Text.Encoding.UTF8.GetBytes("The office opens at eight and closes at six."))])).Single().Value;
         (await host.SettledAsync(owner))[document].GetProperty("status").GetString().Should().Be("succeeded");
         (await host.RecordsAsync(document)).Should().OnlyContain(record => !record.Fields.ContainsKey("questions"));

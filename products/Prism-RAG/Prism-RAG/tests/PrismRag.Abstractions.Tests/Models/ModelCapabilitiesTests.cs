@@ -75,14 +75,4 @@ public sealed class ModelCapabilitiesTests
         act.Should().Throw<FormatException>().WithMessage("*structured-output*");
     }
 
-    [Fact]
-    public void ConnectionCheck__reports_success_or_the_reason_for_failure()
-    {
-        var noMessage = () => ConnectionCheck.Failure(" ");
-
-        ConnectionCheck.Success(TimeSpan.FromMilliseconds(120)).Should().Be(new ConnectionCheck(true, null, TimeSpan.FromMilliseconds(120)));
-        ConnectionCheck.Success().Succeeded.Should().BeTrue();
-        ConnectionCheck.Failure("401 Unauthorized").Should().Be(new ConnectionCheck(false, "401 Unauthorized"));
-        noMessage.Should().Throw<ArgumentException>();
-    }
 }

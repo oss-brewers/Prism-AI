@@ -132,7 +132,6 @@ public sealed class ImageEndpointsTests(KnowledgeHost fixture) : IClassFixture<K
         using var owner = await fixture.OwnerAsync();
         var (answered, inAnswered) = await DocumentWithImageAsync(owner, "Assistant's");
         var (_, elsewhere) = await DocumentWithImageAsync(owner, "Not the assistant's");
-        await SendAsync<JsonElement>(owner, HttpMethod.Put, "api/v1/default-models/chat", new { model = $"{Testing.Models.ScriptedModelProvider.ChatModel}@{Instance}@{Testing.Models.ScriptedModelProvider.ProviderId}" });
         var assistant = (await SendAsync<JsonElement>(owner, HttpMethod.Post, "api/v1/assistants", new { name = UniqueName("Embedded"), datasets = new[] { answered } }, HttpStatusCode.Created)).GetProperty("id").GetString()!;
         var token = await fixture.Host.IssueAsync(Email, fixture.Team, "assistant", assistant, Origin, Cancellation);
         var other = await fixture.Host.IssueAsync(Email, fixture.Team, "assistant", (await SendAsync<JsonElement>(owner, HttpMethod.Post, "api/v1/assistants", new { name = UniqueName("Other") }, HttpStatusCode.Created)).GetProperty("id").GetString()!, Origin, Cancellation);

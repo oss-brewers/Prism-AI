@@ -299,8 +299,17 @@ public sealed class TelemetryHost : IAsyncDisposable
     /// <summary>A test prompt of the playground, under a trace of its own.</summary>
     public static async Task<(HttpStatusCode Status, string Body, ActivityTraceId Trace)> PlaygroundAsync(PrismRagClient client, string prompt)
     {
+        // The playground left with the Models module (C2.3): the model call is made through an assistant of the caller's
+        // workspace on the echoing model, whose turn calls the model once.
         ArgumentNullException.ThrowIfNull(client);
-        var (request, trace) = Traced(HttpMethod.Post, "api/v1/models/chat", JsonContent.Create(new { model = EchoModel, prompt }));
+        var (made, assistant) = await SendAsync(client, HttpMethod.Post, "api/v1/assistants", new { name = $"Echo {PrismRag.SharedKernel.Ids.IdFactory.System.NewGuid():N}"[..13], chatModel = EchoModel });
+        if (made != HttpStatusCode.Created)
+        {
+            return (made, assistant, default);
+        }
+
+        var id = JsonElement.Parse(assistant).GetProperty("id").GetString()!;
+        var (request, trace) = Traced(HttpMethod.Post, $"api/v1/assistants/{id}/completions", JsonContent.Create(new { question = prompt }));
         var (status, body) = await SendAsync(client, request);
         return (status, body, trace);
     }
@@ -309,8 +318,6 @@ public sealed class TelemetryHost : IAsyncDisposable
 
     private static async Task InstancesAsync(PrismRagClient owner)
     {
-        (await SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey })).Status.Should().Be(HttpStatusCode.Created);
-        (await SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "echo", apiKey = ScriptedModelProvider.ValidKey, settings = new Dictionary<string, string> { ["mode"] = "echo" } })).Status.Should().Be(HttpStatusCode.Created);
     }
 
     private async Task SetUpAsync()

@@ -303,7 +303,6 @@ public sealed class PluginHostTests
             .AddUsageSink<FakeUsageSink>("fake")
             .AddWorkflowHost<FakeWorkflowHost>("fake")
             .AddProvider<Microsoft.Extensions.Caching.Distributed.IDistributedCache, Microsoft.Extensions.Caching.Distributed.MemoryDistributedCache>(PortId.Cache, "fake")
-            .AddModelProvider<FakeModelProvider>()
             .AddDocumentParser<FakeParser>()
             .AddLayoutAnalyzer<FakeLayoutAnalyzer>()
             .AddChunker<FakeChunker>()
@@ -336,7 +335,7 @@ public sealed class PluginHostTests
 
     private static PortId[] CataloguePorts() =>
     [
-        PortId.ModelProvider, PortId.DocumentParser, PortId.LayoutAnalyzer, PortId.Chunker, PortId.Enricher, PortId.KnowledgeCompiler,
+        PortId.DocumentParser, PortId.LayoutAnalyzer, PortId.Chunker, PortId.Enricher, PortId.KnowledgeCompiler,
         PortId.Connector, PortId.Channel, PortId.WebSearch, PortId.TextAnalyzer, PortId.RetrievalStep, PortId.FusionStrategy,
     ];
 

@@ -12,7 +12,6 @@ using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Application;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel.Ids;
-using PrismRag.Testing.Models;
 using static PrismRag.Knowledge.Tests.KnowledgeHost;
 
 namespace PrismRag.Knowledge.Tests;
@@ -419,13 +418,11 @@ public sealed class ChangeEmbeddingModelTests(KnowledgeHost fixture) : IClassFix
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    // A second embedding model of the dataset's width on the team's instance, which embeds as the first does.
-    private static async Task<string> TwinModelAsync(Client.PrismRagClient owner)
+    // A second embedding model of the dataset's width on the scripted provider, which embeds as the first does (C2.3).
+    private static Task<string> TwinModelAsync(Client.PrismRagClient owner)
     {
-        var instance = (await SendAsync<JsonElement>(owner, HttpMethod.Get, "api/v1/provider-instances")).EnumerateArray().Single(item => item.GetProperty("name").GetString() == Instance).GetProperty("id").GetString();
-        var model = $"twin-{IdFactory.System.NewGuid():N}"[..16];
-        await SendAsync<JsonElement>(owner, HttpMethod.Post, $"api/v1/provider-instances/{instance}/models", new { name = model, capabilities = new[] { "embedding" }, contextWindow = 512, embeddingDimensions = 64 }, HttpStatusCode.Created);
-        return $"{model}@{Instance}@{ScriptedModelProvider.ProviderId}";
+        ArgumentNullException.ThrowIfNull(owner);
+        return Task.FromResult($"{Instance}/" + $"twin-embed-x{IdFactory.System.NewGuid():N}"[..20]);
     }
 
     [Fact]

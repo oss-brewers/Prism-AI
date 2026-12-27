@@ -79,7 +79,6 @@ public sealed class ConnectorsApiHost : IAsyncLifetime
         using var owner = await SignedInAsync(Email);
         Team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Connectors team" }, cancellationToken: cancellation))!.Id!;
         owner.Workspace = Team;
-        (await SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey })).Status.Should().Be(HttpStatusCode.Created);
     }
 
     public async ValueTask DisposeAsync()

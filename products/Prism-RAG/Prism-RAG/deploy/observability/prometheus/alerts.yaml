@@ -37,24 +37,15 @@ groups:
           summary: 'More than 5% of the requests to {{ $labels.job }} fail'
           description: '{{ $value | humanizePercentage }} of the requests answered with a 5xx status over the last 5 minutes.'
 
-      - alert: PrismRagProviderCircuitOpen
-        expr: max by (provider_instance) (prism_rag_provider_circuit_open) == 1
-        for: 2m
-        labels:
-          severity: warning
-        annotations:
-          summary: 'The circuit of model provider instance {{ $labels.provider_instance }} is open'
-          description: 'Calls to the instance are refused while too many of them fail; the system status page names the instance.'
-
       - alert: PrismRagModelErrorRateHigh
         expr: |
-          sum by (gen_ai_provider_name) (rate(gen_ai_client_operation_duration_seconds_count{error_type!=""}[5m]))
-            / sum by (gen_ai_provider_name) (rate(gen_ai_client_operation_duration_seconds_count[5m])) > 0.2
+          sum (rate(prism_gateway_model_errors_total[5m]))
+            / sum (rate(prism_gateway_call_overhead_seconds_count[5m])) > 0.2
         for: 10m
         labels:
           severity: warning
         annotations:
-          summary: 'More than 20% of the calls to {{ $labels.gen_ai_provider_name }} fail'
+          summary: 'More than 20% of the model calls through Prism Gateway fail'
           description: '{{ $value | humanizePercentage }} of the model calls failed over the last 5 minutes.'
 
       - alert: PrismRagDeadLetters
@@ -67,7 +58,7 @@ groups:
           description: 'Jobs that failed every attempt wait in the admin console (Jobs), to be re-driven or discarded.'
 
       - alert: PrismRagUsageRecordsDropped
-        expr: sum by (job) (increase(prism_rag_models_usage_dropped_total[15m])) > 0
+        expr: sum by (job) (increase(prism_gateway_usage_dropped_total[15m])) > 0
         labels:
           severity: warning
         annotations:

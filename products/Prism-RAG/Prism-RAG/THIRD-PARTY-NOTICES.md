@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (298)
+### NuGet packages (292)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -21,11 +21,8 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Aspire.Hosting.PostgreSQL | 17.0.0 | MIT |
 | AspNetCore.HealthChecks.NpgSql | 9.0.0 | Apache-2.0 |
 | AspNetCore.HealthChecks.Uris | 9.0.0 | Apache-2.0 |
-| AWSSDK.BedrockRuntime | 4.0.101.1 | Apache-2.0 |
-| AWSSDK.Core | 4.0.101 | Apache-2.0 |
 | AWSSDK.Core | 4.1.0 | Apache-2.0 |
 | AWSSDK.Core | 4.1.1.1 | Apache-2.0 |
-| AWSSDK.Extensions.Bedrock.MEAI | 4.0.101.8 | Apache-2.0 |
 | AWSSDK.Extensions.Numerics | 4.1.0 | Apache-2.0 |
 | AWSSDK.KeyManagementService | 4.1.0 | Apache-2.0 |
 | AWSSDK.S3 | 4.1.2 | Apache-2.0 |
@@ -65,15 +62,11 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Fractions | 7.3.0 | see license.txt in the package |
 | Google.Api.Gax | 4.13.1 | BSD-3-Clause |
 | Google.Api.Gax.Rest | 4.13.1 | BSD-3-Clause |
-| Google.Apis | 1.69.0 | Apache-2.0 |
 | Google.Apis | 1.76.0 | Apache-2.0 |
-| Google.Apis.Auth | 1.69.0 | Apache-2.0 |
 | Google.Apis.Auth | 1.76.0 | Apache-2.0 |
-| Google.Apis.Core | 1.69.0 | Apache-2.0 |
 | Google.Apis.Core | 1.76.0 | Apache-2.0 |
 | Google.Apis.Storage.v1 | 1.76.0.4250 | Apache-2.0 |
 | Google.Cloud.Storage.V1 | 5.1.0 | Apache-2.0 |
-| Google.GenAI | 2.2.0 | Apache-2.0 |
 | Google.Protobuf | 3.30.2 | BSD-3-Clause |
 | Google.Protobuf | 3.31.0 | BSD-3-Clause |
 | Google.Protobuf | 3.36.1 | BSD-3-Clause |
@@ -208,7 +201,6 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | MimeKit | 5.0.0 | MIT |
 | MimeKit.Core | 5.0.0 | MIT |
 | MimeKit.Cryptography | 5.0.0 | MIT |
-| MimeTypes | 2.5.2 | Apache-2.0 |
 | ModelContextProtocol | 2.4.0 | Apache-2.0 |
 | ModelContextProtocol.AspNetCore | 2.4.0 | Apache-2.0 |
 | ModelContextProtocol.Core | 1.2.0 | Apache-2.0 |
@@ -229,7 +221,6 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | NATS.NKeys | 1.0.1 | Apache-2.0 |
 | Nerdbank.MessagePack | 1.2.4 | MIT |
 | Nerdbank.Streams | 2.13.16 | MIT |
-| Newtonsoft.Json | 13.0.3 | MIT |
 | Newtonsoft.Json | 13.0.4 | MIT |
 | Npgsql | 10.0.3 | PostgreSQL |
 | Npgsql | 11.0.0 | PostgreSQL |
@@ -254,6 +245,9 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | PolyType | 1.3.1 | MIT |
 | PrismAI.Gateway | 1.0.0-alpha.1 | Apache-2.0 |
 | PrismAI.Gateway.Abstractions | 1.0.0-alpha.1 | Apache-2.0 |
+| PrismAI.Gateway.Providers.Anthropic | 1.0.0-alpha.1 | Apache-2.0 |
+| PrismAI.Gateway.Providers.Ollama | 1.0.0-alpha.1 | Apache-2.0 |
+| PrismAI.Gateway.Providers.OpenAI | 1.0.0-alpha.1 | Apache-2.0 |
 | PrismAI.Gateway.Stores.PostgreSql | 1.0.0-alpha.1 | Apache-2.0 |
 | Qdrant.Client | 1.20.0 | Apache-2.0 |
 | QRCoder | 1.8.0 | MIT |

@@ -280,14 +280,8 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
         return await client.SendAsync(request, Cancellation);
     }
 
-    private async Task<string> EchoInstanceAsync()
-    {
-        // A model is named by its instance's name: model@instance@provider.
-        var name = $"echo-{IdFactory.System.NewGuid():N}";
-        using var created = await _alice.SendAsync(HttpMethod.Post, "/api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name, apiKey = ScriptedModelProvider.ValidKey, settings = new Dictionary<string, string> { ["mode"] = "echo" } }, _team);
-        created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(Cancellation));
-        return name;
-    }
+    // The echoing model's connection, a deployment connection of Prism Gateway (C2.3): model@echo@scripted.
+    private static Task<string> EchoInstanceAsync() => Task.FromResult("echo");
 
     private async Task<(DocumentId Id, string Name)> UploadAsync(string name, string text)
     {

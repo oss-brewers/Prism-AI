@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Plugins;
@@ -27,7 +28,7 @@ public sealed class InMemoryPlugin : IPrismRagPlugin
         DisplayName = "In-memory providers (testing)",
         Version = new Version(1, 0, 0),
         ContractVersion = ContractVersion.Current,
-        Implements = [PortId.SearchIndex, PortId.BlobStore, PortId.JobQueue, PortId.EventBus, PortId.Leases, PortId.SecretStore, PortId.Sandbox, PortId.WorkflowHost, PortId.ModelProvider],
+        Implements = [PortId.SearchIndex, PortId.BlobStore, PortId.JobQueue, PortId.EventBus, PortId.Leases, PortId.SecretStore, PortId.Sandbox, PortId.WorkflowHost, PortId.GatewayProvider],
         Stability = PluginStability.Preview,
         License = "Apache-2.0",
     };
@@ -44,6 +45,16 @@ public sealed class InMemoryPlugin : IPrismRagPlugin
         ["Prism:Rag:Plugins:SecretStore:Provider"] = ProviderKey,
         ["Prism:Rag:Plugins:Sandbox:Provider"] = ProviderKey,
         ["Prism:Rag:Plugins:WorkflowHost:Provider"] = ProviderKey,
+
+        // Prism Gateway in memory, its connections served by the scripted providers (C2.3).
+        ["Prism:Rag:Models:Store"] = "memory",
+        ["Prism:Gateway:Connections:main:Provider"] = Models.ScriptedModelProvider.ProviderId,
+        ["Prism:Gateway:Connections:fixtureai:Provider"] = Models.ScriptedModelProvider.ProviderId,
+        ["Prism:Gateway:Connections:echo:Provider"] = Models.ScriptedModelProvider.ProviderId,
+        ["Prism:Gateway:Connections:echo:Settings:mode"] = "echo",
+        ["Prism:Gateway:Connections:nowhere:Provider"] = Models.UnreachableModelProvider.ProviderId,
+        ["Prism:Gateway:Defaults:Chat"] = "main/" + Models.ScriptedModelProvider.ChatModel,
+        ["Prism:Gateway:Defaults:Embedding"] = "main/" + Models.ScriptedModelProvider.EmbeddingModel,
     };
 
     /// <inheritdoc />
@@ -62,8 +73,8 @@ public sealed class InMemoryPlugin : IPrismRagPlugin
             .AddLeaseProvider<InMemoryLeaseProvider>(ProviderKey)
             .AddSecretStore<InMemorySecretStore>(ProviderKey)
             .AddCodeSandbox<FakeSandbox>(ProviderKey)
-            .AddWorkflowHost<InMemoryWorkflowHost>(ProviderKey)
-            .AddModelProvider<Models.ScriptedModelProvider>()
-            .AddModelProvider<Models.UnreachableModelProvider>();
+            .AddWorkflowHost<InMemoryWorkflowHost>(ProviderKey);
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<Prism.Gateway.Providers.IModelProvider, Models.ScriptedModelProvider>());
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<Prism.Gateway.Providers.IModelProvider, Models.UnreachableModelProvider>());
     }
 }

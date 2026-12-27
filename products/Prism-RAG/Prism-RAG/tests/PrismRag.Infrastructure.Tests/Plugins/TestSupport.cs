@@ -8,7 +8,6 @@ using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Connectors;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Messaging;
-using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Plugins;
 using PrismRag.Abstractions.Retrieval;
@@ -236,15 +235,6 @@ internal sealed class FakeSandbox : ICodeSandbox
 internal sealed class FakeUsageSink : IUsageSink
 {
     public Task WriteAsync(IReadOnlyList<UsageRecord> batch, CancellationToken cancellationToken) => throw new NotSupportedException();
-}
-
-internal sealed class FakeModelProvider : IModelProviderPlugin
-{
-    public ModelProviderDescriptor Descriptor => throw new NotSupportedException();
-
-    public Task<ConnectionCheck> CheckConnectionAsync(ProviderInstance instance, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-    public Task<IReadOnlyList<ModelDescriptor>> ListModelsAsync(ProviderInstance instance, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
 
 internal sealed class FakeParser : IDocumentParser

@@ -63,15 +63,17 @@ internal sealed class WorkspaceSettingSeeder : IIsolationSeeder
     }
 }
 
-/// <summary>The models module's seeders: they work through the routes, as the workspace's owner, with the scripted provider.</summary>
+/// <summary>
+/// The models' "instance" of the seeders that name a chat model: Prism Gateway's deployment connection <c>main</c>, of
+/// the scripted provider, since provider instances left with the Models module (C2.3).
+/// </summary>
 internal static class ModelSeeds
 {
-    public static async Task<(Guid Id, string Name)> InstanceAsync(Caller owner, WorkspaceId workspace)
+    public static Task<(Guid Id, string Name)> InstanceAsync(Caller owner, WorkspaceId workspace)
     {
-        var name = $"seeded-{IdFactory.System.NewGuid():N}";
-        using var created = await owner.SendAsync(HttpMethod.Post, "/api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name, apiKey = ScriptedModelProvider.ValidKey }, workspace);
-        created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        return ((await SecurityHost.ReadAsync<System.Text.Json.JsonElement>(created)).GetProperty("id").GetGuid(), name);
+        ArgumentNullException.ThrowIfNull(owner);
+        _ = workspace;
+        return Task.FromResult((Guid.Empty, "main"));
     }
 }
 
@@ -364,62 +366,6 @@ internal sealed class ChunkOverrideSeeder : IIsolationSeeder
         insert.Parameters.AddWithValue("patch", System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string> { ["text"] = secret }));
         await insert.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
         return new IsolationSeed(secret);
-    }
-}
-
-/// <summary>A provider instance of the workspace (Models), reached at <c>/api/v1/provider-instances/{instanceId}</c>.</summary>
-internal sealed class ProviderInstanceSeeder : IIsolationSeeder
-{
-    public Type EntityType { get; } = Type.GetType("PrismRag.Models.Domain.ProviderInstance, PrismRag.Models", throwOnError: true)!;
-
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
-    {
-        var (id, name) = await ModelSeeds.InstanceAsync(owner, workspace);
-        return new IsolationSeed(name, "instanceId", id.ToString());
-    }
-}
-
-/// <summary>A model added by hand to an instance of the workspace (Models), reached at <c>…/models/{model}</c>.</summary>
-internal sealed class InstanceModelSeeder : IIsolationSeeder
-{
-    public Type EntityType { get; } = Type.GetType("PrismRag.Models.Domain.InstanceModel, PrismRag.Models", throwOnError: true)!;
-
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
-    {
-        var (id, _) = await ModelSeeds.InstanceAsync(owner, workspace);
-        var model = $"seeded-model-{IdFactory.System.NewGuid():N}";
-        using var added = await owner.SendAsync(HttpMethod.Post, $"/api/v1/provider-instances/{id}/models", new { name = model, capabilities = new[] { "chat" }, contextWindow = 4096 }, workspace);
-        added.StatusCode.Should().Be(HttpStatusCode.Created, await added.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        return new IsolationSeed(model, "model", model);
-    }
-}
-
-/// <summary>A default model of the workspace (Models), which names an instance the seeder makes.</summary>
-internal sealed class DefaultModelSeeder : IIsolationSeeder
-{
-    public Type EntityType { get; } = Type.GetType("PrismRag.Models.Domain.DefaultModel, PrismRag.Models", throwOnError: true)!;
-
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
-    {
-        var (_, name) = await ModelSeeds.InstanceAsync(owner, workspace);
-        using var set = await owner.SendAsync(HttpMethod.Put, "/api/v1/default-models/chat", new { model = $"{ScriptedModelProvider.ChatModel}@{name}@{ScriptedModelProvider.ProviderId}" }, workspace);
-        set.StatusCode.Should().Be(HttpStatusCode.OK, await set.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        return new IsolationSeed(name);
-    }
-}
-
-/// <summary>A model group of the workspace (Models), reached at <c>/api/v1/model-groups/{groupId}</c>, whose member is a model of an instance the seeder makes.</summary>
-internal sealed class ModelGroupSeeder : IIsolationSeeder
-{
-    public Type EntityType { get; } = Type.GetType("PrismRag.Models.Domain.ModelGroup, PrismRag.Models", throwOnError: true)!;
-
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
-    {
-        var (_, instance) = await ModelSeeds.InstanceAsync(owner, workspace);
-        var name = $"seeded-group-{IdFactory.System.NewGuid():N}";
-        using var created = await owner.SendAsync(HttpMethod.Post, "/api/v1/model-groups", new { name, members = new[] { $"{ScriptedModelProvider.ChatModel}@{instance}@{ScriptedModelProvider.ProviderId}" } }, workspace);
-        created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        return new IsolationSeed(name, "groupId", (await SecurityHost.ReadAsync<System.Text.Json.JsonElement>(created)).GetProperty("id").GetString());
     }
 }
 
@@ -1410,7 +1356,7 @@ internal sealed class QuarantinedUploadSeeder : IIsolationSeeder
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new ModelGroupSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder(), new AgentWebhookSeeder(), new WebhookCallSeeder(), new PipelineSeeder(), new PipelineVersionSeeder(), new ChatAttachmentSeeder(), new TemplateGroupSeeder(), new TemplateSeeder(), new ArtifactSeeder(), new ArtifactEdgeSeeder(), new CompileBacklogSeeder(), new CompileRunSeeder(), new CompilationCacheSeeder(), new MemorySeeder(), new MemoryMessageSeeder(), new MemoryItemSeeder(), new SearchAppSeeder(), new EvaluationSetSeeder(), new EvaluationRunSeeder(), new SavedQuerySeeder(), new DataSourceSeeder(), new DataSourceLinkSeeder(), new SyncRunSeeder(), new SourceItemSeeder(), new ChannelSeeder(), new ChannelConversationSeeder(), new AgentScheduleSeeder(), new SkillSpaceSeeder(), new IndexedSkillSeeder(), new WebhookSubscriptionSeeder(), new WebhookDeliverySeeder(), new QuotaLimitSeeder(), new QuotaCounterSeeder(), new QuarantinedUploadSeeder(), new ResourceGrantSeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder(), new AgentWebhookSeeder(), new WebhookCallSeeder(), new PipelineSeeder(), new PipelineVersionSeeder(), new ChatAttachmentSeeder(), new TemplateGroupSeeder(), new TemplateSeeder(), new ArtifactSeeder(), new ArtifactEdgeSeeder(), new CompileBacklogSeeder(), new CompileRunSeeder(), new CompilationCacheSeeder(), new MemorySeeder(), new MemoryMessageSeeder(), new MemoryItemSeeder(), new SearchAppSeeder(), new EvaluationSetSeeder(), new EvaluationRunSeeder(), new SavedQuerySeeder(), new DataSourceSeeder(), new DataSourceLinkSeeder(), new SyncRunSeeder(), new SourceItemSeeder(), new ChannelSeeder(), new ChannelConversationSeeder(), new AgentScheduleSeeder(), new SkillSpaceSeeder(), new IndexedSkillSeeder(), new WebhookSubscriptionSeeder(), new WebhookDeliverySeeder(), new QuotaLimitSeeder(), new QuotaCounterSeeder(), new QuarantinedUploadSeeder(), new ResourceGrantSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>

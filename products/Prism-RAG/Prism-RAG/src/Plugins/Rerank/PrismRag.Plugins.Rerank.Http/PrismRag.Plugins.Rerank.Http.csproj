@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The rerank models over HTTP (plugin rerank.http; WP-5.10, C2.3): Prism Gateway's provider of the rerank APIs of Cohere,
+    Jina and Voyage and of text-embeddings-inference, each a dialect, until the gateway ships one (RAG-DEP-1).
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="PrismAI.Gateway.Abstractions" />
+  </ItemGroup>
+
+</Project>

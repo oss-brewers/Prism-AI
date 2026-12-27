@@ -51,13 +51,7 @@ public class ConversationsHost(PostgresFixture server) : IAsyncLifetime
         using var owner = await SignedInAsync(Email);
         Team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Assistants team" }, cancellationToken: TestContext.Current.CancellationToken))!.Id!;
         owner.Workspace = Team;
-        foreach (var instance in new[] { "main", "other" })
-        {
-            (await SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = instance, apiKey = ScriptedModelProvider.ValidKey })).Status.Should().Be(HttpStatusCode.Created);
-        }
 
-        await SendAsync(owner, HttpMethod.Put, "api/v1/default-models/chat", new { model = ChatModel });
-        await SendAsync(owner, HttpMethod.Put, "api/v1/default-models/embedding", new { model = EmbeddingModel });
     }
 
     /// <summary>How the host is started; the defaults here, and scripted services in a derived fixture.</summary>

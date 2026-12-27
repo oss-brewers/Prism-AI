@@ -38,9 +38,8 @@ public sealed class AccountDeletionTests(PostgresFixture server) : IAsyncLifetim
         var document = await LifecycleApi.UploadAsync(user, user.Personal, personalDataset, $"{marker}.txt", $"The private diary of {marker}.", parse: true);
         await LifecycleApi.IndexedAsync(user, user.Personal, personalDataset, document);
         (await _api.RecordsAsync(dimensions, user.Personal, personalDataset)).Should().BePositive();
-        var instance = $"chat-{IdFactory.System.NewGuid():N}";
+        var instance = "main"; // Prism Gateway's deployment connection of the scripted provider (C2.3).
         owner.Browser.Workspace = team;
-        (await owner.Browser.PostAsync("/api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = instance, apiKey = ScriptedModelProvider.ValidKey })).StatusCode.Should().Be(HttpStatusCode.Created);
         user.Browser.Workspace = team;
         var assistant = (await LifecycleApi.ReadAsync<JsonElement>(await user.Browser.PostAsync("/api/v1/assistants", new { name = $"assistant {marker}", chatModel = $"{ScriptedModelProvider.ChatModel}@{instance}@{ScriptedModelProvider.ProviderId}" }))).GetProperty("id").GetString();
         (await user.Browser.PostAsync($"/api/v1/assistants/{assistant}/conversations", new { title = $"conversation {marker}" })).StatusCode.Should().Be(HttpStatusCode.Created);

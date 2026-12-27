@@ -11,7 +11,7 @@ namespace PrismRag.Infrastructure.Tests.Plugins;
 public sealed class TemplateTests : IDisposable
 {
     private static readonly string[] _kinds =
-        ["search-index", "blob", "queue", "model", "parser", "chunker", "connector", "channel", "tool", "node", "sandbox"];
+        ["search-index", "blob", "queue", "parser", "chunker", "connector", "channel", "tool", "node", "sandbox"];
 
     private readonly string _work = Directory.CreateTempSubdirectory("prismrag-template-").FullName;
     private readonly string _solutionRoot = FindSolutionRoot();

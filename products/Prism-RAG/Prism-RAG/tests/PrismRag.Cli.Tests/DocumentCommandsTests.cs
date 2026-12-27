@@ -3,7 +3,6 @@ using PrismRag.Client;
 using PrismRag.Client.Generated.Models;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
-using PrismRag.Testing.Models;
 
 namespace PrismRag.Cli.Tests;
 
@@ -48,14 +47,10 @@ public sealed class DocumentCommandsTests(PostgresFixture server)
         (await cli.RunAsync($"admin bootstrap --server {address} --code {ApiTestHost.BootstrapCode} --email {Email} --display-name Librarian --password-stdin", ApiTestHost.Password)).ExitCode.Should().Be(0);
         (await cli.RunAsync($"auth login --email {Email} --password-stdin", ApiTestHost.Password)).ExitCode.Should().Be(0);
 
-        // The scripted provider's embedding model as the personal workspace's default, through the .NET client.
+        // Signed in through the .NET client; the scripted provider's models are Prism Gateway's defaults (C2.3).
         using (var session = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.CreateHandler() }))
         {
             await session.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
-            using var instance = await session.Http.PostAsJsonAsync(new Uri("api/v1/provider-instances", UriKind.Relative), new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey }, TestContext.Current.CancellationToken);
-            instance.EnsureSuccessStatusCode();
-            using var defaults = await session.Http.PutAsJsonAsync(new Uri("api/v1/default-models/embedding", UriKind.Relative), new { model = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" }, TestContext.Current.CancellationToken);
-            defaults.EnsureSuccessStatusCode();
         }
 
         var created = Json(await cli.RunAsync("dataset create --name Handbook --description Policies -o json"));

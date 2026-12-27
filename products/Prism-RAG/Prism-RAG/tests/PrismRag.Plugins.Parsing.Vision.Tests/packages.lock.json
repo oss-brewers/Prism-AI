@@ -1072,6 +1072,7 @@
       "PrismAI.RAG.Testing": {
         "type": "Project",
         "dependencies": {
+          "PrismAI.Gateway.Abstractions": "[1.0.0-alpha.1, )",
           "PrismAI.RAG.Abstractions": "[0.1.0, )",
           "PrismAI.RAG.Abstractions.Agents": "[0.1.0, )",
           "Testcontainers.PostgreSql": "[4.17.0, )",
@@ -1246,6 +1247,16 @@
           "bblanchon.PDFium.Linux": "152.0.7961",
           "bblanchon.PDFium.Win32": "152.0.7961",
           "bblanchon.PDFium.macOS": "152.0.7961"
+        }
+      },
+      "PrismAI.Gateway.Abstractions": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.0-alpha.1, )",
+        "resolved": "1.0.0-alpha.1",
+        "contentHash": "gqoxclO7I2b3Xka2JYUdPxPJq/tJisUs7Co2PMMyQ1CteNOUn07T+LYxKMrC0ZRSKXL2BAqbgJ9HDgGxNvZv+A==",
+        "dependencies": {
+          "Microsoft.Extensions.AI.Abstractions": "11.1.0",
+          "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": "11.0.1"
         }
       },
       "SkiaSharp": {

@@ -9,7 +9,7 @@
 #   nats           NATS JetStream as the job queue's transport and the event bus (PRISM_RAG_QUEUE_PROVIDER=nats)
 #   sandbox        the remote sandbox executor, on a network with no route out (PRISM_RAG_SANDBOX_PROVIDER=remote)
 #   observability  an OpenTelemetry collector and the dashboard (OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317)
-#   ollama         a local model server; add an Ollama provider with the base URL http://ollama:11434
+#   ollama         a local model server; name it in a Prism Gateway connection: Prism__Gateway__Connections__ollama__Provider=ollama, ..._Endpoint=http://ollama:11434
 #
 # compose.proxy.yaml adds a reverse proxy that terminates TLS in front of the API (implementation document 13, §4.3).
 #
@@ -52,44 +52,42 @@ x-prismrag-env: &prismrag-env
   Prism__Rag__Plugins__Load__Enabled__10: parsing.pdf
   Prism__Rag__Plugins__Load__Enabled__11: layout.onnx
   Prism__Rag__Plugins__Load__Enabled__12: chunking.builtin
-  Prism__Rag__Plugins__Load__Enabled__13: models.openai
-  Prism__Rag__Plugins__Load__Enabled__14: models.openai-compatible
-  Prism__Rag__Plugins__Load__Enabled__15: models.ollama
-  Prism__Rag__Plugins__Load__Enabled__16: workflowhost.inprocess
-  Prism__Rag__Plugins__Load__Enabled__17: nodes.builtin
-  Prism__Rag__Plugins__Load__Enabled__18: tools.retrieval
-  Prism__Rag__Plugins__Load__Enabled__19: tools.http
-  Prism__Rag__Plugins__Load__Enabled__20: tools.web
-  Prism__Rag__Plugins__Load__Enabled__21: tools.scholar
-  Prism__Rag__Plugins__Load__Enabled__22: tools.email
-  Prism__Rag__Plugins__Load__Enabled__23: tools.mcp
-  Prism__Rag__Plugins__Load__Enabled__24: tools.code
-  Prism__Rag__Plugins__Load__Enabled__25: sandbox.container
-  Prism__Rag__Plugins__Load__Enabled__26: sandbox.remote
-  Prism__Rag__Plugins__Load__Enabled__27: connector.s3
-  Prism__Rag__Plugins__Load__Enabled__28: connector.azure-blob
-  Prism__Rag__Plugins__Load__Enabled__29: connector.gcs
-  Prism__Rag__Plugins__Load__Enabled__30: connector.webdav
-  Prism__Rag__Plugins__Load__Enabled__31: connector.sitemap
-  Prism__Rag__Plugins__Load__Enabled__32: connector.rss
-  Prism__Rag__Plugins__Load__Enabled__33: connector.rest
-  Prism__Rag__Plugins__Load__Enabled__34: connector.sharepoint
-  Prism__Rag__Plugins__Load__Enabled__35: connector.onedrive
-  Prism__Rag__Plugins__Load__Enabled__36: connector.google-drive
-  Prism__Rag__Plugins__Load__Enabled__37: connector.confluence
-  Prism__Rag__Plugins__Load__Enabled__38: connector.notion
-  Prism__Rag__Plugins__Load__Enabled__39: connector.github
-  Prism__Rag__Plugins__Load__Enabled__40: channel.teams
-  Prism__Rag__Plugins__Load__Enabled__41: channel.slack
-  Prism__Rag__Plugins__Load__Enabled__42: channel.slack-socket
-  Prism__Rag__Plugins__Load__Enabled__43: channel.discord
-  Prism__Rag__Plugins__Load__Enabled__44: channel.telegram
-  Prism__Rag__Plugins__Load__Enabled__45: channel.telegram-polling
-  Prism__Rag__Plugins__Load__Enabled__46: channel.whatsapp
-  Prism__Rag__Plugins__Load__Enabled__47: tools.sql
+  Prism__Rag__Plugins__Load__Enabled__13: rerank.http
+  Prism__Rag__Plugins__Load__Enabled__14: workflowhost.inprocess
+  Prism__Rag__Plugins__Load__Enabled__15: nodes.builtin
+  Prism__Rag__Plugins__Load__Enabled__16: tools.retrieval
+  Prism__Rag__Plugins__Load__Enabled__17: tools.http
+  Prism__Rag__Plugins__Load__Enabled__18: tools.web
+  Prism__Rag__Plugins__Load__Enabled__19: tools.scholar
+  Prism__Rag__Plugins__Load__Enabled__20: tools.email
+  Prism__Rag__Plugins__Load__Enabled__21: tools.mcp
+  Prism__Rag__Plugins__Load__Enabled__22: tools.code
+  Prism__Rag__Plugins__Load__Enabled__23: sandbox.container
+  Prism__Rag__Plugins__Load__Enabled__24: sandbox.remote
+  Prism__Rag__Plugins__Load__Enabled__25: connector.s3
+  Prism__Rag__Plugins__Load__Enabled__26: connector.azure-blob
+  Prism__Rag__Plugins__Load__Enabled__27: connector.gcs
+  Prism__Rag__Plugins__Load__Enabled__28: connector.webdav
+  Prism__Rag__Plugins__Load__Enabled__29: connector.sitemap
+  Prism__Rag__Plugins__Load__Enabled__30: connector.rss
+  Prism__Rag__Plugins__Load__Enabled__31: connector.rest
+  Prism__Rag__Plugins__Load__Enabled__32: connector.sharepoint
+  Prism__Rag__Plugins__Load__Enabled__33: connector.onedrive
+  Prism__Rag__Plugins__Load__Enabled__34: connector.google-drive
+  Prism__Rag__Plugins__Load__Enabled__35: connector.confluence
+  Prism__Rag__Plugins__Load__Enabled__36: connector.notion
+  Prism__Rag__Plugins__Load__Enabled__37: connector.github
+  Prism__Rag__Plugins__Load__Enabled__38: channel.teams
+  Prism__Rag__Plugins__Load__Enabled__39: channel.slack
+  Prism__Rag__Plugins__Load__Enabled__40: channel.slack-socket
+  Prism__Rag__Plugins__Load__Enabled__41: channel.discord
+  Prism__Rag__Plugins__Load__Enabled__42: channel.telegram
+  Prism__Rag__Plugins__Load__Enabled__43: channel.telegram-polling
+  Prism__Rag__Plugins__Load__Enabled__44: channel.whatsapp
+  Prism__Rag__Plugins__Load__Enabled__45: tools.sql
   # A broker and a cache are enabled only when they are selected; empty for PostgreSQL and for the in-process caches.
-  Prism__Rag__Plugins__Load__Enabled__48: ${PRISM_RAG_QUEUE_PROVIDER:+queue.${PRISM_RAG_QUEUE_PROVIDER}}
-  Prism__Rag__Plugins__Load__Enabled__49: ${PRISM_RAG_CACHE_PROVIDER:+cache.${PRISM_RAG_CACHE_PROVIDER}}
+  Prism__Rag__Plugins__Load__Enabled__46: ${PRISM_RAG_QUEUE_PROVIDER:+queue.${PRISM_RAG_QUEUE_PROVIDER}}
+  Prism__Rag__Plugins__Load__Enabled__47: ${PRISM_RAG_CACHE_PROVIDER:+cache.${PRISM_RAG_CACHE_PROVIDER}}
   Prism__Rag__Plugins__SearchIndex__Provider: ${PRISM_RAG_SEARCH_PROVIDER:-postgres}
   Prism__Rag__Plugins__SearchIndex__Options__Endpoint: ${PRISM_RAG_SEARCH_ENDPOINT:-http://qdrant:6334}
   Prism__Rag__Plugins__JobQueue__Provider: ${PRISM_RAG_QUEUE_PROVIDER:-postgres}

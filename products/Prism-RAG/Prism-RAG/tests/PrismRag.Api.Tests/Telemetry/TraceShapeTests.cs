@@ -34,7 +34,7 @@ public sealed class TraceShapeTests(PostgresFixture server) : IAsyncLifetime
         spans.Should().Contain(span => span.Source.Name == "Prism.Rag.Retrieval" && span.DisplayName == "retrieve");
         spans.Should().Contain(span => Operation(span) == "embeddings", "the question is embedded for retrieval");
         var chat = spans.First(IsChat);
-        chat.Source.Name.Should().Be(TelemetryCatalog.ModelsMeter);
+        chat.Source.Name.Should().Be(TelemetryCatalog.GatewayMeter);
         chat.GetTagItem("gen_ai.request.model").Should().Be("scripted-chat");
         chat.GetTagItem("gen_ai.provider.name").Should().Be("scripted", "a model call names its provider");
         chat.GetTagItem("gen_ai.usage.input_tokens").Should().NotBeNull();

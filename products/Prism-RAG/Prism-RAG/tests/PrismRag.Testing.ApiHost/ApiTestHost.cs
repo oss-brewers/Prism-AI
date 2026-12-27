@@ -338,11 +338,6 @@ public sealed class ApiTestHost : IAsyncDisposable
             await platform.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        var models = ModuleContexts.Models(database);
-        await using (models.ConfigureAwait(false))
-        {
-            await models.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
-        }
 
         var knowledge = ModuleContexts.Knowledge(database);
         await using (knowledge.ConfigureAwait(false))

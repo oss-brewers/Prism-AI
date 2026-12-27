@@ -6,7 +6,6 @@ using PrismRag.Plugins.Nodes;
 using PrismRag.Plugins.Parsing.Text;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
-using PrismRag.Testing.Models;
 
 namespace PrismRag.Client.Tests;
 
@@ -57,16 +56,7 @@ public sealed class IngestingHostFixture(PostgresFixture server) : IAsyncLifetim
         using var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.CreateHandler() });
         await client.V1.Auth.Bootstrap.PostAsync(new BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Integrator" }, cancellationToken: TestContext.Current.CancellationToken);
         await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
-        using (var instance = await client.Http.PostAsJsonAsync(new Uri("api/v1/provider-instances", UriKind.Relative), new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey }, TestContext.Current.CancellationToken))
-        {
-            instance.EnsureSuccessStatusCode();
-        }
 
-        foreach (var (capability, model) in new[] { ("embedding", ScriptedModelProvider.EmbeddingModel), ("chat", ScriptedModelProvider.ChatModel) })
-        {
-            using var defaults = await client.Http.PutAsJsonAsync(new Uri($"api/v1/default-models/{capability}", UriKind.Relative), new { model = $"{model}@main@{ScriptedModelProvider.ProviderId}" }, TestContext.Current.CancellationToken);
-            defaults.EnsureSuccessStatusCode();
-        }
 
         var dataset = await client.V1.Datasets.PostAsync(new CreateDatasetRequest { Name = "Handbook" }, cancellationToken: TestContext.Current.CancellationToken);
         Dataset = dataset!.Id!;
