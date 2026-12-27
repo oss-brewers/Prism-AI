@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, upload } from '@/api/client';
 import { key } from '@/api/keys';
-import type { Skill } from '@/api/pending';
+import type { components } from '@/api/schema.gen';
 import { formatRelative } from '@/lib/format';
 import { atLeast, useRequiredWorkspace } from '@/lib/session';
 import { DropZone } from '@/ui/DropZone';
@@ -27,6 +27,9 @@ const useStyles = makeStyles({
   removed: { backgroundColor: tokens.colorPaletteRedBackground1, textDecorationLine: 'line-through' },
   diff: { margin: 0, padding: tokens.spacingHorizontalS, fontFamily: tokens.fontFamilyMonospace, fontSize: tokens.fontSizeBase200, listStyleType: 'none', display: 'grid', gap: '1px' },
 });
+
+/** A skill as Studio serves it (T8.4). */
+type Skill = components['schemas']['SkillView'];
 
 interface TreeNode { name: string; path: string; children: TreeNode[] }
 

@@ -231,11 +231,24 @@ public sealed class AgentPlanBuilderTests
         definition.Context.Registrations.Should().ContainSingle().Which.Options.Key.Should().Be(InstructionsContextProvider.Key);
     }
 
-    [Theory]
-    [InlineData("full")]
-    public async Task A_part_of_a_later_work_package_is_refused_by_name(string fixture) =>
-        await FluentActions.Awaiting(async () => await Build(Plans.Fixture(fixture)))
-            .Should().ThrowAsync<AgentBuildException>().Where(e => e.Error.Code == AgentPlanBuilderV1.UnsupportedPart && e.Message.Contains("skills", StringComparison.Ordinal));
+    // T8.4: skills are read through the artefact reader's blobs, so a runtime without one refuses a plan with skills by name.
+    [Fact]
+    public async Task A_plan_with_skills_needs_a_reader_of_artefacts() =>
+        await FluentActions.Awaiting(async () => await Build(Plans.Minimal(p => p["skills"] = new JsonArray(new JsonObject { ["name"] = "refund-rules", ["version"] = new string('a', 64) }))))
+            .Should().ThrowAsync<AgentBuildException>().Where(e => e.Error.Code == AgentPlanBuilderV1.SkillsUnavailable && e.Message.Contains("skills", StringComparison.Ordinal));
+
+    [Fact]
+    public async Task A_plan_with_skills_gets_their_provider_and_tools()
+    {
+        var reader = new MemoryReader();
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection().AddSingleton<IPublishedArtifactReader>(reader).BuildServiceProvider();
+        var definition = await new AgentPlanBuilderV1([], services: services).BuildAsync(Plans.Artefact(Plans.Minimal(p =>
+            p["skills"] = new JsonArray(new JsonObject { ["name"] = "refund-rules", ["version"] = new string('a', 64), ["description"] = "Refunds." }))), Ct);
+
+        definition.Context.Registrations.Should().ContainSingle().Which.Options.Key.Should().Be(Skills.StudioSkills.ProviderKey);
+        definition.Tools.Select(t => t.Name).Should().Equal(Skills.StudioSkills.LoadSkillTool, Skills.StudioSkills.ReadResourceTool);
+        reader.Reads.Should().Be(0);
+    }
 
     [Fact]
     public async Task A_context_layer_needs_a_contributor()

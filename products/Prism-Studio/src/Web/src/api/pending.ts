@@ -272,23 +272,6 @@ export interface McpServer {
   pending?: { added: { name: string; risk: Risk }[]; removed: string[]; changed: { name: string; risk: Risk }[] };
 }
 
-export interface Skill {
-  id: string;
-  slug: string;
-  name: string;
-  latestVersion: number;
-  files: string[];
-}
-
-export interface SkillVersion {
-  number: number;
-  createdAt: string;
-  createdBy: string;
-  files: string[];
-  /** The files added, removed and changed against the version before. */
-  changes?: { added: string[]; removed: string[]; changed: string[] };
-}
-
 /** A design's document, schema 2.0 (design 03, section 1; L03). canvas/document.ts types it fully. */
 export interface DesignDocument {
   schemaVersion: string;
@@ -612,15 +595,6 @@ export interface pendingPaths {
     parameters: Params<Ws & { server: string }>;
     post: Write<Params<Ws & { server: string }>, { tools: string[] }, McpServer>;
   };
-  '/api/v1/workspaces/{workspace}/skills': { parameters: Params<Ws>; get: Read<Params<Ws, PageQuery>, Page<Skill>> };
-  '/api/v1/workspaces/{workspace}/skills:import': {
-    parameters: Params<Ws>;
-    post: Write<Params<Ws>, Record<string, never>, Skill, 201>;
-  };
-  '/api/v1/workspaces/{workspace}/skills/{skill}/versions': {
-    parameters: Params<Ws & { skill: string }>;
-    get: Read<Params<Ws & { skill: string }>, Page<SkillVersion>>;
-  };
   '/api/v1/workspaces/{workspace}/context-bindings': {
     parameters: Params<Ws>;
     get: Read<Params<Ws>, Page<ContextBinding>>;
@@ -777,9 +751,6 @@ export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/mcp-servers', servedBy: 'T8.3' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/mcp-servers/{server}:refresh', servedBy: 'T8.3' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/mcp-servers/{server}:accept-tools', servedBy: 'T8.3' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/skills', servedBy: 'T8.4' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/skills:import', servedBy: 'T8.4' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/skills/{skill}/versions', servedBy: 'T8.4' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings/{binding}:check', servedBy: 'T10.1' },

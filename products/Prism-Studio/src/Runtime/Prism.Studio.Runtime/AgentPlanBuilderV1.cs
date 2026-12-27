@@ -13,8 +13,8 @@ namespace Prism.Studio.Runtime;
 
 /// <summary>The builder of <c>prism.studio/agent/1</c> (L05, section 3.1): each part of the plan becomes a call on Prism-Agents'
 /// <see cref="AgentBuilder"/>, in the plan's order, with nothing from the clock, the machine or the request, so that two builds of one artefact
-/// give definitions that Prism-Agents hashes alike. The parts of later work packages (tools, MCP, guardrails, the sandbox, delegates, handoffs,
-/// skills) are refused until they arrive; context layers go to a contributor.</summary>
+/// give definitions that Prism-Agents hashes alike. Skills are a context provider and tools of the agent's own until Prism-Agents' definition has
+/// them (STU-DEP-8); context layers go to a contributor.</summary>
 public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contributors, Tools.ToolSourceRegistry? tools = null,
     Secrets.ISecretReader? secrets = null, IInstructionValues? values = null, IServiceProvider? services = null,
     Guardrails.GuardrailRegistry? guardrails = null) : IAgentPlanBuilder
@@ -35,6 +35,9 @@ public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contri
     /// <summary>The code of a plan that uses a part this runtime does not build yet.</summary>
     public const string UnsupportedPart = "studio.runtime.unsupported_part";
 
+    /// <summary>The code of a plan with skills in a runtime without a reader of published artefacts, whose blobs hold the skills.</summary>
+    public const string SkillsUnavailable = "studio.runtime.skills_unavailable";
+
     /// <inheritdoc />
     public string Schema => AgentPlan.Schema;
 
@@ -51,8 +54,8 @@ public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contri
 
         Model(builder, plan.Model);
         Limits(builder, plan.Limits);
-        Unsupported(plan);
         Tools(builder, plan, artefact.Workspace);
+        Skills(builder, plan, artefact.Workspace);
         await McpAsync(builder, plan, artefact.Workspace, ct);
         Guardrails(builder, plan, artefact.Workspace);
         Orchestration(builder, plan);
@@ -331,15 +334,24 @@ public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contri
         public object? GetService(Type serviceType) => null;
     }
 
-    private static void Unsupported(AgentPlan plan)
+    // The skills (L05, section 8; STU-DEP-8): the list as a context provider asked once a run, which reads nothing of a skill until the model
+    // asks; loading, reading and running as the agent's own tools, the script only where the plan has a sandbox.
+    private void Skills(AgentBuilder builder, AgentPlan plan, WorkspaceId workspace)
     {
-        var parts = new (string Part, int Count, string Arrives)[]
+        if (plan.Skills.Count == 0)
         {
-("skills", plan.Skills.Count, "T8.4"),
-        };
-        if (parts.FirstOrDefault(p => p.Count > 0) is { Part: not null } part)
-        {
-            throw new AgentBuildException(new Error(UnsupportedPart, $"The agent '{plan.Name}' uses {part.Part}, which this runtime builds from {part.Arrives}.", ErrorKind.Unprocessable));
+            return;
         }
+
+        var blobs = services?.GetService<IPublishedArtifactReader>()
+                    ?? throw new AgentBuildException(new Error(SkillsUnavailable, $"The agent '{plan.Name}' uses skills, and this runtime has no reader of published artefacts to read them from.", ErrorKind.Unprocessable));
+        var skills = global::Prism.Studio.Runtime.Skills.StudioSkills.ProviderFor(workspace, plan.Skills, plan.Sandbox, blobs, services?.GetService<TimeProvider>());
+        builder.AddContextProvider(skills, new ContextProviderOptions
+        {
+            Key = global::Prism.Studio.Runtime.Skills.StudioSkills.ProviderKey,
+            Cadence = ContextCadence.Run,
+            OnFailure = ContextProviderFailure.Continue,
+        });
+        builder.AddTools(skills.Tools);
     }
 }

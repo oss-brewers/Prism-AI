@@ -81,8 +81,29 @@ public sealed class CatalogueReader(StudioDataSource source, IWorkspaceContext w
         ValueTask.FromResult(Member() ? Lookup.Missing<McpServerEntry>() : Lookup.NotPermitted<McpServerEntry>());
 
     /// <inheritdoc />
-    public ValueTask<Lookup<SkillEntry>> FindSkillAsync(string slug, int? version, CancellationToken ct) =>
-        ValueTask.FromResult(Member() ? Lookup.Missing<SkillEntry>() : Lookup.NotPermitted<SkillEntry>());
+    public async ValueTask<Lookup<SkillEntry>> FindSkillAsync(string slug, int? version, CancellationToken ct)
+    {
+        if (!Member())
+        {
+            return Lookup.NotPermitted<SkillEntry>();
+        }
+
+        // A skill at the version of that number, or at its latest (T8.4): its plan names it by its slug and pins the version's hash, with the
+        // description of its front matter, which the runtime tells the model before it loads the skill.
+        await using var tx = await source.BeginForAsync(workspace.RequireWorkspace(), ct);
+        await using var read = tx.Command("""
+            SELECT v.version, v.has_scripts, v.front_matter->>'description' FROM prism_studio.skills s
+              JOIN prism_studio.skill_versions v ON v.skill_id = s.id AND (CASE WHEN @version IS NULL THEN v.version = s.latest_version ELSE v.number = @version END)
+             WHERE s.workspace_id = prism_studio.current_workspace() AND s.slug = @slug
+            """);
+        read.Parameters.AddWithValue("slug", slug);
+        read.Parameters.AddWithValue("version", (object?)version ?? DBNull.Value);
+        read.Parameters["version"].NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Integer;
+        await using var reader = await read.ExecuteReaderAsync(ct);
+        return await reader.ReadAsync(ct)
+            ? Lookup.Found(new SkillEntry(new SkillPlan(slug, reader.GetString(0)) { Description = reader.IsDBNull(2) ? null : reader.GetString(2) }, reader.GetBoolean(1)))
+            : Lookup.Missing<SkillEntry>();
+    }
 
     /// <inheritdoc />
     public async ValueTask<Lookup<PromptEntry>> FindPromptAsync(string slug, int? version, CancellationToken ct)

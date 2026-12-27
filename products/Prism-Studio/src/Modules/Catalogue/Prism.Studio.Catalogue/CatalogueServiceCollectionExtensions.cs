@@ -13,7 +13,7 @@ using Prism.Studio.Nodes;
 namespace Prism.Studio.Catalogue;
 
 /// <summary>Registers the Catalogue module: the node catalogue (T5.3), models and the playground (T8.1), tools and their credentials (T8.2),
-/// guardrail choices, sandbox profiles and prompts (T8.5); MCP servers and skills arrive with T8.3 and T8.4.</summary>
+/// guardrail choices, sandbox profiles and prompts (T8.5); skills (T8.4); MCP servers arrive with T8.3.</summary>
 public static class CatalogueServiceCollectionExtensions
 {
     /// <summary>Adds the catalogue's services and routes.</summary>
@@ -30,6 +30,7 @@ public static class CatalogueServiceCollectionExtensions
         services.TryAddSingleton<ToolStore>();
         services.TryAddSingleton<ToolService>();
         services.TryAddSingleton<ToolCredentialService>();
+        services.TryAddSingleton<Skills.SkillService>();
         services.TryAddSingleton<Reading.CatalogueReader>();
         services.TryAddSingleton<ICatalogueReader>(sp => sp.GetRequiredService<Reading.CatalogueReader>());
         services.TryAddSingleton<ICatalogueIndexReader>(sp => sp.GetRequiredService<Reading.CatalogueReader>());
@@ -38,6 +39,7 @@ public static class CatalogueServiceCollectionExtensions
         services.AddEndpointModule<PromptEndpoints>();
         services.AddEndpointModule<ToolEndpoints>();
         services.AddEndpointModule<ToolCredentialEndpoints>();
+        services.AddEndpointModule<Skills.SkillEndpoints>();
 
         // The node catalogue: Studio's own types first; the node pack and extension packages add their sources.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<INodeDescriptorSource>(BuiltInNodes.Instance));

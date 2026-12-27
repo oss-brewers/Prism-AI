@@ -206,8 +206,12 @@ public sealed record ContextBindingPlan(string Kind, string Binding)
     public string Access { get; init; } = "read";
 }
 
-/// <summary>A skill at a version, which is its content hash.</summary>
-public sealed record SkillPlan(string Name, string Version);
+/// <summary>A skill at a version, which is its content hash (<see cref="SkillFormat"/>).</summary>
+public sealed record SkillPlan(string Name, string Version)
+{
+    /// <summary>What the skill does and when to use it, from its front matter: what the model is told of it before it loads the skill (T8.4).</summary>
+    public string? Description { get; init; }
+}
 
 /// <summary>A guardrail of the pack, with its settings.</summary>
 /// <param name="Id">The guardrail, such as <c>pii.mask</c>.</param>

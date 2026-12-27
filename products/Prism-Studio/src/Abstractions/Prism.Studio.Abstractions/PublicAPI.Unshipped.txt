@@ -1759,6 +1759,16 @@ Prism.Studio.Plans.SkillFile.Path.init -> void
 Prism.Studio.Plans.SkillFile.Role.get -> string!
 Prism.Studio.Plans.SkillFile.Role.init -> void
 Prism.Studio.Plans.SkillFile.SkillFile(string! Path, string! Hash, string! Role) -> void
+Prism.Studio.Plans.SkillFileEntry
+Prism.Studio.Plans.SkillFileEntry.<Clone>$() -> Prism.Studio.Plans.SkillFileEntry!
+Prism.Studio.Plans.SkillFileEntry.BlobHash.get -> string!
+Prism.Studio.Plans.SkillFileEntry.BlobHash.init -> void
+Prism.Studio.Plans.SkillFileEntry.Deconstruct(out string! Path, out string! BlobHash) -> void
+Prism.Studio.Plans.SkillFileEntry.Equals(Prism.Studio.Plans.SkillFileEntry? other) -> bool
+Prism.Studio.Plans.SkillFileEntry.Path.get -> string!
+Prism.Studio.Plans.SkillFileEntry.Path.init -> void
+Prism.Studio.Plans.SkillFileEntry.SkillFileEntry(string! Path, string! BlobHash) -> void
+Prism.Studio.Plans.SkillFormat
 Prism.Studio.Plans.SkillPackage
 Prism.Studio.Plans.SkillPackage.<Clone>$() -> Prism.Studio.Plans.SkillPackage!
 Prism.Studio.Plans.SkillPackage.Deconstruct(out string! Name, out string! Version) -> void
@@ -1773,6 +1783,8 @@ Prism.Studio.Plans.SkillPackage.Version.init -> void
 Prism.Studio.Plans.SkillPlan
 Prism.Studio.Plans.SkillPlan.<Clone>$() -> Prism.Studio.Plans.SkillPlan!
 Prism.Studio.Plans.SkillPlan.Deconstruct(out string! Name, out string! Version) -> void
+Prism.Studio.Plans.SkillPlan.Description.get -> string?
+Prism.Studio.Plans.SkillPlan.Description.init -> void
 Prism.Studio.Plans.SkillPlan.Equals(Prism.Studio.Plans.SkillPlan? other) -> bool
 Prism.Studio.Plans.SkillPlan.Name.get -> string!
 Prism.Studio.Plans.SkillPlan.Name.init -> void
@@ -1941,6 +1953,10 @@ const Prism.Studio.Nodes.NodeValueTypes.String = "string" -> string!
 const Prism.Studio.Planes.SettingsEdit.Attempts = 3 -> int
 const Prism.Studio.Plans.AgentPlan.Schema = "prism.studio/agent/1" -> string!
 const Prism.Studio.Plans.FlowPlan.Schema = "prism.studio/flow/1" -> string!
+const Prism.Studio.Plans.SkillFormat.FileName = "SKILL.md" -> string!
+const Prism.Studio.Plans.SkillFormat.ResourceRole = "resource" -> string!
+const Prism.Studio.Plans.SkillFormat.ScriptRole = "script" -> string!
+const Prism.Studio.Plans.SkillFormat.SkillRole = "skill" -> string!
 const Prism.Studio.StudioErrors.AppDisabled = "studio.app.disabled" -> string!
 const Prism.Studio.StudioErrors.AppGateFailed = "studio.app.gate_failed" -> string!
 const Prism.Studio.StudioErrors.AppNotLive = "studio.app.not_live" -> string!
@@ -2317,6 +2333,9 @@ override Prism.Studio.Plans.SandboxPlan.ToString() -> string!
 override Prism.Studio.Plans.SkillFile.Equals(object? obj) -> bool
 override Prism.Studio.Plans.SkillFile.GetHashCode() -> int
 override Prism.Studio.Plans.SkillFile.ToString() -> string!
+override Prism.Studio.Plans.SkillFileEntry.Equals(object? obj) -> bool
+override Prism.Studio.Plans.SkillFileEntry.GetHashCode() -> int
+override Prism.Studio.Plans.SkillFileEntry.ToString() -> string!
 override Prism.Studio.Plans.SkillPackage.Equals(object? obj) -> bool
 override Prism.Studio.Plans.SkillPackage.GetHashCode() -> int
 override Prism.Studio.Plans.SkillPackage.ToString() -> string!
@@ -2603,6 +2622,16 @@ static Prism.Studio.Plans.SandboxPlan.operator !=(Prism.Studio.Plans.SandboxPlan
 static Prism.Studio.Plans.SandboxPlan.operator ==(Prism.Studio.Plans.SandboxPlan? left, Prism.Studio.Plans.SandboxPlan? right) -> bool
 static Prism.Studio.Plans.SkillFile.operator !=(Prism.Studio.Plans.SkillFile? left, Prism.Studio.Plans.SkillFile? right) -> bool
 static Prism.Studio.Plans.SkillFile.operator ==(Prism.Studio.Plans.SkillFile? left, Prism.Studio.Plans.SkillFile? right) -> bool
+static Prism.Studio.Plans.SkillFileEntry.operator !=(Prism.Studio.Plans.SkillFileEntry? left, Prism.Studio.Plans.SkillFileEntry? right) -> bool
+static Prism.Studio.Plans.SkillFileEntry.operator ==(Prism.Studio.Plans.SkillFileEntry? left, Prism.Studio.Plans.SkillFileEntry? right) -> bool
+static Prism.Studio.Plans.SkillFormat.Body(string! text) -> string!
+static Prism.Studio.Plans.SkillFormat.ReadVersionList(System.ReadOnlySpan<byte> list) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.SkillFileEntry!>!
+static Prism.Studio.Plans.SkillFormat.RoleOf(string! path) -> string!
+static Prism.Studio.Plans.SkillFormat.ScriptLanguageOf(string! path) -> string?
+static Prism.Studio.Plans.SkillFormat.ScriptLanguages.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+static Prism.Studio.Plans.SkillFormat.VersionList(System.Collections.Generic.IEnumerable<Prism.Studio.Plans.SkillFileEntry!>! files) -> byte[]!
+static Prism.Studio.Plans.SkillFormat.VersionOf(System.Collections.Generic.IEnumerable<Prism.Studio.Plans.SkillFileEntry!>! files) -> string!
+static Prism.Studio.Plans.SkillFormat.VersionOf(System.ReadOnlySpan<byte> list) -> string!
 static Prism.Studio.Plans.SkillPackage.operator !=(Prism.Studio.Plans.SkillPackage? left, Prism.Studio.Plans.SkillPackage? right) -> bool
 static Prism.Studio.Plans.SkillPackage.operator ==(Prism.Studio.Plans.SkillPackage? left, Prism.Studio.Plans.SkillPackage? right) -> bool
 static Prism.Studio.Plans.SkillPlan.operator !=(Prism.Studio.Plans.SkillPlan? left, Prism.Studio.Plans.SkillPlan? right) -> bool

@@ -1173,6 +1173,19 @@ for (const served of servedByT8_2) {
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
+// T8.4 serves skills; the mock keeps answering the routes the catalogue's screens call in mock mode.
+const servedByT8_4 = [
+  'GET /api/v1/workspaces/{workspace}/skills',
+  'POST /api/v1/workspaces/{workspace}/skills:import',
+  'GET /api/v1/workspaces/{workspace}/skills/{skill}/versions',
+] as const;
+for (const served of servedByT8_4) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy: 'T8.4' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
 // T5.3 serves the node catalogue and the capabilities; the mock keeps answering them in mock mode, from tests/fixtures/canvas.
 const servedByT5_3 = ['GET /api/v1/workspaces/{workspace}/catalog/nodes', 'GET /api/v1/workspaces/{workspace}/catalog/capabilities'] as const;
 for (const served of servedByT5_3) {

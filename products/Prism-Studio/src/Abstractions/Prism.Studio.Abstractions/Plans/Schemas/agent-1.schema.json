@@ -119,7 +119,7 @@
     "skill": {
       "type": "object",
       "required": ["name", "version"],
-      "properties": { "name": { "type": "string", "minLength": 1 }, "version": { "$ref": "#/$defs/hash" } }
+      "properties": { "name": { "type": "string", "minLength": 1 }, "version": { "$ref": "#/$defs/hash" }, "description": { "type": "string", "maxLength": 1024 } }
     },
     "guardrail": {
       "type": "object",
