@@ -216,6 +216,29 @@ public sealed class WaitNodeTests
         NodeWaits.Time(JsonSerializer.SerializeToElement(new { due = "never" }), "due").Should().BeNull();
     }
 
+    [Fact]
+    public async Task Await_response_asks_on_its_input_port_and_asks_again_until_the_answer_fits_its_form()
+    {
+        var factories = new NodeFactories([.. FinalFactories, new AwaitResponseNodeFactory()], NodesHarness.Containers, Catalogue);
+        var flow = Straight("ask", "await-response", new { prompt = "Which order?", schema = new { type = "object", required = new[] { "order" } } });
+        var questions = new List<JsonElement>();
+
+        var result = await RunAsync(flow, reply: question =>
+        {
+            questions.Add(question.Clone());
+            return questions.Count == 1 ? JsonSerializer.SerializeToElement(new { colour = "blue" }) : JsonSerializer.SerializeToElement(new { order = "A-7" });
+        }, factories: factories);
+
+        questions.Should().HaveCount(2);
+        questions[0].GetProperty("kind").GetString().Should().Be(NodeRequestKinds.Input);
+        questions[0].GetProperty("data").GetProperty("prompt").GetString().Should().Be("Which order?");
+        questions[0].GetProperty("data").TryGetProperty("faults", out _).Should().BeFalse();
+        questions[1].GetProperty("data").GetProperty("faults").GetArrayLength().Should().BeGreaterThan(0, "the first answer did not fit the form");
+        result.Completed.Should().Equal("begin:default", "ask:default", "say:default");
+        result.Outputs("ask").GetProperty("answer").GetProperty("order").GetString().Should().Be("A-7");
+        AwaitResponseNodeFactory.Faults(JsonSerializer.SerializeToElement(new { prompt = "x" }), JsonSerializer.SerializeToElement(1)).Should().BeEmpty();
+    }
+
     private sealed class RecordingTimers : INodeTimers
     {
         public List<(string Node, int Step, DateTimeOffset Due)> Scheduled { get; } = [];

@@ -316,6 +316,11 @@
             "title": "What is asked",
             "x-accepts": "template"
           },
+          "details": {
+            "type": "string",
+            "title": "Details for the approvers",
+            "x-accepts": "template"
+          },
           "assignees": {
             "type": "array",
             "title": "Approvers",
@@ -344,6 +349,20 @@
             ],
             "default": "reject",
             "title": "When it expires"
+          },
+          "onRejection": {
+            "type": "string",
+            "enum": [
+              "branch",
+              "end"
+            ],
+            "default": "branch",
+            "title": "When it is rejected"
+          },
+          "allowModification": {
+            "type": "boolean",
+            "default": false,
+            "title": "Approvers may change the details"
           },
           "onError": {
             "type": "object",
@@ -397,6 +416,10 @@
         {
           "name": "rejected",
           "dataType": "any"
+        },
+        {
+          "name": "expired",
+          "dataType": "any"
         }
       ],
       "outputValues": [
@@ -411,6 +434,10 @@
         {
           "name": "decidedBy",
           "type": "string"
+        },
+        {
+          "name": "modified",
+          "type": "any"
         }
       ],
       "requires": [],

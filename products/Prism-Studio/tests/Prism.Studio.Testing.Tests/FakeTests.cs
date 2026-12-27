@@ -266,8 +266,9 @@ public sealed class FakeRunPlaneTests
         var approval = (await plane.GetRequestsAsync(Ana, started.InstanceId, Ct)).Single();
         (await plane.ListApprovalsAsync(Ana, new ApprovalQuery { Assignees = ["group:ops"] }, Ct)).Should().ContainSingle();
         (await plane.ListApprovalsAsync(Ana, new ApprovalQuery { Run = new RunId("run_9") }, Ct)).Should().BeEmpty();
+        // As Prism AI Workflow: a step that names its assignees is theirs, whatever permissions another holds.
         await FluentActions.Awaiting(async () => await plane.DecideAsync(Vic, approval.Id, new ApprovalDecision(ApprovalVerdict.Approve, "user:vic"), Ct))
-            .Should().ThrowAsync<PlaneException>().Where(e => e.Error.Code == StudioErrors.AuthComponentRefused);
+            .Should().ThrowAsync<PlaneException>().Where(e => e.Error.Code == StudioErrors.InboxNotAssigned);
         var outsider = Ana with { Groups = [] };
         await FluentActions.Awaiting(async () => await plane.DecideAsync(outsider, approval.Id, new ApprovalDecision(ApprovalVerdict.Approve, "user:ana"), Ct))
             .Should().ThrowAsync<PlaneException>().Where(e => e.Error.Code == StudioErrors.InboxNotAssigned);

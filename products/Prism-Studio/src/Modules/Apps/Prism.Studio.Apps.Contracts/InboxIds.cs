@@ -10,6 +10,9 @@ public static class InboxIds
     /// <summary>The prefix of Prism-Agents' pending items.</summary>
     public const string Agents = "ag";
 
+    /// <summary>The prefix of Prism AI Workflow's approval steps (T7.4).</summary>
+    public const string Workflow = "wf";
+
     /// <summary>The inbox identifier of a component's pending item.</summary>
     public static string For(string queue, RunId run, string requestId)
     {

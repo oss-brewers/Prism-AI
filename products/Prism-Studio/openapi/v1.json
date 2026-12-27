@@ -10441,6 +10441,25 @@
           },
           "canDecide": {
             "type": "boolean"
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "onExpiry": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "policy": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

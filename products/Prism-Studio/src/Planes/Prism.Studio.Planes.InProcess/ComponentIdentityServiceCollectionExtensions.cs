@@ -33,7 +33,10 @@ public static class ComponentIdentityServiceCollectionExtensions
             sp.GetRequiredService<Prism.Workflows.Api.IInstanceLauncher>(), sp.GetRequiredService<Prism.Workflows.Api.IInstanceControl>(),
             sp.GetRequiredService<Prism.Workflows.Core.IApprovalService>(), sp.GetRequiredService<Prism.Workflows.Core.IApprovalStore>(),
             sp.GetRequiredService<Prism.Workflows.Core.IInstanceStore>(), sp.GetRequiredService<Prism.Workflows.Core.IEventStore>(),
-            sp.GetRequiredService<Prism.Workflows.Api.IInstanceEraser>(), sp.GetRequiredService<Prism.Workflows.Abstractions.IDomainEventBroker>()));
+            sp.GetRequiredService<Prism.Workflows.Api.IInstanceEraser>(), sp.GetRequiredService<Prism.Workflows.Abstractions.IDomainEventBroker>())
+        {
+            Requests = sp.GetService<Prism.Workflows.Core.IExternalRequestStore>(),
+        });
         services.TryAddSingleton<IModelPlane, InProcessModelPlane>();
         services.TryAddSingleton<IAgentPlane, InProcessAgentPlane>();
         services.TryAddSingleton<IRunPlane, InProcessRunPlane>();

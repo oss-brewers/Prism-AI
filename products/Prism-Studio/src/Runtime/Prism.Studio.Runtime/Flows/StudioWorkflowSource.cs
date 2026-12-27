@@ -170,7 +170,7 @@ public static class RunActivation
 }
 
 /// <summary>Attaches a flow's executors to Prism AI Workflow (L05, section 4.1): a step that does work as a node a tenant's gate policy can
-/// apply to; plumbing as an ungated node; a request port as a raw node.</summary>
+/// apply to; plumbing, and an approval node's own executor, as an ungated node; a request port as a raw node.</summary>
 public sealed class HostAttacher(WorkflowBuildContext context) : IExecutorAttacher
 {
     /// <summary>The build context of the instance, which a composite node such as an agent builds its parts on.</summary>
@@ -179,7 +179,8 @@ public sealed class HostAttacher(WorkflowBuildContext context) : IExecutorAttach
     /// <inheritdoc />
     public ExecutorBinding Attach(Executor executor, NodeAttachment attachment) => attachment switch
     {
-        NodeAttachment.Plumbing => context.UngatedNode(executor),
+        // An approval node's own executor is plumbing: its gate is on its decision executor, which its compiler attaches (T7.4).
+        NodeAttachment.Plumbing or NodeAttachment.Gate => context.UngatedNode(executor),
         _ => context.Node(executor),
     };
 

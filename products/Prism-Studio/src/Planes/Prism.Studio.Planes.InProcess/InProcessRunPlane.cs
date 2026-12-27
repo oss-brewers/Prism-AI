@@ -18,7 +18,11 @@ public sealed record WorkflowServices(
     IInstanceStore Instances,
     IEventStore Events,
     IInstanceEraser Eraser,
-    IDomainEventPublisher Publisher);
+    IDomainEventPublisher Publisher)
+{
+    /// <summary>The store of the instances' requests, where the host has one: an answer is checked against its question's form (T7.4).</summary>
+    public IExternalRequestStore? Requests { get; init; }
+}
 
 /// <summary>The run plane bound to Prism AI Workflow in this process (L06, section 3.3). Every call is made under the workspace as the tenant,
 /// with the tenant passed explicitly where the component takes it; an instance of another tenant is answered as one that does not exist.</summary>
@@ -170,8 +174,26 @@ public sealed class InProcessRunPlane(WorkflowServices workflow, TimeProvider ti
     public ValueTask RespondAsync(Principal by, string instanceId, string requestId, JsonElement response, CancellationToken ct) => PlaneErrors.Call(Name, async () =>
     {
         using var scope = TenantScope.Begin(Tenant(by));
+
+        // A question of a flow's node may carry a form (await-response's schema): an answer that does not fit it is refused here, before the
+        // instance moves, and the wait continues (T7.4).
+        if (workflow.Requests is { } requests && await requests.GetAsync(instanceId, requestId, ct) is { RequestJson: { } question }
+            && Faults(JsonElement.Parse(question), response) is [_, ..] faults)
+        {
+            throw PlaneErrors.Invalid("The answer does not fit the question's form: " + string.Join("; ", faults));
+        }
+
         Check(await workflow.Control.RespondAsync(instanceId, requestId, response, Caller(by), Tenant(by), ct));
     });
+
+    /// <summary>The faults of an answer against the form of a node's question <c>{ kind, nodeId, data: { schema } }</c>; none without a form.</summary>
+    public static IReadOnlyList<string> Faults(JsonElement question, JsonElement answer)
+    {
+        var data = question.ValueKind == JsonValueKind.Object && question.TryGetProperty("data", out var d) ? d : question;
+        return data.ValueKind == JsonValueKind.Object && data.TryGetProperty("schema", out var schema) && schema.ValueKind == JsonValueKind.Object
+            ? [.. Prism.Studio.Plans.PlanSchema.Validate(schema, answer).Select(e => $"{e.Path}: {e.Message}")]
+            : [];
+    }
 
     /// <inheritdoc />
     public ValueTask<IReadOnlyList<PendingItem>> ListApprovalsAsync(Principal by, ApprovalQuery query, CancellationToken ct) => PlaneErrors.Call(Name, async () =>
@@ -365,6 +387,8 @@ public sealed class InProcessRunPlane(WorkflowServices workflow, TimeProvider ti
             {
                 instanceId = approval.InstanceId,
                 reason = approval.Reason,
+                title = Proposed(approval.ProposedInputJson, "title"),
+                details = Proposed(approval.ProposedInputJson, "details"),
                 proposedInput = approval.ProposedInputJson is { } input ? JsonElement.Parse(input) : (JsonElement?)null,
                 requiredApprovers = approval.RequiredApprovers,
                 allowModification = approval.AllowModification,
@@ -373,5 +397,31 @@ public sealed class InProcessRunPlane(WorkflowServices workflow, TimeProvider ti
             RaisedAt = approval.CreatedAt,
             ExpiresAt = approval.ExpiresAt,
             OnExpiry = approval.OnExpiry.ToString(),
+            Policy = approval.Reason,
         };
+
+    // A property of a proposal, as a flow's approval node makes it ({ title, details }), whatever its casing.
+    private static string? Proposed(string? json, string property)
+    {
+        if (json is null)
+        {
+            return null;
+        }
+
+        using var document = JsonDocument.Parse(json);
+        if (document.RootElement.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        foreach (var found in document.RootElement.EnumerateObject())
+        {
+            if (string.Equals(found.Name, property, StringComparison.OrdinalIgnoreCase) && found.Value.ValueKind == JsonValueKind.String)
+            {
+                return found.Value.GetString();
+            }
+        }
+
+        return null;
+    }
 }

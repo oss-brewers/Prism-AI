@@ -249,4 +249,61 @@ public sealed class RunPlaneTests
             await FluentActions.Awaiting(async () => await Plane.EraseInstanceAsync(Ana, "i2", Ct)).Should().ThrowAsync<PlaneException>().Where(e => e.Error.Code == code);
         }
     }
+
+    [Fact]
+    public async Task An_answer_that_does_not_fit_the_questions_form_is_refused_before_the_instance_moves()
+    {
+        var requests = Substitute.For<IExternalRequestStore>();
+        var question = JsonSerializer.Serialize(new { kind = "input", nodeId = "ask", data = new { prompt = "Which order?", schema = new { type = "object", required = new[] { "order" } } } });
+        requests.GetAsync("i1", "r1", Ct).Returns(new ExternalRequestRecord
+        {
+            InstanceId = "i1",
+            RequestId = "r1",
+            TenantId = "acme",
+            PortId = "input:ask",
+            RequestJson = question,
+            State = ExternalRequestState.Pending,
+            CreatedAt = DateTimeOffset.UnixEpoch,
+        });
+        _control.RespondAsync("i1", "r1", Arg.Any<JsonElement>(), Arg.Any<ClaimsPrincipal>(), "acme", Ct).Returns(ControlResult.Accepted(Instance()));
+        var plane = new InProcessRunPlane(new WorkflowServices(_launcher, _control, _approvals, _approvalStore, _instances, _events, _eraser, _publisher) { Requests = requests }, _time);
+
+        await FluentActions.Awaiting(async () => await plane.RespondAsync(Ana, "i1", "r1", JsonElement.Parse("""{"colour":"blue"}"""), Ct))
+            .Should().ThrowAsync<PlaneException>().Where(e => e.Error.Kind == ErrorKind.Validation);
+        await _control.DidNotReceive().RespondAsync("i1", "r1", Arg.Any<JsonElement>(), Arg.Any<ClaimsPrincipal>(), "acme", Ct);
+
+        await plane.RespondAsync(Ana, "i1", "r1", JsonElement.Parse("""{"order":"A-7"}"""), Ct);
+        await _control.Received(1).RespondAsync("i1", "r1", Arg.Any<JsonElement>(), Arg.Any<ClaimsPrincipal>(), "acme", Ct);
+        InProcessRunPlane.Faults(JsonElement.Parse("""{"prompt":"x"}"""), JsonElement.Parse("1")).Should().BeEmpty("a question without a form takes any answer");
+    }
+
+    [Fact]
+    public void A_step_of_a_flow_shows_its_question_details_and_policy()
+    {
+        var item = InProcessRunPlane.ToStudio(new WorkflowApprovalRequest
+        {
+            ApprovalId = "a1",
+            InstanceId = "i1",
+            TenantId = "acme",
+            ExecutorId = "approval:ok:decision",
+            Reason = "The flow's approval step 'ok'.",
+            ProposedInputJson = """{"Title":"Refund?","Details":"Amount 12"}""",
+            CreatedAt = DateTimeOffset.UnixEpoch,
+            ExpiresAt = DateTimeOffset.UnixEpoch.AddHours(1),
+        }, Instance());
+
+        item.Request.GetProperty("title").GetString().Should().Be("Refund?");
+        item.Request.GetProperty("details").GetString().Should().Be("Amount 12");
+        item.Policy.Should().Be("The flow's approval step 'ok'.");
+        InProcessRunPlane.ToStudio(new WorkflowApprovalRequest
+        {
+            ApprovalId = "a2",
+            InstanceId = "i1",
+            TenantId = "acme",
+            ExecutorId = "x",
+            ProposedInputJson = "[1]",
+            CreatedAt = DateTimeOffset.UnixEpoch,
+            ExpiresAt = DateTimeOffset.UnixEpoch,
+        }, Instance()).Request.TryGetProperty("title", out _).Should().BeFalse("a proposal that is not an object has no title");
+    }
 }

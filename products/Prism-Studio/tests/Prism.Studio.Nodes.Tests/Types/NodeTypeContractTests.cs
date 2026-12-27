@@ -70,7 +70,7 @@ public sealed class NodesRegistrationTests
         await using var provider = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);
 
         var factories = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<NodeFactories>(provider);
-        factories.Types.Should().BeEquivalentTo([.. FinalFactories.Select(f => f.TypeId), "delay", "wait-event", "subflow"], "registered twice, each type is there once");
+        factories.Types.Should().BeEquivalentTo([.. FinalFactories.Select(f => f.TypeId), "delay", "wait-event", "subflow", "await-response"], "registered twice, each type is there once");
         var wiring = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<FlowWiring>(provider);
         var compiled = wiring.Wire(Read(Flow([Begin(), Node("say", "message", new { text = "hi" })], [Edge("begin", "say")])), "test", Acme, provider);
         compiled.NodeMap.Keys.Should().BeEquivalentTo(["begin", "say"]);

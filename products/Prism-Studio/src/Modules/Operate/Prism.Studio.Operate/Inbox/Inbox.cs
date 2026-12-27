@@ -35,6 +35,15 @@ public sealed record InboxItemView
 
     /// <summary>Whether the caller may decide or answer it.</summary>
     public bool CanDecide { get; init; }
+
+    /// <summary>When it expires, for an approval step of a flow.</summary>
+    public DateTimeOffset? ExpiresAt { get; init; }
+
+    /// <summary>What happens when it expires.</summary>
+    public string? OnExpiry { get; init; }
+
+    /// <summary>The policy that asks for it.</summary>
+    public string? Policy { get; init; }
 }
 
 /// <summary>A page of the inbox.</summary>
@@ -60,9 +69,10 @@ public sealed record InboxAnswerBody
     public JsonElement Values { get; init; }
 }
 
-/// <summary>The first inbox (T3.5): Prism-Agents' pending approvals and questions in the caller's workspace, through the agent plane, decided or
-/// answered once. Prism AI Workflow's items (<c>wf:</c>) join with T7, Studio's own (<c>st:</c>) with T11.</summary>
-public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace, TimeProvider? time = null)
+/// <summary>The inbox (T3.5, T7.4): Prism-Agents' pending approvals and questions in the caller's workspace, through the agent plane; the approval
+/// steps of flows (<c>wf:</c>), through the run plane, with their question, details, assignees, policy and expiry; and Studio's own pending
+/// changes (<c>st:</c>). Each is decided or answered once, and only by one it is assigned to.</summary>
+public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace, TimeProvider? time = null, IRunPlane? runs = null)
 {
     /// <summary>The group that every member who may decide approvals is in, as the approval rules name it.</summary>
     public const string DecidersGroup = "studio-deciders";
@@ -78,6 +88,11 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
 
         var items = await agents.ListApprovalsAsync(principal.Value, new ApprovalQuery { Limit = Math.Clamp(limit, 1, 200) }, ct);
         var views = items.Select(i => View(i, principal.Value)).ToList();
+        if (runs is { IsAvailable: true })
+        {
+            views.AddRange((await runs.ListApprovalsAsync(principal.Value, new ApprovalQuery { Limit = Math.Clamp(limit, 1, 200) }, ct)).Select(i => View(i, principal.Value)));
+        }
+
         foreach (var source in changes ?? [])
         {
             views.AddRange((await source.ListAsync(ct)).Select(View));
@@ -127,6 +142,11 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
             return Invalid("modified", "An approval with modification carries the modified arguments as an object.");
         }
 
+        if (id.StartsWith(InboxIds.Workflow + ":", StringComparison.Ordinal))
+        {
+            return await DecideStepAsync(id, verdict.Value, body!, ct);
+        }
+
         var found = await FindAsync(id, PendingKind.ToolApproval, ct);
         if (found.IsFailure)
         {
@@ -150,6 +170,49 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
 
         Waited(item);
         return View(item, principal) with { CanDecide = false };
+    }
+
+    // An approval step of a flow, decided through the run plane once, by one it is assigned to.
+    private async Task<Result<InboxItemView>> DecideStepAsync(string id, ApprovalVerdict verdict, DecisionBody body, CancellationToken ct)
+    {
+        var principal = Member();
+        if (principal.IsFailure)
+        {
+            return principal.Error!;
+        }
+
+        if (runs is null || !InboxIds.TryRead(id, out _, out var run, out var approvalId))
+        {
+            return StudioErrors.Create(StudioErrors.NotFound, "There is no such item in the inbox.");
+        }
+
+        var item = (await runs.ListApprovalsAsync(principal.Value, new ApprovalQuery { Run = run, Limit = 200 }, ct)).FirstOrDefault(p => p.Id == approvalId);
+        if (item is null)
+        {
+            return AlreadyDecided();
+        }
+
+        if (!MayDecide(principal.Value, item))
+        {
+            return StudioErrors.Create(StudioErrors.InboxNotAssigned, "The item is assigned to others.");
+        }
+
+        try
+        {
+            await runs.DecideAsync(principal.Value, approvalId, new ApprovalDecision(verdict, principal.Value.Subject)
+            {
+                Reason = body.Comment,
+                Modified = body.Modified?.Clone(),
+                DeciderGroups = principal.Value.Groups,
+            }, ct);
+        }
+        catch (PlaneException exception) when (exception.Error.Kind is ErrorKind.NotFound or ErrorKind.Conflict or ErrorKind.Forbidden or ErrorKind.Validation)
+        {
+            return exception.Error.Kind == ErrorKind.NotFound ? AlreadyDecided() : exception.Error;
+        }
+
+        Waited(item);
+        return View(item, principal.Value) with { CanDecide = false };
     }
 
     /// <summary>Answers a question, once.</summary>
@@ -254,7 +317,12 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
         if (item.RaisedAt != default)
         {
             StudioInstruments.InboxWait.Record(((time ?? TimeProvider.System).GetUtcNow() - item.RaisedAt).TotalSeconds,
-                new KeyValuePair<string, object?>(StudioInstruments.KindAttribute, item.Kind == PendingKind.Question ? "question" : "toolApproval"));
+                new KeyValuePair<string, object?>(StudioInstruments.KindAttribute, item.Kind switch
+                {
+                    PendingKind.Question => "question",
+                    PendingKind.StepApproval => "stepApproval",
+                    _ => "toolApproval",
+                }));
         }
     }
 
@@ -287,8 +355,16 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
 
     private static InboxItemView View(PendingItem item, Principal principal) => new()
     {
-        Id = InboxIds.For(InboxIds.Agents, item.Run, item.Id),
-        Kind = item.Kind == PendingKind.Question ? "question" : "toolApproval",
+        Id = InboxIds.For(item.Kind == PendingKind.StepApproval ? InboxIds.Workflow : InboxIds.Agents, item.Run, item.Id),
+        Kind = item.Kind switch
+        {
+            PendingKind.Question => "question",
+            PendingKind.StepApproval => "stepApproval",
+            _ => "toolApproval",
+        },
+        ExpiresAt = item.ExpiresAt,
+        OnExpiry = item.OnExpiry,
+        Policy = item.Policy,
         RunId = item.Run.Value,
         RequestId = item.Id,
         NodeId = item.NodeId,

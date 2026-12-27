@@ -225,7 +225,8 @@ public sealed class FakeRunPlane(TimeProvider? time = null) : FakePlane, IRunPla
             }
 
             var approval = instance.Approvals.Single(a => a.Id == approvalId);
-            if (EnforcePermissions && !by.Permissions.Contains("prism.workflow.approve"))
+            // As Prism AI Workflow: an approval that names its assignees is theirs to decide; one that names no one needs the approver permission.
+            if (EnforcePermissions && approval.Assignees.Count == 0 && !by.Permissions.Contains("prism.workflow.approve"))
             {
                 Enter(by, "prism.workflow.approve");
             }

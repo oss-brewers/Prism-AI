@@ -119,3 +119,65 @@ public sealed class InboxTests
         }
     }
 }
+
+/// <summary>T7.4: the approval steps of flows in the inbox (<c>wf:</c>), through the run plane: seen by the workspace, decidable by their assignees
+/// only, decided once.</summary>
+public sealed class InboxWorkflowTests
+{
+    private static readonly WorkspaceId Acme = new("acme");
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static Principal Member(string subject, params string[] groups) =>
+        new Principal(Acme, subject, PrincipalKind.User) { Groups = groups }.WithPermissions(PermissionMap.For(WorkspaceRole.Builder));
+
+    private static async Task<T> AsAsync<T>(Principal principal, FakeRunPlane runs, Func<InboxService, Task<T>> act)
+    {
+        using (WorkspaceContext.Begin(principal, WorkspaceRole.Builder))
+        {
+            return await act(new InboxService(new FakeAgentPlane(), new WorkspaceContext(), runs: runs));
+        }
+    }
+
+    [Fact]
+    public async Task An_approval_step_appears_for_its_assignees_only_is_decided_once_and_a_second_decision_is_refused()
+    {
+        var runs = new FakeRunPlane().AddWorkflow(new FakeWorkflow("support--approve", "1.0.0") { ApprovalAssignees = ["group:finance"] });
+        var dana = Member("dana", "finance");
+        var ana = Member("ana");
+        await runs.StartAsync(dana, new FlowRunStart("support--approve", "1.0.0", new RunId("run_wf_1")), Ct);
+
+        var item = (await AsAsync(dana, runs, s => s.ListAsync(50, Ct))).Value!.Items.Should().ContainSingle().Subject;
+        item.Kind.Should().Be("stepApproval");
+        item.Id.Should().StartWith(InboxIds.Workflow + ":");
+        item.RunId.Should().Be("run_wf_1");
+        item.CanDecide.Should().BeTrue();
+        item.Assignees.Should().Equal("group:finance");
+        (await AsAsync(ana, runs, s => s.ListAsync(50, Ct))).Value!.Items.Single().CanDecide.Should().BeFalse("ana is not in finance");
+
+        (await AsAsync(ana, runs, s => s.DecideAsync(item.Id, new DecisionBody { Decision = "approve" }, Ct))).Error!.Code.Should().Be(StudioErrors.InboxNotAssigned);
+        var decided = await AsAsync(dana, runs, s => s.DecideAsync(item.Id, new DecisionBody { Decision = "approve", Comment = "Fine." }, Ct));
+        decided.Value!.CanDecide.Should().BeFalse();
+
+        (await AsAsync(dana, runs, s => s.DecideAsync(item.Id, new DecisionBody { Decision = "reject" }, Ct))).Error!.Code.Should().Be(StudioErrors.InboxAlreadyDecided);
+        (await AsAsync(dana, runs, s => s.ListAsync(50, Ct))).Value!.Items.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Without_a_run_plane_or_with_a_bad_identifier_a_step_is_not_found_and_a_modification_is_forwarded()
+    {
+        var runs = new FakeRunPlane().AddWorkflow(new FakeWorkflow("support--approve", "1.0.0") { ApprovalAssignees = ["dana"] });
+        var dana = Member("dana");
+        await runs.StartAsync(dana, new FlowRunStart("support--approve", "1.0.0", new RunId("run_wf_2")), Ct);
+        var item = (await AsAsync(dana, runs, s => s.ListAsync(50, Ct))).Value!.Items.Single();
+
+        using (WorkspaceContext.Begin(dana, WorkspaceRole.Builder))
+        {
+            (await new InboxService(new FakeAgentPlane(), new WorkspaceContext()).DecideAsync(item.Id, new DecisionBody { Decision = "approve" }, Ct))
+                .Error!.Code.Should().Be(StudioErrors.NotFound);
+        }
+
+        (await AsAsync(dana, runs, s => s.DecideAsync("wf:not-base64!", new DecisionBody { Decision = "approve" }, Ct))).Error!.Code.Should().Be(StudioErrors.NotFound);
+        (await AsAsync(dana, runs, s => s.DecideAsync(item.Id, new DecisionBody { Decision = "approve_with_modification", Modified = JsonElement.Parse("""{"details":"x"}""") }, Ct)))
+            .IsSuccess.Should().BeTrue("the plane takes the modified proposal");
+    }
+}

@@ -109,12 +109,14 @@ public static class StudioRuntimeServiceCollectionExtensions
         return services;
     }
 
-    // The composite nodes (T7.3): agent over Prism-Agents' node; subflow, delay and wait-event, whose waits the linker answers; an iteration's
-    // children as instances. What needs Prism AI Workflow is added only where the host has it, which it registers before the runtime pack.
+    // The composite nodes (T7.3, T7.4): agent over Prism-Agents' node; approval as a gate of Prism AI Workflow; subflow, delay and wait-event,
+    // whose waits the linker answers; an iteration's children as instances. What needs Prism AI Workflow is added only where the host has it, which it registers before the runtime pack.
     private static void AddCompositeNodes(IServiceCollection services)
     {
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Nodes.Execution.IWorkflowNodeFactory, Flows.AgentNodeFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Nodes.Execution.IContainerNodeCompiler, Flows.AgentNodeCompiler>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Nodes.Execution.IWorkflowNodeFactory, Flows.ApprovalNodeFactory>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Nodes.Execution.IContainerNodeCompiler, Flows.ApprovalNodeCompiler>());
         services.AddOptions<Flows.FlowWaitOptions>();
         services.TryAddSingleton<Effects.IRuntimeTimerStore, Flows.InMemoryRuntimeTimerStore>();
         if (!services.Any(d => d.ServiceType == typeof(Prism.Workflows.Api.IInstanceLauncher)))
