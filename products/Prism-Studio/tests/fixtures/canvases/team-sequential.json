@@ -1,0 +1,48 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "team",
+  "settings": {
+    "pattern": "sequential"
+  },
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "draft",
+      "type": "member",
+      "name": "Drafter",
+      "config": {
+        "design": "drafter-agent"
+      }
+    },
+    {
+      "id": "review",
+      "type": "member",
+      "name": "Reviewer",
+      "config": {
+        "design": "reviewer-agent"
+      }
+    },
+    {
+      "id": "polish",
+      "type": "member",
+      "name": "Editor",
+      "config": {
+        "design": "editor-agent"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "draft",
+      "to": "review"
+    },
+    {
+      "from": "review",
+      "to": "polish"
+    }
+  ],
+  "layout": {}
+}
