@@ -70,6 +70,51 @@ internal sealed class TemplateCatalogue(PluginDescriptors plugins, IFunctionCata
 
     public CapabilitiesCatalogue Capabilities() => new(strategies.Strategies, Functions(), host);
 
+    /// <summary>
+    /// The built-in RAG profiles (C5.10), each with its parameters' schema for a designer's form and whether this host can
+    /// serve it: a profile is unavailable when its retrieval template's strategy is, or when it needs what the host does not
+    /// supply (an agentic retriever, web search). What it needs of its datasets (a graph, communities) is listed, not checked.
+    /// </summary>
+    public IReadOnlyList<ProfileCatalogItem> Profiles()
+    {
+        var builtIn = cache.BuiltIn;
+        return [.. builtIn.Where(template => template.Kind == TemplateKind.Profile)
+            .GroupBy(template => template.Name).Select(group => group.MaxBy(template => template.Version)!)
+            .OrderBy(template => template.Name, StringComparer.Ordinal)
+            .Select(template =>
+            {
+                var profile = ProfileModel.From(System.Text.Json.Nodes.JsonNode.Parse(template.Document.GetRawText())!.AsObject());
+                var reason = UnavailableReason(profile, builtIn);
+                return new ProfileCatalogItem(template.Name, profile.Architecture,
+                    template.Document.TryGetProperty("description", out var described) && described.ValueKind == JsonValueKind.String ? described.GetString() : null,
+                    profile.Summary, JsonSerializer.SerializeToElement(profile.ParametersSchema), profile.Requires, reason is null, reason);
+            })];
+    }
+
+    private string? UnavailableReason(ProfileModel profile, IReadOnlyList<ResolvedTemplate> builtIn)
+    {
+        if (profile.Requires.Contains("HostRetriever", StringComparer.Ordinal) && !host.AgenticRetriever)
+        {
+            return "It needs an agentic retriever from its host, and none is registered in this deployment.";
+        }
+
+        if (profile.Requires.Contains("WebSearch", StringComparer.Ordinal) && !host.WebSearch)
+        {
+            return "It needs a web search provider, and none is loaded.";
+        }
+
+        // The strategy of its retrieval template, when that is a built-in one.
+        if (profile.Retrieval is { } reference && TemplateReference.TryParse(reference, out var parsed) && parsed.IsBuiltIn
+            && builtIn.FirstOrDefault(template => template.Kind == TemplateKind.Retrieval && template.Name == TemplateReference.BuiltInPrefix + parsed.Name) is { } retrieval
+            && retrieval.Document.TryGetProperty("strategy", out var named) && named.GetString() is { } strategy
+            && strategies.Strategies.FirstOrDefault(info => info.Id == strategy) is { Unavailable: { } why })
+        {
+            return why;
+        }
+
+        return null;
+    }
+
     /// <summary>The retrieval strategies (C5.1): those registered, and those that arrive later in phase C5, marked unavailable.</summary>
     public IReadOnlyList<StrategyInfo> Strategies() => strategies.Strategies;
 

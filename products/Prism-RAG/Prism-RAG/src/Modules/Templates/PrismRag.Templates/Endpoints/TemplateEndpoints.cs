@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using PrismRag.SharedKernel.Ids;
 using PrismRag.Abstractions.Access;
 using PrismRag.Infrastructure.Api;
 using PrismRag.SharedKernel;
@@ -76,11 +77,31 @@ internal sealed class TemplateEndpointModule : IEndpointModule
             .Produces<IReadOnlyList<OntologyCatalogueItem>>().RequirePermission(Permission.Read, ReadScope);
         catalogue.MapGet("/strategies", (TemplateCatalogue c, HttpContext h) => Tagged(c, h, c.Strategies)).WithName("ListStrategies").WithSummary("The retrieval strategies templates and requests may name, with the schema of each one's section and what it needs.")
             .Produces<IReadOnlyList<StrategyInfo>>().RequirePermission(Permission.Read, ReadScope);
+        catalogue.MapGet("/profiles", (TemplateCatalogue c, HttpContext h) => Tagged(c, h, c.Profiles)).WithName("ListProfiles").WithSummary("The built-in RAG profiles, with the schema of their parameters and whether this host can serve each.")
+            .Produces<IReadOnlyList<ProfileCatalogItem>>().RequirePermission(Permission.Read, ReadScope);
+        actions.MapPost("/datasets/{datasetId}:apply-profile", ApplyProfileAsync).WithName("ApplyProfile").WithSummary("Applies a RAG profile to a dataset: tenant templates for the parameters' values, and the dataset's ingestion pins; a dry run says what it would do.")
+            .Produces<ProfileApplyResponse>().ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .RequirePermission(Permission.Edit, WriteScope, DatasetResource).Audited("dataset.profile_applied", DatasetResource, "datasetId");
         catalogue.MapGet("/capabilities", (TemplateCatalogue c, HttpContext h) => Tagged(c, h, c.Capabilities)).WithName("ListCapabilities").WithSummary("The strategies, functions and host capabilities templates may name.")
             .Produces<CapabilitiesCatalogue>().RequirePermission(Permission.Read, ReadScope);
 
         templates.MapPost("/{kind}/{name}:set-current", SetCurrentAsync).WithName("SetCurrentTemplateVersion").WithSummary("Makes a version the one a reference without a version resolves to.")
             .Produces<TemplateResponse>().RequirePermission(Permission.Edit, WriteScope).Audited("template.set_current");
+    }
+
+    private const string DatasetResource = "dataset";
+
+    private static async Task<IResult> ApplyProfileAsync(string datasetId, ApplyProfileRequest request, ProfileApplier profiles, HttpContext context)
+    {
+        if (!DatasetId.TryParse(datasetId, out var dataset))
+        {
+            return Error.NotFound("dataset.not_found", "No such dataset exists, or you may not see it.").ToProblem();
+        }
+
+        var applied = await profiles.ApplyAsync(dataset, request, context.RequestAborted).ConfigureAwait(false);
+        return applied.IsFailure ? applied.Error.ToProblem()
+            : applied.Value.Findings.Count > 0 ? Results.UnprocessableEntity(applied.Value)
+            : Results.Ok(applied.Value);
     }
 
     private static async Task<IResult> ListAsync(string? kind, string? search, TemplateService templates, HttpContext context)

@@ -45,6 +45,7 @@ public static class TemplatesModule
         services.AddScoped<TemplateValidator>();
         services.AddScoped<TemplateCatalogue>();
         services.AddScoped<TemplateService>();
+        services.AddScoped<ProfileApplier>();
         services.AddScoped<Extraction.ExtractionRunner>();
         services.TryAddScoped<IExtractionService>(provider => provider.GetRequiredService<Extraction.ExtractionRunner>());
         services.TryAddSingleton<TemplateTestLimiter>();

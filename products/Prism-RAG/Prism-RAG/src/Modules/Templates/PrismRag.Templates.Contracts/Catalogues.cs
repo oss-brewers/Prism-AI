@@ -81,6 +81,16 @@ public interface ITemplateDatasets
     /// <param name="nameOrId">The dataset's name or identifier.</param>
     /// <param name="cancellationToken">Cancels the lookup.</param>
     Task<TemplateDataset?> FindAsync(string nameOrId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Pins the dataset's ingestion templates, in the order they are tried, as <c>PUT /datasets/{id}/templates</c> does (C5.10,
+    /// for a profile applied); answers how many documents' configuration that changes.
+    /// </summary>
+    /// <param name="dataset">The dataset.</param>
+    /// <param name="references">The template references.</param>
+    /// <param name="cancellationToken">Cancels the change.</param>
+    Task<SharedKernel.Result<int>> PinAsync(DatasetId dataset, IReadOnlyList<string> references, CancellationToken cancellationToken) =>
+        Task.FromResult<SharedKernel.Result<int>>(SharedKernel.Error.NotImplemented("dataset.pinning_unavailable", "This host cannot pin a dataset's templates."));
 }
 
 /// <summary>What the host supplies that some templates need (L04, section 5, TPL-405 and TPL-633).</summary>

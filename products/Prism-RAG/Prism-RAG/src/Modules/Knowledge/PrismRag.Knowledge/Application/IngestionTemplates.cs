@@ -464,6 +464,12 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
     }
 
     /// <summary>Replaces the pins of a dataset by its id.</summary>
+    public async Task<Result<int>> PinAsync(DatasetId dataset, IReadOnlyList<string> references, CancellationToken cancellationToken)
+    {
+        var set = await SetAsync(dataset, references, cancellationToken).ConfigureAwait(false);
+        return set.IsFailure ? set.Error : set.Value.AffectedDocuments;
+    }
+
     public async Task<Result<DatasetTemplatesResponse>> SetAsync(DatasetId id, IReadOnlyList<string> references, CancellationToken cancellationToken)
     {
         var dataset = await context.Datasets.Live().AsNoTracking().FirstOrDefaultAsync(candidate => candidate.Id == id, cancellationToken).ConfigureAwait(false);
