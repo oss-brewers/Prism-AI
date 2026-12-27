@@ -1,0 +1,662 @@
+{
+  "kind": "agent",
+  "descriptors": [
+    {
+      "typeId": "agent",
+      "typeVersion": "1",
+      "displayName": "Agent",
+      "description": "The agent: its instructions, its model and its limits.",
+      "category": "ai",
+      "kinds": [
+        "agent"
+      ],
+      "role": "hub",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "required": [
+          "instructions",
+          "model"
+        ],
+        "properties": {
+          "instructions": {
+            "type": "string",
+            "title": "Instructions",
+            "x-accepts": "template"
+          },
+          "model": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "title": "Model",
+            "x-accepts": "model:chat",
+            "default": "default"
+          },
+          "fallbacks": {
+            "type": "array",
+            "title": "Fallback models",
+            "items": {
+              "type": "string"
+            },
+            "x-advanced": true
+          },
+          "parameters": {
+            "type": "object",
+            "title": "Parameters",
+            "x-advanced": true,
+            "properties": {
+              "temperature": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "topP": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "maxOutputTokens": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "limits": {
+            "type": "object",
+            "title": "Limits",
+            "x-advanced": true,
+            "properties": {
+              "maxSteps": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "maxTokens": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "maxCost": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          "output": {
+            "type": "object",
+            "title": "Output",
+            "x-advanced": true,
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "schema"
+                ],
+                "default": "text"
+              },
+              "schema": {
+                "type": "object",
+                "x-editor": "fields"
+              }
+            }
+          },
+          "compaction": {
+            "type": "object",
+            "title": "History",
+            "x-advanced": true,
+            "properties": {
+              "strategy": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "window",
+                  "summary"
+                ],
+                "default": "window"
+              },
+              "window": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "tools",
+          "dataType": "attachment",
+          "isRequired": false,
+          "allowsMultiple": true
+        },
+        {
+          "name": "context",
+          "dataType": "attachment",
+          "isRequired": false,
+          "allowsMultiple": true
+        },
+        {
+          "name": "skills",
+          "dataType": "attachment",
+          "isRequired": false,
+          "allowsMultiple": true
+        },
+        {
+          "name": "guardrails",
+          "dataType": "attachment",
+          "isRequired": false,
+          "allowsMultiple": true
+        },
+        {
+          "name": "sandbox",
+          "dataType": "attachment",
+          "isRequired": false
+        },
+        {
+          "name": "delegates",
+          "dataType": "attachment",
+          "isRequired": false,
+          "allowsMultiple": true
+        },
+        {
+          "name": "handoffs",
+          "dataType": "attachment",
+          "isRequired": false,
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [],
+      "outputValues": [
+        {
+          "name": "text",
+          "type": "string"
+        }
+      ],
+      "requires": [],
+      "repeatable": false,
+      "uiHints": {
+        "icon": "bot",
+        "single": "sandbox",
+        "multiple": "tools,context,skills,guardrails,delegates,handoffs"
+      }
+    },
+    {
+      "typeId": "tool",
+      "typeVersion": "1",
+      "displayName": "Tool",
+      "description": "A tool of the catalogue.",
+      "category": "attachments",
+      "kinds": [
+        "agent"
+      ],
+      "role": "attachment",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string",
+            "title": "Tool",
+            "x-accepts": "catalogue:tool"
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 600000
+          },
+          "maxResultBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "approval": {
+            "type": "string",
+            "enum": [
+              "policy",
+              "always"
+            ],
+            "default": "policy",
+            "title": "Approval"
+          }
+        },
+        "required": [
+          "tool"
+        ]
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "attach",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "port": "tools",
+        "side": "right",
+        "icon": "tools"
+      }
+    },
+    {
+      "typeId": "mcp-server",
+      "typeVersion": "1",
+      "displayName": "MCP server",
+      "description": "A registered MCP server, and which of its tools.",
+      "category": "attachments",
+      "kinds": [
+        "agent"
+      ],
+      "role": "attachment",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "server": {
+            "type": "string",
+            "title": "Server",
+            "x-accepts": "catalogue:mcp-server"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Tools"
+          }
+        },
+        "required": [
+          "server"
+        ]
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "attach",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "port": "tools",
+        "side": "right",
+        "icon": "tools"
+      }
+    },
+    {
+      "typeId": "knowledge",
+      "typeVersion": "1",
+      "displayName": "Knowledge",
+      "description": "A context layer of the solution.",
+      "category": "attachments",
+      "kinds": [
+        "agent"
+      ],
+      "role": "attachment",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "layer": {
+            "type": "string",
+            "title": "Context layer",
+            "x-accepts": "design:context"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "provider",
+              "tools",
+              "both"
+            ],
+            "default": "provider"
+          },
+          "onFailure": {
+            "type": "string",
+            "enum": [
+              "continue",
+              "fail"
+            ],
+            "default": "continue"
+          }
+        },
+        "required": [
+          "layer"
+        ]
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "attach",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [
+        "context"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "port": "context",
+        "side": "left",
+        "icon": "context"
+      }
+    },
+    {
+      "typeId": "memory",
+      "typeVersion": "1",
+      "displayName": "Memory",
+      "description": "A memory of a context layer.",
+      "category": "attachments",
+      "kinds": [
+        "agent"
+      ],
+      "role": "attachment",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "layer": {
+            "type": "string",
+            "title": "Context layer",
+            "x-accepts": "design:context"
+          },
+          "access": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write",
+              "both"
+            ],
+            "default": "both"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "user",
+              "conversation",
+              "app"
+            ],
+            "default": "user"
+          }
+        },
+        "required": [
+          "layer"
+        ]
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "attach",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [
+        "context",
+        "memory"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "port": "context",
+        "side": "left",
+        "icon": "memory"
+      }
+    },
+    {
+      "typeId": "skill",
+      "typeVersion": "1",
+      "displayName": "Skill",
+      "description": "A skill of the catalogue, at a version.",
+      "category": "attachments",
+      "kinds": [
+        "agent"
+      ],
+      "role": "attachment",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "skill": {
+            "type": "string",
+            "title": "Skill",
+            "x-accepts": "catalogue:skill"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          }
+        },
+        "required": [
+          "skill"
+        ]
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "attach",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "port": "skills",
+        "side": "bottom",
+        "icon": "skills"
+      }
+    },
+    {
+      "typeId": "guardrail",
+      "typeVersion": "1",
+      "displayName": "Guardrail",
+      "description": "A guardrail of the catalogue.",
+      "category": "attachments",
+      "kinds": [
+        "agent"
+      ],
+      "role": "attachment",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "guardrail": {
+            "type": "string",
+            "title": "Guardrail",
+            "x-accepts": "catalogue:guardrail"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "input",
+              "tool-call",
+              "output"
+            ],
+            "default": "input"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "block",
+              "redact",
+              "warn"
+            ],
+            "default": "block"
+          }
+        },
+        "required": [
+          "guardrail"
+        ]
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "attach",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "port": "guardrails",
+        "side": "top",
+        "icon": "guardrails"
+      }
+    },
+    {
+      "typeId": "sandbox",
+      "typeVersion": "1",
+      "displayName": "Sandbox",
+      "description": "A sandbox profile; whether the agent may run code.",
+      "category": "attachments",
+      "kinds": [
+        "agent"
+      ],
+      "role": "attachment",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "string",
+            "title": "Sandbox profile",
+            "x-accepts": "catalogue:sandbox"
+          },
+          "runCode": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "profile"
+        ]
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "attach",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [
+        "sandbox"
+      ],
+      "repeatable": false,
+      "uiHints": {
+        "port": "sandbox",
+        "side": "bottom",
+        "icon": "sandbox"
+      }
+    },
+    {
+      "typeId": "delegate",
+      "typeVersion": "1",
+      "displayName": "Delegate",
+      "description": "Another agent or team of the solution.",
+      "category": "attachments",
+      "kinds": [
+        "agent"
+      ],
+      "role": "attachment",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "design": {
+            "type": "string",
+            "title": "Agent or team",
+            "x-accepts": "design:agent,team"
+          },
+          "description": {
+            "type": "string",
+            "title": "For the model"
+          },
+          "shareConversation": {
+            "type": "boolean",
+            "default": false
+          },
+          "failureEndsRun": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "design"
+        ]
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "attach",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "port": "delegates",
+        "side": "right",
+        "icon": "delegates"
+      }
+    },
+    {
+      "typeId": "handoff",
+      "typeVersion": "1",
+      "displayName": "Handoff",
+      "description": "Another agent of the solution, which takes over the conversation.",
+      "category": "attachments",
+      "kinds": [
+        "agent"
+      ],
+      "role": "attachment",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "design": {
+            "type": "string",
+            "title": "Agent",
+            "x-accepts": "design:agent"
+          },
+          "description": {
+            "type": "string",
+            "title": "For the model"
+          },
+          "history": {
+            "type": "string",
+            "enum": [
+              "all",
+              "none",
+              "last"
+            ],
+            "default": "all"
+          }
+        },
+        "required": [
+          "design"
+        ]
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "attach",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "port": "handoffs",
+        "side": "right",
+        "icon": "handoffs"
+      }
+    }
+  ]
+}

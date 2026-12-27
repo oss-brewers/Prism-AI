@@ -1,14 +1,17 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Prism.Studio.Canvas.Nodes;
 using Prism.Studio.Catalogue.Guardrails;
+using Prism.Studio.Catalogue.Nodes;
 using Prism.Studio.Catalogue.Prompts;
 using Prism.Studio.Catalogue.Sandboxes;
 using Prism.Studio.Infrastructure.Api;
+using Prism.Studio.Nodes;
 
 namespace Prism.Studio.Catalogue;
 
-/// <summary>Registers the Catalogue module: so far guardrail choices, sandbox profiles and prompts (T8.5); models, tools, MCP servers and skills
-/// arrive with T8.1 to T8.4.</summary>
+/// <summary>Registers the Catalogue module: the node catalogue (T5.3), guardrail choices, sandbox profiles and prompts (T8.5); models, tools, MCP
+/// servers and skills arrive with T8.1 to T8.4.</summary>
 public static class CatalogueServiceCollectionExtensions
 {
     /// <summary>Adds the catalogue's services and routes.</summary>
@@ -22,6 +25,13 @@ public static class CatalogueServiceCollectionExtensions
         services.AddEndpointModule<GuardrailEndpoints>();
         services.AddEndpointModule<SandboxEndpoints>();
         services.AddEndpointModule<PromptEndpoints>();
+
+        // The node catalogue: Studio's own types first; the node pack and extension packages add their sources.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<INodeDescriptorSource>(BuiltInNodes.Instance));
+        services.TryAddSingleton<INodeCatalogueProvider, NodeCatalogueProvider>();
+        services.TryAddScoped<CapabilityReader>();
+        services.TryAddScoped<ICapabilityReader>(sp => sp.GetRequiredService<CapabilityReader>());
+        services.AddEndpointModule<NodeCatalogueEndpoints>();
         return services;
     }
 }

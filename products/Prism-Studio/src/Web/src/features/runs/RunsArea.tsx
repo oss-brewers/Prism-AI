@@ -10,6 +10,7 @@ import { api, buildRequest } from '@/api/client';
 import { key } from '@/api/keys';
 import type { DesignKind, RunSummary, TraceStep } from '@/api/pending';
 import type { CanvasDocument } from '@/canvas/document';
+import { fromServer } from '@/canvas/catalogue';
 import { RunCanvas } from '@/canvas/RunCanvas';
 import { formatCurrency, formatDateTime, formatDuration, formatNumber, formatRelative } from '@/lib/format';
 import { applyRunEvent, idleRun, type RunState } from '@/lib/runState';
@@ -212,7 +213,7 @@ function RunCanvasTab({ ws, design, version, trace }: { ws: string; design: { sl
   if (failed) return <ErrorState error={failed} />;
   if (!doc.data || !catalogue.data) return <SkeletonBlock lines={6} label={t('app.loading')} />;
   const styles = { height: '60vh' };
-  return <div style={styles} aria-label={t('runs.canvasOf', { version })} role="region"><RunCanvas document={doc.data.document} descriptors={catalogue.data.nodes} trace={trace} /></div>;
+  return <div style={styles} aria-label={t('runs.canvasOf', { version })} role="region"><RunCanvas document={doc.data.document} descriptors={fromServer(catalogue.data.nodes)} trace={trace} /></div>;
 }
 
 type RunDetail = RunSummary & { sessionId?: string | null; component?: string; waitingFor?: { id: string; kind: string }[] | null };

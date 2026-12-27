@@ -688,11 +688,6 @@ export interface pendingPaths {
   };
 
   // Catalogue (design 08, section 2.3)
-  '/api/v1/workspaces/{workspace}/catalog/nodes': {
-    parameters: Params<Ws, { kind?: DesignKind }>;
-    get: Read<Params<Ws, { kind?: DesignKind }>, NodeCatalogue>;
-  };
-  '/api/v1/workspaces/{workspace}/catalog/capabilities': { parameters: Params<Ws>; get: Read<Params<Ws>, Capabilities> };
   '/api/v1/workspaces/{workspace}/models/settings': {
     parameters: Params<Ws>;
     get: Read<Params<Ws>, ModelSettings>;
@@ -920,8 +915,6 @@ export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate', servedBy: 'T10.4' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:run', servedBy: 'T6.6' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/nodes/{node}:run', servedBy: 'T6.6' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/catalog/nodes', servedBy: 'T5.3' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/catalog/capabilities', servedBy: 'T5.3' },
   { method: 'PUT', path: '/api/v1/workspaces/{workspace}/models/settings', servedBy: 'T8.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/models/settings', servedBy: 'T8.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/models/catalogue', servedBy: 'T8.1' },

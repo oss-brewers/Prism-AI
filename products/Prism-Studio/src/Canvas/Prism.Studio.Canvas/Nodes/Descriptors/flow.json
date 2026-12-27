@@ -1,0 +1,2836 @@
+{
+  "kind": "flow",
+  "descriptors": [
+    {
+      "typeId": "begin",
+      "typeVersion": "1",
+      "displayName": "Start",
+      "description": "Where a run begins: the question, the files and who asked.",
+      "category": "control",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "conversational",
+              "task",
+              "webhook"
+            ],
+            "default": "conversational",
+            "title": "Mode"
+          },
+          "greeting": {
+            "type": "string",
+            "title": "Greeting"
+          },
+          "inputs": {
+            "type": "array",
+            "title": "Form",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "type"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "paragraph",
+                    "dropdown",
+                    "number",
+                    "boolean",
+                    "file",
+                    "json"
+                  ]
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "query",
+          "type": "string",
+          "description": "The question or task."
+        },
+        {
+          "name": "files",
+          "type": "array",
+          "description": "The files of the turn."
+        },
+        {
+          "name": "mode",
+          "type": "string"
+        },
+        {
+          "name": "greeting",
+          "type": "string"
+        }
+      ],
+      "requires": [],
+      "repeatable": false,
+      "uiHints": {
+        "icon": "play"
+      }
+    },
+    {
+      "typeId": "message",
+      "typeVersion": "1",
+      "displayName": "Message",
+      "description": "Sends text to the person, streamed, from a template.",
+      "category": "output",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "x-accepts": "template"
+          },
+          "attachments": {
+            "type": "array",
+            "title": "Files",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "blobKey"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "mediaType": {
+                  "type": "string"
+                },
+                "blobKey": {
+                  "type": "string"
+                },
+                "sizeBytes": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "text",
+          "type": "string"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "chat",
+        "answers": "true"
+      }
+    },
+    {
+      "typeId": "await-response",
+      "typeVersion": "1",
+      "displayName": "Ask",
+      "description": "Asks the person and waits for the answer.",
+      "category": "people",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "title": "Question",
+            "x-accepts": "template"
+          },
+          "schema": {
+            "type": "object",
+            "title": "Form"
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "prompt"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "answer",
+          "type": "any"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "person"
+      },
+      "requestPorts": [
+        "input"
+      ]
+    },
+    {
+      "typeId": "approval",
+      "typeVersion": "1",
+      "displayName": "Approval",
+      "description": "Asks approvers and waits for their decision.",
+      "category": "people",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "What is asked",
+            "x-accepts": "template"
+          },
+          "assignees": {
+            "type": "array",
+            "title": "Approvers",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "required": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1,
+            "title": "Approvals needed"
+          },
+          "expiresAfter": {
+            "type": "string",
+            "title": "Expires after",
+            "pattern": "^(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}$"
+          },
+          "onExpiry": {
+            "type": "string",
+            "enum": [
+              "reject",
+              "approve",
+              "fail"
+            ],
+            "default": "reject",
+            "title": "When it expires"
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "title",
+          "assignees"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "approved",
+          "dataType": "any"
+        },
+        {
+          "name": "rejected",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "decision",
+          "type": "string"
+        },
+        {
+          "name": "comment",
+          "type": "string"
+        },
+        {
+          "name": "decidedBy",
+          "type": "string"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "person"
+      },
+      "requestPorts": [
+        "approval"
+      ]
+    },
+    {
+      "typeId": "delay",
+      "typeVersion": "1",
+      "displayName": "Delay",
+      "description": "Waits for a time, or until a moment.",
+      "category": "control",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "duration": {
+            "type": "string",
+            "title": "For",
+            "pattern": "^(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}$"
+          },
+          "until": {
+            "type": "string",
+            "title": "Until",
+            "x-accepts": "reference"
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "clock"
+      }
+    },
+    {
+      "typeId": "wait-event",
+      "typeVersion": "1",
+      "displayName": "Wait for an event",
+      "description": "Waits for an event of a topic.",
+      "category": "control",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "title": "Topic",
+            "minLength": 1
+          },
+          "match": {
+            "type": "object",
+            "title": "Matching",
+            "x-accepts": "rule"
+          },
+          "timeout": {
+            "type": "string",
+            "title": "Gives up after",
+            "pattern": "^(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}$"
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "topic"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        },
+        {
+          "name": "timeout",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "event",
+          "type": "object"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "bell"
+      }
+    },
+    {
+      "typeId": "subflow",
+      "typeVersion": "1",
+      "displayName": "Subflow",
+      "description": "Runs another flow of the solution.",
+      "category": "control",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "design": {
+            "type": "string",
+            "title": "Flow",
+            "x-accepts": "design:flow"
+          },
+          "inputs": {
+            "type": "object",
+            "title": "Inputs"
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "design"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "output",
+          "type": "any"
+        },
+        {
+          "name": "text",
+          "type": "string"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "flow"
+      }
+    },
+    {
+      "typeId": "switch",
+      "typeVersion": "1",
+      "displayName": "Switch",
+      "description": "Chooses a branch by rules.",
+      "category": "logic",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "cases": {
+            "type": "array",
+            "title": "Cases",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "rule"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "rule": {
+                  "type": "object",
+                  "title": "When",
+                  "x-accepts": "rule"
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "cases"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "else",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "case",
+          "type": "string"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "branch"
+      },
+      "configuredOutputs": "/cases"
+    },
+    {
+      "typeId": "categorize",
+      "typeVersion": "1",
+      "displayName": "Categorize",
+      "description": "Chooses a branch by a model's classification.",
+      "category": "logic",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "title": "Model",
+            "x-accepts": "model:chat",
+            "default": "default"
+          },
+          "query": {
+            "type": "string",
+            "title": "Text",
+            "x-accepts": "template"
+          },
+          "instructions": {
+            "type": "string",
+            "title": "Instructions",
+            "x-accepts": "template"
+          },
+          "categories": {
+            "type": "array",
+            "title": "Categories",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "examples": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "categories"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "else",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "category",
+          "type": "string"
+        },
+        {
+          "name": "scores",
+          "type": "object"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "branch"
+      },
+      "configuredOutputs": "/categories"
+    },
+    {
+      "typeId": "loop",
+      "typeVersion": "1",
+      "displayName": "Loop",
+      "description": "Repeats its body until a rule holds.",
+      "category": "control",
+      "kinds": [
+        "flow"
+      ],
+      "role": "container",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "variables": {
+            "type": "array",
+            "title": "Loop variables",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "object",
+                    "array",
+                    "any"
+                  ]
+                },
+                "value": {}
+              }
+            }
+          },
+          "maxCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 10,
+            "title": "Most rounds"
+          },
+          "until": {
+            "type": "object",
+            "title": "Stop when",
+            "x-accepts": "rule"
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "maxCount"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "count",
+          "type": "number"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "loop",
+        "bodyScope": "loop"
+      },
+      "bodyScope": "loop",
+      "bodyValues": [
+        {
+          "name": "index",
+          "type": "number"
+        }
+      ],
+      "configuredValues": "/variables"
+    },
+    {
+      "typeId": "iteration",
+      "typeVersion": "1",
+      "displayName": "For each",
+      "description": "Runs its body once for each item of a list.",
+      "category": "control",
+      "kinds": [
+        "flow"
+      ],
+      "role": "container",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "title": "Items",
+            "x-accepts": "reference",
+            "type": "string"
+          },
+          "parallelism": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16,
+            "default": 1,
+            "title": "At once"
+          },
+          "onItemError": {
+            "type": "string",
+            "enum": [
+              "fail",
+              "skip"
+            ],
+            "default": "fail"
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "results",
+          "type": "array"
+        },
+        {
+          "name": "errors",
+          "type": "array"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "loop",
+        "bodyScope": "item"
+      },
+      "bodyScope": "item",
+      "bodyValues": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "index",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "typeId": "parallel",
+      "typeVersion": "1",
+      "displayName": "Parallel",
+      "description": "Runs its branches together and waits for all.",
+      "category": "control",
+      "kinds": [
+        "flow"
+      ],
+      "role": "container",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "waitFor": {
+            "type": "string",
+            "enum": [
+              "all",
+              "first"
+            ],
+            "default": "all"
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "results",
+          "type": "object"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "parallel"
+      }
+    },
+    {
+      "typeId": "agent",
+      "typeVersion": "1",
+      "displayName": "Agent",
+      "description": "An agent of the solution, or one set up here.",
+      "category": "ai",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "design": {
+            "type": "string",
+            "title": "Agent",
+            "x-accepts": "design:agent"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Message to the agent",
+            "x-accepts": "template",
+            "default": "{{sys.query}}"
+          },
+          "instructions": {
+            "type": "string",
+            "title": "Instructions, for an agent set up here",
+            "x-accepts": "template"
+          },
+          "model": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "title": "Model, for an agent set up here",
+            "x-accepts": "model:chat",
+            "default": "default"
+          },
+          "history": {
+            "type": "boolean",
+            "default": true,
+            "title": "With the conversation"
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "text",
+          "type": "string"
+        },
+        {
+          "name": "structured",
+          "type": "any"
+        },
+        {
+          "name": "usage",
+          "type": "object"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "bot",
+        "answers": "true"
+      },
+      "requestPorts": [
+        "approval"
+      ]
+    },
+    {
+      "typeId": "team",
+      "typeVersion": "1",
+      "displayName": "Team",
+      "description": "A team of the solution.",
+      "category": "ai",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "design": {
+            "type": "string",
+            "title": "Team",
+            "x-accepts": "design:team"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question",
+            "x-accepts": "template",
+            "default": "{{sys.query}}"
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "design"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "text",
+          "type": "string"
+        },
+        {
+          "name": "answers",
+          "type": "array"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "agents",
+        "answers": "true"
+      }
+    },
+    {
+      "typeId": "model",
+      "typeVersion": "1",
+      "displayName": "Model",
+      "description": "One model call with no tools: a prompt in, text or fields out.",
+      "category": "ai",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "title": "Model",
+            "x-accepts": "model:chat",
+            "default": "default"
+          },
+          "instructions": {
+            "type": "string",
+            "title": "Instructions",
+            "x-accepts": "template"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt",
+            "x-accepts": "template",
+            "default": "{{sys.query}}"
+          },
+          "output": {
+            "type": "object",
+            "title": "Fields",
+            "x-editor": "fields"
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "prompt"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "text",
+          "type": "string"
+        },
+        {
+          "name": "structured",
+          "type": "any"
+        },
+        {
+          "name": "usage",
+          "type": "object"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "sparkle",
+        "answers": "true"
+      }
+    },
+    {
+      "typeId": "retrieval",
+      "typeVersion": "1",
+      "displayName": "Retrieve",
+      "description": "Passages from a context layer, by a retrieval template.",
+      "category": "context",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "layer": {
+            "type": "string",
+            "title": "Context layer",
+            "x-accepts": "design:context"
+          },
+          "query": {
+            "type": "string",
+            "title": "Query",
+            "x-accepts": "template",
+            "default": "{{sys.query}}"
+          },
+          "topK": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 8
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "layer"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "passages",
+          "type": "array"
+        },
+        {
+          "name": "text",
+          "type": "string"
+        }
+      ],
+      "requires": [
+        "context"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "database"
+      }
+    },
+    {
+      "typeId": "answer",
+      "typeVersion": "1",
+      "displayName": "Answer",
+      "description": "A cited answer from a context layer.",
+      "category": "context",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "layer": {
+            "type": "string",
+            "title": "Context layer",
+            "x-accepts": "design:context"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question",
+            "x-accepts": "template",
+            "default": "{{sys.query}}"
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "layer"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "text",
+          "type": "string"
+        },
+        {
+          "name": "citations",
+          "type": "array"
+        }
+      ],
+      "requires": [
+        "context"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "database",
+        "answers": "true"
+      }
+    },
+    {
+      "typeId": "memory-read",
+      "typeVersion": "1",
+      "displayName": "Recall",
+      "description": "Searches a memory.",
+      "category": "context",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "memory": {
+            "type": "string",
+            "title": "Memory",
+            "x-accepts": "design:context"
+          },
+          "query": {
+            "type": "string",
+            "title": "Text",
+            "x-accepts": "template"
+          },
+          "topN": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 5
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "memory"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "results",
+          "type": "array"
+        },
+        {
+          "name": "text",
+          "type": "string"
+        }
+      ],
+      "requires": [
+        "context",
+        "memory"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "memory"
+      }
+    },
+    {
+      "typeId": "memory-write",
+      "typeVersion": "1",
+      "displayName": "Remember",
+      "description": "Writes to a memory.",
+      "category": "context",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "memory": {
+            "type": "string",
+            "title": "Memory",
+            "x-accepts": "design:context"
+          },
+          "content": {
+            "type": "string",
+            "title": "Text",
+            "x-accepts": "template"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "default": "user"
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "memory",
+          "content"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "messages",
+          "type": "array"
+        }
+      ],
+      "requires": [
+        "context",
+        "memory"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "memory"
+      }
+    },
+    {
+      "typeId": "text",
+      "typeVersion": "1",
+      "displayName": "Text",
+      "description": "Splits or joins text.",
+      "category": "data",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "split",
+              "merge"
+            ],
+            "title": "Operation"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "x-accepts": "template"
+          },
+          "delimiters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "removeEmpty": {
+            "type": "boolean"
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "operation",
+          "text"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "items",
+          "type": "array"
+        },
+        {
+          "name": "text",
+          "type": "string"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "text"
+      }
+    },
+    {
+      "typeId": "variable-assigner",
+      "typeVersion": "1",
+      "displayName": "Set variable",
+      "description": "Changes conversation variables.",
+      "category": "data",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "assignments": {
+            "type": "array",
+            "title": "Changes",
+            "items": {
+              "type": "object",
+              "required": [
+                "variable",
+                "operation"
+              ],
+              "properties": {
+                "variable": {
+                  "type": "string"
+                },
+                "operation": {
+                  "type": "string",
+                  "enum": [
+                    "set",
+                    "append",
+                    "add",
+                    "subtract",
+                    "clear"
+                  ]
+                },
+                "value": {
+                  "title": "Value",
+                  "x-accepts": "reference"
+                }
+              }
+            }
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "assignments"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "variable"
+      }
+    },
+    {
+      "typeId": "variable-aggregator",
+      "typeVersion": "1",
+      "displayName": "Merge branches",
+      "description": "The value of whichever branch ran.",
+      "category": "data",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "array",
+            "title": "Sources",
+            "items": {
+              "title": "Source",
+              "x-accepts": "reference"
+            }
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "sources"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "value",
+          "type": "any"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "variable"
+      }
+    },
+    {
+      "typeId": "data-operations",
+      "typeVersion": "1",
+      "displayName": "Data",
+      "description": "Picks, renames and merges the fields of objects.",
+      "category": "data",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "select",
+              "rename",
+              "merge",
+              "remove"
+            ],
+            "title": "Operation"
+          },
+          "input": {
+            "title": "Object",
+            "x-accepts": "reference"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "operation"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "result",
+          "type": "object"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "data"
+      }
+    },
+    {
+      "typeId": "list-operations",
+      "typeVersion": "1",
+      "displayName": "List",
+      "description": "Filters, sorts and slices lists.",
+      "category": "data",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "filter",
+              "sort",
+              "slice",
+              "unique"
+            ],
+            "title": "Operation"
+          },
+          "input": {
+            "title": "List",
+            "x-accepts": "reference"
+          },
+          "rule": {
+            "type": "object",
+            "title": "Keep when",
+            "x-accepts": "rule"
+          },
+          "by": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "operation"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "items",
+          "type": "array"
+        },
+        {
+          "name": "count",
+          "type": "number"
+        },
+        {
+          "name": "first",
+          "type": "any"
+        },
+        {
+          "name": "last",
+          "type": "any"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "list"
+      }
+    },
+    {
+      "typeId": "document-generator",
+      "typeVersion": "1",
+      "displayName": "Document",
+      "description": "A file from content and a template.",
+      "category": "output",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "pdf",
+              "docx",
+              "xlsx",
+              "html",
+              "markdown",
+              "txt"
+            ]
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content",
+            "x-accepts": "template"
+          },
+          "rows": {
+            "title": "Rows of a sheet",
+            "x-accepts": "reference"
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "format",
+          "content"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "file",
+          "type": "file"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "document"
+      }
+    },
+    {
+      "typeId": "tool",
+      "typeVersion": "1",
+      "displayName": "Tool",
+      "description": "A tool of the catalogue as a step.",
+      "category": "integration",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string",
+            "title": "Tool",
+            "x-accepts": "catalogue:tool"
+          },
+          "arguments": {
+            "type": "object",
+            "title": "Arguments"
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "tool"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "result",
+          "type": "any"
+        },
+        {
+          "name": "approved",
+          "type": "boolean"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "tools"
+      },
+      "requestPorts": [
+        "approval"
+      ]
+    },
+    {
+      "typeId": "http-request",
+      "typeVersion": "1",
+      "displayName": "HTTP request",
+      "description": "An HTTP call, through the outbound guard.",
+      "category": "integration",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE",
+              "HEAD"
+            ],
+            "default": "GET"
+          },
+          "url": {
+            "type": "string",
+            "title": "Address",
+            "x-accepts": "template"
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "credential": {
+            "type": "string",
+            "title": "Credential",
+            "x-accepts": "credential"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body",
+            "x-accepts": "template"
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 300000,
+            "default": 30000
+          },
+          "responseType": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "json",
+              "text"
+            ],
+            "default": "auto"
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "status",
+          "type": "number"
+        },
+        {
+          "name": "body",
+          "type": "any"
+        },
+        {
+          "name": "headers",
+          "type": "object"
+        }
+      ],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "globe"
+      }
+    },
+    {
+      "typeId": "code",
+      "typeVersion": "1",
+      "displayName": "Code",
+      "description": "A script in a sandbox profile.",
+      "category": "integration",
+      "kinds": [
+        "flow"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "string",
+            "title": "Sandbox profile",
+            "x-accepts": "catalogue:sandbox"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "python",
+              "javascript"
+            ],
+            "default": "python"
+          },
+          "source": {
+            "type": "string",
+            "title": "Code",
+            "x-editor": "code"
+          },
+          "inputs": {
+            "type": "object",
+            "title": "Inputs"
+          },
+          "outputs": {
+            "type": "array",
+            "title": "Outputs",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "object",
+                    "array",
+                    "file",
+                    "any"
+                  ]
+                }
+              }
+            }
+          },
+          "timeoutSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 600,
+            "default": 60
+          },
+          "onError": {
+            "type": "object",
+            "title": "When it fails",
+            "x-advanced": true,
+            "properties": {
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0
+              },
+              "delayMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "default",
+                  "branch"
+                ],
+                "default": "fail"
+              },
+              "defaultOutputs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "source"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [
+        {
+          "name": "result",
+          "type": "any"
+        }
+      ],
+      "requires": [
+        "sandbox"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "icon": "code"
+      },
+      "configuredValues": "/outputs"
+    }
+  ]
+}

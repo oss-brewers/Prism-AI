@@ -1,9 +1,23 @@
 // The catalogue drives the canvas (L10, section 6.4): ports, inputs, values, defaults and layout hints come from each type's descriptor. This
 // file holds no list of node types; WebKnowsNoNodeKind.test.ts fails on a type's identifier in the source, apart from `begin` and `agent`.
 import type { NodeDescriptor } from '@/api/pending';
+import type { components } from '@/api/schema.gen';
 import { defaultPort, errorPort, type CanvasKind, type CanvasNodeDocument } from './document';
 
 export type Catalogue = ReadonlyMap<string, NodeDescriptor>;
+
+/** The node types as the server's catalogue route answers them (T5.3): the same fields, each configuration schema as an object, nulls left out. */
+export function fromServer(nodes: readonly components['schemas']['CatalogueNodeView'][]): NodeDescriptor[] {
+  return nodes.map(({ configSchema, configuredOutputs, disabledReason, configuredValues: _cv, bodyScope: _bs, bodyValues: _bv, ...rest }) => ({
+    ...rest,
+    configSchema: (configSchema ?? {}) as Record<string, unknown>,
+    inputs: (rest.inputs ?? []).map((p) => ({ name: p.name, dataType: p.dataType })),
+    outputs: (rest.outputs ?? []).map((p) => ({ name: p.name, dataType: p.dataType })),
+    outputValues: (rest.outputValues ?? []).map((v) => ({ name: v.name, type: v.type })),
+    ...(configuredOutputs ? { configuredOutputs } : {}),
+    ...(disabledReason ? { disabledReason } : {}),
+  }));
+}
 
 export function indexCatalogue(nodes: readonly NodeDescriptor[]): Catalogue {
   return new Map(nodes.map((n) => [n.typeId, n]));

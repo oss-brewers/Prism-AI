@@ -132,7 +132,7 @@ The server computes the hash from the canonical form. It ignores a hash the clie
 
 A node whose requirement the workspace lacks is present with `"enabled": false` and `"disabledReason"`. One the deployment lacks is absent.
 
-The schema annotations the client understands: `x-accepts` (L03, section 2.4), `x-editor` (`textarea`, `template`, `code`, `rule`, `fields`, `secret`, `duration`, `cron`, `json`), `x-order`, `x-group`, `x-visible-when` (a rule over sibling fields), `x-options-from` (a catalogue route whose items are the choices).
+The schema annotations the client understands: `x-accepts` (L03, section 2.4), `x-editor` (`textarea`, `template`, `code`, `rule`, `fields`, `secret`, `duration`, `cron`, `json`), `x-order`, `x-group`, `x-visible-when` (a rule over sibling fields), `x-options-from` (a catalogue route whose items are the choices), `x-advanced` (the field sits in the panel's collapsed section). `SchemaAnnotations` of the canvas library is the one reading of them; a descriptor with another `x-` member fails the conformance cases (T5.3).
 
 ## 3. Apps and runs
 

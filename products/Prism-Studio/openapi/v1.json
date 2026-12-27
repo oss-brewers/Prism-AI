@@ -4123,6 +4123,88 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/catalog/nodes": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "The node types a workspace can draw, by kind: present when the deployment has what they require, disabled with the reason when the workspace does not.",
+        "operationId": "ListCatalogueNodes",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeCatalogueView"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/catalog/capabilities": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "What the workspace may use of what node types require: a context plane, sandboxes, its bindings.",
+        "operationId": "GetCatalogueCapabilities",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilitiesView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/options": {
       "get": {
         "tags": [
@@ -6946,6 +7028,179 @@
           }
         }
       },
+      "CanvasKind": {
+        "enum": [
+          "agent",
+          "team",
+          "flow",
+          "context"
+        ],
+        "description": "The kind of a design, and so the shape its canvas has (design 03, section 2; L01, section 2). It never changes."
+      },
+      "CapabilitiesView": {
+        "required": [
+          "context",
+          "sandbox",
+          "bindings"
+        ],
+        "type": "object",
+        "properties": {
+          "context": {
+            "type": "boolean"
+          },
+          "sandbox": {
+            "type": "boolean"
+          },
+          "bindings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CatalogueNodeView": {
+        "required": [
+          "typeId",
+          "typeVersion",
+          "displayName",
+          "description",
+          "category",
+          "kinds",
+          "role",
+          "provider",
+          "configSchema",
+          "inputs",
+          "outputs",
+          "outputValues",
+          "bodyValues",
+          "requestPorts",
+          "requires",
+          "repeatable",
+          "enabled",
+          "uiHints"
+        ],
+        "type": "object",
+        "properties": {
+          "typeId": {
+            "type": "string"
+          },
+          "typeVersion": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CanvasKind"
+            }
+          },
+          "role": {
+            "$ref": "#/components/schemas/NodeRole"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "configSchema": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NodePort"
+            }
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NodePort"
+            }
+          },
+          "configuredOutputs": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "outputValues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NodeValue"
+            }
+          },
+          "configuredValues": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bodyScope": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bodyValues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NodeValue"
+            }
+          },
+          "requestPorts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "repeatable": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "disabledReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "uiHints": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CategoryView": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "ChangePasswordRequest": {
         "required": [
           "currentPassword",
@@ -8460,6 +8715,99 @@
             ]
           }
         }
+      },
+      "NodeCatalogueView": {
+        "required": [
+          "etag",
+          "capabilities",
+          "categories",
+          "nodes"
+        ],
+        "type": "object",
+        "properties": {
+          "etag": {
+            "type": "string"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/CapabilitiesView"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryView"
+            }
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogueNodeView"
+            }
+          }
+        }
+      },
+      "NodePort": {
+        "required": [
+          "name",
+          "dataType"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Unique among the node\u0027s inputs, or its outputs."
+          },
+          "dataType": {
+            "type": "string",
+            "description": "What flows through it, such as \u0060message\u0060 or \u0060attachment\u0060; \u0060any\u0060 for anything."
+          },
+          "isRequired": {
+            "type": "boolean",
+            "description": "True when the port must be connected.",
+            "default": true
+          },
+          "allowsMultiple": {
+            "type": "boolean",
+            "description": "True when several edges may enter it.",
+            "default": false
+          }
+        },
+        "description": "A connection point of a node (moved from \u0060WorkflowNodes.cs\u0060)."
+      },
+      "NodeRole": {
+        "enum": [
+          "step",
+          "container",
+          "hub",
+          "attachment",
+          "member",
+          "stage"
+        ],
+        "description": "What a node is on its canvas, which decides how it is drawn and which structural rules apply (L01, section 3)."
+      },
+      "NodeValue": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Referred to as \u0060{{nodeId.name}}\u0060, or \u0060{{loop.name}}\u0060 and \u0060{{item.name}}\u0060."
+          },
+          "type": {
+            "type": "string",
+            "description": "One of NodeValueTypes.",
+            "default": "any"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it holds, for the reference picker."
+          }
+        },
+        "description": "A value a node writes when it finishes, or one a container gives its body (moved)."
       },
       "OperationError": {
         "required": [

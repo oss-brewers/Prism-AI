@@ -154,7 +154,7 @@ public sealed record NodeDescriptor
 {
     public required string TypeId { get; init; }
     public required string DisplayName { get; init; }
-    public required NodeCategory Category { get; init; }                  // changed values, below
+    public required string Category { get; init; }                        // changed: a category's id, below
     public string? Description { get; init; }
     public JsonSchemaDocument ConfigSchema { get; init; } = JsonSchemaDocument.Empty;
     public IReadOnlyList<NodePort> Inputs { get; init; } = [];
@@ -165,7 +165,6 @@ public sealed record NodeDescriptor
     public string? BodyScope { get; init; }                               // "loop" or "item", for a container
     public IReadOnlyList<NodeValue> BodyValues { get; init; } = [];
     public IReadOnlyList<string> RequestPorts { get; init; } = [];        // "input", "approval"
-    public bool RequiresSandbox { get; init; }
     public bool Repeatable { get; init; } = true;
     public IReadOnlyDictionary<string, string> UiHints { get; init; } = FrozenDictionary<string, string>.Empty;
 
@@ -174,10 +173,11 @@ public sealed record NodeDescriptor
     public string TypeVersion { get; init; } = "1";
     public string Provider { get; init; } = "studio";                     // "studio", "prism-rag", or a package id
     public IReadOnlyList<string> Requires { get; init; } = [];            // capabilities: "context", "sandbox", "memory"
-    public NodeRole Role { get; init; } = NodeRole.Step;                  // Step, Container, Attachment, Hub, Stage
+    public NodeRole Role { get; init; } = NodeRole.Step;                  // Step, Container, Hub, Attachment, Member, Stage
 }
 
-public enum NodeCategory { Flow, Logic, Agents, Context, Data, Actions, Attachments, Ingestion, Retrieval }
+// Category is a string, the id of one of the catalogue's categories (NodeCategories): control, ai, logic, people, integration, output,
+// data, context, attachments, team, ingestion, retrieval. The moved NodeCategory (Agent, Ingestion, Shared) is replaced by Kinds (T5.3).
 
 public sealed record NodeDefinition(string Id, string TypeId, JsonElement Config) { public string? DisplayName { get; init; } }
 
@@ -190,8 +190,8 @@ public interface IWorkflowNodeFactory                                     // one
 
 public interface INodeDescriptorSource                                    // new: for node types that are never executed
 {
-    IReadOnlyList<NodeDescriptor> Describe(CatalogueContext context);     // attachments of an agent canvas, stages of a context canvas
-}
+    IReadOnlyList<NodeDescriptor> Describe();                             // attachments of an agent canvas, stages of a context canvas,
+}                                                                         // a node pack's descriptor file; read once, at start-up
 
 public abstract class NodeBuildContext
 {
@@ -304,7 +304,6 @@ public sealed record ToolDescriptorPlan                                   // mir
     public string OnOverflow { get; init; } = "Truncate";
     public bool ErrorsEndRun { get; init; }
     public bool? ParallelSafe { get; init; }
-    public bool RequiresSandbox { get; init; }
     public IReadOnlyList<string> CredentialKinds { get; init; } = [];
 }
 

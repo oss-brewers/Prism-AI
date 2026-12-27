@@ -23,7 +23,7 @@ Moved by `git mv` from `products/Prism-RAG/Prism-RAG`. `Received/Canvas`: the ca
 | `CanvasModel.cs` | Replaced by the 2.0 document in `Prism.Studio.Abstractions/Canvas` (L01, section 2); deleted here |
 | `CanvasSerializer.cs` (with `CanvasUpgrader`) | Replaced by `Documents/CanvasReader.cs`, `CanvasWriter.cs` and `CanvasSchema.cs`; the upgrade chain is T5.2's `CanvasUpgrade`; deleted here |
 | `CanvasCompiler.cs` | Set aside in `Legacy/`, which is never compiled and nothing references: T6 writes the compilers to plans, T7.2 takes its builder half into the runtime |
-| `NodeCatalog.cs` | T5.3 |
+| `NodeCatalog.cs` | Replaced by T5.3's `Nodes/NodeCatalogue.cs` (by kind and capability, from descriptor sources); deleted here. Its container compilers are T6 and T7's |
 | `References.cs`, `NodeReference.cs`, `ReferenceResolver.cs`, `ReferenceValidator.cs`, `TemplateRenderer.cs`, `ConditionEvaluator.cs` | T5.4 |
 | `CanvasValidator.cs` | T5.5 |
 | `BuiltInPipelines.cs` | T5.2, as fixtures of schema 1.0 |

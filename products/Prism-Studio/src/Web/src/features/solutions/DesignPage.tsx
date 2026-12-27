@@ -10,6 +10,7 @@ import { api } from '@/api/client';
 import { key } from '@/api/keys';
 import { useDesigns, useGallery, useModels, useSolution } from '@/api/hooks/solutions';
 import { isApiError } from '@/api/problems';
+import { fromServer } from '@/canvas/catalogue';
 import { CanvasEditor } from '@/canvas/CanvasEditor';
 import type { CanvasDocument } from '@/canvas/document';
 import { designService } from '@/canvas/services';
@@ -108,7 +109,7 @@ export default function DesignPage() {
         key={`${solution}/${design}`}
         document={draft.data.document as unknown as CanvasDocument}
         baseHash={draft.data.documentHash}
-        descriptors={catalogue.data.nodes}
+        descriptors={fromServer(catalogue.data.nodes)}
         categories={catalogue.data.categories}
         capabilities={capabilities}
         designs={designs}

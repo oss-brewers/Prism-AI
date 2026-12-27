@@ -346,6 +346,87 @@ Prism.Studio.FieldError.Field.init -> void
 Prism.Studio.FieldError.FieldError(string! Field, string! Code, string! Message) -> void
 Prism.Studio.FieldError.Message.get -> string!
 Prism.Studio.FieldError.Message.init -> void
+Prism.Studio.Nodes.INodeDescriptorSource
+Prism.Studio.Nodes.INodeDescriptorSource.Describe() -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.NodeDescriptor!>!
+Prism.Studio.Nodes.NodeCapabilities
+Prism.Studio.Nodes.NodeCategories
+Prism.Studio.Nodes.NodeDescriptor
+Prism.Studio.Nodes.NodeDescriptor.<Clone>$() -> Prism.Studio.Nodes.NodeDescriptor!
+Prism.Studio.Nodes.NodeDescriptor.BodyScope.get -> string?
+Prism.Studio.Nodes.NodeDescriptor.BodyScope.init -> void
+Prism.Studio.Nodes.NodeDescriptor.BodyValues.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.NodeValue!>!
+Prism.Studio.Nodes.NodeDescriptor.BodyValues.init -> void
+Prism.Studio.Nodes.NodeDescriptor.Category.get -> string!
+Prism.Studio.Nodes.NodeDescriptor.Category.init -> void
+Prism.Studio.Nodes.NodeDescriptor.ConfigSchema.get -> System.Text.Json.JsonElement
+Prism.Studio.Nodes.NodeDescriptor.ConfigSchema.init -> void
+Prism.Studio.Nodes.NodeDescriptor.ConfiguredOutputs.get -> string?
+Prism.Studio.Nodes.NodeDescriptor.ConfiguredOutputs.init -> void
+Prism.Studio.Nodes.NodeDescriptor.ConfiguredValues.get -> string?
+Prism.Studio.Nodes.NodeDescriptor.ConfiguredValues.init -> void
+Prism.Studio.Nodes.NodeDescriptor.Description.get -> string?
+Prism.Studio.Nodes.NodeDescriptor.Description.init -> void
+Prism.Studio.Nodes.NodeDescriptor.DisplayName.get -> string!
+Prism.Studio.Nodes.NodeDescriptor.DisplayName.init -> void
+Prism.Studio.Nodes.NodeDescriptor.Equals(Prism.Studio.Nodes.NodeDescriptor? other) -> bool
+Prism.Studio.Nodes.NodeDescriptor.Inputs.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.NodePort!>!
+Prism.Studio.Nodes.NodeDescriptor.Inputs.init -> void
+Prism.Studio.Nodes.NodeDescriptor.Kinds.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.CanvasKind>!
+Prism.Studio.Nodes.NodeDescriptor.Kinds.init -> void
+Prism.Studio.Nodes.NodeDescriptor.NodeDescriptor() -> void
+Prism.Studio.Nodes.NodeDescriptor.OutputValues.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.NodeValue!>!
+Prism.Studio.Nodes.NodeDescriptor.OutputValues.init -> void
+Prism.Studio.Nodes.NodeDescriptor.Outputs.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.NodePort!>!
+Prism.Studio.Nodes.NodeDescriptor.Outputs.init -> void
+Prism.Studio.Nodes.NodeDescriptor.Provider.get -> string!
+Prism.Studio.Nodes.NodeDescriptor.Provider.init -> void
+Prism.Studio.Nodes.NodeDescriptor.Repeatable.get -> bool
+Prism.Studio.Nodes.NodeDescriptor.Repeatable.init -> void
+Prism.Studio.Nodes.NodeDescriptor.RequestPorts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Nodes.NodeDescriptor.RequestPorts.init -> void
+Prism.Studio.Nodes.NodeDescriptor.Requires.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Nodes.NodeDescriptor.Requires.init -> void
+Prism.Studio.Nodes.NodeDescriptor.Role.get -> Prism.Studio.Nodes.NodeRole
+Prism.Studio.Nodes.NodeDescriptor.Role.init -> void
+Prism.Studio.Nodes.NodeDescriptor.TypeId.get -> string!
+Prism.Studio.Nodes.NodeDescriptor.TypeId.init -> void
+Prism.Studio.Nodes.NodeDescriptor.TypeVersion.get -> string!
+Prism.Studio.Nodes.NodeDescriptor.TypeVersion.init -> void
+Prism.Studio.Nodes.NodeDescriptor.UiHints.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Nodes.NodeDescriptor.UiHints.init -> void
+Prism.Studio.Nodes.NodePort
+Prism.Studio.Nodes.NodePort.<Clone>$() -> Prism.Studio.Nodes.NodePort!
+Prism.Studio.Nodes.NodePort.AllowsMultiple.get -> bool
+Prism.Studio.Nodes.NodePort.AllowsMultiple.init -> void
+Prism.Studio.Nodes.NodePort.DataType.get -> string!
+Prism.Studio.Nodes.NodePort.DataType.init -> void
+Prism.Studio.Nodes.NodePort.Deconstruct(out string! Name, out string! DataType, out bool IsRequired, out bool AllowsMultiple) -> void
+Prism.Studio.Nodes.NodePort.Equals(Prism.Studio.Nodes.NodePort? other) -> bool
+Prism.Studio.Nodes.NodePort.IsRequired.get -> bool
+Prism.Studio.Nodes.NodePort.IsRequired.init -> void
+Prism.Studio.Nodes.NodePort.Name.get -> string!
+Prism.Studio.Nodes.NodePort.Name.init -> void
+Prism.Studio.Nodes.NodePort.NodePort(string! Name, string! DataType, bool IsRequired = true, bool AllowsMultiple = false) -> void
+Prism.Studio.Nodes.NodeRequestKinds
+Prism.Studio.Nodes.NodeRole
+Prism.Studio.Nodes.NodeRole.Attachment = 3 -> Prism.Studio.Nodes.NodeRole
+Prism.Studio.Nodes.NodeRole.Container = 1 -> Prism.Studio.Nodes.NodeRole
+Prism.Studio.Nodes.NodeRole.Hub = 2 -> Prism.Studio.Nodes.NodeRole
+Prism.Studio.Nodes.NodeRole.Member = 4 -> Prism.Studio.Nodes.NodeRole
+Prism.Studio.Nodes.NodeRole.Stage = 5 -> Prism.Studio.Nodes.NodeRole
+Prism.Studio.Nodes.NodeRole.Step = 0 -> Prism.Studio.Nodes.NodeRole
+Prism.Studio.Nodes.NodeValue
+Prism.Studio.Nodes.NodeValue.<Clone>$() -> Prism.Studio.Nodes.NodeValue!
+Prism.Studio.Nodes.NodeValue.Deconstruct(out string! Name, out string! Type, out string? Description) -> void
+Prism.Studio.Nodes.NodeValue.Description.get -> string?
+Prism.Studio.Nodes.NodeValue.Description.init -> void
+Prism.Studio.Nodes.NodeValue.Equals(Prism.Studio.Nodes.NodeValue? other) -> bool
+Prism.Studio.Nodes.NodeValue.Name.get -> string!
+Prism.Studio.Nodes.NodeValue.Name.init -> void
+Prism.Studio.Nodes.NodeValue.NodeValue(string! Name, string! Type = "any", string? Description = null) -> void
+Prism.Studio.Nodes.NodeValue.Type.get -> string!
+Prism.Studio.Nodes.NodeValue.Type.init -> void
+Prism.Studio.Nodes.NodeValueTypes
 Prism.Studio.Planes.AgentApprovalPolicy
 Prism.Studio.Planes.AgentApprovalPolicy.<Clone>$() -> Prism.Studio.Planes.AgentApprovalPolicy!
 Prism.Studio.Planes.AgentApprovalPolicy.AgentApprovalPolicy() -> void
@@ -1758,6 +1839,18 @@ const Prism.Studio.Artefacts.ArtefactNames.MaxSolutionSlug = 24 -> int
 const Prism.Studio.Canvas.CanvasDocument.CurrentSchemaVersion = "2.0" -> string!
 const Prism.Studio.Canvas.CanvasEdge.DefaultPort = "default" -> string!
 const Prism.Studio.Canvas.CanvasEdge.ErrorPort = "error" -> string!
+const Prism.Studio.Nodes.NodeCapabilities.Context = "context" -> string!
+const Prism.Studio.Nodes.NodeCapabilities.Memory = "memory" -> string!
+const Prism.Studio.Nodes.NodeCapabilities.Sandbox = "sandbox" -> string!
+const Prism.Studio.Nodes.NodeRequestKinds.Approval = "approval" -> string!
+const Prism.Studio.Nodes.NodeRequestKinds.Input = "input" -> string!
+const Prism.Studio.Nodes.NodeValueTypes.Any = "any" -> string!
+const Prism.Studio.Nodes.NodeValueTypes.Array = "array" -> string!
+const Prism.Studio.Nodes.NodeValueTypes.Boolean = "boolean" -> string!
+const Prism.Studio.Nodes.NodeValueTypes.File = "file" -> string!
+const Prism.Studio.Nodes.NodeValueTypes.Number = "number" -> string!
+const Prism.Studio.Nodes.NodeValueTypes.Object = "object" -> string!
+const Prism.Studio.Nodes.NodeValueTypes.String = "string" -> string!
 const Prism.Studio.Planes.SettingsEdit.Attempts = 3 -> int
 const Prism.Studio.Plans.AgentPlan.Schema = "prism.studio/agent/1" -> string!
 const Prism.Studio.Plans.FlowPlan.Schema = "prism.studio/flow/1" -> string!
@@ -1876,6 +1969,15 @@ override Prism.Studio.Extensions.ToolTestResult.ToString() -> string!
 override Prism.Studio.FieldError.Equals(object? obj) -> bool
 override Prism.Studio.FieldError.GetHashCode() -> int
 override Prism.Studio.FieldError.ToString() -> string!
+override Prism.Studio.Nodes.NodeDescriptor.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.NodeDescriptor.GetHashCode() -> int
+override Prism.Studio.Nodes.NodeDescriptor.ToString() -> string!
+override Prism.Studio.Nodes.NodePort.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.NodePort.GetHashCode() -> int
+override Prism.Studio.Nodes.NodePort.ToString() -> string!
+override Prism.Studio.Nodes.NodeValue.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.NodeValue.GetHashCode() -> int
+override Prism.Studio.Nodes.NodeValue.ToString() -> string!
 override Prism.Studio.Planes.AgentApprovalPolicy.Equals(object? obj) -> bool
 override Prism.Studio.Planes.AgentApprovalPolicy.GetHashCode() -> int
 override Prism.Studio.Planes.AgentApprovalPolicy.ToString() -> string!
@@ -2207,6 +2309,16 @@ static Prism.Studio.Extensions.ToolTestResult.operator !=(Prism.Studio.Extension
 static Prism.Studio.Extensions.ToolTestResult.operator ==(Prism.Studio.Extensions.ToolTestResult? left, Prism.Studio.Extensions.ToolTestResult? right) -> bool
 static Prism.Studio.FieldError.operator !=(Prism.Studio.FieldError? left, Prism.Studio.FieldError? right) -> bool
 static Prism.Studio.FieldError.operator ==(Prism.Studio.FieldError? left, Prism.Studio.FieldError? right) -> bool
+static Prism.Studio.Nodes.NodeCategories.All.get -> System.Collections.Generic.IReadOnlyList<(string! Id, string! Name)>!
+static Prism.Studio.Nodes.NodeDescriptor.EmptySchema.get -> System.Text.Json.JsonElement
+static Prism.Studio.Nodes.NodeDescriptor.operator !=(Prism.Studio.Nodes.NodeDescriptor? left, Prism.Studio.Nodes.NodeDescriptor? right) -> bool
+static Prism.Studio.Nodes.NodeDescriptor.operator ==(Prism.Studio.Nodes.NodeDescriptor? left, Prism.Studio.Nodes.NodeDescriptor? right) -> bool
+static Prism.Studio.Nodes.NodePort.operator !=(Prism.Studio.Nodes.NodePort? left, Prism.Studio.Nodes.NodePort? right) -> bool
+static Prism.Studio.Nodes.NodePort.operator ==(Prism.Studio.Nodes.NodePort? left, Prism.Studio.Nodes.NodePort? right) -> bool
+static Prism.Studio.Nodes.NodeRequestKinds.PortId(string! kind, string! nodeId) -> string!
+static Prism.Studio.Nodes.NodeValue.operator !=(Prism.Studio.Nodes.NodeValue? left, Prism.Studio.Nodes.NodeValue? right) -> bool
+static Prism.Studio.Nodes.NodeValue.operator ==(Prism.Studio.Nodes.NodeValue? left, Prism.Studio.Nodes.NodeValue? right) -> bool
+static Prism.Studio.Nodes.NodeValueTypes.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
 static Prism.Studio.Planes.AgentApprovalPolicy.operator !=(Prism.Studio.Planes.AgentApprovalPolicy? left, Prism.Studio.Planes.AgentApprovalPolicy? right) -> bool
 static Prism.Studio.Planes.AgentApprovalPolicy.operator ==(Prism.Studio.Planes.AgentApprovalPolicy? left, Prism.Studio.Planes.AgentApprovalPolicy? right) -> bool
 static Prism.Studio.Planes.AgentApprovalRule.operator !=(Prism.Studio.Planes.AgentApprovalRule? left, Prism.Studio.Planes.AgentApprovalRule? right) -> bool
