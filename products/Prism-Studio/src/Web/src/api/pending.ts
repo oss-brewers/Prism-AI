@@ -607,21 +607,9 @@ export interface pendingPaths {
     parameters: Params<Ws>;
     post: Write<Params<Ws>, { blob: string }, Operation, 202>;
   };
-  '/api/v1/workspaces/{workspace}/solutions/{solution}/releases': {
-    parameters: Params<Ws & { solution: string }>;
-    post: Write<Params<Ws & { solution: string }>, { designs: { design: string; draftHash: string }[]; notes?: string }, { publications: Publication[] }, 201>;
-  };
   '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate': {
     parameters: Params<Ws & { solution: string; design: string }>;
     post: Write<Params<Ws & { solution: string; design: string }>, { version: number }, Operation, 202>;
-  };
-  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:run': {
-    parameters: Params<Ws & { solution: string; design: string }>;
-    post: Stream<Params<Ws & { solution: string; design: string }>, { draftHash: string; input: ChatTurn }>;
-  };
-  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/nodes/{node}:run': {
-    parameters: Params<Ws & { solution: string; design: string; node: string }>;
-    post: Stream<Params<Ws & { solution: string; design: string; node: string }>, { draftHash: string; input: Record<string, unknown> }>;
   };
 
   // Catalogue (design 08, section 2.3)
@@ -827,10 +815,7 @@ export const pendingRoutes = [
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/gallery', servedBy: 'T12.2' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}:export', servedBy: 'T12.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions:import', servedBy: 'T12.1' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/releases', servedBy: 'T6.6' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate', servedBy: 'T10.4' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:run', servedBy: 'T6.6' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/nodes/{node}:run', servedBy: 'T6.6' },
   { method: 'PUT', path: '/api/v1/workspaces/{workspace}/models/settings', servedBy: 'T8.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/models/settings', servedBy: 'T8.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/models/catalogue', servedBy: 'T8.1' },

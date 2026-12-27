@@ -2674,6 +2674,186 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:run": {
+      "post": {
+        "tags": [
+          "Runs"
+        ],
+        "summary": "Publishes the draft as a test and runs it as the builder: the run\u0027s event stream.",
+        "operationId": "RunDraft",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "solution",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "design",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DraftRunBody"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Not Implemented",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/nodes/{node}:run": {
+      "post": {
+        "tags": [
+          "Runs"
+        ],
+        "summary": "Runs one node of a flow\u0027s draft alone, with input given by hand or from an earlier run\u0027s trace (from T7).",
+        "operationId": "RunDraftNode",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "solution",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "design",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/NodeRunBody"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "501": {
+            "description": "Not Implemented",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/inbox": {
       "get": {
         "tags": [
@@ -2732,7 +2912,7 @@
         "tags": [
           "Inbox"
         ],
-        "summary": "Decides an approval, once.",
+        "summary": "Decides an approval, or one of Studio\u0027s pending changes, once.",
         "operationId": "DecideInboxItem",
         "parameters": [
           {
@@ -5632,6 +5812,16 @@
               }
             }
           },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingChange"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -5644,6 +5834,101 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/solutions/{solution}/releases": {
+      "post": {
+        "tags": [
+          "Publishing"
+        ],
+        "summary": "Publishes several designs of a solution together, in the order they name each other, or none of them.",
+        "operationId": "PublishRelease",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "solution",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ReleaseBody"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -8329,18 +8614,23 @@
         "type": "object",
         "properties": {
           "kind": {
-            "type": "string"
+            "type": "string",
+            "description": "\u0060agent\u0060 or \u0060workflow\u0060."
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Its name."
           },
           "version": {
-            "type": "string"
+            "type": "string",
+            "description": "Its version."
           },
           "hash": {
-            "type": "string"
+            "type": "string",
+            "description": "Its content\u0027s hash."
           }
-        }
+        },
+        "description": "An artefact of a version, with its content\u0027s hash."
       },
       "AuditItem": {
         "required": [
@@ -8518,18 +8808,23 @@
         "type": "object",
         "properties": {
           "code": {
-            "type": "string"
+            "type": "string",
+            "description": "The one-time bootstrap code the host printed to its log."
           },
           "email": {
-            "type": "string"
+            "type": "string",
+            "description": "The administrator\u0027s email address."
           },
           "password": {
-            "type": "string"
+            "type": "string",
+            "description": "The administrator\u0027s password."
           },
           "displayName": {
-            "type": "string"
+            "type": "string",
+            "description": "The administrator\u0027s name."
           }
-        }
+        },
+        "description": "A request to create the first platform administrator of a new installation."
       },
       "CanvasKind": {
         "enum": [
@@ -8712,12 +9007,15 @@
         "type": "object",
         "properties": {
           "currentPassword": {
-            "type": "string"
+            "type": "string",
+            "description": "The password now."
           },
           "newPassword": {
-            "type": "string"
+            "type": "string",
+            "description": "The new password."
           }
-        }
+        },
+        "description": "A request to change the signed-in user\u0027s password."
       },
       "ComponentItem": {
         "required": [
@@ -8759,9 +9057,11 @@
         "type": "object",
         "properties": {
           "token": {
-            "type": "string"
+            "type": "string",
+            "description": "The token from the email."
           }
-        }
+        },
+        "description": "A request to confirm an email address with the token of a confirmation email."
       },
       "ConfirmTotpRequest": {
         "required": [
@@ -9067,33 +9367,40 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "description": "The element: a node\u0027s id; an edge as \u0060from:port-\u0026gt;to\u0060; a variable as \u0060scope.key\u0060."
           },
           "change": {
-            "type": "string"
+            "type": "string",
+            "description": "\u0060added\u0060, \u0060removed\u0060 or \u0060changed\u0060."
           },
           "within": {
-            "type": "string"
+            "type": "string",
+            "description": "The container whose body holds it, as a path of ids; empty at the top."
           },
           "renamedFrom": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "For a node renamed, its name before."
           },
           "typeFrom": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "For a node whose type changed, its type before."
           },
           "patch": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PatchOperation"
-            }
+            },
+            "description": "For a node or variable changed, the patch of its configuration or definition."
           }
-        }
+        },
+        "description": "A change of an element: a node, an edge, a variable."
       },
       "DraftBody": {
         "type": "object",
@@ -9185,6 +9492,43 @@
             "type": "boolean"
           }
         }
+      },
+      "DraftRunBody": {
+        "type": "object",
+        "properties": {
+          "draftHash": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The hash of the draft the builder looked at."
+          },
+          "input": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The message.",
+                "$ref": "#/components/schemas/DraftRunInput"
+              }
+            ]
+          }
+        },
+        "description": "What a builder gives a test run of a draft: the hash of the draft and the message."
+      },
+      "DraftRunInput": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The text."
+          }
+        },
+        "description": "A test run\u0027s message."
       },
       "DraftSavedView": {
         "required": [
@@ -9511,15 +9855,19 @@
         "type": "object",
         "properties": {
           "kind": {
-            "type": "string"
+            "type": "string",
+            "description": "\u0060agent\u0060 or \u0060workflow\u0060."
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Its name."
           },
           "version": {
-            "type": "string"
+            "type": "string",
+            "description": "Its version."
           }
-        }
+        },
+        "description": "What a version runs: an artefact by kind, name and version."
       },
       "Finding": {
         "required": [
@@ -10757,6 +11105,30 @@
         ],
         "description": "What a node is on its canvas, which decides how it is drawn and which structural rules apply (L01, section 3)."
       },
+      "NodeRunBody": {
+        "type": "object",
+        "properties": {
+          "draftHash": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The hash of the draft."
+          },
+          "input": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The node\u0027s input.",
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          }
+        },
+        "description": "A node run alone: the hash of the draft and the node\u0027s input, given by hand or taken from an earlier run\u0027s trace."
+      },
       "NodeValue": {
         "required": [
           "name"
@@ -11195,12 +11567,15 @@
         "type": "object",
         "properties": {
           "token": {
-            "type": "string"
+            "type": "string",
+            "description": "The token from the email."
           },
           "newPassword": {
-            "type": "string"
+            "type": "string",
+            "description": "The new password."
           }
-        }
+        },
+        "description": "A request to set a new password with the token of a reset email."
       },
       "PatchOperation": {
         "required": [
@@ -11210,13 +11585,80 @@
         "type": "object",
         "properties": {
           "op": {
-            "type": "string"
+            "type": "string",
+            "description": "The operation."
           },
           "path": {
-            "type": "string"
+            "type": "string",
+            "description": "Where, as a JSON Pointer."
           },
-          "value": {}
-        }
+          "value": {
+            "description": "The new value, for add and replace."
+          }
+        },
+        "description": "One operation of a JSON Patch (RFC 6902): \u0060add\u0060, \u0060remove\u0060 or \u0060replace\u0060 at a pointer."
+      },
+      "PendingChange": {
+        "required": [
+          "id",
+          "kind",
+          "solution",
+          "design",
+          "requestedBy",
+          "requestedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The change.",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "\u0060publication\u0060."
+          },
+          "solution": {
+            "type": "string",
+            "description": "The solution\u0027s slug."
+          },
+          "design": {
+            "type": "string",
+            "description": "The design\u0027s slug."
+          },
+          "requestedBy": {
+            "type": "string",
+            "description": "Who asked, by subject."
+          },
+          "requestedAt": {
+            "type": "string",
+            "description": "When.",
+            "format": "date-time"
+          },
+          "request": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What was asked: the draft\u0027s hash and the notes.",
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "approvers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who may decide: the approvers the policy names, or every member who may publish."
+          },
+          "canDecide": {
+            "type": "boolean",
+            "description": "Whether the caller may decide it: never the one who asked."
+          }
+        },
+        "description": "A change that waits for a second person (T6.6): a publication, with who asked and when."
       },
       "PersonView": {
         "required": [
@@ -11621,36 +12063,44 @@
         "type": "object",
         "properties": {
           "version": {
+            "description": "The version: the new one, or the latest when the draft equals it.",
             "$ref": "#/components/schemas/VersionView"
           },
           "unchanged": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "True when the draft and its pins equal the latest version\u0027s."
           },
           "entry": {
+            "description": "What to run.",
             "$ref": "#/components/schemas/EntryView"
           },
           "artefacts": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ArtefactView"
-            }
+            },
+            "description": "Every artefact of the version, the entry first."
           },
           "pins": {
+            "description": "What the version was built from.",
             "$ref": "#/components/schemas/JsonElement"
           },
           "warnings": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WarningView"
-            }
+            },
+            "description": "The validator\u0027s warnings."
           },
           "liveIn": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The apps of this design, which the client offers to make live."
           }
-        }
+        },
+        "description": "A publication\u0027s answer (L09, section 2.3)."
       },
       "PublishBody": {
         "type": "object",
@@ -11659,15 +12109,18 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The hash of the draft the builder looked at."
           },
           "notes": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "What the version brings, for the version panel."
           }
-        }
+        },
+        "description": "A request to publish a design\u0027s draft (L09, section 2.3)."
       },
       "PublisherView": {
         "required": [
@@ -11677,12 +12130,15 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "description": "The person."
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Their name."
           }
-        }
+        },
+        "description": "A person, by id and name."
       },
       "PublishingRules": {
         "type": "object",
@@ -11724,21 +12180,26 @@
         "type": "object",
         "properties": {
           "email": {
-            "type": "string"
+            "type": "string",
+            "description": "The email address."
           },
           "password": {
-            "type": "string"
+            "type": "string",
+            "description": "The password."
           },
           "displayName": {
-            "type": "string"
+            "type": "string",
+            "description": "The name shown to others."
           },
           "invitationToken": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The token of an invitation of the address, which registration by invitation only needs."
           }
-        }
+        },
+        "description": "A request to register an account."
       },
       "RegisteredPasskey": {
         "required": [
@@ -11778,6 +12239,93 @@
           }
         }
       },
+      "ReleaseBody": {
+        "type": "object",
+        "properties": {
+          "designs": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ReleaseItem"
+            },
+            "description": "The designs."
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the release brings."
+          }
+        },
+        "description": "A request to publish several designs of a solution together (L04, section 7.1)."
+      },
+      "ReleaseItem": {
+        "type": "object",
+        "properties": {
+          "design": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The design\u0027s slug."
+          },
+          "draftHash": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The hash of its draft."
+          }
+        },
+        "description": "A design of a release: the design and the hash of its draft the builder looked at."
+      },
+      "ReleaseView": {
+        "required": [
+          "release",
+          "number",
+          "publications",
+          "unlisted"
+        ],
+        "type": "object",
+        "properties": {
+          "release": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The release; null when every design was unchanged.",
+            "format": "uuid"
+          },
+          "number": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Its number in the solution.",
+            "format": "int32"
+          },
+          "publications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicationView"
+            },
+            "description": "Each listed design\u0027s publication."
+          },
+          "unlisted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The designs the listed ones name whose drafts differ from their latest version."
+          }
+        },
+        "description": "A release\u0027s answer: each design\u0027s publication, in the order they were published, and the designs that changed and were not listed,\r\n            which the listed ones were published against at their latest version."
+      },
       "RenameBody": {
         "type": "object",
         "properties": {
@@ -11802,9 +12350,11 @@
         "type": "object",
         "properties": {
           "email": {
-            "type": "string"
+            "type": "string",
+            "description": "The address of the account."
           }
-        }
+        },
+        "description": "A request to send the confirmation email of an address again."
       },
       "RestoreBody": {
         "type": "object",
@@ -12495,12 +13045,15 @@
         "type": "object",
         "properties": {
           "email": {
-            "type": "string"
+            "type": "string",
+            "description": "The email address."
           },
           "password": {
-            "type": "string"
+            "type": "string",
+            "description": "The password."
           }
-        }
+        },
+        "description": "A request to sign in with an email address and a password."
       },
       "SolutionBody": {
         "type": "object",
@@ -12796,18 +13349,23 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "description": "Its identifier: the slug."
           },
           "slug": {
-            "type": "string"
+            "type": "string",
+            "description": "Its slug."
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Its name."
           },
           "role": {
-            "type": "string"
+            "type": "string",
+            "description": "The person\u0027s role there."
           }
-        }
+        },
+        "description": "A workspace a person belongs to, as \u0060GET /me\u0060 lists it."
       },
       "ValidateBody": {
         "type": "object",
@@ -12897,6 +13455,7 @@
         "properties": {
           "id": {
             "type": "string",
+            "description": "The version.",
             "format": "uuid"
           },
           "number": {
@@ -12905,25 +13464,31 @@
               "integer",
               "string"
             ],
+            "description": "Its number.",
             "format": "int32"
           },
           "documentHash": {
-            "type": "string"
+            "type": "string",
+            "description": "The hash of the document it was built from."
           },
           "publishedAt": {
             "type": "string",
+            "description": "When.",
             "format": "date-time"
           },
           "publishedBy": {
+            "description": "By whom.",
             "$ref": "#/components/schemas/PublisherView"
           },
           "notes": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "What it brings."
           }
-        }
+        },
+        "description": "A version of a design."
       },
       "WaitingView": {
         "required": [
@@ -12954,27 +13519,33 @@
         "type": "object",
         "properties": {
           "code": {
-            "type": "string"
+            "type": "string",
+            "description": "The rule."
           },
           "severity": {
-            "type": "string"
+            "type": "string",
+            "description": "\u0060warning\u0060 or \u0060info\u0060."
           },
           "message": {
-            "type": "string"
+            "type": "string",
+            "description": "Its message."
           },
           "nodeId": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The node it concerns."
           },
           "pointer": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "Where in the document."
           }
-        }
+        },
+        "description": "A warning of the validator at the publish stage."
       },
       "WorkspaceOperationView": {
         "required": [

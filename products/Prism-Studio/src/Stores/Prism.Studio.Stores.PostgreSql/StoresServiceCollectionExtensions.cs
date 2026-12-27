@@ -43,6 +43,7 @@ public static class StoresServiceCollectionExtensions
         services.TryAddSingleton<Infrastructure.Limits.IRateLimiter>(sp => sp.GetRequiredService<PostgreSqlRateLimiter>());
         services.TryAddSingleton<OutboxAuditor>();
         services.TryAddSingleton<AuditDelivery>();
+        services.TryAddSingleton<ArtefactSweep>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Infrastructure.Health.ISystemHealthContributor, AuditOutboxHealth>());
         return services;
     }

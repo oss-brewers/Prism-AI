@@ -862,7 +862,9 @@
     "published": "Version {{number}} is published.",
     "unchanged": "Nothing changed since version {{number}}, so no new version was made.",
     "liveIn": "Live in {{apps}}.",
-    "warnings": "Warnings"
+    "warnings": "Warnings",
+    "waitingTitle": "Waiting for approval",
+    "waiting": "The workspace asks a second person to approve each publication. It waits in the inbox, and is published when an approver approves it."
   },
   "versions": {
     "title": "Versions",

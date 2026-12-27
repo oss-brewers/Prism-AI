@@ -90,6 +90,13 @@ public sealed record StartedRun(RunId Run, Guid? Session, RunComponent Component
     public Principal Principal { get; init; } = null!;
 }
 
+/// <summary>A builder's test run of a design from the canvas (T6.6): the design, the entry of its test publication, and the message.</summary>
+/// <param name="Principal">The builder, as themselves.</param>
+/// <param name="Design">The design.</param>
+/// <param name="Entry">The test publication's entry.</param>
+/// <param name="Text">The message.</param>
+public sealed record DesignTestRun(Principal Principal, Guid Design, ArtefactRef Entry, string Text);
+
 /// <summary>Starts runs of apps (L07, section 1).</summary>
 public interface IAppRunner
 {
@@ -326,6 +333,59 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         }
 
         return new StartedRun(run, session.Id, RunComponent.Agents) { Principal = principal.Value };
+    }
+
+    /// <summary>A test run from the canvas (T6.6; L07, section 8): a builder runs a design's test publication as themselves, with the mode
+    /// <c>test</c> and the trigger <c>editor</c>, which the link, the run's metadata and the component's record carry. No app and no session.</summary>
+    public async Task<Result<StartedRun>> StartTestAsync(DesignTestRun request, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var workspace = request.Principal.Workspace;
+        if (!await workspaces.IsActiveAsync(workspace, ct))
+        {
+            return StudioErrors.Create(StudioErrors.WorkspaceNotActive, $"The workspace '{workspace.Value}' is not active.");
+        }
+
+        if (request.Entry.Kind != ArtefactKind.Agent)
+        {
+            return StudioErrors.Create(StudioErrors.PlaneUnsupported, "A flow runs from T7.");
+        }
+
+        var run = RunId.New(time);
+        var link = new RunLink(run, workspace, RunComponent.Agents, run.Value)
+        {
+            Design = request.Design,
+            Artefact = request.Entry,
+            Mode = RunMode.Test,
+            Trigger = RunTrigger.Editor,
+            StartedByKind = request.Principal.Kind.ToString().ToLowerInvariant(),
+            StartedBy = request.Principal.Subject,
+            StartedAt = time.GetUtcNow(),
+        };
+        await links.BeginAsync(link, null, null, ct);
+        try
+        {
+            await agents.StartRunAsync(request.Principal, new AgentRunStart(request.Entry.Name, request.Entry.Version, run)
+            {
+                Input = [new ChatMessage(ChatRole.User, request.Text)],
+                Session = "ses_" + Guid.CreateVersion7(time.GetUtcNow()).ToString("N"),
+                IdempotencyKey = run.Value,
+                User = request.Principal.Kind == PrincipalKind.User ? request.Principal.Subject : null,
+                Metadata = new Dictionary<string, string>
+                {
+                    ["prism.studio.design"] = request.Design.ToString(),
+                    ["prism.studio.mode"] = AppKinds.Name(RunMode.Test),
+                    ["prism.studio.trigger"] = AppKinds.Name(RunTrigger.Editor),
+                },
+            }, ct);
+        }
+        catch (PlaneException failure)
+        {
+            await links.FinishAsync(workspace, run, FailedToStart, time.GetUtcNow(), null, ct);
+            return failure.Error;
+        }
+
+        return new StartedRun(run, null, RunComponent.Agents) { Principal = request.Principal };
     }
 
     private async ValueTask ForgetAsync(AppRunRequest request, App app, CancellationToken ct)

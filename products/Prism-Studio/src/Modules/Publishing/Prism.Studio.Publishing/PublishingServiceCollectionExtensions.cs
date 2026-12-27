@@ -15,6 +15,8 @@ public static class PublishingServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddScoped<ReferenceResolver>();
         services.TryAddScoped<Publisher>();
+        services.TryAddScoped<SecondApproval>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPendingChanges, SecondApproval>());
         services.AddEndpointModule<PublishEndpoints>();
         return services;
     }

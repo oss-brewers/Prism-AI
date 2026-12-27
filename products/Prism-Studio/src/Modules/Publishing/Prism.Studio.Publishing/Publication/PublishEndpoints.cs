@@ -18,13 +18,29 @@ public sealed class PublishEndpoints : IEndpointModule
         var solutions = endpoints.MapWorkspaceGroup("solutions", "Publishing");
         solutions.MapPost("/{solution}/designs/{design}:publish", PublishAsync)
             .WithName("PublishDesign").WithSummary("Publishes a design's draft as its next version, or answers the latest when the draft equals it.")
-            .Produces<PublicationView>(StatusCodes.Status201Created).Produces<PublicationView>()
+            .Produces<PublicationView>(StatusCodes.Status201Created).Produces<PublicationView>().Produces<PendingChange>(StatusCodes.Status202Accepted)
             .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+        solutions.MapPost("/{solution}/releases", async (Publisher publisher, string solution, [FromBody] ReleaseBody? body, CancellationToken ct) =>
+            {
+                var result = await publisher.ReleaseAsync(solution, body, ct);
+                return result.IsSuccess ? Results.Json(result.Value, Web, statusCode: StatusCodes.Status201Created) : result.Error!.ToProblem();
+            })
+            .WithName("PublishRelease").WithSummary("Publishes several designs of a solution together, in the order they name each other, or none of them.")
+            .Produces<ReleaseView>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status422UnprocessableEntity);
     }
 
-    private static async Task<IResult> PublishAsync(Publisher publisher, string solution, string design, [FromBody] PublishBody? body, HttpContext http, CancellationToken ct)
+    private static async Task<IResult> PublishAsync(Publisher publisher, SecondApproval approval, string solution, string design, [FromBody] PublishBody? body, HttpContext http,
+        CancellationToken ct)
     {
+        // A workspace whose publishing rules ask for a second person: the publication waits in the inbox.
+        if (await approval.RequiredAsync(ct))
+        {
+            var pending = await approval.RequestAsync(solution, design, body, ct);
+            return pending.IsSuccess ? Results.Json(pending.Value, Web, statusCode: StatusCodes.Status202Accepted) : pending.Error!.ToProblem();
+        }
+
         var key = http.Request.Headers["Idempotency-Key"].ToString();
         if (key.Length > 200)
         {

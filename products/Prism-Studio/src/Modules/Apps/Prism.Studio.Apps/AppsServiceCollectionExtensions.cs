@@ -17,7 +17,8 @@ public static class AppsServiceCollectionExtensions
         services.TryAddSingleton<IRunLinkStore, PostgreSqlRunLinkStore>();
         services.TryAddSingleton<IRunIdempotency, PostgreSqlRunIdempotency>();
         services.TryAddSingleton<Running.IWorkspaceStates, PostgreSqlWorkspaceStates>();
-        services.TryAddSingleton<Running.IAppRunner, Running.AppRunner>();
+        services.TryAddSingleton<Running.AppRunner>();
+        services.TryAddSingleton<Running.IAppRunner>(sp => sp.GetRequiredService<Running.AppRunner>());
         services.TryAddSingleton<Projection.IEventProjector, Projection.AgentsEventProjector>();
         services.TryAddSingleton<Following.IRunFollowing, Following.RunFollowQueue>();
         services.TryAddSingleton<Following.RunTurnWriter>();

@@ -152,7 +152,10 @@ public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IA
         }
 
         // The starter may stop their own run: the component is asked as the app, which may.
-        var actor = principal.Permissions.Contains(permission) ? principal : AppRunner.AppPrincipal(app).WithPermissions([permission]);
+        // A test run (no app) was started as its builder, who stops it as themselves.
+        var actor = principal.Permissions.Contains(permission) ? principal
+            : app is null ? principal.WithPermissions([.. principal.Permissions, permission])
+            : AppRunner.AppPrincipal(app).WithPermissions([permission]);
         switch (action)
         {
             case "cancel":
@@ -210,7 +213,7 @@ public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IA
             : new Caller(CallerKind.Member, principal);
     }
 
-    private async Task<Result<(RunLink Link, App App, Principal Principal)>> ResolveAsync(string run, CancellationToken ct)
+    private async Task<Result<(RunLink Link, App? App, Principal Principal)>> ResolveAsync(string run, CancellationToken ct)
     {
         var caller = CallerOf();
         var notFound = StudioErrors.Create(StudioErrors.NotFound, "There is no such run.");
@@ -220,6 +223,12 @@ public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IA
         }
 
         var link = await links.GetAsync(caller.Principal.Workspace, new RunId(run), ct);
+        if (link is { App: null } test)
+        {
+            // A test run from the canvas has no app: the builder who started it reads it (T6.6).
+            return caller.Kind == CallerKind.Member && test.StartedBy == caller.Principal.Subject ? (test, null, caller.Principal) : notFound;
+        }
+
         var app = link?.App is { } id ? await apps.GetAsync(caller.Principal.Workspace, id, ct) : null;
         if (link is null || app is null)
         {
@@ -240,7 +249,10 @@ public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IA
         return principal.IsFailure ? notFound : (link, app, principal.Value);
     }
 
-    private async Task<IResult> StreamAsync(HttpContext http, App app, Principal principal, RunId run, string? lastEventId, CancellationToken ct)
+    /// <summary>The event stream of a test run that was just started from the canvas (T6.6), which has no app.</summary>
+    public Task<IResult> StreamTestAsync(HttpContext http, Principal principal, RunId run, CancellationToken ct) => StreamAsync(http, null, principal, run, null, ct);
+
+    private async Task<IResult> StreamAsync(HttpContext http, App? app, Principal principal, RunId run, string? lastEventId, CancellationToken ct)
     {
         using var place = limits.TryEnter(workspace.RequirePrincipal().Subject, out var refusal);
         if (place is null)
@@ -248,7 +260,7 @@ public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IA
             return refusal!.ToProblem();
         }
 
-        var attachment = await leaving.AttachAsync(app, run, ct);
+        var attachment = app is null ? null : await leaving.AttachAsync(app, run, ct);
         try
         {
             await SseWriter.StreamAsync(http.Response, streams.Open(principal, run, lastEventId, ct), time, lifetime.ApplicationStopping, ct);
@@ -277,13 +289,13 @@ public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IA
         _ => status.ToLowerInvariant(),
     };
 
-    private static RunView View(RunLink link, App app, AgentRunInfo? info, IReadOnlyList<PendingItem>? pending, HttpContext http) => new()
+    private static RunView View(RunLink link, App? app, AgentRunInfo? info, IReadOnlyList<PendingItem>? pending, HttpContext http) => new()
     {
         Id = link.Run.Value,
         Status = info is not null ? StatusOf(info.Status) : link.FinalStatus ?? "queued",
         Component = AppKinds.Name(link.Component),
-        App = new AppView(app.Id, app.Slug),
-        Version = app.LiveVersion,
+        App = app is null ? null : new AppView(app.Id, app.Slug),
+        Version = app?.LiveVersion,
         Mode = AppKinds.Name(link.Mode),
         Trigger = AppKinds.Name(link.Trigger),
         StartedBy = new StartedByView(link.StartedByKind, link.StartedBy),

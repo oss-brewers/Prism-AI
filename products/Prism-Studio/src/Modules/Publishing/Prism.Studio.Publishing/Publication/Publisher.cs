@@ -8,6 +8,7 @@ using Prism.Studio.Artefacts;
 using Prism.Studio.Canvas;
 using Prism.Studio.Canvas.Compilation;
 using Prism.Studio.Canvas.Nodes;
+using Prism.Studio.Canvas.References;
 using Prism.Studio.Canvas.Validation;
 using Prism.Studio.Design;
 using Prism.Studio.Identity.Contracts;
@@ -84,15 +85,54 @@ public sealed record WarningView(string Code, string Severity, string Message)
 public sealed record PublicationView(VersionView Version, bool Unchanged, EntryView Entry, IReadOnlyList<ArtefactView> Artefacts, JsonElement Pins,
     IReadOnlyList<WarningView> Warnings, IReadOnlyList<string> LiveIn);
 
-/// <summary>Publishes a design's draft (T6.5; L04, section 7): authorise; read the draft and compare its hash; validate passes 1 to 6 at the publish
-/// stage against the policy in force; resolve; compile; then one transaction that locks the design, checks the draft again, writes the version and
-/// every artefact, moves <c>latest_version</c>, and writes the outbox event and the audit record. Nothing is written unless all of it is. A draft whose
-/// hash and pins equal the latest version's is answered with that version, unchanged; a request repeated under its key is answered as it was.</summary>
+/// <summary>A design of a release: the design and the hash of its draft the builder looked at.</summary>
+public sealed record ReleaseItem
+{
+    /// <summary>The design's slug.</summary>
+    public string? Design { get; init; }
+
+    /// <summary>The hash of its draft.</summary>
+    public string? DraftHash { get; init; }
+}
+
+/// <summary>A request to publish several designs of a solution together (L04, section 7.1).</summary>
+public sealed record ReleaseBody
+{
+    /// <summary>The designs.</summary>
+    public IReadOnlyList<ReleaseItem>? Designs { get; init; }
+
+    /// <summary>What the release brings.</summary>
+    public string? Notes { get; init; }
+}
+
+/// <summary>A release's answer: each design's publication, in the order they were published, and the designs that changed and were not listed,
+/// which the listed ones were published against at their latest version.</summary>
+/// <param name="Release">The release; null when every design was unchanged.</param>
+/// <param name="Number">Its number in the solution.</param>
+/// <param name="Publications">Each listed design's publication.</param>
+/// <param name="Unlisted">The designs the listed ones name whose drafts differ from their latest version.</param>
+public sealed record ReleaseView(Guid? Release, int? Number, IReadOnlyList<PublicationView> Publications, IReadOnlyList<string> Unlisted);
+
+/// <summary>A test publication of a draft (L04, section 9): what to run, and the design it is of.</summary>
+/// <param name="Design">The design.</param>
+/// <param name="Entry">The entry artefact.</param>
+/// <param name="Artefacts">Every artefact, the entry first.</param>
+public sealed record TestPublication(DesignHandle Design, ArtefactRef Entry, IReadOnlyList<ArtefactRef> Artefacts);
+
+/// <summary>Publishes designs' drafts (T6.5, T6.6; L04, sections 7, 7.1 and 9). Steps 2 to 6 prepare a publication: read the draft and compare its
+/// hash; validate passes 1 to 6 at the stage of the mode against the policy in force; resolve; compile. Step 8 commits one or several in one
+/// transaction that locks the designs in identifier order, checks each draft again, writes the versions and every artefact, moves
+/// <c>latest_version</c>, and writes the outbox events and the audit records. Nothing is written unless all of it is. A draft whose hash and pins
+/// equal the latest version's is answered with that version, unchanged; a request repeated under its key is answered as it was. A test publication
+/// writes only artefacts, which expire in an hour.</summary>
 public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, INodeCatalogueProvider nodes, StudioDataSource source, IWorkspaceContext context,
     OutboxWriter outbox, IUserDirectory directory, TimeProvider time)
 {
     /// <summary>The integration event a publication announces.</summary>
     public const string PublishedEvent = "studio.design.published";
+
+    /// <summary>How long a test publication's artefacts live.</summary>
+    public static readonly TimeSpan TestLifetime = TimeSpan.FromHours(1);
 
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
 
@@ -121,13 +161,231 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
             return found.Error!;
         }
 
-        var handle = found.Value;
         var principal = context.RequirePrincipal();
-        var request = RequestHash(handle.Id, body);
-        if (idempotencyKey is { } key && await StoredAsync(principal.Workspace, handle.Id, key, request, ct) is { } stored)
+        var request = RequestHash(found.Value.Id, body);
+        if (idempotencyKey is { } key && await StoredAsync(principal.Workspace, found.Value.Id, key, request, ct) is { } stored)
         {
             return stored;
         }
+
+        var prepared = await PrepareAsync(found.Value, solution, design, draftHash, PublicationMode.Publish, new ResolutionScope(ResolutionMode.Publish, solution), ct);
+        if (!prepared.IsSuccess)
+        {
+            return prepared.Error!;
+        }
+
+        if (prepared.Value!.Unchanged is { } same)
+        {
+            return await ViewAsync(same, unchanged: true, prepared.Value.Validation.Findings, principal.Workspace, found.Value.Id, ct);
+        }
+
+        await FaultAsync("before");
+        var committed = await CommitAsync([prepared.Value], release: false, body.Notes, idempotencyKey is { } remember ? (remember, request) : null, ct);
+        if (!committed.IsSuccess)
+        {
+            return committed.Error!;
+        }
+
+        await FaultAsync("after");
+        return committed.Value!.Views[0];
+    }
+
+    /// <summary>Steps 1 to 6 without the transaction, for a publication that waits for a second person: refused as the publication would be.</summary>
+    public async Task<Result<bool>> CheckAsync(string solution, string design, PublishBody? body, CancellationToken ct)
+    {
+        if (body?.DraftHash is not { Length: > 0 } draftHash)
+        {
+            return Field("draftHash", "A publication names the hash of the draft it publishes.");
+        }
+
+        if (body.Notes is { Length: > 4000 })
+        {
+            return Field("notes", "Notes have at most 4,000 characters.");
+        }
+
+        var found = await drafts.FindAsync(solution, design, Permission.Publish, ct);
+        if (!found.IsSuccess)
+        {
+            return found.Error!;
+        }
+
+        var prepared = await PrepareAsync(found.Value!, solution, design, draftHash, PublicationMode.Publish, new ResolutionScope(ResolutionMode.Publish, solution), ct);
+        return prepared.IsSuccess ? true : prepared.Error!;
+    }
+
+    /// <summary>Publishes several designs of a solution together (L04, section 7.1): ordered so that a design comes after those it names, each
+    /// resolving an earlier one to the version this release is about to give it, then one transaction for all. If any fails, nothing is written.</summary>
+    public async Task<Result<ReleaseView>> ReleaseAsync(string solution, ReleaseBody? body, CancellationToken ct)
+    {
+        if (body?.Designs is not { Count: > 0 } items || items.Any(i => i.Design is not { Length: > 0 } || i.DraftHash is not { Length: > 0 }))
+        {
+            return Field("designs", "A release lists its designs, each with the hash of the draft it publishes.");
+        }
+
+        if (items.Select(i => i.Design).Distinct(StringComparer.Ordinal).Count() != items.Count)
+        {
+            return Field("designs", "A release lists a design once.");
+        }
+
+        if (body.Notes is { Length: > 4000 })
+        {
+            return Field("notes", "Notes have at most 4,000 characters.");
+        }
+
+        var handles = new Dictionary<string, DesignHandle>(StringComparer.Ordinal);
+        var named = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        foreach (var item in items)
+        {
+            var found = await drafts.FindAsync(solution, item.Design!, Permission.Publish, ct);
+            if (!found.IsSuccess)
+            {
+                return found.Error!;
+            }
+
+            handles[item.Design!] = found.Value!;
+            var draft = await drafts.ReadDraftAsync(found.Value!, ct);
+            named[item.Design!] = draft is null || CanvasReader.Read(draft.Document) is not { IsReadable: true } reading ? []
+                : [.. AcceptedValues.Of(reading.Document, nodes.Catalogue).Where(v => v.Accepts.Kind == "design").Select(v => v.Value)
+                    .Where(v => v != item.Design && items.Any(i => i.Design == v)).Distinct(StringComparer.Ordinal)];
+        }
+
+        if (Order(items.Select(i => i.Design!).ToList(), named) is not { } order)
+        {
+            return StudioErrors.Create(StudioErrors.DesignInvalid, "The designs of the release name each other in a cycle (CNV-502).");
+        }
+
+        var principal = context.RequirePrincipal();
+        var listedSet = items.Select(i => i.Design!).ToHashSet(StringComparer.Ordinal);
+        var releasing = new Dictionary<string, ResolvedDesign>(StringComparer.Ordinal);
+        var prepared = new List<Prepared>();
+        var unchanged = new List<PublicationView>();
+        foreach (var slug in order)
+        {
+            var item = items.Single(i => i.Design == slug);
+            var scope = new ResolutionScope(ResolutionMode.Release, solution) { Release = new Dictionary<string, ResolvedDesign>(releasing, StringComparer.Ordinal) };
+            var one = await PrepareAsync(handles[slug], solution, slug, item.DraftHash!, PublicationMode.Publish, scope, ct, listedSet);
+            if (!one.IsSuccess)
+            {
+                return one.Error!;
+            }
+
+            if (one.Value!.Unchanged is { } same)
+            {
+                unchanged.Add(await ViewAsync(same, unchanged: true, one.Value.Validation.Findings, principal.Workspace, handles[slug].Id, ct));
+                continue;
+            }
+
+            prepared.Add(one.Value);
+            var entry = one.Value.Compiled.Entry!;
+            releasing[slug] = new ResolvedDesign(slug, one.Value.Document.Kind, one.Value.Number!.Value)
+            {
+                Artefacts = [.. one.Value.Compiled.Artefacts.Select(a => a.Ref)],
+                AgentPlan = entry.AgentPlan,
+            };
+        }
+
+        Guid? release = null;
+        int? number = null;
+        var views = new List<PublicationView>();
+        if (prepared.Count > 0)
+        {
+            var committed = await CommitAsync(prepared, release: true, body.Notes, null, ct);
+            if (!committed.IsSuccess)
+            {
+                return committed.Error!;
+            }
+
+            (release, number) = (committed.Value!.Release, committed.Value.ReleaseNumber);
+            views.AddRange(committed.Value.Views);
+        }
+
+        // A design the listed ones name that changed and was not listed: they were published against its latest version.
+        var listed = items.Select(i => i.Design!).ToHashSet(StringComparer.Ordinal);
+        var unlisted = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var slug in prepared.SelectMany(p => p.Pins.Designs.Keys).Where(s => !listed.Contains(s)).Distinct(StringComparer.Ordinal))
+        {
+            var other = await drafts.FindAsync(solution, slug, Permission.Read, ct);
+            if (other.IsSuccess && await drafts.ReadDraftAsync(other.Value!, ct) is { } draft
+                && (await LatestAsync(principal.Workspace, other.Value!.Id, ct))?.DocumentHash != draft.Hash)
+            {
+                unlisted.Add(slug);
+            }
+        }
+
+        return new ReleaseView(release, number, [.. views, .. unchanged], [.. unlisted]);
+    }
+
+    /// <summary>A test publication of a draft (L04, section 9): no comparison with the latest version, the test stage, no version row, and artefacts
+    /// that expire in an hour; an unchanged agent's artefact is the published one, which keeps no expiry.</summary>
+    public async Task<Result<TestPublication>> TestAsync(string solution, string design, string? draftHash, CancellationToken ct)
+    {
+        if (draftHash is not { Length: > 0 })
+        {
+            return Field("draftHash", "A test names the hash of the draft it runs.");
+        }
+
+        var found = await drafts.FindAsync(solution, design, Permission.RunTests, ct);
+        if (!found.IsSuccess)
+        {
+            return found.Error!;
+        }
+
+        var prepared = await PrepareAsync(found.Value!, solution, design, draftHash, PublicationMode.Test, new ResolutionScope(ResolutionMode.Test, solution), ct);
+        if (!prepared.IsSuccess)
+        {
+            return prepared.Error!;
+        }
+
+        var principal = context.RequirePrincipal();
+        var expires = time.GetUtcNow() + TestLifetime;
+        await using (var tx = await source.BeginForAsync(principal.Workspace, ct))
+        {
+            var writer = new PostgreSqlArtifactWriter(source, time);
+            foreach (var artefact in prepared.Value!.Compiled.Artefacts)
+            {
+                await writer.AddAsync(tx, new PublishedArtefact(principal.Workspace, artefact.Ref)
+                {
+                    Schema = artefact.Schema,
+                    Content = artefact.Content.ToArray(),
+                    ContentHash = Canonical.Hash(JsonNode.Parse(artefact.Content.Span)),
+                    ExpiresAt = expires,
+                }, ct);
+            }
+
+            await tx.CommitAsync(ct);
+        }
+
+        var refs = prepared.Value.Compiled.Artefacts.Select(a => a.Ref).ToList();
+        return new TestPublication(found.Value!, refs[0], refs);
+    }
+
+    /// <summary>Kahn's order: a design after those it names among the listed; null for a cycle.</summary>
+    internal static List<string>? Order(IReadOnlyList<string> designs, IReadOnlyDictionary<string, IReadOnlyList<string>> named)
+    {
+        var waiting = designs.ToDictionary(d => d, d => named.TryGetValue(d, out var n) ? n.Count(designs.Contains) : 0, StringComparer.Ordinal);
+        var ready = new SortedSet<string>(waiting.Where(w => w.Value == 0).Select(w => w.Key), StringComparer.Ordinal);
+        var order = new List<string>();
+        while (ready.Count > 0)
+        {
+            var next = ready.Min!;
+            ready.Remove(next);
+            order.Add(next);
+            foreach (var other in designs.Where(d => named.TryGetValue(d, out var n) && n.Contains(next)))
+            {
+                if (--waiting[other] == 0)
+                {
+                    ready.Add(other);
+                }
+            }
+        }
+
+        return order.Count == designs.Count ? order : null;
+    }
+
+    private async Task<Result<Prepared>> PrepareAsync(DesignHandle handle, string solution, string design, string draftHash, PublicationMode mode, ResolutionScope scope,
+        CancellationToken ct, IReadOnlySet<string>? release = null)
+    {
+        var principal = context.RequirePrincipal();
 
         // Step 2: the draft, as the builder saw it.
         if (await drafts.ReadDraftAsync(handle, ct) is not { } draft)
@@ -151,29 +409,35 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
             return StudioErrors.Create(StudioErrors.ContextNotInstalled, "A context layer is published to Prism-RAG, which this deployment does not have.");
         }
 
-        // Steps 3 and 4: validation at the publish stage, against the policy in force.
-        var validation = await drafts.ValidateAsync(handle, draft.Document, forTest: false, ct);
+        // Steps 3 and 4: validation at the stage of the mode, against the policy in force.
+        var validation = await drafts.ValidateAsync(handle, draft.Document, forTest: mode == PublicationMode.Test, ct, release);
         if (validation.Findings.Any(f => f.Severity == FindingSeverity.Error))
         {
             return Invalid(validation.Findings);
         }
 
         // Step 5: everything the document names, as values.
-        var resolved = await resolver.ResolveAsync(reading.Document, nodes.Catalogue, new ResolutionScope(ResolutionMode.Publish, solution), ct);
+        var resolved = await resolver.ResolveAsync(reading.Document, nodes.Catalogue, scope, ct);
         if (!resolved.IsSuccess)
         {
             return resolved.Error!;
         }
 
-        var (references, pins) = resolved.Value;
-        var latest = await LatestAsync(principal.Workspace, handle.Id, ct);
-        if (latest is { } same && same.DocumentHash == draft.Hash && same.PinsHash == pins.Hash())
+        var (references, pins) = resolved.Value!;
+        StoredVersion? latest = null;
+        int? number = null;
+        if (mode == PublicationMode.Publish)
         {
-            return await ViewAsync(same, unchanged: true, validation.Findings, principal.Workspace, handle.Id, ct);
+            latest = await LatestAsync(principal.Workspace, handle.Id, ct);
+            if (latest is { } same && same.DocumentHash == draft.Hash && same.PinsHash == pins.Hash())
+            {
+                return new Prepared(handle, solution, design, draft, reading.Document, validation, pins, new CompilationResult([], []), null) { Unchanged = same };
+            }
+
+            number = (latest?.Number ?? 0) + 1;
         }
 
         // Step 6: the plans.
-        var number = (latest?.Number ?? 0) + 1;
         IDesignCompiler compiler = reading.Document.Kind switch
         {
             CanvasKind.Agent => new AgentCompiler(),
@@ -189,108 +453,152 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
             DocumentHash = draft.Hash,
             References = references,
             Nodes = nodes.Catalogue,
-            Mode = PublicationMode.Publish,
+            Mode = mode,
             VersionNumber = number,
         });
-        if (compiled.HasErrors)
+        return compiled.HasErrors ? Invalid(compiled.Findings) : new Prepared(handle, solution, design, draft, reading.Document, validation, pins, compiled, number);
+    }
+
+    private async Task<Result<Committed>> CommitAsync(IReadOnlyList<Prepared> items, bool release, string? notes, (string Key, string Request)? idempotency, CancellationToken ct)
+    {
+        var principal = context.RequirePrincipal();
+        var now = time.GetUtcNow();
+        var releaseId = release ? Guid.CreateVersion7(now) : (Guid?)null;
+        var plans = new List<(Prepared Item, Guid VersionId, List<PublishedArtefact> Artefacts, PublicationView View)>();
+        foreach (var item in items)
         {
-            return Invalid(compiled.Findings);
+            var versionId = Guid.CreateVersion7(now);
+            var artefacts = item.Compiled.Artefacts.Select(a => new PublishedArtefact(principal.Workspace, a.Ref)
+            {
+                Schema = a.Schema,
+                Content = a.Content.ToArray(),
+                ContentHash = Canonical.Hash(JsonNode.Parse(a.Content.Span)),
+                DesignVersion = new DesignVersionId(versionId),
+            }).ToList();
+            var stored = new StoredVersion(versionId, item.Number!.Value, item.Draft.Hash, item.Pins.Hash(), [.. artefacts.Select(View)], now, item.Handle.Actor,
+                notes, item.Pins.ToJson().ToJsonString());
+            plans.Add((item, versionId, artefacts, await ViewAsync(stored, unchanged: false, item.Validation.Findings, principal.Workspace, item.Handle.Id, ct)));
         }
 
-        await FaultAsync("before");
-
-        // Step 8: the transaction.
-        var now = time.GetUtcNow();
-        var versionId = Guid.CreateVersion7(now);
-        var artefacts = compiled.Artefacts.Select(a => new PublishedArtefact(principal.Workspace, a.Ref)
-        {
-            Schema = a.Schema,
-            Content = a.Content.ToArray(),
-            ContentHash = Canonical.Hash(JsonNode.Parse(a.Content.Span)),
-            DesignVersion = new DesignVersionId(versionId),
-        }).ToList();
-        var version = new StoredVersion(versionId, number, draft.Hash, pins.Hash(), [.. artefacts.Select(View)], now, handle.Actor, body.Notes, pins.ToJson().ToJsonString());
-        var view = await ViewAsync(version, unchanged: false, validation.Findings, principal.Workspace, handle.Id, ct);
+        int? releaseNumber = null;
         try
         {
             await using var tx = await source.BeginForAsync(principal.Workspace, ct);
-            await using (var lockDesign = tx.Command("SELECT latest_version FROM prism_studio.designs WHERE id = @id AND deleted_at IS NULL FOR UPDATE"))
-            {
-                lockDesign.Parameters.AddWithValue("id", handle.Id);
-                var current = await lockDesign.ExecuteScalarAsync(ct);
-                if (current is null)
-                {
-                    return StudioErrors.Create(StudioErrors.NotFound, "There is no such solution or design.");
-                }
 
-                if ((current is DBNull ? 0 : (int)current) != number - 1)
+            // The designs, locked in identifier order, so that two releases over the same designs cannot deadlock.
+            var ids = plans.Select(p => p.Item.Handle.Id).Order().ToArray();
+            var latest = new Dictionary<Guid, int>();
+            await using (var lockDesigns = tx.Command("SELECT id, coalesce(latest_version, 0) FROM prism_studio.designs WHERE id = ANY(@ids) AND deleted_at IS NULL ORDER BY id FOR UPDATE"))
+            {
+                lockDesigns.Parameters.AddWithValue("ids", ids);
+                await using var reader = await lockDesigns.ExecuteReaderAsync(ct);
+                while (await reader.ReadAsync(ct))
                 {
-                    return StudioErrors.Create(StudioErrors.PublishConflict, "Another publication of this design came first; publish again.");
+                    latest[reader.GetGuid(0)] = reader.GetInt32(1);
                 }
             }
 
-            await using (var check = tx.Command("SELECT revision FROM prism_studio.drafts WHERE design_id = @id"))
+            if (latest.Count != ids.Length)
             {
-                check.Parameters.AddWithValue("id", handle.Id);
-                if (await check.ExecuteScalarAsync(ct) is not long revision || revision != draft.Revision)
+                return StudioErrors.Create(StudioErrors.NotFound, "There is no such solution or design.");
+            }
+
+            if (plans.Any(p => latest[p.Item.Handle.Id] != p.Item.Number - 1))
+            {
+                return StudioErrors.Create(StudioErrors.PublishConflict, "Another publication of this design came first; publish again.");
+            }
+
+            await using (var check = tx.Command("SELECT design_id, revision FROM prism_studio.drafts WHERE design_id = ANY(@ids)"))
+            {
+                check.Parameters.AddWithValue("ids", ids);
+                await using var reader = await check.ExecuteReaderAsync(ct);
+                var revisions = new Dictionary<Guid, long>();
+                while (await reader.ReadAsync(ct))
+                {
+                    revisions[reader.GetGuid(0)] = reader.GetInt64(1);
+                }
+
+                if (plans.Any(p => !revisions.TryGetValue(p.Item.Handle.Id, out var revision) || revision != p.Item.Draft.Revision))
                 {
                     return DraftChanged(null);
                 }
             }
 
-            await using (var insert = tx.Command("""
-                INSERT INTO prism_studio.design_versions (id, workspace_id, design_id, number, document, document_hash, notes, pins, artefacts, policy_version, studio_version,
-                                                          published_by, published_at)
-                VALUES (@id, @w, @design, @number, @document, @hash, @notes, @pins, @artefacts, @policy, @studio, @by, @at)
-                """))
+            if (releaseId is { } rid)
             {
-                insert.Parameters.AddWithValue("id", versionId);
+                await using var insert = tx.Command("""
+                    INSERT INTO prism_studio.releases (id, workspace_id, solution_id, number, notes, published_by, published_at)
+                    SELECT @id, @w, @solution, coalesce(max(number), 0) + 1, @notes, @by, @at FROM prism_studio.releases WHERE solution_id = @solution
+                    RETURNING number
+                    """);
+                insert.Parameters.AddWithValue("id", rid);
                 insert.Parameters.AddWithValue("w", principal.Workspace.Value);
-                insert.Parameters.AddWithValue("design", handle.Id);
-                insert.Parameters.AddWithValue("number", number);
-                insert.Parameters.Add(new NpgsqlParameter("document", NpgsqlTypes.NpgsqlDbType.Jsonb) { Value = draft.Document });
-                insert.Parameters.AddWithValue("hash", draft.Hash);
-                insert.Parameters.AddWithValue("notes", (object?)body.Notes ?? DBNull.Value);
-                insert.Parameters.Add(new NpgsqlParameter("pins", NpgsqlTypes.NpgsqlDbType.Jsonb) { Value = version.Pins });
-                insert.Parameters.Add(new NpgsqlParameter("artefacts", NpgsqlTypes.NpgsqlDbType.Jsonb)
-                {
-                    Value = JsonSerializer.Serialize(compiled.Artefacts.Select(a => a.Ref), PlanJson.Options),
-                });
-                insert.Parameters.AddWithValue("policy", validation.PolicyVersion);
-                insert.Parameters.AddWithValue("studio", StudioVersion);
-                insert.Parameters.AddWithValue("by", handle.Actor);
+                insert.Parameters.AddWithValue("solution", plans[0].Item.Handle.SolutionId);
+                insert.Parameters.AddWithValue("notes", (object?)notes ?? DBNull.Value);
+                insert.Parameters.AddWithValue("by", plans[0].Item.Handle.Actor);
                 insert.Parameters.AddWithValue("at", now);
-                await insert.ExecuteNonQueryAsync(ct);
+                releaseNumber = (int)(await insert.ExecuteScalarAsync(ct))!;
             }
 
             var writer = new PostgreSqlArtifactWriter(source, time);
-            foreach (var artefact in artefacts)
+            foreach (var (item, versionId, artefacts, view) in plans)
             {
-                await writer.AddAsync(tx, artefact, ct);
+                await using (var insert = tx.Command("""
+                    INSERT INTO prism_studio.design_versions (id, workspace_id, design_id, number, document, document_hash, notes, pins, artefacts, policy_version, studio_version,
+                                                              release_id, published_by, published_at)
+                    VALUES (@id, @w, @design, @number, @document, @hash, @notes, @pins, @artefacts, @policy, @studio, @release, @by, @at)
+                    """))
+                {
+                    insert.Parameters.AddWithValue("id", versionId);
+                    insert.Parameters.AddWithValue("w", principal.Workspace.Value);
+                    insert.Parameters.AddWithValue("design", item.Handle.Id);
+                    insert.Parameters.AddWithValue("number", item.Number!.Value);
+                    insert.Parameters.Add(new NpgsqlParameter("document", NpgsqlTypes.NpgsqlDbType.Jsonb) { Value = item.Draft.Document });
+                    insert.Parameters.AddWithValue("hash", item.Draft.Hash);
+                    insert.Parameters.AddWithValue("notes", (object?)notes ?? DBNull.Value);
+                    insert.Parameters.Add(new NpgsqlParameter("pins", NpgsqlTypes.NpgsqlDbType.Jsonb) { Value = item.Pins.ToJson().ToJsonString() });
+                    insert.Parameters.Add(new NpgsqlParameter("artefacts", NpgsqlTypes.NpgsqlDbType.Jsonb)
+                    {
+                        Value = JsonSerializer.Serialize(item.Compiled.Artefacts.Select(a => a.Ref), PlanJson.Options),
+                    });
+                    insert.Parameters.AddWithValue("policy", item.Validation.PolicyVersion);
+                    insert.Parameters.AddWithValue("studio", StudioVersion);
+                    insert.Parameters.AddWithValue("release", (object?)releaseId ?? DBNull.Value);
+                    insert.Parameters.AddWithValue("by", item.Handle.Actor);
+                    insert.Parameters.AddWithValue("at", now);
+                    await insert.ExecuteNonQueryAsync(ct);
+                }
+
+                foreach (var artefact in artefacts)
+                {
+                    await writer.AddAsync(tx, artefact, ct);
+                }
+
+                await using (var move = tx.Command("UPDATE prism_studio.designs SET latest_version = @number, updated_at = @at WHERE id = @id"))
+                {
+                    move.Parameters.AddWithValue("id", item.Handle.Id);
+                    move.Parameters.AddWithValue("number", item.Number!.Value);
+                    move.Parameters.AddWithValue("at", now);
+                    await move.ExecuteNonQueryAsync(ct);
+                }
+
+                await FaultAsync("inside");
+                await outbox.WriteAsync(tx, PublishedEvent, JsonSerializer.SerializeToElement(new
+                {
+                    design = item.Handle.Id,
+                    solution = item.Solution,
+                    slug = item.Slug,
+                    version = versionId,
+                    number = item.Number,
+                    release = releaseId,
+                    entry = view.Entry,
+                }, Web), System.Diagnostics.Activity.Current?.Id, ct);
+                await AuditAsync(tx, principal, item.Handle, versionId, item.Number!.Value, item.Pins, item.Validation.PolicyVersion, releaseId, now, ct);
             }
 
-            await using (var move = tx.Command("UPDATE prism_studio.designs SET latest_version = @number, updated_at = @at WHERE id = @id"))
+            if (idempotency is { } remember)
             {
-                move.Parameters.AddWithValue("id", handle.Id);
-                move.Parameters.AddWithValue("number", number);
-                move.Parameters.AddWithValue("at", now);
-                await move.ExecuteNonQueryAsync(ct);
-            }
-
-            await FaultAsync("inside");
-            await outbox.WriteAsync(tx, PublishedEvent, JsonSerializer.SerializeToElement(new
-            {
-                design = handle.Id,
-                solution,
-                slug = design,
-                version = versionId,
-                number,
-                entry = view.Entry,
-            }, Web), System.Diagnostics.Activity.Current?.Id, ct);
-            await AuditAsync(tx, principal, handle, versionId, number, pins, validation.PolicyVersion, now, ct);
-            if (idempotencyKey is { } remember)
-            {
-                await RememberAsync(tx, principal.Workspace, handle.Id, remember, request, view, now, ct);
+                await RememberAsync(tx, principal.Workspace, plans[0].Item.Handle.Id, remember.Key, remember.Request, plans[0].View, now, ct);
             }
 
             await tx.CommitAsync(ct);
@@ -306,8 +614,7 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
             return StudioErrors.Create(StudioErrors.PublishConflict, "Another publication of this design came first; publish again.");
         }
 
-        await FaultAsync("after");
-        return view;
+        return new Committed(releaseId, releaseNumber, [.. plans.Select(p => p.View)]);
     }
 
     private static string RequestHash(Guid design, PublishBody body) =>
@@ -419,7 +726,7 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
     }
 
     private static async Task AuditAsync(StudioTransaction tx, Principal principal, DesignHandle design, Guid version, int number, Pins pins, int policyVersion,
-        DateTimeOffset at, CancellationToken ct)
+        Guid? release, DateTimeOffset at, CancellationToken ct)
     {
         var (kind, actor) = AuditActors.Of(principal);
         var entry = new AuditEntry(kind, actor, PublishedEvent, "design", design.Id.ToString("D"), "success", at)
@@ -432,6 +739,11 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
                 ["policyVersion"] = policyVersion.ToString(System.Globalization.CultureInfo.InvariantCulture),
             },
         };
+        if (release is { } r)
+        {
+            entry = entry with { Details = new Dictionary<string, string>(entry.Details) { ["release"] = r.ToString("D") } };
+        }
+
         await using var insert = tx.Command("INSERT INTO prism_studio.audit_outbox (workspace_id, entry, created_at) VALUES (@w, @entry, @at)");
         insert.Parameters.AddWithValue("w", principal.Workspace.Value);
         insert.Parameters.Add(new NpgsqlParameter("entry", NpgsqlTypes.NpgsqlDbType.Jsonb) { Value = JsonSerializer.Serialize(entry, OutboxAuditor.Json) });
@@ -474,6 +786,14 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
         insert.Parameters.AddWithValue("expires", at + TimeSpan.FromDays(1));
         await insert.ExecuteNonQueryAsync(ct);
     }
+
+    private sealed record Prepared(DesignHandle Handle, string Solution, string Slug, DraftSnapshot Draft, CanvasDocument Document, DesignValidation Validation, Pins Pins,
+        CompilationResult Compiled, int? Number)
+    {
+        public StoredVersion? Unchanged { get; init; }
+    }
+
+    private sealed record Committed(Guid? Release, int? ReleaseNumber, IReadOnlyList<PublicationView> Views);
 
     private sealed record StoredVersion(Guid Id, int Number, string DocumentHash, string PinsHash, IReadOnlyList<ArtefactView> Artefacts, DateTimeOffset PublishedAt,
         Guid PublishedBy, string? Notes, string Pins);

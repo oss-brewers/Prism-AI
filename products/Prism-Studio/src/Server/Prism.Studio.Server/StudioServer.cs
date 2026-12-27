@@ -42,6 +42,7 @@ public static partial class StudioServer
         });
         services.TryAddSingleton<RunRoutes>();
         services.AddEndpointModule<RunEndpoints>();
+        services.AddEndpointModule<DraftRunEndpoints>();
         return services;
     }
 

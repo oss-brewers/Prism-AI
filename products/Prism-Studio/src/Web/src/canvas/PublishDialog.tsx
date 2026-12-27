@@ -37,6 +37,7 @@ export function PublishDialog({ open, service, prepare, onClose, onPublished }: 
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [notes, setNotes] = useState('');
   const [outcome, setOutcome] = useState<{ publication: Publication; liveIn: string[] } | null>(null);
+  const [waiting, setWaiting] = useState(false);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -58,12 +59,20 @@ export function PublishDialog({ open, service, prepare, onClose, onPublished }: 
   const blocked = errors.length > 0 || policyErrors.length > 0;
 
   return (
-    <FormDialog open={open} title={outcome ? t('publish.doneTitle') : t('publish.title')} submitLabel={outcome ? t('common.done') : t('publish.publish')}
-      submitDisabled={!outcome && (blocked || policy === null)} onClose={onClose}
+    <FormDialog open={open} title={outcome ? t('publish.doneTitle') : waiting ? t('publish.waitingTitle') : t('publish.title')}
+      submitLabel={outcome || waiting ? t('common.done') : t('publish.publish')}
+      submitDisabled={!outcome && !waiting && (blocked || policy === null)} onClose={onClose}
       onSubmit={async () => {
-        if (outcome) return true;
+        if (outcome || waiting) return true;
         const draftHash = await prepare();
-        const publication = await service.publish({ draftHash, ...(notes.trim() ? { notes: notes.trim() } : {}) });
+        const result = await service.publish({ draftHash, ...(notes.trim() ? { notes: notes.trim() } : {}) });
+        if ('pending' in result) {
+          // The workspace asks a second person: the publication waits in the inbox.
+          setWaiting(true);
+          announce(t('publish.waiting'));
+          return false;
+        }
+        const publication = result;
         const liveIn: string[] = [];
         for (const app of apps.filter((a) => chosen.has(a.slug))) {
           await service.setLive(app.slug, publication.version.number);
@@ -74,7 +83,9 @@ export function PublishDialog({ open, service, prepare, onClose, onPublished }: 
         announce(t('publish.published', { number: publication.version.number }));
         return false;
       }}>
-      {outcome ? (
+      {waiting ? (
+        <Text>{t('publish.waiting')}</Text>
+      ) : outcome ? (
         <>
           <Text>{outcome.publication.unchanged ? t('publish.unchanged', { number: outcome.publication.version.number }) : t('publish.published', { number: outcome.publication.version.number })}</Text>
           {outcome.liveIn.length > 0 && <Text>{t('publish.liveIn', { apps: outcome.liveIn.join(', ') })}</Text>}

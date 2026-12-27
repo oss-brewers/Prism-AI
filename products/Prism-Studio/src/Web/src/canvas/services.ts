@@ -2,7 +2,7 @@
 // approvals a test raises, the published versions, publication, and setting a version live in the apps that use the design. The page makes
 // one for its design; a canvas without one (a test of the editor alone) shows no Test, Versions or Publish.
 import { createContext, useContext } from 'react';
-import { asPublication, asValidation, asVersion } from '@/api/designs';
+import { asPublicationOrPending, asValidation, asVersion, type PendingPublication } from '@/api/designs';
 import { api, buildRequest, upload } from '@/api/client';
 import type { App, ChatTurn, DraftSample, Operation, Publication, ValidationResult, Version } from '@/api/pending';
 import type { CanvasDocument } from './document';
@@ -18,7 +18,7 @@ export interface DesignService {
   validate(draftHash: string): Promise<ValidationResult>;
   versions(): Promise<Version[]>;
   version(number: number): Promise<Version & { document: CanvasDocument }>;
-  publish(body: { draftHash: string; notes?: string }): Promise<Publication>;
+  publish(body: { draftHash: string; notes?: string }): Promise<Publication | PendingPublication>;
   /** The apps whose live version comes from this design. */
   apps(): Promise<App[]>;
   setLive(app: string, version: number): Promise<void>;
@@ -55,7 +55,10 @@ export function designService(workspace: string, solution: string, design: strin
     version: async (number) => (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}', {
       params: { path: { ...path, number } },
     })).data! as unknown as Version & { document: CanvasDocument },
-    publish: async (body) => asPublication((await api.POST('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish', { params: { path }, body })).data!),
+    publish: async (body) => {
+      const result = await api.POST('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish', { params: { path }, body });
+      return asPublicationOrPending(result.response.status, result.data!);
+    },
     apps: async () => {
       const all = (await api.GET('/api/v1/workspaces/{workspace}/apps', { params: { path: { workspace }, query: { limit: 200 } } })).data!.items;
       return all.filter((a) => a.design.slug === design || a.design.id === design);

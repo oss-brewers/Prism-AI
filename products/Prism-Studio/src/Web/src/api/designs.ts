@@ -60,3 +60,12 @@ export function asPublication(p: Schemas['PublicationView']): Publication {
   };
 }
 
+/** A publication that waits for a second person in the inbox (T6.6): the answer of 202. */
+export interface PendingPublication {
+  pending: string;
+}
+
+export function asPublicationOrPending(status: number, data: Schemas['PublicationView'] | Schemas['PendingChange']): Publication | PendingPublication {
+  return status === 202 ? { pending: (data as Schemas['PendingChange']).id } : asPublication(data as Schemas['PublicationView']);
+}
+

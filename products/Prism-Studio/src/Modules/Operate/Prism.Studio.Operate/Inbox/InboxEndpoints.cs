@@ -13,12 +13,13 @@ public sealed class InboxEndpoints : IEndpointModule
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
         var inbox = endpoints.MapWorkspaceGroup("inbox", "Inbox");
-        inbox.MapGet("/", async (InboxService service, int? limit, CancellationToken ct) => (await service.ListAsync(limit ?? 100, ct)).ToHttpResult())
+        inbox.MapGet("/", async (InboxService service, IEnumerable<Publishing.IPendingChanges> changes, int? limit, CancellationToken ct) =>
+                (await service.ListAsync(limit ?? 100, ct, changes)).ToHttpResult())
             .WithName("ListInbox").WithSummary("What waits for a person in the workspace.")
             .Produces<InboxPage>().ProducesProblem(StatusCodes.Status403Forbidden);
-        inbox.MapPost("/{id}/decision", async (InboxService service, string id, [FromBody] DecisionBody? body, CancellationToken ct) =>
-                (await service.DecideAsync(id, body, ct)).ToHttpResult())
-            .WithName("DecideInboxItem").WithSummary("Decides an approval, once.")
+        inbox.MapPost("/{id}/decision", async (InboxService service, IEnumerable<Publishing.IPendingChanges> changes, string id, [FromBody] DecisionBody? body, CancellationToken ct) =>
+                (await service.DecideAsync(id, body, ct, changes)).ToHttpResult())
+            .WithName("DecideInboxItem").WithSummary("Decides an approval, or one of Studio's pending changes, once.")
             .Produces<InboxItemView>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
         inbox.MapPost("/{id}/answer", async (InboxService service, string id, [FromBody] InboxAnswerBody? body, CancellationToken ct) =>

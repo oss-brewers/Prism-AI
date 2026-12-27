@@ -25,7 +25,7 @@ public sealed class DesignDrafts(SolutionService solutions, DraftService drafts,
         }
 
         var row = found.Value;
-        return new DesignHandle(row.Id, row.SolutionSlug, row.Slug, CanvasSchema.Name(row.Kind), row.Latest) { Actor = People.IdOf(context.RequirePrincipal()) };
+        return new DesignHandle(row.Id, row.SolutionSlug, row.Slug, CanvasSchema.Name(row.Kind), row.Latest) { Actor = People.IdOf(context.RequirePrincipal()), SolutionId = row.Solution };
     }
 
     /// <inheritdoc />
@@ -39,7 +39,7 @@ public sealed class DesignDrafts(SolutionService solutions, DraftService drafts,
     }
 
     /// <inheritdoc />
-    public async ValueTask<DesignValidation> ValidateAsync(DesignHandle design, string document, bool forTest, CancellationToken ct)
+    public async ValueTask<DesignValidation> ValidateAsync(DesignHandle design, string document, bool forTest, CancellationToken ct, IReadOnlySet<string>? release = null)
     {
         ArgumentNullException.ThrowIfNull(design);
         var found = await solutions.FindDesignAsync(design.Solution, design.Slug, Permission.Read, ct);
@@ -49,6 +49,11 @@ public sealed class DesignDrafts(SolutionService solutions, DraftService drafts,
         }
 
         var validation = await drafts.ContextAsync(found.Value, ct, forTest ? PublicationStage.Test : PublicationStage.Publish);
+        if (release is { Count: > 0 })
+        {
+            validation = validation with { Solution = (validation.Solution ?? new SolutionIndex()) with { Release = release } };
+        }
+
         var report = new CanvasValidator().Validate(JsonNode.Parse(document)!, validation);
         return new DesignValidation(report.Findings, (await policies.GetEffectiveAsync(ct)).Version);
     }

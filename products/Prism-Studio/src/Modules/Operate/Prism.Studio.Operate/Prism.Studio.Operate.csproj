@@ -10,6 +10,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Apps\Prism.Studio.Apps.Contracts\Prism.Studio.Apps.Contracts.csproj" />
+    <ProjectReference Include="..\..\Publishing\Prism.Studio.Publishing.Contracts\Prism.Studio.Publishing.Contracts.csproj" />
     <ProjectReference Include="..\..\Workspaces\Prism.Studio.Workspaces.Contracts\Prism.Studio.Workspaces.Contracts.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\Stores\Prism.Studio.Stores.PostgreSql\Prism.Studio.Stores.PostgreSql.csproj" />

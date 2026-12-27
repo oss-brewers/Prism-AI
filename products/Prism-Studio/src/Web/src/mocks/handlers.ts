@@ -1145,6 +1145,19 @@ for (const served of servedByT6_5) {
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
+// T6.6 serves releases and test runs from the canvas; the mock keeps answering them in mock mode.
+const servedByT6_6 = [
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/releases',
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:run',
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/nodes/{node}:run',
+] as const;
+for (const served of servedByT6_6) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy: 'T6.6' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
 // T5.3 serves the node catalogue and the capabilities; the mock keeps answering them in mock mode, from tests/fixtures/canvas.
 const servedByT5_3 = ['GET /api/v1/workspaces/{workspace}/catalog/nodes', 'GET /api/v1/workspaces/{workspace}/catalog/capabilities'] as const;
 for (const served of servedByT5_3) {

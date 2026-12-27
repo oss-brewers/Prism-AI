@@ -68,7 +68,7 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
     public const string DecidersGroup = "studio-deciders";
 
     /// <summary>The waiting items of the workspace that the caller may see.</summary>
-    public async Task<Result<InboxPage>> ListAsync(int limit, CancellationToken ct)
+    public async Task<Result<InboxPage>> ListAsync(int limit, CancellationToken ct, IEnumerable<Publishing.IPendingChanges>? changes = null)
     {
         var principal = Member();
         if (principal.IsFailure)
@@ -77,12 +77,39 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
         }
 
         var items = await agents.ListApprovalsAsync(principal.Value, new ApprovalQuery { Limit = Math.Clamp(limit, 1, 200) }, ct);
-        return new InboxPage([.. items.OrderBy(i => i.RaisedAt).Select(i => View(i, principal.Value))]);
+        var views = items.Select(i => View(i, principal.Value)).ToList();
+        foreach (var source in changes ?? [])
+        {
+            views.AddRange((await source.ListAsync(ct)).Select(View));
+        }
+
+        return new InboxPage([.. views.OrderBy(v => v.RaisedAt).Take(Math.Clamp(limit, 1, 200))]);
     }
 
+    /// <summary>The prefix of Studio's own pending changes (T6.6).</summary>
+    public const string StudioQueue = "st";
+
     /// <summary>Decides a tool approval, once.</summary>
-    public async Task<Result<InboxItemView>> DecideAsync(string id, DecisionBody? body, CancellationToken ct)
+    public async Task<Result<InboxItemView>> DecideAsync(string id, DecisionBody? body, CancellationToken ct, IEnumerable<Publishing.IPendingChanges>? changes = null)
     {
+        // Studio's own pending changes (st:) are approved or rejected, never modified.
+        ArgumentNullException.ThrowIfNull(id);
+        if (id.StartsWith(StudioQueue + ":", StringComparison.Ordinal))
+        {
+            if (body?.Decision is not ("approve" or "reject"))
+            {
+                return Invalid("decision", "A pending change is approved or rejected.");
+            }
+
+            if (!Guid.TryParse(id[(StudioQueue.Length + 1)..], out var change) || changes?.FirstOrDefault() is not { } source)
+            {
+                return StudioErrors.Create(StudioErrors.NotFound, "There is no such item.");
+            }
+
+            var decided = await source.DecideAsync(change, body.Decision == "approve", body.Comment, ct);
+            return decided.IsSuccess ? View(decided.Value!) : decided.Error!;
+        }
+
         var verdict = body?.Decision switch
         {
             "approve" => ApprovalVerdict.Approve,
@@ -238,6 +265,25 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
             ? StudioErrors.Create(StudioErrors.AuthForbidden, "The inbox is for people: a key cannot read or decide it.")
             : principal;
     }
+
+    private static InboxItemView View(Publishing.PendingChange change) => new()
+    {
+        Id = $"{StudioQueue}:{change.Id:D}",
+        Kind = change.Kind,
+        RunId = string.Empty,
+        RequestId = change.Id.ToString("D"),
+        Request = System.Text.Json.JsonSerializer.SerializeToElement(new
+        {
+            solution = change.Solution,
+            design = change.Design,
+            requestedBy = change.RequestedBy,
+            draftHash = change.Request is { } r && r.TryGetProperty("draftHash", out var h) ? h.GetString() : null,
+            notes = change.Request is { } n && n.TryGetProperty("notes", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null,
+        }),
+        Assignees = change.Approvers,
+        RaisedAt = change.RequestedAt,
+        CanDecide = change.CanDecide,
+    };
 
     private static InboxItemView View(PendingItem item, Principal principal) => new()
     {

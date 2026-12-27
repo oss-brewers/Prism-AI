@@ -39,6 +39,9 @@ public sealed record DesignHandle(Guid Id, string Solution, string Slug, string 
 {
     /// <summary>The caller, as <c>published_by</c> and <c>updated_by</c> hold people.</summary>
     public required Guid Actor { get; init; }
+
+    /// <summary>Its solution's identifier.</summary>
+    public Guid SolutionId { get; init; }
 }
 
 /// <summary>A design's draft: its document (as 2.0), the hash a client bases its next save on, and its revision.</summary>
@@ -61,8 +64,9 @@ public interface IDesignDrafts
     /// <summary>The design's draft; null when it has none.</summary>
     ValueTask<DraftSnapshot?> ReadDraftAsync(DesignHandle design, CancellationToken ct);
 
-    /// <summary>Validates a document of the design, passes 1 to 6, at the publish stage or the test stage.</summary>
-    ValueTask<DesignValidation> ValidateAsync(DesignHandle design, string document, bool forTest, CancellationToken ct);
+    /// <summary>Validates a document of the design, passes 1 to 6, at the publish stage or the test stage; the designs of a release count as
+    /// published (<c>CNV-509</c>).</summary>
+    ValueTask<DesignValidation> ValidateAsync(DesignHandle design, string document, bool forTest, CancellationToken ct, IReadOnlySet<string>? release = null);
 }
 
 /// <summary>A design version's entry: what an app whose live version it is runs.</summary>

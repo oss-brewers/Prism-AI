@@ -187,6 +187,9 @@ public static class StudioHostComposition
 
         // The audit records that a design part running apart wrote to the outbox are delivered here, where the agent plane is in process (T4.8).
         services.AddHostedService<AuditDeliveryService>();
+
+        // Test publications' artefacts expire an hour after they are written; the sweep deletes them, sparing a test run that still waits (T6.6).
+        services.AddHostedService<ArtefactSweepService>();
         services.AddSingleton<ComponentHealth>();
         // Each plane's check carries the tags of the host's roles that need it (L11, section 2), so that /health/ready/{role} leaves out a plane a
         // role does not need: a stopped gateway makes design unready and leaves apps ready. The context plane is never a readiness check.
