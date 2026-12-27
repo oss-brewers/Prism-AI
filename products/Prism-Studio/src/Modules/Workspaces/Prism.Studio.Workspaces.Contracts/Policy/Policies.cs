@@ -164,7 +164,7 @@ public sealed record ContextPolicy
 /// <summary>How a design goes live.</summary>
 public sealed record PublishingRules
 {
-    /// <summary>Whether setting a version live needs a second person.</summary>
+    /// <summary>Whether publishing a design (T6.6) and setting a version live (T9) need a second person.</summary>
     public bool SecondApprover { get; init; }
 
     /// <summary>Who may be that person.</summary>
