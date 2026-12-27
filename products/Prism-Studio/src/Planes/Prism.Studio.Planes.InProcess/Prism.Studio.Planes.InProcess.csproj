@@ -17,6 +17,7 @@
   <ItemGroup>
     <PackageReference Include="PrismAI.Gateway" />
     <PackageReference Include="PrismAI.Agents" />
+    <PackageReference Include="PrismAI.Agents.Mcp" />
     <PackageReference Include="PrismAI.Workflow" />
   </ItemGroup>
 </Project>

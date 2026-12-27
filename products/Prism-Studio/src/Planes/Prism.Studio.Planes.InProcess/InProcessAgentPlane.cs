@@ -31,7 +31,11 @@ public sealed record AgentServices(
     IRunReader Reader,
     IAuditWriter AuditWriter,
     IAuditReader AuditReader,
-    IEnumerable<ISandboxProvider> Sandboxes);
+    IEnumerable<ISandboxProvider> Sandboxes)
+{
+    /// <summary>Prism-Agents' MCP connections, where the host added its MCP tools (<c>AddMcpTools</c>); null where it did not.</summary>
+    public Prism.Agents.Mcp.McpConnectionPool? Mcp { get; init; }
+}
 
 /// <summary>The agent plane bound to Prism-Agents in this process (L06, section 3.2). Every call is made as the principal's caller, so that
 /// Prism-Agents authorises it and keeps it to the workspace's tenant.</summary>
@@ -385,6 +389,61 @@ public sealed class InProcessAgentPlane(AgentServices agents, TimeProvider time,
                 OutputTruncated = execution.OutputTruncated,
             };
         });
+
+    /// <inheritdoc />
+    public ValueTask<McpToolList> ListMcpToolsAsync(Principal by, AgentMcpServer server, CancellationToken ct) => PlaneErrors.Call(Name, async () =>
+    {
+        ArgumentNullException.ThrowIfNull(server);
+        var pool = agents.Mcp
+                   ?? throw new PlaneException(StudioErrors.Create(StudioErrors.PlaneUnsupported, "Prism-Agents has no MCP client in this process: the host adds its MCP tools (AddMcpTools)."));
+
+        // Read as the tenant would be at run time, with no pin and the lowest risk, so that every tool is described and each one's risk is what
+        // its own annotations claim; the hash is Prism-Agents' own, the value a plan's pin is compared with.
+        var registration = Prism.Agents.Mcp.TenantMcpServers.Registration(new TenantMcpServer
+        {
+            Name = server.Name,
+            Url = server.Url,
+            Headers = server.Headers,
+            DefaultRisk = ToolRisk.ReadOnly,
+        });
+        Prism.Agents.Mcp.McpToolProvider provider;
+        try
+        {
+            provider = await Prism.Agents.Mcp.McpToolProvider.CreateAsync(registration, pool, Tenant(by), ct);
+        }
+        catch (TransientPortException unreachable)
+        {
+            throw new PlaneException(StudioErrors.Create(StudioErrors.PlaneUnavailable, $"The MCP server '{server.Name}' did not answer: {unreachable.Message}"), unreachable);
+        }
+
+        return new McpToolList(provider.ToolsHash, [.. provider.Describe().Select(d => McpTool(server.Name, d))]);
+    });
+
+    // A tool as Prism-Agents describes it to a model: offered as <server>__<tool>, its description in a block after a line that says it is the
+    // server's. The server's own name and text are read back from that description; where its form is not the one expected, the offered name
+    // without the prefix and the whole description stand in.
+    internal static McpToolInfo McpTool(string server, ToolDescriptor descriptor)
+    {
+        var name = descriptor.Name.StartsWith(server + "__", StringComparison.Ordinal) ? descriptor.Name[(server.Length + 2)..] : descriptor.Name;
+        var description = descriptor.Description;
+        const string Head = "The tool '";
+        var tail = $"' of the MCP server '{server}'. ";
+        const string Open = "<mcp-tool-description>\n", Close = "\n</mcp-tool-description>";
+        var named = descriptor.Description.StartsWith(Head, StringComparison.Ordinal) ? descriptor.Description.IndexOf(tail, Head.Length, StringComparison.Ordinal) : -1;
+        var open = descriptor.Description.IndexOf(Open, StringComparison.Ordinal);
+        var close = descriptor.Description.LastIndexOf(Close, StringComparison.Ordinal);
+        if (named > 0 && open > named && close >= open + Open.Length)
+        {
+            name = descriptor.Description[Head.Length..named];
+            description = descriptor.Description[(open + Open.Length)..close];
+            if (description == "(none)")
+            {
+                description = null;
+            }
+        }
+
+        return new McpToolInfo(name, descriptor.Risk.ToString()) { Description = description, InputSchema = descriptor.ParameterSchema.Clone() };
+    }
 
     private ISandboxProvider Provider() => agents.Sandboxes.FirstOrDefault()
         ?? throw new PlaneException(StudioErrors.Create(StudioErrors.PlaneUnsupported, "No sandbox provider is registered with Prism-Agents."));

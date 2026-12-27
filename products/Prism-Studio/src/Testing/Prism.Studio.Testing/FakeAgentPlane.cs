@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 using Prism.Studio.Planes;
@@ -590,6 +593,40 @@ public sealed class FakeAgentPlane(TimeProvider? time = null) : FakePlane, IAgen
         Enter(by, null);
         _ = SandboxIsolation ?? throw Unsupported();
         return ValueTask.FromResult(new SandboxRunResult(0, request.Code, string.Empty));
+    }
+
+    /// <summary>The MCP double: the tools each server lists now, by its address. A server at an address not here does not answer.</summary>
+    public ConcurrentDictionary<string, IReadOnlyList<McpToolInfo>> McpServers { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The names of the servers whose lists were read, in order.</summary>
+    public ConcurrentQueue<string> McpReads { get; } = new();
+
+    /// <inheritdoc />
+    public ValueTask<McpToolList> ListMcpToolsAsync(Principal by, AgentMcpServer server, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(server);
+        Enter(by, null);
+        McpReads.Enqueue(server.Name);
+        if (!McpServers.TryGetValue(server.Url.AbsoluteUri, out var tools))
+        {
+            throw new PlaneException(StudioErrors.Create(StudioErrors.PlaneUnavailable, $"The MCP server '{server.Name}' did not answer."));
+        }
+
+        var ordered = tools.OrderBy(t => t.Name, StringComparer.Ordinal).ToList();
+        return ValueTask.FromResult(new McpToolList(McpHashOf(ordered), ordered));
+    }
+
+    /// <summary>The double's hash of a tool list: each tool's name, description, schema and risk, in the order of the names.</summary>
+    public static string McpHashOf(IEnumerable<McpToolInfo> tools)
+    {
+        var text = new StringBuilder();
+        foreach (var tool in tools.OrderBy(t => t.Name, StringComparer.Ordinal))
+        {
+            text.Append(tool.Name).Append('\u001f').Append(tool.Description).Append('\u001f')
+                .Append(tool.InputSchema.ValueKind == JsonValueKind.Undefined ? "{}" : tool.InputSchema.GetRawText()).Append('\u001f').Append(tool.Risk).Append('\u001e');
+        }
+
+        return "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
     }
 
     private static PlaneException Unsupported() => new(StudioErrors.Create(StudioErrors.PlaneUnsupported, "The fake agent plane has no sandbox."));

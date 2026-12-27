@@ -46,6 +46,13 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         [$"PUT {Ws}/tool-credentials/{{name}}"] = ("studio.secret.set", null),
         [$"DELETE {Ws}/tool-credentials/{{name}}"] = ("studio.secret.deleted", null),
         [$"POST {Ws}/tool-credentials/{{name}}:test"] = (null, "a trial call through a tool that changes nothing of the workspace; its answer holds no secret"),
+        [$"POST {Ws}/mcp-servers"] = ("studio.catalogue.changed", null),
+        [$"PUT {Ws}/mcp-servers/{{server}}"] = ("studio.catalogue.changed", null),
+        [$"DELETE {Ws}/mcp-servers/{{server}}"] = ("studio.catalogue.changed", null),
+        [$"POST {Ws}/mcp-servers/{{server}}:enable"] = ("studio.catalogue.changed", null),
+        [$"POST {Ws}/mcp-servers/{{server}}:disable"] = ("studio.catalogue.changed", null),
+        [$"POST {Ws}/mcp-servers/{{server}}:refresh"] = (null, "reads the server's list and keeps it; no agent sees it until it is accepted, which is recorded"),
+        [$"POST {Ws}/mcp-servers/{{server}}:accept-tools"] = ("studio.mcp.tools_accepted", null),
         [$"PUT {Ws}/guardrails/{{slug}}"] = ("studio.catalogue.changed", null),
         [$"PUT {Ws}/sandboxes/{{slug}}"] = ("studio.catalogue.changed", null),
         [$"DELETE {Ws}/sandboxes/{{slug}}"] = ("studio.catalogue.changed", null),
@@ -168,6 +175,11 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         await Expect(rig, "studio.catalogue.changed", HttpMethod.Delete, "tools/orders", ServerRig.Admin);
         await Expect(rig, "studio.secret.set", HttpMethod.Put, "tool-credentials/orders-key", ServerRig.Admin, new { kind = "bearer", value = Marker });
         await Expect(rig, "studio.secret.deleted", HttpMethod.Delete, "tool-credentials/orders-key", ServerRig.Admin);
+        rig.Agents.McpServers[McpServerRoutesTests.Url] = [new McpToolInfo("find_customer", "ReadOnly") { Description = "Finds a customer." }];
+        await Expect(rig, "studio.catalogue.changed", HttpMethod.Post, "mcp-servers", ServerRig.Admin, new { slug = "crm", url = McpServerRoutesTests.Url, headerValues = new { Authorization = Marker } });
+        (await rig.SendAsync(HttpMethod.Post, "mcp-servers/crm:refresh", ServerRig.Admin)).Response.StatusCode.Should().Be(HttpStatusCode.OK);
+        await Expect(rig, "studio.mcp.tools_accepted", HttpMethod.Post, "mcp-servers/crm:accept-tools", ServerRig.Admin, new { tools = new[] { "find_customer" } });
+        await Expect(rig, "studio.catalogue.changed", HttpMethod.Delete, "mcp-servers/crm", ServerRig.Admin);
         await Expect(rig, "studio.catalogue.changed", HttpMethod.Put, "sandboxes/py", ServerRig.Admin, new { isolation = "UserSpaceKernel" });
         await Expect(rig, "studio.catalogue.changed", HttpMethod.Delete, "sandboxes/py", ServerRig.Admin);
         await Expect(rig, "studio.workspace.deleted", HttpMethod.Delete, "/api/v1/workspaces/acme", ServerRig.OwnerKey);

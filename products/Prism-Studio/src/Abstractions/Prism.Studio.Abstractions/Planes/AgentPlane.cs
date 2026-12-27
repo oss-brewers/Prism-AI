@@ -84,6 +84,10 @@ public interface IAgentPlane : IPlane
 
     /// <summary>Runs code once in a sandbox of a profile; <c>studio.plane.unsupported</c> over HTTP.</summary>
     ValueTask<SandboxRunResult> RunInSandboxAsync(Principal by, Plans.SandboxPlan sandbox, SandboxRunRequest request, CancellationToken ct);
+
+    /// <summary>Reads the tools an MCP server lists now, as the workspace's tenant and through Prism-Agents' MCP client and outbound guard, with the
+    /// hash Prism-Agents compares a pin with (T8.3); <c>studio.plane.unsupported</c> where the runtime has no MCP client.</summary>
+    ValueTask<McpToolList> ListMcpToolsAsync(Principal by, AgentMcpServer server, CancellationToken ct);
 }
 
 /// <summary>An event of a component, uninterpreted (L06, section 3.4).</summary>
@@ -458,4 +462,21 @@ public sealed record SandboxRunResult(int ExitCode, string StandardOutput, strin
 
     /// <summary>Whether the output was cut.</summary>
     public bool OutputTruncated { get; init; }
+}
+
+/// <summary>The tools an MCP server lists, with the hash of the list as Prism-Agents computes it: the value a pin must equal (T8.3).</summary>
+/// <param name="Hash">The hash of the list, <c>sha256:</c> and 64 hexadecimal digits.</param>
+/// <param name="Tools">The tools, in the order of their names.</param>
+public sealed record McpToolList(string Hash, IReadOnlyList<McpToolInfo> Tools);
+
+/// <summary>A tool an MCP server lists, as the server describes it.</summary>
+/// <param name="Name">The server's name for it.</param>
+/// <param name="Risk">The risk its own annotations claim, <c>ReadOnly</c> when it claims none: a registration may raise it, never lower it.</param>
+public sealed record McpToolInfo(string Name, string Risk)
+{
+    /// <summary>The server's description, as the model would read it.</summary>
+    public string? Description { get; init; }
+
+    /// <summary>The JSON Schema of its arguments.</summary>
+    public JsonElement InputSchema { get; init; }
 }

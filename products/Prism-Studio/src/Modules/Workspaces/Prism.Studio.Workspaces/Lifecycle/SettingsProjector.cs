@@ -24,8 +24,10 @@ public static class Desired
     /// <summary>The fields of Prism-Agents' tenant settings that the policy decides (target <c>agents</c>): the tools allowed, the risk ceiling and
     /// the hosts of <c>http_fetch</c>; the sandbox's least isolation and widest limits; the ceiling of every run's limits; content capture. The
     /// least isolation is left unset where the policy does not raise it above the lowest, so that the deployment's applies; so is a ceiling with
-    /// no limit. MCP servers (T8.3), the sandbox profiles (T8.5) and the context binding (T10) join with their tables.</summary>
-    public static AgentsProjection Agents(EffectivePolicy policy, SandboxCeiling? sandboxes = null)
+    /// no limit. The sandbox profiles (T8.5) and the MCP servers (T8.3) join with their tables: every enabled server an administrator accepted,
+    /// with its accepted hash, replaces the tenant's list; without the catalogue's reader the tenant's list is left as it is. The context binding
+    /// (T10) joins with its table.</summary>
+    public static AgentsProjection Agents(EffectivePolicy policy, SandboxCeiling? sandboxes = null, IReadOnlyList<AgentMcpServer>? mcpServers = null)
     {
         ArgumentNullException.ThrowIfNull(policy);
         var ceiling = policy.LimitCeiling;
@@ -49,6 +51,7 @@ public static class Desired
             SandboxLimits = limits,
             LimitCeiling = ceiling is { MaxSteps: null, MaxTokens: null, MaxCost: null, MaxActiveTime: null, MaxDepth: null, MaxAgents: null } ? null : ceiling,
             CaptureContent = policy.CaptureContent,
+            McpServers = mcpServers,
         };
     }
 
@@ -83,7 +86,13 @@ public static class Desired
         ArgumentNullException.ThrowIfNull(desired);
         return current with
         {
-            Tools = current.Tools with { Allowed = desired.AllowedTools, MaxRisk = desired.MaxRisk, HttpFetchHosts = desired.HttpFetchHosts },
+            Tools = current.Tools with
+            {
+                Allowed = desired.AllowedTools,
+                MaxRisk = desired.MaxRisk,
+                HttpFetchHosts = desired.HttpFetchHosts,
+                McpServers = desired.McpServers ?? current.Tools.McpServers,
+            },
             Sandbox = current.Sandbox with
             {
                 MinimumIsolation = desired.MinimumIsolation,
@@ -121,13 +130,17 @@ public sealed record AgentsProjection
 
     /// <summary>Whether content is kept.</summary>
     public bool CaptureContent { get; init; }
+
+    /// <summary>The tenant's MCP servers (T8.3); null to leave the tenant's list as it is.</summary>
+    public IReadOnlyList<AgentMcpServer>? McpServers { get; init; }
 }
 
 /// <summary>Projects a workspace's settings into the components (L06, section 5), target by target, and creates them in the first place (L06,
 /// section 6): the gateway's document; Prism-Agents' tenant and then its projected fields, by an edit of the versioned document that keeps every
 /// field Studio does not project; the tenant's approval policy, replaced; and Prism AI Workflow's gate overrides, which have nothing to carry until
 /// flows are live (T7). Each read of what is desired is in its own transaction of Studio's tables.</summary>
-public sealed class SettingsProjector(IAgentPlane agents, IModelPlane models, PostgreSqlPolicyStore policies, IEnumerable<ISandboxCeilingReader>? sandboxes = null)
+public sealed class SettingsProjector(IAgentPlane agents, IModelPlane models, PostgreSqlPolicyStore policies, IEnumerable<ISandboxCeilingReader>? sandboxes = null,
+    IEnumerable<IMcpServerProjectionReader>? mcpServers = null)
     : IProvisioningApplier
 {
     private readonly ComponentProvisioningApplier _creation = new(agents, models);
@@ -142,7 +155,8 @@ public sealed class SettingsProjector(IAgentPlane agents, IModelPlane models, Po
                 {
                     await agents.EnsureTenantAsync(by, ct);
                     var ceiling = sandboxes?.FirstOrDefault() is { } reader ? await reader.ReadAsync(workspace, ct) : null;
-                    var desired = Desired.Agents(await policies.GetEffectiveAsync(workspace, ct), ceiling);
+                    var servers = mcpServers?.FirstOrDefault() is { } mcp ? await mcp.ReadAsync(workspace, ct) : null;
+                    var desired = Desired.Agents(await policies.GetEffectiveAsync(workspace, ct), ceiling, servers);
                     var edited = await SettingsEdit.EditAsync(
                         async c => (Versioned<AgentTenantSettings>?)await agents.GetTenantSettingsAsync(by, c),
                         async (settings, version, c) => await agents.UpdateTenantSettingsAsync(by, settings, version, c),

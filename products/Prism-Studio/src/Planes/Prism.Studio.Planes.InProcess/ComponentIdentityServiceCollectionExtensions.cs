@@ -28,7 +28,10 @@ public static class ComponentIdentityServiceCollectionExtensions
         services.TryAddSingleton(sp => new AgentServices(
             sp.GetRequiredService<ITenantAdministration>(), sp.GetRequiredService<IAgentRunner>(), sp.GetRequiredService<Prism.Agents.Hosting.IRunHost>(),
             sp.GetRequiredService<IRunControl>(), sp.GetRequiredService<IRunReader>(), sp.GetRequiredService<Prism.Agents.Audit.IAuditWriter>(),
-            sp.GetRequiredService<Prism.Agents.Audit.IAuditReader>(), sp.GetServices<Prism.Agents.Sandbox.ISandboxProvider>()));
+            sp.GetRequiredService<Prism.Agents.Audit.IAuditReader>(), sp.GetServices<Prism.Agents.Sandbox.ISandboxProvider>())
+        {
+            Mcp = sp.GetService<Prism.Agents.Mcp.McpConnectionPool>(),
+        });
         services.TryAddSingleton(sp => new WorkflowServices(
             sp.GetRequiredService<Prism.Workflows.Api.IInstanceLauncher>(), sp.GetRequiredService<Prism.Workflows.Api.IInstanceControl>(),
             sp.GetRequiredService<Prism.Workflows.Core.IApprovalService>(), sp.GetRequiredService<Prism.Workflows.Core.IApprovalStore>(),

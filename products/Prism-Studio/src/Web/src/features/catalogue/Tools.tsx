@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useParams } from 'react-router';
 import { api } from '@/api/client';
 import { key } from '@/api/keys';
-import type { McpServer } from '@/api/pending';
+import { asMcpServer, type McpServer } from '@/api/mcp';
 import { asTool, asToolTest, type Risk, type ToolEntry } from '@/api/tools';
 import { formatDuration } from '@/lib/format';
 import { atLeast, useRequiredWorkspace } from '@/lib/session';
@@ -204,17 +204,18 @@ export function McpServers() {
   const canChange = atLeast(workspace.role, 'admin');
   const servers = useQuery({
     queryKey: key(ws, 'mcp-servers', 'list'),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/mcp-servers', { signal, params: { path: { workspace: ws } } })).data!,
+    queryFn: async ({ signal }) => ({ items: (await api.GET('/api/v1/workspaces/{workspace}/mcp-servers', { signal, params: { path: { workspace: ws } } })).data!.items.map(asMcpServer) }),
   });
   const replace = (server: McpServer) => client.setQueryData<{ items: McpServer[] }>(key(ws, 'mcp-servers', 'list'), (page) => page && { ...page, items: page.items.map((s) => (s.id === server.id ? server : s)) });
   const refresh = useMutation({
-    mutationFn: async (slug: string) => (await api.POST('/api/v1/workspaces/{workspace}/mcp-servers/{server}:refresh', { params: { path: { workspace: ws, server: slug } }, body: {} })).data!,
+    mutationFn: async (slug: string) => asMcpServer((await api.POST('/api/v1/workspaces/{workspace}/mcp-servers/{server}:refresh', { params: { path: { workspace: ws, server: slug } } })).data!),
     onSuccess: replace,
   });
   const accept = useMutation({
     mutationFn: async (server: McpServer) => {
       const names = [...(server.pending?.added ?? []).map((a) => a.name), ...(server.pending?.changed ?? []).map((c) => c.name), ...server.tools.map((x) => x.name)];
-      return (await api.POST('/api/v1/workspaces/{workspace}/mcp-servers/{server}:accept-tools', { params: { path: { workspace: ws, server: server.slug } }, body: { tools: names } })).data!;
+      const body = { tools: names, ...(server.toolsHash ? { toolsHash: server.toolsHash } : {}) };
+      return asMcpServer((await api.POST('/api/v1/workspaces/{workspace}/mcp-servers/{server}:accept-tools', { params: { path: { workspace: ws, server: server.slug } }, body })).data!);
     },
     onSuccess: (server) => { replace(server); notify.success(t('catalogue.mcp.accepted', { name: server.name })); },
   });

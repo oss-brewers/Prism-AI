@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Prism.Studio.Canvas.Nodes;
 using Prism.Studio.Catalogue.Guardrails;
 using Prism.Studio.Catalogue.Models;
+using Prism.Studio.Catalogue.Mcp;
 using Prism.Studio.Catalogue.Nodes;
 using Prism.Studio.Catalogue.Prompts;
 using Prism.Studio.Catalogue.Sandboxes;
@@ -13,7 +14,8 @@ using Prism.Studio.Nodes;
 namespace Prism.Studio.Catalogue;
 
 /// <summary>Registers the Catalogue module: the node catalogue (T5.3), models and the playground (T8.1), tools and their credentials (T8.2),
-/// guardrail choices, sandbox profiles and prompts (T8.5); skills (T8.4); MCP servers arrive with T8.3.</summary>
+/// MCP servers with their hourly refresh and their projection into Prism-Agents (T8.3), skills (T8.4), guardrail choices, sandbox profiles
+/// and prompts (T8.5).</summary>
 public static class CatalogueServiceCollectionExtensions
 {
     /// <summary>Adds the catalogue's services and routes.</summary>
@@ -31,6 +33,10 @@ public static class CatalogueServiceCollectionExtensions
         services.TryAddSingleton<ToolService>();
         services.TryAddSingleton<ToolCredentialService>();
         services.TryAddSingleton<Skills.SkillService>();
+        services.TryAddSingleton<McpServerStore>();
+        services.TryAddSingleton<McpServerService>();
+        services.TryAddSingleton<IMcpServerProjectionReader, McpServerProjection>();
+        services.AddHostedService<McpRefreshService>();
         services.TryAddSingleton<Reading.CatalogueReader>();
         services.TryAddSingleton<ICatalogueReader>(sp => sp.GetRequiredService<Reading.CatalogueReader>());
         services.TryAddSingleton<ICatalogueIndexReader>(sp => sp.GetRequiredService<Reading.CatalogueReader>());
@@ -40,6 +46,7 @@ public static class CatalogueServiceCollectionExtensions
         services.AddEndpointModule<ToolEndpoints>();
         services.AddEndpointModule<ToolCredentialEndpoints>();
         services.AddEndpointModule<Skills.SkillEndpoints>();
+        services.AddEndpointModule<McpServerEndpoints>();
 
         // The node catalogue: Studio's own types first; the node pack and extension packages add their sources.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<INodeDescriptorSource>(BuiltInNodes.Instance));

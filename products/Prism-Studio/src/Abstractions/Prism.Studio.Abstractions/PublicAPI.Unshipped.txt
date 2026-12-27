@@ -962,6 +962,7 @@ Prism.Studio.Planes.IAgentPlane.GetPendingAsync(Prism.Studio.Principal! by, Pris
 Prism.Studio.Planes.IAgentPlane.GetRunAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AgentRunInfo?>
 Prism.Studio.Planes.IAgentPlane.GetTenantSettingsAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.Versioned<Prism.Studio.Planes.AgentTenantSettings!>!>
 Prism.Studio.Planes.IAgentPlane.ListApprovalsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.ApprovalQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
+Prism.Studio.Planes.IAgentPlane.ListMcpToolsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AgentMcpServer! server, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.McpToolList!>
 Prism.Studio.Planes.IAgentPlane.ProbeSandboxAsync(Prism.Studio.Principal! by, Prism.Studio.Plans.SandboxPlan! sandbox, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.SandboxProbeResult!>
 Prism.Studio.Planes.IAgentPlane.QueryAuditAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AuditQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AuditPage!>
 Prism.Studio.Planes.IAgentPlane.ReadEventsAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, long afterSequence, bool follow, bool includeTree, System.Threading.CancellationToken ct) -> System.Collections.Generic.IAsyncEnumerable<Prism.Studio.Planes.ComponentEvent!>!
@@ -1021,6 +1022,28 @@ Prism.Studio.Planes.IRunPlane.RespondAsync(Prism.Studio.Principal! by, string! i
 Prism.Studio.Planes.IRunPlane.ResumeAsync(Prism.Studio.Principal! by, string! instanceId, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 Prism.Studio.Planes.IRunPlane.StartAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.FlowRunStart! start, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.FlowRunStarted!>
 Prism.Studio.Planes.IRunPlane.SuspendAsync(Prism.Studio.Principal! by, string! instanceId, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.McpToolInfo
+Prism.Studio.Planes.McpToolInfo.<Clone>$() -> Prism.Studio.Planes.McpToolInfo!
+Prism.Studio.Planes.McpToolInfo.Deconstruct(out string! Name, out string! Risk) -> void
+Prism.Studio.Planes.McpToolInfo.Description.get -> string?
+Prism.Studio.Planes.McpToolInfo.Description.init -> void
+Prism.Studio.Planes.McpToolInfo.Equals(Prism.Studio.Planes.McpToolInfo? other) -> bool
+Prism.Studio.Planes.McpToolInfo.InputSchema.get -> System.Text.Json.JsonElement
+Prism.Studio.Planes.McpToolInfo.InputSchema.init -> void
+Prism.Studio.Planes.McpToolInfo.McpToolInfo(string! Name, string! Risk) -> void
+Prism.Studio.Planes.McpToolInfo.Name.get -> string!
+Prism.Studio.Planes.McpToolInfo.Name.init -> void
+Prism.Studio.Planes.McpToolInfo.Risk.get -> string!
+Prism.Studio.Planes.McpToolInfo.Risk.init -> void
+Prism.Studio.Planes.McpToolList
+Prism.Studio.Planes.McpToolList.<Clone>$() -> Prism.Studio.Planes.McpToolList!
+Prism.Studio.Planes.McpToolList.Deconstruct(out string! Hash, out System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.McpToolInfo!>! Tools) -> void
+Prism.Studio.Planes.McpToolList.Equals(Prism.Studio.Planes.McpToolList? other) -> bool
+Prism.Studio.Planes.McpToolList.Hash.get -> string!
+Prism.Studio.Planes.McpToolList.Hash.init -> void
+Prism.Studio.Planes.McpToolList.McpToolList(string! Hash, System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.McpToolInfo!>! Tools) -> void
+Prism.Studio.Planes.McpToolList.Tools.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.McpToolInfo!>!
+Prism.Studio.Planes.McpToolList.Tools.init -> void
 Prism.Studio.Planes.ModelConnection
 Prism.Studio.Planes.ModelConnection.<Clone>$() -> Prism.Studio.Planes.ModelConnection!
 Prism.Studio.Planes.ModelConnection.AllowInsecureTransport.get -> bool
@@ -2187,6 +2210,12 @@ override Prism.Studio.Planes.ForwardedRequest.ToString() -> string!
 override Prism.Studio.Planes.ForwardedResponse.Equals(object? obj) -> bool
 override Prism.Studio.Planes.ForwardedResponse.GetHashCode() -> int
 override Prism.Studio.Planes.ForwardedResponse.ToString() -> string!
+override Prism.Studio.Planes.McpToolInfo.Equals(object? obj) -> bool
+override Prism.Studio.Planes.McpToolInfo.GetHashCode() -> int
+override Prism.Studio.Planes.McpToolInfo.ToString() -> string!
+override Prism.Studio.Planes.McpToolList.Equals(object? obj) -> bool
+override Prism.Studio.Planes.McpToolList.GetHashCode() -> int
+override Prism.Studio.Planes.McpToolList.ToString() -> string!
 override Prism.Studio.Planes.ModelConnection.Equals(object? obj) -> bool
 override Prism.Studio.Planes.ModelConnection.GetHashCode() -> int
 override Prism.Studio.Planes.ModelConnection.ToString() -> string!
@@ -2512,6 +2541,10 @@ static Prism.Studio.Planes.ForwardedRequest.operator !=(Prism.Studio.Planes.Forw
 static Prism.Studio.Planes.ForwardedRequest.operator ==(Prism.Studio.Planes.ForwardedRequest? left, Prism.Studio.Planes.ForwardedRequest? right) -> bool
 static Prism.Studio.Planes.ForwardedResponse.operator !=(Prism.Studio.Planes.ForwardedResponse? left, Prism.Studio.Planes.ForwardedResponse? right) -> bool
 static Prism.Studio.Planes.ForwardedResponse.operator ==(Prism.Studio.Planes.ForwardedResponse? left, Prism.Studio.Planes.ForwardedResponse? right) -> bool
+static Prism.Studio.Planes.McpToolInfo.operator !=(Prism.Studio.Planes.McpToolInfo? left, Prism.Studio.Planes.McpToolInfo? right) -> bool
+static Prism.Studio.Planes.McpToolInfo.operator ==(Prism.Studio.Planes.McpToolInfo? left, Prism.Studio.Planes.McpToolInfo? right) -> bool
+static Prism.Studio.Planes.McpToolList.operator !=(Prism.Studio.Planes.McpToolList? left, Prism.Studio.Planes.McpToolList? right) -> bool
+static Prism.Studio.Planes.McpToolList.operator ==(Prism.Studio.Planes.McpToolList? left, Prism.Studio.Planes.McpToolList? right) -> bool
 static Prism.Studio.Planes.ModelConnection.operator !=(Prism.Studio.Planes.ModelConnection? left, Prism.Studio.Planes.ModelConnection? right) -> bool
 static Prism.Studio.Planes.ModelConnection.operator ==(Prism.Studio.Planes.ModelConnection? left, Prism.Studio.Planes.ModelConnection? right) -> bool
 static Prism.Studio.Planes.ModelInfo.operator !=(Prism.Studio.Planes.ModelInfo? left, Prism.Studio.Planes.ModelInfo? right) -> bool

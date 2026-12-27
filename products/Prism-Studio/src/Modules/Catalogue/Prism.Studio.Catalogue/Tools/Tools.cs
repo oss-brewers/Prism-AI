@@ -832,18 +832,20 @@ public sealed partial class ToolService(StudioDataSource source, ToolStore store
         return (bool)(await read.ExecuteScalarAsync(ct))!;
     }
 
-    // The live versions that pin a tool: the version an app runs, or the design's live version, as solution/design@number.
-    internal static async Task<IReadOnlyList<string>> LiveVersionsAsync(StudioTransaction tx, string slug, CancellationToken ct)
+    // The live versions that pin a tool, or another kind of the pins (mcpServers: T8.3): the version an app runs, or the design's live version, as
+    // solution/design@number.
+    internal static async Task<IReadOnlyList<string>> LiveVersionsAsync(StudioTransaction tx, string slug, CancellationToken ct, string pins = "tools")
     {
         await using var read = tx.Command("""
             SELECT s.slug, d.slug, v.number FROM prism_studio.design_versions v
               JOIN prism_studio.designs d ON d.id = v.design_id AND d.deleted_at IS NULL
               JOIN prism_studio.solutions s ON s.id = d.solution_id
-             WHERE v.workspace_id = prism_studio.current_workspace() AND v.pins -> 'tools' ? @slug
+             WHERE v.workspace_id = prism_studio.current_workspace() AND v.pins -> @pins ? @slug
                AND (d.live_version = v.number OR EXISTS (SELECT 1 FROM prism_studio.apps a WHERE a.design_id = v.design_id AND a.live_version = v.number))
              ORDER BY s.slug, d.slug, v.number
             """);
         read.Parameters.AddWithValue("slug", slug);
+        read.Parameters.AddWithValue("pins", pins);
         await using var reader = await read.ExecuteReaderAsync(ct);
         var versions = new List<string>();
         while (await reader.ReadAsync(ct))

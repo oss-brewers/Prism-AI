@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Prism.Studio.Catalogue.Mcp;
 using Prism.Studio.Catalogue.Sandboxes;
 using Prism.Studio.Catalogue.Tools;
 using Prism.Studio.Plans;
@@ -7,12 +8,13 @@ using Prism.Studio.Workspaces;
 
 namespace Prism.Studio.Catalogue.Reading;
 
-/// <summary>The catalogue as the resolver reads it (T6.4; L04, section 8): tools (T8.2), guardrail choices, sandbox profiles and prompts from their
-/// tables (T8.5), credentials and secrets by name (T2.3). MCP servers and skills have no rows until T8.3 and T8.4: a document that names one does not
+/// <summary>The catalogue as the resolver reads it (T6.4; L04, section 8): tools (T8.2), MCP servers (T8.3), guardrail choices, sandbox profiles and
+/// prompts from their tables (T8.5), credentials and secrets by name (T2.3). Skills have no rows until T8.4: a document that names one does not
 /// resolve until then. A catalogue item is the workspace's: any member may use one shared with the workspace, or their own; a key or an embedded
-/// visitor may not. A tool switched off is not permitted. As validation reads it (<see cref="ICatalogueIndexReader"/>), it lists the tools in full
-/// and the names of the credentials and secrets.</summary>
-public sealed class CatalogueReader(StudioDataSource source, IWorkspaceContext workspace, ToolStore tools) : ICatalogueReader, ICatalogueIndexReader
+/// visitor may not. A tool or an MCP server switched off is not permitted; an MCP server whose list was never accepted, or whose list last read
+/// differs from the accepted one, answers its two hashes for the resolver to refuse (<c>studio.mcp.tools_changed</c>). As validation reads it
+/// (<see cref="ICatalogueIndexReader"/>), it lists the tools and the MCP servers in full and the names of the credentials and secrets.</summary>
+public sealed class CatalogueReader(StudioDataSource source, IWorkspaceContext workspace, ToolStore tools, McpServerStore? mcp = null) : ICatalogueReader, ICatalogueIndexReader
 {
     /// <inheritdoc />
     public async ValueTask<Lookup<ToolPlan>> FindToolAsync(string slug, CancellationToken ct)
@@ -53,9 +55,16 @@ public sealed class CatalogueReader(StudioDataSource source, IWorkspaceContext w
         }
 
         var member = Member();
+        var servers = mcp is null ? [] : await mcp.ReadAsync(principal.Workspace, null, ct);
+        var kinds = new HashSet<string>(StringComparer.Ordinal) { "tool" };
+        if (mcp is not null)
+        {
+            kinds.Add("mcp-server");
+        }
+
         return new CatalogueListing
         {
-            Kinds = new HashSet<string>(StringComparer.Ordinal) { "tool" },
+            Kinds = kinds,
             Secrets = secrets,
             Items = [.. rows.Select(r => new CatalogueListingItem("tool", r.Slug)
             {
@@ -66,6 +75,13 @@ public sealed class CatalogueReader(StudioDataSource source, IWorkspaceContext w
                 CredentialKind = r.CredentialKind,
                 DefaultCredential = r.DefaultCredential,
                 Hash = r.RegistrationHash,
+            }), .. servers.Select(r => new CatalogueListingItem("mcp-server", r.Slug)
+            {
+                Usable = member && r.Enabled && r.Accepted,
+                ModelNames = [.. r.Offered.Select(t => t.Name)],
+                Risk = r.Offered.Select(r.RiskOf).DefaultIfEmpty(r.DefaultRisk).Aggregate(McpRisks.Higher),
+                Host = r.Host,
+                Hash = r.AcceptedToolsHash,
             })],
         };
     }
@@ -77,8 +93,30 @@ public sealed class CatalogueReader(StudioDataSource source, IWorkspaceContext w
             : null;
 
     /// <inheritdoc />
-    public ValueTask<Lookup<McpServerEntry>> FindMcpServerAsync(string slug, CancellationToken ct) =>
-        ValueTask.FromResult(Member() ? Lookup.Missing<McpServerEntry>() : Lookup.NotPermitted<McpServerEntry>());
+    public async ValueTask<Lookup<McpServerEntry>> FindMcpServerAsync(string slug, CancellationToken ct)
+    {
+        if (!Member())
+        {
+            return Lookup.NotPermitted<McpServerEntry>();
+        }
+
+        if (mcp is null || await mcp.ReadAsync(workspace.RequireWorkspace(), slug, ct) is not [var row])
+        {
+            return Lookup.Missing<McpServerEntry>();
+        }
+
+        if (!row.Enabled)
+        {
+            return Lookup.NotPermitted<McpServerEntry>();
+        }
+
+        // A server never accepted has no accepted hash, which no list's hash equals, nor the mark of a list never read: the resolver refuses it as
+        // a list that moved. An accepted server's list was read, since only a list read is accepted.
+        return Lookup.Found(new McpServerEntry(slug, row.AcceptedToolsHash ?? string.Empty, row.ToolsHash ?? "unread")
+        {
+            Tools = row.Offered.ToDictionary(t => t.Name, row.RiskOf, StringComparer.Ordinal),
+        });
+    }
 
     /// <inheritdoc />
     public async ValueTask<Lookup<SkillEntry>> FindSkillAsync(string slug, int? version, CancellationToken ct)

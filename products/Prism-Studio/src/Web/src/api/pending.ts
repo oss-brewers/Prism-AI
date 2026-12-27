@@ -262,16 +262,6 @@ export interface ModelSettingsChange {
 
 export type Risk = 'ReadOnly' | 'StateChanging' | 'Destructive';
 
-export interface McpServer {
-  id: string;
-  slug: string;
-  name: string;
-  url: string;
-  tools: { name: string; risk: Risk }[];
-  /** After a refresh, the tools that differ from the accepted ones, until accepted. */
-  pending?: { added: { name: string; risk: Risk }[]; removed: string[]; changed: { name: string; risk: Risk }[] };
-}
-
 /** A design's document, schema 2.0 (design 03, section 1; L03). canvas/document.ts types it fully. */
 export interface DesignDocument {
   schemaVersion: string;
@@ -582,19 +572,6 @@ export interface pendingPaths {
   };
 
   // Catalogue (design 08, section 2.3)
-  '/api/v1/workspaces/{workspace}/mcp-servers': {
-    parameters: Params<Ws>;
-    get: Read<Params<Ws>, Page<McpServer>>;
-    post: Write<Params<Ws>, { name: string; url: string }, McpServer, 201>;
-  };
-  '/api/v1/workspaces/{workspace}/mcp-servers/{server}:refresh': {
-    parameters: Params<Ws & { server: string }>;
-    post: Write<Params<Ws & { server: string }>, Record<string, never>, McpServer>;
-  };
-  '/api/v1/workspaces/{workspace}/mcp-servers/{server}:accept-tools': {
-    parameters: Params<Ws & { server: string }>;
-    post: Write<Params<Ws & { server: string }>, { tools: string[] }, McpServer>;
-  };
   '/api/v1/workspaces/{workspace}/context-bindings': {
     parameters: Params<Ws>;
     get: Read<Params<Ws>, Page<ContextBinding>>;
@@ -747,10 +724,6 @@ export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}:export', servedBy: 'T12.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions:import', servedBy: 'T12.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate', servedBy: 'T10.4' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/mcp-servers', servedBy: 'T8.3' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/mcp-servers', servedBy: 'T8.3' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/mcp-servers/{server}:refresh', servedBy: 'T8.3' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/mcp-servers/{server}:accept-tools', servedBy: 'T8.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings/{binding}:check', servedBy: 'T10.1' },
