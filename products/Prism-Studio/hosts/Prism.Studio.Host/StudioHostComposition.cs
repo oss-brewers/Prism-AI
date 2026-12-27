@@ -160,9 +160,14 @@ public static class StudioHostComposition
         // store; its outbound calls follow Prism:Studio:Http:Outbound.
         if (settings.Has(HostRoles.Runtime))
         {
+            // The tool plugins moved from Prism-RAG (T7.5) are its tool sources: web search and pages, email, reference search and SQL.
             services.AddPrismStudioRuntime(r => r
                 .UsePostgreSqlArtefacts()
-                .ConfigureOutbound(o => configuration.GetSection(OutboundHttpOptions.Section).Bind(o)));
+                .ConfigureOutbound(o => configuration.GetSection(OutboundHttpOptions.Section).Bind(o))
+                .AddPlugin(new Prism.Studio.Plugins.Tools.Web.WebToolsPlugin())
+                .AddPlugin(new Prism.Studio.Plugins.Tools.Email.EmailToolPlugin())
+                .AddPlugin(new Prism.Studio.Plugins.Tools.Scholar.ScholarToolsPlugin())
+                .AddPlugin(new Prism.Studio.Plugins.Tools.Sql.SqlToolPlugin()));
 
             // The runtime's redactor needs content encrypted at rest under Prism-Agents' durable host, so that a waiting call's arguments survive a
             // restart exactly (Prism-Agents' ADR-017). The content keys are Studio's (T4.7): a data key for each workspace, wrapped by the host's

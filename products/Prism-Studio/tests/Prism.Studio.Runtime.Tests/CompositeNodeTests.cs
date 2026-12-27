@@ -91,7 +91,7 @@ internal static class CompositeFlows
 }
 
 /// <summary>Processes of Prism AI Workflow on shared in-memory stores, with the runtime pack: a process stopped and another started is a restart.</summary>
-internal sealed class FlowRig(PublishedArtefact[] artefacts, Action<IServiceCollection>? configure = null) : IAsyncDisposable
+internal sealed class FlowRig(PublishedArtefact[] artefacts, Action<IServiceCollection>? configure = null, Action<StudioRuntimeBuilder>? runtime = null) : IAsyncDisposable
 {
     private readonly List<IHost> _hosts = [];
 
@@ -113,9 +113,9 @@ internal sealed class FlowRig(PublishedArtefact[] artefacts, Action<IServiceColl
 
     public static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    public static async Task<FlowRig> StartAsync(PublishedArtefact[] artefacts, Action<IServiceCollection>? configure = null)
+    public static async Task<FlowRig> StartAsync(PublishedArtefact[] artefacts, Action<IServiceCollection>? configure = null, Action<StudioRuntimeBuilder>? runtime = null)
     {
-        var rig = new FlowRig(artefacts, configure);
+        var rig = new FlowRig(artefacts, configure, runtime);
         await rig.StartProcessAsync("a");
         return rig;
     }
@@ -142,7 +142,11 @@ internal sealed class FlowRig(PublishedArtefact[] artefacts, Action<IServiceColl
             o.Approvals.SweepIntervalSeconds = 1;
         });
         services.AddSingleton<IRuntimeTimerStore>(Timers);
-        services.AddPrismStudioRuntime(r => r.UseArtefacts(_ => new MemoryReader(artefacts)));
+        services.AddPrismStudioRuntime(r =>
+        {
+            r.UseArtefacts(_ => new MemoryReader(artefacts));
+            runtime?.Invoke(r);
+        });
         services.Configure<FlowWaitOptions>(o =>
         {
             o.TimerInterval = TimeSpan.FromMilliseconds(100);

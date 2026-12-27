@@ -117,6 +117,21 @@ public static class StudioRuntimeServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Nodes.Execution.IContainerNodeCompiler, Flows.AgentNodeCompiler>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Nodes.Execution.IWorkflowNodeFactory, Flows.ApprovalNodeFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Nodes.Execution.IContainerNodeCompiler, Flows.ApprovalNodeCompiler>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Nodes.Execution.IWorkflowNodeFactory, Flows.ToolNodeFactory>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Nodes.Execution.IContainerNodeCompiler, Flows.ToolNodeCompiler>());
+
+        // The effects of the nodes that change something outside the run (T7.5), each through the component that owns it.
+        services.TryAddSingleton<Effects.IRunEffectLedger, Flows.InMemoryRunEffectLedger>();
+        services.TryAddSingleton<Nodes.Execution.IRunEffectLedger>(sp => new Flows.RunEffectLedgerAdapter(sp.GetRequiredService<Effects.IRunEffectLedger>()));
+        services.TryAddSingleton<Nodes.Execution.IRunBlobStore, Flows.InMemoryRunBlobStore>();
+        services.TryAddSingleton<Flows.IFlowHostPolicy, Flows.AnyHostPolicy>();
+        services.TryAddSingleton<Nodes.Execution.INodeHttp, Flows.GuardedNodeHttp>();
+        services.TryAddSingleton<Nodes.Execution.INodeSandbox, Flows.AgentsNodeSandbox>();
+        if (services.Any(d => d.ServiceType == typeof(Prism.Gateway.IModelGateway)))
+        {
+            services.TryAddSingleton<Nodes.Execution.INodeModels, Flows.GatewayNodeModels>();
+        }
+
         services.AddOptions<Flows.FlowWaitOptions>();
         services.TryAddSingleton<Effects.IRuntimeTimerStore, Flows.InMemoryRuntimeTimerStore>();
         if (!services.Any(d => d.ServiceType == typeof(Prism.Workflows.Api.IInstanceLauncher)))

@@ -137,7 +137,8 @@ public sealed record ErrorPolicyOutcome(NodeResult Result, int Attempts, Excepti
 /// <summary>
 /// Runs a node's work under its error policy: it tries the work again after a failure, waiting the policy's delay on the
 /// given clock, up to the policy's retries; then it rethrows, or finishes with the default outputs or on the error port.
-/// A cancellation and a run limit are never retried or handled.
+/// A cancellation and a run limit are never retried or handled; an effect that may have happened (<see cref="NodeEffects.UncertainCode"/>) is
+/// handled but never retried.
 /// </summary>
 /// <param name="policy">The policy.</param>
 /// <param name="timeProvider">The clock the delays are measured on.</param>
@@ -159,7 +160,8 @@ public sealed class ErrorPolicyExecutor(ErrorPolicy policy, TimeProvider? timePr
             }
             catch (Exception exception) when (exception is not OperationCanceledException and not RunLimitExceededException)
             {
-                if (attempt <= policy.Retries)
+                // An effect that may have happened is never tried again (T7.5); the action still applies.
+                if (attempt <= policy.Retries && NodeExecutor.CodeOf(exception) != NodeEffects.UncertainCode)
                 {
                     if (policy.Delay > TimeSpan.Zero)
                     {

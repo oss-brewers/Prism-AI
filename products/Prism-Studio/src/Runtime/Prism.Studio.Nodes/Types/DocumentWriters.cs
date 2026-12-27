@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -7,15 +6,9 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using Markdig;
-using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Abstractions.Agents;
-using PrismRag.Abstractions.Common;
-using PrismRag.Abstractions.Storage;
-using PrismRag.AI.Canvas;
-using PrismRag.Infrastructure.Tenancy;
 using Word = DocumentFormat.OpenXml.Wordprocessing;
 
-namespace PrismRag.Plugins.Nodes;
+namespace Prism.Studio.Nodes.Types;
 
 /// <summary>A document the generator made: its file name, media type and bytes.</summary>
 /// <param name="Name">The file name with its extension.</param>
@@ -223,7 +216,7 @@ public static partial class DocumentWriters
         var builder = new StringBuilder(line.Length);
         foreach (var character in line)
         {
-            var mapped = character is >= ' ' and <= '~' or >= ' ' and <= 'ÿ' ? character : '?';
+            var mapped = character is (>= ' ' and <= '~') or (>= ' ' and <= 'ÿ') ? character : '?';
             if (mapped is '(' or ')' or '\\')
             {
                 builder.Append('\\');
@@ -233,71 +226,5 @@ public static partial class DocumentWriters
         }
 
         return builder.ToString();
-    }
-}
-
-/// <summary>
-/// Document generator (FR-AGT-028): writes content, its references and templates rendered as the node's configuration
-/// is, as a PDF, DOCX, XLSX, HTML, Markdown or text file; rows given make the sheet of an XLSX. The file is kept as an
-/// attachment of the run and given as the <c>file</c> output.
-/// </summary>
-public sealed class DocumentGeneratorNodeFactory() : FlowNodeFactory(new NodeDescriptor
-{
-    TypeId = TypeIdValue,
-    DisplayName = "Document generator",
-    Category = NodeCategory.Agent,
-    Description = "Writes content into a PDF, DOCX, XLSX, HTML, Markdown or text file, kept as an attachment.",
-    ConfigSchema = JsonSchemaDocument.Parse("""
-        {"type":"object","properties":{
-          "format":{"type":"string","enum":["pdf","docx","xlsx","html","markdown","txt"],"title":"Format"},
-          "fileName":{"type":"string","title":"File name, without its extension"},
-          "content":{"type":"string","title":"Content, with references to variables"},
-          "rows":{"title":"Rows of the sheet, for XLSX"}
-        },"required":["format","content"]}
-        """),
-    Outputs = [new NodePort(CanvasEdge.DefaultPort, "message")],
-    OutputValues = [new NodeValue("file", NodeValueTypes.Object, "The file: its name, media type, blob key and size.")],
-    UiHints = new Dictionary<string, string>(StringComparer.Ordinal) { ["icon"] = "document" }.ToFrozenDictionary(StringComparer.Ordinal),
-})
-{
-    /// <summary>The node's type.</summary>
-    public const string TypeIdValue = "document-generator";
-
-    /// <summary>The code of a node that could not keep its file.</summary>
-    public const string FailedCode = "document_generator.failed";
-
-    /// <inheritdoc />
-    protected override NodeExecutor Create(string executorId, NodeDefinition node, IServiceProvider services) => new Executor(executorId, node, services);
-
-    private sealed class Executor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node, services)
-    {
-        private readonly IServiceProvider _services = services;
-
-        protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
-        {
-            var format = Text(execution.Inputs, "format") ?? "txt";
-            if (!DocumentWriters.Formats.Contains(format, StringComparer.Ordinal))
-            {
-                throw new NodeFailedException(FailedCode, $"The format is one of {string.Join(", ", DocumentWriters.Formats)}.");
-            }
-
-            var content = execution.Inputs.TryGetProperty("content", out var given) ? DataConditions.TextOf(given) : string.Empty;
-            var rows = execution.Inputs.TryGetProperty("rows", out var sheet) ? DocumentWriters.Rows(sheet) : null;
-            var document = DocumentWriters.Write(format, Text(execution.Inputs, "fileName") ?? NodeId, content, rows);
-            if (execution.Run is not { } run || (execution.Run?.Workspace ?? WorkspaceScope.CurrentWorkspace) is not { } workspace || _services.GetService<IBlobStore>() is not { } blobs)
-            {
-                // Outside a run, as when a node is tried alone, there is nowhere to keep the file: it is described only.
-                return NodeResult.WithOutputs(new { file = new { name = document.Name, mediaType = document.MediaType, sizeBytes = (long)document.Content.Length } });
-            }
-
-            var key = BlobKey.Run(workspace, run.Run, $"documents/{NodeId}/{execution.Step.ToString(CultureInfo.InvariantCulture)}/{document.Name}");
-            using (var stream = new MemoryStream(document.Content.ToArray()))
-            {
-                await blobs.PutAsync(key, stream, new BlobPutOptions { ContentType = document.MediaType }, cancellationToken).ConfigureAwait(false);
-            }
-
-            await execution.Context.AddEventAsync(new NodeAttachmentEvent(NodeId, document.Name, document.MediaType, key.ToString(), document.Content.Length), cancellationToken).ConfigureAwait(false);
-            return NodeResult.WithOutputs(new { file = new { name = document.Name, mediaType = document.MediaType, blobKey = key.ToString(), sizeBytes = (long)document.Content.Length } });
-        }
     }
 }

@@ -324,6 +324,8 @@ Every type's descriptor is in code beside its executor. `Ports` lists output por
 
 Node types of the agent, team and context canvases have descriptors and no executor: they are compiled away. `INodeDescriptorSource` supplies them.
 
+**The effects, as built (T7.5).** The node pack's nodes with an effect reach their components through interfaces the runtime pack fills: `INodeModels` (Prism Gateway: the run's workspace as the tenant, the feature `studio.flow.model`, the run, the step and the node as the call's tags), `INodeHttp` (the guarded client; a host the workspace allows, through `IFlowHostPolicy`, which the host fills over the workspace's policy and which allows every host until it does; the credential read at the call and replaced by `[redacted]` wherever the answer echoes it), `INodeSandbox` (a sandbox of Prism-Agents of its own for each execution, at the inlined plan's isolation, without a network) and `IRunBlobStore` (in memory until a durable store of run files comes). Each node begins its effect in the ledger (`run_effects`, through `IRunEffectLedger`) with the key `<run>/<node>/<step>/<call>`. A key begun before a recovery goes on where repeating is safe or the target takes the key: model and categorize calls, HTTP requests (a method that is not safe carries `Idempotency-Key`), documents (written under the key), read-only tools. Any other, code and tools with an effect, fails with `node.effect_uncertain`, which the error policy handles and never retries. The tool node is the runtime pack's: a tool the plan marks `always`, or a destructive one, waits behind a locked gate assigned to the workspace's deciders, as an agent's tool does; a rejection gives `approved` false.
+
 ## 7. Tool sources
 
 ```csharp

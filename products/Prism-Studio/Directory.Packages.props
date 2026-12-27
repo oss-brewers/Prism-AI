@@ -11,6 +11,9 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Microsoft Agent Framework and Microsoft.Extensions.AI: the runtime pack and the planes only (design 01, section 3, rule 5). -->
+    <PackageVersion Include="DocumentFormat.OpenXml" Version="3.5.1" />
+    <PackageVersion Include="Markdig" Version="1.6.0" />
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
     <PackageVersion Include="Microsoft.Agents.AI" Version="$(FrameworkVersion)" />
     <PackageVersion Include="Microsoft.Agents.AI.Abstractions" Version="$(FrameworkVersion)" />
     <PackageVersion Include="Microsoft.Agents.AI.Workflows" Version="$(FrameworkVersion)" />

@@ -2,10 +2,11 @@ using System.Globalization;
 using System.Text;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using Prism.Studio.Nodes.Types;
 using UglyToad.PdfPig;
 using Word = DocumentFormat.OpenXml.Wordprocessing;
 
-namespace PrismRag.Plugins.Nodes.Tests;
+namespace Prism.Studio.Nodes.Tests.Types;
 
 /// <summary>The files of the document generator (FR-AGT-028), read back with the libraries their readers use.</summary>
 [Trait("Category", "Unit")]

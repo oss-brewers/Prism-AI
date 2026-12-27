@@ -142,8 +142,8 @@ public sealed class ApprovalNodeCompiler : IContainerNodeCompiler
     /// <inheritdoc />
     public string TypeId => ApprovalNodeFactory.TypeIdValue;
 
-    /// <summary>The id of an approval node's decision executor.</summary>
-    public static string DecisionId(string nodeId) => $"{ApprovalNodeFactory.TypeIdValue}:{nodeId}:decision";
+    /// <summary>The id of the decision executor of a node of a type that waits for approval: <c>&lt;type&gt;:&lt;node&gt;:decision</c>.</summary>
+    public static string DecisionId(string nodeId, string typeId = ApprovalNodeFactory.TypeIdValue) => $"{typeId}:{nodeId}:decision";
 
     /// <summary>An assignee of the node as Prism AI Workflow names it: <c>user:&lt;subject&gt;</c> as the subject; <c>group:</c> and <c>role:</c>
     /// as groups.</summary>

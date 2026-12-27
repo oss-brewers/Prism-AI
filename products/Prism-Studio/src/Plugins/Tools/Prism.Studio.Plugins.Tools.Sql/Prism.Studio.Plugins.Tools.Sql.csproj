@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A tool plugin moved from Prism-RAG by its C3.3 and re-seated by Studio's T7.5 as a tool source (L05, section 7). -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Plugins.Tools.Sql</RootNamespace>
+    <Description>A tool source of Prism AI Studio.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+</Project>

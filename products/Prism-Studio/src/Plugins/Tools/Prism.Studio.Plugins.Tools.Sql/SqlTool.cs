@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Data;
 using System.Data.Common;
 using System.Globalization;
@@ -6,65 +5,28 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
-using MySqlConnector;
 using Npgsql;
-using PrismRag.Abstractions.Agents;
-using PrismRag.Abstractions.Common;
-using PrismRag.Abstractions.Plugins;
-using PrismRag.Plugins.Sdk;
-using PrismRag.Plugins.Tools.Sql;
+using Prism.Studio.Extensions;
+using Prism.Studio.Plans;
 
-[assembly: PrismRagPlugin(typeof(SqlToolPlugin))]
+namespace Prism.Studio.Plugins.Tools.Sql;
 
-namespace PrismRag.Plugins.Tools.Sql;
-
-/// <summary>Read-only SQL against an external database (FR-AGT-022): the <c>execute_sql</c> tool and the test of a <c>database</c> credential.</summary>
-public sealed class SqlToolPlugin() : PrismRagPluginBase(PluginId, "SQL tool", PortId.AgentTool)
+/// <summary>The SQL tool (moved from Prism-RAG by its C3.3; re-seated by T7.5): <c>execute_sql</c>, a tool source.</summary>
+public sealed class SqlToolPlugin : IStudioPlugin
 {
-    /// <summary>The id of the plugin.</summary>
-    public const string PluginId = "tools.sql";
+    /// <inheritdoc />
+    public string Id => "tools.sql";
 
     /// <inheritdoc />
-    protected override string? License => "Apache-2.0";
-
-    /// <inheritdoc />
-    public override void Register(IPluginBuilder builder)
+    public void Register(StudioPluginBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        builder.AddToolProvider<SqlToolProvider>();
-        builder.Services.AddSingleton<IToolCredentialTester, DatabaseCredentialTester>();
-    }
-}
-
-/// <summary>Tests a <c>database</c> credential: connects, and runs <c>SELECT 1</c> in a read-only transaction.</summary>
-public sealed class DatabaseCredentialTester : IToolCredentialTester
-{
-    /// <inheritdoc />
-    public string Kind => SqlToolProvider.CredentialKind;
-
-    /// <inheritdoc />
-    public async Task<ToolCredentialTestResult> TestAsync(string value, CancellationToken cancellationToken)
-    {
-        if (SqlCredential.Parse(value, out var problem) is not { } credential)
-        {
-            return new ToolCredentialTestResult(false, problem ?? "The credential is not a database connection.");
-        }
-
-        try
-        {
-            await SqlExecutor.RunAsync(credential, "SELECT 1", 1, TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
-            return new ToolCredentialTestResult(true, $"Connected to the {credential.Provider} database.");
-        }
-        catch (Exception failure) when (failure is DbException or InvalidOperationException or OperationCanceledException or TimeoutException or ArgumentException && !cancellationToken.IsCancellationRequested)
-        {
-            return new ToolCredentialTestResult(false, $"Could not connect: {SqlToolProvider.Redact(failure.Message, credential)}");
-        }
+        builder.AddToolSource<ExecuteSqlToolSource>();
     }
 }
 
 /// <summary>
-/// The connection a <c>database</c> tool credential holds, as JSON: the driver (<c>postgresql</c> or <c>mysql</c>)
+/// The connection a <c>database</c> tool credential holds, as JSON: the driver (<c>postgresql</c>)
 /// and its connection string.
 /// </summary>
 /// <param name="Provider">The driver.</param>
@@ -72,7 +34,7 @@ public sealed class DatabaseCredentialTester : IToolCredentialTester
 public sealed record SqlCredential(string Provider, string ConnectionString)
 {
     /// <summary>The drivers.</summary>
-    public static IReadOnlyList<string> Providers { get; } = ["postgresql", "mysql"];
+    public static IReadOnlyList<string> Providers { get; } = ["postgresql"];
 
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
 
@@ -100,7 +62,7 @@ public sealed record SqlCredential(string Provider, string ConnectionString)
     }
 
     /// <summary>A connection of the driver, not opened.</summary>
-    public DbConnection Connection() => Provider == "mysql" ? new MySqlConnection(ConnectionString) : new NpgsqlConnection(ConnectionString);
+    public DbConnection Connection() => new NpgsqlConnection(ConnectionString);
 }
 
 /// <summary>What a statement returned: its columns, its rows (at most the cap), whether there were more, and the rows as Markdown.</summary>
@@ -132,7 +94,7 @@ public sealed record SqlResult(IReadOnlyList<string> Columns, IReadOnlyList<IRea
 }
 
 /// <summary>
-/// Runs read-only SQL against an external database (FR-AGT-022): one statement, which must be a query (<c>SELECT</c>,
+/// Runs read-only SQL against an external database : one statement, which must be a query (<c>SELECT</c>,
 /// or <c>WITH</c> … <c>SELECT</c>), inside a read-only transaction where the database has one, which is rolled back in
 /// any case; with a statement timeout and a row cap. The connection string comes from a tool credential of kind
 /// <c>database</c> and never appears in what a call returns.
@@ -181,29 +143,26 @@ public static partial class SqlExecutor
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         limit.CancelAfter(timeout + TimeSpan.FromSeconds(2));
         await using var connection = credential.Connection();
-        await connection.OpenAsync(limit.Token).ConfigureAwait(false);
-        await using var transaction = credential.Provider == "mysql"
-            ? await ((MySqlConnection)connection).BeginTransactionAsync(IsolationLevel.RepeatableRead, isReadOnly: true, limit.Token).ConfigureAwait(false)
-            : await connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, limit.Token).ConfigureAwait(false);
+        await connection.OpenAsync(limit.Token);
+        await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, limit.Token);
         try
         {
-            if (credential.Provider == "postgresql")
+            await using (var readOnly = connection.CreateCommand())
             {
-                await using var readOnly = connection.CreateCommand();
                 readOnly.Transaction = transaction;
                 readOnly.CommandText = "SET TRANSACTION READ ONLY";
-                await readOnly.ExecuteNonQueryAsync(limit.Token).ConfigureAwait(false);
+                await readOnly.ExecuteNonQueryAsync(limit.Token);
             }
 
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
             command.CommandText = statement;
             command.CommandTimeout = (int)Math.Ceiling(timeout.TotalSeconds);
-            await using var reader = await command.ExecuteReaderAsync(CommandBehavior.SingleResult, limit.Token).ConfigureAwait(false);
+            await using var reader = await command.ExecuteReaderAsync(CommandBehavior.SingleResult, limit.Token);
             var columns = Enumerable.Range(0, reader.FieldCount).Select(reader.GetName).ToList();
             var rows = new List<IReadOnlyDictionary<string, object?>>();
             var truncated = false;
-            while (await reader.ReadAsync(limit.Token).ConfigureAwait(false))
+            while (await reader.ReadAsync(limit.Token))
             {
                 if (rows.Count == maxRows)
                 {
@@ -214,7 +173,7 @@ public static partial class SqlExecutor
                 var row = new Dictionary<string, object?>(StringComparer.Ordinal);
                 for (var index = 0; index < columns.Count; index++)
                 {
-                    row[columns[index]] = Value(await reader.IsDBNullAsync(index, limit.Token).ConfigureAwait(false) ? null : reader.GetValue(index));
+                    row[columns[index]] = Value(await reader.IsDBNullAsync(index, limit.Token) ? null : reader.GetValue(index));
                 }
 
                 rows.Add(row);
@@ -224,7 +183,7 @@ public static partial class SqlExecutor
         }
         finally
         {
-            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            await transaction.RollbackAsync(CancellationToken.None);
         }
     }
 
@@ -254,50 +213,28 @@ public static partial class SqlExecutor
     private static partial Regex Writes();
 }
 
-/// <summary>
-/// The Execute SQL tool (FR-AGT-022): <c>execute_sql</c> runs a read-only query against the database of the tool
-/// credential its settings name, and answers with the rows as JSON and as a Markdown table.
-/// </summary>
-public sealed class SqlToolProvider : IAgentToolProvider
+/// <summary><c>execute_sql</c>: runs one read-only query against the PostgreSQL database the tool's credential holds (its value is
+/// <c>{ "provider": "postgresql", "connectionString": "…" }</c>, read at the call), with the settings' row cap (<c>maxRows</c>) and time limit
+/// (<c>timeoutSeconds</c>); it answers with the columns, the rows and a Markdown table, and never with the connection string.</summary>
+public sealed class ExecuteSqlToolSource : IToolSource
 {
-    /// <summary>The tool's name.</summary>
-    public const string Name = "execute_sql";
-
-    /// <summary>The kind of credential it reads.</summary>
-    public const string CredentialKind = "database";
-
-    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <inheritdoc />
-    public IReadOnlyList<ToolDescriptor> Describe() =>
-    [
-        new ToolDescriptor
-        {
-            Name = Name,
-            Description = "Runs one read-only SQL query against the configured database and answers with its rows.",
-            ParameterSchema = JsonSchemaDocument.Parse("""{"type":"object","properties":{"query":{"type":"string","description":"One SELECT query."}},"required":["query"]}"""),
-            SettingsSchema = JsonSchemaDocument.Parse("""{"type":"object","properties":{"credential":{"type":"string","title":"Database credential","x-prismrag-credential":"database"},"maxRows":{"type":"integer","minimum":1,"maximum":1000,"default":100},"timeoutSeconds":{"type":"integer","minimum":1,"maximum":60,"default":15}}}"""),
-            CredentialKinds = [CredentialKind],
-        },
-    ];
+    public string Kind => "execute_sql";
 
     /// <inheritdoc />
-    public ValueTask<IReadOnlyList<AITool>> CreateToolsAsync(ToolActivationContext context, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        return new(
-        [
-            AIFunctionFactory.Create(
-                ([Description("One SELECT query.")] string query, CancellationToken token) => RunAsync(context, query, token),
-                new AIFunctionFactoryOptions { Name = Name, Description = "Runs one read-only SQL query against the configured database and answers with its rows." }),
-        ]);
-    }
+    public JsonElement SettingsSchema { get; } = JsonElement.Parse("""
+        { "type": "object", "properties": {
+            "maxRows": { "type": "integer", "minimum": 1, "maximum": 1000 }, "timeoutSeconds": { "type": "integer", "minimum": 1, "maximum": 60 } } }
+        """);
 
-    /// <summary>A call: the rows as JSON with a Markdown table, or why the query did not run, without the connection string.</summary>
-    public static async Task<string> RunAsync(ToolActivationContext context, string query, CancellationToken cancellationToken)
+    /// <summary>Runs a query for a tool, or says why it did not.</summary>
+    public static async Task<string> RunAsync(ToolPlan tool, ToolActivation activation, string query, CancellationToken ct)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        var value = await context.GetCredentialAsync(CredentialKind, cancellationToken).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(tool);
+        ArgumentNullException.ThrowIfNull(activation);
+        var value = tool.Credential is { Length: > 0 } name && activation.ReadCredential is { } read ? await read(name, ct) : null;
         if (value is null)
         {
             return "The query did not run: no database credential is set for this tool.";
@@ -308,23 +245,24 @@ public sealed class SqlToolProvider : IAgentToolProvider
             return $"The query did not run: {problem}";
         }
 
-        var settings = context.Settings;
-        var maxRows = Integer(settings, "maxRows") ?? 100;
-        var timeout = TimeSpan.FromSeconds(Integer(settings, "timeoutSeconds") ?? 15);
+        var maxRows = Integer(tool.Source.Settings, "maxRows") ?? 100;
+        var timeout = TimeSpan.FromSeconds(Integer(tool.Source.Settings, "timeoutSeconds") ?? 15);
         try
         {
-            var result = await SqlExecutor.RunAsync(credential, query, maxRows, timeout, cancellationToken).ConfigureAwait(false);
-            return JsonSerializer.Serialize(new { columns = result.Columns, rows = result.Rows, rowCount = result.Rows.Count, truncated = result.Truncated, markdown = result.Markdown() }, _json);
+            var result = await SqlExecutor.RunAsync(credential, query, maxRows, timeout, ct);
+            return JsonSerializer.Serialize(new { columns = result.Columns, rows = result.Rows, rowCount = result.Rows.Count, truncated = result.Truncated, markdown = result.Markdown() }, Json);
         }
-        catch (Exception failure) when (failure is DbException or InvalidOperationException or OperationCanceledException or TimeoutException or ArgumentException && !cancellationToken.IsCancellationRequested)
+        catch (Exception failure) when (failure is DbException or InvalidOperationException or OperationCanceledException or TimeoutException or ArgumentException && !ct.IsCancellationRequested)
         {
             return $"The query did not run: {Redact(failure.Message, credential)}";
         }
     }
 
-    // A message of the driver without the connection string or its password, which some drivers repeat.
-    internal static string Redact(string message, SqlCredential credential)
+    /// <summary>A driver's message without the connection string or its password.</summary>
+    public static string Redact(string message, SqlCredential credential)
     {
+        ArgumentNullException.ThrowIfNull(message);
+        ArgumentNullException.ThrowIfNull(credential);
         var redacted = message.Replace(credential.ConnectionString, "[connection]", StringComparison.Ordinal);
         foreach (var part in credential.ConnectionString.Split(';').Select(pair => pair.Split('=', 2)).Where(pair => pair.Length == 2 && pair[0].Trim().Contains("password", StringComparison.OrdinalIgnoreCase) && pair[1].Length > 0))
         {
@@ -334,6 +272,20 @@ public sealed class SqlToolProvider : IAgentToolProvider
         return redacted;
     }
 
-    private static int? Integer(JsonElement? settings, string name) =>
-        settings is { ValueKind: JsonValueKind.Object } given && given.TryGetProperty(name, out var value) && value.TryGetInt32(out var number) ? number : null;
+    /// <inheritdoc />
+    public ValueTask<AIFunction> CreateAsync(ToolPlan tool, ToolActivation activation, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(tool);
+        return ValueTask.FromResult(AIFunctionFactory.Create((string query, CancellationToken token) => RunAsync(tool, activation, query, token), tool.Descriptor.Name, tool.Descriptor.Description));
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<ToolTestResult> TestAsync(ToolPlan tool, ToolActivation activation, CancellationToken ct)
+    {
+        var answer = await RunAsync(tool, activation, "SELECT 1 AS ok", ct);
+        return new ToolTestResult(!answer.StartsWith("The query did not run", StringComparison.Ordinal), answer.Length <= 2000 ? answer : answer[..2000]);
+    }
+
+    private static int? Integer(JsonElement settings, string name) =>
+        settings.ValueKind == JsonValueKind.Object && settings.TryGetProperty(name, out var value) && value.TryGetInt32(out var number) ? number : null;
 }
