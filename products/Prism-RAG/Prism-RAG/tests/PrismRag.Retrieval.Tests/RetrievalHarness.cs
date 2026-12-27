@@ -6,7 +6,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Search;
-using PrismRag.Identity.Contracts;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Models.Contracts;
 using PrismRag.Retrieval.Contracts;

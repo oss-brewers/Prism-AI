@@ -4,7 +4,6 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Client;
-using PrismRag.Client.Generated.Models;
 
 namespace PrismRag.LoadTests.Harness;
 
@@ -43,26 +42,12 @@ public sealed class LoadSession : IAsyncDisposable
     /// <summary>The run's recorder.</summary>
     public LoadRecorder Recorder { get; }
 
-    /// <summary>Signs the administrator in, creating it on a new deployment, and lifts the management rate limit.</summary>
+    /// <summary>Connects as the administrator, with their token, and lifts the management rate limit.</summary>
     public static async Task<LoadSession> OpenAsync(ILoadDeployment deployment, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(deployment);
         var address = deployment.ApiAddresses[0];
-        if (deployment.Administrator.BootstrapCode is { } code)
-        {
-            using var anonymous = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = address, MaxRetries = 0 });
-            try
-            {
-                await anonymous.V1.Auth.Bootstrap.PostAsync(new BootstrapRequest { Code = code, Email = deployment.Administrator.Email, Password = deployment.Administrator.Password, DisplayName = "Load" }, cancellationToken: cancellationToken).ConfigureAwait(false);
-            }
-            catch (Microsoft.Kiota.Abstractions.ApiException failure) when (failure.ResponseStatusCode is (int)HttpStatusCode.Conflict or (int)HttpStatusCode.Gone)
-            {
-                // The administrator exists already.
-            }
-        }
-
-        var administrator = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = address, MaxRetries = 0 });
-        await administrator.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = deployment.Administrator.Email, Password = deployment.Administrator.Password }, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var administrator = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = address, MaxRetries = 0, ApiKey = deployment.Administrator.Token(null) });
         var services = new ServiceCollection();
         services.AddHttpClient("load", client => client.Timeout = TimeSpan.FromMinutes(10))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { UseCookies = false, MaxConnectionsPerServer = 4_096, PooledConnectionLifetime = TimeSpan.FromMinutes(5) });
@@ -89,12 +74,8 @@ public sealed class LoadSession : IAsyncDisposable
     /// </summary>
     public async Task<LoadWorkspace> WorkspaceAsync(string name, CancellationToken cancellationToken)
     {
-        var workspaces = await AdministerAsync(HttpMethod.Get, "api/v1/workspaces", null, null, cancellationToken).ConfigureAwait(false);
-        var items = workspaces.ValueKind == JsonValueKind.Array ? workspaces : workspaces.GetProperty("items");
-        var found = items.EnumerateArray().FirstOrDefault(item => item.GetProperty("name").GetString() == name);
-        var id = found.ValueKind != JsonValueKind.Undefined
-            ? found.GetProperty("id").GetString()!
-            : (await AdministerAsync(HttpMethod.Post, "api/v1/workspaces", null, new { name }, cancellationToken).ConfigureAwait(false)).GetProperty("id").GetString()!;
+        // The identity provider names the tenant of each workspace of the corpus (C3.4).
+        var id = Deployment.Administrator.Tenant(name);
 
         var instances = await AdministerAsync(HttpMethod.Get, "api/v1/provider-instances", id, null, cancellationToken).ConfigureAwait(false);
         var instance = (instances.ValueKind == JsonValueKind.Array ? instances : instances.GetProperty("items")).EnumerateArray().FirstOrDefault(item => item.GetProperty("name").GetString() == Instance);
@@ -112,7 +93,7 @@ public sealed class LoadSession : IAsyncDisposable
 
         await AdministerAsync(HttpMethod.Put, "api/v1/default-models/embedding", id, new { model = $"{SimulatedModelEndpoint.EmbeddingModel}@{Instance}@openai-compatible" }, cancellationToken).ConfigureAwait(false);
         await AdministerAsync(HttpMethod.Put, "api/v1/default-models/chat", id, new { model = $"{SimulatedModelEndpoint.ChatModel}@{Instance}@openai-compatible" }, cancellationToken).ConfigureAwait(false);
-        var key = await AdministerAsync(HttpMethod.Post, "api/v1/api-keys", id, new { name = $"load {name}", scopes = new[] { "datasets:read", "datasets:write", "chat:use" } }, cancellationToken).ConfigureAwait(false);
+        var key = await AdministerAsync(HttpMethod.Post, "api/v1/api-keys", id, new { name = $"load {name}", scopes = new[] { "datasets:read", "datasets:write" } }, cancellationToken).ConfigureAwait(false);
         var workspace = new LoadWorkspace(this, id, key.GetProperty("key").GetProperty("id").GetString()!, key.GetProperty("secret").GetString()!);
         _workspaces.Add(workspace);
         return workspace;
@@ -144,6 +125,8 @@ public sealed class LoadSession : IAsyncDisposable
             request.Headers.Add("X-Workspace-Id", workspace);
         }
 
+        // The administrator's token for the tenant the request acts in.
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Deployment.Administrator.Token(workspace));
         using var response = await Administrator.Http.SendAsync(request, cancellationToken).ConfigureAwait(false);
         return await LoadWorkspace.EnsureAsync(response, cancellationToken).ConfigureAwait(false);
     }

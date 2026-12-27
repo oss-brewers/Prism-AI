@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;
@@ -134,7 +133,6 @@ public sealed class EndpointSecurityTests
         builder.Services.AddProblemDetails();
         builder.Services.AddPrismRagTenancy();
         builder.Services.AddPrismRagEndpointSecurity();
-        builder.Services.AddSingleton<IPermissionService>(service);
         builder.Services.AddSingleton<IKnowledgeAuthorizer>(service);
         builder.Services.AddAuthentication("test").AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, AlwaysSignedIn>("test", null);
         builder.Services.AddAuthorization();
@@ -152,7 +150,7 @@ public sealed class EndpointSecurityTests
     private static async Task<string?> CodeOfAsync(HttpResponseMessage response) =>
         JsonElement.Parse(await response.Content.ReadAsStringAsync(Cancellation)).GetProperty("code").GetString();
 
-    private sealed class Decisions(PermissionDecision decision) : IPermissionService, IKnowledgeAuthorizer
+    private sealed class Decisions(PermissionDecision decision) : IKnowledgeAuthorizer
     {
         public List<(Permission, ResourceRef, string?)> Asked { get; } = [];
 

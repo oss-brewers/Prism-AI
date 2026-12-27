@@ -5,7 +5,7 @@ using PrismRag.Api.ExternalRetrieval;
 using PrismRag.Api.Mcp;
 using PrismRag.Compilation;
 using PrismRag.Connectors;
-using PrismRag.Identity;
+using PrismRag.Access;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Localization;
@@ -50,7 +50,7 @@ internal static partial class ApiHost
 
         // A request ends with 503 at once while the database does not answer, not after each command's timeout (D-R1-03).
         builder.Services.AddPrismRagDatabaseAvailability();
-        builder.Services.AddIdentityModule(builder.Configuration, builder.Environment);
+        builder.Services.AddAccessModule(builder.Configuration, builder.Environment);
         builder.Services.AddPlatformModule();
         builder.Services.AddPrismRagModelPath(builder.Configuration);
         builder.Services.AddKnowledgeModule(builder.Configuration);
@@ -144,6 +144,9 @@ internal static partial class ApiHost
 
         // The workspace is resolved from the credential, so authentication comes first, and authorization after it.
         app.UseAuthentication();
+
+        // A credential names its tenant and its user, or it is refused; the tenant scope opens from it below.
+        app.UseAccessPrincipal();
 
         // Rate limits are per credential, so they come after authentication.
         app.UsePrismRagRequestLimits();

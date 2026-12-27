@@ -1,7 +1,6 @@
 using PrismRag.Abstractions.Operations;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Access;
-using PrismRag.Identity.Contracts;
 using PrismRag.Platform.Application;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;

@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Client;
-using PrismRag.Client.Generated.Models;
 using PrismRag.Plugins.Chunking;
 using PrismRag.Plugins.Connectors.Web;
 using PrismRag.Plugins.Parsing.Text;
@@ -77,9 +76,7 @@ public sealed class JourneyJ5Tests : IAsyncLifetime
     public async Task Connect__link__load__sync_a_change__prune_a_deletion__fail_and_resume__and_cite_the_source()
     {
         var host = _host!;
-        using var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.CreateHandler(), MaxRetries = 0 });
-        await client.V1.Auth.Bootstrap.PostAsync(new BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Dana" }, cancellationToken: Cancellation);
-        await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: Cancellation);
+        using var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.Identities.Handler(host.Identities.Register(Email, platformAdmin: true), host.CreateHandler()), MaxRetries = 0 });
         (await SendAsync(client, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey })).Status.Should().Be(HttpStatusCode.Created);
         var (_, dataset) = await SendAsync(client, HttpMethod.Post, "api/v1/datasets", new { name = "Policies", embeddingModel = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
         var datasetId = dataset.GetProperty("id").GetString()!;

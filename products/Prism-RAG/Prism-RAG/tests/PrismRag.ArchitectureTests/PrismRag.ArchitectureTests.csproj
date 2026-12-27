@@ -13,8 +13,8 @@
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
-    <ProjectReference Include="../../src/Modules/Identity/PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />
-    <ProjectReference Include="../../src/Modules/Identity/PrismRag.Identity/PrismRag.Identity.csproj" />
+    <ProjectReference Include="../../src/Modules/Access/PrismRag.Access.Contracts/PrismRag.Access.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Access/PrismRag.Access/PrismRag.Access.csproj" />
     <ProjectReference Include="../../src/Modules/Platform/PrismRag.Platform.Contracts/PrismRag.Platform.Contracts.csproj" />
     <ProjectReference Include="../../src/Modules/Platform/PrismRag.Platform/PrismRag.Platform.csproj" />
     <ProjectReference Include="../../src/Modules/Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />

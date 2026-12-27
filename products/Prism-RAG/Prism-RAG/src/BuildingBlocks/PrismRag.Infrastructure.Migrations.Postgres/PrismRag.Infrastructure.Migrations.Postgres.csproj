@@ -13,7 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
-    <ProjectReference Include="../../Modules/Identity/PrismRag.Identity/PrismRag.Identity.csproj" />
+    <ProjectReference Include="../../Modules/Access/PrismRag.Access/PrismRag.Access.csproj" />
     <ProjectReference Include="../../Modules/Platform/PrismRag.Platform/PrismRag.Platform.csproj" />
     <ProjectReference Include="../../Modules/Knowledge/PrismRag.Knowledge/PrismRag.Knowledge.csproj" />
     <ProjectReference Include="../../Modules/Ingestion/PrismRag.Ingestion/PrismRag.Ingestion.csproj" />

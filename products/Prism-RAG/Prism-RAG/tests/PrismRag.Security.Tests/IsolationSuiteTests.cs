@@ -1414,9 +1414,8 @@ public sealed partial class IsolationSuiteTests(PostgresFixture server) : IAsync
         await SecurityHost.TeamAsync(alice, "Alpha");
         var secretName = $"Bravo-{IdFactory.System.NewGuid():N}";
         var bravo = await SecurityHost.TeamAsync(bob, secretName, (bobsMember, "editor"));
-        var invitation = await SecurityHost.PendingInvitationAsync(bob, bravo);
         var secrets = new List<string> { secretName, bob.Email, bobsMember.Email };
-        var ids = new Dictionary<string, string>(StringComparer.Ordinal) { ["workspaceId"] = bravo.ToString(), ["userId"] = bobsMember.User.ToString(), ["invitationId"] = invitation.ToString() };
+        var ids = new Dictionary<string, string>(StringComparer.Ordinal) { ["workspaceId"] = bravo.ToString(), ["userId"] = bobsMember.User.ToString() };
         foreach (var seeder in IsolationSuite.Seeders)
         {
             var seed = await seeder.SeedAsync(_host, bob, bravo);
@@ -1429,12 +1428,12 @@ public sealed partial class IsolationSuiteTests(PostgresFixture server) : IAsync
 
         var failures = new List<string>();
         // Every route that names a workspace, or a resource a seeder made in B.
-        var routes = _host.Routes.Where(route => RouteValue().Matches(route.Pattern).Any(match => match.Groups["name"].Value == "workspaceId" || (ids.ContainsKey(match.Groups["name"].Value) && match.Groups["name"].Value is not ("userId" or "invitationId")))).ToList();
+        var routes = _host.Routes.Where(route => RouteValue().Matches(route.Pattern).Any(match => match.Groups["name"].Value == "workspaceId" || (ids.ContainsKey(match.Groups["name"].Value) && match.Groups["name"].Value is not "userId"))).ToList();
         routes.Should().NotBeEmpty();
 
         // Alice asks with her session, and with a key of her own workspace that holds every scope (WP-9.10): a key is
         // bound to its workspace, and no route reaches past it.
-        var alphaKey = await _host.KeyAsync(alice, await SecurityHost.PersonalWorkspaceOfAsync(alice, "Alpha"), "datasets:read", "datasets:write", "chat:use", "agents:run", "admin");
+        var alphaKey = await _host.KeyAsync(alice, await SecurityHost.PersonalWorkspaceOfAsync(alice, "Alpha"), "datasets:read", "datasets:write", "admin");
         foreach (var caller in new[] { alice, alphaKey })
         {
             foreach (var route in routes)
@@ -1468,7 +1467,7 @@ public sealed partial class IsolationSuiteTests(PostgresFixture server) : IAsync
         }
 
         failures.Should().BeEmpty();
-        (await SecurityHost.ReadAsync<List<Identity.Contracts.WorkspaceResponse>>(await bob.SendAsync(HttpMethod.Get, "/api/v1/workspaces"))).Should().Contain(workspace => workspace.Id == bravo, "the calls changed nothing of B");
+        (await bob.SendAsync(HttpMethod.Get, "/api/v1/datasets", workspace: bravo)).StatusCode.Should().Be(HttpStatusCode.OK, "the calls changed nothing of B");
     }
 
     [Fact]

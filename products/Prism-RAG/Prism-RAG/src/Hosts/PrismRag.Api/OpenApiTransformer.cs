@@ -10,8 +10,8 @@ namespace PrismRag.Api;
 /// </summary>
 internal sealed class PrismRagOpenApiTransformer : IOpenApiDocumentTransformer
 {
-    /// <summary>The name of the cookie scheme.</summary>
-    public const string SessionScheme = "session";
+    /// <summary>The name of the bearer scheme of access tokens.</summary>
+    public const string AccessTokenScheme = "accessToken";
 
     /// <summary>The name of the bearer scheme of API keys.</summary>
     public const string ApiKeyScheme = "apiKey";
@@ -24,7 +24,7 @@ internal sealed class PrismRagOpenApiTransformer : IOpenApiDocumentTransformer
         document.Info.Description = "The management and inference API of Prism-RAG. Errors are RFC 9457 problem documents with a stable code.";
         document.Components ??= new OpenApiComponents();
         document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
-        document.Components.SecuritySchemes[SessionScheme] = new OpenApiSecurityScheme { Type = SecuritySchemeType.ApiKey, In = ParameterLocation.Cookie, Name = "__Host-prismrag_session", Description = "The session cookie of a signed-in browser, named prismrag_session where the deployment allows plain HTTP; state-changing requests also carry X-CSRF-TOKEN." };
+        document.Components.SecuritySchemes[AccessTokenScheme] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT", Description = "An access token of an issuer the deployment trusts (Prism:Rag:Access:Issuers), which names the tenant, the subject, the groups and the role." };
         document.Components.SecuritySchemes[ApiKeyScheme] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", Description = "An API key, prismrag_<prefix>_<secret>." };
         document.Components.Schemas ??= new Dictionary<string, IOpenApiSchema>();
         document.Components.Schemas["Problem"] = new OpenApiSchema

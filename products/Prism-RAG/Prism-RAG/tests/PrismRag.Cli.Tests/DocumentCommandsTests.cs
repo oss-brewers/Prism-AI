@@ -1,6 +1,5 @@
 using System.Text.Json;
 using PrismRag.Client;
-using PrismRag.Client.Generated.Models;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 
@@ -44,13 +43,12 @@ public sealed class DocumentCommandsTests(PostgresFixture server)
         await using var host = await StartAsync(server);
         using var cli = new CliRunner(host.CreateHandler);
         var address = host.Address.ToString().TrimEnd('/');
-        (await cli.RunAsync($"admin bootstrap --server {address} --code {ApiTestHost.BootstrapCode} --email {Email} --display-name Librarian --password-stdin", ApiTestHost.Password)).ExitCode.Should().Be(0);
-        (await cli.RunAsync($"auth login --email {Email} --password-stdin", ApiTestHost.Password)).ExitCode.Should().Be(0);
+        var user = host.Identities.Register(Email, platformAdmin: true);
+        (await cli.RunAsync($"auth login --server {address} --token-stdin", host.Identities.Token(user))).ExitCode.Should().Be(0);
 
         // Signed in through the .NET client; the scripted provider's models are Prism Gateway's defaults (C2.3).
-        using (var session = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.CreateHandler() }))
+        using (var session = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.Identities.Handler(user, host.CreateHandler()) }))
         {
-            await session.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         var created = Json(await cli.RunAsync("dataset create --name Handbook --description Policies -o json"));

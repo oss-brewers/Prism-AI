@@ -7,7 +7,6 @@ using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
-using Generated = PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Retrieval.Tests;
 
@@ -42,13 +41,10 @@ public sealed class RetrievalApiHost(PostgresFixture server) : IAsyncLifetime
             Settings = new Dictionary<string, string?> { ["Prism:Rag:Plugins:Load:Enabled:1"] = "analysis.standard" },
             Plugins = [typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly],
         }, TestContext.Current.CancellationToken);
-        using (var anonymous = Connect())
-        {
-            await anonymous.V1.Auth.Bootstrap.PostAsync(new Generated.BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Owner" }, cancellationToken: TestContext.Current.CancellationToken);
-        }
+        Host.Identities.Register(Email, platformAdmin: true);
 
         using var owner = await OwnerAsync(workspace: null);
-        Team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Retrieval team" }, cancellationToken: TestContext.Current.CancellationToken))!.Id!;
+        Team = Host.Identities.CreateTenant(Host.Identities[Email]);
         owner.Workspace = Team;
         var model = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}";
         var (_, dataset) = await SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = "Handbook" });
@@ -82,12 +78,14 @@ public sealed class RetrievalApiHost(PostgresFixture server) : IAsyncLifetime
 
     public PrismRagClient Connect() => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.CreateHandler(), MaxRetries = 0 });
 
-    public async Task<PrismRagClient> OwnerAsync(string? workspace)
+    /// <summary>A client that acts as the user registered under the address, with a token for each request.</summary>
+    public PrismRagClient Connect(string email) => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.Identities.Handler(Host.Identities[email], Host.CreateHandler()), MaxRetries = 0 });
+
+    public Task<PrismRagClient> OwnerAsync(string? workspace)
     {
-        var client = Connect();
-        await client.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
+        var client = Connect(Email);
         client.Workspace = workspace;
-        return client;
+        return Task.FromResult(client);
     }
 
     public static async Task<(HttpStatusCode Status, JsonElement Body)> SendAsync(PrismRagClient client, HttpMethod method, string path, object? body = null)
@@ -154,7 +152,7 @@ public sealed class RetrievalEndpointTests(RetrievalApiHost fixture) : IClassFix
     public async Task A_key_without_datasets_read__is_403()
     {
         using var owner = await fixture.OwnerAsync(fixture.Team);
-        var (created, key) = await RetrievalApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/api-keys", new { name = "chat only", scopes = new[] { "chat:use" } });
+        var (created, key) = await RetrievalApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/api-keys", new { name = "administration only", scopes = new[] { "admin" } });
         created.Should().Be(HttpStatusCode.Created, key.ToString());
         using var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = fixture.Host.Address, Transport = fixture.Host.CreateHandler(), MaxRetries = 0, ApiKey = key.GetProperty("secret").GetString(), Workspace = fixture.Team });
 

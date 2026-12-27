@@ -14,18 +14,14 @@ public sealed class CommandTreeTests
     };
 
     [Theory]
-    [InlineData("auth login --server https://rag.example.com --email priya@example.com --password-stdin")]
-    [InlineData("auth login --server https://rag.example.com --email priya@example.com --password-stdin --code 123456")]
+    [InlineData("auth login --server https://rag.example.com --token-stdin")]
     [InlineData("auth login --server https://rag.example.com --api-key-stdin")]
     [InlineData("auth logout")]
     [InlineData("auth status --output json")]
     [InlineData("--profile staging auth status")]
-    [InlineData("workspace list -o json")]
-    [InlineData("workspace use Team")]
     [InlineData("key list")]
-    [InlineData("key create --name ci --scope datasets:read --scope chat:use --expires 2027-01-31")]
+    [InlineData("key create --name ci --scope datasets:read --scope agents:run --expires 2027-01-31")]
     [InlineData("key revoke 0198c8f5-1b2c-7000-8000-000000000001 --yes")]
-    [InlineData("admin bootstrap --server https://rag.example.com --code abc --email a@example.com --display-name Admin --password-stdin")]
     [InlineData("admin migrate --dry-run --connection-string Host=db --migrator /opt/prismrag/PrismRag.Migrator")]
     [InlineData("admin status")]
     [InlineData("admin config explain --directory /srv/prismrag --environment Production")]
@@ -134,7 +130,6 @@ public sealed class CommandTreeTests
     [InlineData("admin migrate", 1, "No migrator was found")]
     [InlineData("admin migrate --migrator /no/such/migrator", 1, "There is no migrator at")]
     [InlineData("auth login", 2, "--server")]
-    [InlineData("admin bootstrap --server https://rag.example.com", 2, "Give --code")]
     public async Task A_command_that_cannot_go_on__says_why(string commandLine, int exitCode, string message)
     {
         using var cli = new CliRunner { ExecutableDirectory = Path.GetTempPath() };
@@ -153,14 +148,12 @@ public sealed class CommandTreeTests
         var result = await cli.RunAsync("--help");
 
         result.ExitCode.Should().Be(0);
-        result.Output.Should().Contain("auth").And.Contain("workspace").And.Contain("key").And.Contain("admin");
+        result.Output.Should().Contain("auth").And.Contain("key").And.Contain("admin");
     }
 
     [Theory]
-    [InlineData("admin bootstrap --server https://rag.example.com --code c --email a@example.com --display-name A", "", "Pass the password on standard input with --password-stdin.")]
-    [InlineData("admin bootstrap --server https://rag.example.com --code c --email a@example.com --display-name A --password-stdin", "", "Standard input held no password.")]
     [InlineData("auth login --server https://rag.example.com --api-key-stdin", "  ", "Standard input held no API key.")]
-    [InlineData("auth login --server https://rag.example.com --password-stdin", "secret", "Give --email.")]
+    [InlineData("auth login --server https://rag.example.com", "", "Pass the API key on standard input with --api-key-stdin.")]
     public async Task Without_a_person_at_the_terminal__nothing_is_asked_for(string commandLine, string input, string message)
     {
         using var cli = new CliRunner();
@@ -300,9 +293,9 @@ public sealed class CommandTreeTests
 
             first.ExitCode.Should().Be(0, first.Error);
             using var created = System.Text.Json.JsonDocument.Parse(first.Output);
-            created.RootElement.GetProperty("created").GetArrayLength().Should().Be(6, "four secrets, the profile's .env and the object store's settings");
+            created.RootElement.GetProperty("created").GetArrayLength().Should().Be(5, "three secrets, the profile's .env and the object store's settings");
             Convert.FromBase64String(key).Should().HaveCount(32, "the key-encryption key is 32 bytes, base64-encoded");
-            (await File.ReadAllTextAsync(Path.Combine(root, "secrets", "bootstrap_token"), TestContext.Current.CancellationToken)).Should().MatchRegex("^[0-9a-f]{32}$");
+            File.Exists(Path.Combine(root, "secrets", "bootstrap_token")).Should().BeFalse("Prism-RAG keeps no accounts to bootstrap (C3.4)");
             (await File.ReadAllTextAsync(Path.Combine(root, "minimal", ".env"), TestContext.Current.CancellationToken)).Should().Be("PRISM_RAG_VERSION=0.1.0\n");
             (await File.ReadAllTextAsync(Path.Combine(root, "standard", "objectstore.env"), TestContext.Current.CancellationToken)).Should().Be("RUSTFS_ACCESS_KEY=prismrag\n");
             (await File.ReadAllTextAsync(Path.Combine(root, "secrets", "s3_secret_key"), TestContext.Current.CancellationToken)).Should().MatchRegex("^[0-9a-f]{48}$");

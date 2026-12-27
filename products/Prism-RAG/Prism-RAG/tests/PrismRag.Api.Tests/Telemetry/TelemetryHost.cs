@@ -12,7 +12,6 @@ using PrismRag.Client;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
-using Generated = PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Api.Tests.Telemetry;
 
@@ -211,19 +210,21 @@ public sealed class TelemetryHost : IAsyncDisposable
 
     public PrismRagClient Connect() => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.CreateHandler(), MaxRetries = 0 });
 
-    public async Task<PrismRagClient> OwnerAsync(string? workspace = null)
+    /// <summary>A client that acts as the user registered under the address, with a token for each request.</summary>
+    public PrismRagClient Connect(string email) => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.Identities.Handler(Host.Identities[email], Host.CreateHandler()), MaxRetries = 0 });
+
+    public Task<PrismRagClient> OwnerAsync(string? workspace = null)
     {
-        var client = Connect();
-        await client.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
+        var client = Connect(Email);
         client.Workspace = workspace ?? Team;
-        return client;
+        return Task.FromResult(client);
     }
 
     /// <summary>A new team of the owner's with the scripted provider's instances, for a test that needs a second workspace.</summary>
     public async Task<string> TeamAsync(string name)
     {
         using var owner = await OwnerAsync();
-        var team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = name }, cancellationToken: TestContext.Current.CancellationToken))!.Id!;
+        var team = Host.Identities.CreateTenant(Host.Identities[Email]);
         owner.Workspace = team;
         await InstancesAsync(owner);
         return team;
@@ -319,14 +320,10 @@ public sealed class TelemetryHost : IAsyncDisposable
     private async Task SetUpAsync()
     {
         var cancellation = TestContext.Current.CancellationToken;
-        using (var anonymous = Connect())
-        {
-            await anonymous.V1.Auth.Bootstrap.PostAsync(new Generated.BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Owner" }, cancellationToken: cancellation);
-        }
+        Host.Identities.Register(Email, platformAdmin: true);
 
-        using var owner = Connect();
-        await owner.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: cancellation);
-        Team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Telemetry team" }, cancellationToken: cancellation))!.Id!;
+        using var owner = Connect(Email);
+        Team = Host.Identities.CreateTenant(Host.Identities[Email]);
         owner.Workspace = Team;
         await InstancesAsync(owner);
         var (status, dataset) = await SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = "Handbook", embeddingModel = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The contracts of the Access module (design/Prism-RAG, design 08 and low-level design L09; work package C3.4): the
+    grants on resources and the API keys, as the API shows them, and the codes of the module's errors.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

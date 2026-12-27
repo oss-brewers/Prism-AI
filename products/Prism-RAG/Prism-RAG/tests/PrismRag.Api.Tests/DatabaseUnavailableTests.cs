@@ -6,7 +6,6 @@ using Npgsql;
 using PrismRag.Client;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
-using Generated = PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Api.Tests;
 
@@ -67,18 +66,12 @@ public sealed class DatabaseUnavailableTests(PostgresFixture server)
         return (response.StatusCode, await response.Content.ReadAsStringAsync(Cancellation));
     }
 
-    // An API key of the platform administrator's personal workspace, as the chaos suite calls with.
+    // An API key of the platform administrator's own tenant, as the chaos suite calls with.
     private static async Task<PrismRagClient> KeyClientAsync(ApiTestHost host)
     {
-        using var owner = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.CreateHandler(), MaxRetries = 0 });
-        await owner.V1.Auth.Bootstrap.PostAsync(new Generated.BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Owner" }, cancellationToken: Cancellation);
-        await owner.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: Cancellation);
-        List<Generated.WorkspaceResponse> workspaces = [];
-        await Eventually.BecomesTrueAsync(
-            async () => (workspaces = (await owner.V1.Workspaces.GetAsync(cancellationToken: Cancellation))!).Count == 1,
-            "the personal workspace follows from the registration event",
-            cancellationToken: Cancellation);
-        owner.Workspace = workspaces[0].Id;
+        var user = host.Identities.Register(Email, platformAdmin: true);
+        using var owner = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.Identities.Handler(user, host.CreateHandler()), MaxRetries = 0 });
+        owner.Workspace = user.PersonalTenant;
         using var created = await owner.Http.PostAsJsonAsync(new Uri("api/v1/api-keys", UriKind.Relative), new { name = "paused", scopes = new[] { "datasets:read" } }, Cancellation);
         created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(Cancellation));
         var secret = (await created.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetProperty("secret").GetString();

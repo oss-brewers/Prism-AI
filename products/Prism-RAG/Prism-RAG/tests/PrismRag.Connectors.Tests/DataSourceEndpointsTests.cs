@@ -3,7 +3,6 @@ using System.Text.Json;
 using PrismRag.Conformance;
 using PrismRag.Connectors.Contracts;
 using PrismRag.SharedKernel.Ids;
-using Generated = PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Connectors.Tests;
 
@@ -137,7 +136,7 @@ public sealed class DataSourceEndpointsTests(ConnectorsApiHost host) : IClassFix
 
         // The owner's own workspace does not hold the team's sources.
         using var elsewhere = await host.SignedInAsync(ConnectorsApiHost.Email);
-        var personal = (await elsewhere.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = $"Other {IdFactory.System.NewGuid():N}" }, cancellationToken: TestContext.Current.CancellationToken))!.Id!;
+        var personal = host.Host.Identities.CreateTenant(host.Host.Identities[ConnectorsApiHost.Email]);
         elsewhere.Workspace = personal;
         var (otherRead, _) = await ConnectorsApiHost.SendAsync(elsewhere, HttpMethod.Get, $"api/v1/data-sources/{id}");
         var (otherDelete, _) = await ConnectorsApiHost.SendAsync(elsewhere, HttpMethod.Delete, $"api/v1/data-sources/{id}");

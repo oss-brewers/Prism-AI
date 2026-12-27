@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Npgsql;
-using PrismRag.Identity.Contracts;
+using PrismRag.Access.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Platform.Contracts;
 using PrismRag.Testing.Infrastructure;
@@ -30,40 +30,38 @@ public sealed class AuditTrailTests(PostgresFixture server) : IAsyncLifetime
         var owner = await _host.SignUpAsync("owner");
         var member = await _host.SignUpAsync("member");
         var team = await SecurityHost.TeamAsync(owner, "Team", (member, "viewer"));
+        var dataset = (await SecurityHost.ReadAsync<JsonElement>(await owner.SendAsync(HttpMethod.Post, "/api/v1/datasets", new { name = "Audited" }, team))).GetProperty("id").GetString();
         var counts = await CountsAsync();
 
-        await owner.SendAsync(HttpMethod.Post, "/api/v1/auth/sign-in", new SignInRequest(owner.Email, SecurityHost.Password));
-        var signIns = await CountsAsync();
         (await owner.SendAsync(HttpMethod.Post, "/api/v1/api-keys", new CreateApiKeyRequest("audited", ["datasets:read"]), team)).StatusCode.Should().Be(HttpStatusCode.Created);
         var keys = await CountsAsync();
-        (await owner.SendAsync(HttpMethod.Patch, $"/api/v1/workspaces/{team}/members/{member.User}", new ChangeMemberRoleRequest("editor"))).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        var roles = await CountsAsync();
+        (await owner.SendAsync(HttpMethod.Post, $"/api/v1/datasets/{dataset}/grants", new ResourceGrantRequest("user", member.User.ToString(), "editor"), team)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var grants = await CountsAsync();
         (await administrator.SendAsync(HttpMethod.Put, $"/api/v1/admin/settings/{ApiSettings.ManagementPerMinute.Name}", new { value = 900 })).StatusCode.Should().Be(HttpStatusCode.NoContent);
         var settings = await CountsAsync();
 
-        Delta(counts, signIns).Should().Equal(new Dictionary<string, long> { ["auth.sign_in"] = 1 });
-        Delta(signIns, keys).Should().Equal(new Dictionary<string, long> { ["api_key.create"] = 1 });
-        Delta(keys, roles).Should().Equal(new Dictionary<string, long> { ["workspace.member_role_change"] = 1 });
-        Delta(roles, settings).Should().Equal(new Dictionary<string, long> { ["setting.change"] = 1 });
+        Delta(counts, keys).Should().Equal(new Dictionary<string, long> { ["api_key.create"] = 1 });
+        Delta(keys, grants).Should().Equal(new Dictionary<string, long> { ["resource.grant"] = 1 });
+        Delta(grants, settings).Should().Equal(new Dictionary<string, long> { ["setting.change"] = 1 });
 
-        var role = await LastAsync("workspace.member_role_change");
-        role.Should().BeEquivalentTo(new { Outcome = AuditRecord.Success, Workspace = (Guid?)team.Value, Actor = (Guid?)owner.User.Value, TargetKind = "user", TargetId = member.User.ToString() });
+        var grant = await LastAsync("resource.grant");
+        grant.Should().BeEquivalentTo(new { Outcome = AuditRecord.Success, Workspace = (Guid?)team.Value, Actor = (Guid?)owner.User.Value, TargetKind = "dataset", TargetId = dataset });
         (await LastAsync("setting.change")).TargetId.Should().Be(ApiSettings.ManagementPerMinute.Name);
         var verification = JsonSerializer.Deserialize<AuditVerification>(await (await administrator.SendAsync(HttpMethod.Get, "/api/v1/admin/audit/verify")).Content.ReadAsStringAsync(Cancellation), JsonSerializerOptions.Web)!;
         verification.Intact.Should().BeTrue();
     }
 
     [Fact]
-    public async Task Failed_sign_in__is_audited_as_a_failure__and_the_log_is_read_and_exported_by_the_administrator()
+    public async Task The_log__is_read_and_exported_by_the_administrator()
     {
         var administrator = await _host.AdministratorAsync();
-        var anonymous = await _host.AnonymousAsync();
+        var owner = await _host.SignUpAsync("owner");
+        (await owner.SendAsync(HttpMethod.Post, "/api/v1/api-keys", new CreateApiKeyRequest("audited", ["datasets:read"]))).StatusCode.Should().Be(HttpStatusCode.Created);
 
-        (await anonymous.SendAsync(HttpMethod.Post, "/api/v1/auth/sign-in", new SignInRequest("nobody@example.com", "wrong password here"))).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        var listed = JsonSerializer.Deserialize<List<AuditEventResponse>>(await (await administrator.SendAsync(HttpMethod.Get, "/api/v1/admin/audit?action=auth.sign_in")).Content.ReadAsStringAsync(Cancellation), JsonSerializerOptions.Web)!;
-        var export = await (await administrator.SendAsync(HttpMethod.Get, "/api/v1/admin/audit/export?action=auth.sign_in")).Content.ReadAsStringAsync(Cancellation);
+        var listed = JsonSerializer.Deserialize<List<AuditEventResponse>>(await (await administrator.SendAsync(HttpMethod.Get, "/api/v1/admin/audit?action=api_key.create")).Content.ReadAsStringAsync(Cancellation), JsonSerializerOptions.Web)!;
+        var export = await (await administrator.SendAsync(HttpMethod.Get, "/api/v1/admin/audit/export?action=api_key.create")).Content.ReadAsStringAsync(Cancellation);
 
-        listed.Should().Contain(record => record.Outcome == AuditRecord.Failure && record.Actor == null);
+        listed.Should().Contain(record => record.Outcome == AuditRecord.Success && record.Actor == owner.User);
         export.Split('\n', StringSplitOptions.RemoveEmptyEntries).Should().HaveCount(listed.Count);
     }
 

@@ -7,7 +7,6 @@ using PrismRag.Client;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
-using Generated = PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Compilation.Tests;
 
@@ -59,14 +58,10 @@ public sealed class CompilationApiHost : IAsyncLifetime
         }, TestContext.Current.CancellationToken);
 
         var cancellation = TestContext.Current.CancellationToken;
-        using (var anonymous = Connect())
-        {
-            await anonymous.V1.Auth.Bootstrap.PostAsync(new Generated.BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Owner" }, cancellationToken: cancellation);
-        }
+        Host.Identities.Register(Email, platformAdmin: true);
 
-        using var owner = Connect();
-        await owner.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: cancellation);
-        Team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Compilation team" }, cancellationToken: cancellation))!.Id!;
+        using var owner = Connect(Email);
+        Team = Host.Identities.CreateTenant(Host.Identities[Email]);
         owner.Workspace = Team;
     }
 
@@ -80,12 +75,14 @@ public sealed class CompilationApiHost : IAsyncLifetime
 
     public PrismRagClient Connect() => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.CreateHandler(), MaxRetries = 0 });
 
-    public async Task<PrismRagClient> OwnerAsync()
+    /// <summary>A client that acts as the user registered under the address, with a token for each request.</summary>
+    public PrismRagClient Connect(string email) => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.Identities.Handler(Host.Identities[email], Host.CreateHandler()), MaxRetries = 0 });
+
+    public Task<PrismRagClient> OwnerAsync()
     {
-        var client = Connect();
-        await client.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
+        var client = Connect(Email);
         client.Workspace = Team;
-        return client;
+        return Task.FromResult(client);
     }
 
     public static async Task<(HttpStatusCode Status, JsonElement Body)> SendAsync(PrismRagClient client, HttpMethod method, string path, object? body = null)

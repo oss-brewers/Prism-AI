@@ -3,7 +3,6 @@ using PrismRag.Client;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
-using Generated = PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Retrieval.Tests;
 
@@ -29,14 +28,9 @@ public sealed class UnindexedDimensionTests(PostgresFixture server)
             Settings = new Dictionary<string, string?> { ["Prism:Rag:Plugins:Load:Enabled:1"] = "analysis.standard" },
             Plugins = [typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly],
         }, Cancellation);
-        using (var anonymous = Connect(host))
-        {
-            await anonymous.V1.Auth.Bootstrap.PostAsync(new Generated.BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Owner" }, cancellationToken: Cancellation);
-        }
-
-        using var owner = Connect(host);
-        await owner.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: Cancellation);
-        owner.Workspace = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Unindexed team" }, cancellationToken: Cancellation))!.Id!;
+        var user = host.Identities.Register(Email, platformAdmin: true);
+        using var owner = Connect(host, user);
+        owner.Workspace = host.Identities.CreateTenant(user);
         var (created, dataset) = await RetrievalApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = "Empty", embeddingModel = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
         created.Should().Be(HttpStatusCode.Created, dataset.ToString());
 
@@ -52,6 +46,6 @@ public sealed class UnindexedDimensionTests(PostgresFixture server)
         body.GetProperty("chunks").GetArrayLength().Should().Be(0);
     }
 
-    private static PrismRagClient Connect(ApiTestHost host) =>
-        PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.CreateHandler(), MaxRetries = 0 });
+    private static PrismRagClient Connect(ApiTestHost host, TestUser user) =>
+        PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.Identities.Handler(user, host.CreateHandler()), MaxRetries = 0 });
 }

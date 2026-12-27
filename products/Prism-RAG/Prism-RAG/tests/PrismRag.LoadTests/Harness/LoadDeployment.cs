@@ -11,11 +11,13 @@ using Testcontainers.PostgreSql;
 
 namespace PrismRag.LoadTests.Harness;
 
-/// <summary>The administrator of a deployment, as the run signs in.</summary>
-/// <param name="Email">The email.</param>
-/// <param name="Password">The password.</param>
-/// <param name="BootstrapCode">The one-time code that creates the administrator when there is none yet.</param>
-public sealed record LoadAdministrator(string Email, string Password, string? BootstrapCode);
+/// <summary>
+/// The administrator the harness acts as (C3.4): Prism-RAG keeps no accounts, so the deployment's identity provider gives
+/// the administrator's access token for each tenant, and names the tenant of each workspace of the corpus.
+/// </summary>
+/// <param name="Token">The administrator's access token in a tenant; in their own when none is named.</param>
+/// <param name="Tenant">The tenant of a workspace of the corpus, by its name.</param>
+public sealed record LoadAdministrator(Func<string?, string> Token, Func<string, string> Tenant);
 
 /// <summary>The roles a load run scales.</summary>
 public enum ScaledRole
@@ -102,6 +104,8 @@ public sealed class InProcessDeployment : ILoadDeployment
     private string _database = string.Empty;
 
     private readonly string _reports;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _tenants = new(StringComparer.Ordinal);
+    private LoadAdministrator? _administrator;
 
     private InProcessDeployment(LoadPostgres server, SimulatedModelEndpoint model, string reports)
     {
@@ -120,7 +124,7 @@ public sealed class InProcessDeployment : ILoadDeployment
     public Uri ModelAddressForDeployment => Model.BaseAddress;
 
     /// <inheritdoc />
-    public LoadAdministrator Administrator { get; } = new(Email, ApiTestHost.Password, ApiTestHost.BootstrapCode);
+    public LoadAdministrator Administrator => _administrator ??= Administer(_api[0].Identities);
 
     /// <inheritdoc />
     public IReadOnlyList<IResourceProbe> Probes { get; } = [new ThisProcessProbe()];
@@ -181,6 +185,13 @@ public sealed class InProcessDeployment : ILoadDeployment
     }
 
     /// <inheritdoc />
+    // The administrator of the test identity provider, whose tokens every replica trusts, and a tenant per workspace name.
+    private LoadAdministrator Administer(TestIdentities identities)
+    {
+        var administrator = identities.Register(Email, platformAdmin: true);
+        return new LoadAdministrator(tenant => identities.Token(administrator, tenant), name => _tenants.GetOrAdd(name, _ => identities.CreateTenant(administrator)));
+    }
+
     public async ValueTask DisposeAsync()
     {
         foreach (var host in _api.Concat(_workers).Reverse().ToList())
@@ -291,8 +302,9 @@ public sealed class InProcessDeployment : ILoadDeployment
 /// <summary>
 /// A deployment the run does not start, such as the scale profile in a cluster: <see cref="LoadDeployments.TargetVariable"/>
 /// is its API's address (behind its balancer), <c>PRISM_RAG_LOAD_MODEL_URL</c> how it reaches the simulated model on this
-/// machine (its port fixed with <c>PRISM_RAG_LOAD_MODEL_PORT</c>), <c>PRISM_RAG_LOAD_ADMIN_EMAIL</c>,
-/// <c>PRISM_RAG_LOAD_ADMIN_PASSWORD</c> and, for a new deployment, <c>PRISM_RAG_LOAD_BOOTSTRAP_CODE</c> its administrator,
+/// machine (its port fixed with <c>PRISM_RAG_LOAD_MODEL_PORT</c>), <c>PRISM_RAG_LOAD_ADMIN_TOKEN</c> an administrator's
+/// access token from its identity provider, valid in the tenant <c>PRISM_RAG_LOAD_TENANT</c>, in which every workspace of
+/// the corpus then is,
 /// <c>PRISM_RAG_LOAD_CONTAINERS</c> the containers to probe (comma-separated), and <c>PRISM_RAG_LOAD_SCALE_COMMAND</c> the
 /// command that sets the replicas of a role, with <c>{role}</c> (<c>api</c> or <c>worker</c>) and <c>{replicas}</c> in it.
 /// </summary>
@@ -333,10 +345,10 @@ public sealed class RemoteDeployment : ILoadDeployment
     {
         var model = await SimulatedModelEndpoint.StartAsync(options, TimeProvider.System, cancellationToken).ConfigureAwait(false);
         var advertised = Environment.GetEnvironmentVariable("PRISM_RAG_LOAD_MODEL_URL") is { Length: > 0 } url ? new Uri(url.TrimEnd('/') + "/") : model.BaseAddress;
-        var administrator = new LoadAdministrator(
-            Required("PRISM_RAG_LOAD_ADMIN_EMAIL"),
-            Required("PRISM_RAG_LOAD_ADMIN_PASSWORD"),
-            Environment.GetEnvironmentVariable("PRISM_RAG_LOAD_BOOTSTRAP_CODE"));
+        // A remote deployment's identity provider issues the token outside the harness: one token, valid in one tenant.
+        var token = Required("PRISM_RAG_LOAD_ADMIN_TOKEN");
+        var tenant = Required("PRISM_RAG_LOAD_TENANT");
+        var administrator = new LoadAdministrator(_ => token, _ => tenant);
         var probes = (Environment.GetEnvironmentVariable("PRISM_RAG_LOAD_CONTAINERS") ?? string.Empty)
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(container => (IResourceProbe)new ContainerProbe(container))

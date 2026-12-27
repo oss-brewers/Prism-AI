@@ -3,7 +3,7 @@
 #
 #   kubectl create namespace prismrag
 #   kubectl -n prismrag create secret generic prismrag-secrets --from-file=postgres_password \
-#     --from-file=key_encryption_key --from-file=bootstrap_token --from-file=s3_secret_key
+#     --from-file=key_encryption_key --from-file=s3_secret_key
 #   kubectl apply -k deploy/kubernetes/overlays/scale
 #
 # The cluster needs KEDA (the ingestion workers' autoscaler), a metrics server (the API's), and an ingress controller;

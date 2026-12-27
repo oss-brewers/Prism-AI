@@ -40,8 +40,8 @@ public sealed class StorageCommandTests(PostgresFixture server)
             SearchCommands.PollInterval = TimeSpan.FromMilliseconds(100);
             using var cli = new CliRunner(host.CreateHandler);
             var address = host.Address.ToString().TrimEnd('/');
-            (await cli.RunAsync($"admin bootstrap --server {address} --code {ApiTestHost.BootstrapCode} --email {Email} --display-name Keeper --password-stdin", ApiTestHost.Password)).ExitCode.Should().Be(0);
-            (await cli.RunAsync($"auth login --email {Email} --password-stdin", ApiTestHost.Password)).ExitCode.Should().Be(0);
+            var user = host.Identities.Register(Email, platformAdmin: true);
+            (await cli.RunAsync($"auth login --server {address} --token-stdin", host.Identities.Token(user))).ExitCode.Should().Be(0);
 
             // A workspace's file and a platform file: the migration walks both roots of the store.
             var blobs = host.App.Services.GetRequiredService<IBlobStore>();

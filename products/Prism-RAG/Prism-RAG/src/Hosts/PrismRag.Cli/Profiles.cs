@@ -1,4 +1,3 @@
-using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -13,49 +12,18 @@ internal sealed class Profile
     /// <summary>The workspace requests act in; the personal one when null.</summary>
     public string? Workspace { get; set; }
 
-    /// <summary>The API key, when signed in with one.</summary>
+    /// <summary>The credential the CLI sends as <c>Authorization: Bearer</c>: an API key, or an access token of the deployment's identity provider.</summary>
     public string? ApiKey { get; set; }
 
-    /// <summary>The session cookies, when signed in with a password.</summary>
-    public List<StoredCookie>? Cookies { get; set; }
+    [JsonIgnore]
+    public bool SignedIn => ApiKey is not null;
 
     [JsonIgnore]
-    public bool SignedIn => ApiKey is not null || Cookies is { Count: > 0 };
-
-    [JsonIgnore]
-    public string Credential => ApiKey is not null ? "api key" : Cookies is { Count: > 0 } ? "session" : "none";
-
-    /// <summary>The session cookies as a container for the client.</summary>
-    public CookieContainer CookieContainer()
-    {
-        var container = new CookieContainer();
-        foreach (var cookie in Cookies ?? [])
-        {
-            container.Add(new Cookie(cookie.Name, cookie.Value, cookie.Path, cookie.Domain)
-            {
-                Secure = cookie.Secure,
-                HttpOnly = cookie.HttpOnly,
-                Expires = cookie.Expires?.UtcDateTime ?? DateTime.MinValue,
-            });
-        }
-
-        return container;
-    }
-
-    /// <summary>Keeps the cookies a session holds now, such as a renewed one.</summary>
-    public void KeepCookies(CookieContainer container) =>
-        Cookies = [.. container.GetAllCookies().Where(cookie => !cookie.Expired).Select(cookie => new StoredCookie(cookie.Name, cookie.Value, cookie.Domain, cookie.Path, cookie.Expires == DateTime.MinValue ? null : new DateTimeOffset(cookie.Expires.ToUniversalTime()), cookie.Secure, cookie.HttpOnly))];
+    public string Credential => ApiKey is null ? "none" : ApiKey.StartsWith("prismrag_", StringComparison.Ordinal) ? "api key" : "access token";
 
     /// <summary>Forgets the credential, and keeps the server and workspace.</summary>
-    public void SignOut()
-    {
-        ApiKey = null;
-        Cookies = null;
-    }
+    public void SignOut() => ApiKey = null;
 }
-
-/// <summary>A cookie of a session, as a profile keeps it.</summary>
-internal sealed record StoredCookie(string Name, string Value, string Domain, string Path, DateTimeOffset? Expires, bool Secure, bool HttpOnly);
 
 /// <summary>The profiles, and which one is used when none is named.</summary>
 internal sealed class ProfileDocument

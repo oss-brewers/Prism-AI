@@ -127,7 +127,6 @@ internal sealed class CompilationHarness : IAsyncDisposable
         services.AddSingleton(harness.ChunkStore());
         services.AddSingleton<IPlatformModelResolver>(harness.Models);
         services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IPlatformModelResolver>());
-        services.AddSingleton(Substitute.For<PrismRag.Identity.Contracts.IPermissionService>());
         services.AddSingleton(Substitute.For<PrismRag.Abstractions.Hosting.IKnowledgeAuthorizer>());
         services.AddCompilationModule(configuration);
         harness.Provider = services.BuildServiceProvider();

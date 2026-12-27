@@ -48,7 +48,7 @@ public sealed class RateLimitHardeningTests(PostgresFixture server) : IAsyncLife
     public async Task The_compatible_surfaces__are_limited_as_inference_per_credential()
     {
         var owner = await _host.SignUpAsync("inference");
-        var key = await _host.KeyAsync(owner, await SecurityHost.PersonalWorkspaceAsync(owner), "chat:use");
+        var key = await _host.KeyAsync(owner, await SecurityHost.PersonalWorkspaceAsync(owner), "agents:run");
         await SetAsync(ApiSettings.InferencePerMinute, 2);
         try
         {

@@ -7,7 +7,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using PrismRag.Client;
-using PrismRag.Client.Generated.Models;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Telemetry;
 using PrismRag.Plugins.Chunking;
@@ -118,7 +117,7 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
         }
 
         using var omar = await SignedInAsync(bootstrap: true);
-        var team = (await omar.V1.Workspaces.PostAsync(new CreateWorkspaceRequest { Name = "Operations" }, cancellationToken: Cancellation))!.Id!;
+        var team = Api.Identities.CreateTenant(Api.Identities[Omar]);
         omar.Workspace = team;
         await OkAsync(omar, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey });
         await OkAsync(omar, HttpMethod.Put, "api/v1/default-models/embedding", new { model = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
@@ -394,16 +393,10 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
             Cancellation);
     }
 
-    private async Task<PrismRagClient> SignedInAsync(bool bootstrap)
+    private Task<PrismRagClient> SignedInAsync(bool bootstrap)
     {
-        var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Api.Address, Transport = Api.CreateHandler(), MaxRetries = 0 });
-        if (bootstrap)
-        {
-            await client.V1.Auth.Bootstrap.PostAsync(new BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Omar, Password = ApiTestHost.Password, DisplayName = "Omar" }, cancellationToken: Cancellation);
-        }
-
-        await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Omar, Password = ApiTestHost.Password }, cancellationToken: Cancellation);
-        return client;
+        var user = bootstrap ? Api.Identities.Register(Omar, platformAdmin: true) : Api.Identities[Omar];
+        return Task.FromResult(PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Api.Address, Transport = Api.Identities.Handler(user, Api.CreateHandler()), MaxRetries = 0 }));
     }
 
     private static async Task<JsonElement> StatusAsync(PrismRagClient client, Func<JsonElement, bool> until, TimeSpan? timeout = null)

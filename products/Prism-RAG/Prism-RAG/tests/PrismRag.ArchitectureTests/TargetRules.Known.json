@@ -1,20 +1,12 @@
 {
   "no-ai-reference": [],
   "no-agent-abstractions": [],
-  "no-leaving-contracts": [
-    "src/Modules/Knowledge/PrismRag.Knowledge/Application/DocumentAccess.cs",
-    "src/Modules/Knowledge/PrismRag.Knowledge/Domain/DocumentAcl.cs",
-    "src/Modules/Knowledge/PrismRag.Knowledge/Endpoints/KnowledgeEndpoints.cs",
-    "src/Modules/Retrieval/PrismRag.Retrieval/Pipeline/AccessSteps.cs"
-  ],
+  "no-leaving-contracts": [],
   "infrastructure-alone": [],
   "no-provider-client": [],
   "no-agent-framework": [],
   "solution-equals-design": [
-    "src/Modules/Identity/PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj",
-    "src/Modules/Identity/PrismRag.Identity/PrismRag.Identity.csproj",
-    "src/Modules/Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj",
-    "tests/PrismRag.Identity.Tests/PrismRag.Identity.Tests.csproj"
+    "src/Modules/Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj"
   ],
   "tenant-column": [
     "api_keys",
@@ -34,18 +26,16 @@
     "datasets",
     "document_generations",
     "documents",
-    "embed_tokens",
     "embedding_cache",
     "enrichment_cache",
     "evaluation_runs",
     "evaluation_sets",
     "files",
     "folders",
-    "group_workspace_roles",
+    "grants",
     "ingestion_messages",
     "ingestion_runs",
     "ingestion_stage_runs",
-    "invitations",
     "memories",
     "memory_items",
     "memory_messages",
@@ -54,7 +44,6 @@
     "quarantined_uploads",
     "quota_usage",
     "quotas",
-    "resource_grants",
     "saved_queries",
     "search_operations",
     "source_items",
@@ -62,7 +51,6 @@
     "upload_sessions",
     "webhook_deliveries",
     "webhook_subscriptions",
-    "workspace_members",
     "workspace_settings"
   ]
 }

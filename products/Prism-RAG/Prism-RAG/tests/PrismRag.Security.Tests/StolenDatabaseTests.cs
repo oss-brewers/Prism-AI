@@ -4,10 +4,8 @@ using System.Text;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
-using PrismRag.Identity.Contracts;
-using PrismRag.Infrastructure.Tenancy;
+using PrismRag.Access.Contracts;
 using PrismRag.Plugins.Secrets.DataProtection;
-using PrismRag.SharedKernel;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
 
@@ -38,8 +36,8 @@ public sealed class StolenDatabaseTests(PostgresFixture server) : IAsyncLifetime
             ["Prism:Rag:Plugins:SecretStore:Options:Key"] = _keyEncryptionKey,
 
             // The hosts' own key ring, with the same key, as Prism:Rag:Security:KeyEncryptionKeyFile gives both in production.
-            ["Prism:Rag:Identity:DataProtection:KeyEncryption"] = "Key",
-            ["Prism:Rag:Identity:DataProtection:Key"] = _keyEncryptionKey,
+            ["Prism:Rag:Access:DataProtection:KeyEncryption"] = "Key",
+            ["Prism:Rag:Access:DataProtection:Key"] = _keyEncryptionKey,
         },
     });
 
@@ -54,17 +52,12 @@ public sealed class StolenDatabaseTests(PostgresFixture server) : IAsyncLifetime
         var apiKey = (await SecurityHost.ReadAsync<CreatedApiKeyResponse>(await owner.SendAsync(HttpMethod.Post, "/api/v1/api-keys", new CreateApiKeyRequest("stolen", ["datasets:read"]), workspace))).Secret;
         // The provider's key goes to the secret store.
         _ = await ModelSeeds.InstanceAsync(owner, workspace);
-        var embedToken = await EmbedTokenAsync(owner, workspace);
-        var session = await SessionCookieAsync(owner);
 
         var credentials = new Dictionary<string, string>
         {
             ["the API key"] = apiKey,
             // prismrag_<prefix>_<secret>: the secret's own alphabet holds '_', so it is what follows the second separator.
             ["the API key's secret part"] = apiKey.Split('_', 3)[2],
-            ["the embed token"] = embedToken,
-            ["the session cookie"] = session,
-            ["the password"] = SecurityHost.Password,
             ["the model provider's key"] = ScriptedModelProvider.ValidKey,
             ["the key-encryption key"] = _keyEncryptionKey,
         };
@@ -100,10 +93,9 @@ public sealed class StolenDatabaseTests(PostgresFixture server) : IAsyncLifetime
     [Fact]
     public async Task The_hosts_key_ring__is_kept_encrypted_under_a_key_the_database_does_not_hold()
     {
-        // The session cookie, the anti-forgery tokens and the embed tokens are sealed with the hosts' own Data Protection,
-        // whose key ring is in the database (D-R1-01): a dump must not hold what forges them.
-        var owner = await _host.SignUpAsync("cookies");
-        _ = await SessionCookieAsync(owner);
+        // Passage handles are sealed with the hosts' own Data Protection, whose key ring is in the database (D-R1-01): a
+        // dump must not hold what forges them.
+        _ = _host.App.Services.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>().CreateProtector("stolen-database").Protect("a handle"u8.ToArray());
 
         var ring = await RowsAsync("SELECT xml FROM host_data_protection_keys");
 
@@ -177,30 +169,5 @@ public sealed class StolenDatabaseTests(PostgresFixture server) : IAsyncLifetime
         }
 
         return rows;
-    }
-
-    private async Task<string> EmbedTokenAsync(Caller owner, SharedKernel.Ids.WorkspaceId workspace)
-    {
-        await using var scope = _host.App.Services.CreateAsyncScope();
-        using var acting = WorkspaceScope.Begin(workspace, owner.User, WorkspaceRole.Owner);
-        var issued = await scope.ServiceProvider.GetRequiredService<IEmbedTokens>().IssueAsync(owner.User, workspace, new IssueEmbedTokenRequest("assistant", "ast_stolen", ["https://shop.example.com"], TimeProvider.System.GetUtcNow().AddHours(1)), TestContext.Current.CancellationToken);
-        issued.IsSuccess.Should().BeTrue(issued.IsFailure ? issued.Error.Message : string.Empty);
-        return issued.Value.Token;
-    }
-
-    // The value of the session cookie of a new sign-in.
-    private async Task<string> SessionCookieAsync(Caller owner)
-    {
-        using var client = _host.App.GetTestClient();
-        client.BaseAddress = new Uri("https://localhost");
-        using var antiforgery = await client.GetAsync(new Uri("/api/v1/auth/antiforgery", UriKind.Relative), TestContext.Current.CancellationToken);
-        var token = (await antiforgery.Content.ReadFromJsonAsync<AntiforgeryResponse>(TestContext.Current.CancellationToken))!.Token;
-        using var signIn = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/sign-in") { Content = JsonContent.Create(new SignInRequest(owner.Email, SecurityHost.Password)) };
-        signIn.Headers.Add("X-CSRF-TOKEN", token);
-        signIn.Headers.Add("Cookie", antiforgery.Headers.GetValues("Set-Cookie").Select(cookie => cookie.Split(';')[0]).Single(cookie => cookie.StartsWith("__Host-prismrag_antiforgery=", StringComparison.Ordinal)));
-        using var response = await client.SendAsync(signIn, TestContext.Current.CancellationToken);
-        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        var cookie = response.Headers.GetValues("Set-Cookie").Single(value => value.StartsWith("__Host-prismrag_session=", StringComparison.Ordinal));
-        return Uri.UnescapeDataString(cookie.Split(';')[0]["__Host-prismrag_session=".Length..]);
     }
 }

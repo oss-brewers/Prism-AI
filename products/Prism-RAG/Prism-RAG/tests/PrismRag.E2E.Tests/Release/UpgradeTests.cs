@@ -131,7 +131,7 @@ public sealed class UpgradeTests(UpgradeComposeFixture fixture)
     {
         var session = await Journey.AdministratorAsync(fixture);
         await Journey.ModelsAsync(session, fixture);
-        var key = await Journey.SendAsync(session, HttpMethod.Post, "api/v1/api-keys", new { name = "Upgrade", scopes = new[] { "datasets:read", "datasets:write", "chat:use", "agents:run" } });
+        var key = await Journey.SendAsync(session, HttpMethod.Post, "api/v1/api-keys", new { name = "Upgrade", scopes = new[] { "datasets:read", "datasets:write", "agents:run" } });
         using var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = fixture.Address, ApiKey = key.GetProperty("secret").GetString(), MaxRetries = 0, Transport = fixture.CreateTransport() });
 
         // Data, and what retrieval answers on it before the upgrade.

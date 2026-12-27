@@ -1,11 +1,10 @@
 using System.CommandLine;
 using System.Diagnostics;
-using PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Cli;
 
 /// <summary>
-/// <c>admin bootstrap</c>, <c>admin migrate</c>, <c>admin status</c>, <c>admin config explain</c>, <c>admin compose init</c>,
+/// <c>admin migrate</c>, <c>admin status</c>, <c>admin config explain</c>, <c>admin compose init</c>,
 /// <c>admin models</c>, <c>admin search</c>, <c>admin storage</c>, and the platform administrator's commands of
 /// <see cref="PlatformCommands"/>.
 /// </summary>
@@ -13,8 +12,7 @@ internal static class AdminCommands
 {
     public static Command Build(CliEnvironment environment)
     {
-        var admin = new Command("admin", "Administer a deployment: create its first administrator, migrate its database, see its state, explain its configuration, install its layout models, maintain its search store and its blob store, and manage its users, workspaces, settings, plugins, failed jobs and secret keys.");
-        admin.Add(Bootstrap(environment));
+        var admin = new Command("admin", "Administer a deployment: migrate its database, see its state, explain its configuration, install its layout models, maintain its search store and its blob store, and manage its settings, plugins, failed jobs and secret keys.");
         admin.Add(Migrate(environment));
         admin.Add(Status(environment));
         var config = new Command("config", "The configuration a host on this machine reads.");
@@ -39,7 +37,6 @@ internal static class AdminCommands
     [
         ("postgres_password", () => Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24))),
         ("key_encryption_key", () => Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32))),
-        ("bootstrap_token", () => Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))),
 
         // The S3-compatible object store's secret key, which the s3 profile's server and the hosts share (WP-8.11).
         ("s3_secret_key", () => Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24))),
@@ -63,10 +60,9 @@ internal static class AdminCommands
             }
 
             var (created, kept) = InitialiseCompose(root);
-            var token = Path.Combine(root, "secrets", "bootstrap_token");
             context.Output.Result(
-                new { created, kept, bootstrapToken = token },
-                string.Join(Environment.NewLine, created.Select(path => $"Created {path}").Concat(kept.Select(path => $"Kept {path}")).Append($"The bootstrap code is in {token}.")));
+                new { created, kept },
+                string.Join(Environment.NewLine, created.Select(path => $"Created {path}").Concat(kept.Select(path => $"Kept {path}"))));
             await Task.CompletedTask;
             return CliExitCodes.Success;
         }));
@@ -116,40 +112,6 @@ internal static class AdminCommands
         }
 
         return (created, kept);
-    }
-
-    private static Command Bootstrap(CliEnvironment environment)
-    {
-        var code = new Option<string?>("--code") { Description = "The one-time code the API host printed when it started without users." };
-        var email = new Option<string?>("--email") { Description = "The administrator's address." };
-        var displayName = new Option<string?>("--display-name") { Description = "The administrator's name." };
-        var passwordFromInput = new Option<bool>("--password-stdin") { Description = "Read the password from standard input." };
-        var command = new Command("bootstrap", "Create the first platform administrator of a new deployment with the code its API host printed.")
-        {
-            AuthCommands.ServerOption, code, email, displayName, passwordFromInput,
-        };
-        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
-        {
-            var profile = context.ProfileOrNew();
-            profile.Server = context.Parsed.GetValue(AuthCommands.ServerOption) ?? profile.Server ?? throw new CliException("Give the deployment's address with --server.", CliExitCodes.Usage);
-            var request = new BootstrapRequest
-            {
-                Code = context.Require(context.Parsed.GetValue(code), "Bootstrap code", "--code"),
-                Email = context.Require(context.Parsed.GetValue(email), "Email", "--email"),
-                DisplayName = context.Require(context.Parsed.GetValue(displayName), "Name", "--display-name"),
-            };
-            request.Password = context.ReadSecret(context.Parsed.GetValue(passwordFromInput), "Password", "password", "--password-stdin");
-            using var anonymous = context.Connect(profile, anonymous: true);
-            await anonymous.Client.V1.Auth.Bootstrap.PostAsync(request, cancellationToken: cancellationToken);
-
-            // The profile now names the server, so that auth login needs no --server.
-            context.Save(makeCurrent: true);
-            context.Output.Result(
-                new { server = profile.Server, email = request.Email },
-                $"Created the platform administrator {request.Email}. Sign in: prism-rag auth login --email {request.Email}{context.ProfileArgument}");
-            return CliExitCodes.Success;
-        }));
-        return command;
     }
 
     private static Command Migrate(CliEnvironment environment)

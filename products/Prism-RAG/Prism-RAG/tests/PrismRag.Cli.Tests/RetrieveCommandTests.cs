@@ -1,6 +1,5 @@
 using System.Text.Json;
 using PrismRag.Client;
-using PrismRag.Client.Generated.Models;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 
@@ -41,11 +40,10 @@ public sealed class RetrieveCommandTests(PostgresFixture server)
         }, TestContext.Current.CancellationToken);
         using var cli = new CliRunner(host.CreateHandler);
         var address = host.Address.ToString().TrimEnd('/');
-        (await cli.RunAsync($"admin bootstrap --server {address} --code {ApiTestHost.BootstrapCode} --email {Email} --display-name Searcher --password-stdin", ApiTestHost.Password)).ExitCode.Should().Be(0);
-        (await cli.RunAsync($"auth login --email {Email} --password-stdin", ApiTestHost.Password)).ExitCode.Should().Be(0);
-        using (var session = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.CreateHandler() }))
+        var user = host.Identities.Register(Email, platformAdmin: true);
+        (await cli.RunAsync($"auth login --server {address} --token-stdin", host.Identities.Token(user))).ExitCode.Should().Be(0);
+        using (var session = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.Identities.Handler(user, host.CreateHandler()) }))
         {
-            await session.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         (await cli.RunAsync("dataset create --name Handbook")).ExitCode.Should().Be(0);

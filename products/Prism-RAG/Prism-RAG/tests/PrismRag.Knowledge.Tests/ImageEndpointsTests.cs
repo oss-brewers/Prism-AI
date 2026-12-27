@@ -1,6 +1,4 @@
 using System.Net;
-using System.Net.Http.Headers;
-using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Storage;
@@ -8,7 +6,6 @@ using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
-using PrismRag.Testing.ApiHost;
 using static PrismRag.Knowledge.Tests.KnowledgeHost;
 
 namespace PrismRag.Knowledge.Tests;
@@ -21,7 +18,6 @@ namespace PrismRag.Knowledge.Tests;
 [Collection(KnowledgeDatabaseCollection.Name)]
 public sealed class ImageEndpointsTests(KnowledgeHost fixture) : IClassFixture<KnowledgeHost>
 {
-    private const string Origin = "https://embed.example.com";
 
     private static readonly byte[] _png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==");
 
@@ -124,42 +120,6 @@ public sealed class ImageEndpointsTests(KnowledgeHost fixture) : IClassFixture<K
         (await thumbnail.Content.ReadAsByteArrayAsync(Cancellation)).Should().Equal(_png);
         thumbnail.Headers.ETag!.Tag.Should().Be("\"a1b2c3\"");
         key.Should().NotBeNull();
-    }
-
-    [Fact]
-    public async Task An_embed_token_for_an_assistant__reads_the_images_of_its_datasets_only()
-    {
-        using var owner = await fixture.OwnerAsync();
-        var (answered, inAnswered) = await DocumentWithImageAsync(owner, "Assistant's");
-        var (_, elsewhere) = await DocumentWithImageAsync(owner, "Not the assistant's");
-        var assistant = (await SendAsync<JsonElement>(owner, HttpMethod.Post, "api/v1/assistants", new { name = UniqueName("Embedded"), datasets = new[] { answered } }, HttpStatusCode.Created)).GetProperty("id").GetString()!;
-        var token = await fixture.Host.IssueAsync(Email, fixture.Team, "assistant", assistant, Origin, Cancellation);
-        var other = await fixture.Host.IssueAsync(Email, fixture.Team, "assistant", (await SendAsync<JsonElement>(owner, HttpMethod.Post, "api/v1/assistants", new { name = UniqueName("Other") }, HttpStatusCode.Created)).GetProperty("id").GetString()!, Origin, Cancellation);
-        using var anonymous = fixture.Connect();
-
-        using var own = await EmbeddedAsync(anonymous, token, inAnswered);
-        using var foreign = await EmbeddedAsync(anonymous, token, elsewhere);
-        using var withoutDatasets = await EmbeddedAsync(anonymous, other, inAnswered);
-        using var signedIn = await SendRawAsync(owner, HttpMethod.Get, $"api/v1/public/documents/{inAnswered}/images/img-1");
-        var unknownAssistant = await fixture.Host.IssueAsync(Email, fixture.Team, "assistant", "not-an-assistant", Origin, Cancellation);
-        using var unknown = await EmbeddedAsync(anonymous, unknownAssistant, inAnswered);
-        using var badDocument = await EmbeddedAsync(anonymous, token, "not-a-document");
-
-        own.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await own.Content.ReadAsByteArrayAsync(Cancellation)).Should().Equal(_png);
-        foreign.StatusCode.Should().Be(HttpStatusCode.NotFound, "the document is not in the datasets of the assistant");
-        withoutDatasets.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        signedIn.StatusCode.Should().Be(HttpStatusCode.Unauthorized, "the public routes take an embed token, not a session");
-        unknown.StatusCode.Should().Be(HttpStatusCode.NotFound, "a token for an assistant that does not exist opens no dataset");
-        badDocument.StatusCode.Should().Be(HttpStatusCode.NotFound);
-    }
-
-    private static async Task<HttpResponseMessage> EmbeddedAsync(Client.PrismRagClient client, string token, string document)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"api/v1/public/documents/{document}/images/img-1", UriKind.Relative));
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        request.Headers.Add("Origin", Origin);
-        return await client.Http.SendAsync(request, Cancellation);
     }
 
     // A text document whose active generation's parsed result has one image, as the parser stage leaves it.

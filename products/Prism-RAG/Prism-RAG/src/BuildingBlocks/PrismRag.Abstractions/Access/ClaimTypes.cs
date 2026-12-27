@@ -26,28 +26,6 @@ public static class PrismRagClaimTypes
 
     /// <summary>Present, with the value <c>true</c>, when the user administers the platform.</summary>
     public const string PlatformAdmin = "prismrag:platform_admin";
-
-    /// <summary>The resource an embed token opens, as <c>kind:id</c>.</summary>
-    public const string EmbedResource = "prismrag:embed_resource";
-
-    /// <summary>
-    /// How a session's user proved who they are (RFC 8176), one claim per method: <c>pwd</c> for a password,
-    /// <c>ext</c> for an external provider, and <c>mfa</c> once a second factor was given too (FR-ID-005).
-    /// </summary>
-    public const string AuthenticationMethod = "amr";
-}
-
-/// <summary>The values of <see cref="PrismRagClaimTypes.AuthenticationMethod"/>.</summary>
-public static class AuthenticationMethods
-{
-    /// <summary>A password.</summary>
-    public const string Password = "pwd";
-
-    /// <summary>An external identity provider.</summary>
-    public const string External = "ext";
-
-    /// <summary>A second factor: an authenticator app's code, a recovery code or a passkey.</summary>
-    public const string MultiFactor = "mfa";
 }
 
 /// <summary>The request header in which a caller names the workspace it acts in.</summary>
@@ -60,15 +38,9 @@ public static class WorkspaceHeaders
 /// <summary>The kinds of credential a request can carry, as <see cref="PrismRagClaimTypes.Credential"/> names them.</summary>
 public static class CredentialKinds
 {
-    /// <summary>A browser session.</summary>
-    public const string Session = "session";
+    /// <summary>An access token of a configured issuer (L09, section 1).</summary>
+    public const string Token = "token";
 
     /// <summary>An API key.</summary>
     public const string ApiKey = "api_key";
-
-    /// <summary>An embed token.</summary>
-    public const string EmbedToken = "embed_token";
-
-    /// <summary>An identity provider's provisioning token, which opens the SCIM endpoints only (FR-ID-007).</summary>
-    public const string ScimToken = "scim_token";
 }

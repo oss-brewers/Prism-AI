@@ -22,7 +22,11 @@ public sealed class SchemaVersionPinTests
         ("1.20", "20261226230000_DropModelsTables"),
         ("1.21", "20261227090000_DropPipelines"),
         ("1.22", "20261227100000_JobIds"),
+        ("1.23", "20261227120000_AccessTakesOver"),
     ];
+
+    // Migrations of modules that left Prism-RAG (C3.4): their versions were raised, and their files are gone.
+    private static readonly string[] _withdrawn = ["20261211160206_HostKeyRing"];
 
     [Fact]
     public void Current__newest_migration__is_the_one_the_current_version_was_raised_for()
@@ -43,7 +47,7 @@ public sealed class SchemaVersionPinTests
             string.CompareOrdinal(_raised[index].NewestMigration, _raised[index - 1].NewestMigration).Should().BePositive();
         }
 
-        Migrations().Should().Contain(_raised.Select(row => row.NewestMigration));
+        Migrations().Should().Contain(_raised.Select(row => row.NewestMigration).Except(_withdrawn));
     }
 
     private static List<string> Migrations()

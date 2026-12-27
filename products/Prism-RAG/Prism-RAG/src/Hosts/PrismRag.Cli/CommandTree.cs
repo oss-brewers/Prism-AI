@@ -80,7 +80,6 @@ internal static class CommandTree
             OutputOption,
         };
         root.Add(AuthCommands.Build(environment));
-        root.Add(WorkspaceCommands.Build(environment));
         root.Add(KeyCommands.Build(environment));
         root.Add(SourceCommands.Build(environment));
         foreach (var command in DatasetCommands.Build(environment))
@@ -196,20 +195,14 @@ internal sealed class CommandContext
     }
 
     /// <summary>A client of the profile's deployment, with its credential and workspace.</summary>
-    public ConnectedClient Connect(Profile profile, bool anonymous = false)
-    {
-        var cookies = anonymous ? new CookieContainer() : profile.CookieContainer();
-        return new ConnectedClient(
-            new PrismRagClientOptions
-            {
-                BaseAddress = profile.Server ?? throw new CliException("The profile names no server."),
-                ApiKey = anonymous ? null : profile.ApiKey,
-                Cookies = cookies,
-                Workspace = anonymous ? null : profile.Workspace,
-                Transport = Environment.Transport?.Invoke(),
-            },
-            cookies);
-    }
+    public ConnectedClient Connect(Profile profile, bool anonymous = false) =>
+        new(new PrismRagClientOptions
+        {
+            BaseAddress = profile.Server ?? throw new CliException("The profile names no server."),
+            ApiKey = anonymous ? null : profile.ApiKey,
+            Workspace = anonymous ? null : profile.Workspace,
+            Transport = Environment.Transport?.Invoke(),
+        });
 
     /// <summary>Reads a secret: one line of standard input when asked to, otherwise a prompt when a person is there.</summary>
     /// <param name="fromStandardInput">Whether the option to read it from standard input was given.</param>
@@ -243,12 +236,10 @@ internal sealed class CommandContext
     }
 }
 
-/// <summary>A client and the cookies of its session, to keep them in the profile afterwards.</summary>
-internal sealed class ConnectedClient(PrismRagClientOptions options, CookieContainer cookies) : IDisposable
+/// <summary>A client of a profile's deployment.</summary>
+internal sealed class ConnectedClient(PrismRagClientOptions options) : IDisposable
 {
     public PrismRagClient Client { get; } = PrismRagClient.Create(options);
-
-    public CookieContainer Cookies { get; } = cookies;
 
     public void Dispose() => Client.Dispose();
 }

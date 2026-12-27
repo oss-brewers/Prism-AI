@@ -25,13 +25,13 @@ public sealed class InfrastructureDesignTimeFactory : IDesignTimeDbContextFactor
     }
 }
 
-/// <summary>Builds the identity module's context for the <c>dotnet ef</c> tool.</summary>
+/// <summary>Builds the access module's context for the <c>dotnet ef</c> tool.</summary>
 [ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
-internal sealed class IdentityDesignTimeFactory : IDesignTimeDbContextFactory<Identity.Infrastructure.IdentityDbContext>
+internal sealed class AccessDesignTimeFactory : IDesignTimeDbContextFactory<Access.Infrastructure.AccessDbContext>
 {
     /// <inheritdoc />
-    public Identity.Infrastructure.IdentityDbContext CreateDbContext(string[] args) =>
-        (Identity.Infrastructure.IdentityDbContext)ModuleContexts.Identity(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
+    public Access.Infrastructure.AccessDbContext CreateDbContext(string[] args) =>
+        (Access.Infrastructure.AccessDbContext)ModuleContexts.Access(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
 }
 
 /// <summary>Builds the platform module's context for the <c>dotnet ef</c> tool.</summary>
@@ -103,16 +103,17 @@ internal sealed class ConnectorsDesignTimeFactory : IDesignTimeDbContextFactory<
 /// </summary>
 public static class ModuleContexts
 {
-    /// <summary>The name the identity module's migrations are recorded under.</summary>
+    /// <summary>The name the identity module's migrations were recorded under, until the Access module took over (C3.4).</summary>
     public const string IdentityModule = "identity";
 
+    /// <summary>The name the access module's migrations are recorded under.</summary>
+    public const string AccessModule = "access";
+
     /// <summary>
-    /// The identity tables whose <c>workspace_id</c> decides who may enter a workspace: they are read before any
-    /// workspace scope exists (a credential is found by its prefix or id), and across workspaces for a user's list,
-    /// so they carry no row-level security. So do the roles a provisioned group gives in workspaces (WP-10.1): a group
-    /// belongs to the platform, and its roles are read with the user's memberships.
+    /// The access tables whose <c>workspace_id</c> decides which tenant a credential acts in: a key is found by its prefix
+    /// before any tenant scope exists, so it carries no row-level security.
     /// </summary>
-    public static IReadOnlyList<string> IdentityRoutingTables { get; } = ["workspace_members", "invitations", "api_keys", "embed_tokens", "group_workspace_roles"];
+    public static IReadOnlyList<string> AccessRoutingTables { get; } = ["api_keys"];
 
     /// <summary>The name the platform module's migrations are recorded under.</summary>
     public const string PlatformModule = "platform";
@@ -205,10 +206,10 @@ public static class ModuleContexts
                 .UsePrismRagPostgres<Platform.Infrastructure.PlatformDbContext>(connectionString, MigrationsAssembly.Name)
                 .Options);
 
-    /// <summary>The identity module's context on the database, with this assembly's migrations.</summary>
-    public static DbContext Identity(string connectionString) =>
-        new Identity.Infrastructure.IdentityDbContext(
-            (DbContextOptions<Identity.Infrastructure.IdentityDbContext>)new DbContextOptionsBuilder<Identity.Infrastructure.IdentityDbContext>()
-                .UsePrismRagPostgres<Identity.Infrastructure.IdentityDbContext>(connectionString, MigrationsAssembly.Name)
+    /// <summary>The access module's context on the database, with this assembly's migrations.</summary>
+    public static DbContext Access(string connectionString) =>
+        new Access.Infrastructure.AccessDbContext(
+            (DbContextOptions<Access.Infrastructure.AccessDbContext>)new DbContextOptionsBuilder<Access.Infrastructure.AccessDbContext>()
+                .UsePrismRagPostgres<Access.Infrastructure.AccessDbContext>(connectionString, MigrationsAssembly.Name)
                 .Options);
 }

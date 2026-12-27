@@ -370,7 +370,7 @@ internal static class MigrationTargets
     public static IReadOnlyList<MigrationTarget> All(string connectionString) =>
     [
         new(InfrastructureModule.Name, 0, () => new InfrastructureDbContext(OptionsFor<InfrastructureDbContext>(connectionString))),
-        new(ModuleContexts.IdentityModule, 10, () => ModuleContexts.Identity(connectionString)),
+        new(ModuleContexts.AccessModule, 10, () => ModuleContexts.Access(connectionString)),
         new(ModuleContexts.PlatformModule, 20, () => ModuleContexts.Platform(connectionString)),
         new(ModuleContexts.KnowledgeModule, 40, () => ModuleContexts.Knowledge(connectionString)),
         new(ModuleContexts.IngestionModule, 60, () => ModuleContexts.Ingestion(connectionString)),

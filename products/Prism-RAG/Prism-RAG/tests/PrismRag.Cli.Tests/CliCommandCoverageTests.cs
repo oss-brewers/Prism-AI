@@ -18,11 +18,6 @@ public sealed class CliCommandCoverageTests
         "auth login --server https://rag.example.com --api-key-stdin",
         "auth logout",
         "auth status",
-        "workspace list",
-        "workspace use personal",
-        "workspace members list",
-        "workspace members invite --email a@example.com --role editor",
-        "workspace members remove a@example.com --yes",
         "dataset list",
         "dataset create --name Handbook",
         "dataset get Handbook",
@@ -47,18 +42,8 @@ public sealed class CliCommandCoverageTests
         "key revoke 0198c8f5-1b2c-7000-8000-000000000001 --yes",
         "source list",
         "admin status",
-        "admin bootstrap --server https://rag.example.com --code abc --email a@example.com --display-name Admin --password-stdin",
         "admin migrate --dry-run",
         "admin config explain",
-        "admin users list --search priya",
-        "admin users create --email p@example.com --display-name Priya --password-stdin",
-        "admin users activate p@example.com",
-        "admin users deactivate p@example.com",
-        "admin users grant-admin p@example.com",
-        "admin users revoke-admin p@example.com",
-        "admin users delete p@example.com --yes",
-        "admin workspaces list",
-        "admin workspaces delete ws_1 --yes",
         "admin settings list",
         "admin settings get logging.level",
         "admin settings set logging.level Debug",
@@ -102,10 +87,6 @@ public sealed class CliCommandCoverageTests
     [InlineData("chunk", "list get update delete")]
     [InlineData("key", "list create revoke")]
     [InlineData("source", "list add remove")]
-    [InlineData("workspace", "list use")]
-    [InlineData("workspace members", "list invite remove")]
-    [InlineData("admin users", "list create delete")]
-    [InlineData("admin workspaces", "list delete")]
     [InlineData("admin settings", "list get set reset")]
     [InlineData("admin jobs", "list redrive discard")]
     public void Every_area__has_its_list_get_create_and_delete_where_they_apply(string area, string verbs)
@@ -120,7 +101,7 @@ public sealed class CliCommandCoverageTests
     {
         var leaves = Leaves(Root, []).ToList();
 
-        leaves.Should().HaveCountGreaterThan(80, "the documented areas are all there");
+        leaves.Should().HaveCountGreaterThan(50, "the documented areas are all there");
         foreach (var path in leaves)
         {
             var parsed = Root.Parse([.. path, "--output", "json"]);
@@ -138,8 +119,7 @@ public sealed class CliCommandCoverageTests
 
         foreach (var commandLine in new[]
         {
-            "workspace members list",
-            "admin users list", "admin workspaces list", "admin settings list", "admin settings get logging.level", "admin plugins list",
+                "admin settings list", "admin settings get logging.level", "admin plugins list",
             "admin jobs list", "admin jobs redrive dl_1", "admin secrets rotate --yes", "admin status", "completion zsh",
         })
         {
@@ -160,7 +140,6 @@ public sealed class CliCommandCoverageTests
         (await cli.RunAsync("auth login --server https://rag.example.com --api-key-stdin", "prismrag_placeholder")).ExitCode.Should().Be(0);
 
         (await cli.RunAsync("admin secrets rotate")).ExitCode.Should().Be(2, "rotating without a person asks for --yes");
-        (await cli.RunAsync("admin users delete ops@example.com")).ExitCode.Should().Be(2, "deleting without a person asks for --yes");
     }
 
     [Theory]
@@ -182,8 +161,8 @@ public sealed class CliCommandCoverageTests
     [Theory]
     [InlineData("prismrag ad", "admin")]
     [InlineData("prism-rag admin j", "jobs")]
-    [InlineData("prism-rag agent runs c", "cancel")]
-    [InlineData("prism-rag assistant a", "ask")]
+    [InlineData("prism-rag document c", "cancel")]
+    [InlineData("prism-rag auth l", "login")]
     [InlineData("prism-rag completion p", "pwsh")]
     public async Task The_suggest_directive__completes_the_word_at_the_cursor(string line, string expected)
     {
@@ -217,11 +196,7 @@ public sealed class CliCommandCoverageTests
     {
         private static readonly Dictionary<string, string> _answers = new(StringComparer.Ordinal)
         {
-            ["GET /api/v1/me"] = """{"id":"usr_1","email":"ops@example.com","displayName":"Ops","isPlatformAdmin":true}""",
-            ["GET /api/v1/workspaces"] = """[{"id":"ws_1","name":"Personal","role":"owner","isPersonal":true}]""",
-            ["GET /api/v1/workspaces/ws_1/members"] = """[{"userId":"usr_1","email":"ops@example.com","displayName":"Ops","role":"owner","joinedAt":"2026-12-06T10:00:00Z"}]""",
-            ["GET /api/v1/admin/users"] = """{"items":[{"id":"usr_1","email":"ops@example.com","displayName":"Ops","status":"active","isPlatformAdmin":true}],"nextCursor":null}""",
-            ["GET /api/v1/admin/workspaces"] = """{"items":[{"id":"ws_1","name":"Personal","ownerEmail":"ops@example.com","memberCount":1}],"nextCursor":null}""",
+            ["GET /api/v1/datasets"] = """{"items":[],"nextCursor":null}""",
             ["GET /api/v1/admin/settings"] = """[{"name":"logging.level","description":"The log level.","scope":"platform","default":"Information","value":null,"group":"Logging","type":"string","choices":[]}]""",
             ["GET /api/v1/admin/plugins"] = """[{"id":"parsing.text","version":"1.0.0","kind":"parser","status":"loaded","health":"healthy","configuration":"valid"}]""",
             ["GET /api/v1/admin/jobs/dead-letters"] = """{"supported":true,"items":[{"id":"dl_1","queue":"ingestion","jobType":"ingest","attempts":5,"deadAt":"2026-12-06T10:00:00Z","error":"The parser crashed."}],"nextCursor":null}""",

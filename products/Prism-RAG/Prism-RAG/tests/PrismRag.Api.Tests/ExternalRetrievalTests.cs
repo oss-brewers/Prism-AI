@@ -66,7 +66,7 @@ public sealed class ExternalRetrievalTests(McpHost host) : IClassFixture<McpHost
     public async Task Errors__are_answered_in_the_contract_s_shape()
     {
         var key = await host.KeyAsync(host.First, "datasets:read");
-        var chatOnly = await host.KeyAsync(host.First, "chat:use");
+        var chatOnly = await host.KeyAsync(host.First, "agents:run");
 
         var (unknownStatus, unknown) = await PostAsync(key, new { knowledge_id = DatasetId.New().ToString(), query = "leave" });
         var (otherStatus, other) = await PostAsync(key, new { knowledge_id = host.Second.Dataset, query = "leave" });

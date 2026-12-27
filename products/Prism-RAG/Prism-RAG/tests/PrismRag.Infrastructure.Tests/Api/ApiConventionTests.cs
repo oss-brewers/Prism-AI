@@ -14,7 +14,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
@@ -115,7 +114,7 @@ public sealed class ProblemDetailsMapperTests
 
     [Fact]
     public void Codes__of_the_product__are_catalogued_for_the_api_description() =>
-        ErrorCodeCatalog.All().Should().Contain([PermissionErrorCodes.Forbidden, WorkspaceErrorCodes.NotFound, ApiErrorCodes.IdempotencyKeyReused, ApiErrorCodes.RateLimitExceeded]).And.OnlyHaveUniqueItems();
+        ErrorCodeCatalog.All().Should().Contain([PermissionErrorCodes.Forbidden, ApiErrorCodes.IdempotencyKeyReused, ApiErrorCodes.RateLimitExceeded]).And.OnlyHaveUniqueItems();
 }
 
 [Trait("Category", "Component")]

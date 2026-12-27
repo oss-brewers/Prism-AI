@@ -26,12 +26,10 @@ public sealed class IngestingHostFixture(PostgresFixture server) : IAsyncLifetim
     public string Dataset { get; private set; } = string.Empty;
 
     /// <summary>A signed-in client of the administrator; the transport is the host's, under the handler given.</summary>
-    public async Task<PrismRagClient> SignedInAsync(Func<HttpMessageHandler, HttpMessageHandler>? wrap = null)
+    public Task<PrismRagClient> SignedInAsync(Func<HttpMessageHandler, HttpMessageHandler>? wrap = null)
     {
-        var transport = Host.CreateHandler();
-        var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = wrap is null ? transport : wrap(transport), MaxRetries = 0 });
-        await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
-        return client;
+        var transport = Host.Identities.Handler(Host.Identities[Email], Host.CreateHandler());
+        return Task.FromResult(PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = wrap is null ? transport : wrap(transport), MaxRetries = 0 }));
     }
 
     public async ValueTask InitializeAsync()
@@ -51,10 +49,8 @@ public sealed class IngestingHostFixture(PostgresFixture server) : IAsyncLifetim
             Configure = Script.Configure,
         }, TestContext.Current.CancellationToken);
 
-        using var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.CreateHandler() });
-        await client.V1.Auth.Bootstrap.PostAsync(new BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Integrator" }, cancellationToken: TestContext.Current.CancellationToken);
-        await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
-
+        var user = Host.Identities.Register(Email, platformAdmin: true);
+        using var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.Identities.Handler(user, Host.CreateHandler()) });
 
         var dataset = await client.V1.Datasets.PostAsync(new CreateDatasetRequest { Name = "Handbook" }, cancellationToken: TestContext.Current.CancellationToken);
         Dataset = dataset!.Id!;

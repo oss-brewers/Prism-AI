@@ -64,11 +64,9 @@ data:
   Prism__Rag__Plugins__Catalogue__storage.s3__SecretAccessKeyFile: /run/secrets/s3_secret_key
   Prism__Rag__Plugins__Catalogue__storage.s3__CreateBucket: 'false'
   Prism__Rag__Plugins__SecretStore__Provider: dataprotection
-  # Encrypts both key rings in the database: the secret store's and the hosts' own (cookies, anti-forgery, embed tokens),
+  # Encrypts both key rings in the database: the secret store's and the hosts' own (passage handles),
   # which every API replica and worker shares; production refuses to start without it.
   Prism__Rag__Security__KeyEncryptionKeyFile: /run/secrets/key_encryption_key
-  Prism__Rag__Security__BootstrapTokenFile: /run/secrets/bootstrap_token
   Prism__Rag__Security__AllowPlainHttp: 'false'
-  Prism__Rag__Identity__Registration: closed
   # The window a stopping host keeps serving the requests and the work it has (seconds), within the pods' grace period.
   Prism__Rag__Host__ShutdownDrainSeconds: '30'

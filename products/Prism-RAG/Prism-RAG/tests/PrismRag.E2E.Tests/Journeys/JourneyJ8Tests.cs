@@ -12,7 +12,6 @@ using OpenTelemetry;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Trace;
 using PrismRag.Client;
-using PrismRag.Client.Generated.Models;
 using PrismRag.Infrastructure.Telemetry;
 using PrismRag.Plugins.Chunking;
 using PrismRag.Plugins.Parsing.Text;
@@ -110,7 +109,7 @@ public sealed partial class JourneyJ8Tests : IAsyncLifetime
     {
         using var sam = await ClientAsync(Sam, "Sam", bootstrap: true);
         using var olga = await ClientAsync("olga@example.com", "Olga");
-        var team = (await olga.V1.Workspaces.PostAsync(new CreateWorkspaceRequest { Name = "Alpha" }, cancellationToken: Cancellation))!.Id!;
+        var team = Host.Identities.CreateTenant(Host.Identities["olga@example.com"]);
         olga.Workspace = team;
         var providerKey = ScriptedModelProvider.ValidKey;
         await OkAsync(olga, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = providerKey });
@@ -297,7 +296,7 @@ public sealed partial class JourneyJ8Tests : IAsyncLifetime
     {
         using var bob = await ClientAsync("bob@example.com", "Bob");
         var bravoName = $"Bravo-{Unique()}";
-        var bravo = (await bob.V1.Workspaces.PostAsync(new CreateWorkspaceRequest { Name = bravoName }, cancellationToken: Cancellation))!.Id!;
+        var bravo = Host.Identities.CreateTenant(Host.Identities["bob@example.com"]);
         bob.Workspace = bravo;
         var secrets = new List<string> { bravoName, "bob@example.com" };
         string Secret(string stem)
@@ -323,7 +322,7 @@ public sealed partial class JourneyJ8Tests : IAsyncLifetime
         ids["subscriptionId"] = (await OkAsync(bob, HttpMethod.Post, "api/v1/webhook-subscriptions", new { name = Secret("hooks"), address = "https://hooks.example.com/bravo", events = new[] { "document.failed" } })).GetProperty("subscription").GetProperty("id").GetString()!;
         ids["credentialId"] = (await OkAsync(bob, HttpMethod.Post, "api/v1/tool-credentials", new { name = Secret("credential"), kind = "api-key", value = Secret("value") })).GetProperty("id").GetString()!;
 
-        var key = (await OkAsync(alphaMember, HttpMethod.Post, "api/v1/api-keys", new { name = "Every scope", scopes = new[] { "datasets:read", "datasets:write", "chat:use", "agents:run", "admin" } })).GetProperty("secret").GetString()!;
+        var key = (await OkAsync(alphaMember, HttpMethod.Post, "api/v1/api-keys", new { name = "Every scope", scopes = new[] { "datasets:read", "datasets:write", "agents:run", "admin" } })).GetProperty("secret").GetString()!;
         using var keyed = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, ApiKey = key, Transport = Host.CreateHandler(), MaxRetries = 0 });
         alphaMember.Workspace.Should().Be(alpha);
 
@@ -365,28 +364,19 @@ public sealed partial class JourneyJ8Tests : IAsyncLifetime
         return (called, leaks);
     }
 
-    private async Task<PrismRagClient> ClientAsync(string email, string name, bool bootstrap = false)
+    private Task<PrismRagClient> ClientAsync(string email, string name, bool bootstrap = false)
     {
-        var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.CreateHandler(), MaxRetries = 0 });
-        if (bootstrap)
-        {
-            await client.V1.Auth.Bootstrap.PostAsync(new BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = email, Password = ApiTestHost.Password, DisplayName = name }, cancellationToken: Cancellation);
-        }
-        else
-        {
-            await client.V1.Auth.Register.PostAsync(new RegisterRequest { Email = email, Password = ApiTestHost.Password, DisplayName = name }, cancellationToken: Cancellation);
-        }
-
-        await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = email, Password = ApiTestHost.Password }, cancellationToken: Cancellation);
-        return client;
+        _ = name;
+        var user = Host.Identities.Register(email, platformAdmin: bootstrap);
+        return Task.FromResult(PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.Identities.Handler(user, Host.CreateHandler()), MaxRetries = 0 }));
     }
 
-    // A user who registers and joins the team with the role, signed in and acting in it.
+    // A user of the identity provider with the role in the team, acting in it.
     private async Task<PrismRagClient> MemberAsync(PrismRagClient owner, string team, string email, string role)
     {
+        _ = owner;
         var member = await ClientAsync(email, role);
-        var invitation = await owner.V1.Workspaces[team].Invitations.PostAsync(new InviteMemberRequest { Email = email, Role = role }, cancellationToken: Cancellation);
-        await member.V1.Invitations[Uri.UnescapeDataString(invitation!.Link!.Split("token=")[1])].Accept.PostAsync(cancellationToken: Cancellation);
+        Host.Identities.Join(Host.Identities[email], team, role);
         member.Workspace = team;
         return member;
     }

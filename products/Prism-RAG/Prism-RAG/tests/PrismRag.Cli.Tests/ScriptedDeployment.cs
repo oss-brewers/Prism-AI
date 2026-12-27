@@ -24,7 +24,7 @@ internal sealed class ScriptedDeployment : HttpMessageHandler
 
     public ScriptedDeployment()
     {
-        Json("GET /api/v1/me", """{"id":"usr_1","email":"ops@example.com","displayName":"Ops","isPlatformAdmin":true}""");
+        Json("GET /api/v1/datasets", """{"items":[],"nextCursor":null}""");
         Json("GET /api/v1/workspaces", """[{"id":"ws_1","name":"Personal","role":"owner","isPersonal":true}]""");
     }
 

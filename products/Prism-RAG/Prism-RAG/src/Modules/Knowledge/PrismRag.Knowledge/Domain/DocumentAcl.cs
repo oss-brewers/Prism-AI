@@ -1,6 +1,5 @@
 using PrismRag.Abstractions.Connectors;
 using PrismRag.Abstractions.Search;
-using PrismRag.Abstractions.Access;
 
 namespace PrismRag.Knowledge.Domain;
 

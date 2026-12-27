@@ -24,16 +24,6 @@ public sealed record AnonymousEndpoint(string Reason) : EndpointSecurity;
 /// <param name="Reason">What the caller acts on.</param>
 public sealed record SignedInEndpoint(string Reason) : EndpointSecurity;
 
-/// <summary>
-/// The route needs an identity provider's provisioning token (FR-ID-007), and nothing else opens it: the SCIM endpoints.
-/// </summary>
-/// <param name="Reason">What the identity provider does there.</param>
-public sealed record ProvisioningEndpoint(string Reason) : EndpointSecurity
-{
-    /// <summary>The authorization policy of the routes.</summary>
-    public const string Policy = "PrismRag.Provisioning";
-}
-
 /// <summary>The route needs a permission on a resource, which <see cref="PermissionEndpointFilter"/> checks before the handler runs.</summary>
 /// <param name="Permission">The permission.</param>
 /// <param name="Scope">The scope a key must hold; null for routes only keys with <c>admin</c> may call.</param>
@@ -147,14 +137,6 @@ public static class EndpointSecurityExtensions
         return builder.RequireAuthorization().WithMetadata(new SignedInEndpoint(reason));
     }
 
-    /// <summary>The route needs an identity provider's provisioning token.</summary>
-    public static TBuilder RequireProvisioningToken<TBuilder>(this TBuilder builder, string reason)
-        where TBuilder : IEndpointConventionBuilder
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
-        return builder.RequireAuthorization(ProvisioningEndpoint.Policy).WithMetadata(new ProvisioningEndpoint(reason));
-    }
-
     /// <summary>The route needs a permission on a resource of the given kind (the workspace by default).</summary>
     public static TBuilder RequirePermission<TBuilder>(this TBuilder builder, Permission permission, string? scope = null, string resourceKind = ResourceRef.WorkspaceKind)
         where TBuilder : IEndpointConventionBuilder
@@ -176,8 +158,7 @@ public static class EndpointSecurityExtensions
         services.AddSingleton<AuditEndpointFilter>();
         services.AddSingleton<IResourceRefResolver, WorkspaceResourceResolver>();
         services.AddAuthorizationBuilder()
-            .AddPolicy(PlatformAdminEndpoint.Policy, policy => policy.RequireAuthenticatedUser().RequireClaim(PrismRagClaimTypes.PlatformAdmin, "true"))
-            .AddPolicy(ProvisioningEndpoint.Policy, policy => policy.RequireAuthenticatedUser().RequireClaim(PrismRagClaimTypes.Credential, CredentialKinds.ScimToken));
+            .AddPolicy(PlatformAdminEndpoint.Policy, policy => policy.RequireAuthenticatedUser().RequireClaim(PrismRagClaimTypes.PlatformAdmin, "true"));
         return services;
     }
 }

@@ -21,16 +21,17 @@ internal static class ArchitectureRules
 {
     /// <summary>
     /// The modules: the platform's that stay after the carve-out (C3.3 moved Conversations, Agents and Channels to Prism AI
-    /// Studio) and the Templates module of the context layer (C1.7). Models is its contracts alone until C3.7.
+    /// Studio), the Templates module of the context layer (C1.7) and the Access module that replaced Identity (C3.4). Models
+    /// is its contracts alone until C3.7.
     /// </summary>
     public static readonly string[] Modules =
     [
-        "Identity", "Models", "Knowledge", "Ingestion", "Compilation", "Retrieval",
+        "Access", "Models", "Knowledge", "Ingestion", "Compilation", "Retrieval",
         "Memory", "Connectors", "Platform", "Templates",
     ];
 
     /// <summary>The modules every module may depend on.</summary>
-    public static readonly string[] SharedModules = ["Identity", "Platform"];
+    public static readonly string[] SharedModules = ["Access", "Platform"];
 
     /// <summary>Which module may depend on the contracts of which, from the module graph of the design.</summary>
     public static readonly IReadOnlyDictionary<string, string[]> AllowedModuleDependencies = new Dictionary<string, string[]>(StringComparer.Ordinal)

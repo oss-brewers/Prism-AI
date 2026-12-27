@@ -73,13 +73,11 @@ public sealed class DeploymentSettingsTests : IDisposable
     }
 
     [Fact]
-    public void The_key_encryption_key__the_bootstrap_token__the_public_URL_and_the_telemetry_endpoint__become_the_settings_that_read_them()
+    public void The_key_encryption_key_and_the_telemetry_endpoint__become_the_settings_that_read_them()
     {
         var derived = DeploymentSettings.Derive(Configuration(new()
         {
             [DeploymentSettings.KeyEncryptionKeyFile] = Secret("key_encryption_key", "a2V5"),
-            [DeploymentSettings.BootstrapTokenFile] = Secret("bootstrap_token", "token-1"),
-            [DeploymentSettings.PublicUrl] = "https://rag.example.com",
             [DeploymentSettings.OtlpEndpoint] = "http://collector:4317",
         }));
 
@@ -87,10 +85,8 @@ public sealed class DeploymentSettingsTests : IDisposable
         {
             ["Prism:Rag:Plugins:SecretStore:Options:KeyEncryption"] = "Key",
             ["Prism:Rag:Plugins:SecretStore:Options:Key"] = "a2V5",
-            ["Prism:Rag:Identity:DataProtection:KeyEncryption"] = "Key",
-            ["Prism:Rag:Identity:DataProtection:Key"] = "a2V5",
-            ["Prism:Rag:Identity:BootstrapCode"] = "token-1",
-            ["Prism:Rag:Identity:PublicBaseUrl"] = "https://rag.example.com",
+            ["Prism:Rag:Access:DataProtection:KeyEncryption"] = "Key",
+            ["Prism:Rag:Access:DataProtection:Key"] = "a2V5",
             ["OTEL_EXPORTER_OTLP_ENDPOINT"] = "http://collector:4317",
         });
     }
@@ -102,11 +98,7 @@ public sealed class DeploymentSettingsTests : IDisposable
         {
             [DeploymentSettings.KeyEncryptionKeyFile] = Secret("key_encryption_key", "a2V5"),
             ["Prism:Rag:Plugins:SecretStore:Options:Key"] = "Z2l2ZW4=",
-            ["Prism:Rag:Identity:DataProtection:Key"] = "Z2l2ZW4=",
-            [DeploymentSettings.BootstrapTokenFile] = Secret("bootstrap_token", "token-1"),
-            ["Prism:Rag:Identity:BootstrapCode"] = "given",
-            [DeploymentSettings.PublicUrl] = "https://rag.example.com",
-            ["Prism:Rag:Identity:PublicBaseUrl"] = "https://given.example.com",
+            ["Prism:Rag:Access:DataProtection:Key"] = "Z2l2ZW4=",
             [DeploymentSettings.OtlpEndpoint] = "http://collector:4317",
             ["OTEL_EXPORTER_OTLP_ENDPOINT"] = "http://given:4317",
         }));
@@ -120,7 +112,7 @@ public sealed class DeploymentSettingsTests : IDisposable
         var derived = DeploymentSettings.Derive(Configuration(new()
         {
             [DeploymentSettings.KeyEncryptionKeyFile] = Secret("key_encryption_key", "a2V5"),
-            ["Prism:Rag:Identity:DataProtection:KeyEncryption"] = "Certificate",
+            ["Prism:Rag:Access:DataProtection:KeyEncryption"] = "Certificate",
         }));
 
         derived.Keys.Should().BeEquivalentTo("Prism:Rag:Plugins:SecretStore:Options:KeyEncryption", "Prism:Rag:Plugins:SecretStore:Options:Key");
@@ -129,10 +121,10 @@ public sealed class DeploymentSettingsTests : IDisposable
     [Fact]
     public void A_secret_file_that_is_missing_or_empty__stops_the_host_with_the_setting_named()
     {
-        var missing = Configuration(new() { [DeploymentSettings.BootstrapTokenFile] = Path.Combine(_secrets.FullName, "none") });
+        var missing = Configuration(new() { [DeploymentSettings.KeyEncryptionKeyFile] = Path.Combine(_secrets.FullName, "none") });
         var empty = Configuration(new() { [DeploymentSettings.KeyEncryptionKeyFile] = Secret("empty", "  \n") });
 
-        FluentActions.Invoking(() => DeploymentSettings.Derive(missing)).Should().Throw<InvalidOperationException>().WithMessage("*Prism:Rag:Security:BootstrapTokenFile*does not exist*");
+        FluentActions.Invoking(() => DeploymentSettings.Derive(missing)).Should().Throw<InvalidOperationException>().WithMessage("*Prism:Rag:Security:KeyEncryptionKeyFile*does not exist*");
         FluentActions.Invoking(() => DeploymentSettings.Derive(empty)).Should().Throw<InvalidOperationException>().WithMessage("*empty*");
     }
 
@@ -140,14 +132,14 @@ public sealed class DeploymentSettingsTests : IDisposable
     public void A_host_configuration__takes_the_derived_settings()
     {
         var configuration = new ConfigurationManager();
-        configuration.AddInMemoryCollection(new Dictionary<string, string?> { [DeploymentSettings.BootstrapTokenFile] = Secret("bootstrap_token", "token-2") });
+        configuration.AddInMemoryCollection(new Dictionary<string, string?> { [DeploymentSettings.OtlpEndpoint] = "http://collector:4317" });
 
         configuration.AddDeploymentSettings();
         var bare = new ConfigurationManager();
         var sources = bare.Sources.Count;
         bare.AddDeploymentSettings().Sources.Should().HaveCount(sources, "nothing is added without deployment settings");
 
-        configuration["Prism:Rag:Identity:BootstrapCode"].Should().Be("token-2");
+        configuration["OTEL_EXPORTER_OTLP_ENDPOINT"].Should().Be("http://collector:4317");
     }
 
     [Theory]

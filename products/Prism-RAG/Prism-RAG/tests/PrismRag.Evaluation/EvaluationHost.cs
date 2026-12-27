@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Client;
-using PrismRag.Client.Generated.Models;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
@@ -150,13 +149,7 @@ public sealed class EvaluationHost : IAsyncDisposable
             },
             cancellationToken).ConfigureAwait(false);
 
-        using (var anonymous = Connect(host))
-        {
-            await anonymous.V1.Auth.Bootstrap.PostAsync(new BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Evaluation" }, cancellationToken: cancellationToken).ConfigureAwait(false);
-        }
-
-        var client = Connect(host);
-        await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var client = Connect(host, host.Identities.Register(Email, platformAdmin: true));
         return new EvaluationHost(server, host, client, qdrant);
     }
 
@@ -171,6 +164,6 @@ public sealed class EvaluationHost : IAsyncDisposable
         }
     }
 
-    private static PrismRagClient Connect(ApiTestHost host) =>
-        PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.CreateHandler(), MaxRetries = 0 });
+    private static PrismRagClient Connect(ApiTestHost host, TestUser user) =>
+        PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.Identities.Handler(user, host.CreateHandler()), MaxRetries = 0 });
 }

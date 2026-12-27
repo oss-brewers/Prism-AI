@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.TestHost;
 using OpenAI;
 using OpenAI.Chat;
 using PrismRag.Client;
-using PrismRag.Client.Generated.Models;
 using PrismRag.Plugins.Chunking;
 using PrismRag.Plugins.Parsing.Text;
 using PrismRag.Testing.ApiHost;
@@ -205,16 +204,10 @@ public sealed class JourneyJ4Tests : IAsyncLifetime
             Cancellation);
     }
 
-    private async Task<PrismRagClient> SignedInAsync(bool bootstrap)
+    private Task<PrismRagClient> SignedInAsync(bool bootstrap)
     {
-        var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = _host!.Address, Transport = _host.CreateHandler(), MaxRetries = 0 });
-        if (bootstrap)
-        {
-            await client.V1.Auth.Bootstrap.PostAsync(new BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Dana" }, cancellationToken: Cancellation);
-        }
-
-        await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: Cancellation);
-        return client;
+        var user = bootstrap ? _host!.Identities.Register(Email, platformAdmin: true) : _host!.Identities[Email];
+        return Task.FromResult(PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = _host.Address, Transport = _host.Identities.Handler(user, _host.CreateHandler()), MaxRetries = 0 }));
     }
 
     // The official client, as Dana's product configures it: the deployment's /openai/v1, her key, and the model.

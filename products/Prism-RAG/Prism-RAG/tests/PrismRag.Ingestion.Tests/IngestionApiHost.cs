@@ -7,7 +7,6 @@ using PrismRag.Ingestion.Application;
 using PrismRag.Ingestion.Domain;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Models;
-using Generated = PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Ingestion.Tests;
 
@@ -104,12 +103,14 @@ internal sealed class IngestionApiHost : IAsyncDisposable
 
     public PrismRagClient Connect() => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.CreateHandler(), MaxRetries = 0 });
 
-    public async Task<PrismRagClient> OwnerAsync()
+    /// <summary>A client that acts as the user registered under the address, with a token for each request.</summary>
+    public PrismRagClient Connect(string email) => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.Identities.Handler(Host.Identities[email], Host.CreateHandler()), MaxRetries = 0 });
+
+    public Task<PrismRagClient> OwnerAsync()
     {
-        var client = Connect();
-        await client.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
+        var client = Connect(Email);
         client.Workspace = Team;
-        return client;
+        return Task.FromResult(client);
     }
 
     /// <summary>Uploads files to the dataset and answers their document ids.</summary>
@@ -223,14 +224,10 @@ internal sealed class IngestionApiHost : IAsyncDisposable
     private async Task SetUpAsync()
     {
         var cancellation = TestContext.Current.CancellationToken;
-        using (var anonymous = Connect())
-        {
-            await anonymous.V1.Auth.Bootstrap.PostAsync(new Generated.BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Owner" }, cancellationToken: cancellation);
-        }
+        Host.Identities.Register(Email, platformAdmin: true);
 
-        using var owner = Connect();
-        await owner.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: cancellation);
-        Team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Ingestion team" }, cancellationToken: cancellation))!.Id!;
+        using var owner = Connect(Email);
+        Team = Host.Identities.CreateTenant(Host.Identities[Email]);
         owner.Workspace = Team;
         var (status, dataset) = await SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = "Ingested", embeddingModel = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
         status.Should().Be(HttpStatusCode.Created, dataset.ToString());

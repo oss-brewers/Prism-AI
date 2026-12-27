@@ -14,7 +14,6 @@ using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
-using Generated = PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Api.Tests.Mcp;
 
@@ -52,10 +51,7 @@ public sealed class McpHost : IAsyncLifetime
             Settings = new Dictionary<string, string?> { ["Prism:Rag:Plugins:Load:Enabled:1"] = "analysis.standard" },
             Plugins = [typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly],
         }, TestContext.Current.CancellationToken);
-        using (var anonymous = Connect())
-        {
-            await anonymous.V1.Auth.Bootstrap.PostAsync(new Generated.BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Owner" }, cancellationToken: TestContext.Current.CancellationToken);
-        }
+        Host.Identities.Register(Email, platformAdmin: true);
 
         await Host.App.Services.GetRequiredService<ISearchIndexProvider>().EnsureCollectionAsync(ChunkCollection.Spec(Dimensions), TestContext.Current.CancellationToken);
         First = await TeamAsync("First team", "Handbook", [("leave", "Annual leave is twenty-five days."), ("travel", "Travel is booked through the desk."), ("expenses", "Expenses are paid monthly.")]);
@@ -72,12 +68,14 @@ public sealed class McpHost : IAsyncLifetime
 
     public PrismRagClient Connect() => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.CreateHandler(), MaxRetries = 0 });
 
-    public async Task<PrismRagClient> OwnerAsync(string? workspace)
+    /// <summary>A client that acts as the user registered under the address, with a token for each request.</summary>
+    public PrismRagClient Connect(string email) => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.Identities.Handler(Host.Identities[email], Host.CreateHandler()), MaxRetries = 0 });
+
+    public Task<PrismRagClient> OwnerAsync(string? workspace)
     {
-        var client = Connect();
-        await client.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
+        var client = Connect(Email);
         client.Workspace = workspace;
-        return client;
+        return Task.FromResult(client);
     }
 
     /// <summary>A key of a team with the scopes given.</summary>
@@ -137,7 +135,7 @@ public sealed class McpHost : IAsyncLifetime
     private async Task<McpTeam> TeamAsync(string name, string datasetName, IReadOnlyList<(string Id, string Text)> chunks)
     {
         using var owner = await OwnerAsync(workspace: null);
-        var team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = name }, cancellationToken: TestContext.Current.CancellationToken))!.Id!;
+        var team = Host.Identities.CreateTenant(Host.Identities[Email]);
         owner.Workspace = team;
         var (_, dataset) = await SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = datasetName });
         var datasetId = dataset.GetProperty("id").GetString()!;
@@ -278,7 +276,7 @@ public sealed class McpServerTests(McpHost host) : IClassFixture<McpHost>
     public async Task A_request_without_a_key__is_401__and_a_key_without_datasets_read__is_403()
     {
         (await host.InitializeStatusAsync(key: null)).Should().Be(HttpStatusCode.Unauthorized);
-        (await host.InitializeStatusAsync(await host.KeyAsync(host.First, "chat:use"))).Should().Be(HttpStatusCode.Forbidden);
+        (await host.InitializeStatusAsync(await host.KeyAsync(host.First, "agents:run"))).Should().Be(HttpStatusCode.Forbidden);
         (await host.InitializeStatusAsync(await host.KeyAsync(host.First, "datasets:read"))).Should().Be(HttpStatusCode.OK);
     }
 }

@@ -63,18 +63,11 @@ public sealed class ApiTestHostOptions
 
 /// <summary>
 /// The API host as production builds it, with the in-memory plugin and its own PostgreSQL database, migrated as the
-/// migrator migrates it. Registration is open, no email is sent (so an invitation hands its link to the inviter), the
-/// bootstrap code is <see cref="BootstrapCode"/>, and the rate limits are raised, as an operator would, for suites that
-/// sign many users in from one address.
+/// migrator migrates it. It trusts the tokens of <see cref="TestIdentities"/>, and the rate limits are raised, as an
+/// operator would, for suites that send many requests from one address.
 /// </summary>
 public sealed class ApiTestHost : IAsyncDisposable
 {
-    /// <summary>The one-time code the host is given, to create the platform administrator.</summary>
-    public const string BootstrapCode = "api-test-host-bootstrap-code";
-
-    /// <summary>A password the host accepts.</summary>
-    public const string Password = "a long enough passphrase";
-
     private static readonly SemaphoreSlim _firstMigration = new(1, 1);
     private static volatile bool _modelsMade;
 
@@ -89,6 +82,9 @@ public sealed class ApiTestHost : IAsyncDisposable
 
     /// <summary>The running host.</summary>
     public WebApplication App { get; }
+
+    /// <summary>The users the tests act as, with their tenants and roles, and the tokens the host trusts for them.</summary>
+    public TestIdentities Identities { get; } = new();
 
     /// <summary>The connection string of the host's database.</summary>
     public string Database { get; }
@@ -150,9 +146,8 @@ public sealed class ApiTestHost : IAsyncDisposable
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:prismrag"] = database,
-            ["Prism:Rag:Identity:Registration"] = "Open",
-            ["Prism:Rag:Identity:BootstrapCode"] = BootstrapCode,
         });
+        builder.Configuration.AddInMemoryCollection(TestIdentities.Settings);
         if (options.PostgresSearch)
         {
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
@@ -326,10 +321,10 @@ public sealed class ApiTestHost : IAsyncDisposable
             await infrastructure.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        var identity = ModuleContexts.Identity(database);
-        await using (identity.ConfigureAwait(false))
+        var access = ModuleContexts.Access(database);
+        await using (access.ConfigureAwait(false))
         {
-            await identity.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+            await access.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
         }
 
         var platform = ModuleContexts.Platform(database);

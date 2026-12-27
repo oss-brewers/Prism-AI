@@ -21,7 +21,7 @@ public sealed class RlsCoverageTests(PostgresFixture server)
     // The secrets too: each is encrypted for its workspace, so a row moved to another cannot be decrypted there. And the
     // memberships and invitations, which decide who enters a workspace before any workspace scope exists, and the audit
     // log, which platform administrators read across workspaces.
-    private static readonly string[] _exempt = [PlatformTables.OutboxTable, .. QueuePostgresSchema.RoutingTables, .. PrismRag.Plugins.Secrets.DataProtection.SecretsSchema.CryptographicallyIsolatedTables, .. ModuleContexts.IdentityRoutingTables, .. ModuleContexts.PlatformUnisolatedTables];
+    private static readonly string[] _exempt = [PlatformTables.OutboxTable, .. QueuePostgresSchema.RoutingTables, .. PrismRag.Plugins.Secrets.DataProtection.SecretsSchema.CryptographicallyIsolatedTables, .. ModuleContexts.AccessRoutingTables, .. ModuleContexts.PlatformUnisolatedTables];
 
     private static readonly string _uncovered = $"""
         SELECT c.relname

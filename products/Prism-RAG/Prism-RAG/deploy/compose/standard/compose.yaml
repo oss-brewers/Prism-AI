@@ -24,7 +24,7 @@ x-prismrag-common: &prismrag-common
   cap_drop: [ALL]
   security_opt: ['no-new-privileges:true']
   networks: [backend]
-  secrets: [postgres_password, key_encryption_key, bootstrap_token, s3_secret_key]
+  secrets: [postgres_password, key_encryption_key, s3_secret_key]
 
 x-prismrag-db: &prismrag-db
   Prism__Rag__Database__Host: postgres
@@ -84,12 +84,10 @@ x-prismrag-env: &prismrag-env
   Prism__Rag__Plugins__Catalogue__storage.s3__SecretAccessKeyFile: /run/secrets/s3_secret_key
   Prism__Rag__Plugins__Catalogue__storage.s3__CreateBucket: ${PRISM_RAG_S3_CREATE_BUCKET:-true}
   Prism__Rag__Plugins__SecretStore__Provider: dataprotection
-  # Encrypts both key rings in the database: the secret store's and the hosts' own (cookies, anti-forgery, embed tokens).
+  # Encrypts both key rings in the database: the secret store's and the hosts' own (passage handles).
   Prism__Rag__Security__KeyEncryptionKeyFile: /run/secrets/key_encryption_key
-  Prism__Rag__Security__BootstrapTokenFile: /run/secrets/bootstrap_token
-  # Sign-in over plain HTTP, for a deployment reached on this machine only.
+  # Credentials over plain HTTP, for a deployment reached on this machine only.
   Prism__Rag__Security__AllowPlainHttp: ${PRISM_RAG_ALLOW_PLAIN_HTTP:-false}
-  Prism__Rag__Identity__Registration: ${PRISM_RAG_REGISTRATION:-closed}
   Prism__Rag__Telemetry__OtlpEndpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
 
 services:
@@ -358,5 +356,4 @@ networks:
 secrets:
   postgres_password: { file: ../secrets/postgres_password }
   key_encryption_key: { file: ../secrets/key_encryption_key }
-  bootstrap_token: { file: ../secrets/bootstrap_token }
   s3_secret_key: { file: ../secrets/s3_secret_key }

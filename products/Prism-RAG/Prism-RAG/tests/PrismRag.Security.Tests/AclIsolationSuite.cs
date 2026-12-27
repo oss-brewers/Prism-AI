@@ -7,7 +7,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
 using PrismRag.Abstractions.Search;
-using PrismRag.Identity.Contracts;
+using PrismRag.Access.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
@@ -86,7 +86,7 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
         (_open, _) = await UploadAsync($"open-{marker}.txt", _openText);
         await RestrictAsync();
         await IndexAsync();
-        _bobKey = (await SecurityHost.ReadAsync<CreatedApiKeyResponse>(await _bob.SendAsync(HttpMethod.Post, "/api/v1/api-keys", new CreateApiKeyRequest("acl", ["datasets:read", "chat:use", "agents:run"]), _team))).Secret;
+        _bobKey = (await SecurityHost.ReadAsync<CreatedApiKeyResponse>(await _bob.SendAsync(HttpMethod.Post, "/api/v1/api-keys", new CreateApiKeyRequest("acl", ["datasets:read", "agents:run"]), _team))).Secret;
     }
 
     public async ValueTask DisposeAsync() => await _host.DisposeAsync();

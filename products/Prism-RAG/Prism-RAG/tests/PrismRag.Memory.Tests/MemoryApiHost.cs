@@ -7,7 +7,6 @@ using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Models;
-using Generated = PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Memory.Tests;
 
@@ -48,13 +47,10 @@ public sealed class MemoryApiHost : IAsyncLifetime
             Configure = Script.Configure,
         }, cancellation);
 
-        using (var anonymous = Connect())
-        {
-            await anonymous.V1.Auth.Bootstrap.PostAsync(new Generated.BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Owner" }, cancellationToken: cancellation);
-        }
+        Host.Identities.Register(Email, platformAdmin: true);
 
         using var owner = await SignedInAsync(Email);
-        Team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Memory team" }, cancellationToken: cancellation))!.Id!;
+        Team = Host.Identities.CreateTenant(Host.Identities[Email]);
         owner.Workspace = Team;
     }
 
@@ -68,32 +64,24 @@ public sealed class MemoryApiHost : IAsyncLifetime
 
     public PrismRagClient Connect() => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.CreateHandler(), MaxRetries = 0 });
 
-    public async Task<PrismRagClient> SignedInAsync(string email, string? workspace = null)
+    /// <summary>A client that acts as the user registered under the address, with a token for each request.</summary>
+    public PrismRagClient Connect(string email) => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.Identities.Handler(Host.Identities[email], Host.CreateHandler()), MaxRetries = 0 });
+
+    public Task<PrismRagClient> SignedInAsync(string email, string? workspace = null)
     {
-        var client = Connect();
-        await client.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
+        var client = Connect(email);
         client.Workspace = workspace;
-        return client;
+        return Task.FromResult(client);
     }
 
     public Task<PrismRagClient> OwnerAsync() => SignedInAsync(Email, Team);
 
     /// <summary>A user who joins the team workspace in the role given.</summary>
-    public async Task<PrismRagClient> MemberAsync(string role)
+    public Task<PrismRagClient> MemberAsync(string role)
     {
         var email = $"member-{IdFactory.System.NewGuid():N}@example.com";
-        using (var anonymous = Connect())
-        {
-            await anonymous.V1.Auth.Register.PostAsync(new Generated.RegisterRequest { Email = email, Password = ApiTestHost.Password, DisplayName = "Member" }, cancellationToken: TestContext.Current.CancellationToken);
-        }
-
-        using var owner = await OwnerAsync();
-        var invitation = await owner.V1.Workspaces[Team].Invitations.PostAsync(new Generated.InviteMemberRequest { Email = email, Role = role }, cancellationToken: TestContext.Current.CancellationToken);
-        var token = Uri.UnescapeDataString(invitation!.Link!.Split("token=")[1]);
-        var member = await SignedInAsync(email);
-        await member.V1.Invitations[token].Accept.PostAsync(cancellationToken: TestContext.Current.CancellationToken);
-        member.Workspace = Team;
-        return member;
+        Host.Identities.Join(Host.Identities.Register(email), Team, role);
+        return SignedInAsync(email, Team);
     }
 
     /// <summary>Runs work with the host's services in the team workspace.</summary>

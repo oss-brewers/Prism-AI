@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Builder;
 using PrismRag.Compilation;
 using PrismRag.Connectors;
-using PrismRag.Identity;
+using PrismRag.Access;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Models;
 using PrismRag.Infrastructure.Telemetry;
@@ -30,7 +30,7 @@ builder.AddServiceDefaults();
 // The services of each role are registered here as the role's work package arrives, each behind the role gate. The
 // modules come with their job handlers, which the worker runs for the queues it serves; it maps none of their routes.
 builder.Services.AddPrismRagHost(builder.Configuration, builder.Environment, HostKind.Worker);
-builder.Services.AddIdentityModule(builder.Configuration, builder.Environment);
+builder.Services.AddAccessModule(builder.Configuration, builder.Environment);
 builder.Services.AddPlatformModule();
 builder.Services.AddPrismRagModelPath(builder.Configuration);
 builder.Services.AddKnowledgeModule(builder.Configuration);

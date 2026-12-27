@@ -71,16 +71,15 @@ public sealed class CliJourneyTests : IAsyncLifetime
         var folder = Directory.CreateTempSubdirectory("prismrag-journey-");
         try
         {
-            // The deployment is set up from the terminal: its administrator; Prism Gateway serves the models (C2.3).
-            Json(await cli.RunAsync($"admin bootstrap --server {address} --code {ApiTestHost.BootstrapCode} --email {Email} --display-name Dana --password-stdin -o json", ApiTestHost.Password));
-            Json(await cli.RunAsync($"auth login --email {Email} --password-stdin -o json", ApiTestHost.Password));
+            // The deployment is set up from the terminal with an administrator's token; Prism Gateway serves the models (C2.3).
+            Json(await cli.RunAsync($"auth login --server {address} --token-stdin -o json", host.Identities.Token(host.Identities.Register(Email, platformAdmin: true))));
             Json(await cli.RunAsync($"provider default set embedding {ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId} -o json"));
             var dataset = Json(await cli.RunAsync("dataset create --name Manuals -o json")).GetProperty("id").GetString()!;
             var assistant = Json(await cli.RunAsync("assistant create --name Support --dataset Manuals -o json")).GetProperty("id").GetString()!;
             Json(await cli.RunAsync("assistant list -o json")).EnumerateArray().Should().ContainSingle(item => item.GetProperty("id").GetString() == assistant);
 
             // Step 1: an API key for her program, and a second profile signed in with it.
-            var key = Json(await cli.RunAsync("key create --name product-integration --scope datasets:write --scope chat:use --scope agents:run -o json"));
+            var key = Json(await cli.RunAsync("key create --name product-integration --scope datasets:write --scope agents:run -o json"));
             var secret = key.GetProperty("secret").GetString()!;
             Json(await cli.RunAsync($"auth login --profile integration --server {address} --api-key-stdin -o json", secret)).GetProperty("credential").GetString().Should().Be("api key");
 

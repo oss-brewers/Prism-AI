@@ -10,7 +10,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using PrismRag.Api;
-using PrismRag.Identity.Contracts;
+using PrismRag.Access.Contracts;
+using PrismRag.Testing.ApiHost;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Migrations.Postgres;
 using PrismRag.Infrastructure.Persistence;
@@ -27,17 +28,26 @@ public sealed class SecurityDatabaseCollection : ICollectionFixture<PostgresFixt
     public const string Name = "Security database";
 }
 
-/// <summary>A caller of the API: a browser with its cookies and anti-forgery token, or a client with a bearer key, or nobody.</summary>
-internal sealed class Caller(HttpClient client, string name)
+/// <summary>
+/// A caller of the API: a user of the test identity provider, whose every request carries a token for the tenant it names
+/// (their own when it names none); or a client with a bearer key; or nobody.
+/// </summary>
+internal sealed class Caller(HttpClient client, string name, TestIdentities? identities = null, TestUser? account = null)
 {
-    private readonly Dictionary<string, string> _cookies = new(StringComparer.Ordinal);
-    private string? _antiforgery;
-
     public string Name { get; } = name;
 
-    public UserId User { get; set; }
+    public UserId User { get; set; } = account?.Id ?? default;
 
-    public string Email { get; set; } = string.Empty;
+    public string Email { get; set; } = account?.Email ?? string.Empty;
+
+    /// <summary>The identity provider the caller's tokens come from; none for a key or nobody.</summary>
+    public TestIdentities? Identities { get; } = identities;
+
+    /// <summary>The user the caller is; none for a key or nobody.</summary>
+    public TestUser? Account { get; } = account;
+
+    /// <summary>The tenants the caller made, by name.</summary>
+    public Dictionary<string, WorkspaceId> Tenants { get; } = new(StringComparer.Ordinal);
 
     public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body = null, WorkspaceId? workspace = null, string? ifMatch = null)
     {
@@ -55,47 +65,13 @@ internal sealed class Caller(HttpClient client, string name)
             request.Headers.Add(WorkspaceHeaders.WorkspaceId, named.ToString());
         }
 
-        if (_antiforgery is not null && method != HttpMethod.Get)
+        if (Identities is not null && Account is not null && !client.DefaultRequestHeaders.Contains("Authorization"))
         {
-            request.Headers.Add("X-CSRF-TOKEN", _antiforgery);
-        }
-
-        return await SendAsync(request);
-    }
-
-    // Keeps the cookies the server sets, as a browser does.
-    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request)
-    {
-        if (_cookies.Count > 0)
-        {
-            request.Headers.Add("Cookie", string.Join("; ", _cookies.Select(cookie => $"{cookie.Key}={cookie.Value}")));
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Identities.Token(Account, workspace?.ToString()));
         }
 
         // Answered once the headers arrive, so that a stream that never ends, such as the progress stream, answers too.
-        var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, TestContext.Current.CancellationToken);
-        foreach (var header in response.Headers.TryGetValues("Set-Cookie", out var values) ? values : [])
-        {
-            var pair = header.Split(';')[0];
-            var separator = pair.IndexOf('=', StringComparison.Ordinal);
-            var value = pair[(separator + 1)..];
-            if (value.Length == 0 || header.Contains("expires=Thu, 01 Jan 1970", StringComparison.OrdinalIgnoreCase))
-            {
-                _cookies.Remove(pair[..separator]);
-            }
-            else
-            {
-                _cookies[pair[..separator]] = value;
-            }
-        }
-
-        return response;
-    }
-
-    public async Task RefreshAntiforgeryAsync()
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/auth/antiforgery");
-        using var response = await SendAsync(request);
-        _antiforgery = (await response.Content.ReadFromJsonAsync<AntiforgeryResponse>(TestContext.Current.CancellationToken))!.Token;
+        return await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, TestContext.Current.CancellationToken);
     }
 
     public override string ToString() => Name;
@@ -127,17 +103,12 @@ internal sealed class SecurityHostOptions
 }
 
 /// <summary>
-/// The API host as production builds it, on a test server, with the in-memory plugin and its own PostgreSQL
-/// database, migrated as the migrator migrates it. Registration is open and no email is sent, so that an invitation
-/// hands its link to the inviter.
+/// The API host as production builds it, on a test server, with the in-memory plugin and its own PostgreSQL database,
+/// migrated as the migrator migrates it. It trusts the tokens of <see cref="TestIdentities"/>: the suites' users and their
+/// tenants are made there, as an identity provider would make them (C3.4).
 /// </summary>
 internal sealed class SecurityHost : IAsyncDisposable
 {
-    public const string Password = "a long enough passphrase";
-
-    /// <summary>The one-time code the host is given, so that the suite can create the platform administrator.</summary>
-    public const string BootstrapCode = "security-suite-bootstrap-code";
-
     /// <summary>A setting of workspace scope that only the suite has, for the isolation seeder of workspace settings.</summary>
     public static readonly SettingKey<string> WorkspaceNote = new("security_suite.workspace_note", string.Empty, SettingScope.Workspace, "A note the isolation suite seeds.");
 
@@ -152,6 +123,9 @@ internal sealed class SecurityHost : IAsyncDisposable
     public WebApplication App { get; }
 
     public string Database { get; }
+
+    /// <summary>The users the suites act as, with their tenants and roles.</summary>
+    public TestIdentities Identities { get; } = new();
 
     /// <summary>Every route of the API with what it declares.</summary>
     public IReadOnlyList<EndpointSecurityMetadata> Routes => EndpointSecurityMetadata.Describe(((IEndpointRouteBuilder)App).DataSources);
@@ -168,9 +142,9 @@ internal sealed class SecurityHost : IAsyncDisposable
             await infrastructure.Database.MigrateAsync(cancellation);
         }
 
-        await using (var identity = ModuleContexts.Identity(database))
+        await using (var access = ModuleContexts.Access(database))
         {
-            await identity.Database.MigrateAsync(cancellation);
+            await access.Database.MigrateAsync(cancellation);
         }
 
         await using (var platform = ModuleContexts.Platform(database))
@@ -232,11 +206,9 @@ internal sealed class SecurityHost : IAsyncDisposable
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:prismrag"] = database,
-            ["Prism:Rag:Identity:Registration"] = "Open",
-            ["Prism:Rag:Identity:BootstrapCode"] = BootstrapCode,
-
             ["Prism:Rag:Adapters:Responses:Enabled"] = "true",
         });
+        builder.Configuration.AddInMemoryCollection(TestIdentities.Settings);
         builder.Configuration.AddInMemoryCollection(options.Settings.ToDictionary(setting => setting.Key, setting => setting.Value?.Replace(SecurityHostOptions.DatabasePlaceholder, database, StringComparison.Ordinal)));
         builder.AddPrismRagApi(PluginCatalog.FromAssemblies([typeof(InMemoryPlugin).Assembly, .. options.Plugins]));
         builder.Services.AddSetting(WorkspaceNote);
@@ -246,7 +218,7 @@ internal sealed class SecurityHost : IAsyncDisposable
         app.UsePrismRagApi();
         await app.StartAsync(cancellation);
 
-        // The suites sign many users in from one address: the limits are raised as an operator would, at run time.
+        // The suites send many requests from one address: the limits are raised as an operator would, at run time.
         var settings = app.Services.GetRequiredService<ISettings>();
         foreach (var limit in new[] { ApiSettings.AuthenticationPerMinute, ApiSettings.ManagementPerMinute, ApiSettings.InferencePerMinute })
         {
@@ -270,69 +242,37 @@ internal sealed class SecurityHost : IAsyncDisposable
         return (T)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
     }
 
-    /// <summary>The personal workspace of a caller who has no other.</summary>
-    public static async Task<WorkspaceId> PersonalWorkspaceAsync(Caller caller) =>
-        (await ReadAsync<List<WorkspaceResponse>>(await caller.SendAsync(HttpMethod.Get, "/api/v1/workspaces"))).Single().Id;
+    /// <summary>The tenant of a caller's own.</summary>
+    public static Task<WorkspaceId> PersonalWorkspaceAsync(Caller caller) =>
+        Task.FromResult(WorkspaceId.Parse(caller.Account?.PersonalTenant ?? throw new InvalidOperationException($"{caller} is not a user.")));
 
-    /// <summary>The workspace of a caller's of the name given.</summary>
-    public static async Task<WorkspaceId> PersonalWorkspaceOfAsync(Caller caller, string name) =>
-        (await ReadAsync<List<WorkspaceResponse>>(await caller.SendAsync(HttpMethod.Get, "/api/v1/workspaces"))).First(workspace => workspace.Name == name).Id;
+    /// <summary>The tenant a caller made under the name given.</summary>
+    public static Task<WorkspaceId> PersonalWorkspaceOfAsync(Caller caller, string name) => Task.FromResult(caller.Tenants[name]);
 
     /// <summary>A caller without a credential.</summary>
-    public async Task<Caller> AnonymousAsync()
-    {
-        var caller = NewCaller("anonymous");
-        await caller.RefreshAntiforgeryAsync();
-        return caller;
-    }
+    public Task<Caller> AnonymousAsync() => Task.FromResult(NewCaller("anonymous"));
 
-    /// <summary>Creates the platform administrator with the bootstrap code and signs in; only while no user exists.</summary>
-    public async Task<Caller> AdministratorAsync()
-    {
-        var caller = NewCaller("administrator");
-        caller.Email = $"administrator-{IdFactory.System.NewGuid():N}@example.com";
-        await caller.RefreshAntiforgeryAsync();
-        (await caller.SendAsync(HttpMethod.Post, "/api/v1/auth/bootstrap", new BootstrapRequest(BootstrapCode, caller.Email, Password, "Administrator"))).StatusCode.Should().Be(HttpStatusCode.Created);
-        (await caller.SendAsync(HttpMethod.Post, "/api/v1/auth/sign-in", new SignInRequest(caller.Email, Password))).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        await caller.RefreshAntiforgeryAsync();
-        caller.User = (await ReadAsync<ProfileResponse>(await caller.SendAsync(HttpMethod.Get, "/api/v1/me"))).Id;
-        return caller;
-    }
+    /// <summary>A user whose tokens say they administer the deployment.</summary>
+    public Task<Caller> AdministratorAsync() =>
+        Task.FromResult(NewCaller("administrator", Identities.Register($"administrator-{IdFactory.System.NewGuid():N}@example.com", platformAdmin: true)));
 
-    /// <summary>Registers an account and signs it in; its personal workspace exists when this returns.</summary>
-    public async Task<Caller> SignUpAsync(string name)
-    {
-        var caller = NewCaller(name);
-        caller.Email = $"{name}-{IdFactory.System.NewGuid():N}@example.com";
-        await caller.RefreshAntiforgeryAsync();
-        (await caller.SendAsync(HttpMethod.Post, "/api/v1/auth/register", new RegisterRequest(caller.Email, Password, name))).StatusCode.Should().Be(HttpStatusCode.Accepted);
-        (await caller.SendAsync(HttpMethod.Post, "/api/v1/auth/sign-in", new SignInRequest(caller.Email, Password))).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        await caller.RefreshAntiforgeryAsync();
-        caller.User = (await ReadAsync<ProfileResponse>(await caller.SendAsync(HttpMethod.Get, "/api/v1/me"))).Id;
-        await Eventually.BecomesTrueAsync(
-            async () => (await ReadAsync<List<WorkspaceResponse>>(await caller.SendAsync(HttpMethod.Get, "/api/v1/workspaces"))).Count == 1,
-            "the personal workspace follows from the registration event",
-            cancellationToken: TestContext.Current.CancellationToken);
-        return caller;
-    }
+    /// <summary>A user of the identity provider, the owner of a tenant of their own.</summary>
+    public Task<Caller> SignUpAsync(string name) => Task.FromResult(NewCaller(name, Identities.Register($"{name}-{IdFactory.System.NewGuid():N}@example.com")));
 
-    /// <summary>A workspace of the owner's, with the members given joined in their roles.</summary>
-    public static async Task<WorkspaceId> TeamAsync(Caller owner, string name, params (Caller Member, string Role)[] members)
+    /// <summary>A tenant of the owner's, with the members given in their roles.</summary>
+    public static Task<WorkspaceId> TeamAsync(Caller owner, string name, params (Caller Member, string Role)[] members)
     {
-        var team = (await ReadAsync<WorkspaceResponse>(await owner.SendAsync(HttpMethod.Post, "/api/v1/workspaces", new CreateWorkspaceRequest(name)))).Id;
+        ArgumentNullException.ThrowIfNull(owner);
+        var identities = owner.Identities ?? throw new InvalidOperationException($"{owner} is not a user.");
+        var team = WorkspaceId.Parse(identities.CreateTenant(owner.Account!));
         foreach (var (member, role) in members)
         {
-            var invitation = await ReadAsync<InvitationResponse>(await owner.SendAsync(HttpMethod.Post, $"/api/v1/workspaces/{team}/invitations", new InviteMemberRequest(member.Email, role)));
-            var token = Uri.UnescapeDataString(invitation.Link!.Split("token=")[1]);
-            (await member.SendAsync(HttpMethod.Post, $"/api/v1/invitations/{Uri.EscapeDataString(token)}/accept")).StatusCode.Should().Be(HttpStatusCode.OK);
+            identities.Join(member.Account!, team.ToString(), role);
         }
 
-        return team;
+        owner.Tenants[name] = team;
+        return Task.FromResult(team);
     }
-
-    /// <summary>A pending invitation of the workspace, to name in routes.</summary>
-    public static async Task<Guid> PendingInvitationAsync(Caller owner, WorkspaceId workspace) =>
-        (await ReadAsync<InvitationResponse>(await owner.SendAsync(HttpMethod.Post, $"/api/v1/workspaces/{workspace}/invitations", new InviteMemberRequest($"pending-{IdFactory.System.NewGuid():N}@example.com")))).Id;
 
     /// <summary>A client with a key the user makes in the workspace with the scopes given.</summary>
     public async Task<Caller> KeyAsync(Caller user, WorkspaceId workspace, params string[] scopes)
@@ -396,11 +336,11 @@ internal sealed class SecurityHost : IAsyncDisposable
         NpgsqlConnection.ClearPool(connection);
     }
 
-    private Caller NewCaller(string name)
+    private Caller NewCaller(string name, TestUser? account = null)
     {
         var client = App.GetTestClient();
         client.BaseAddress = new Uri("https://localhost");
         _clients.Add(client);
-        return new Caller(client, name);
+        return new Caller(client, name, account is null ? null : Identities, account);
     }
 }

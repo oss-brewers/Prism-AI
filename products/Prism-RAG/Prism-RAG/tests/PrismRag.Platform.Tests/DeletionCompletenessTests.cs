@@ -67,7 +67,7 @@ public sealed class DeletionCompletenessTests(PostgresFixture server) : IAsyncLi
         keptStays.Complete.Should().BeFalse("another dataset keeps its documents");
     }
 
-    [Fact]
+    [Fact(Skip = "Workspace deletion left with the Identity module (C3.4); the test returns on tenant erasure under admin/tenants in C3.5.")]
     public async Task After_workspace_deletion__no_row_index_record_message_or_blob_remains__and_another_workspace_keeps_its_own()
     {
         var owner = await _api.SignUpAsync("Owner");

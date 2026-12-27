@@ -1,13 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
-using PrismRag.Identity.Contracts;
-using PrismRag.Infrastructure.Tenancy;
-using PrismRag.SharedKernel;
+using PrismRag.Access.Contracts;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
@@ -23,7 +19,6 @@ namespace PrismRag.Security.Tests;
 [Collection(SecurityDatabaseCollection.Name)]
 public sealed partial class SurfaceIsolationTests(PostgresFixture server) : IAsyncLifetime
 {
-    private const string Shop = "https://shop.example.com";
 
     private SecurityHost _host = null!;
     private Caller _alice = null!;
@@ -41,7 +36,7 @@ public sealed partial class SurfaceIsolationTests(PostgresFixture server) : IAsy
         var bob = await _host.SignUpAsync("bob");
         _alpha = await SecurityHost.TeamAsync(_alice, "Alpha");
         var bravo = await SecurityHost.TeamAsync(bob, $"Bravo-{IdFactory.System.NewGuid():N}");
-        _aliceKey = (await SecurityHost.ReadAsync<CreatedApiKeyResponse>(await _alice.SendAsync(HttpMethod.Post, "/api/v1/api-keys", new CreateApiKeyRequest("surfaces", ["datasets:read", "datasets:write", "chat:use", "agents:run"]), _alpha))).Secret;
+        _aliceKey = (await SecurityHost.ReadAsync<CreatedApiKeyResponse>(await _alice.SendAsync(HttpMethod.Post, "/api/v1/api-keys", new CreateApiKeyRequest("surfaces", ["datasets:read", "datasets:write", "agents:run"]), _alpha))).Secret;
 
         var (dataset, document, documentName) = await DocumentSeeds.UploadAsync(bob, bravo);
         var (assistant, assistantName) = await ConversationSeeds.AssistantAsync(bob, bravo);
@@ -137,44 +132,6 @@ public sealed partial class SurfaceIsolationTests(PostgresFixture server) : IAsy
         await ExpectNothingOfBravoAsync(response);
     }
 
-    [Fact]
-    public async Task Every_public_path__opened_by_a_token_of_another_workspace__answers_nothing()
-    {
-        var (assistant, _) = await ConversationSeeds.AssistantAsync(_alice, _alpha);
-        var token = await EmbedTokenAsync("assistant", assistant);
-        var routes = _host.Routes.Where(route => route.Pattern.StartsWith("/api/v1/public/", StringComparison.Ordinal)).ToList();
-        var failures = new List<string>();
-
-        routes.Should().NotBeEmpty();
-        foreach (var route in routes)
-        {
-            foreach (var method in route.Methods)
-            {
-                var path = RouteValue().Replace(route.Pattern, match => _bravo.GetValueOrDefault(match.Groups["name"].Value, "x"));
-                using var request = new HttpRequestMessage(new HttpMethod(method), path);
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-                request.Headers.Add("Origin", Shop);
-                if (method is "POST" or "PUT" or "PATCH")
-                {
-                    request.Content = System.Net.Http.Json.JsonContent.Create(new { question = "Tell me what you know.", query = "content" });
-                }
-
-                using var client = _host.App.GetTestClient();
-                client.BaseAddress = new Uri("https://localhost");
-                using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, Cancellation);
-                var body = response.Content.Headers.ContentType?.MediaType == "text/event-stream" ? string.Empty : await response.Content.ReadAsStringAsync(Cancellation);
-                if (response.IsSuccessStatusCode)
-                {
-                    failures.Add($"{method} {route.Pattern}: answered {(int)response.StatusCode} for another workspace's resource");
-                }
-
-                failures.AddRange(_secrets.Where(secret => body.Contains(secret, StringComparison.OrdinalIgnoreCase)).Select(secret => $"{method} {route.Pattern}: the answer holds '{secret}'"));
-            }
-        }
-
-        failures.Should().BeEmpty();
-    }
-
     // The arguments of a tool, by the names of its parameters: another workspace's ids where it takes ids, words elsewhere.
     private Dictionary<string, object?> Arguments(JsonElement schema)
     {
@@ -219,16 +176,4 @@ public sealed partial class SurfaceIsolationTests(PostgresFixture server) : IAsy
         // An id the caller sent may be echoed in a refusal; a name, a text or anything else of B may not.
         _secrets.Where(secret => body.Contains(secret, StringComparison.OrdinalIgnoreCase)).Should().BeEmpty($"{response.RequestMessage!.RequestUri} must say nothing of another workspace");
     }
-
-    private async Task<string> EmbedTokenAsync(string kind, string resource)
-    {
-        await using var scope = _host.App.Services.CreateAsyncScope();
-        using var acting = WorkspaceScope.Begin(_alpha, _alice.User, WorkspaceRole.Owner);
-        var issued = await scope.ServiceProvider.GetRequiredService<IEmbedTokens>().IssueAsync(_alice.User, _alpha, new IssueEmbedTokenRequest(kind, resource, [Shop], TimeProvider.System.GetUtcNow().AddHours(1)), Cancellation);
-        issued.IsSuccess.Should().BeTrue(issued.IsFailure ? issued.Error.Message : string.Empty);
-        return issued.Value.Token;
-    }
-
-    [GeneratedRegex(@"\{\*{0,2}(?<name>\w+)(:[^}]*)?\}")]
-    private static partial Regex RouteValue();
 }

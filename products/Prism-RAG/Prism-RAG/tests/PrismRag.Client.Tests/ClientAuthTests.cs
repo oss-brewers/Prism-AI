@@ -1,6 +1,5 @@
 using System.Net;
 using PrismRag.Client.Generated.Models;
-using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 
@@ -21,29 +20,21 @@ public sealed class ClientHostFixture(PostgresFixture server) : IAsyncLifetime
 
     public ApiTestHost Host => _host ?? throw new InvalidOperationException("The host was not started.");
 
-    public PrismRagClient Connect(string? apiKey = null, string? workspace = null, CookieContainer? cookies = null) => PrismRagClient.Create(new PrismRagClientOptions
+    public PrismRagClient Connect(string? apiKey = null, string? workspace = null, bool asAdministrator = false) => PrismRagClient.Create(new PrismRagClientOptions
     {
         BaseAddress = Host.Address,
         ApiKey = apiKey,
-        Cookies = cookies,
         Workspace = workspace,
-        Transport = Host.CreateHandler(),
+        Transport = asAdministrator ? Host.Identities.Handler(Host.Identities[Email], Host.CreateHandler()) : Host.CreateHandler(),
     });
 
-    /// <summary>A session of the administrator, signed in.</summary>
-    public async Task<PrismRagClient> SignedInAsync(string? workspace = null)
-    {
-        var client = Connect();
-        await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
-        client.Workspace = workspace;
-        return client;
-    }
+    /// <summary>The administrator, with a token for each request.</summary>
+    public Task<PrismRagClient> SignedInAsync(string? workspace = null) => Task.FromResult(Connect(workspace: workspace, asAdministrator: true));
 
     public async ValueTask InitializeAsync()
     {
         _host = await ApiTestHost.StartAsync(server, cancellationToken: TestContext.Current.CancellationToken);
-        using var client = Connect();
-        await client.V1.Auth.Bootstrap.PostAsync(new BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Administrator" }, cancellationToken: TestContext.Current.CancellationToken);
+        _host.Identities.Register(Email, platformAdmin: true);
     }
 
     public async ValueTask DisposeAsync()
@@ -62,20 +53,13 @@ public sealed class ClientAuthTests(ClientHostFixture fixture) : IClassFixture<C
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task A_session__signs_in_with_the_anti_forgery_token_and_keeps_its_cookie()
+    public async Task An_access_token__is_sent_as_a_bearer_token()
     {
-        var cookies = new CookieContainer();
-        using (var client = fixture.Connect(cookies: cookies))
-        {
-            await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = ClientHostFixture.Email, Password = ApiTestHost.Password }, cancellationToken: Cancellation);
-        }
+        using var client = fixture.Connect(apiKey: fixture.Host.Identities.Token(fixture.Host.Identities[ClientHostFixture.Email]));
 
-        // A new client with the same cookies is the same session, as the CLI resumes it from a profile.
-        using var resumed = fixture.Connect(cookies: cookies);
-        var me = await resumed.V1.Me.GetAsync(cancellationToken: Cancellation);
+        var datasets = await client.Http.GetAsync(new Uri("api/v1/datasets", UriKind.Relative), Cancellation);
 
-        me!.Email.Should().Be(ClientHostFixture.Email);
-        me.IsPlatformAdmin.Should().BeTrue();
+        datasets.StatusCode.Should().Be(HttpStatusCode.OK, await datasets.Content.ReadAsStringAsync(Cancellation));
     }
 
     [Fact]
@@ -85,24 +69,24 @@ public sealed class ClientAuthTests(ClientHostFixture fixture) : IClassFixture<C
         var created = await session.V1.ApiKeys.PostAsync(new CreateApiKeyRequest { Name = "client-tests", Scopes = ["datasets:read"] }, cancellationToken: Cancellation);
 
         using var keyed = fixture.Connect(apiKey: created!.Secret);
-        var me = await keyed.V1.Me.GetAsync(cancellationToken: Cancellation);
+        var datasets = await keyed.Http.GetAsync(new Uri("api/v1/datasets", UriKind.Relative), Cancellation);
 
-        me!.Email.Should().Be(ClientHostFixture.Email);
+        datasets.StatusCode.Should().Be(HttpStatusCode.OK, await datasets.Content.ReadAsStringAsync(Cancellation));
     }
 
     [Fact]
     public async Task The_workspace__is_sent_with_every_request()
     {
+        var team = fixture.Host.Identities.CreateTenant(fixture.Host.Identities[ClientHostFixture.Email]);
         using var session = await fixture.SignedInAsync();
-        var team = await session.V1.Workspaces.PostAsync(new CreateWorkspaceRequest { Name = $"Team {IdFactory.System.NewGuid():N}" }, cancellationToken: Cancellation).Described();
-        using var inTeam = await fixture.SignedInAsync(workspace: team!.Id);
+        using var inTeam = await fixture.SignedInAsync(workspace: team);
         await inTeam.V1.ApiKeys.PostAsync(new CreateApiKeyRequest { Name = "team-key", Scopes = ["datasets:read"] }, cancellationToken: Cancellation).Described();
 
         var teamKeys = await inTeam.V1.ApiKeys.GetAsync(cancellationToken: Cancellation);
         var personalKeys = await session.V1.ApiKeys.GetAsync(cancellationToken: Cancellation);
 
         teamKeys!.Select(key => key.Name).Should().Contain("team-key");
-        personalKeys!.Select(key => key.Name).Should().NotContain("team-key", "without the header the request acts in the personal workspace");
+        personalKeys!.Select(key => key.Name).Should().NotContain("team-key", "without the header the request acts in the tenant of the token");
     }
 
     [Fact]
@@ -110,11 +94,11 @@ public sealed class ClientAuthTests(ClientHostFixture fixture) : IClassFixture<C
     {
         using var anonymous = fixture.Connect();
 
-        var call = async () => await anonymous.V1.Me.GetAsync(cancellationToken: Cancellation);
+        var call = async () => await anonymous.V1.ApiKeys.GetAsync(cancellationToken: Cancellation);
 
         var problem = (await call.Should().ThrowAsync<Problem>()).Which;
         problem.ResponseStatusCode.Should().Be(401);
-        problem.Code.Should().Be("auth.required");
+        problem.Code.Should().Be("access.credential_required");
         problem.TraceId.Should().NotBeNullOrEmpty();
     }
 

@@ -1,7 +1,7 @@
 using PrismRag.Abstractions.Access;
 using System.Net;
 using System.Text.RegularExpressions;
-using PrismRag.Identity.Contracts;
+using PrismRag.Access.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
@@ -400,7 +400,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
 
     // A scope the route does not require, so that a key that holds only it is refused for its scope.
     private static string WrongScope(EndpointSecurityMetadata route) =>
-        route.Security is PermissionEndpoint { Scope: "chat:use" } ? "datasets:read" : "chat:use";
+        route.Security is PermissionEndpoint { Scope: "agents:run" } ? "datasets:read" : "agents:run";
     // A shared dataset, or agent, owned by the workspace's owner: every member reads it, editors edit it, and its owner and the
     // workspace's admins delete it or change its sharing (design document 07, section 3).
     private static string ExpectedForSharedResource(string principal, Permission permission) => principal switch
@@ -487,7 +487,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
                 using var response = await (await _host.AnonymousAsync()).SendAsync(new HttpMethod(method), await FillAsync(route.Pattern, default));
                 // A route may refuse what it is sent (a wrong password is a 401), but never for want of a session.
                 var code = await SecurityHost.CodeOfAsync(response);
-                if (code is IdentityErrorCodes.Required or PermissionErrorCodes.Forbidden or PermissionErrorCodes.NotFound)
+                if (code is AccessErrorCodes.CredentialRequired or PermissionErrorCodes.Forbidden or PermissionErrorCodes.NotFound)
                 {
                     failures.Add($"{method} {route.Pattern}: an anonymous caller got {(int)response.StatusCode} {code}");
                 }
@@ -514,15 +514,14 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
         _ => status != HttpStatusCode.Unauthorized && code is not (PermissionErrorCodes.Forbidden or PermissionErrorCodes.NotFound),
     };
 
-    // Route values: the workspace given, its viewer as the member, a pending invitation, and placeholders for the rest.
+    // Route values: the workspace given, its viewer as the member, and placeholders for the rest.
     private async Task<string> FillAsync(string pattern, WorkspaceId workspace)
     {
-        var invitation = pattern.Contains("{invitationId", StringComparison.Ordinal) ? await SecurityHost.PendingInvitationAsync(_owner, workspace) : Guid.Empty;
+        await Task.CompletedTask;
         return RouteValue().Replace(pattern, match => match.Groups["name"].Value switch
         {
             "workspaceId" => workspace.ToString(),
             "userId" => _viewer.User.ToString(),
-            "invitationId" => invitation.ToString(),
             "keyId" or "operationId" or "instanceId" or "fileId" or "folderId" or "credentialId" or "serverId" or "webhookId" or "tokenId" => Guid.Empty.ToString(),
             "token" => "not-a-token",
             "name" => ApiSettings.ManagementPerMinute.Name,

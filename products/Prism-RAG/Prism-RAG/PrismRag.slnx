@@ -138,13 +138,14 @@
     <Project Path="src/Plugins/Messaging/PrismRag.Plugins.Queue.RabbitMq/PrismRag.Plugins.Queue.RabbitMq.csproj" />
   </Folder>
   <Folder Name="/src/Modules/">
-    <Project Path="src/Modules/Identity/PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />
-    <Project Path="src/Modules/Identity/PrismRag.Identity/PrismRag.Identity.csproj" />
+    <Project Path="src/Modules/Access/PrismRag.Access.Contracts/PrismRag.Access.Contracts.csproj" />
+    <Project Path="src/Modules/Access/PrismRag.Access/PrismRag.Access.csproj" />
     <Project Path="src/Modules/Platform/PrismRag.Platform.Contracts/PrismRag.Platform.Contracts.csproj" />
     <Project Path="src/Modules/Platform/PrismRag.Platform/PrismRag.Platform.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PrismRag.Abstractions.Tests/PrismRag.Abstractions.Tests.csproj" />
+    <Project Path="tests/PrismRag.Access.Tests/PrismRag.Access.Tests.csproj" />
     <Project Path="tests/PrismRag.Api.Tests/PrismRag.Api.Tests.csproj" />
     <Project Path="tests/PrismRag.ArchitectureTests/PrismRag.ArchitectureTests.csproj" />
     <Project Path="tests/PrismRag.Cli.Tests/PrismRag.Cli.Tests.csproj" />
@@ -155,7 +156,6 @@
     <Project Path="tests/PrismRag.E2E.Tests/PrismRag.E2E.Tests.csproj" />
     <Project Path="tests/PrismRag.Evaluation/PrismRag.Evaluation.csproj" />
     <Project Path="tests/PrismRag.Evaluation.Tests/PrismRag.Evaluation.Tests.csproj" />
-    <Project Path="tests/PrismRag.Identity.Tests/PrismRag.Identity.Tests.csproj" />
     <Project Path="tests/PrismRag.Infrastructure.Tests/PrismRag.Infrastructure.Tests.csproj" />
     <Project Path="tests/PrismRag.Migration.Tests/PrismRag.Migration.Tests.csproj" />
     <Project Path="tests/PrismRag.Migrator.Tests/PrismRag.Migrator.Tests.csproj" />

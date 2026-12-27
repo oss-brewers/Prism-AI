@@ -3,7 +3,6 @@ using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
@@ -80,23 +79,15 @@ public sealed class SecurityHeadersTests(PostgresFixture server) : IAsyncLifetim
     }
 
     [Fact]
-    public async Task The_session_and_anti_forgery_cookies__are_host_prefixed_http_only_secure_and_same_site()
+    public async Task No_answer__sets_a_cookie__as_credentials_travel_in_a_header_only()
     {
-        using var client = _host.App.GetTestClient();
-        client.BaseAddress = new Uri("https://localhost");
-        using var antiforgery = await client.GetAsync(new Uri("/api/v1/auth/antiforgery", UriKind.Relative), TestContext.Current.CancellationToken);
-        var token = (await antiforgery.Content.ReadFromJsonAsync<AntiforgeryResponse>(TestContext.Current.CancellationToken))!.Token;
-        var cookie = Cookies(antiforgery).Single(value => value.StartsWith("__Host-prismrag_antiforgery=", StringComparison.Ordinal));
-        using var signIn = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/sign-in") { Content = JsonContent.Create(new SignInRequest(_owner.Email, SecurityHost.Password)) };
-        signIn.Headers.Add("X-CSRF-TOKEN", token);
-        signIn.Headers.Add("Cookie", cookie.Split(';')[0]);
-        using var signedIn = await client.SendAsync(signIn, TestContext.Current.CancellationToken);
+        using var open = await GetAsync("/health/live");
+        using var signedIn = await _owner.SendAsync(HttpMethod.Get, "/api/v1/datasets");
+        using var refused = await GetAsync("/api/v1/datasets");
 
-        signedIn.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        var session = Cookies(signedIn).Single(value => value.StartsWith("__Host-prismrag_session=", StringComparison.Ordinal)).ToUpperInvariant();
-        session.Should().Contain("HTTPONLY").And.Contain("SECURE").And.Contain("SAMESITE=LAX").And.Contain("PATH=/;").And.NotContain("DOMAIN=");
-        cookie.ToUpperInvariant().Should().Contain("HTTPONLY").And.Contain("SECURE").And.Contain("SAMESITE=STRICT").And.Contain("PATH=/;").And.NotContain("DOMAIN=");
-        Cookies(antiforgery).Concat(Cookies(signedIn)).Should().OnlyContain(value => value.StartsWith("__Host-", StringComparison.Ordinal), "where plain HTTP is not allowed every cookie takes the prefix (D-R1-07)");
+        signedIn.StatusCode.Should().Be(HttpStatusCode.OK);
+        refused.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        new[] { open, signedIn, refused }.SelectMany(Cookies).Should().BeEmpty("Prism-RAG keeps no session (C3.4)");
     }
 
     [Fact]
@@ -175,7 +166,7 @@ public sealed class SecurityHeadersTests(PostgresFixture server) : IAsyncLifetim
             case "openapi":
                 return Expect(await GetAsync("/openapi/v1.json"), HttpStatusCode.OK);
             case "openai":
-                var key = await _host.KeyAsync(_owner, await PersonalWorkspaceAsync(), "chat:use");
+                var key = await _host.KeyAsync(_owner, await PersonalWorkspaceAsync(), "agents:run");
                 return Expect(await key.SendAsync(HttpMethod.Get, "/openai/v1/models"), HttpStatusCode.OK);
             case "mcp":
                 return Expect(await SendAsync(HttpMethod.Post, "/mcp", JsonContent.Create(new { jsonrpc = "2.0", id = 1, method = "initialize" })), HttpStatusCode.Unauthorized);
@@ -216,8 +207,7 @@ public sealed class SecurityHeadersTests(PostgresFixture server) : IAsyncLifetim
         return await client.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
-    private async Task<WorkspaceId> PersonalWorkspaceAsync() =>
-        (await SecurityHost.ReadAsync<List<WorkspaceResponse>>(await _owner.SendAsync(HttpMethod.Get, "/api/v1/workspaces"))).Single().Id;
+    private Task<WorkspaceId> PersonalWorkspaceAsync() => SecurityHost.PersonalWorkspaceAsync(_owner);
 
     private async Task<(string Dataset, string? Document)> DatasetAsync(bool withDocument = false)
     {

@@ -255,11 +255,11 @@ public sealed class OpenApiDocumentTests
         var components = document.GetProperty("components");
 
         document.GetProperty("info").GetProperty("title").GetString().Should().Be("Prism-RAG API");
-        components.GetProperty("securitySchemes").EnumerateObject().Select(scheme => scheme.Name).Should().Contain(["session", "apiKey"]);
+        components.GetProperty("securitySchemes").EnumerateObject().Select(scheme => scheme.Name).Should().Contain(["accessToken", "apiKey"]);
         components.GetProperty("schemas").GetProperty("Problem").GetProperty("properties").EnumerateObject().Select(property => property.Name).Should().Contain(["code", "traceId", "errors"]);
         var codes = ErrorCodeCatalog.Of(typeof(ApiHost).Assembly);
         document.GetProperty("x-error-codes").EnumerateArray().Select(code => code.GetString()).Should().Equal(codes);
-        codes.Should().Contain([PrismRag.Identity.Contracts.IdentityErrorCodes.InvalidCredentials, PrismRag.Abstractions.Operations.SettingErrorCodes.Invalid, ApiErrorCodes.RateLimitExceeded]);
+        codes.Should().Contain([PrismRag.Access.Contracts.AccessErrorCodes.TenantMissing, PrismRag.Abstractions.Operations.SettingErrorCodes.Invalid, ApiErrorCodes.RateLimitExceeded]);
 
         // A compiled-in plugin's codes are listed whether or not an earlier test loaded its assembly (D-R1-31). The only
         // plugin that declared codes, the declarative agent adapter, was deleted in C0.6; ErrorCodeCatalog still walks them.
@@ -384,7 +384,7 @@ public sealed class SkeletonHostTests
 
         EndpointSecurityMetadata.Undeclared(((Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)app).DataSources).Should().BeEmpty();
         routes.Should().Contain(route => route.Pattern == "/api/v1/system/info" && route.Security is AnonymousEndpoint);
-        routes.Should().Contain(route => route.Pattern == "/api/v1/workspaces/{workspaceId}" && route.Security is PermissionEndpoint);
+        routes.Should().Contain(route => route.Pattern == "/api/v1/datasets/{datasetId}/grants" && route.Security is PermissionEndpoint);
     }
 
     [Fact]

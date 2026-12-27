@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using PrismRag.Abstractions.Search;
-using PrismRag.Identity.Contracts;
+using PrismRag.Access.Contracts;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
 
@@ -95,7 +95,7 @@ public sealed class EgressInventoryTests(PostgresFixture server) : IAsyncLifetim
             completion.StatusCode.Should().Be(HttpStatusCode.OK, await completion.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         }
 
-        var key = await _host.KeyAsync(owner, team, "datasets:read", "chat:use");
+        var key = await _host.KeyAsync(owner, team, "datasets:read");
         (await key.SendAsync(HttpMethod.Get, "/openai/v1/models")).StatusCode.Should().Be(HttpStatusCode.OK);
         using var client = _host.App.GetTestClient();
         client.BaseAddress = new Uri("https://localhost");
