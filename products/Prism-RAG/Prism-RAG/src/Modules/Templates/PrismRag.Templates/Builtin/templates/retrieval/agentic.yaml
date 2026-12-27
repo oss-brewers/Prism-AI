@@ -3,7 +3,7 @@ kind: retrieval
 name: builtin/agentic
 description: Retrieval by an agent of the host.
 strategy: agentic
-settings: { topK: 10 }
+settings: { topN: 10 }
 agentic: { effort: medium }
 answer:
   citations: { markers: true }

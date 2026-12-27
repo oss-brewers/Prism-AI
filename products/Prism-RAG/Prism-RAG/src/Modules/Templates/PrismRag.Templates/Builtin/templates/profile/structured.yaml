@@ -14,4 +14,4 @@ ingestion: [builtin/table@1]
 retrieval: builtin/structured@1
 bindings:
   chatModel: [ "retrieval:/answer/model", "retrieval:/sql/model" ]
-  topK: [ "retrieval:/settings/topK" ]
+  topK: [ "retrieval:/settings/topN" ]

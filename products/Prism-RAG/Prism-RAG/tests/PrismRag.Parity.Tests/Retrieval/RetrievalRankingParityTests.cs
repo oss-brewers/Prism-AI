@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Parity.Tests.Infrastructure;
 using PrismRag.Retrieval.Contracts;
+using PrismRag.Abstractions.Retrieval;
 
 namespace PrismRag.Parity.Tests.Retrieval;
 

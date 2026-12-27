@@ -97,7 +97,13 @@ public sealed class CatalogueRoutesTests(CatalogueHost fixture) : IClassFixture<
         kinds.GetProperty("kinds").EnumerateArray().Should().OnlyContain(kind => kind.GetProperty("schema").GetProperty("type").GetString() == "object");
         kinds.GetProperty("builtIn").EnumerateArray().Select(template => template.GetProperty("name").GetString()).Should().Contain(["builtin/hybrid", "builtin/general"]);
         capabilitiesStatus.Should().Be(HttpStatusCode.OK);
-        capabilities.GetProperty("strategies").EnumerateArray().Select(strategy => strategy.GetProperty("id").GetString()).Should().Contain(["naive", "hybrid", "graph"]);
+        var strategies = capabilities.GetProperty("strategies").EnumerateArray().ToList();
+        strategies.Select(strategy => strategy.GetProperty("id").GetString()).Should().Contain(["hybrid", "corrective", "graph", "agentic", "sql"]);
+        strategies.Single(strategy => strategy.GetProperty("id").GetString() == "hybrid").GetProperty("unavailable").ValueKind.Should().Be(JsonValueKind.Null, "hybrid is built in");
+        strategies.Single(strategy => strategy.GetProperty("id").GetString() == "graph").GetProperty("unavailable").GetString().Should().Contain("C5.5");
+        var (strategiesStatus, listed) = await Templates.SendAsync(client, HttpMethod.Get, "api/v1/catalog/strategies");
+        strategiesStatus.Should().Be(HttpStatusCode.OK);
+        listed.EnumerateArray().Select(strategy => strategy.GetProperty("id").GetString()).Should().Equal(strategies.Select(strategy => strategy.GetProperty("id").GetString()));
         capabilities.GetProperty("host").GetProperty("skillScripts").GetBoolean().Should().BeFalse();
     }
 

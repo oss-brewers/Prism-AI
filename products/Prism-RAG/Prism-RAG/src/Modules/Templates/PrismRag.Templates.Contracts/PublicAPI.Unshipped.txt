@@ -770,6 +770,8 @@ PrismRag.Templates.Contracts.TemplateTestIncludes
 PrismRag.Templates.Contracts.TemplateTestLimits
 PrismRag.Templates.Contracts.TemplateTestRequest
 PrismRag.Templates.Contracts.TemplateTestRequest.<Clone>$() -> PrismRag.Templates.Contracts.TemplateTestRequest!
+PrismRag.Templates.Contracts.TemplateTestRequest.Datasets.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Templates.Contracts.TemplateTestRequest.Datasets.init -> void
 PrismRag.Templates.Contracts.TemplateTestRequest.Deconstruct(out PrismRag.Templates.Contracts.TemplateTestTarget! Template, out PrismRag.Templates.Contracts.TemplateTestSample! Sample) -> void
 PrismRag.Templates.Contracts.TemplateTestRequest.Equals(PrismRag.Templates.Contracts.TemplateTestRequest? other) -> bool
 PrismRag.Templates.Contracts.TemplateTestRequest.Include.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -863,6 +865,8 @@ PrismRag.Templates.Contracts.TemplateTestWarning.Message.init -> void
 PrismRag.Templates.Contracts.TemplateTestWarning.TemplateTestWarning(string! Code, string! Message) -> void
 PrismRag.Templates.Contracts.TemplateTrial
 PrismRag.Templates.Contracts.TemplateTrial.<Clone>$() -> PrismRag.Templates.Contracts.TemplateTrial!
+PrismRag.Templates.Contracts.TemplateTrial.Datasets.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Templates.Contracts.TemplateTrial.Datasets.init -> void
 PrismRag.Templates.Contracts.TemplateTrial.Deconstruct(out PrismRag.Templates.Contracts.ResolvedTemplate! Template, out PrismRag.Templates.Contracts.TemplateTestSample! Sample, out string? StopAfter, out System.Collections.Generic.IReadOnlySet<string!>! Include, out string! RunId) -> void
 PrismRag.Templates.Contracts.TemplateTrial.Equals(PrismRag.Templates.Contracts.TemplateTrial? other) -> bool
 PrismRag.Templates.Contracts.TemplateTrial.Include.get -> System.Collections.Generic.IReadOnlySet<string!>!
@@ -1010,6 +1014,7 @@ const PrismRag.Templates.Contracts.TemplateTestIncludes.Blocks = "blocks" -> str
 const PrismRag.Templates.Contracts.TemplateTestIncludes.Chunks = "chunks" -> string!
 const PrismRag.Templates.Contracts.TemplateTestIncludes.Items = "items" -> string!
 const PrismRag.Templates.Contracts.TemplateTestIncludes.Prompts = "prompts" -> string!
+const PrismRag.Templates.Contracts.TemplateTestIncludes.Trace = "trace" -> string!
 const PrismRag.Templates.Contracts.TemplateTestLimits.Items = 50 -> int
 const PrismRag.Templates.Contracts.TemplateTestLimits.PerMinute = 20 -> int
 const PrismRag.Templates.Contracts.TemplateTestLimits.SampleBytes = 10485760 -> int

@@ -3,6 +3,6 @@ kind: retrieval
 name: builtin/corrective
 description: Graded retrieval with correction rounds and a checked answer.
 strategy: corrective
-settings: { mode: hybrid, topK: 8, rerank: true }
+settings: { topN: 8 }
 corrective: { maxRounds: 2, relevant: 0.7, irrelevant: 0.3, web: false }
 answer: { citations: { markers: true, check: true } }

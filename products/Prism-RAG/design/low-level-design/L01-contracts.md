@@ -261,7 +261,7 @@ public sealed record RetrievalResponse(IReadOnlyList<RankedChunk> Chunks, IReadO
 }
 ```
 
-`RankedChunk`, `DocumentAggregate`, `RetrievalTrace` and `RetrievalSettings` stay. `RankedChunk` gains `Grade` (`relevant`, `partial`, `irrelevant`, with a score and spans) and `Via` gains the values `entity` and `community` beside `graph`. `RetrievalSettings.RerankModel` and `QueryModel` change from the three-part reference to a model target.
+`RankedChunk`, `DocumentAggregate`, `RetrievalTrace` and `RetrievalSettings` stay. Since C5.1 the request, the response and these records live in `PrismRag.Abstractions.Retrieval`, beside the strategy port, so that a plugin strategy can use them; `IRetrievalService`, its errors and the citation records stay in `PrismRag.Retrieval.Contracts`. `ResolvedRetrieval` holds the template's identity as text, and `StrategyContext` gives a service provider until `Navigation` (C5.4) and the agentic retriever (C5.7) arrive. `RankedChunk` gains `Grade` (`relevant`, `partial`, `irrelevant`, with a score and spans) and `Via` gains the values `entity` and `community` beside `graph`. `RetrievalSettings.RerankModel` and `QueryModel` change from the three-part reference to a model target.
 
 ### 4.2 Answers and citations
 

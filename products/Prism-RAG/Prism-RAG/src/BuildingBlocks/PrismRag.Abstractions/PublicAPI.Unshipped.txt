@@ -1994,6 +1994,7 @@ PrismRag.Abstractions.Plugins.IPluginBuilder.AddLayoutAnalyzer<T>() -> PrismRag.
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddLeaseProvider<T>(string! key) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddProvider<TPort, TImplementation>(PrismRag.Abstractions.Plugins.PortId port, string! key) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddRetrievalStep<T>() -> PrismRag.Abstractions.Plugins.IPluginBuilder!
+PrismRag.Abstractions.Plugins.IPluginBuilder.AddRetrievalStrategy<T>() -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddSearchIndexProvider<T>(string! key) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddSecretStore<T>(string! key) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddTextAnalyzer<T>() -> PrismRag.Abstractions.Plugins.IPluginBuilder!
@@ -2045,6 +2046,30 @@ PrismRag.Abstractions.Plugins.PortId.Value.init -> void
 PrismRag.Abstractions.Plugins.PrismRagPluginAttribute
 PrismRag.Abstractions.Plugins.PrismRagPluginAttribute.PluginType.get -> System.Type!
 PrismRag.Abstractions.Plugins.PrismRagPluginAttribute.PrismRagPluginAttribute(System.Type! pluginType) -> void
+PrismRag.Abstractions.Retrieval.Completeness
+PrismRag.Abstractions.Retrieval.Completeness.<Clone>$() -> PrismRag.Abstractions.Retrieval.Completeness!
+PrismRag.Abstractions.Retrieval.Completeness.Bound.get -> string?
+PrismRag.Abstractions.Retrieval.Completeness.Bound.init -> void
+PrismRag.Abstractions.Retrieval.Completeness.Completeness(bool Partial, string? Bound = null) -> void
+PrismRag.Abstractions.Retrieval.Completeness.Deconstruct(out bool Partial, out string? Bound) -> void
+PrismRag.Abstractions.Retrieval.Completeness.Equals(PrismRag.Abstractions.Retrieval.Completeness? other) -> bool
+PrismRag.Abstractions.Retrieval.Completeness.Partial.get -> bool
+PrismRag.Abstractions.Retrieval.Completeness.Partial.init -> void
+PrismRag.Abstractions.Retrieval.DocumentAggregate
+PrismRag.Abstractions.Retrieval.DocumentAggregate.<Clone>$() -> PrismRag.Abstractions.Retrieval.DocumentAggregate!
+PrismRag.Abstractions.Retrieval.DocumentAggregate.BestScore.get -> double
+PrismRag.Abstractions.Retrieval.DocumentAggregate.BestScore.init -> void
+PrismRag.Abstractions.Retrieval.DocumentAggregate.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Abstractions.Retrieval.DocumentAggregate.Dataset.init -> void
+PrismRag.Abstractions.Retrieval.DocumentAggregate.Deconstruct(out PrismRag.SharedKernel.Ids.DocumentId Document, out string! Name, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out int Hits, out double BestScore) -> void
+PrismRag.Abstractions.Retrieval.DocumentAggregate.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
+PrismRag.Abstractions.Retrieval.DocumentAggregate.Document.init -> void
+PrismRag.Abstractions.Retrieval.DocumentAggregate.DocumentAggregate(PrismRag.SharedKernel.Ids.DocumentId Document, string! Name, PrismRag.SharedKernel.Ids.DatasetId Dataset, int Hits, double BestScore) -> void
+PrismRag.Abstractions.Retrieval.DocumentAggregate.Equals(PrismRag.Abstractions.Retrieval.DocumentAggregate? other) -> bool
+PrismRag.Abstractions.Retrieval.DocumentAggregate.Hits.get -> int
+PrismRag.Abstractions.Retrieval.DocumentAggregate.Hits.init -> void
+PrismRag.Abstractions.Retrieval.DocumentAggregate.Name.get -> string!
+PrismRag.Abstractions.Retrieval.DocumentAggregate.Name.init -> void
 PrismRag.Abstractions.Retrieval.FusedHit
 PrismRag.Abstractions.Retrieval.FusedHit.<Clone>$() -> PrismRag.Abstractions.Retrieval.FusedHit!
 PrismRag.Abstractions.Retrieval.FusedHit.Deconstruct(out PrismRag.Abstractions.Search.IndexRecord! Record, out double Score, out System.Collections.Generic.IReadOnlyDictionary<string!, double>! SourceScores) -> void
@@ -2059,13 +2084,124 @@ PrismRag.Abstractions.Retrieval.FusedHit.SourceScores.init -> void
 PrismRag.Abstractions.Retrieval.IFusionStrategy
 PrismRag.Abstractions.Retrieval.IFusionStrategy.Fuse(System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RankedList!>! lists, PrismRag.Abstractions.Search.FusionSpec! spec) -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.FusedHit!>!
 PrismRag.Abstractions.Retrieval.IFusionStrategy.Id.get -> string!
+PrismRag.Abstractions.Retrieval.IRetrievalPipeline
+PrismRag.Abstractions.Retrieval.IRetrievalPipeline.RunAsync(PrismRag.Abstractions.Retrieval.PipelineRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Abstractions.Retrieval.PipelineResult!>>!
 PrismRag.Abstractions.Retrieval.IRetrievalStep
 PrismRag.Abstractions.Retrieval.IRetrievalStep.Id.get -> string!
 PrismRag.Abstractions.Retrieval.IRetrievalStep.InvokeAsync(PrismRag.Abstractions.Retrieval.RetrievalContext! context, PrismRag.Abstractions.Retrieval.RetrievalDelegate! next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 PrismRag.Abstractions.Retrieval.IRetrievalStep.Order.get -> int
+PrismRag.Abstractions.Retrieval.IRetrievalStrategy
+PrismRag.Abstractions.Retrieval.IRetrievalStrategy.Descriptor.get -> PrismRag.Abstractions.Retrieval.StrategyDescriptor!
+PrismRag.Abstractions.Retrieval.IRetrievalStrategy.RetrieveAsync(PrismRag.Abstractions.Retrieval.StrategyContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Abstractions.Retrieval.RetrievalResponse!>>!
+PrismRag.Abstractions.Retrieval.IStrategyModels
+PrismRag.Abstractions.Retrieval.IStrategyModels.ChatAsync(string! feature, string? target, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Microsoft.Extensions.AI.IChatClient!>
 PrismRag.Abstractions.Retrieval.IWebSearchProvider
 PrismRag.Abstractions.Retrieval.IWebSearchProvider.Descriptor.get -> PrismRag.Abstractions.Retrieval.WebSearchDescriptor!
 PrismRag.Abstractions.Retrieval.IWebSearchProvider.SearchAsync(PrismRag.Abstractions.Retrieval.WebSearchRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.WebResult!>!>!
+PrismRag.Abstractions.Retrieval.MetadataCondition
+PrismRag.Abstractions.Retrieval.MetadataCondition.<Clone>$() -> PrismRag.Abstractions.Retrieval.MetadataCondition!
+PrismRag.Abstractions.Retrieval.MetadataCondition.Deconstruct(out string! Key, out string! Operator, out System.Text.Json.JsonElement? Value) -> void
+PrismRag.Abstractions.Retrieval.MetadataCondition.Equals(PrismRag.Abstractions.Retrieval.MetadataCondition? other) -> bool
+PrismRag.Abstractions.Retrieval.MetadataCondition.Key.get -> string!
+PrismRag.Abstractions.Retrieval.MetadataCondition.Key.init -> void
+PrismRag.Abstractions.Retrieval.MetadataCondition.MetadataCondition(string! Key, string! Operator, System.Text.Json.JsonElement? Value = null) -> void
+PrismRag.Abstractions.Retrieval.MetadataCondition.Operator.get -> string!
+PrismRag.Abstractions.Retrieval.MetadataCondition.Operator.init -> void
+PrismRag.Abstractions.Retrieval.MetadataCondition.Value.get -> System.Text.Json.JsonElement?
+PrismRag.Abstractions.Retrieval.MetadataCondition.Value.init -> void
+PrismRag.Abstractions.Retrieval.MetadataFilterSettings
+PrismRag.Abstractions.Retrieval.MetadataFilterSettings.<Clone>$() -> PrismRag.Abstractions.Retrieval.MetadataFilterSettings!
+PrismRag.Abstractions.Retrieval.MetadataFilterSettings.Conditions.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.MetadataCondition!>?
+PrismRag.Abstractions.Retrieval.MetadataFilterSettings.Conditions.init -> void
+PrismRag.Abstractions.Retrieval.MetadataFilterSettings.Deconstruct(out string! Mode, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.MetadataCondition!>? Conditions, out string! Logic, out System.Collections.Generic.IReadOnlyList<string!>? Fields) -> void
+PrismRag.Abstractions.Retrieval.MetadataFilterSettings.Equals(PrismRag.Abstractions.Retrieval.MetadataFilterSettings? other) -> bool
+PrismRag.Abstractions.Retrieval.MetadataFilterSettings.Fields.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Abstractions.Retrieval.MetadataFilterSettings.Fields.init -> void
+PrismRag.Abstractions.Retrieval.MetadataFilterSettings.Logic.get -> string!
+PrismRag.Abstractions.Retrieval.MetadataFilterSettings.Logic.init -> void
+PrismRag.Abstractions.Retrieval.MetadataFilterSettings.MetadataFilterSettings(string! Mode, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.MetadataCondition!>? Conditions = null, string! Logic = "and", System.Collections.Generic.IReadOnlyList<string!>? Fields = null) -> void
+PrismRag.Abstractions.Retrieval.MetadataFilterSettings.Mode.get -> string!
+PrismRag.Abstractions.Retrieval.MetadataFilterSettings.Mode.init -> void
+PrismRag.Abstractions.Retrieval.MetadataFilterSettings.Problem() -> string?
+PrismRag.Abstractions.Retrieval.PipelineRequest
+PrismRag.Abstractions.Retrieval.PipelineRequest.<Clone>$() -> PrismRag.Abstractions.Retrieval.PipelineRequest!
+PrismRag.Abstractions.Retrieval.PipelineRequest.Datasets.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>?
+PrismRag.Abstractions.Retrieval.PipelineRequest.Datasets.init -> void
+PrismRag.Abstractions.Retrieval.PipelineRequest.Deconstruct(out string! Question) -> void
+PrismRag.Abstractions.Retrieval.PipelineRequest.Equals(PrismRag.Abstractions.Retrieval.PipelineRequest? other) -> bool
+PrismRag.Abstractions.Retrieval.PipelineRequest.ExtraFilter.get -> PrismRag.Abstractions.Search.Filter?
+PrismRag.Abstractions.Retrieval.PipelineRequest.ExtraFilter.init -> void
+PrismRag.Abstractions.Retrieval.PipelineRequest.History.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RetrievalTurn!>!
+PrismRag.Abstractions.Retrieval.PipelineRequest.History.init -> void
+PrismRag.Abstractions.Retrieval.PipelineRequest.Kinds.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Abstractions.Retrieval.PipelineRequest.Kinds.init -> void
+PrismRag.Abstractions.Retrieval.PipelineRequest.PipelineRequest(string! Question) -> void
+PrismRag.Abstractions.Retrieval.PipelineRequest.Question.get -> string!
+PrismRag.Abstractions.Retrieval.PipelineRequest.Question.init -> void
+PrismRag.Abstractions.Retrieval.PipelineRequest.Settings.get -> PrismRag.Abstractions.Retrieval.RetrievalSettings?
+PrismRag.Abstractions.Retrieval.PipelineRequest.Settings.init -> void
+PrismRag.Abstractions.Retrieval.PipelineResult
+PrismRag.Abstractions.Retrieval.PipelineResult.<Clone>$() -> PrismRag.Abstractions.Retrieval.PipelineResult!
+PrismRag.Abstractions.Retrieval.PipelineResult.AccessApplied.get -> bool
+PrismRag.Abstractions.Retrieval.PipelineResult.AccessApplied.init -> void
+PrismRag.Abstractions.Retrieval.PipelineResult.Chunks.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RankedChunk!>!
+PrismRag.Abstractions.Retrieval.PipelineResult.Chunks.init -> void
+PrismRag.Abstractions.Retrieval.PipelineResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RankedChunk!>! Chunks, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.DocumentAggregate!>! Documents, out int Total) -> void
+PrismRag.Abstractions.Retrieval.PipelineResult.Documents.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.DocumentAggregate!>!
+PrismRag.Abstractions.Retrieval.PipelineResult.Documents.init -> void
+PrismRag.Abstractions.Retrieval.PipelineResult.EmbeddingModel.get -> string?
+PrismRag.Abstractions.Retrieval.PipelineResult.EmbeddingModel.init -> void
+PrismRag.Abstractions.Retrieval.PipelineResult.Equals(PrismRag.Abstractions.Retrieval.PipelineResult? other) -> bool
+PrismRag.Abstractions.Retrieval.PipelineResult.PipelineResult(System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RankedChunk!>! Chunks, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.DocumentAggregate!>! Documents, int Total) -> void
+PrismRag.Abstractions.Retrieval.PipelineResult.Query.get -> string!
+PrismRag.Abstractions.Retrieval.PipelineResult.Query.init -> void
+PrismRag.Abstractions.Retrieval.PipelineResult.Total.get -> int
+PrismRag.Abstractions.Retrieval.PipelineResult.Total.init -> void
+PrismRag.Abstractions.Retrieval.PipelineResult.Trace.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RetrievalTraceStep!>!
+PrismRag.Abstractions.Retrieval.PipelineResult.Trace.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk
+PrismRag.Abstractions.Retrieval.RankedChunk.<Clone>$() -> PrismRag.Abstractions.Retrieval.RankedChunk!
+PrismRag.Abstractions.Retrieval.RankedChunk.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Abstractions.Retrieval.RankedChunk.Dataset.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.Deconstruct(out string! Id, out string! Kind, out string! Text, out string? HighlightedText, out PrismRag.SharedKernel.Ids.DocumentId Document, out string! DocumentName, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out System.Collections.Generic.IReadOnlyList<int>! Pages, out object? Positions, out string? ImageRef, out System.Collections.Generic.IReadOnlyList<string!>! HeadingPath, out object? Metadata, out System.Uri? SourceUrl, out double Relevance, out double KeywordSimilarity, out double SemanticSimilarity, out double FeatureBoost) -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
+PrismRag.Abstractions.Retrieval.RankedChunk.Document.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.DocumentName.get -> string!
+PrismRag.Abstractions.Retrieval.RankedChunk.DocumentName.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.Equals(PrismRag.Abstractions.Retrieval.RankedChunk? other) -> bool
+PrismRag.Abstractions.Retrieval.RankedChunk.FeatureBoost.get -> double
+PrismRag.Abstractions.Retrieval.RankedChunk.FeatureBoost.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.HeadingPath.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Retrieval.RankedChunk.HeadingPath.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.HighlightedText.get -> string?
+PrismRag.Abstractions.Retrieval.RankedChunk.HighlightedText.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.Id.get -> string!
+PrismRag.Abstractions.Retrieval.RankedChunk.Id.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.ImageRef.get -> string?
+PrismRag.Abstractions.Retrieval.RankedChunk.ImageRef.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.KeywordSimilarity.get -> double
+PrismRag.Abstractions.Retrieval.RankedChunk.KeywordSimilarity.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.Kind.get -> string!
+PrismRag.Abstractions.Retrieval.RankedChunk.Kind.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.Metadata.get -> object?
+PrismRag.Abstractions.Retrieval.RankedChunk.Metadata.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.Pages.get -> System.Collections.Generic.IReadOnlyList<int>!
+PrismRag.Abstractions.Retrieval.RankedChunk.Pages.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.Positions.get -> object?
+PrismRag.Abstractions.Retrieval.RankedChunk.Positions.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.RankedChunk(string! Id, string! Kind, string! Text, string? HighlightedText, PrismRag.SharedKernel.Ids.DocumentId Document, string! DocumentName, PrismRag.SharedKernel.Ids.DatasetId Dataset, System.Collections.Generic.IReadOnlyList<int>! Pages, object? Positions, string? ImageRef, System.Collections.Generic.IReadOnlyList<string!>! HeadingPath, object? Metadata, System.Uri? SourceUrl, double Relevance, double KeywordSimilarity, double SemanticSimilarity, double FeatureBoost) -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.Ref.get -> string?
+PrismRag.Abstractions.Retrieval.RankedChunk.Ref.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.Relevance.get -> double
+PrismRag.Abstractions.Retrieval.RankedChunk.Relevance.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.SemanticSimilarity.get -> double
+PrismRag.Abstractions.Retrieval.RankedChunk.SemanticSimilarity.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.SourceUrl.get -> System.Uri?
+PrismRag.Abstractions.Retrieval.RankedChunk.SourceUrl.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.Text.get -> string!
+PrismRag.Abstractions.Retrieval.RankedChunk.Text.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.Via.get -> string?
+PrismRag.Abstractions.Retrieval.RankedChunk.Via.init -> void
 PrismRag.Abstractions.Retrieval.RankedList
 PrismRag.Abstractions.Retrieval.RankedList.<Clone>$() -> PrismRag.Abstractions.Retrieval.RankedList!
 PrismRag.Abstractions.Retrieval.RankedList.Deconstruct(out string! Source, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Search.SearchHit!>! Hits) -> void
@@ -2075,6 +2211,27 @@ PrismRag.Abstractions.Retrieval.RankedList.Hits.init -> void
 PrismRag.Abstractions.Retrieval.RankedList.RankedList(string! Source, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Search.SearchHit!>! Hits) -> void
 PrismRag.Abstractions.Retrieval.RankedList.Source.get -> string!
 PrismRag.Abstractions.Retrieval.RankedList.Source.init -> void
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.<Clone>$() -> PrismRag.Abstractions.Retrieval.ResolvedRetrieval!
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.Answer.get -> System.Text.Json.JsonElement?
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.Answer.init -> void
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.Datasets.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>!
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.Datasets.init -> void
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.Deconstruct(out PrismRag.Abstractions.Retrieval.RetrievalRequest! Request, out string! Strategy, out PrismRag.Abstractions.Retrieval.RetrievalSettings! Settings, out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets) -> void
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.Equals(PrismRag.Abstractions.Retrieval.ResolvedRetrieval? other) -> bool
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.FallbackDatasets.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>!
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.FallbackDatasets.init -> void
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.Request.get -> PrismRag.Abstractions.Retrieval.RetrievalRequest!
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.Request.init -> void
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.ResolvedRetrieval(PrismRag.Abstractions.Retrieval.RetrievalRequest! Request, string! Strategy, PrismRag.Abstractions.Retrieval.RetrievalSettings! Settings, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets) -> void
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.Settings.get -> PrismRag.Abstractions.Retrieval.RetrievalSettings!
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.Settings.init -> void
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.Strategy.get -> string!
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.Strategy.init -> void
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.StrategySettings.get -> System.Text.Json.JsonElement
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.StrategySettings.init -> void
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.TemplateIdentity.get -> string?
+PrismRag.Abstractions.Retrieval.ResolvedRetrieval.TemplateIdentity.init -> void
 PrismRag.Abstractions.Retrieval.RetrievalContext
 PrismRag.Abstractions.Retrieval.RetrievalContext.Candidates.get -> System.Collections.Generic.IList<PrismRag.Abstractions.Search.SearchHit!>!
 PrismRag.Abstractions.Retrieval.RetrievalContext.Filter.get -> PrismRag.Abstractions.Search.Filter?
@@ -2092,6 +2249,195 @@ PrismRag.Abstractions.Retrieval.RetrievalContext.User.get -> PrismRag.SharedKern
 PrismRag.Abstractions.Retrieval.RetrievalContext.User.init -> void
 PrismRag.Abstractions.Retrieval.RetrievalContext.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
 PrismRag.Abstractions.Retrieval.RetrievalDelegate
+PrismRag.Abstractions.Retrieval.RetrievalIdentity
+PrismRag.Abstractions.Retrieval.RetrievalIdentity.<Clone>$() -> PrismRag.Abstractions.Retrieval.RetrievalIdentity!
+PrismRag.Abstractions.Retrieval.RetrievalIdentity.AccessApplied.get -> bool
+PrismRag.Abstractions.Retrieval.RetrievalIdentity.AccessApplied.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalIdentity.Deconstruct(out string! Kind, out string! Subject, out bool AccessApplied) -> void
+PrismRag.Abstractions.Retrieval.RetrievalIdentity.Equals(PrismRag.Abstractions.Retrieval.RetrievalIdentity? other) -> bool
+PrismRag.Abstractions.Retrieval.RetrievalIdentity.Kind.get -> string!
+PrismRag.Abstractions.Retrieval.RetrievalIdentity.Kind.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalIdentity.RetrievalIdentity(string! Kind, string! Subject, bool AccessApplied) -> void
+PrismRag.Abstractions.Retrieval.RetrievalIdentity.Subject.get -> string!
+PrismRag.Abstractions.Retrieval.RetrievalIdentity.Subject.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalRequest
+PrismRag.Abstractions.Retrieval.RetrievalRequest.<Clone>$() -> PrismRag.Abstractions.Retrieval.RetrievalRequest!
+PrismRag.Abstractions.Retrieval.RetrievalRequest.Datasets.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>!
+PrismRag.Abstractions.Retrieval.RetrievalRequest.Datasets.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalRequest.Deadline.get -> System.DateTimeOffset?
+PrismRag.Abstractions.Retrieval.RetrievalRequest.Deadline.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalRequest.Deconstruct(out string! Question, out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets) -> void
+PrismRag.Abstractions.Retrieval.RetrievalRequest.Documents.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>?
+PrismRag.Abstractions.Retrieval.RetrievalRequest.Documents.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalRequest.Equals(PrismRag.Abstractions.Retrieval.RetrievalRequest? other) -> bool
+PrismRag.Abstractions.Retrieval.RetrievalRequest.History.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RetrievalTurn!>?
+PrismRag.Abstractions.Retrieval.RetrievalRequest.History.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalRequest.IncludeTrace.get -> bool
+PrismRag.Abstractions.Retrieval.RetrievalRequest.IncludeTrace.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalRequest.Offset.get -> int
+PrismRag.Abstractions.Retrieval.RetrievalRequest.Offset.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalRequest.Question.get -> string!
+PrismRag.Abstractions.Retrieval.RetrievalRequest.Question.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalRequest.RetrievalRequest(string! Question, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets) -> void
+PrismRag.Abstractions.Retrieval.RetrievalRequest.Settings.get -> PrismRag.Abstractions.Retrieval.RetrievalSettings!
+PrismRag.Abstractions.Retrieval.RetrievalRequest.Settings.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalRequest.Strategy.get -> string?
+PrismRag.Abstractions.Retrieval.RetrievalRequest.Strategy.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalRequest.StrategySettings.get -> System.Text.Json.JsonElement?
+PrismRag.Abstractions.Retrieval.RetrievalRequest.StrategySettings.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalRequest.Template.get -> string?
+PrismRag.Abstractions.Retrieval.RetrievalRequest.Template.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalResponse
+PrismRag.Abstractions.Retrieval.RetrievalResponse.<Clone>$() -> PrismRag.Abstractions.Retrieval.RetrievalResponse!
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Chunks.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RankedChunk!>!
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Chunks.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Completeness.get -> PrismRag.Abstractions.Retrieval.Completeness!
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Completeness.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RankedChunk!>! Chunks, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.DocumentAggregate!>! Documents, out int Total, out PrismRag.Abstractions.Retrieval.RetrievalTrace? Trace) -> void
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Documents.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.DocumentAggregate!>!
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Documents.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalResponse.EmbeddingModel.get -> string?
+PrismRag.Abstractions.Retrieval.RetrievalResponse.EmbeddingModel.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Equals(PrismRag.Abstractions.Retrieval.RetrievalResponse? other) -> bool
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Identity.get -> PrismRag.Abstractions.Retrieval.RetrievalIdentity?
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Identity.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalResponse.RetrievalResponse(System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RankedChunk!>! Chunks, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.DocumentAggregate!>! Documents, int Total, PrismRag.Abstractions.Retrieval.RetrievalTrace? Trace) -> void
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Strategy.get -> string!
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Strategy.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Total.get -> int
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Total.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Trace.get -> PrismRag.Abstractions.Retrieval.RetrievalTrace?
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Trace.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalSettings
+PrismRag.Abstractions.Retrieval.RetrievalSettings.<Clone>$() -> PrismRag.Abstractions.Retrieval.RetrievalSettings!
+PrismRag.Abstractions.Retrieval.RetrievalSettings.CrossLanguages.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Abstractions.Retrieval.RetrievalSettings.CrossLanguages.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalSettings.Equals(PrismRag.Abstractions.Retrieval.RetrievalSettings? other) -> bool
+PrismRag.Abstractions.Retrieval.RetrievalSettings.ExpandGraph.get -> bool
+PrismRag.Abstractions.Retrieval.RetrievalSettings.ExpandGraph.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalSettings.ExpandParents.get -> bool
+PrismRag.Abstractions.Retrieval.RetrievalSettings.ExpandParents.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalSettings.ExpandStructure.get -> bool
+PrismRag.Abstractions.Retrieval.RetrievalSettings.ExpandStructure.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalSettings.Fusion.get -> string!
+PrismRag.Abstractions.Retrieval.RetrievalSettings.Fusion.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalSettings.Highlight.get -> bool
+PrismRag.Abstractions.Retrieval.RetrievalSettings.Highlight.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalSettings.KeywordAnalysis.get -> bool
+PrismRag.Abstractions.Retrieval.RetrievalSettings.KeywordAnalysis.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalSettings.KeywordWeight.get -> double
+PrismRag.Abstractions.Retrieval.RetrievalSettings.KeywordWeight.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalSettings.Kinds.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Abstractions.Retrieval.RetrievalSettings.Kinds.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalSettings.MetadataFilter.get -> PrismRag.Abstractions.Retrieval.MetadataFilterSettings?
+PrismRag.Abstractions.Retrieval.RetrievalSettings.MetadataFilter.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalSettings.MultiTurn.get -> bool
+PrismRag.Abstractions.Retrieval.RetrievalSettings.MultiTurn.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalSettings.Problem() -> string?
+PrismRag.Abstractions.Retrieval.RetrievalSettings.QueryModel.get -> string?
+PrismRag.Abstractions.Retrieval.RetrievalSettings.QueryModel.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalSettings.RerankCandidates.get -> int
+PrismRag.Abstractions.Retrieval.RetrievalSettings.RerankCandidates.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalSettings.RerankModel.get -> string?
+PrismRag.Abstractions.Retrieval.RetrievalSettings.RerankModel.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalSettings.RetrievalSettings() -> void
+PrismRag.Abstractions.Retrieval.RetrievalSettings.SimilarityThreshold.get -> double
+PrismRag.Abstractions.Retrieval.RetrievalSettings.SimilarityThreshold.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalSettings.StructureBudget.get -> int
+PrismRag.Abstractions.Retrieval.RetrievalSettings.StructureBudget.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalSettings.TopN.get -> int
+PrismRag.Abstractions.Retrieval.RetrievalSettings.TopN.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalTrace
+PrismRag.Abstractions.Retrieval.RetrievalTrace.<Clone>$() -> PrismRag.Abstractions.Retrieval.RetrievalTrace!
+PrismRag.Abstractions.Retrieval.RetrievalTrace.Deconstruct(out string! Query, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RetrievalTraceStep!>! Steps) -> void
+PrismRag.Abstractions.Retrieval.RetrievalTrace.Equals(PrismRag.Abstractions.Retrieval.RetrievalTrace? other) -> bool
+PrismRag.Abstractions.Retrieval.RetrievalTrace.Query.get -> string!
+PrismRag.Abstractions.Retrieval.RetrievalTrace.Query.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalTrace.RetrievalTrace(string! Query, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RetrievalTraceStep!>! Steps) -> void
+PrismRag.Abstractions.Retrieval.RetrievalTrace.Steps.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RetrievalTraceStep!>!
+PrismRag.Abstractions.Retrieval.RetrievalTrace.Steps.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalTraceStep
+PrismRag.Abstractions.Retrieval.RetrievalTraceStep.<Clone>$() -> PrismRag.Abstractions.Retrieval.RetrievalTraceStep!
+PrismRag.Abstractions.Retrieval.RetrievalTraceStep.Candidates.get -> int
+PrismRag.Abstractions.Retrieval.RetrievalTraceStep.Candidates.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalTraceStep.Deconstruct(out string! Id, out int Order, out double DurationMs, out int Candidates, out System.Collections.Generic.IReadOnlyList<string!>! Notes) -> void
+PrismRag.Abstractions.Retrieval.RetrievalTraceStep.DurationMs.get -> double
+PrismRag.Abstractions.Retrieval.RetrievalTraceStep.DurationMs.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalTraceStep.Equals(PrismRag.Abstractions.Retrieval.RetrievalTraceStep? other) -> bool
+PrismRag.Abstractions.Retrieval.RetrievalTraceStep.Id.get -> string!
+PrismRag.Abstractions.Retrieval.RetrievalTraceStep.Id.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalTraceStep.Notes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Retrieval.RetrievalTraceStep.Notes.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalTraceStep.Order.get -> int
+PrismRag.Abstractions.Retrieval.RetrievalTraceStep.Order.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalTraceStep.RetrievalTraceStep(string! Id, int Order, double DurationMs, int Candidates, System.Collections.Generic.IReadOnlyList<string!>! Notes) -> void
+PrismRag.Abstractions.Retrieval.RetrievalTurn
+PrismRag.Abstractions.Retrieval.RetrievalTurn.<Clone>$() -> PrismRag.Abstractions.Retrieval.RetrievalTurn!
+PrismRag.Abstractions.Retrieval.RetrievalTurn.Deconstruct(out string! Role, out string! Text) -> void
+PrismRag.Abstractions.Retrieval.RetrievalTurn.Equals(PrismRag.Abstractions.Retrieval.RetrievalTurn? other) -> bool
+PrismRag.Abstractions.Retrieval.RetrievalTurn.RetrievalTurn(string! Role, string! Text) -> void
+PrismRag.Abstractions.Retrieval.RetrievalTurn.Role.get -> string!
+PrismRag.Abstractions.Retrieval.RetrievalTurn.Role.init -> void
+PrismRag.Abstractions.Retrieval.RetrievalTurn.Text.get -> string!
+PrismRag.Abstractions.Retrieval.RetrievalTurn.Text.init -> void
+PrismRag.Abstractions.Retrieval.StrategyBudget
+PrismRag.Abstractions.Retrieval.StrategyBudget.Exhausted.get -> bool
+PrismRag.Abstractions.Retrieval.StrategyBudget.ModelCalls.get -> int
+PrismRag.Abstractions.Retrieval.StrategyBudget.Spend(long tokens) -> void
+PrismRag.Abstractions.Retrieval.StrategyBudget.StrategyBudget(int modelCalls, long tokens) -> void
+PrismRag.Abstractions.Retrieval.StrategyBudget.Tokens.get -> long
+PrismRag.Abstractions.Retrieval.StrategyBudget.TryTakeCall() -> bool
+PrismRag.Abstractions.Retrieval.StrategyBudgetExhaustedException
+PrismRag.Abstractions.Retrieval.StrategyBudgetExhaustedException.StrategyBudgetExhaustedException() -> void
+PrismRag.Abstractions.Retrieval.StrategyBudgetExhaustedException.StrategyBudgetExhaustedException(string! feature) -> void
+PrismRag.Abstractions.Retrieval.StrategyBudgetExhaustedException.StrategyBudgetExhaustedException(string! message, System.Exception! innerException) -> void
+PrismRag.Abstractions.Retrieval.StrategyContext
+PrismRag.Abstractions.Retrieval.StrategyContext.Budget.get -> PrismRag.Abstractions.Retrieval.StrategyBudget!
+PrismRag.Abstractions.Retrieval.StrategyContext.Budget.init -> void
+PrismRag.Abstractions.Retrieval.StrategyContext.Deadline.get -> System.DateTimeOffset
+PrismRag.Abstractions.Retrieval.StrategyContext.Deadline.init -> void
+PrismRag.Abstractions.Retrieval.StrategyContext.Models.get -> PrismRag.Abstractions.Retrieval.IStrategyModels!
+PrismRag.Abstractions.Retrieval.StrategyContext.Models.init -> void
+PrismRag.Abstractions.Retrieval.StrategyContext.Pipeline.get -> PrismRag.Abstractions.Retrieval.IRetrievalPipeline!
+PrismRag.Abstractions.Retrieval.StrategyContext.Pipeline.init -> void
+PrismRag.Abstractions.Retrieval.StrategyContext.Principal.get -> PrismRag.Abstractions.Access.KnowledgePrincipal!
+PrismRag.Abstractions.Retrieval.StrategyContext.Principal.init -> void
+PrismRag.Abstractions.Retrieval.StrategyContext.Request.get -> PrismRag.Abstractions.Retrieval.ResolvedRetrieval!
+PrismRag.Abstractions.Retrieval.StrategyContext.Request.init -> void
+PrismRag.Abstractions.Retrieval.StrategyContext.Services.get -> System.IServiceProvider?
+PrismRag.Abstractions.Retrieval.StrategyContext.Services.init -> void
+PrismRag.Abstractions.Retrieval.StrategyContext.Settings.get -> System.Text.Json.JsonElement
+PrismRag.Abstractions.Retrieval.StrategyContext.Settings.init -> void
+PrismRag.Abstractions.Retrieval.StrategyContext.StrategyContext() -> void
+PrismRag.Abstractions.Retrieval.StrategyContext.Trace.get -> System.Collections.ObjectModel.Collection<PrismRag.Abstractions.Retrieval.RetrievalTraceStep!>!
+PrismRag.Abstractions.Retrieval.StrategyContext.WebSearch.get -> PrismRag.Abstractions.Retrieval.IWebSearchProvider?
+PrismRag.Abstractions.Retrieval.StrategyContext.WebSearch.init -> void
+PrismRag.Abstractions.Retrieval.StrategyDescriptor
+PrismRag.Abstractions.Retrieval.StrategyDescriptor.<Clone>$() -> PrismRag.Abstractions.Retrieval.StrategyDescriptor!
+PrismRag.Abstractions.Retrieval.StrategyDescriptor.Deconstruct(out string! Id, out string! DisplayName) -> void
+PrismRag.Abstractions.Retrieval.StrategyDescriptor.Description.get -> string?
+PrismRag.Abstractions.Retrieval.StrategyDescriptor.Description.init -> void
+PrismRag.Abstractions.Retrieval.StrategyDescriptor.DisplayName.get -> string!
+PrismRag.Abstractions.Retrieval.StrategyDescriptor.DisplayName.init -> void
+PrismRag.Abstractions.Retrieval.StrategyDescriptor.Equals(PrismRag.Abstractions.Retrieval.StrategyDescriptor? other) -> bool
+PrismRag.Abstractions.Retrieval.StrategyDescriptor.Id.get -> string!
+PrismRag.Abstractions.Retrieval.StrategyDescriptor.Id.init -> void
+PrismRag.Abstractions.Retrieval.StrategyDescriptor.ProducesAnswer.get -> bool
+PrismRag.Abstractions.Retrieval.StrategyDescriptor.ProducesAnswer.init -> void
+PrismRag.Abstractions.Retrieval.StrategyDescriptor.Requires.get -> PrismRag.Abstractions.Retrieval.StrategyRequirements
+PrismRag.Abstractions.Retrieval.StrategyDescriptor.Requires.init -> void
+PrismRag.Abstractions.Retrieval.StrategyDescriptor.SettingsSchema.get -> PrismRag.Abstractions.Common.JsonSchemaDocument!
+PrismRag.Abstractions.Retrieval.StrategyDescriptor.SettingsSchema.init -> void
+PrismRag.Abstractions.Retrieval.StrategyDescriptor.StrategyDescriptor(string! Id, string! DisplayName) -> void
+PrismRag.Abstractions.Retrieval.StrategyErrorCodes
+PrismRag.Abstractions.Retrieval.StrategyRequirements
+PrismRag.Abstractions.Retrieval.StrategyRequirements.Communities = 2 -> PrismRag.Abstractions.Retrieval.StrategyRequirements
+PrismRag.Abstractions.Retrieval.StrategyRequirements.GraderModel = 4 -> PrismRag.Abstractions.Retrieval.StrategyRequirements
+PrismRag.Abstractions.Retrieval.StrategyRequirements.Graph = 1 -> PrismRag.Abstractions.Retrieval.StrategyRequirements
+PrismRag.Abstractions.Retrieval.StrategyRequirements.HostRetriever = 8 -> PrismRag.Abstractions.Retrieval.StrategyRequirements
+PrismRag.Abstractions.Retrieval.StrategyRequirements.None = 0 -> PrismRag.Abstractions.Retrieval.StrategyRequirements
+PrismRag.Abstractions.Retrieval.StrategyRequirements.RowProjection = 16 -> PrismRag.Abstractions.Retrieval.StrategyRequirements
+PrismRag.Abstractions.Retrieval.StrategyRequirements.WebSearch = 32 -> PrismRag.Abstractions.Retrieval.StrategyRequirements
 PrismRag.Abstractions.Retrieval.WebResult
 PrismRag.Abstractions.Retrieval.WebResult.<Clone>$() -> PrismRag.Abstractions.Retrieval.WebResult!
 PrismRag.Abstractions.Retrieval.WebResult.Content.get -> string?
@@ -2779,10 +3125,15 @@ const PrismRag.Abstractions.Operations.QuotaErrorCodes.UnknownKind = "quota.unkn
 const PrismRag.Abstractions.Operations.SettingErrorCodes.Invalid = "setting.invalid" -> string!
 const PrismRag.Abstractions.Operations.SettingErrorCodes.Unknown = "setting.unknown" -> string!
 const PrismRag.Abstractions.Operations.SettingErrorCodes.WrongScope = "setting.wrong_scope" -> string!
-const PrismRag.Abstractions.Plugins.ContractVersion.Current = "2.1" -> string!
+const PrismRag.Abstractions.Plugins.ContractVersion.Current = "2.2" -> string!
 const PrismRag.Abstractions.Retrieval.RankedList.Dense = "dense" -> string!
 const PrismRag.Abstractions.Retrieval.RankedList.Lexical = "lexical" -> string!
 const PrismRag.Abstractions.Retrieval.RankedList.Sparse = "sparse" -> string!
+const PrismRag.Abstractions.Retrieval.RetrievalSettings.MaximumCandidates = 1024 -> int
+const PrismRag.Abstractions.Retrieval.RetrievalSettings.MaximumCrossLanguages = 8 -> int
+const PrismRag.Abstractions.Retrieval.StrategyErrorCodes.TemplateWidened = "retrieval.template_widened" -> string!
+const PrismRag.Abstractions.Retrieval.StrategyErrorCodes.Unavailable = "strategy.unavailable" -> string!
+const PrismRag.Abstractions.Retrieval.StrategyErrorCodes.Unknown = "strategy.unknown" -> string!
 const PrismRag.Abstractions.Search.DocumentAccess.Restricted = "restricted" -> string!
 const PrismRag.Abstractions.Search.FusionSpec.DefaultRankConstant = 60 -> int
 const PrismRag.Abstractions.Search.FusionSpec.ReciprocalRankStrategy = "rrf" -> string!
@@ -3182,12 +3533,60 @@ override PrismRag.Abstractions.Plugins.PluginManifest.GetHashCode() -> int
 override PrismRag.Abstractions.Plugins.PluginManifest.ToString() -> string!
 override PrismRag.Abstractions.Plugins.PortId.GetHashCode() -> int
 override PrismRag.Abstractions.Plugins.PortId.ToString() -> string!
+override PrismRag.Abstractions.Retrieval.Completeness.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Retrieval.Completeness.GetHashCode() -> int
+override PrismRag.Abstractions.Retrieval.Completeness.ToString() -> string!
+override PrismRag.Abstractions.Retrieval.DocumentAggregate.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Retrieval.DocumentAggregate.GetHashCode() -> int
+override PrismRag.Abstractions.Retrieval.DocumentAggregate.ToString() -> string!
 override PrismRag.Abstractions.Retrieval.FusedHit.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Retrieval.FusedHit.GetHashCode() -> int
 override PrismRag.Abstractions.Retrieval.FusedHit.ToString() -> string!
+override PrismRag.Abstractions.Retrieval.MetadataCondition.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Retrieval.MetadataCondition.GetHashCode() -> int
+override PrismRag.Abstractions.Retrieval.MetadataCondition.ToString() -> string!
+override PrismRag.Abstractions.Retrieval.MetadataFilterSettings.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Retrieval.MetadataFilterSettings.GetHashCode() -> int
+override PrismRag.Abstractions.Retrieval.MetadataFilterSettings.ToString() -> string!
+override PrismRag.Abstractions.Retrieval.PipelineRequest.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Retrieval.PipelineRequest.GetHashCode() -> int
+override PrismRag.Abstractions.Retrieval.PipelineRequest.ToString() -> string!
+override PrismRag.Abstractions.Retrieval.PipelineResult.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Retrieval.PipelineResult.GetHashCode() -> int
+override PrismRag.Abstractions.Retrieval.PipelineResult.ToString() -> string!
+override PrismRag.Abstractions.Retrieval.RankedChunk.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Retrieval.RankedChunk.GetHashCode() -> int
+override PrismRag.Abstractions.Retrieval.RankedChunk.ToString() -> string!
 override PrismRag.Abstractions.Retrieval.RankedList.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Retrieval.RankedList.GetHashCode() -> int
 override PrismRag.Abstractions.Retrieval.RankedList.ToString() -> string!
+override PrismRag.Abstractions.Retrieval.ResolvedRetrieval.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Retrieval.ResolvedRetrieval.GetHashCode() -> int
+override PrismRag.Abstractions.Retrieval.ResolvedRetrieval.ToString() -> string!
+override PrismRag.Abstractions.Retrieval.RetrievalIdentity.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Retrieval.RetrievalIdentity.GetHashCode() -> int
+override PrismRag.Abstractions.Retrieval.RetrievalIdentity.ToString() -> string!
+override PrismRag.Abstractions.Retrieval.RetrievalRequest.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Retrieval.RetrievalRequest.GetHashCode() -> int
+override PrismRag.Abstractions.Retrieval.RetrievalRequest.ToString() -> string!
+override PrismRag.Abstractions.Retrieval.RetrievalResponse.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Retrieval.RetrievalResponse.GetHashCode() -> int
+override PrismRag.Abstractions.Retrieval.RetrievalResponse.ToString() -> string!
+override PrismRag.Abstractions.Retrieval.RetrievalSettings.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Retrieval.RetrievalSettings.GetHashCode() -> int
+override PrismRag.Abstractions.Retrieval.RetrievalSettings.ToString() -> string!
+override PrismRag.Abstractions.Retrieval.RetrievalTrace.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Retrieval.RetrievalTrace.GetHashCode() -> int
+override PrismRag.Abstractions.Retrieval.RetrievalTrace.ToString() -> string!
+override PrismRag.Abstractions.Retrieval.RetrievalTraceStep.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Retrieval.RetrievalTraceStep.GetHashCode() -> int
+override PrismRag.Abstractions.Retrieval.RetrievalTraceStep.ToString() -> string!
+override PrismRag.Abstractions.Retrieval.RetrievalTurn.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Retrieval.RetrievalTurn.GetHashCode() -> int
+override PrismRag.Abstractions.Retrieval.RetrievalTurn.ToString() -> string!
+override PrismRag.Abstractions.Retrieval.StrategyDescriptor.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Retrieval.StrategyDescriptor.GetHashCode() -> int
+override PrismRag.Abstractions.Retrieval.StrategyDescriptor.ToString() -> string!
 override PrismRag.Abstractions.Retrieval.WebResult.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Retrieval.WebResult.GetHashCode() -> int
 override PrismRag.Abstractions.Retrieval.WebResult.ToString() -> string!
@@ -3592,6 +3991,7 @@ static PrismRag.Abstractions.Models.ModelFeatures.Enrich(string! enricher) -> st
 static PrismRag.Abstractions.Models.ModelFeatures.Extract(string! template) -> string!
 static PrismRag.Abstractions.Models.ModelFeatures.IsKnown(string! feature) -> bool
 static PrismRag.Abstractions.Models.ModelFeatures.Prefixes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static PrismRag.Abstractions.Models.ModelFeatures.Strategy(string! use) -> string!
 static PrismRag.Abstractions.Models.ModelTarget.IsStoredReference(string? text) -> bool
 static PrismRag.Abstractions.Models.ModelTarget.IsValid(string? text) -> bool
 static PrismRag.Abstractions.Models.ModelTargets.None.get -> PrismRag.Abstractions.Models.ModelTargets!
@@ -3668,7 +4068,7 @@ static PrismRag.Abstractions.Operations.WorkspaceExportResponse.operator !=(Pris
 static PrismRag.Abstractions.Operations.WorkspaceExportResponse.operator ==(PrismRag.Abstractions.Operations.WorkspaceExportResponse? left, PrismRag.Abstractions.Operations.WorkspaceExportResponse? right) -> bool
 static PrismRag.Abstractions.Operations.WorkspaceQuotasResponse.operator !=(PrismRag.Abstractions.Operations.WorkspaceQuotasResponse? left, PrismRag.Abstractions.Operations.WorkspaceQuotasResponse? right) -> bool
 static PrismRag.Abstractions.Operations.WorkspaceQuotasResponse.operator ==(PrismRag.Abstractions.Operations.WorkspaceQuotasResponse? left, PrismRag.Abstractions.Operations.WorkspaceQuotasResponse? right) -> bool
-static PrismRag.Abstractions.Plugins.ContractVersion.IsCompatible(string? pluginContractVersion, string! hostContractVersion = "2.1") -> bool
+static PrismRag.Abstractions.Plugins.ContractVersion.IsCompatible(string? pluginContractVersion, string! hostContractVersion = "2.2") -> bool
 static PrismRag.Abstractions.Plugins.ContractVersion.TryParse(string? text, out System.Version! version) -> bool
 static PrismRag.Abstractions.Plugins.PluginManifest.IsValidId(string? id) -> bool
 static PrismRag.Abstractions.Plugins.PluginManifest.operator !=(PrismRag.Abstractions.Plugins.PluginManifest? left, PrismRag.Abstractions.Plugins.PluginManifest? right) -> bool
@@ -3691,6 +4091,7 @@ static PrismRag.Abstractions.Plugins.PortId.LayoutAnalyzer.get -> PrismRag.Abstr
 static PrismRag.Abstractions.Plugins.PortId.Leases.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Removed.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 static PrismRag.Abstractions.Plugins.PortId.RetrievalStep.get -> PrismRag.Abstractions.Plugins.PortId
+static PrismRag.Abstractions.Plugins.PortId.RetrievalStrategy.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.SearchIndex.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.SecretStore.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.TextAnalyzer.get -> PrismRag.Abstractions.Plugins.PortId
@@ -3698,10 +4099,47 @@ static PrismRag.Abstractions.Plugins.PortId.UsageSink.get -> PrismRag.Abstractio
 static PrismRag.Abstractions.Plugins.PortId.WebSearch.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.operator !=(PrismRag.Abstractions.Plugins.PortId left, PrismRag.Abstractions.Plugins.PortId right) -> bool
 static PrismRag.Abstractions.Plugins.PortId.operator ==(PrismRag.Abstractions.Plugins.PortId left, PrismRag.Abstractions.Plugins.PortId right) -> bool
+static PrismRag.Abstractions.Retrieval.Completeness.Complete.get -> PrismRag.Abstractions.Retrieval.Completeness!
+static PrismRag.Abstractions.Retrieval.Completeness.StoppedAt(string! bound) -> PrismRag.Abstractions.Retrieval.Completeness!
+static PrismRag.Abstractions.Retrieval.Completeness.operator !=(PrismRag.Abstractions.Retrieval.Completeness? left, PrismRag.Abstractions.Retrieval.Completeness? right) -> bool
+static PrismRag.Abstractions.Retrieval.Completeness.operator ==(PrismRag.Abstractions.Retrieval.Completeness? left, PrismRag.Abstractions.Retrieval.Completeness? right) -> bool
+static PrismRag.Abstractions.Retrieval.DocumentAggregate.operator !=(PrismRag.Abstractions.Retrieval.DocumentAggregate? left, PrismRag.Abstractions.Retrieval.DocumentAggregate? right) -> bool
+static PrismRag.Abstractions.Retrieval.DocumentAggregate.operator ==(PrismRag.Abstractions.Retrieval.DocumentAggregate? left, PrismRag.Abstractions.Retrieval.DocumentAggregate? right) -> bool
 static PrismRag.Abstractions.Retrieval.FusedHit.operator !=(PrismRag.Abstractions.Retrieval.FusedHit? left, PrismRag.Abstractions.Retrieval.FusedHit? right) -> bool
 static PrismRag.Abstractions.Retrieval.FusedHit.operator ==(PrismRag.Abstractions.Retrieval.FusedHit? left, PrismRag.Abstractions.Retrieval.FusedHit? right) -> bool
+static PrismRag.Abstractions.Retrieval.MetadataCondition.Operators.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static PrismRag.Abstractions.Retrieval.MetadataCondition.operator !=(PrismRag.Abstractions.Retrieval.MetadataCondition? left, PrismRag.Abstractions.Retrieval.MetadataCondition? right) -> bool
+static PrismRag.Abstractions.Retrieval.MetadataCondition.operator ==(PrismRag.Abstractions.Retrieval.MetadataCondition? left, PrismRag.Abstractions.Retrieval.MetadataCondition? right) -> bool
+static PrismRag.Abstractions.Retrieval.MetadataFilterSettings.Modes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static PrismRag.Abstractions.Retrieval.MetadataFilterSettings.operator !=(PrismRag.Abstractions.Retrieval.MetadataFilterSettings? left, PrismRag.Abstractions.Retrieval.MetadataFilterSettings? right) -> bool
+static PrismRag.Abstractions.Retrieval.MetadataFilterSettings.operator ==(PrismRag.Abstractions.Retrieval.MetadataFilterSettings? left, PrismRag.Abstractions.Retrieval.MetadataFilterSettings? right) -> bool
+static PrismRag.Abstractions.Retrieval.PipelineRequest.operator !=(PrismRag.Abstractions.Retrieval.PipelineRequest? left, PrismRag.Abstractions.Retrieval.PipelineRequest? right) -> bool
+static PrismRag.Abstractions.Retrieval.PipelineRequest.operator ==(PrismRag.Abstractions.Retrieval.PipelineRequest? left, PrismRag.Abstractions.Retrieval.PipelineRequest? right) -> bool
+static PrismRag.Abstractions.Retrieval.PipelineResult.operator !=(PrismRag.Abstractions.Retrieval.PipelineResult? left, PrismRag.Abstractions.Retrieval.PipelineResult? right) -> bool
+static PrismRag.Abstractions.Retrieval.PipelineResult.operator ==(PrismRag.Abstractions.Retrieval.PipelineResult? left, PrismRag.Abstractions.Retrieval.PipelineResult? right) -> bool
+static PrismRag.Abstractions.Retrieval.RankedChunk.operator !=(PrismRag.Abstractions.Retrieval.RankedChunk? left, PrismRag.Abstractions.Retrieval.RankedChunk? right) -> bool
+static PrismRag.Abstractions.Retrieval.RankedChunk.operator ==(PrismRag.Abstractions.Retrieval.RankedChunk? left, PrismRag.Abstractions.Retrieval.RankedChunk? right) -> bool
 static PrismRag.Abstractions.Retrieval.RankedList.operator !=(PrismRag.Abstractions.Retrieval.RankedList? left, PrismRag.Abstractions.Retrieval.RankedList? right) -> bool
 static PrismRag.Abstractions.Retrieval.RankedList.operator ==(PrismRag.Abstractions.Retrieval.RankedList? left, PrismRag.Abstractions.Retrieval.RankedList? right) -> bool
+static PrismRag.Abstractions.Retrieval.ResolvedRetrieval.operator !=(PrismRag.Abstractions.Retrieval.ResolvedRetrieval? left, PrismRag.Abstractions.Retrieval.ResolvedRetrieval? right) -> bool
+static PrismRag.Abstractions.Retrieval.ResolvedRetrieval.operator ==(PrismRag.Abstractions.Retrieval.ResolvedRetrieval? left, PrismRag.Abstractions.Retrieval.ResolvedRetrieval? right) -> bool
+static PrismRag.Abstractions.Retrieval.RetrievalIdentity.operator !=(PrismRag.Abstractions.Retrieval.RetrievalIdentity? left, PrismRag.Abstractions.Retrieval.RetrievalIdentity? right) -> bool
+static PrismRag.Abstractions.Retrieval.RetrievalIdentity.operator ==(PrismRag.Abstractions.Retrieval.RetrievalIdentity? left, PrismRag.Abstractions.Retrieval.RetrievalIdentity? right) -> bool
+static PrismRag.Abstractions.Retrieval.RetrievalRequest.operator !=(PrismRag.Abstractions.Retrieval.RetrievalRequest? left, PrismRag.Abstractions.Retrieval.RetrievalRequest? right) -> bool
+static PrismRag.Abstractions.Retrieval.RetrievalRequest.operator ==(PrismRag.Abstractions.Retrieval.RetrievalRequest? left, PrismRag.Abstractions.Retrieval.RetrievalRequest? right) -> bool
+static PrismRag.Abstractions.Retrieval.RetrievalResponse.operator !=(PrismRag.Abstractions.Retrieval.RetrievalResponse? left, PrismRag.Abstractions.Retrieval.RetrievalResponse? right) -> bool
+static PrismRag.Abstractions.Retrieval.RetrievalResponse.operator ==(PrismRag.Abstractions.Retrieval.RetrievalResponse? left, PrismRag.Abstractions.Retrieval.RetrievalResponse? right) -> bool
+static PrismRag.Abstractions.Retrieval.RetrievalSettings.Default.get -> PrismRag.Abstractions.Retrieval.RetrievalSettings!
+static PrismRag.Abstractions.Retrieval.RetrievalSettings.operator !=(PrismRag.Abstractions.Retrieval.RetrievalSettings? left, PrismRag.Abstractions.Retrieval.RetrievalSettings? right) -> bool
+static PrismRag.Abstractions.Retrieval.RetrievalSettings.operator ==(PrismRag.Abstractions.Retrieval.RetrievalSettings? left, PrismRag.Abstractions.Retrieval.RetrievalSettings? right) -> bool
+static PrismRag.Abstractions.Retrieval.RetrievalTrace.operator !=(PrismRag.Abstractions.Retrieval.RetrievalTrace? left, PrismRag.Abstractions.Retrieval.RetrievalTrace? right) -> bool
+static PrismRag.Abstractions.Retrieval.RetrievalTrace.operator ==(PrismRag.Abstractions.Retrieval.RetrievalTrace? left, PrismRag.Abstractions.Retrieval.RetrievalTrace? right) -> bool
+static PrismRag.Abstractions.Retrieval.RetrievalTraceStep.operator !=(PrismRag.Abstractions.Retrieval.RetrievalTraceStep? left, PrismRag.Abstractions.Retrieval.RetrievalTraceStep? right) -> bool
+static PrismRag.Abstractions.Retrieval.RetrievalTraceStep.operator ==(PrismRag.Abstractions.Retrieval.RetrievalTraceStep? left, PrismRag.Abstractions.Retrieval.RetrievalTraceStep? right) -> bool
+static PrismRag.Abstractions.Retrieval.RetrievalTurn.operator !=(PrismRag.Abstractions.Retrieval.RetrievalTurn? left, PrismRag.Abstractions.Retrieval.RetrievalTurn? right) -> bool
+static PrismRag.Abstractions.Retrieval.RetrievalTurn.operator ==(PrismRag.Abstractions.Retrieval.RetrievalTurn? left, PrismRag.Abstractions.Retrieval.RetrievalTurn? right) -> bool
+static PrismRag.Abstractions.Retrieval.StrategyDescriptor.operator !=(PrismRag.Abstractions.Retrieval.StrategyDescriptor? left, PrismRag.Abstractions.Retrieval.StrategyDescriptor? right) -> bool
+static PrismRag.Abstractions.Retrieval.StrategyDescriptor.operator ==(PrismRag.Abstractions.Retrieval.StrategyDescriptor? left, PrismRag.Abstractions.Retrieval.StrategyDescriptor? right) -> bool
 static PrismRag.Abstractions.Retrieval.WebResult.operator !=(PrismRag.Abstractions.Retrieval.WebResult? left, PrismRag.Abstractions.Retrieval.WebResult? right) -> bool
 static PrismRag.Abstractions.Retrieval.WebResult.operator ==(PrismRag.Abstractions.Retrieval.WebResult? left, PrismRag.Abstractions.Retrieval.WebResult? right) -> bool
 static PrismRag.Abstractions.Retrieval.WebSearchDescriptor.operator !=(PrismRag.Abstractions.Retrieval.WebSearchDescriptor? left, PrismRag.Abstractions.Retrieval.WebSearchDescriptor? right) -> bool

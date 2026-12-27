@@ -26,14 +26,17 @@ public sealed class TrialHost : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         Script.Features.Add(ModelFeatures.Extract("builtin/claims"));
+        Script.Features.Add(ModelFeatures.Extract("builtin/timeline-events"));
         await _server.InitializeAsync();
         Host = await ApiTestHost.StartAsync(_server, new ApiTestHostOptions
         {
-            Plugins = [.. ScriptedCompletions.Plugins, typeof(PrismRag.Plugins.Parsing.Text.ParsingTextPlugin).Assembly, typeof(PrismRag.Plugins.Chunking.ChunkingPlugin).Assembly],
+            Plugins = [.. ScriptedCompletions.Plugins, typeof(PrismRag.Plugins.Parsing.Text.ParsingTextPlugin).Assembly, typeof(PrismRag.Plugins.Chunking.ChunkingPlugin).Assembly, typeof(PrismRag.Plugins.Compilation.CompilationPlugin).Assembly, typeof(PrismRag.Plugins.Functions.FunctionsPlugin).Assembly],
             Settings = new Dictionary<string, string?>(ScriptedCompletions.Settings)
             {
                 ["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text",
                 ["Prism:Rag:Plugins:Load:Enabled:2"] = "chunking.builtin",
+                ["Prism:Rag:Plugins:Load:Enabled:3"] = "compilation.builtin",
+                ["Prism:Rag:Plugins:Load:Enabled:4"] = "functions.builtin",
             },
             Configure = Script.Configure,
         }, TestContext.Current.CancellationToken);
@@ -120,6 +123,53 @@ public sealed class TemplateTestRunTests(TrialHost fixture) : IClassFixture<Tria
         left.Should().NotContain(key => key.Contains("pipeline-test-", StringComparison.Ordinal), "a test removes its blobs");
         var (_, datasets) = await Templates.SendAsync(owner, HttpMethod.Get, "api/v1/datasets");
         datasets.GetProperty("items").EnumerateArray().Should().BeEmpty("a test makes no dataset");
+    }
+
+    [Fact]
+    public async Task A_retrieval_template__is_tested_with_a_question__through_its_strategy__with_the_trace()
+    {
+        using var owner = fixture.NewTenant(out _);
+        var (_, dataset) = await Templates.SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = "Handbook" });
+
+        var (status, answer) = await Templates.SendAsync(owner, HttpMethod.Post, "api/v1/templates:test", new
+        {
+            template = new { document = new { template = "prism.rag/1.0", kind = "retrieval", strategy = "hybrid", settings = new { topN = 3 } } },
+            sample = new { text = "How long is annual leave?" },
+            datasets = new[] { dataset.GetProperty("id").GetString() },
+            include = new[] { "chunks", "trace" },
+        });
+
+        status.Should().Be(HttpStatusCode.OK, answer.ToString());
+        var stage = answer.GetProperty("stages").EnumerateArray().Single();
+        (stage.GetProperty("stage").GetString(), stage.GetProperty("status").GetString()).Should().Be(("retrieve", "succeeded"), stage.ToString());
+        stage.GetProperty("result").GetProperty("trace").GetProperty("steps").GetArrayLength().Should().BePositive();
+    }
+
+    [Fact]
+    public async Task A_compilation_template__runs_its_document_scope_compilers_on_the_sample__and_skips_the_dataset_ones()
+    {
+        using var owner = fixture.NewTenant(out _);
+        fixture.Script.Chats.Enqueue(new ScriptedChatClient().Reply("""{"events":[{"date":"12 March 2021","title":"The plant opened."}]}"""));
+
+        var (status, answer) = await Templates.SendAsync(owner, HttpMethod.Post, "api/v1/templates:test", new
+        {
+            template = new
+            {
+                document = new
+                {
+                    template = "prism.rag/1.0",
+                    kind = "compilation",
+                    compilers = new object[] { new { compiler = "compilation.timeline", scope = "document" }, new { compiler = "compilation.graph", scope = "dataset" } },
+                },
+            },
+            sample = new { text = "The plant opened on 12 March 2021." },
+            include = new[] { "items" },
+        });
+
+        status.Should().Be(HttpStatusCode.OK, answer.ToString());
+        var stages = answer.GetProperty("stages").EnumerateArray().ToList();
+        stages.Select(stage => (stage.GetProperty("stage").GetString(), stage.GetProperty("status").GetString())).Should().Equal([("compilation.timeline", "succeeded"), ("compilation.graph", "skipped")], answer.ToString());
+        stages[0].GetProperty("result").GetProperty("artifacts")[0].GetProperty("fields").GetProperty("date").GetString().Should().Be("2021-03-12");
     }
 
     [Fact]

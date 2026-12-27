@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Net.Http.Json;
 using System.Text.Json;
 using PrismRag.Abstractions.Models;
 using PrismRag.Testing.ApiHost;
@@ -111,13 +112,42 @@ public sealed class CliTemplateTests(PostgresFixture server)
             (await cli.RunAsync("template list --kind ingestion")).Output.Should().Contain("handbook").And.Contain("builtin/general");
 
             // A dataset takes it, and an upload ingests with the extraction.
-            Json(await cli.RunAsync("dataset create --name Handbook -o json"));
+            var datasetId = Json(await cli.RunAsync("dataset create --name Handbook -o json")).GetProperty("id").GetString()!;
+            using var client = PrismRag.Client.PrismRagClient.Create(new PrismRag.Client.PrismRagClientOptions { BaseAddress = host.Address, Transport = host.Identities.Handler(user, host.CreateHandler()), MaxRetries = 0 });
+            client.Workspace = user.PersonalTenant;
+
+            // The dataset declares the metadata field the extraction fills, which retrieval filters on.
+            using (var read = await client.Http.GetAsync(new Uri($"api/v1/datasets/{datasetId}", UriKind.Relative), TestContext.Current.CancellationToken))
+            using (var patch = new HttpRequestMessage(HttpMethod.Patch, new Uri($"api/v1/datasets/{datasetId}", UriKind.Relative)) { Content = JsonContent.Create(new { enrichment = new { metadataFields = new[] { new { name = "effective", type = "text" } } } }) })
+            {
+                patch.Headers.IfMatch.Add(read.Headers.ETag!);
+                using var declared = await client.Http.SendAsync(patch, TestContext.Current.CancellationToken);
+                declared.IsSuccessStatusCode.Should().BeTrue(await declared.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            }
+
             Json(await cli.RunAsync("dataset templates set Handbook handbook@1 -o json")).GetProperty("pins").GetArrayLength().Should().Be(1);
             (await cli.RunAsync("dataset templates show Handbook")).Output.Should().Contain("handbook");
             script.Chats.Enqueue(new ScriptedChatClient().Reply("""{"effective":"1 January 2027"}"""));
             var upload = await cli.RunAsync($"document upload Handbook {sample} --wait --timeout 00:01:30 -o json");
             Json(upload).EnumerateArray().Single().GetProperty("status").GetString().Should().Be("succeeded", upload.Error);
             script.Chats.Should().BeEmpty("the ingestion's extract stage asked the model");
+
+            // The extracted metadata is found by a retrieval's metadata filter (C5.1).
+            {
+                object Filter(string value) => new
+                {
+                    question = "annual leave",
+                    datasets = new[] { datasetId },
+                    settings = new { similarityThreshold = 0.0, metadataFilter = new { mode = "manual", conditions = new[] { new { key = "effective", @operator = "=", value } } } },
+                };
+                using var matching = await client.Http.PostAsJsonAsync(new Uri("api/v1/retrieval", UriKind.Relative), Filter("1 January 2027"), TestContext.Current.CancellationToken);
+                using var other = await client.Http.PostAsJsonAsync(new Uri("api/v1/retrieval", UriKind.Relative), Filter("1 January 2030"), TestContext.Current.CancellationToken);
+                var found = JsonElement.Parse(await matching.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+                var missed = JsonElement.Parse(await other.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+                matching.IsSuccessStatusCode.Should().BeTrue(found.ToString());
+                found.GetProperty("chunks").GetArrayLength().Should().BePositive(found.ToString());
+                missed.GetProperty("chunks").GetArrayLength().Should().Be(0, missed.ToString());
+            }
             Json(await cli.RunAsync("dataset reapply Handbook --dry-run -o json")).GetProperty("changed").GetArrayLength().Should().Be(0);
         }
         finally

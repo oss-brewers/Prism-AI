@@ -75,11 +75,11 @@ public sealed class PluginManifestTests
     }
 
     [Fact]
-    public void ContractVersion__the_current_version_is_2_1()
+    public void ContractVersion__the_current_version_is_2_2()
     {
-        ContractVersion.Current.Should().Be("2.1", "C3.6 removed ports, a major change, and C4.5 added the function port, a minor one");
+        ContractVersion.Current.Should().Be("2.2", "C3.6 removed ports, a major change, and C4.5 and C5.1 added the function and strategy ports, minor ones");
         ContractVersion.TryParse(ContractVersion.Current, out var version).Should().BeTrue();
-        version.Should().Be(new Version(2, 1));
+        version.Should().Be(new Version(2, 2));
     }
 
     [Theory]
@@ -138,7 +138,7 @@ public sealed class PluginManifestTests
             .Select(property => (Name: property.Name, Port: (PortId)property.GetValue(null)!))
             .ToArray();
 
-        ports.Should().HaveCount(21, "C2.3 added the gateway provider, C3.6 removed the eight ports of PortId.Removed, and C4.5 added the function port");
+        ports.Should().HaveCount(22, "C2.3 added the gateway provider, C3.6 removed the eight ports of PortId.Removed, C4.5 added the function port and C5.1 the strategy port");
         ports.Should().OnlyContain(entry => entry.Port.Value == entry.Name);
     }
 

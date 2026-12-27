@@ -5,6 +5,7 @@ using ModelContextProtocol.Server;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Abstractions.Retrieval;
 
 namespace PrismRag.Api.Mcp;
 

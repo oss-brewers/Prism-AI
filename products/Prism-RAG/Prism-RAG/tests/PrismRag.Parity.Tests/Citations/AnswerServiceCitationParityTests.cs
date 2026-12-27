@@ -11,6 +11,7 @@ using PrismRag.Retrieval;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Abstractions.Retrieval;
 
 namespace PrismRag.Parity.Tests.Citations;
 

@@ -25,6 +25,7 @@
     <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
     <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Enrichment/PrismRag.Plugins.Enrichment.csproj" />
     <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Compilation/PrismRag.Plugins.Compilation.csproj" />
+    <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Functions/PrismRag.Plugins.Functions.csproj" />
   </ItemGroup>
 
 </Project>

@@ -102,6 +102,9 @@ internal sealed class PluginBuilder(
     public IPluginBuilder AddKnowledgeFunction<T>()
         where T : class, PrismRag.Abstractions.Functions.IKnowledgeFunction => AddToCatalogue<PrismRag.Abstractions.Functions.IKnowledgeFunction, T>(PortId.KnowledgeFunction);
 
+    public IPluginBuilder AddRetrievalStrategy<T>()
+        where T : class, PrismRag.Abstractions.Retrieval.IRetrievalStrategy => AddToCatalogue<PrismRag.Abstractions.Retrieval.IRetrievalStrategy, T>(PortId.RetrievalStrategy);
+
     public IPluginBuilder AddKnowledgeCompiler<T>()
         where T : class, IKnowledgeCompiler => AddToCatalogue<IKnowledgeCompiler, T>(PortId.KnowledgeCompiler);
 

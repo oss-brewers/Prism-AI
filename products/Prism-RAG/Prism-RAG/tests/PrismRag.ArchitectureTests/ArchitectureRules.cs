@@ -36,7 +36,7 @@ internal static class ArchitectureRules
     /// <summary>Which module may depend on the contracts of which, from the module graph of the design.</summary>
     public static readonly IReadOnlyDictionary<string, string[]> AllowedModuleDependencies = new Dictionary<string, string[]>(StringComparer.Ordinal)
     {
-        ["Retrieval"] = ["Knowledge"],
+        ["Retrieval"] = ["Knowledge", "Templates"],
         ["Ingestion"] = ["Knowledge", "Templates"],
         ["Knowledge"] = ["Templates"],
         ["Compilation"] = ["Knowledge", "Templates"],

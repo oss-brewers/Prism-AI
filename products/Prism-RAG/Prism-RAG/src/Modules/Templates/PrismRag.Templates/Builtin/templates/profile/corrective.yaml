@@ -16,6 +16,6 @@ ingestion: [builtin/general@1]
 retrieval: builtin/corrective@1
 bindings:
   chatModel: [ "retrieval:/answer/model" ]
-  topK: [ "retrieval:/settings/topK" ]
+  topK: [ "retrieval:/settings/topN" ]
   graderModel: [ "retrieval:/corrective/graderModel" ]
   maxRounds: [ "retrieval:/corrective/maxRounds" ]

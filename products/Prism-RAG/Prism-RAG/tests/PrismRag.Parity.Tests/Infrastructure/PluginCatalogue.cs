@@ -119,6 +119,9 @@ internal sealed class PluginCatalogue : IDisposable
         public IPluginBuilder AddKnowledgeFunction<T>()
             where T : class, PrismRag.Abstractions.Functions.IKnowledgeFunction => Add<PrismRag.Abstractions.Functions.IKnowledgeFunction, T>();
 
+        public IPluginBuilder AddRetrievalStrategy<T>()
+            where T : class, PrismRag.Abstractions.Retrieval.IRetrievalStrategy => Add<PrismRag.Abstractions.Retrieval.IRetrievalStrategy, T>();
+
         public IPluginBuilder AddConnector<T>()
             where T : class, IDataSourceConnector => Add<IDataSourceConnector, T>();
 

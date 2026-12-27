@@ -21,8 +21,9 @@ public sealed record TemplateTestTarget
 }
 
 /// <summary>
-/// What a test runs on: a text, or a file's content in base64 with its name and media type. A stored document or an
-/// uploaded blob is refused for now (C4.9; the samples of L04, section 8, that read the dataset come with C5.1).
+/// What a test runs on: a text, or a file's content in base64 with its name and media type; for a retrieval template, the
+/// text is the question. A stored document or an uploaded blob is refused for now (the samples of L04, section 8, that
+/// read a dataset come with C5.10).
 /// </summary>
 public sealed record TemplateTestSample
 {
@@ -53,8 +54,11 @@ public sealed record TemplateTestRequest(TemplateTestTarget Template, TemplateTe
     /// <summary>The last stage to run, such as <c>chunk</c> or <c>extract</c>; all of them when left out.</summary>
     public string? StopAfter { get; init; }
 
-    /// <summary>The results to return: <c>blocks</c>, <c>chunks</c>, <c>items</c>, <c>prompts</c>.</summary>
+    /// <summary>The results to return: <c>blocks</c>, <c>chunks</c>, <c>items</c>, <c>prompts</c>, <c>trace</c>.</summary>
     public IReadOnlyList<string> Include { get; init; } = [];
+
+    /// <summary>The datasets a retrieval template's test searches, by identifier, when the template names none.</summary>
+    public IReadOnlyList<string>? Datasets { get; init; }
 }
 
 /// <summary>Something a stage of a test met that did not stop it.</summary>
@@ -102,7 +106,11 @@ public sealed record TemplateTestResponse(string Template, string Identity, IRea
 /// <param name="StopAfter">The last stage to run, or null.</param>
 /// <param name="Include">The results to return.</param>
 /// <param name="RunId">The test's run identifier, <c>template-test:…</c>, under which its model use is recorded.</param>
-public sealed record TemplateTrial(ResolvedTemplate Template, TemplateTestSample Sample, string? StopAfter, IReadOnlySet<string> Include, string RunId);
+public sealed record TemplateTrial(ResolvedTemplate Template, TemplateTestSample Sample, string? StopAfter, IReadOnlySet<string> Include, string RunId)
+{
+    /// <summary>The datasets a retrieval template's test searches, when the template names none.</summary>
+    public IReadOnlyList<string>? Datasets { get; init; }
+}
 
 /// <summary>Runs tests of one kind of template (L04, section 8). A module registers one for each kind it runs.</summary>
 public interface ITemplateTrialRunner
@@ -131,8 +139,11 @@ public static class TemplateTestIncludes
     /// <summary>The prompts the model was given, for the template's editors only.</summary>
     public const string Prompts = "prompts";
 
+    /// <summary>What each step of a retrieval did.</summary>
+    public const string Trace = "trace";
+
     /// <summary>Every name.</summary>
-    public static IReadOnlyList<string> All { get; } = [Blocks, Chunks, Items, Prompts];
+    public static IReadOnlyList<string> All { get; } = [Blocks, Chunks, Items, Prompts, Trace];
 }
 
 /// <summary>The size limits of a test.</summary>
@@ -183,7 +194,7 @@ public sealed record TemplateTestFile(ReadOnlyMemory<byte> Content, string FileN
         ArgumentNullException.ThrowIfNull(sample);
         if (sample.Document is not null || sample.Blob is not null)
         {
-            return Error.Validation(TemplateTestErrorCodes.Invalid, "A test runs on a text or a file's content for now; a stored document or an uploaded blob as a sample comes with C5.1.");
+            return Error.Validation(TemplateTestErrorCodes.Invalid, "A test runs on a text or a file's content for now; a stored document or an uploaded blob as a sample comes with C5.10.");
         }
 
         if (sample.Text is { } text)

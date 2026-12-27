@@ -3,6 +3,6 @@ kind: retrieval
 name: builtin/wiki
 description: Compiled wiki pages searched beside chunks.
 strategy: hybrid
-settings: { mode: hybrid, topK: 8, rerank: true, kinds: [chunk, wiki] }
+settings: { topN: 8 }
 answer:
   citations: { markers: true }

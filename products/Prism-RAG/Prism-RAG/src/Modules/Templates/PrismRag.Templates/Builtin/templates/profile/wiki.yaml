@@ -15,4 +15,4 @@ compilation: builtin/wiki@1
 retrieval: builtin/wiki@1
 bindings:
   chatModel: [ "retrieval:/answer/model" ]
-  topK: [ "retrieval:/settings/topK" ]
+  topK: [ "retrieval:/settings/topN" ]

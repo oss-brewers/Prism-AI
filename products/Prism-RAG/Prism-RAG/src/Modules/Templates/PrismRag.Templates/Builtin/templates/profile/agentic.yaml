@@ -16,5 +16,5 @@ compilation: builtin/standard@1
 retrieval: builtin/agentic@1
 bindings:
   chatModel: [ "retrieval:/answer/model" ]
-  topK: [ "retrieval:/settings/topK" ]
+  topK: [ "retrieval:/settings/topN" ]
   effort: [ "retrieval:/agentic/effort" ]

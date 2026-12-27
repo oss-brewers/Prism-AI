@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Retrieval;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -9,22 +10,36 @@ using PrismRag.Templates.Engine;
 namespace PrismRag.Templates.Application;
 
 /// <summary>
-/// The strategies templates may name until C5.1 registers the strategy port's implementations: the seven architectures'
-/// strategies by name (ADR-R14), with no section schema of their own yet and what each needs of its datasets.
+/// The strategies templates may name (C5.1): those registered through the strategy port, with their section's schema and
+/// what they need of their datasets, and those of the seven architectures that arrive with a later package of phase C5,
+/// listed as unavailable with when they arrive, so that a template naming one is refused at publication (TPL-633) rather
+/// than at its first retrieval.
 /// </summary>
-internal sealed class DefaultStrategyCatalogue : IStrategyCatalogue
+internal sealed class DefaultStrategyCatalogue(IEnumerable<IRetrievalStrategy> registered) : IStrategyCatalogue
 {
     private static readonly JsonElement _anySection = JsonElement.Parse("""{"type":"object"}""");
 
+    private static readonly (string Id, string[] Requires, string Arrives)[] _planned =
+    [
+        ("corrective", [], "C5.3"),
+        ("graph", ["compiled-graph"], "C5.5"),
+        ("agentic", [], "C5.7"),
+        ("sql", ["row-projection"], "C5.8"),
+    ];
+
     public IReadOnlyList<StrategyInfo> Strategies { get; } =
     [
-        new("naive", _anySection, [], null),
-        new("hybrid", _anySection, [], null),
-        new("graph", _anySection, ["compiled-graph"], null),
-        new("corrective", _anySection, [], null),
-        new("agentic", _anySection, [], null),
-        new("structured", _anySection, ["row-projection"], null),
-        new("wiki", _anySection, [], null),
+        .. registered.GroupBy(strategy => strategy.Descriptor.Id, StringComparer.Ordinal).Select(group => group.First().Descriptor)
+            .Select(descriptor => new StrategyInfo(descriptor.Id, descriptor.SettingsSchema.Root.Clone(), Requires(descriptor.Requires), null)),
+        .. _planned.Where(plan => !registered.Any(strategy => strategy.Descriptor.Id == plan.Id))
+            .Select(plan => new StrategyInfo(plan.Id, _anySection, plan.Requires, $"The strategy '{plan.Id}' arrives with work package {plan.Arrives}.")),
+    ];
+
+    private static string[] Requires(StrategyRequirements requires) =>
+    [
+        .. requires.HasFlag(StrategyRequirements.Graph) ? ["compiled-graph"] : Array.Empty<string>(),
+        .. requires.HasFlag(StrategyRequirements.Communities) ? ["communities"] : Array.Empty<string>(),
+        .. requires.HasFlag(StrategyRequirements.RowProjection) ? ["row-projection"] : Array.Empty<string>(),
     ];
 }
 
@@ -53,6 +68,9 @@ internal sealed class TemplateCatalogue(PluginDescriptors plugins, IFunctionCata
                 template.Version, template.Version, false, "builtin", DateTimeOffset.UnixEpoch))]);
 
     public CapabilitiesCatalogue Capabilities() => new(strategies.Strategies, Functions(), host);
+
+    /// <summary>The retrieval strategies (C5.1): those registered, and those that arrive later in phase C5, marked unavailable.</summary>
+    public IReadOnlyList<StrategyInfo> Strategies() => strategies.Strategies;
 
     public IReadOnlyList<FunctionCatalogueItem> Functions() =>
         [.. functions.Functions.Select(function => function.Descriptor).Select(d => new FunctionCatalogueItem(d.Id, d.Version, d.Summary, d.InputSchema.Root, d.OutputSchema.Root, d.Callable, d.ReadsReferenceData, JsonNamingPolicy.CamelCase.ConvertName(d.Cost.ToString())))];

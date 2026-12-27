@@ -61,6 +61,9 @@ public readonly record struct PortId(string Value)
     /// <summary>Supporting functions, which templates name by <c>id@version</c> (C4.5, contract 2.1).</summary>
     public static PortId KnowledgeFunction { get; } = new("KnowledgeFunction");
 
+    /// <summary>Retrieval strategies, which templates and requests name by identifier (C5.1, contract 2.2).</summary>
+    public static PortId RetrievalStrategy { get; } = new("RetrievalStrategy");
+
     /// <summary>Data-source connectors.</summary>
     public static PortId Connector { get; } = new("Connector");
 

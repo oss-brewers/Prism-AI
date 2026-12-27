@@ -9,6 +9,7 @@ using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Templates.Application;
 using PrismRag.Templates.Contracts;
+using PrismRag.Abstractions.Retrieval;
 
 namespace PrismRag.Templates.Tests;
 
@@ -53,7 +54,12 @@ internal sealed class ValidatorRig
             [Compiler("compilation.graph", CompilationScope.Dataset), Compiler("compilation.communities", CompilationScope.Dataset), Compiler("compilation.tree", CompilationScope.Document)]);
         var functions = new FakeFunctions();
         var skills = new FakeSkills();
-        var strategies = new DefaultStrategyCatalogue();
+        var strategies = new DefaultStrategyCatalogue([
+            new FakeStrategy(new("hybrid", "Hybrid")),
+            new FakeStrategy(new("corrective", "Corrective") { Requires = StrategyRequirements.GraderModel }),
+            new FakeStrategy(new("graph", "Graph") { Requires = StrategyRequirements.Graph }),
+            new FakeStrategy(new("agentic", "Agentic") { Requires = StrategyRequirements.HostRetriever }),
+        ]);
         var services = Substitute.For<IServiceProvider>();
         services.GetService(typeof(ITemplateDatasets)).Returns(new FakeDatasets(Datasets));
         ITemplateRule[] rules =
@@ -323,10 +329,18 @@ public sealed class TemplateValidatorTests
     [Fact]
     public void The_metadata_operators__are_those_of_the_retrieval_filter()
     {
-        TemplateBounds.MetadataOperators.Should().Equal(PrismRag.Retrieval.Contracts.MetadataCondition.Operators);
+        TemplateBounds.MetadataOperators.Should().Equal(PrismRag.Abstractions.Retrieval.MetadataCondition.Operators);
     }
 
     // A valid template with a patch merged in: an object member merges, a list or a value replaces, null removes.
     private static JsonObject Patched(string valid, string patch) =>
         Engine.TemplateMerge.Merge((JsonObject)JsonNode.Parse(valid)!, (JsonObject)JsonNode.Parse(patch)!);
+}
+
+/// <summary>A strategy that only describes itself, for the validator's catalogue.</summary>
+internal sealed class FakeStrategy(StrategyDescriptor descriptor) : IRetrievalStrategy
+{
+    public StrategyDescriptor Descriptor { get; } = descriptor;
+
+    public Task<Result<RetrievalResponse>> RetrieveAsync(StrategyContext context, CancellationToken cancellationToken) => throw new NotSupportedException();
 }

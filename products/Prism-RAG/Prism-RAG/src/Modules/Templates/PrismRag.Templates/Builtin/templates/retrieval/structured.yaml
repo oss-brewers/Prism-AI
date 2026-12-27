@@ -3,7 +3,7 @@ kind: retrieval
 name: builtin/structured
 description: SQL over table datasets, hybrid as fallback.
 strategy: sql
-settings: { mode: hybrid, topK: 8 }
+settings: { topN: 8 }
 sql: { fallback: hybrid }
 answer:
   citations: { markers: true }

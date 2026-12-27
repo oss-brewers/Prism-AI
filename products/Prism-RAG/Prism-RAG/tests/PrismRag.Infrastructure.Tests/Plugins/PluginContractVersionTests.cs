@@ -40,12 +40,12 @@ public sealed class PluginContractVersionTests
     }
 
     [Fact]
-    public void The_host_implements_2_1__and_no_removed_port_is_a_port_any_more()
+    public void The_host_implements_2_2__and_no_removed_port_is_a_port_any_more()
     {
-        ContractVersion.Current.Should().Be("2.1");
+        ContractVersion.Current.Should().Be("2.2");
         ContractVersion.IsCompatible("1.3").Should().BeTrue();
-        ContractVersion.IsCompatible("2.0").Should().BeTrue("a plugin of 2.0 runs on a 2.1 host, which only added a port");
-        ContractVersion.IsCompatible("2.2").Should().BeFalse();
+        ContractVersion.IsCompatible("2.0").Should().BeTrue("a plugin of 2.0 runs on a 2.2 host, which only added ports");
+        ContractVersion.IsCompatible("2.3").Should().BeFalse();
         PortId.Infrastructure.Select(port => port.Value).Should().NotIntersectWith(PortId.Removed.Keys);
         PortId.Removed.Keys.Should().BeEquivalentTo(["Sandbox", "WorkflowHost", "ModelProvider", "Channel", "AgentTool", "WorkflowNode", "ContextProvider", "ProtocolAdapter"]);
     }

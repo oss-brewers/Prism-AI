@@ -15,5 +15,5 @@ ingestion: [builtin/general@1]
 retrieval: builtin/hybrid@1
 bindings:
   chatModel: [ "retrieval:/answer/model" ]
-  topK: [ "retrieval:/settings/topK" ]
+  topK: [ "retrieval:/settings/topN" ]
   rerankModel: [ "retrieval:/settings/rerankModel" ]

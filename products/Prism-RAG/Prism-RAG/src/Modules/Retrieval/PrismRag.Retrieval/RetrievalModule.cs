@@ -78,6 +78,9 @@ public static class RetrievalModule
         services.TryAddScoped<DocumentAccessFilter>();
         services.TryAddScoped<RetrievalPipeline>();
         services.TryAddScoped<IRetrievalService, RetrievalService>();
+        services.AddSingleton<PrismRag.Abstractions.Retrieval.IRetrievalStrategy, HybridStrategy>();
+        services.TryAddSingleton<StrategyRegistry>();
+        services.AddScoped<PrismRag.Templates.Contracts.ITemplateTrialRunner, RetrievalTrial>();
         services.TryAddSingleton(provider => provider.GetRequiredService<IOptions<RetrievalOptions>>().Value.Reading);
         services.TryAddScoped<IChunkReader, Reading.ChunkReader>();
         services.TryAddScoped<IRetrievalToolset, RetrievalToolset>();

@@ -304,6 +304,10 @@ public static class ModelFeatures
     /// <param name="kind">The compiled artifact's kind.</param>
     public static string Compilation(string kind) => $"compilation.{kind}";
 
+    /// <summary>The feature of a retrieval strategy's model calls (C5.1): <c>retrieval.strategy.&lt;strategy&gt;.&lt;step&gt;</c>, such as <c>retrieval.strategy.corrective.grade</c>.</summary>
+    /// <param name="use">The strategy and its step, as <c>strategy.step</c>.</param>
+    public static string Strategy(string use) => $"retrieval.strategy.{use}";
+
     /// <summary>Every fixed feature above.</summary>
     public static IReadOnlyList<string> All { get; } =
     [
@@ -313,7 +317,7 @@ public static class ModelFeatures
     ];
 
     /// <summary>The prefixes of the features built by <see cref="Enrich"/> and <see cref="Compilation"/>.</summary>
-    public static IReadOnlyList<string> Prefixes { get; } = ["ingestion.enrich.", "compilation."];
+    public static IReadOnlyList<string> Prefixes { get; } = ["ingestion.enrich.", "compilation.", "retrieval.strategy."];
 
     /// <summary>Whether a feature is one of the knowledge side's.</summary>
     /// <param name="feature">The feature.</param>

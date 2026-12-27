@@ -74,6 +74,8 @@ internal sealed class TemplateEndpointModule : IEndpointModule
             .Produces<IReadOnlyList<FunctionCatalogueItem>>().RequirePermission(Permission.Read, ReadScope);
         catalogue.MapGet("/ontologies", OntologiesAsync).WithName("ListOntologies").WithSummary("The ontologies templates may name: the built-in ones and the current version of each of the tenant's, with their types.")
             .Produces<IReadOnlyList<OntologyCatalogueItem>>().RequirePermission(Permission.Read, ReadScope);
+        catalogue.MapGet("/strategies", (TemplateCatalogue c, HttpContext h) => Tagged(c, h, c.Strategies)).WithName("ListStrategies").WithSummary("The retrieval strategies templates and requests may name, with the schema of each one's section and what it needs.")
+            .Produces<IReadOnlyList<StrategyInfo>>().RequirePermission(Permission.Read, ReadScope);
         catalogue.MapGet("/capabilities", (TemplateCatalogue c, HttpContext h) => Tagged(c, h, c.Capabilities)).WithName("ListCapabilities").WithSummary("The strategies, functions and host capabilities templates may name.")
             .Produces<CapabilitiesCatalogue>().RequirePermission(Permission.Read, ReadScope);
 

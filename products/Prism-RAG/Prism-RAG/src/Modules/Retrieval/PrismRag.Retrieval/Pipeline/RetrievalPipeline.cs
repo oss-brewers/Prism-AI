@@ -93,6 +93,9 @@ internal sealed class RetrievalRun(RetrievalRequest request)
     /// </summary>
     public PrismRag.Abstractions.Search.Filter? AccessFilter { get; set; }
 
+    /// <summary>A strategy's filter, joined to the scope's by <c>and</c> (L08, section 2): it can only narrow.</summary>
+    public PrismRag.Abstractions.Search.Filter? ExtraFilter { get; init; }
+
     /// <summary>The metadata filter, when the store cannot apply it in its query, which recall applies to the candidates (step 400).</summary>
     public PrismRag.Abstractions.Search.Filter? PostFilter { get; set; }
 

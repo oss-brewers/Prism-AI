@@ -66,7 +66,9 @@ internal sealed class ScopeStep(IDatasetCatalog catalog, ITransitionSetProvider 
         run.Collection = CollectionName.Chunks(found[0].EmbeddingDimensions);
         run.Language = run.Datasets[0].Language;
         context.Scope = new IndexScope(context.Workspace, ids);
-        context.Filter = BaseFilter(run.Request);
+        context.Filter = BaseFilter(run.Request) is { } scope
+            ? run.ExtraFilter is { } extra ? Filter.And(scope, extra) : scope
+            : run.ExtraFilter;
         run.Transition = await transitions.GetAsync(ids, cancellationToken).ConfigureAwait(false);
         if (run.Transition.Active.Count > 0)
         {

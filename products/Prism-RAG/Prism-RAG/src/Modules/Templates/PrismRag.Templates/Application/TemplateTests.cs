@@ -68,7 +68,7 @@ internal sealed class TemplateTests(
 
         if (runners.FirstOrDefault(runner => runner.Kind == resolved.Value.Kind) is not { } chosen)
         {
-            return Error.NotImplemented(TemplateTestErrorCodes.Unsupported, $"Testing a {resolved.Value.Kind.ToWire()} template is not supported in this host; ingestion and extraction templates can be tested.");
+            return Error.NotImplemented(TemplateTestErrorCodes.Unsupported, $"Testing a {resolved.Value.Kind.ToWire()} template is not supported in this host; ingestion, extraction, retrieval and compilation templates can be tested.");
         }
 
         var tenant = caller.Current?.ToString() ?? string.Empty;
@@ -84,7 +84,7 @@ internal sealed class TemplateTests(
             include = include.Where(name => name != TemplateTestIncludes.Prompts).ToFrozenSet(StringComparer.Ordinal);
         }
 
-        var trial = new TemplateTrial(resolved.Value, request.Sample, request.StopAfter, include, RunPrefix + Guid.CreateVersion7().ToString("N"));
+        var trial = new TemplateTrial(resolved.Value, request.Sample, request.StopAfter, include, RunPrefix + Guid.CreateVersion7().ToString("N")) { Datasets = request.Datasets };
         return await chosen.RunAsync(trial, cancellationToken).ConfigureAwait(false);
     }
 

@@ -1,4 +1,5 @@
 using PrismRag.SharedKernel;
+using PrismRag.Abstractions.Retrieval;
 
 namespace PrismRag.Retrieval.Contracts;
 

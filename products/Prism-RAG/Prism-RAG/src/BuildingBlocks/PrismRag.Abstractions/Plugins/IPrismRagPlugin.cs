@@ -100,6 +100,10 @@ public interface IPluginBuilder
     IPluginBuilder AddKnowledgeFunction<T>()
         where T : class, PrismRag.Abstractions.Functions.IKnowledgeFunction;
 
+    /// <summary>Adds a retrieval strategy to the catalogue (contract 2.2).</summary>
+    IPluginBuilder AddRetrievalStrategy<T>()
+        where T : class, PrismRag.Abstractions.Retrieval.IRetrievalStrategy;
+
     /// <summary>Adds a knowledge compiler to the catalogue.</summary>
     IPluginBuilder AddKnowledgeCompiler<T>()
         where T : class, IKnowledgeCompiler;

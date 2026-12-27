@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Retrieval.Contracts;
+using PrismRag.Abstractions.Retrieval;
 
 namespace PrismRag.Retrieval.Endpoints;
 

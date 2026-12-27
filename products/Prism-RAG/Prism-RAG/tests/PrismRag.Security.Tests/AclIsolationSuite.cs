@@ -16,6 +16,7 @@ using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
+using PrismRag.Abstractions.Retrieval;
 
 namespace PrismRag.Security.Tests;
 

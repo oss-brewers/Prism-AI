@@ -20,6 +20,6 @@ compilation: builtin/graph@1
 retrieval: builtin/graph@1
 bindings:
   chatModel: [ "retrieval:/answer/model" ]
-  topK: [ "retrieval:/settings/topK" ]
+  topK: [ "retrieval:/settings/topN" ]
   graphMode: [ "retrieval:/graph/mode" ]
   extractionModel: [ "extraction:/model" ]
