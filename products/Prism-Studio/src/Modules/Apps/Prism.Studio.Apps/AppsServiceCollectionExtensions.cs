@@ -73,6 +73,9 @@ public static class AppsServiceCollectionExtensions
         services.TryAddSingleton<Chat.SessionRetention>();
         services.AddHostedService<Following.AppsMaintenanceService>();
         services.AddHostedService<Chat.AfterTurnService>();
+
+        // The triggers' work (T9.4): schedules, event subscriptions and outbound webhooks.
+        Triggers.TriggersServiceCollectionExtensions.AddPrismStudioTriggerWork(services);
         return services;
     }
 }

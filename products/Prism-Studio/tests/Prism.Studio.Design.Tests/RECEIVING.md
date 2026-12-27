@@ -18,3 +18,11 @@ Moved by `git mv` from `products/Prism-RAG/Prism-RAG`. `Received/PrismRag.Agents
 ## Adapted elsewhere (T8.3, 2026-12-27)
 
 `Received/PrismRag.Agents.Tests/McpServerTests.cs`, the MCP server registry's tests, are adapted into `Prism.Studio.Catalogue.Tests` (`McpRegistryTests`, `McpAcceptanceTests`, `McpGuardTests`, `McpProjectionTests`) and `Prism.Studio.Server.Tests` (`McpServerRoutesTests`), and deleted here.
+
+## Adapted elsewhere (T9.4, 2026-12-27)
+
+`Received/PrismRag.Agents.Tests/ScheduleRunnerTests.cs`, `WebhookTests.cs` and `WebhookSecurityEdgeTests.cs` are adapted to the app runner in
+`Prism.Studio.Apps.Tests` (`ScheduleDispatchTests`: the zone's summer and winter, the daylight-saving gap and overlap, an unreadable expression or
+zone, a missed time by each policy) and `Prism.Studio.Server.Tests` (`WebhookSecurityTests`: each kind, a replay, the address allow-list, a rotated
+secret, the method and the body's limit; `TriggerRouteTests`: the settings checked and an editor only), and deleted here. The moved tests of the body
+schema, the trusted proxies, the replay cache in memory and the signature-guessing limit are not adapted: those mechanisms are not kept.

@@ -576,15 +576,6 @@ export interface pendingPaths {
     parameters: Params<Ws>;
     get: Events<Params<Ws>>;
   };
-  '/api/v1/workspaces/{workspace}/apps/{app}/schedules': {
-    parameters: Params<Ws & { app: string }>;
-    get: Read<Params<Ws & { app: string }>, Page<Item>>;
-    post: Write<Params<Ws & { app: string }>, { cron: string; timeZone: string; input?: ChatTurn }, Item, 201>;
-  };
-  '/api/v1/workspaces/{workspace}/apps/{app}/webhook': {
-    parameters: Params<Ws & { app: string }>;
-    get: Read<Params<Ws & { app: string }>, { url: string; enabled: boolean }>;
-  };
   '/api/v1/workspaces/{workspace}/channels': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<Item>> };
 
   // Operate (design 08, section 2.5)
@@ -613,11 +604,6 @@ export interface pendingPaths {
   '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/comparison': {
     parameters: Params<Ws & { set: string }, { from: string; to: string }>;
     get: Read<Params<Ws & { set: string }, { from: string; to: string }>, { cases: { id: string; input: string; from: boolean; to: boolean }[] }>;
-  };
-  '/api/v1/workspaces/{workspace}/webhook-subscriptions': {
-    parameters: Params<Ws>;
-    get: Read<Params<Ws>, Page<Item>>;
-    post: Write<Params<Ws>, { url: string; events: string[] }, Item, 201>;
   };
   '/api/v1/admin/usage': { parameters: Params<never>; get: Read<Params<never, { from?: string; to?: string }>, Page<UsageSum>> };
 }
@@ -648,9 +634,6 @@ export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings/{binding}:check', servedBy: 'T10.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/inbox/events', servedBy: 'T11.2' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps/{app}/schedules', servedBy: 'T9.4' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/apps/{app}/schedules', servedBy: 'T9.4' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps/{app}/webhook', servedBy: 'T9.4' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/channels', servedBy: 'T9.6' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/usage', servedBy: 'T11.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/usage/sums', servedBy: 'T11.3' },
@@ -658,8 +641,6 @@ export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/evaluation-sets', servedBy: 'T11.5' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs', servedBy: 'T11.5' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs', servedBy: 'T11.5' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/webhook-subscriptions', servedBy: 'T9.4' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/webhook-subscriptions', servedBy: 'T9.4' },
   { method: 'GET', path: '/api/v1/admin/usage', servedBy: 'T11.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs/{run}', servedBy: 'T11.5' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/comparison', servedBy: 'T11.5' },

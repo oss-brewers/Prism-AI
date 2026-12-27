@@ -26,7 +26,7 @@ public sealed record WorkflowServices(
 
 /// <summary>The run plane bound to Prism AI Workflow in this process (L06, section 3.3). Every call is made under the workspace as the tenant,
 /// with the tenant passed explicitly where the component takes it; an instance of another tenant is answered as one that does not exist.</summary>
-public sealed class InProcessRunPlane(WorkflowServices workflow, TimeProvider time, ComponentHealth? health = null) : IRunPlane
+public sealed class InProcessRunPlane(WorkflowServices workflow, TimeProvider time, ComponentHealth? health = null) : IRunPlane, IRunEventSubscriptions
 {
     private const string Name = ComponentPermissions.Workflow;
 
@@ -314,6 +314,56 @@ public sealed class InProcessRunPlane(WorkflowServices workflow, TimeProvider ti
             OccurredAt = time.GetUtcNow(),
         }, ct);
     });
+
+    /// <inheritdoc />
+    /// <remarks>Through Prism AI Workflow's broker, under the workspace as tenant (T9.4). Subscribers of one group compete where the transport
+    /// supports it; where it does not, every subscriber takes each event, and the subscriber's idempotency makes that harmless.</remarks>
+    public async ValueTask<IAsyncDisposable> SubscribeEventsAsync(Principal by, string topicFilter, string group, Func<FlowDomainEvent, CancellationToken, ValueTask> handler,
+        CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(by);
+        ArgumentException.ThrowIfNullOrWhiteSpace(topicFilter);
+        ArgumentException.ThrowIfNullOrWhiteSpace(group);
+        ArgumentNullException.ThrowIfNull(handler);
+        if (workflow.Publisher is not IDomainEventSubscriber subscriber)
+        {
+            throw new PlaneException(new Error(StudioErrors.PlaneUnsupported, "This host's Prism AI Workflow delivers no events to subscribers.", ErrorKind.NotSupported));
+        }
+
+        async ValueTask<DeliveryResult> DeliverAsync(DomainEventDelivery delivery, CancellationToken token)
+        {
+            var message = delivery.Message;
+            JsonElement payload;
+            try
+            {
+                payload = JsonElement.Parse(message.PayloadJson);
+            }
+            catch (JsonException)
+            {
+                return DeliveryResult.DeadLetter("The payload is not JSON.");
+            }
+
+            try
+            {
+                await handler(new FlowDomainEvent(message.MessageId, message.Topic, payload) { CorrelationKey = message.CorrelationKey, OccurredAt = message.OccurredAt }, token);
+                return DeliveryResult.Ack;
+            }
+            catch (Exception failure) when (failure is not OperationCanceledException)
+            {
+                return DeliveryResult.Retry(failure.GetType().Name);
+            }
+        }
+
+        var options = new DomainEventSubscriptionOptions { TopicFilter = topicFilter, ConsumerGroup = group, TenantId = Tenant(by), Name = group };
+        try
+        {
+            return await subscriber.SubscribeAsync(options, DeliverAsync, ct);
+        }
+        catch (NotSupportedException)
+        {
+            return await subscriber.SubscribeAsync(options with { ConsumerGroup = null }, DeliverAsync, ct);
+        }
+    }
 
     /// <inheritdoc />
     public ValueTask<ErasureReport> EraseInstanceAsync(Principal by, string instanceId, CancellationToken ct) => PlaneErrors.Call(Name, async () =>

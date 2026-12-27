@@ -92,6 +92,9 @@ public static class AppManagementServiceCollectionExtensions
         services.TryAddScoped<LiveVersions>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<Publishing.IPendingChanges, LiveVersions>());
         services.AddEndpointModule<AppEndpoints>();
+
+        // Schedules, webhooks, events and outbound webhooks (T9.4).
+        Triggers.TriggersServiceCollectionExtensions.AddPrismStudioTriggers(services);
         return services;
     }
 }

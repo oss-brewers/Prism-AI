@@ -60,6 +60,8 @@
     <PackageVersion Include="System.Text.Json" Version="11.0.1" />
     <!-- Templates of the canvas (L03, section 2.5): a Liquid subset, rendered by the canvas library with no I/O (T5.4). -->
     <PackageVersion Include="Fluid.Core" Version="3.0.0" />
+    <!-- Cron expressions in a time zone, for schedules (T9.4; L07, section 7.1). -->
+    <PackageVersion Include="Cronos" Version="0.13.0" />
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(MsExtVersion)" />
     <!-- PostgreSQL: the only store (STU-PLT-2), at the version Prism-Agents uses. -->
     <PackageVersion Include="Npgsql" Version="11.0.0" />

@@ -969,6 +969,21 @@ Prism.Studio.Planes.ErasureReport.Operation.get -> string?
 Prism.Studio.Planes.ErasureReport.Operation.init -> void
 Prism.Studio.Planes.ErasureReport.Removed.get -> System.Collections.Generic.IReadOnlyDictionary<string!, long>!
 Prism.Studio.Planes.ErasureReport.Removed.init -> void
+Prism.Studio.Planes.FlowDomainEvent
+Prism.Studio.Planes.FlowDomainEvent.<Clone>$() -> Prism.Studio.Planes.FlowDomainEvent!
+Prism.Studio.Planes.FlowDomainEvent.CorrelationKey.get -> string?
+Prism.Studio.Planes.FlowDomainEvent.CorrelationKey.init -> void
+Prism.Studio.Planes.FlowDomainEvent.Deconstruct(out string! Id, out string! Topic, out System.Text.Json.JsonElement Payload) -> void
+Prism.Studio.Planes.FlowDomainEvent.Equals(Prism.Studio.Planes.FlowDomainEvent? other) -> bool
+Prism.Studio.Planes.FlowDomainEvent.FlowDomainEvent(string! Id, string! Topic, System.Text.Json.JsonElement Payload) -> void
+Prism.Studio.Planes.FlowDomainEvent.Id.get -> string!
+Prism.Studio.Planes.FlowDomainEvent.Id.init -> void
+Prism.Studio.Planes.FlowDomainEvent.OccurredAt.get -> System.DateTimeOffset
+Prism.Studio.Planes.FlowDomainEvent.OccurredAt.init -> void
+Prism.Studio.Planes.FlowDomainEvent.Payload.get -> System.Text.Json.JsonElement
+Prism.Studio.Planes.FlowDomainEvent.Payload.init -> void
+Prism.Studio.Planes.FlowDomainEvent.Topic.get -> string!
+Prism.Studio.Planes.FlowDomainEvent.Topic.init -> void
 Prism.Studio.Planes.FlowRunInfo
 Prism.Studio.Planes.FlowRunInfo.<Clone>$() -> Prism.Studio.Planes.FlowRunInfo!
 Prism.Studio.Planes.FlowRunInfo.CompletedAt.get -> System.DateTimeOffset?
@@ -1108,6 +1123,8 @@ Prism.Studio.Planes.IPlane
 Prism.Studio.Planes.IPlane.CheckAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.PlaneHealth!>
 Prism.Studio.Planes.IPlane.Component.get -> string!
 Prism.Studio.Planes.IPlane.IsAvailable.get -> bool
+Prism.Studio.Planes.IRunEventSubscriptions
+Prism.Studio.Planes.IRunEventSubscriptions.SubscribeEventsAsync(Prism.Studio.Principal! by, string! topicFilter, string! group, System.Func<Prism.Studio.Planes.FlowDomainEvent!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>! handler, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.IAsyncDisposable!>
 Prism.Studio.Planes.IRunPlane
 Prism.Studio.Planes.IRunPlane.CancelAsync(Prism.Studio.Principal! by, string! instanceId, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 Prism.Studio.Planes.IRunPlane.DecideAsync(Prism.Studio.Principal! by, string! approvalId, Prism.Studio.Planes.ApprovalDecision! decision, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
@@ -2308,6 +2325,9 @@ override Prism.Studio.Planes.ContextLimits.ToString() -> string!
 override Prism.Studio.Planes.ErasureReport.Equals(object? obj) -> bool
 override Prism.Studio.Planes.ErasureReport.GetHashCode() -> int
 override Prism.Studio.Planes.ErasureReport.ToString() -> string!
+override Prism.Studio.Planes.FlowDomainEvent.Equals(object? obj) -> bool
+override Prism.Studio.Planes.FlowDomainEvent.GetHashCode() -> int
+override Prism.Studio.Planes.FlowDomainEvent.ToString() -> string!
 override Prism.Studio.Planes.FlowRunInfo.Equals(object? obj) -> bool
 override Prism.Studio.Planes.FlowRunInfo.GetHashCode() -> int
 override Prism.Studio.Planes.FlowRunInfo.ToString() -> string!
@@ -2652,6 +2672,8 @@ static Prism.Studio.Planes.ContextLimits.operator !=(Prism.Studio.Planes.Context
 static Prism.Studio.Planes.ContextLimits.operator ==(Prism.Studio.Planes.ContextLimits? left, Prism.Studio.Planes.ContextLimits? right) -> bool
 static Prism.Studio.Planes.ErasureReport.operator !=(Prism.Studio.Planes.ErasureReport? left, Prism.Studio.Planes.ErasureReport? right) -> bool
 static Prism.Studio.Planes.ErasureReport.operator ==(Prism.Studio.Planes.ErasureReport? left, Prism.Studio.Planes.ErasureReport? right) -> bool
+static Prism.Studio.Planes.FlowDomainEvent.operator !=(Prism.Studio.Planes.FlowDomainEvent? left, Prism.Studio.Planes.FlowDomainEvent? right) -> bool
+static Prism.Studio.Planes.FlowDomainEvent.operator ==(Prism.Studio.Planes.FlowDomainEvent? left, Prism.Studio.Planes.FlowDomainEvent? right) -> bool
 static Prism.Studio.Planes.FlowRunInfo.operator !=(Prism.Studio.Planes.FlowRunInfo? left, Prism.Studio.Planes.FlowRunInfo? right) -> bool
 static Prism.Studio.Planes.FlowRunInfo.operator ==(Prism.Studio.Planes.FlowRunInfo? left, Prism.Studio.Planes.FlowRunInfo? right) -> bool
 static Prism.Studio.Planes.FlowRunStart.operator !=(Prism.Studio.Planes.FlowRunStart? left, Prism.Studio.Planes.FlowRunStart? right) -> bool

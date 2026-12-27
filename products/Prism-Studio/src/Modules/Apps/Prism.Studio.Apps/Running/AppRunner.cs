@@ -26,6 +26,9 @@ public enum CallerKind
 
     /// <summary>An embed token, which opens one app from the pages of its origins (T4.7).</summary>
     Embed,
+
+    /// <summary>A schedule, a webhook or a domain event (T9.4): the run carries the app's own principal.</summary>
+    Trigger,
 }
 
 /// <summary>Who asks for a run, as the request's authentication found them.</summary>
@@ -550,8 +553,8 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         }
     }
 
-    /// <summary>Who the run carries (L07, section 8): a member as themselves where the app's access allows them; a key as the app's principal; a
-    /// builder as themselves.</summary>
+    /// <summary>Who the run carries (L07, section 8): a member as themselves where the app's access allows them; a key, a schedule, a webhook and an
+    /// event as the app's principal; a builder as themselves.</summary>
     public static Result<Principal> Authorise(Caller caller, App app)
     {
         ArgumentNullException.ThrowIfNull(caller);
@@ -565,6 +568,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
                 return StudioErrors.Create(StudioErrors.AuthForbidden, $"The app '{app.Slug}' is not open to every member.");
             case CallerKind.ApiKey when app.Access == AppAccess.Key || caller.KeyScope.Contains(app.Id):
             case CallerKind.Embed when app.Access == AppAccess.Link && caller.KeyScope.Contains(app.Id):
+            case CallerKind.Trigger when caller.Principal.Workspace == app.Workspace:
                 return AppPrincipal(app);
             default:
                 return StudioErrors.Create(StudioErrors.AuthForbidden, $"The app '{app.Slug}' cannot be used with this key.");

@@ -68,8 +68,11 @@ public enum FollowOutcome
 /// <summary>Writes the end of a turn from a run's Studio events (L07, section 5): the assistant's message, a notice for a question, an approval or a
 /// failure, the session released and the link's final status and cost. Each row has an identifier made from the run and the event, so that a
 /// follower that is replaced writes each once.</summary>
-public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, TimeProvider time, Chat.IAfterTurn? afterTurn = null)
+public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, TimeProvider time, Chat.IAfterTurn? afterTurn = null,
+    IEnumerable<IRunSignals>? signals = null)
 {
+    private readonly IReadOnlyList<IRunSignals> _signals = [.. signals ?? []];
+
     /// <summary>Writes what one event asks; true when the run has ended.</summary>
     public async ValueTask<bool> ApplyAsync(FollowedRun run, StudioEvent item, TurnState state, CancellationToken ct)
     {
@@ -90,6 +93,11 @@ public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, T
                 return false;
             case "approval.requested":
                 await NoticeAsync(run, item, $"Waiting for approval{(Text(item.Data, "tool") is { } tool ? " of " + tool : string.Empty)}.", ct);
+                foreach (var signal in _signals)
+                {
+                    await signal.ApprovalWaitingAsync(run, item, ct);
+                }
+
                 return false;
             case WorkflowEventProjector.VariablesEvent when run.Session is { } holder && item.Data.TryGetProperty("variables", out var variables):
                 // A flow's conversation variables go back to the session when the run parks for input or ends (T7.6), on top of those it had.
@@ -115,6 +123,11 @@ public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, T
                 }
 
                 await EndAsync(run, item.Type["run.".Length..], state.Cost, ct);
+                foreach (var signal in _signals)
+                {
+                    await signal.RunEndedAsync(run, item.Type["run.".Length..], item, ct);
+                }
+
                 if (item.Type == "run.completed" && run.Session is { } ended && afterTurn is not null)
                 {
                     // The title after the first turn and the follow-up questions are the background lane's (T9.1).
@@ -189,6 +202,17 @@ public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, T
 
     private static string? Text(JsonElement data, string name) =>
         data.ValueKind == JsonValueKind.Object && data.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+}
+
+/// <summary>What else hears of a followed run (T9.4): its end and an approval it waits for, after the turn's rows are written. A signal may be heard
+/// again when a follower is replaced, so it acts once by the run's identifier or harmlessly twice.</summary>
+public interface IRunSignals
+{
+    /// <summary>The run ended: <c>completed</c>, <c>failed</c> or <c>cancelled</c>, with the event that ended it.</summary>
+    ValueTask RunEndedAsync(FollowedRun run, string status, StudioEvent end, CancellationToken ct);
+
+    /// <summary>The run waits for an approval.</summary>
+    ValueTask ApprovalWaitingAsync(FollowedRun run, StudioEvent request, CancellationToken ct);
 }
 
 /// <summary>What a follower accumulates across a turn.</summary>

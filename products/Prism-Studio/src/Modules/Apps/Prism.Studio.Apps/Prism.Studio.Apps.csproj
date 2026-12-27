@@ -11,6 +11,7 @@
   <ItemGroup>
     <!-- The launcher script a host site loads (T9.2), served with the hash of these bytes. -->
     <EmbeddedResource Include="Public\launcher.js" LogicalName="Prism.Studio.Apps.Public.launcher.js" />
+    <PackageReference Include="Cronos" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Prism.Studio.Apps.Contracts\Prism.Studio.Apps.Contracts.csproj" />

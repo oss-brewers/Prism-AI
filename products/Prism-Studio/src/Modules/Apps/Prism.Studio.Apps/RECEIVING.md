@@ -38,3 +38,14 @@ routes). An app is open to visitors by its access `link` and Studio's embed toke
 Studio makes, scoped to the token's routes; a turn is `IAppRunner.StartAsync` through the chat back end of T9.1. The feedback export is not a
 route of design 08 and is not kept. What stays waits for its package: the search app (T10.6), `OpenAICompat` (T9.5), the run, completion,
 schedule and webhook parts of the Agents module (T9.4, T9.5), and the agent runtime of `PrismRag.AI/Agents`, which Prism-Agents succeeds.
+
+## Adapted by T9.4 (2026-12-27)
+
+Schedules, webhooks and events are written in Studio's patterns in `Triggers/`, not adapted from the moved EF Core code: the schedules of an app
+of kind `schedule` (`ScheduleService`, `ScheduleDispatcher` under the lease `schedule-dispatch`, `ScheduleRuns`), the webhook of an app of kind
+`webhook` (`WebhookService`, `WebhookCalls` for `POST /api/v1/hooks/apps/{token}`, `WebhookSecurity`, whose kinds, constant-time comparisons and
+address allow-list are the moved validator's), the event triggers (`EventTriggers`), and the outbound webhooks of a workspace
+(`WebhookSubscriptionService`, `OutboundWebhookHandler`, `OutboundWebhookDelivery`). A trigger's run is `IAppRunner.StartAsync` as the app's own
+principal. Deleted from `Received/`: `PrismRag.Agents/Application/Schedules.cs` and `Webhooks.cs`, `PrismRag.Agents/Domain/Schedules.cs` and
+`Webhooks.cs`. The moved replay cache in memory is replaced by the unique index of `webhook_calls`; the moved body schema check and the trusted
+proxies are not kept (the host's forwarded headers give the address). What stays waits for T9.5: the run and completion parts of the Agents module.

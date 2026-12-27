@@ -1230,6 +1230,21 @@ for (const served of servedByT9_3) {
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
+// T9.4 serves schedules, webhooks and outbound webhooks; the mock keeps answering them in mock mode, as it did while they were pending.
+const servedByT9_4 = [
+  'GET /api/v1/workspaces/{workspace}/apps/{app}/schedules',
+  'POST /api/v1/workspaces/{workspace}/apps/{app}/schedules',
+  'GET /api/v1/workspaces/{workspace}/apps/{app}/webhook',
+  'GET /api/v1/workspaces/{workspace}/webhook-subscriptions',
+  'POST /api/v1/workspaces/{workspace}/webhook-subscriptions',
+] as const;
+for (const served of servedByT9_4) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy: 'T9.4' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
 // T9.1 serves the chat routes; the mock keeps answering them in mock mode, as it did while they were pending.
 const servedByT9_1 = [
   'GET /api/v1/workspaces/{workspace}/apps/{app}/sessions',

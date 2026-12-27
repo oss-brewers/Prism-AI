@@ -95,3 +95,29 @@ public sealed record FlowRunInfo(string InstanceId, string Workflow, string Vers
     /// <summary>The start context it was given: the run's input, which a rerun gives again (T11.1).</summary>
     public JsonElement? Context { get; init; }
 }
+
+/// <summary>A domain event of a workspace, as the run plane hands it to a subscriber (T9.4; L07, section 7.3).</summary>
+/// <param name="Id">The event's stable identifier: a redelivery carries the same one.</param>
+/// <param name="Topic">Its topic, such as <c>orders.placed</c>.</param>
+/// <param name="Payload">Its payload.</param>
+public sealed record FlowDomainEvent(string Id, string Topic, JsonElement Payload)
+{
+    /// <summary>The correlation key it was published with.</summary>
+    public string? CorrelationKey { get; init; }
+
+    /// <summary>When it happened.</summary>
+    public DateTimeOffset OccurredAt { get; init; }
+}
+
+/// <summary>Subscriptions to the domain events of a workspace through the run plane (T9.4; L07, section 7.3), for an app of a flow that starts on an
+/// event. A run plane that can deliver events implements it beside <see cref="IRunPlane"/>. When Prism AI Workflow accepts triggers on definitions
+/// from a source (STU-DEP-2), the subscription moves into the flow plan.</summary>
+public interface IRunEventSubscriptions
+{
+    /// <summary>Subscribes to the events of the principal's workspace whose topic matches <paramref name="topicFilter"/>. Subscribers that share a
+    /// <paramref name="group"/> compete, so that one of them takes each event where the transport allows it; a delivery may still come twice, which
+    /// the subscriber makes harmless by the event's identifier. Disposing the handle ends the subscription. A handler that throws asks for the
+    /// event again.</summary>
+    ValueTask<IAsyncDisposable> SubscribeEventsAsync(Principal by, string topicFilter, string group, Func<FlowDomainEvent, CancellationToken, ValueTask> handler,
+        CancellationToken ct);
+}

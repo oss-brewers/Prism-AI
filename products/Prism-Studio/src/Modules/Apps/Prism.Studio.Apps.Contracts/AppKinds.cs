@@ -82,6 +82,9 @@ public enum RunTrigger
     /// <summary>A webhook.</summary>
     Webhook,
 
+    /// <summary>A domain event an app of a flow subscribes to (T9.4).</summary>
+    Event,
+
     /// <summary>A channel.</summary>
     Channel,
 

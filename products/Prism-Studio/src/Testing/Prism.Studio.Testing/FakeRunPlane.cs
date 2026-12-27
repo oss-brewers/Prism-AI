@@ -22,12 +22,35 @@ public sealed record FakeWorkflow(string Name, string Version)
 
 /// <summary>A run plane in memory: instances of the workflows a test declares, started once by their run identifier, their events in order,
 /// their approval steps, control, domain events and erasure. Prism AI Workflow demands a permission only to approve and to erase.</summary>
-public sealed class FakeRunPlane(TimeProvider? time = null) : FakePlane, IRunPlane
+public sealed class FakeRunPlane(TimeProvider? time = null) : FakePlane, IRunPlane, IRunEventSubscriptions
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly Dictionary<(string Name, string Version), FakeWorkflow> _workflows = [];
     private readonly Dictionary<string, FakeInstance> _instances = new(StringComparer.Ordinal);
     private readonly List<(WorkspaceId Workspace, string Topic, string? CorrelationKey, JsonElement Payload)> _published = [];
+    private readonly List<FakeSubscription> _subscriptions = [];
+
+    private sealed class FakeSubscription(FakeRunPlane plane, WorkspaceId workspace, string filter, string group, Func<FlowDomainEvent, CancellationToken, ValueTask> handler)
+        : IAsyncDisposable
+    {
+        public WorkspaceId Workspace { get; } = workspace;
+
+        public string Filter { get; } = filter;
+
+        public string Group { get; } = group;
+
+        public Func<FlowDomainEvent, CancellationToken, ValueTask> Handler { get; } = handler;
+
+        public ValueTask DisposeAsync()
+        {
+            lock (plane.Gate)
+            {
+                plane._subscriptions.Remove(this);
+            }
+
+            return ValueTask.CompletedTask;
+        }
+    }
 
     private sealed class FakeInstance(WorkspaceId workspace, FakeWorkflow workflow, RunId run)
     {
@@ -323,7 +346,7 @@ public sealed class FakeRunPlane(TimeProvider? time = null) : FakePlane, IRunPla
     }
 
     /// <inheritdoc />
-    public ValueTask PublishEventAsync(Principal by, string topic, string? correlationKey, JsonElement payload, CancellationToken ct)
+    public async ValueTask PublishEventAsync(Principal by, string topic, string? correlationKey, JsonElement payload, CancellationToken ct)
     {
         Enter(by, null);
         lock (Gate)
@@ -331,7 +354,79 @@ public sealed class FakeRunPlane(TimeProvider? time = null) : FakePlane, IRunPla
             _published.Add((by.Workspace, topic, correlationKey, payload.Clone()));
         }
 
-        return ValueTask.CompletedTask;
+        await DeliverAsync(by.Workspace, new FlowDomainEvent(Guid.CreateVersion7(_time.GetUtcNow()).ToString("N"), topic, payload.Clone())
+        {
+            CorrelationKey = correlationKey,
+            OccurredAt = _time.GetUtcNow(),
+        }, ct);
+    }
+
+    /// <summary>The subscriptions open now, by workspace, topic filter and group.</summary>
+    public IReadOnlyList<(WorkspaceId Workspace, string Filter, string Group)> Subscriptions
+    {
+        get
+        {
+            lock (Gate)
+            {
+                return [.. _subscriptions.Select(s => (s.Workspace, s.Filter, s.Group))];
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public ValueTask<IAsyncDisposable> SubscribeEventsAsync(Principal by, string topicFilter, string group, Func<FlowDomainEvent, CancellationToken, ValueTask> handler,
+        CancellationToken ct)
+    {
+        Enter(by, null);
+        var subscription = new FakeSubscription(this, by.Workspace, topicFilter, group, handler);
+        lock (Gate)
+        {
+            _subscriptions.Add(subscription);
+        }
+
+        return ValueTask.FromResult<IAsyncDisposable>(subscription);
+    }
+
+    /// <summary>Delivers an event of a workspace to its subscriptions whose filter matches, one subscriber of each group, as a broker does; a test
+    /// delivers the same event twice to stand for a redelivery. The number of handlers it reached.</summary>
+    public async ValueTask<int> DeliverAsync(WorkspaceId workspace, FlowDomainEvent item, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        List<FakeSubscription> chosen;
+        lock (Gate)
+        {
+            chosen = [.. _subscriptions.Where(s => s.Workspace == workspace && Matches(s.Filter, item.Topic)).GroupBy(s => s.Group, StringComparer.Ordinal).Select(g => g.First())];
+        }
+
+        foreach (var subscription in chosen)
+        {
+            await subscription.Handler(item, ct);
+        }
+
+        return chosen.Count;
+    }
+
+    /// <summary>Whether a topic matches a filter as Prism AI Workflow's patterns do: <c>*</c> one segment, <c>#</c> the rest.</summary>
+    public static bool Matches(string filter, string topic)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        ArgumentNullException.ThrowIfNull(topic);
+        var wanted = filter.Split('.');
+        var parts = topic.Split('.');
+        for (var i = 0; i < wanted.Length; i++)
+        {
+            if (wanted[i] == "#")
+            {
+                return true;
+            }
+
+            if (i >= parts.Length || (wanted[i] != "*" && !string.Equals(wanted[i], parts[i], StringComparison.Ordinal)))
+            {
+                return false;
+            }
+        }
+
+        return wanted.Length == parts.Length;
     }
 
     /// <inheritdoc />
