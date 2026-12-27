@@ -1608,7 +1608,6 @@ PrismRag.Abstractions.Operations.IQuotaMeasure.MeasureAsync(PrismRag.SharedKerne
 PrismRag.Abstractions.Operations.IQuotaService
 PrismRag.Abstractions.Operations.IQuotaService.AdmitAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.Abstractions.Operations.QuotaAdmissionPoint point, PrismRag.Abstractions.Operations.QuotaDemand? demand, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result>!
 PrismRag.Abstractions.Operations.IQuotaService.GetAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Operations.WorkspaceQuotasResponse!>!
-PrismRag.Abstractions.Operations.IQuotaService.RecordAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.Abstractions.Operations.QuotaKind kind, long amount, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 PrismRag.Abstractions.Operations.IRetentionPurger
 PrismRag.Abstractions.Operations.IRetentionPurger.Category.get -> PrismRag.Abstractions.Operations.RetentionCategory
 PrismRag.Abstractions.Operations.IRetentionPurger.Name.get -> string!
@@ -1666,9 +1665,9 @@ PrismRag.Abstractions.Operations.OperationResponse.Status.init -> void
 PrismRag.Abstractions.Operations.OperationResponse.UpdatedAt.get -> System.DateTimeOffset
 PrismRag.Abstractions.Operations.OperationResponse.UpdatedAt.init -> void
 PrismRag.Abstractions.Operations.QuotaAdmissionPoint
-PrismRag.Abstractions.Operations.QuotaAdmissionPoint.CompletionStart = 3 -> PrismRag.Abstractions.Operations.QuotaAdmissionPoint
+PrismRag.Abstractions.Operations.QuotaAdmissionPoint.DatasetCreate = 2 -> PrismRag.Abstractions.Operations.QuotaAdmissionPoint
 PrismRag.Abstractions.Operations.QuotaAdmissionPoint.IngestionStart = 1 -> PrismRag.Abstractions.Operations.QuotaAdmissionPoint
-PrismRag.Abstractions.Operations.QuotaAdmissionPoint.RunStart = 2 -> PrismRag.Abstractions.Operations.QuotaAdmissionPoint
+PrismRag.Abstractions.Operations.QuotaAdmissionPoint.MemoryCreate = 3 -> PrismRag.Abstractions.Operations.QuotaAdmissionPoint
 PrismRag.Abstractions.Operations.QuotaAdmissionPoint.Upload = 0 -> PrismRag.Abstractions.Operations.QuotaAdmissionPoint
 PrismRag.Abstractions.Operations.QuotaDemand
 PrismRag.Abstractions.Operations.QuotaDemand.<Clone>$() -> PrismRag.Abstractions.Operations.QuotaDemand!
@@ -1681,11 +1680,12 @@ PrismRag.Abstractions.Operations.QuotaDemand.StorageBytes.get -> long
 PrismRag.Abstractions.Operations.QuotaDemand.StorageBytes.init -> void
 PrismRag.Abstractions.Operations.QuotaErrorCodes
 PrismRag.Abstractions.Operations.QuotaKind
-PrismRag.Abstractions.Operations.QuotaKind.ConcurrentRuns = 4 -> PrismRag.Abstractions.Operations.QuotaKind
+PrismRag.Abstractions.Operations.QuotaKind.Chunks = 2 -> PrismRag.Abstractions.Operations.QuotaKind
+PrismRag.Abstractions.Operations.QuotaKind.ConcurrentIngestion = 5 -> PrismRag.Abstractions.Operations.QuotaKind
+PrismRag.Abstractions.Operations.QuotaKind.Datasets = 3 -> PrismRag.Abstractions.Operations.QuotaKind
 PrismRag.Abstractions.Operations.QuotaKind.Documents = 1 -> PrismRag.Abstractions.Operations.QuotaKind
-PrismRag.Abstractions.Operations.QuotaKind.PagesPerMonth = 2 -> PrismRag.Abstractions.Operations.QuotaKind
+PrismRag.Abstractions.Operations.QuotaKind.Memories = 4 -> PrismRag.Abstractions.Operations.QuotaKind
 PrismRag.Abstractions.Operations.QuotaKind.Storage = 0 -> PrismRag.Abstractions.Operations.QuotaKind
-PrismRag.Abstractions.Operations.QuotaKind.TokensPerMonth = 3 -> PrismRag.Abstractions.Operations.QuotaKind
 PrismRag.Abstractions.Operations.QuotaKinds
 PrismRag.Abstractions.Operations.QuotaResponse
 PrismRag.Abstractions.Operations.QuotaResponse.<Clone>$() -> PrismRag.Abstractions.Operations.QuotaResponse!
@@ -3538,7 +3538,6 @@ static PrismRag.Abstractions.Operations.QuotaDemand.operator !=(PrismRag.Abstrac
 static PrismRag.Abstractions.Operations.QuotaDemand.operator ==(PrismRag.Abstractions.Operations.QuotaDemand? left, PrismRag.Abstractions.Operations.QuotaDemand? right) -> bool
 static PrismRag.Abstractions.Operations.QuotaKinds.All.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Operations.QuotaKind>!
 static PrismRag.Abstractions.Operations.QuotaKinds.CheckedAt(PrismRag.Abstractions.Operations.QuotaAdmissionPoint point) -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Operations.QuotaKind>!
-static PrismRag.Abstractions.Operations.QuotaKinds.IsMonthly(PrismRag.Abstractions.Operations.QuotaKind kind) -> bool
 static PrismRag.Abstractions.Operations.QuotaKinds.Name(PrismRag.Abstractions.Operations.QuotaKind kind) -> string!
 static PrismRag.Abstractions.Operations.QuotaKinds.TryParse(string? name, out PrismRag.Abstractions.Operations.QuotaKind kind) -> bool
 static PrismRag.Abstractions.Operations.QuotaResponse.operator !=(PrismRag.Abstractions.Operations.QuotaResponse? left, PrismRag.Abstractions.Operations.QuotaResponse? right) -> bool
@@ -3774,12 +3773,13 @@ static PrismRag.Abstractions.Storage.BlobRef.operator !=(PrismRag.Abstractions.S
 static PrismRag.Abstractions.Storage.BlobRef.operator ==(PrismRag.Abstractions.Storage.BlobRef? left, PrismRag.Abstractions.Storage.BlobRef? right) -> bool
 static PrismRag.Abstractions.Storage.ByteRange.operator !=(PrismRag.Abstractions.Storage.ByteRange left, PrismRag.Abstractions.Storage.ByteRange right) -> bool
 static PrismRag.Abstractions.Storage.ByteRange.operator ==(PrismRag.Abstractions.Storage.ByteRange left, PrismRag.Abstractions.Storage.ByteRange right) -> bool
-static readonly PrismRag.Abstractions.Operations.QuotaSettings.ConcurrentRuns -> PrismRag.Abstractions.Operations.SettingKey<long>!
+static readonly PrismRag.Abstractions.Operations.QuotaSettings.Chunks -> PrismRag.Abstractions.Operations.SettingKey<long>!
+static readonly PrismRag.Abstractions.Operations.QuotaSettings.ConcurrentIngestion -> PrismRag.Abstractions.Operations.SettingKey<long>!
+static readonly PrismRag.Abstractions.Operations.QuotaSettings.Datasets -> PrismRag.Abstractions.Operations.SettingKey<long>!
 static readonly PrismRag.Abstractions.Operations.QuotaSettings.Documents -> PrismRag.Abstractions.Operations.SettingKey<long>!
-static readonly PrismRag.Abstractions.Operations.QuotaSettings.PagesPerMonth -> PrismRag.Abstractions.Operations.SettingKey<long>!
+static readonly PrismRag.Abstractions.Operations.QuotaSettings.Memories -> PrismRag.Abstractions.Operations.SettingKey<long>!
 static readonly PrismRag.Abstractions.Operations.QuotaSettings.SoftWarningPercent -> PrismRag.Abstractions.Operations.SettingKey<int>!
 static readonly PrismRag.Abstractions.Operations.QuotaSettings.StorageBytes -> PrismRag.Abstractions.Operations.SettingKey<long>!
-static readonly PrismRag.Abstractions.Operations.QuotaSettings.TokensPerMonth -> PrismRag.Abstractions.Operations.SettingKey<long>!
 static readonly PrismRag.Abstractions.Operations.RetentionPolicy.AuditMonths -> PrismRag.Abstractions.Operations.SettingKey<int>!
 static readonly PrismRag.Abstractions.Operations.RetentionPolicy.ConversationsDays -> PrismRag.Abstractions.Operations.SettingKey<int>!
 static readonly PrismRag.Abstractions.Operations.RetentionPolicy.LogsDays -> PrismRag.Abstractions.Operations.SettingKey<int>!

@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using PrismRag.Abstractions.Messaging;
-using PrismRag.Abstractions.Access;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
@@ -68,16 +67,8 @@ internal sealed partial class QuotaService(
     ISettings settings,
     IEnumerable<IQuotaMeasure> measures,
     TimeProvider clock,
-    ILogger<QuotaService> logger,
-    IWorkspaceDirectory? workspaces = null) : IQuotaService
+    ILogger<QuotaService> logger) : IQuotaService
 {
-    private const string Increment = """
-        INSERT INTO quota_usage (workspace_id, kind, period_start, used, updated_at)
-        VALUES (@workspace, @kind, @period, @amount, @now)
-        ON CONFLICT (workspace_id, kind, period_start) DO UPDATE SET used = quota_usage.used + EXCLUDED.used, updated_at = EXCLUDED.updated_at
-        RETURNING used AS "Value"
-        """;
-
     private readonly IQuotaMeasure[] _measures = [.. measures];
 
     public async Task<Result> AdmitAsync(WorkspaceId workspace, QuotaAdmissionPoint point, QuotaDemand? demand, CancellationToken cancellationToken)
@@ -104,7 +95,7 @@ internal sealed partial class QuotaService(
                 _ => 0,
             };
 
-            if (!QuotaKinds.IsMonthly(kind) && quota.SoftLimit is { } soft)
+            if (quota.SoftLimit is { } soft)
             {
                 await WarnOfStateAsync(workspace, quota, used, soft, cancellationToken).ConfigureAwait(false);
             }
@@ -120,51 +111,15 @@ internal sealed partial class QuotaService(
         return Result.Success();
     }
 
-    public async Task RecordAsync(WorkspaceId workspace, QuotaKind kind, long amount, CancellationToken cancellationToken)
-    {
-        if (!QuotaKinds.IsMonthly(kind) || amount <= 0 || !HasDatabase())
-        {
-            return;
-        }
-
-        if (workspaces is not null && !await workspaces.IsActiveAsync(workspace, cancellationToken).ConfigureAwait(false))
-        {
-            return;
-        }
-
-        var now = clock.GetUtcNow();
-        var period = QuotaCounter.MonthOf(now);
-        var quota = await EffectiveAsync(workspace, kind, cancellationToken).ConfigureAwait(false);
-        using (WorkspaceScope.Begin(workspace))
-        {
-            await using var scope = scopes.CreateAsyncScope();
-            var context = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-            await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-            var used = (await context.Database.SqlQueryRaw<long>(Increment,
-                new Npgsql.NpgsqlParameter("workspace", workspace.Value),
-                new Npgsql.NpgsqlParameter("kind", kind.ToString()),
-                new Npgsql.NpgsqlParameter("period", period),
-                new Npgsql.NpgsqlParameter("amount", amount),
-                new Npgsql.NpgsqlParameter("now", now)).ToListAsync(cancellationToken).ConfigureAwait(false)).Single();
-            if (quota.SoftLimit is { } soft && used >= soft)
-            {
-                await WarnOnceAsync(context, workspace, quota, period, used, soft, now, cancellationToken).ConfigureAwait(false);
-            }
-
-            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-        }
-    }
-
     public async Task<WorkspaceQuotasResponse> GetAsync(WorkspaceId workspace, CancellationToken cancellationToken)
     {
         var quotas = new List<QuotaResponse>();
-        var period = QuotaCounter.MonthOf(clock.GetUtcNow());
         foreach (var kind in QuotaKinds.All)
         {
             var quota = HasDatabase() ? await EffectiveAsync(workspace, kind, cancellationToken).ConfigureAwait(false) : new EffectiveQuota(kind, null, null, false);
             var used = HasDatabase() ? await UsedAsync(workspace, kind, cancellationToken).ConfigureAwait(false) : 0;
             var state = quota.HardLimit is { } hard && used >= hard ? "exceeded" : quota.SoftLimit is { } soft && used >= soft ? "warning" : "ok";
-            quotas.Add(new QuotaResponse(QuotaKinds.Name(kind), used, quota.SoftLimit, quota.HardLimit, QuotaKinds.IsMonthly(kind) ? period : null, state, quota.Overridden));
+            quotas.Add(new QuotaResponse(QuotaKinds.Name(kind), used, quota.SoftLimit, quota.HardLimit, null, state, quota.Overridden));
         }
 
         return new WorkspaceQuotasResponse(workspace, quotas);
@@ -232,18 +187,6 @@ internal sealed partial class QuotaService(
     /// <summary>The current use: the month's counter, or what the module that keeps it measures.</summary>
     public async Task<long> UsedAsync(WorkspaceId workspace, QuotaKind kind, CancellationToken cancellationToken)
     {
-        if (QuotaKinds.IsMonthly(kind))
-        {
-            var period = QuotaCounter.MonthOf(clock.GetUtcNow());
-            using (WorkspaceScope.Begin(workspace))
-            {
-                await using var scope = scopes.CreateAsyncScope();
-                return await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().Set<QuotaCounter>().AsNoTracking()
-                    .Where(counter => counter.Kind == kind && counter.PeriodStart == period).Select(counter => counter.Used)
-                    .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-            }
-        }
-
         if (_measures.FirstOrDefault(measure => measure.Kinds.Contains(kind)) is not { } found)
         {
             return 0;
@@ -259,7 +202,7 @@ internal sealed partial class QuotaService(
         hard is { } limit ? (long)Math.Ceiling(limit * (percent / 100d)) : null;
 
     private static Error Exceeded(QuotaKind kind, long used, long hard) =>
-        Error.RateLimited(QuotaErrorCodes.Exceeded, $"The workspace's quota of {Describe(kind)} is used up ({used.ToString(CultureInfo.InvariantCulture)} of {hard.ToString(CultureInfo.InvariantCulture)}): new work waits until an administrator raises it{(QuotaKinds.IsMonthly(kind) ? " or the next month starts" : " or some is removed")}.")
+        Error.RateLimited(QuotaErrorCodes.Exceeded, $"The tenant's limit of {Describe(kind)} is reached ({used.ToString(CultureInfo.InvariantCulture)} of {hard.ToString(CultureInfo.InvariantCulture)}): new work waits until an operator raises it or some is removed.")
             .WithMetadata("quota", QuotaKinds.Name(kind))
             .WithMetadata("used", used)
             .WithMetadata("limit", hard);
@@ -268,9 +211,10 @@ internal sealed partial class QuotaService(
     {
         QuotaKind.Storage => "storage",
         QuotaKind.Documents => "documents",
-        QuotaKind.PagesPerMonth => "pages this month",
-        QuotaKind.TokensPerMonth => "tokens this month",
-        _ => "concurrent runs",
+        QuotaKind.Chunks => "chunks",
+        QuotaKind.Datasets => "datasets",
+        QuotaKind.Memories => "memories",
+        _ => "ingestion runs at once",
     };
 
     // A quota measured as a state warns once each time it reaches its soft limit: its warning is forgotten when it falls back.

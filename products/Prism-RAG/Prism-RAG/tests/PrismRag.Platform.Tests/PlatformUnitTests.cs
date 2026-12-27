@@ -169,7 +169,7 @@ public sealed class RetentionAndQuotaSettingsTests
     {
         QuotaSettings.DefaultFor(QuotaKind.Documents).Check(0L).Should().BeNull();
         QuotaSettings.DefaultFor(QuotaKind.Storage).Check(-1L).Should().NotBeNull();
-        QuotaSettings.DefaultFor(QuotaKind.ConcurrentRuns).Check("ten").Should().Contain("Int64");
+        QuotaSettings.DefaultFor(QuotaKind.ConcurrentIngestion).Check("ten").Should().Contain("Int64");
     }
 
     [Fact]
@@ -179,8 +179,9 @@ public sealed class RetentionAndQuotaSettingsTests
         category.Should().Be(RetentionCategory.SoftDeleted);
         RetentionPolicy.TryParse("backups", out _).Should().BeFalse();
         RetentionPolicy.TryParse(null, out _).Should().BeFalse();
-        QuotaKinds.TryParse("tokensPerMonth", out var kind).Should().BeTrue();
-        kind.Should().Be(QuotaKind.TokensPerMonth);
+        QuotaKinds.TryParse("CONCURRENTINGESTION", out var kind).Should().BeTrue();
+        kind.Should().Be(QuotaKind.ConcurrentIngestion);
+        QuotaKinds.TryParse("tokensPerMonth", out _).Should().BeFalse("the monthly limits went with the models and the runs (C3.5)");
         QuotaKinds.TryParse("seats", out _).Should().BeFalse();
     }
 

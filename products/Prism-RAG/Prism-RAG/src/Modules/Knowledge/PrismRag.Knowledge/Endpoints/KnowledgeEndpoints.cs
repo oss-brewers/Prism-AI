@@ -37,7 +37,8 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
     {
         var datasets = endpoints.MapApiGroup("datasets", "Knowledge").Protected();
         datasets.MapGet("/", ListAsync).WithName("ListDatasets").Produces<Page<DatasetDto>>().RequirePermission(Permission.Read, ReadScope);
-        datasets.MapPost("/", CreateAsync).WithName("CreateDataset").Produces<DatasetDto>(StatusCodes.Status201Created).RequirePermission(Permission.Create, WriteScope);
+        datasets.MapPost("/", CreateAsync).WithName("CreateDataset").Produces<DatasetDto>(StatusCodes.Status201Created).RequirePermission(Permission.Create, WriteScope)
+            .RequireQuota(QuotaAdmissionPoint.DatasetCreate);
         datasets.MapGet("/{datasetId}", GetAsync).WithName("GetDataset").Produces<DatasetDto>().RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
         // The permission comes before the entity tag, so that a caller who may not see the dataset learns nothing of it.
         datasets.MapPatch("/{datasetId}", UpdateAsync).WithName("UpdateDataset").Produces<DatasetDto>()

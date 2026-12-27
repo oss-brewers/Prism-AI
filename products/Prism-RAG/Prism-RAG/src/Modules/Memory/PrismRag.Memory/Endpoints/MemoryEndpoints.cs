@@ -33,7 +33,7 @@ internal sealed class MemoryEndpointModule : IEndpointModule
         var memories = endpoints.MapApiGroup("memories", "Memory").Protected();
         memories.MapGet("/", ListAsync).WithName("ListMemories").Produces<IReadOnlyList<MemoryDto>>().RequirePermission(Permission.Read, UseScope);
         memories.MapPost("/", CreateAsync).WithName("CreateMemory").Produces<MemoryDto>(StatusCodes.Status201Created)
-            .RequirePermission(Permission.Create, ManageScope).Audited("memory.create");
+            .RequirePermission(Permission.Create, ManageScope).RequireQuota(PrismRag.Abstractions.Operations.QuotaAdmissionPoint.MemoryCreate).Audited("memory.create");
         memories.MapGet("/{memoryId:guid}", GetAsync).WithName("GetMemory").Produces<MemoryDto>().RequirePermission(Permission.Read, UseScope, Kind);
         memories.MapPut("/{memoryId:guid}", UpdateAsync).WithName("UpdateMemory").Produces<MemoryDto>()
             .RequirePermission(Permission.Edit, ManageScope, Kind).Audited("memory.update", Kind, RouteValue);

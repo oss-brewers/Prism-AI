@@ -194,3 +194,19 @@ internal sealed class CancellationRegistry(IServiceScopeFactory scopes, Cancella
         }
     }
 }
+
+/// <summary>Measures a tenant's ingestion runs queued or running, for its limit of concurrent ingestion (FR-ADM-007; C3.5).</summary>
+internal sealed class IngestionQuotaMeasure(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes) : PrismRag.Abstractions.Operations.IQuotaMeasure
+{
+    public IReadOnlyCollection<PrismRag.Abstractions.Operations.QuotaKind> Kinds { get; } = [PrismRag.Abstractions.Operations.QuotaKind.ConcurrentIngestion];
+
+    public async Task<long> MeasureAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.Abstractions.Operations.QuotaKind kind, CancellationToken cancellationToken)
+    {
+        using (PrismRag.Infrastructure.Tenancy.WorkspaceScope.Begin(workspace))
+        {
+            await using var scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateAsyncScope(scopes);
+            return await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<IngestionDbContext>(scope.ServiceProvider)
+                .Runs.LongCountAsync(run => run.Status == Domain.IngestionRunStatus.Queued || run.Status == Domain.IngestionRunStatus.Running, cancellationToken).ConfigureAwait(false);
+        }
+    }
+}

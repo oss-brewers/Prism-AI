@@ -24,6 +24,7 @@ public static class MemoryModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Operations.IQuotaMeasure, MemoryQuotaMeasure>());
         services.AddModuleDbContext<MemoryDbContext>();
         services.AddPrismRagEndpointSecurity();
         services.AddScoped<IResourceRefResolver, MemoryRefResolver>();

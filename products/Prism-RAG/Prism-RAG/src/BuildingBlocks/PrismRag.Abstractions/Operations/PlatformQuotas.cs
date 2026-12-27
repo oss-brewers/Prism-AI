@@ -3,23 +3,26 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Abstractions.Operations;
 
-/// <summary>What a quota of a workspace limits (FR-ADM-007).</summary>
+/// <summary>What a limit of a tenant limits (FR-ADM-007; L02, section 8; C3.5): knowledge, each measured as a state.</summary>
 public enum QuotaKind
 {
-    /// <summary>The bytes of the workspace's stored content.</summary>
+    /// <summary>The bytes of the tenant's stored content.</summary>
     Storage = 0,
 
-    /// <summary>The documents of the workspace's datasets.</summary>
+    /// <summary>The documents of the tenant's datasets.</summary>
     Documents = 1,
 
-    /// <summary>The pages parsed in the calendar month (UTC).</summary>
-    PagesPerMonth = 2,
+    /// <summary>The chunks of the documents' active generations.</summary>
+    Chunks = 2,
 
-    /// <summary>The model tokens, sent and received, in the calendar month (UTC).</summary>
-    TokensPerMonth = 3,
+    /// <summary>The tenant's datasets.</summary>
+    Datasets = 3,
 
-    /// <summary>The runs queued or running at once.</summary>
-    ConcurrentRuns = 4,
+    /// <summary>The tenant's memories.</summary>
+    Memories = 4,
+
+    /// <summary>The ingestion runs queued or running at once.</summary>
+    ConcurrentIngestion = 5,
 }
 
 /// <summary>Where new work is admitted against the quotas (design document 07, section 6).</summary>
@@ -28,14 +31,14 @@ public enum QuotaAdmissionPoint
     /// <summary>An upload of content: storage and documents.</summary>
     Upload = 0,
 
-    /// <summary>The start of an ingestion run: pages per month.</summary>
+    /// <summary>The start of an ingestion run: concurrent ingestion and chunks.</summary>
     IngestionStart = 1,
 
-    /// <summary>The start of an agent or workflow run: concurrent runs and tokens per month.</summary>
-    RunStart = 2,
+    /// <summary>The creation of a dataset: datasets.</summary>
+    DatasetCreate = 2,
 
-    /// <summary>The start of a chat completion: tokens per month.</summary>
-    CompletionStart = 3,
+    /// <summary>The creation of a memory: memories.</summary>
+    MemoryCreate = 3,
 }
 
 /// <summary>What new work adds, where it is known before the work starts.</summary>
@@ -48,8 +51,8 @@ public sealed record QuotaDemand(long StorageBytes = 0, long Documents = 0)
 }
 
 /// <summary>
-/// The quotas of workspaces (FR-ADM-007; design document 07, section 6): limits per workspace with a soft-warning and a
-/// hard-stop threshold, period counters that usage and ingestion add to, and the admission of new work against them.
+/// The limits of tenants (FR-ADM-007; design document 07, section 6; C3.5): limits per tenant with a soft-warning and a
+/// hard-stop threshold, each measured as a state, and the admission of new work against them.
 /// The Platform module implements it; a host without it admits everything.
 /// </summary>
 public interface IQuotaService
@@ -59,9 +62,6 @@ public interface IQuotaService
     /// point checks is at its hard limit or the demand would pass it.
     /// </summary>
     Task<Result> AdmitAsync(WorkspaceId workspace, QuotaAdmissionPoint point, QuotaDemand? demand, CancellationToken cancellationToken);
-
-    /// <summary>Adds to a period counter (pages or tokens per month); a counter that passes its soft limit warns once a period.</summary>
-    Task RecordAsync(WorkspaceId workspace, QuotaKind kind, long amount, CancellationToken cancellationToken);
 
     /// <summary>Every quota of the workspace: its use, its limits and where it stands.</summary>
     Task<WorkspaceQuotasResponse> GetAsync(WorkspaceId workspace, CancellationToken cancellationToken);
@@ -104,16 +104,17 @@ public sealed record SetQuotaRequest(long? SoftLimit, long? HardLimit);
 public static class QuotaKinds
 {
     /// <summary>Every kind, in order.</summary>
-    public static IReadOnlyList<QuotaKind> All { get; } = [QuotaKind.Storage, QuotaKind.Documents, QuotaKind.PagesPerMonth, QuotaKind.TokensPerMonth, QuotaKind.ConcurrentRuns];
+    public static IReadOnlyList<QuotaKind> All { get; } = [QuotaKind.Storage, QuotaKind.Documents, QuotaKind.Chunks, QuotaKind.Datasets, QuotaKind.Memories, QuotaKind.ConcurrentIngestion];
 
     /// <summary>The wire name of a kind.</summary>
     public static string Name(QuotaKind kind) => kind switch
     {
         QuotaKind.Storage => "storage",
         QuotaKind.Documents => "documents",
-        QuotaKind.PagesPerMonth => "pagesPerMonth",
-        QuotaKind.TokensPerMonth => "tokensPerMonth",
-        _ => "concurrentRuns",
+        QuotaKind.Chunks => "chunks",
+        QuotaKind.Datasets => "datasets",
+        QuotaKind.Memories => "memories",
+        _ => "concurrentIngestion",
     };
 
     /// <summary>The kind of a wire name, case ignored.</summary>
@@ -132,16 +133,13 @@ public static class QuotaKinds
         return false;
     }
 
-    /// <summary>Whether the kind is counted per calendar month.</summary>
-    public static bool IsMonthly(QuotaKind kind) => kind is QuotaKind.PagesPerMonth or QuotaKind.TokensPerMonth;
-
     /// <summary>The kinds an admission point checks.</summary>
     public static IReadOnlyList<QuotaKind> CheckedAt(QuotaAdmissionPoint point) => point switch
     {
         QuotaAdmissionPoint.Upload => [QuotaKind.Storage, QuotaKind.Documents],
-        QuotaAdmissionPoint.IngestionStart => [QuotaKind.PagesPerMonth],
-        QuotaAdmissionPoint.RunStart => [QuotaKind.ConcurrentRuns, QuotaKind.TokensPerMonth],
-        _ => [QuotaKind.TokensPerMonth],
+        QuotaAdmissionPoint.IngestionStart => [QuotaKind.ConcurrentIngestion, QuotaKind.Chunks],
+        QuotaAdmissionPoint.DatasetCreate => [QuotaKind.Datasets],
+        _ => [QuotaKind.Memories],
     };
 }
 
@@ -154,14 +152,17 @@ public static class QuotaSettings
     /// <summary>The default hard limit of documents.</summary>
     public static readonly SettingKey<long> Documents = Limit("quota.default_documents", "documents");
 
-    /// <summary>The default hard limit of pages parsed a month.</summary>
-    public static readonly SettingKey<long> PagesPerMonth = Limit("quota.default_pages_per_month", "pages parsed in a calendar month");
+    /// <summary>The default hard limit of chunks.</summary>
+    public static readonly SettingKey<long> Chunks = Limit("quota.default_chunks", "chunks");
 
-    /// <summary>The default hard limit of tokens a month.</summary>
-    public static readonly SettingKey<long> TokensPerMonth = Limit("quota.default_tokens_per_month", "model tokens in a calendar month");
+    /// <summary>The default hard limit of datasets.</summary>
+    public static readonly SettingKey<long> Datasets = Limit("quota.default_datasets", "datasets");
 
-    /// <summary>The default hard limit of concurrent runs.</summary>
-    public static readonly SettingKey<long> ConcurrentRuns = Limit("quota.default_concurrent_runs", "runs queued or running at once");
+    /// <summary>The default hard limit of memories.</summary>
+    public static readonly SettingKey<long> Memories = Limit("quota.default_memories", "memories");
+
+    /// <summary>The default hard limit of concurrent ingestion runs.</summary>
+    public static readonly SettingKey<long> ConcurrentIngestion = Limit("quota.default_concurrent_ingestion", "ingestion runs queued or running at once");
 
     /// <summary>The share of the hard limit at which a warning is given, where a workspace sets no soft limit of its own.</summary>
     public static readonly SettingKey<int> SoftWarningPercent = new(
@@ -172,16 +173,17 @@ public static class QuotaSettings
         value => value is >= 1 and <= 100 ? null : "Choose a percentage between 1 and 100.");
 
     /// <summary>Every quota setting.</summary>
-    public static IReadOnlyList<ISettingKey> All { get; } = [StorageBytes, Documents, PagesPerMonth, TokensPerMonth, ConcurrentRuns, SoftWarningPercent];
+    public static IReadOnlyList<ISettingKey> All { get; } = [StorageBytes, Documents, Chunks, Datasets, Memories, ConcurrentIngestion, SoftWarningPercent];
 
     /// <summary>The default hard limit setting of a kind.</summary>
     public static SettingKey<long> DefaultFor(QuotaKind kind) => kind switch
     {
         QuotaKind.Storage => StorageBytes,
         QuotaKind.Documents => Documents,
-        QuotaKind.PagesPerMonth => PagesPerMonth,
-        QuotaKind.TokensPerMonth => TokensPerMonth,
-        _ => ConcurrentRuns,
+        QuotaKind.Chunks => Chunks,
+        QuotaKind.Datasets => Datasets,
+        QuotaKind.Memories => Memories,
+        _ => ConcurrentIngestion,
     };
 
     private static SettingKey<long> Limit(string name, string what) => new(

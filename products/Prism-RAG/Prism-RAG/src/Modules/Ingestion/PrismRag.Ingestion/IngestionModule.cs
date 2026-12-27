@@ -31,6 +31,7 @@ public static class IngestionModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Operations.IQuotaMeasure, IngestionQuotaMeasure>());
         services.AddModuleDbContext<IngestionDbContext>();
         services.TryAddSingleton<IPipelineCatalog, BuiltInPipelineCatalog>();
 

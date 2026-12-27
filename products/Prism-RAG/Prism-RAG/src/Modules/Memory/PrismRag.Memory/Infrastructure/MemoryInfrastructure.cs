@@ -106,3 +106,19 @@ internal sealed class MemoryRefResolver(MemoryDbContext context) : IResourceRefR
         return found is null ? null : new ResourceRef(found.WorkspaceId, MemoryResources.Memory, id.ToString(), found.OwnerUserId, found.SharingScope);
     }
 }
+
+/// <summary>Measures a tenant's memories for its limit (FR-ADM-007; C3.5).</summary>
+internal sealed class MemoryQuotaMeasure(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes) : PrismRag.Abstractions.Operations.IQuotaMeasure
+{
+    public IReadOnlyCollection<PrismRag.Abstractions.Operations.QuotaKind> Kinds { get; } = [PrismRag.Abstractions.Operations.QuotaKind.Memories];
+
+    public async Task<long> MeasureAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.Abstractions.Operations.QuotaKind kind, CancellationToken cancellationToken)
+    {
+        using (PrismRag.Infrastructure.Tenancy.WorkspaceScope.Begin(workspace))
+        {
+            await using var scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateAsyncScope(scopes);
+            return await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<MemoryDbContext>(scope.ServiceProvider)
+                .Memories.LongCountAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+}
