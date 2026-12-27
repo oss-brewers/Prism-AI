@@ -523,7 +523,6 @@ type Events<P> = {
 };
 
 type Ws = { workspace: string };
-type PageQuery = { cursor?: string; limit?: number; q?: string };
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
 // The pending routes

@@ -118,7 +118,7 @@ public sealed class FlowMilestoneTests(PostgreSqlFixture postgres)
             run = started.GetProperty("run").GetProperty("id").GetString()!;
 
             // Killed while it runs: the lookup is done and the first delay has begun.
-            (await UntilAsync(() => model.Lookups.Count >= 1)).Should().BeTrue("the flow looks the order up first\n" + Tail(first));
+            (await UntilAsync(() => !model.Lookups.IsEmpty)).Should().BeTrue("the flow looks the order up first\n" + Tail(first));
             await Task.Delay(TimeSpan.FromSeconds(1), Ct);
         }
 

@@ -188,6 +188,73 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/policy:preview": {
+      "post": {
+        "tags": [
+          "Policy"
+        ],
+        "summary": "The apps whose live version a policy about to be saved would refuse, with the findings over what each runs.",
+        "operationId": "PreviewPolicy",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/WorkspacePolicy"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyPreviewView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/provisioning": {
       "get": {
         "tags": [
@@ -3697,6 +3764,317 @@
           },
           "503": {
             "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/runs": {
+      "get": {
+        "tags": [
+          "Runs"
+        ],
+        "summary": "The workspace\u0027s runs the caller may see, newest first, filtered by app, design, version, starter, status, mode, trigger, period and cost.",
+        "operationId": "ListRuns",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "app",
+            "in": "query",
+            "description": "An app, by identifier or slug.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "design",
+            "in": "query",
+            "description": "A design, by identifier or slug.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "A version of the design, by number.",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "startedBy",
+            "in": "query",
+            "description": "Who started it: a subject such as \u0060user:\u2026\u0060, or \u0060me\u0060.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Statuses, separated by commas: \u0060queued\u0060, \u0060running\u0060, \u0060waiting\u0060, \u0060suspended\u0060, \u0060completed\u0060, \u0060failed\u0060,\r\n    \u0060cancelled\u0060, \u0060expired\u0060.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "description": "\u0060live\u0060, \u0060test\u0060 or \u0060evaluation\u0060.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "trigger",
+            "in": "query",
+            "description": "\u0060chat\u0060, \u0060api\u0060, \u0060schedule\u0060, \u0060webhook\u0060, \u0060channel\u0060, \u0060editor\u0060 or \u0060evaluation\u0060.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Started at or after, RFC 3339.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Started before, RFC 3339.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "minCost",
+            "in": "query",
+            "description": "Cost at least, a decimal.",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          {
+            "name": "maxCost",
+            "in": "query",
+            "description": "Cost at most, a decimal.",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The page\u0027s cursor.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "At most, from 1 to 200; 50 when left out.",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/runs/{run}/trace": {
+      "get": {
+        "tags": [
+          "Runs"
+        ],
+        "summary": "The run\u0027s per-node record for the overlay and its tree of steps, assembled from its components\u0027 events and records.",
+        "operationId": "GetRunTrace",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunTrace"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/runs/{run}/rerun": {
+      "post": {
+        "tags": [
+          "Runs"
+        ],
+        "summary": "A new run with the same input on the version the run had; for a flow, from its last checkpoint when asked.",
+        "operationId": "RerunRun",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RerunBody"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -14453,6 +14831,48 @@
           }
         }
       },
+      "AffectedAppView": {
+        "required": [
+          "app",
+          "version",
+          "rule",
+          "code",
+          "artefact",
+          "pointer"
+        ],
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "artefact": {
+            "type": "string"
+          },
+          "pointer": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "AnswerBody": {
         "type": "object",
         "properties": {
@@ -20043,6 +20463,25 @@
           }
         }
       },
+      "PolicyPreviewView": {
+        "type": "object",
+        "properties": {
+          "checked": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "affected": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AffectedAppView"
+            }
+          }
+        }
+      },
       "PolicyVersion": {
         "required": [
           "version",
@@ -20851,6 +21290,16 @@
           }
         }
       },
+      "RerunBody": {
+        "type": "object",
+        "properties": {
+          "fromCheckpoint": {
+            "type": "boolean",
+            "description": "For a flow, take the same instance up from its last checkpoint instead of starting anew."
+          }
+        },
+        "description": "The body of \u0060POST /runs/{run}/rerun\u0060."
+      },
       "ResendConfirmationRequest": {
         "required": [
           "email"
@@ -20891,6 +21340,43 @@
         },
         "description": "The body of \u0060POST \u2026/apps/{app}/webhook:rotate\u0060."
       },
+      "RunDesignView": {
+        "required": [
+          "id",
+          "slug",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The design.",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its slug."
+          },
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its kind: agent, team, flow or context."
+          },
+          "solution": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its solution\u0027s slug."
+          }
+        },
+        "description": "A design, as a run names it."
+      },
       "RunInputBody": {
         "type": "object",
         "properties": {
@@ -20922,7 +21408,26 @@
         "type": "object",
         "properties": {
           "events": {
-            "type": "string"
+            "type": "string",
+            "description": "Its event stream."
+          },
+          "self": {
+            "type": "string",
+            "description": "The run."
+          },
+          "trace": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its trace."
+          },
+          "canvas": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The version of the design it ran, whose canvas shows it."
           }
         },
         "description": "A run\u0027s links."
@@ -20951,6 +21456,29 @@
         },
         "description": "A run\u0027s output."
       },
+      "RunPage": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunView"
+            },
+            "description": "The runs, newest first."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The next page\u0027s cursor; absent on the last."
+          }
+        },
+        "description": "A page of runs."
+      },
       "RunResult": {
         "required": [
           "run",
@@ -20978,6 +21506,97 @@
           }
         },
         "description": "The answer of a start: the run and, when it ended within the wait, its output."
+      },
+      "RunTrace": {
+        "required": [
+          "runId",
+          "status",
+          "component"
+        ],
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "description": "The run."
+          },
+          "status": {
+            "type": "string",
+            "description": "The run\u0027s status, as the run routes name it."
+          },
+          "component": {
+            "type": "string",
+            "description": "\u0060agents\u0060 or \u0060workflow\u0060."
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TraceNode"
+            },
+            "description": "Each node with its activations in order: a flow\u0027s nodes, or an agent\u0027s and its members\u0027 for an agent\u0027s run."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TraceStep"
+            },
+            "description": "The tree of steps."
+          },
+          "modelCalls": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TraceModelCall"
+            },
+            "description": "The run\u0027s model calls with their cost, from the gateway\u0027s ledger by the run\u0027s tag; absent where the ledger could not be read."
+          },
+          "usage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What the run used; a cost that a price did not cover is absent, never zero.",
+                "$ref": "#/components/schemas/TraceUsage"
+              }
+            ]
+          },
+          "failure": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Why the run failed, for a failed run.",
+                "$ref": "#/components/schemas/TraceFailure"
+              }
+            ]
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "Whether it was a dry run, whose nodes and tools with an effect were not executed."
+          },
+          "traceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The run\u0027s trace identifier, where the component recorded one."
+          },
+          "telemetryLink": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The run in the telemetry back end, where one is configured."
+          },
+          "contentHidden": {
+            "type": "boolean",
+            "description": "True when the caller may not read the run\u0027s content: inputs, outputs, arguments, results and messages are left out."
+          }
+        },
+        "description": "A run\u0027s record for the overlay and the trace (T11.1; L09, section 3.3), assembled at read time from its component\u0027s events and records:\r\n            for each node its activations, the tree of steps (an agent\u0027s steps with their model calls, tool calls, retrieved passages and guardrail verdicts,\r\n            and the child runs of a team), the run\u0027s model calls from the gateway\u0027s ledger, and why it failed."
       },
       "RunView": {
         "required": [
@@ -21014,6 +21633,17 @@
               }
             ]
           },
+          "design": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The design it ran.",
+                "$ref": "#/components/schemas/RunDesignView"
+              }
+            ]
+          },
           "version": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -21021,7 +21651,7 @@
               "integer",
               "string"
             ],
-            "description": "The app\u0027s live version the run started from.",
+            "description": "The number of the design\u0027s version it ran; absent for a test of a draft.",
             "format": "int32"
           },
           "mode": {
@@ -22881,6 +23511,476 @@
             "type": "string"
           }
         }
+      },
+      "TraceActivation": {
+        "required": [
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "\u0060running\u0060, \u0060completed\u0060, \u0060failed\u0060 or \u0060waiting\u0060."
+          },
+          "step": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Its step in the run.",
+            "format": "int64"
+          },
+          "port": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The port it took."
+          },
+          "durationMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "How long it ran.",
+            "format": "int64"
+          },
+          "retries": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "How many times its work was tried again.",
+            "format": "int32"
+          },
+          "usage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What it used.",
+                "$ref": "#/components/schemas/TraceUsage"
+              }
+            ]
+          },
+          "input": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A summary of what it was given, for a caller who may read content.",
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "output": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A summary of what it gave, for a caller who may read content.",
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "dryRun": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "True when the node has an effect and was not really executed: a dry run gave its declared result."
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The failure\u0027s code."
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The failure\u0027s message, for a caller who may read content."
+          },
+          "handled": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "True when the node\u0027s error policy handled its failure."
+          },
+          "childRunId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The child run an agent node started."
+          }
+        },
+        "description": "One activation of a node."
+      },
+      "TraceFailure": {
+        "required": [
+          "code",
+          "retryable"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The stable code."
+          },
+          "retryable": {
+            "type": "boolean",
+            "description": "Whether running it again can succeed."
+          },
+          "nodeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The node that failed."
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What went wrong, for a caller who may read content."
+          },
+          "rule": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "For a refusal by policy, the rule that refused."
+          },
+          "setIn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "For a refusal by policy, where the rule is set: \u0060workspace\u0060, \u0060deployment\u0060, the agent\u0027s own."
+          }
+        },
+        "description": "Why a run failed (T11.1): the failing node, the code, whether a retry can succeed, and for a refusal by policy the rule and where it is set."
+      },
+      "TraceModelCall": {
+        "required": [
+          "id",
+          "model"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The ledger\u0027s identifier."
+          },
+          "model": {
+            "type": "string",
+            "description": "The model."
+          },
+          "connection": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The connection."
+          },
+          "runId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The run whose tag it carries: this run, or a child\u0027s."
+          },
+          "feature": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The feature."
+          },
+          "outcome": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "\u0060Succeeded\u0060, \u0060Failed\u0060, \u0060Cancelled\u0060 or \u0060FailedOver\u0060."
+          },
+          "usage": {
+            "description": "Tokens and cost.",
+            "$ref": "#/components/schemas/TraceUsage"
+          },
+          "at": {
+            "type": "string",
+            "description": "When it happened.",
+            "format": "date-time"
+          },
+          "durationMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How long it took.",
+            "format": "int64"
+          }
+        },
+        "description": "A model call of the run, as the gateway\u0027s ledger recorded it."
+      },
+      "TraceNode": {
+        "required": [
+          "nodeId",
+          "activations"
+        ],
+        "type": "object",
+        "properties": {
+          "nodeId": {
+            "type": "string",
+            "description": "The node."
+          },
+          "activations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TraceActivation"
+            },
+            "description": "Its activations, in order."
+          }
+        },
+        "description": "A node and its activations."
+      },
+      "TracePassage": {
+        "required": [
+          "number",
+          "documentName",
+          "score"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Its number, as the answer\u0027s markers name it.",
+            "format": "int32"
+          },
+          "documentName": {
+            "type": "string",
+            "description": "Its document\u0027s name."
+          },
+          "score": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Its relevance.",
+            "format": "double"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "description": "The pages."
+          }
+        },
+        "description": "A passage a retrieval gave."
+      },
+      "TraceStep": {
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its identifier within the trace."
+          },
+          "kind": {
+            "type": "string",
+            "description": "\u0060node\u0060, \u0060model\u0060, \u0060tool\u0060, \u0060retrieval\u0060, \u0060guardrail\u0060 or \u0060run\u0060."
+          },
+          "name": {
+            "type": "string",
+            "description": "What a person reads."
+          },
+          "status": {
+            "type": "string",
+            "description": "Its status."
+          },
+          "nodeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The node it belongs to."
+          },
+          "runId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The run it belongs to, or that it is."
+          },
+          "durationMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "How long it took.",
+            "format": "int64"
+          },
+          "usage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What it used.",
+                "$ref": "#/components/schemas/TraceUsage"
+              }
+            ]
+          },
+          "input": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What it was given: a tool\u0027s arguments, a node\u0027s input; for a caller who may read content.",
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "output": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What it gave: a tool\u0027s result, a node\u0027s output; for a caller who may read content.",
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "attempts": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "How many attempts a tool call or a model call took.",
+            "format": "int32"
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The failure\u0027s code."
+          },
+          "passages": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TracePassage"
+            },
+            "description": "The passages a retrieval gave, with their scores."
+          },
+          "stage": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The stage of a guardrail\u0027s verdict: \u0060input\u0060, \u0060toolCall\u0060 or \u0060output\u0060."
+          },
+          "dryRun": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "True when the step had an effect that a dry run did not execute."
+          },
+          "steps": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TraceStep"
+            },
+            "description": "Its steps."
+          }
+        },
+        "description": "A step of the trace\u0027s tree: a node\u0027s activation, an agent\u0027s step, a model call, a tool call, a retrieval, a guardrail\u0027s verdict or a\r\n            child run, with its own steps."
+      },
+      "TraceUsage": {
+        "type": "object",
+        "properties": {
+          "inputTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Input tokens.",
+            "format": "int64"
+          },
+          "outputTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Output tokens.",
+            "format": "int64"
+          },
+          "cost": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The cost; absent when unknown."
+          },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its currency."
+          }
+        },
+        "description": "Tokens and cost: a cost as a decimal string with its currency (L09, section 1), absent when a price did not cover it."
       },
       "TypicalCallView": {
         "required": [

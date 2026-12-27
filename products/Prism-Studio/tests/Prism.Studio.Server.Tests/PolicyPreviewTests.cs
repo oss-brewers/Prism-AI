@@ -24,8 +24,8 @@ public sealed class PolicyPreviewTests(PostgreSqlFixture postgres)
         });
         var (published, version) = await builder.SendAsync(HttpMethod.Post, $"{design}:publish", new { draftHash = hash });
         published.StatusCode.Should().Be(HttpStatusCode.Created, version.ToString());
-        (await builder.SendAsync(HttpMethod.Post, $"{Acme}/apps", new { name = "Desk", kind = "api", design = "helper" })).Response.StatusCode.Should().Be(HttpStatusCode.Created);
-        (await builder.SendAsync(HttpMethod.Put, $"{Acme}/apps/desk/live", new { version = 1 })).Response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await builder.SendAsync(HttpMethod.Post, $"{LiveApp.Acme}/apps", new { name = "Desk", kind = "api", design = "helper" })).Response.StatusCode.Should().Be(HttpStatusCode.Created);
+        (await builder.SendAsync(HttpMethod.Put, $"{LiveApp.Acme}/apps/desk/live", new { version = 1 })).Response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var (narrow, preview) = await rig.SendAsync(HttpMethod.Post, "policy:preview", ServerRig.Admin, new { limitCeiling = new { maxSteps = 10 } });
         narrow.StatusCode.Should().Be(HttpStatusCode.OK, preview.ToString());

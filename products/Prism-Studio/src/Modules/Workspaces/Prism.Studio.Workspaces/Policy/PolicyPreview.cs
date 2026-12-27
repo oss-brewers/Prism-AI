@@ -84,9 +84,9 @@ public sealed class PolicyPreview(StudioDataSource source, PostgreSqlPolicyStore
             // A flow runs the agent plans its agent nodes pin, which belong to other designs' versions.
             foreach (var app in apps)
             {
-                foreach (var flow in app.Artefacts.Where(a => a.Schema == FlowPlan.Schema).ToList())
+                foreach (var (Name, Schema, Content) in app.Artefacts.Where(a => a.Schema == FlowPlan.Schema).ToList())
                 {
-                    foreach (var pinned in AgentsOf(FlowPlanReader.Read(flow.Content)))
+                    foreach (var pinned in AgentsOf(FlowPlanReader.Read(Content)))
                     {
                         if (app.Artefacts.Any(a => a.Name == pinned.Name) || await ReadAgentAsync(tx, pinned.Name, pinned.Version, ct) is not { } found)
                         {

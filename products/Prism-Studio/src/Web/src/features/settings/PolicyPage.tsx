@@ -110,7 +110,7 @@ export default function PolicyPage() {
   });
   const askPreview = async () => {
     const r = (await api.POST('/api/v1/workspaces/{workspace}/policy:preview', { params: { path: { workspace: ws } }, body: policy as Record<string, unknown> })).data!;
-    setPreview(r.affected);
+    setPreview((r.affected ?? []).map((a) => ({ app: a.app, version: Number(a.version), rule: a.rule })));
   };
 
   if (view.error) return <ErrorState error={view.error} onRetry={() => void view.refetch()} />;
