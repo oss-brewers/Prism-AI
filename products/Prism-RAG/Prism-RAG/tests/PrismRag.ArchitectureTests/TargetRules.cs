@@ -33,7 +33,7 @@ internal static partial class TargetRules
         "tests/PrismRag.AI.Tests/", "tests/PrismRag.Adapters.Tests/", "tests/PrismRag.Agents.Tests/", "tests/PrismRag.Channels.Tests/", "tests/PrismRag.Conversations.Tests/",
         "tests/PrismRag.Identity.Tests/", "tests/PrismRag.Models.Tests/", "tests/PrismRag.Plugins.Models.", "tests/PrismRag.Plugins.Nodes.Tests/", "tests/PrismRag.Plugins.Channels.Tests/",
         "tests/PrismRag.Plugins.Sandbox.Tests/", "tests/PrismRag.Plugins.WorkflowHost.", "tests/PrismRag.Plugins.Tools.Tests/", "tests/PrismRag.SandboxExecutor.Tests/",
-        "tests/PrismRag.FrameworkProbe/", "tests/PrismRag.UI.E2E/",
+        "tests/PrismRag.FrameworkProbe/",
     ];
 
     public sealed record Rule(string Id, string Description, string EmptyAfter, Func<SourceTree, IEnumerable<string>> Find);

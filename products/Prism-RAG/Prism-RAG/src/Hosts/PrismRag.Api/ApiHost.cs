@@ -167,14 +167,6 @@ internal static partial class ApiHost
         app.MapPrismRagMcp(app.Configuration);
         app.MapExternalRetrieval();
 
-        // In a published build the host also serves the web client. Client-side routes are handled by the
-        // web client, so any path that is not a file and not under the API returns its entry page.
-        // Run from source there is no wwwroot, and the web client is served by its own development server.
-        if (StaticClient.IsPresent(app.Environment))
-        {
-            app.UsePrismRagWebClient();
-        }
-
         return app;
     }
 

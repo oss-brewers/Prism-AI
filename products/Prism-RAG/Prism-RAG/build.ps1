@@ -54,12 +54,11 @@ $targetsDirectory = Join-Path $solutionRoot 'build/targets'
 # that delivers it. A target exists once build/targets/<name>.ps1 exists.
 $targets = [ordered]@{
     'restore'          = @{ Does = 'Restore NuGet packages in locked mode, local tools and npm packages'; From = 'WP-0.1' }
-    'build'            = @{ Does = 'Build the solution with warnings as errors, then the web client'; From = 'WP-0.1' }
-    'format'           = @{ Does = 'Verify formatting of C# and web sources (-Fix applies it)'; From = 'WP-0.1' }
-    'web-lint'         = @{ Does = 'ESLint and TypeScript type-check of the web workspaces'; From = 'WP-0.1' }
+    'build'            = @{ Does = 'Build the solution with warnings as errors'; From = 'WP-0.1' }
+    'format'           = @{ Does = 'Verify formatting of C# and TypeScript sources (-Fix applies it)'; From = 'WP-0.1' }
+    'web-lint'         = @{ Does = 'ESLint and TypeScript type-check of the TypeScript client'; From = 'WP-0.1' }
     'web-client-check' = @{ Does = 'Fail when the generated API types differ from openapi/v1.json'; From = 'WP-0.1' }
-    'web-test'         = @{ Does = 'Vitest with coverage for the web workspaces'; From = 'WP-0.1' }
-    'web-build'        = @{ Does = 'Production build of the web client with the bundle-size budget'; From = 'WP-0.1' }
+    'web-test'         = @{ Does = 'Vitest with coverage for the TypeScript client'; From = 'WP-0.1' }
     'test-unit'        = @{ Does = 'Unit tests with coverage, then web-test'; From = 'WP-0.1' }
     'test-component'   = @{ Does = 'Component tests'; From = 'WP-0.2' }
     'test-conformance' = @{ Does = 'Conformance kits (-Changed: only plugins changed since the merge base)'; From = 'WP-0.2' }
@@ -70,7 +69,6 @@ $targets = [ordered]@{
     'test-load'        = @{ Does = 'Load scenarios and benchmarks gated on the NFR targets (PRISM_RAG_LOAD_PROFILE)'; From = 'WP-9.9' }
     'test-soak'        = @{ Does = 'Mixed workload for the soak time: no memory or handle trend, errors within budget'; From = 'WP-9.9' }
     'test-scale'       = @{ Does = 'Large-scale validation: the scale corpus on each search store, 10,000 workspaces, autoscaled ingestion (PRISM_RAG_SCALE_PROFILE)'; From = 'WP-10.4' }
-    'test-ui'          = @{ Does = 'Browser journeys against the API host serving the built web client'; From = 'WP-1.12' }
     'test-eval'        = @{ Does = 'Evaluation run compared with the baseline (-Project layout: the layout page set)'; From = 'WP-4.11' }
     'test-parity'      = @{ Does = 'Parity suite against the fixtures of the fixed point (C0.3)'; From = 'C0.3' }
     'test-release'     = @{ Does = 'The upgrade test and the restore drill on Compose deployments of the built images'; From = 'WP-9.12' }

@@ -271,7 +271,6 @@ function Get-NightlySuites([Parameter(Mandatory)][hashtable]$Context) {
         conformance = @(@{ Name = 'test-conformance'; Context = $all })
         e2e         = @(@{ Name = 'test-e2e'; Context = $all })
         chaos       = @(@{ Name = 'test-chaos'; Context = $all })
-        ui          = @(@{ Name = 'test-ui'; Context = $all })
         eval        = @(
             @{ Name = 'test-eval'; Context = $all },
             @{ Name = 'test-eval'; Context = (Copy-Context $all @{ Project = 'qdrant' }) },

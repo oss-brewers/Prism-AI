@@ -53,8 +53,7 @@
     "tests/PrismRag.Plugins.Sandbox.Tests/PrismRag.Plugins.Sandbox.Tests.csproj",
     "tests/PrismRag.Plugins.Tools.Tests/PrismRag.Plugins.Tools.Tests.csproj",
     "tests/PrismRag.Plugins.WorkflowHost.PrismWorkflow.Tests/PrismRag.Plugins.WorkflowHost.PrismWorkflow.Tests.csproj",
-    "tests/PrismRag.SandboxExecutor.Tests/PrismRag.SandboxExecutor.Tests.csproj",
-    "tests/PrismRag.UI.E2E/PrismRag.UI.E2E.csproj"
+    "tests/PrismRag.SandboxExecutor.Tests/PrismRag.SandboxExecutor.Tests.csproj"
   ],
   "tenant-column": [
     "agent_schedules",

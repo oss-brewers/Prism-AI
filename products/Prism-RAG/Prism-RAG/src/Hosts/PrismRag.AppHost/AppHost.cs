@@ -130,16 +130,6 @@ ScaleOut(Search(builder.AddDotnetProject("worker", "../PrismRag.Worker/PrismRag.
     .WaitForCompletion(migrator)
     .WithHttpHealthCheck("/health/ready");
 
-// The web client runs on its own development server, which passes the API paths on to the API host. A test
-// of the back end alone switches it off with Prism:Rag:AppHost:Web=false.
-if (!string.Equals(builder.Configuration["Prism:Rag:AppHost:Web"], "false", StringComparison.OrdinalIgnoreCase))
-{
-    builder.AddViteApp("web", "../../Web/prismrag-web")
-        .WithReference(api)
-        .WithEnvironment("PRISM_RAG_API_URL", api.GetEndpoint("http"))
-        .WaitFor(api);
-}
-
 await builder.Build().RunAsync();
 
 /// <summary>A type of this assembly for the test host to find the application model by.</summary>

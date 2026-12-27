@@ -17,31 +17,20 @@ namespace PrismRag.Security.Tests;
 /// <summary>
 /// The security headers and content security policy on every class of response the API host gives (WP-9.10, threats T7
 /// and T8): the API's answers and problems, an unhandled error, a refusal for too many requests or too large a body, a
-/// stream, a download, the health probe, the API description, the compatible surfaces, the web client's entry page, its
-/// files and its public pages; and the cookies' flags and the cross-origin policy.
+/// stream, a download, the health probe, the API description, and the compatible surfaces; and the cookies' flags and the cross-origin policy.
 /// </summary>
 [Collection(SecurityDatabaseCollection.Name)]
 public sealed class SecurityHeadersTests(PostgresFixture server) : IAsyncLifetime
 {
-    private const string Asset = "assets/index-Bx81Qd2s.js";
     private const string ListedOrigin = "https://portal.example.com";
-    private const string Shop = "https://shop.example.com";
 
-    private readonly string _webRoot = Directory.CreateTempSubdirectory("prismrag-headers-").FullName;
     private SecurityHost _host = null!;
     private Caller _owner = null!;
 
     public async ValueTask InitializeAsync()
     {
-        Directory.CreateDirectory(Path.Combine(_webRoot, "assets"));
-        await File.WriteAllTextAsync(Path.Combine(_webRoot, "index.html"), $"<!doctype html><html><head><meta name=\"csp-nonce\" content=\"{StaticClient.NoncePlaceholder}\" /></head><body></body></html>", TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(Path.Combine(_webRoot, Asset), "console.log('client');", TestContext.Current.CancellationToken);
-        Directory.CreateDirectory(Path.Combine(_webRoot, "embed"));
-        await File.WriteAllTextAsync(Path.Combine(_webRoot, "embed", "v1.js"), "(function () { /* the widget */ })();", TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(Path.Combine(_webRoot, "favicon.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\" />", TestContext.Current.CancellationToken);
         _host = await SecurityHost.StartAsync(server, new SecurityHostOptions
         {
-            WebRoot = _webRoot,
             Settings = new Dictionary<string, string?> { [$"{CrossOriginOptions.Section}:AllowedOrigins:0"] = ListedOrigin },
             Endpoints = app => app.MapGet("/api/v1/security-suite/failure", (HttpContext _) => Results.Content(Fails()))
                 .AllowAnonymousBecause("The security suite's route that fails, to see the headers of an unhandled error."),
@@ -52,7 +41,6 @@ public sealed class SecurityHeadersTests(PostgresFixture server) : IAsyncLifetim
     public async ValueTask DisposeAsync()
     {
         await _host.DisposeAsync();
-        Directory.Delete(_webRoot, recursive: true);
     }
 
     public static TheoryData<string> ApiResponseClasses => ["json", "problem-401", "problem-404", "error-500", "problem-413", "stream", "download", "health", "openapi", "openai", "mcp", "preflight-refused"];
@@ -81,67 +69,6 @@ public sealed class SecurityHeadersTests(PostgresFixture server) : IAsyncLifetim
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Content.Headers.ContentDisposition!.DispositionType.Should().Be("attachment");
         Header(response, "X-Content-Type-Options").Should().Be("nosniff");
-    }
-
-    [Fact]
-    public async Task The_entry_page__has_its_own_strict_policy_with_a_new_nonce__and_is_never_framed()
-    {
-        using var first = await GetAsync("/");
-        using var second = await GetAsync("/settings");
-
-        ExpectCommonHeaders(first, "entry page");
-        var policy = Header(first, "Content-Security-Policy");
-        policy.Should().Contain("script-src 'self'").And.NotContain("unsafe-inline").And.NotContain("unsafe-eval");
-        policy.Should().Contain("style-src 'self' 'nonce-").And.Contain("object-src 'none'").And.Contain("frame-ancestors 'none'").And.Contain("base-uri 'self'");
-        policy.Should().Contain("img-src 'self' data: blob:", "avatars and previews are shown from blob: addresses").And.Contain("media-src 'self' blob:").And.Contain("frame-src 'self' blob:").And.Contain("worker-src 'self'");
-        Header(second, "Content-Security-Policy").Should().NotBe(policy, "every response has a nonce of its own");
-        Header(first, "X-Frame-Options").Should().Be("DENY");
-        Header(first, "Permissions-Policy").Should().Contain("camera=()").And.Contain("microphone=(self)");
-    }
-
-    [Fact]
-    public async Task A_public_page__may_be_framed_only_by_the_origins_its_token_allows()
-    {
-        var token = await EmbedTokenAsync();
-
-        using var framed = await GetAsync($"/public/chat?token={Uri.EscapeDataString(token)}");
-        using var forged = await GetAsync("/public/chat?token=not-a-token");
-
-        Header(framed, "Content-Security-Policy").Should().Contain($"frame-ancestors 'self' {Shop}");
-        framed.Headers.Contains("X-Frame-Options").Should().BeFalse("the policy names who may frame the page, which the header would contradict");
-        Header(forged, "Content-Security-Policy").Should().Contain("frame-ancestors 'none'");
-        Header(forged, "X-Frame-Options").Should().Be("DENY");
-    }
-
-    [Fact]
-    public async Task The_embed_script__may_be_loaded_by_another_origin__and_the_widget_page_it_frames_names_who_may_frame_it()
-    {
-        var token = await EmbedTokenAsync();
-
-        using var script = await SendAsync(HttpMethod.Get, "/embed/v1.js", origin: Shop);
-        using var widget = await GetAsync($"/public/chat/ast_headers?token={Uri.EscapeDataString(token)}");
-
-        // The shop's page loads the script from another origin: a same-origin resource policy would block it.
-        script.StatusCode.Should().Be(HttpStatusCode.OK);
-        Header(script, "Cross-Origin-Resource-Policy").Should().Be("cross-origin");
-        Header(script, "X-Content-Type-Options").Should().Be("nosniff");
-        script.Headers.Contains("Content-Security-Policy").Should().BeFalse();
-        Header(widget, "Content-Security-Policy").Should().Contain($"frame-ancestors 'self' {Shop}");
-        widget.Headers.Contains("X-Frame-Options").Should().BeFalse("the frame-ancestors of the page decide, which the header would contradict");
-        Header(widget, "Cross-Origin-Resource-Policy").Should().Be("same-origin", "only the embed scripts are for other origins");
-    }
-
-    [Fact]
-    public async Task The_clients_files__carry_the_headers__and_a_script_no_policy_of_its_own()
-    {
-        using var script = await GetAsync("/" + Asset);
-        using var image = await GetAsync("/favicon.svg");
-
-        script.StatusCode.Should().Be(HttpStatusCode.OK);
-        ExpectCommonHeaders(script, "script");
-        script.Headers.Contains("Content-Security-Policy").Should().BeFalse("a worker that runs it is governed by its page's policy");
-        ExpectCommonHeaders(image, "image");
-        Header(image, "Content-Security-Policy").Should().Be(SecurityHeadersMiddleware.DefaultContentSecurityPolicy, "an SVG opened on its own runs nothing");
     }
 
     [Fact]
@@ -306,16 +233,5 @@ public sealed class SecurityHeadersTests(PostgresFixture server) : IAsyncLifetim
 
         var (dataset, document, _) = await DocumentSeeds.UploadAsync(_owner, workspace);
         return (dataset, document);
-    }
-
-    private async Task<string> EmbedTokenAsync()
-    {
-        var workspace = await PersonalWorkspaceAsync();
-        await using var scope = _host.App.Services.CreateAsyncScope();
-        using var acting = WorkspaceScope.Begin(workspace, _owner.User, WorkspaceRole.Owner);
-        var tokens = scope.ServiceProvider.GetRequiredService<IEmbedTokens>();
-        var issued = await tokens.IssueAsync(_owner.User, workspace, new IssueEmbedTokenRequest("assistant", "ast_headers", [Shop], TimeProvider.System.GetUtcNow().AddHours(1)), TestContext.Current.CancellationToken);
-        issued.IsSuccess.Should().BeTrue(issued.IsFailure ? issued.Error.Message : string.Empty);
-        return issued.Value.Token;
     }
 }

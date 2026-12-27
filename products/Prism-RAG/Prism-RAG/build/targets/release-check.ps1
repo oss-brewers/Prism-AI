@@ -81,9 +81,9 @@ else {
 Write-Step 'Checking the criteria of every release, of R1 and of R3 (release 1.0)'
 # Product document 06, sections 4.1 (E0, every release), 4.2 (E1, R1) and 4.4 (E3, R3; WP-9.12); R1, R2 and R3 ship
 # together as release 1.0, so their criteria are checked together, E2 in the section above. A criterion is shown by test
-# classes (C# classes under tests/, or web test files under src/Web), by a file of the source tree, or by the release
+# classes (C# classes under tests/, or TypeScript test files under src/Clients), by a file of the source tree, or by the release
 # manager's attestation. The gates that run the tests are ci-pr, ci-nightly and the release tier (test-release).
-$webTests = @(Get-ChildItem -LiteralPath (Join-Path $Context.SolutionRoot 'src/Web') -Recurse -Filter '*.test.ts*' |
+$webTests = @(Get-ChildItem -LiteralPath (Join-Path $Context.SolutionRoot 'src/Clients') -Recurse -Filter '*.test.ts*' |
     Where-Object { $_.FullName -notmatch '[\\/]node_modules[\\/]' } | ForEach-Object { $_.Name -replace '\.test\.tsx?$', '' })
 $r3 = [ordered]@{
     'E0-1 Every in-scope requirement has a passing acceptance test in the matrix' = @{ Tests = @('TraceabilityTests') }
@@ -138,7 +138,7 @@ Write-Step 'Checking the quarantined tests (NFR-MNT-010)'
 $today = [DateOnly]::FromDateTime([DateTime]::Today)
 $quarantined = @(
     Get-ChildItem -LiteralPath (Join-Path $Context.SolutionRoot 'tests') -Recurse -Filter '*.cs'
-    Get-ChildItem -LiteralPath (Join-Path $Context.SolutionRoot 'src/Web') -Recurse -Filter '*.test.ts*'
+    Get-ChildItem -LiteralPath (Join-Path $Context.SolutionRoot 'src/Clients') -Recurse -Filter '*.test.ts*'
 ) | Where-Object { $_.FullName -notmatch '[\\/](bin|obj|node_modules)[\\/]' -and $_.Name -ne 'QuarantineTests.cs' } | ForEach-Object {
     $file = $_.FullName
     foreach ($match in [regex]::Matches([System.IO.File]::ReadAllText($file), 'Quarantined (\d{4}-\d{2}-\d{2}) (D-R\d+-\d{2})')) {
