@@ -31,6 +31,8 @@ internal sealed class MemoryEndpointModule : IEndpointModule
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
         var memories = endpoints.MapApiGroup("memories", "Memory").Protected();
+        memories.MapDelete("/users/{subject}", ForgetUserAsync).WithName("ForgetMemoryUser").WithSummary("Forgets an end user across every memory of the tenant: their messages and items, and their messages among other users' sources. The user themselves, or a tenant administrator.")
+            .Produces<UserForgetReport>().RequirePermission(Permission.Read, UseScope);
         memories.MapGet("/", ListAsync).WithName("ListMemories").Produces<IReadOnlyList<MemoryDto>>().RequirePermission(Permission.Read, UseScope);
         memories.MapPost("/", CreateAsync).WithName("CreateMemory").Produces<MemoryDto>(StatusCodes.Status201Created)
             .RequirePermission(Permission.Create, ManageScope).RequireQuota(PrismRag.Abstractions.Operations.QuotaAdmissionPoint.MemoryCreate).Audited("memory.create");
@@ -105,4 +107,7 @@ internal sealed class MemoryEndpointModule : IEndpointModule
 
     private static async Task<IResult> SourceAsync(Guid memoryId, Guid itemId, Memories memories, HttpContext context) =>
         (await memories.SourceAsync(memoryId, itemId, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> ForgetUserAsync(string subject, IMemoryService memories, HttpContext context) =>
+        (await memories.ForgetUserAsync(Uri.UnescapeDataString(subject ?? string.Empty), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
 }

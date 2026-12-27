@@ -20,8 +20,14 @@ namespace PrismRag.Memory.Application;
 /// raw messages that are not forgotten, of the types asked for, confined to the end user where the memory keeps end users
 /// apart, and merges the memories' hits by score.
 /// </summary>
-internal sealed class MemoryService(MemoryDbContext context, MemoryIndex index, IJobScheduler jobs, TimeProvider clock) : IMemoryService
+internal sealed class MemoryService(MemoryDbContext context, MemoryIndex index, IJobScheduler jobs, TimeProvider clock, IServiceProvider? services = null) : IMemoryService
 {
+    /// <inheritdoc />
+    public Task<Result<UserForgetReport>> ForgetUserAsync(string subject, CancellationToken cancellationToken) =>
+        services?.GetService(typeof(UserForgetting)) is UserForgetting forgetting
+            ? forgetting.ForgetUserAsync(subject, cancellationToken)
+            : Task.FromResult<Result<UserForgetReport>>(Error.NotImplemented("memory.forget_unavailable", "This host cannot forget a user."));
+
     /// <summary>The most messages one write holds.</summary>
     public const int MaximumMessages = 100;
 

@@ -362,6 +362,8 @@ public sealed class ToolRoutesTests(McpHost host) : IClassFixture<McpHost>
         var (tooManyStatus, _) = await McpHost.SendAsync(owner, HttpMethod.Post, "api/v1/tools/search-semantic-chunks", new { datasets = new[] { host.First.Dataset }, queries = new[] { "a", "b", "c", "d", "e", "f" } });
         var (otherStatus, _) = await McpHost.SendAsync(owner, HttpMethod.Post, "api/v1/tools/grep-chunks", new { datasets = new[] { host.Second.Dataset }, pattern = "secret" });
         var (navigateStatus, navigate) = await McpHost.SendAsync(owner, HttpMethod.Post, "api/v1/tools/graph-neighbours", new { datasets = new[] { host.First.Dataset }, entity = "leave" });
+        var (metadataStatus, metadata) = await McpHost.SendAsync(owner, HttpMethod.Post, "api/v1/tools/search-metadata", new { datasets = new[] { host.First.Dataset }, conditions = new[] { new { key = "year", @operator = "is empty" } } });
+        var (noConditionStatus, _) = await McpHost.SendAsync(owner, HttpMethod.Post, "api/v1/tools/search-metadata", new { datasets = new[] { host.First.Dataset }, conditions = Array.Empty<object>() });
 
         grepStatus.Should().Be(HttpStatusCode.OK, grep.ToString());
         var hit = grep.GetProperty("items").EnumerateArray().Should().ContainSingle().Subject;
@@ -372,6 +374,9 @@ public sealed class ToolRoutesTests(McpHost host) : IClassFixture<McpHost>
         read.GetProperty("documentChunksTotal").GetInt32().Should().Be(3);
         tooManyStatus.Should().BeOneOf(HttpStatusCode.BadRequest, HttpStatusCode.UnprocessableEntity);
         otherStatus.Should().Be(HttpStatusCode.NotFound);
+        metadataStatus.Should().Be(HttpStatusCode.BadRequest, "the fixture's documents have no metadata field year");
+        metadata.GetProperty("detail").GetString().Should().Contain("year");
+        noConditionStatus.Should().BeOneOf(HttpStatusCode.BadRequest, HttpStatusCode.UnprocessableEntity);
         navigateStatus.Should().Be(HttpStatusCode.Conflict, navigate.ToString());
         navigate.GetProperty("code").GetString().Should().Be("tool.unavailable");
     }

@@ -353,4 +353,32 @@ public interface IMemoryService
 
     /// <summary>The items and raw messages of the memories that best match the query, the best first.</summary>
     Task<Result<IReadOnlyList<MemoryHit>>> SearchAsync(MemoryQuery query, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Forgets an end user across every memory of the tenant (L07, section 5.3; C6.4): their messages and items, with their
+    /// records, and their messages among the sources of other users' items. The caller is the user themselves, or a tenant
+    /// administrator. A second call finds nothing and reports zeros.
+    /// </summary>
+    /// <param name="subject">The end user's subject.</param>
+    /// <param name="cancellationToken">Cancels the forgetting.</param>
+    Task<Result<UserForgetReport>> ForgetUserAsync(string subject, CancellationToken cancellationToken) =>
+        Task.FromResult<Result<UserForgetReport>>(Error.NotImplemented("memory.forget_unavailable", "This host cannot forget a user."));
 }
+
+/// <summary>What forgetting a user removed from one memory (C6.4).</summary>
+/// <param name="Id">The memory.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="Messages">The user's messages removed.</param>
+/// <param name="Items">The items removed: the user's, and other users' left with no source in a memory that is not shared.</param>
+public sealed record MemoryForgetCount(Guid Id, string Name, int Messages, int Items);
+
+/// <summary>The totals of forgetting a user.</summary>
+/// <param name="Messages">The messages removed.</param>
+/// <param name="Items">The items removed.</param>
+public sealed record MemoryForgetTotal(int Messages, int Items);
+
+/// <summary>What forgetting a user removed (L10, section 5; C6.4): by memory, the memories where nothing was found left out.</summary>
+/// <param name="Memories">The memories that held something of the user.</param>
+/// <param name="Total">The totals.</param>
+public sealed record UserForgetReport(IReadOnlyList<MemoryForgetCount> Memories, MemoryForgetTotal Total);
+

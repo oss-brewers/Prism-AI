@@ -37,6 +37,7 @@ public static class MemoryModule
         services.AddScoped<ForgettingPolicy>();
         services.TryAddScoped<IMemoryService, MemoryService>();
         services.AddScoped<Memories>();
+        services.AddScoped<UserForgetting>();
         services.AddJobHandler<MemoryExtractionJob, MemoryExtractionJobHandler>();
         services.AddEndpointModule<MemoryEndpointModule>();
         return services;
