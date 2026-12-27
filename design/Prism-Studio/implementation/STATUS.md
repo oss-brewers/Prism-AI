@@ -16,7 +16,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T3 Apps: Runs and Streams | 6 | 6.5 | 0 | 0 | 0 | 6 |
 | T4 Identity and Workspaces | 8 | 10 | 0 | 0 | 0 | 8 |
 | T5 The Canvas and Design | 6 | 7 | 0 | 0 | 0 | 6 |
-| T6 Compilers and Publication | 6 | 7 | 6 | 0 | 0 | 0 |
+| T6 Compilers and Publication | 6 | 7 | 3 | 0 | 0 | 3 |
 | T7 Flows at Run Time | 7 | 9 | 7 | 0 | 0 | 0 |
 | T8 The Catalogue | 5 | 5 | 4 | 0 | 0 | 1 |
 | T9 Apps: Delivery | 6 | 7 | 6 | 0 | 0 | 0 |
@@ -24,7 +24,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T11 Operate and Evaluate | 6 | 7 | 5 | 0 | 0 | 1 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
 | T13 The Web Client | 13 | 19 | 0 | 0 | 0 | 13 |
-| **Total** | **96** | **112.5** | **41** | **0** | **0** | **55** |
+| **Total** | **96** | **112.5** | **38** | **0** | **0** | **58** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -129,9 +129,9 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
-| T6.1 | The agent compiler | M | T5.5, T2.1 | Not started | |
-| T6.2 | The flow compiler and the flow plan | M | T6.1 | Not started | |
-| T6.3 | The team compiler | M | T6.1, T6.2 | Not started | |
+| T6.1 | The agent compiler | M | T5.5, T2.1 | Done | 07241dfd. Compilation: IDesignCompiler, CompilationInput, CompilationResult, ResolvedReferences (designs, tools, MCP servers, skills, prompts, guardrails and the required ones, sandboxes, context layers), PublicationMode; AgentCompiler by the seven steps of L04, section 3; ModelTargets (which the validator's Named.ModelTarget calls) and DelegateRisk, memoised by artefact version. AgentCompilerTests (each attachment's element; tool overrides that only lower or tighten; required guardrails once and lists in key order; CNV-505 and CNV-507; a workflow team as a delegate is CNV-501; a reference the input lacks is InvalidOperationException; the version is the workspace's hash), DelegateRiskTests, PinnedCopyTests, CompilerDeterminismTests (any permutation, the same plan and version; another workspace, another version), CompilerGoldenTests (the three golden agent canvases compile to the plans committed beside them, byte for byte). The runtime run of the compiled plans is in 87ed654d (CompiledPlanRuntimeTests). The agent descriptor gains a tool's timeoutSeconds and credential and the hub's catalogue prompt; agent-researcher names its layer by layer. Canvas tests 1,041/1,041, Runtime 116, Abstractions 239, arch 43, format clean. The mutation gate is not ready |
+| T6.2 | The flow compiler and the flow plan | M | T6.1 | Done | b2dfad3f. prism.studio/flow/1 schema, FlowPlanReader (schema, edges within their graph, supported node type versions, each refusal with its path) and FlowPlanWriter; FlowCompiler by the eight steps of L04, section 5 (unreachable nodes removed; the mode from begin; the resolution table: agent by reference or inline under ArtefactNames.Inline, team to agent or subflow, subflow, tool to an inline tool plan, code to a sandbox plan, the context nodes to a binding and a pinned template; type versions; onError in config; bodies by recursion; <number>.0.0 or 0.0.0-test.<hash16>). FlowCompilerTests (each row of the table; an unreachable node absent; an inline agent a second artefact that the node refers to, whose prompt stays on the node as the message the flow sends), FlowPlanReaderTests, FlowGoldenTests (the three golden flows' plans committed), CompilerDeterminismTests extended to flows and bodies. Canvas tests 1,041/1,041. The mutation gate is not ready |
+| T6.3 | The team compiler | M | T6.1, T6.2 | Done | 87ed654d. TeamCompiler by settings.pattern: supervisor, handoff, and sequential, concurrent (concatenate, first, vote, or an agent) and group (a manager by rule or by agent, maxTurns) as flow plans built with FlowPlanBuilder. TeamCompilerTests (each pattern's artefacts and entry for three members; the limits; a supervisor team inside a supervisor team; a workflow team as a member is CNV-501), TeamGoldenTests (a golden canvas for each of the five patterns, team-sequential and team-concurrent new, each team's artefacts committed as one canonical array; the workflow patterns read back by the flow plan reader). Runtime: CompiledPlanRuntimeTests (the golden agent-minimal and agent-support plans as compiled, and the supervisor and handoff teams as compiled with scripted steps, delegating and handing off on Prism-Agents). The canvas tests' guardrail catalogue is made up (pii-mask, prompt-shield); the runtime test gives the agents' guardrails a name the pack has; real names come from the resolver (T6.4). Canvas 1,041, Runtime 116/116. The mutation gate is not ready |
 | T6.4 | Resolution | M | T5.6, T6.1 | Not started | |
 | T6.5 | The publication | L | T6.4 | Not started | |
 | T6.6 | Releases and test publications | M | T6.5 | Not started | |
