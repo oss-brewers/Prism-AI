@@ -341,7 +341,7 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
         return found.IsSuccess ? found.Value.Id : found.Error;
     }
 
-    private async Task<ValidationContext> ContextAsync(DesignRow design, CancellationToken ct)
+    internal async Task<ValidationContext> ContextAsync(DesignRow design, CancellationToken ct, PublicationStage stage = PublicationStage.Draft)
     {
         var caps = await capabilities.ReadAsync(ct);
         var catalogue = nodes.Catalogue;
@@ -365,7 +365,7 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
             WorkspaceCapabilities = caps.Workspace,
             Solution = index,
             Policy = new PolicyJudge(await policies.GetEffectiveAsync(ct)),
-            Stage = PublicationStage.Draft,
+            Stage = stage,
         };
     }
 
@@ -384,7 +384,7 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
         return documents;
     }
 
-    private sealed record DraftRow(JsonNode Document, string Hash, long Revision, Guid UpdatedBy, DateTimeOffset UpdatedAt, Guid? LockHolder, DateTimeOffset? LockUntil,
+    internal sealed record DraftRow(JsonNode Document, string Hash, long Revision, Guid UpdatedBy, DateTimeOffset UpdatedAt, Guid? LockHolder, DateTimeOffset? LockUntil,
         string? FindingsJson, string? FindingsHash)
     {
         public string? UpgradedFrom { get; init; }
@@ -392,12 +392,14 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
         public string? UpgradedHash { get; init; }
     }
 
-    private static async Task<DraftRow?> ReadAsync(StudioTransaction tx, DesignRow design, bool forUpdate, CancellationToken ct)
+    private static Task<DraftRow?> ReadAsync(StudioTransaction tx, DesignRow design, bool forUpdate, CancellationToken ct) => ReadAsync(tx, design.Id, forUpdate, ct);
+
+    internal static async Task<DraftRow?> ReadAsync(StudioTransaction tx, Guid design, bool forUpdate, CancellationToken ct)
     {
         await using var read = tx.Command("""
             SELECT document, document_hash, revision, updated_by, updated_at, lock_holder, lock_until, findings, findings_hash FROM prism_studio.drafts WHERE design_id = @id
             """ + (forUpdate ? " FOR UPDATE" : string.Empty));
-        read.Parameters.AddWithValue("id", design.Id);
+        read.Parameters.AddWithValue("id", design);
         await using var reader = await read.ExecuteReaderAsync(ct);
         if (!await reader.ReadAsync(ct))
         {

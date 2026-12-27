@@ -12,6 +12,7 @@ import type { CanvasDocument } from '@/canvas/document';
 import { diffDocuments } from '@/canvas/versionDiff';
 import { formatRelative } from '@/lib/format';
 import { useRequiredWorkspace } from '@/lib/session';
+import { asVersion } from '@/api/designs';
 import { FormDialog } from '@/ui/Dialogs';
 import { Button, Caption1, Field, makeStyles, MessageBar, MessageBarBody, MessageBarTitle, Select, Spinner, Text, Textarea, tokens } from '@/ui/primitives';
 import { useNotify } from '@/ui/Toaster';
@@ -50,7 +51,7 @@ export function SetLiveDialog({ app, onClose }: { app: App; onClose: () => void 
     queryKey: key(ws, 'apps', 'history', app.slug),
     queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/apps/{app}/live/history', { signal, params: { path: { workspace: ws, app: app.slug } } })).data!,
   });
-  const numbers = useMemo(() => [...(versions.data?.items ?? [])].sort((a, b) => b.number - a.number), [versions.data]);
+  const numbers = useMemo(() => [...(versions.data?.items ?? [])].map(asVersion).sort((a, b) => b.number - a.number), [versions.data]);
   const [picked, setChosen] = useState<number | undefined>(undefined);
   const [reason, setReason] = useState('');
   const [gate, setGate] = useState<{ set: string; result: string } | null>(null);

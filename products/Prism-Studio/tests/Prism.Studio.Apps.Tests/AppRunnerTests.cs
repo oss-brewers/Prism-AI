@@ -217,3 +217,52 @@ public sealed class AppPlaneIdentityTests(PostgreSqlFixture postgres)
         (await rig.Runner.StartAsync(new AppRunRequest(AppRef.ById(scoped.Id), RunnerRig.Key() with { KeyScope = [scoped.Id] }, new AppInput("hi")), ct)).IsSuccess.Should().BeTrue();
     }
 }
+
+/// <summary>T6.5: an app's live version names a design version, whose entry the runner reads; the run's link records the version, so that an old
+/// run opens on the canvas it ran. An app of the development command keeps its own entry.</summary>
+[Collection(PostgreSqlCollection.Name)]
+[Trait("Category", "Component")]
+public sealed class LiveDesignVersionTests(PostgreSqlFixture postgres)
+{
+    private sealed class Versions(Design.DesignVersionEntry? entry) : Design.IDesignVersions
+    {
+        public List<(Guid Design, int Number)> Asked { get; } = [];
+
+        public ValueTask<Design.DesignVersionEntry?> EntryAsync(WorkspaceId workspace, Guid design, int number, CancellationToken ct)
+        {
+            Asked.Add((design, number));
+            return ValueTask.FromResult(entry);
+        }
+    }
+
+    [Fact]
+    public async Task The_runner_runs_the_live_design_versions_entry_and_records_the_version_in_the_link()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var rig = await RunnerRig.CreateAsync(postgres);
+        var version = Guid.CreateVersion7();
+        var versions = new Versions(new Design.DesignVersionEntry(version, new ArtefactRef(ArtefactKind.Agent, "support--triage", "v1")));
+        var runner = new AppRunner(rig.Apps, rig.Sessions, rig.Links, new PostgreSqlRunIdempotency(rig.Source, TimeProvider.System), new PostgreSqlWorkspaceStates(rig.Source),
+            rig.Agents, TimeProvider.System, versions: versions);
+        var now = DateTimeOffset.UtcNow;
+        var app = App.Restore(Guid.CreateVersion7(), Make.Acme, Guid.CreateVersion7(), Guid.CreateVersion7(), "desk", "Desk", AppKind.Api, 4, AppAccess.Members, false,
+            Plans.PlanJson.EmptyObject, RunnerRig.Ana, now, now);
+        await rig.Apps.AddAsync(app, ct);
+
+        var started = await runner.StartAsync(new AppRunRequest(AppRef.ById(app.Id), RunnerRig.Member(), new AppInput("Where is my order?")), ct);
+
+        started.IsSuccess.Should().BeTrue(started.Error?.Message);
+        versions.Asked.Should().Equal((app.DesignId, 4));
+        rig.Agents.StartOf(Make.Acme, started.Value!.Run)!.Agent.Should().Be("support--triage");
+        var link = await rig.Links.GetAsync(Make.Acme, started.Value.Run, ct);
+        link!.DesignVersion.Should().Be(version);
+
+        var gone = new AppRunner(rig.Apps, rig.Sessions, rig.Links, new PostgreSqlRunIdempotency(rig.Source, TimeProvider.System), new PostgreSqlWorkspaceStates(rig.Source),
+            rig.Agents, TimeProvider.System, versions: new Versions(null));
+        (await gone.StartAsync(new AppRunRequest(AppRef.ById(app.Id), RunnerRig.Member(), new AppInput("x")), ct)).Error!.Code.Should().Be(StudioErrors.AppNotLive);
+
+        var developed = await rig.LiveAppAsync(slug: "developed");
+        (await runner.StartAsync(new AppRunRequest(AppRef.ById(developed.Id), RunnerRig.Member(), new AppInput("x")), ct)).IsSuccess.Should().BeTrue();
+        versions.Asked.Should().HaveCount(1, "an app of the development command keeps its own entry");
+    }
+}

@@ -13,6 +13,8 @@
     <ProjectReference Include="..\..\Design\Prism.Studio.Design.Contracts\Prism.Studio.Design.Contracts.csproj" />
     <ProjectReference Include="..\..\Catalogue\Prism.Studio.Catalogue.Contracts\Prism.Studio.Catalogue.Contracts.csproj" />
     <ProjectReference Include="..\..\Workspaces\Prism.Studio.Workspaces.Contracts\Prism.Studio.Workspaces.Contracts.csproj" />
+    <ProjectReference Include="..\..\Identity\Prism.Studio.Identity.Contracts\Prism.Studio.Identity.Contracts.csproj" />
+    <InternalsVisibleTo Include="Prism.Studio.Server.Tests" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\Stores\Prism.Studio.Stores.PostgreSql\Prism.Studio.Stores.PostgreSql.csproj" />
     <ProjectReference Include="..\..\..\Canvas\Prism.Studio.Canvas\Prism.Studio.Canvas.csproj" />

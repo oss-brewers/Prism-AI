@@ -57,11 +57,30 @@ public sealed class DesignEndpoints : IEndpointModule
             .WithName("DraftHistory").WithSummary("The draft's history: a save a minute, for 30 days.").Produces<Page<DraftHistoryView>>();
         solutions.MapGet("/{solution}/designs/{design}/draft/events", EventsAsync)
             .WithName("DraftEvents").WithSummary("The draft's saves and locks, as server-sent events, for a person who has the canvas open read-only.").Produces(StatusCodes.Status200OK, contentType: "text/event-stream");
+
+        // The version panel (T6.5).
+        solutions.MapGet("/{solution}/designs/{design}/versions", async (VersionService versions, string solution, string design, string? cursor, int? limit, CancellationToken ct) =>
+                (await versions.ListAsync(solution, design, cursor, Math.Clamp(limit ?? 50, 1, 200), ct)).ToHttpResult())
+            .WithName("ListDesignVersions").WithSummary("The versions of a design, newest first.").Produces<Page<DesignVersionView>>().ProducesProblem(StatusCodes.Status404NotFound);
+        solutions.MapGet("/{solution}/designs/{design}/versions/{number:int}", async (VersionService versions, string solution, string design, int number, CancellationToken ct) =>
+                (await versions.GetAsync(solution, design, number, ct)).ToHttpResult())
+            .WithName("GetDesignVersion").WithSummary("A version of a design, with its document.").Produces<DesignVersionView>().ProducesProblem(StatusCodes.Status404NotFound);
+        solutions.MapGet("/{solution}/designs/{design}/versions/{number:int}/diff", async (VersionService versions, string solution, string design, int number, string? against, CancellationToken ct) =>
+                (await versions.DiffAsync(solution, design, number, against, ct)).ToHttpResult())
+            .WithName("DiffDesignVersion").WithSummary("What changed from a version to another version or to the draft.").Produces<VersionDiffView>().ProducesProblem(StatusCodes.Status404NotFound);
+        solutions.MapPost("/{solution}/designs/{design}/versions/{number:int}:restore", RestoreAsync)
+            .WithName("RestoreDesignVersion").WithSummary("Makes a version's document the draft, against the draft's hash.").Produces<DraftSavedView>()
+            .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status423Locked);
     }
 
-    private static async Task<IResult> SaveAsync(DraftService drafts, string solution, string design, [FromBody] DraftBody? body, HttpContext http, CancellationToken ct)
+    private static async Task<IResult> RestoreAsync(VersionService versions, string solution, string design, int number, [FromBody] RestoreBody? body, CancellationToken ct) =>
+        Saved(await versions.RestoreAsync(solution, design, number, body, ct));
+
+    private static async Task<IResult> SaveAsync(DraftService drafts, string solution, string design, [FromBody] DraftBody? body, HttpContext http, CancellationToken ct) =>
+        Saved(await drafts.SaveAsync(solution, design, body, ct));
+
+    private static IResult Saved(SaveOutcome outcome)
     {
-        var outcome = await drafts.SaveAsync(solution, design, body, ct);
         if (outcome.Saved is { } saved)
         {
             return Results.Ok(saved);
@@ -128,7 +147,11 @@ public static class DesignServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddScoped<SolutionService>();
         services.TryAddScoped<DraftService>();
+        services.TryAddScoped<VersionService>();
         services.TryAddScoped<IDesignReader, DesignReader>();
+        services.TryAddScoped<DesignDrafts>();
+        services.TryAddScoped<IDesignDrafts>(sp => sp.GetRequiredService<DesignDrafts>());
+        services.TryAddSingleton<IDesignVersions, DesignVersionEntries>();
         services.TryAddSingleton<DraftEvents>();
         services.AddEndpointModule<DesignEndpoints>();
         return services;

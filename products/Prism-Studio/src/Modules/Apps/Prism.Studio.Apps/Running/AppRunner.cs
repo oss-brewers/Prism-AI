@@ -108,10 +108,25 @@ public interface IWorkspaceStates
 /// and the user's message, start through the agent plane, and on a failed start mark the link and release the session. Flows arrive with T7.</summary>
 public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkStore links, IRunIdempotency idempotency, IWorkspaceStates workspaces,
     IAgentPlane agents, TimeProvider time, Following.IRunFollowing? following = null, Infrastructure.Limits.IRateLimiter? limiter = null,
-    IPermissionService? permissions = null) : IAppRunner
+    IPermissionService? permissions = null, Design.IDesignVersions? versions = null) : IAppRunner
 {
     /// <summary>The status of a link whose run did not start.</summary>
     public const string FailedToStart = "failed_to_start";
+
+    /// <summary>What an app runs: its live design version's entry, recorded in the run's link; or, for an app published by the development command
+    /// (T3.1, kept for tests), the entry in its settings.</summary>
+    private async Task<(Result<AppEntry> Entry, Guid? Version)> EntryAsync(App app, CancellationToken ct)
+    {
+        var settings = app.Entry();
+        if (settings.IsSuccess || app.Disabled || app.LiveVersion is not { } live || versions is null)
+        {
+            return (settings, null);
+        }
+
+        return await versions.EntryAsync(app.Workspace, app.DesignId, live, ct) is { } version
+            ? (new AppEntry(version.Entry.Kind, version.Entry.Name, version.Entry.Version), version.VersionId)
+            : (settings, null);
+    }
 
     /// <inheritdoc />
     public async Task<Result<StartedRun>> StartAsync(AppRunRequest request, CancellationToken ct)
@@ -160,7 +175,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         }
 
         measure.Kind = AppKinds.Name(app.Kind);
-        var entry = app.Entry();
+        var (entry, designVersion) = await EntryAsync(app, ct);
         if (entry.IsFailure)
         {
             return entry.Error!;
@@ -247,6 +262,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         {
             App = app.Id,
             Design = app.DesignId,
+            DesignVersion = designVersion,
             Artefact = new ArtefactRef(ArtefactKind.Agent, entry.Value.Name, entry.Value.Version),
             Session = session.Id,
             Mode = request.Mode,

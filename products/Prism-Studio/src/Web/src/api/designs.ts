@@ -1,7 +1,7 @@
 // The Design module's answers (T5.6) as the client's types have them: the generated schema types a number as text or a number (the server
 // reads either), and a missing value as null; the canvas and the lists take numbers and leave a missing value out.
 import type { components } from './schema.gen';
-import type { Design, DraftSaved, Finding, Solution, ValidationResult } from './pending';
+import type { Design, DraftSaved, Finding, Publication, Solution, ValidationResult, Version } from './pending';
 
 type Schemas = components['schemas'];
 
@@ -40,3 +40,23 @@ export function asValidation(v: Schemas['ValidationResultView']): ValidationResu
 export function asSaved(s: Schemas['DraftSavedView']): DraftSaved {
   return { revision: Number(s.revision), documentHash: s.documentHash, updatedAt: s.updatedAt };
 }
+
+export function asVersion(v: Schemas['DesignVersionView'] | Schemas['VersionView']): Version {
+  return {
+    id: v.id, number: Number(v.number), documentHash: v.documentHash, publishedAt: v.publishedAt, publishedBy: v.publishedBy,
+    ...(v.notes ? { notes: v.notes } : {}),
+  };
+}
+
+export function asPublication(p: Schemas['PublicationView']): Publication {
+  return {
+    version: asVersion(p.version), unchanged: p.unchanged, entry: p.entry, artefacts: p.artefacts,
+    pins: (p.pins ?? {}) as Record<string, unknown>,
+    warnings: p.warnings.map((w) => ({
+      code: w.code, severity: w.severity as Finding['severity'], message: w.message,
+      ...(w.nodeId ? { nodeId: w.nodeId } : {}), ...(w.pointer !== null && w.pointer !== undefined ? { pointer: w.pointer } : {}),
+    })),
+    liveIn: p.liveIn,
+  };
+}
+

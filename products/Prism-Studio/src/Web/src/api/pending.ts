@@ -607,26 +607,6 @@ export interface pendingPaths {
     parameters: Params<Ws>;
     post: Write<Params<Ws>, { blob: string }, Operation, 202>;
   };
-  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish': {
-    parameters: Params<Ws & { solution: string; design: string }>;
-    post: Write<Params<Ws & { solution: string; design: string }>, { draftHash: string; notes?: string }, Publication, 201>;
-  };
-  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions': {
-    parameters: Params<Ws & { solution: string; design: string }>;
-    get: Read<Params<Ws & { solution: string; design: string }, PageQuery>, Page<Version>>;
-  };
-  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}': {
-    parameters: Params<Ws & { solution: string; design: string; number: number }>;
-    get: Read<Params<Ws & { solution: string; design: string; number: number }>, Version & { document: DesignDocument }>;
-  };
-  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}:restore': {
-    parameters: Params<Ws & { solution: string; design: string; number: number }>;
-    post: Write<Params<Ws & { solution: string; design: string; number: number }>, { draftHash: string }, DraftSaved>;
-  };
-  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}/diff': {
-    parameters: Params<Ws & { solution: string; design: string; number: number }, { against: string }>;
-    get: Read<Params<Ws & { solution: string; design: string; number: number }, { against: string }>, { nodes: Item[]; edges: Item[] }>;
-  };
   '/api/v1/workspaces/{workspace}/solutions/{solution}/releases': {
     parameters: Params<Ws & { solution: string }>;
     post: Write<Params<Ws & { solution: string }>, { designs: { design: string; draftHash: string }[]; notes?: string }, { publications: Publication[] }, 201>;
@@ -847,11 +827,6 @@ export const pendingRoutes = [
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/gallery', servedBy: 'T12.2' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}:export', servedBy: 'T12.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions:import', servedBy: 'T12.1' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish', servedBy: 'T6.5' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions', servedBy: 'T6.5' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}', servedBy: 'T6.5' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}:restore', servedBy: 'T6.5' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}/diff', servedBy: 'T6.5' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/releases', servedBy: 'T6.6' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate', servedBy: 'T10.4' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:run', servedBy: 'T6.6' },

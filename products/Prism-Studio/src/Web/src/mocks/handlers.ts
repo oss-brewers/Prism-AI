@@ -1130,6 +1130,21 @@ for (const served of servedByT5_6) {
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
+// T6.5 serves the publication and the version panel; the mock keeps answering them in mock mode.
+const servedByT6_5 = [
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish',
+  'GET /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions',
+  'GET /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}',
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}:restore',
+  'GET /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}/diff',
+] as const;
+for (const served of servedByT6_5) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy: 'T6.5' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
 // T5.3 serves the node catalogue and the capabilities; the mock keeps answering them in mock mode, from tests/fixtures/canvas.
 const servedByT5_3 = ['GET /api/v1/workspaces/{workspace}/catalog/nodes', 'GET /api/v1/workspaces/{workspace}/catalog/capabilities'] as const;
 for (const served of servedByT5_3) {

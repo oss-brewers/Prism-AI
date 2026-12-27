@@ -12,7 +12,7 @@ describe('the mock server', () => {
     const { pattern } = compile('/api/v1/workspaces/{workspace}/solutions/{solution}:export');
     expect(pattern.exec('/api/v1/workspaces/default/solutions/support:export')?.slice(1)).toEqual(['default', 'support']);
     expect(match('POST', '/api/v1/workspaces/default/solutions:import')?.route.path).toBe('/api/v1/workspaces/{workspace}/solutions:import');
-    expect(match('GET', '/api/v1/workspaces/default/solutions/support/designs/helper/versions')?.params).toEqual({ workspace: 'default', solution: 'support', design: 'helper' });
+    expect(match('POST', '/api/v1/workspaces/default/solutions/support/releases')?.params).toEqual({ workspace: 'default', solution: 'support' });
   });
 
   it('lists, pages, creates, changes and deletes from the seed', async () => {

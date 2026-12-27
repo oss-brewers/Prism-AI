@@ -21,9 +21,14 @@ internal sealed class Browser(HttpClient client)
     /// <summary>The cookie header the browser sends, for a request it does not send itself, such as a stream read as it arrives.</summary>
     public IEnumerable<string> Cookies => _cookies.Count > 0 ? [string.Join("; ", _cookies.Select(cookie => $"{cookie.Key}={cookie.Value}"))] : [];
 
-    public async Task<(HttpResponseMessage Response, JsonElement Body)> SendAsync(HttpMethod method, string path, object? body = null)
+    public async Task<(HttpResponseMessage Response, JsonElement Body)> SendAsync(HttpMethod method, string path, object? body = null, IReadOnlyDictionary<string, string>? headers = null)
     {
         using var request = new HttpRequestMessage(method, path) { Content = body is null ? null : JsonContent.Create(body) };
+        foreach (var (name, value) in headers ?? new Dictionary<string, string>())
+        {
+            request.Headers.Add(name, value);
+        }
+
         if (_cookies.Count > 0)
         {
             request.Headers.Add("Cookie", string.Join("; ", _cookies.Select(cookie => $"{cookie.Key}={cookie.Value}")));

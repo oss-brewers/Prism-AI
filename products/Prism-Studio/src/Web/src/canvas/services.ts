@@ -2,7 +2,7 @@
 // approvals a test raises, the published versions, publication, and setting a version live in the apps that use the design. The page makes
 // one for its design; a canvas without one (a test of the editor alone) shows no Test, Versions or Publish.
 import { createContext, useContext } from 'react';
-import { asValidation } from '@/api/designs';
+import { asPublication, asValidation, asVersion } from '@/api/designs';
 import { api, buildRequest, upload } from '@/api/client';
 import type { App, ChatTurn, DraftSample, Operation, Publication, ValidationResult, Version } from '@/api/pending';
 import type { CanvasDocument } from './document';
@@ -51,11 +51,11 @@ export function designService(workspace: string, solution: string, design: strin
     validate: async (draftHash) => asValidation((await api.POST('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:validate', {
       params: { path }, body: { baseHash: draftHash },
     })).data!),
-    versions: async () => (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions', { params: { path, query: { limit: 100 } } })).data!.items,
+    versions: async () => (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions', { params: { path, query: { limit: 100 } } })).data!.items.map(asVersion),
     version: async (number) => (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}', {
       params: { path: { ...path, number } },
     })).data! as unknown as Version & { document: CanvasDocument },
-    publish: async (body) => (await api.POST('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish', { params: { path }, body })).data!,
+    publish: async (body) => asPublication((await api.POST('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish', { params: { path }, body })).data!),
     apps: async () => {
       const all = (await api.GET('/api/v1/workspaces/{workspace}/apps', { params: { path: { workspace }, query: { limit: 200 } } })).data!.items;
       return all.filter((a) => a.design.slug === design || a.design.id === design);

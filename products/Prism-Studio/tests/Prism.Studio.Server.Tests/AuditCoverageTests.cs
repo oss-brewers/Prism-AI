@@ -109,6 +109,8 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:validate"] = (null, "a check, whose findings are kept beside the draft"),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:lock"] = (null, "a lock of editing, told to the draft's events"),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:unlock"] = (null, "a lock of editing, told to the draft's events"),
+        ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish"] = ("studio.design.published", null),
+        ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number:int}:restore"] = (null, "a draft's save, kept in its history; what is published is recorded"),
     };
 
     [Fact]
