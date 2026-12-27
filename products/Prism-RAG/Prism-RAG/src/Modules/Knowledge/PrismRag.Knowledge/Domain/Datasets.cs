@@ -43,7 +43,6 @@ internal static class ParsingModeDefaults
     /// <summary>The settings a template starts with. Every template shares them in this release; later ones add their own.</summary>
     public static ParsingMode For(string template) => new(
         template,
-        PipelineVersionId: null,
         new ParserSettings(),
         new ChunkerSettings(ChunkSize, OverlapPercent: 0, Delimiters),
         new IndexerSettings(FilenameWeight, ["text"]));

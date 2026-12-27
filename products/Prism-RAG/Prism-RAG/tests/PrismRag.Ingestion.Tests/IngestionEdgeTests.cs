@@ -33,17 +33,17 @@ public sealed class IngestionPartsTests
         IngestionRecorder.Mirrored(Enum.Parse<IngestionRunStatus>(state)).Should().Be(Enum.Parse<DocumentIngestionStatus>(state));
 
     [Fact]
-    public void The_built_in_catalogue__names_and_resolves_the_pipeline_of_a_template__and_nothing_for_one_without()
+    public void The_built_in_catalogue__names_and_plans_the_stages_of_a_template__and_nothing_for_one_without()
     {
         var catalog = new BuiltInPipelineCatalog();
         var general = EffectiveConfiguration.From(Modes.General());
 
         catalog.RefFor(general).Should().Be("builtin:general");
-        catalog.Resolve(general)!.Nodes.Should().Contain(node => node.Type == "parser");
+        catalog.Plan(general)!.Should().Contain(stage => stage.NodeType == "parser");
         catalog.RefFor(EffectiveConfiguration.From(Modes.General() with { Template = "qa" })).Should().Be("builtin:qa");
-        catalog.Resolve(EffectiveConfiguration.From(Modes.General() with { Template = "unknown" })).Should().BeNull();
-        PipelineDefinitionSource.DefinitionOf(Guid.Empty).Should().Be("ingestion:00000000-0000-0000-0000-000000000000");
+        catalog.Plan(EffectiveConfiguration.From(Modes.General() with { Template = "unknown" })).Should().BeNull();
     }
+
     [Fact]
     public void The_log_retention_setting__takes_between_one_and_3650_days()
     {

@@ -1,13 +1,13 @@
 using System.Text.Json.Nodes;
 using PrismRag.Abstractions.Documents;
-using PrismRag.AI.Canvas;
+using PrismRag.Ingestion.Stages;
 using PrismRag.Parity.Tests.Infrastructure;
 
 namespace PrismRag.Parity.Tests.Pipelines;
 
 /// <summary>
-/// (a) Each of the thirteen built-in pipelines, with a fixture document suited to it: the chunks its parse and chunk
-/// stages give, each with its id, kind, ordinal, the SHA-256 of its text, its heading path and its pages; with the parser
+/// (a) Each of the thirteen built-in pipelines, with a fixture document suited to it, run by the stage runner (C3.2): the
+/// chunks its parse and chunk stages give, each with its id, kind, ordinal, the SHA-256 of its text, its heading path and its pages; with the parser
 /// and chunker that ran, the chunker's settings and the parse's warnings. Fixtures: <c>parity/pipelines/{name}.json</c>.
 /// </summary>
 public sealed class BuiltInPipelineParityTests : IDisposable
@@ -38,7 +38,7 @@ public sealed class BuiltInPipelineParityTests : IDisposable
     [Fact]
     public void Every_built_in_pipeline__has_a_case()
     {
-        _cases.Select(pipelineCase => pipelineCase.Pipeline).Should().BeEquivalentTo(BuiltInPipelines.Names);
+        _cases.Select(pipelineCase => pipelineCase.Pipeline).Should().BeEquivalentTo([.. BuiltInStagePlan.Templates, "enriched"]);
     }
 
     [Theory]
@@ -46,7 +46,7 @@ public sealed class BuiltInPipelineParityTests : IDisposable
     public async Task A_pipeline__chunks_its_fixture_document_as_it_did_at_the_fixed_point(string pipeline)
     {
         var pipelineCase = _cases.Single(candidate => candidate.Pipeline == pipeline);
-        IPipelineChunkingPath path = new PlatformPipelineChunkingPath(_catalogue);
+        IPipelineChunkingPath path = new StagePipelineChunkingPath(_catalogue);
 
         var run = await path.RunAsync(pipelineCase, TestContext.Current.CancellationToken);
 

@@ -8,7 +8,7 @@ using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Ingestion.Application;
-using PrismRag.Ingestion.Pipeline;
+using PrismRag.Ingestion.Stages;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Plugins.Parsing.Media;
 using PrismRag.Plugins.Parsing.Pdf;

@@ -13,7 +13,7 @@ namespace PrismRag.Platform.Tests;
 /// <summary>
 /// The export of a workspace (NFR-PRIV-004) through the whole API host and its ingestion workers: the archive holds its
 /// datasets and their settings, the original documents, the chunks, the assistants, the conversations, and the agent and
-/// pipeline definitions in the documented layout, and no secret; only owners and admins export; the download expires.
+/// definitions in the documented layout, and no secret; only owners and admins export; the download expires.
 /// </summary>
 [Trait("Category", "Integration")]
 [Collection(PlatformDatabaseCollection.Name)]
@@ -50,7 +50,6 @@ public sealed class WorkspaceExportTests(PostgresFixture server) : IAsyncLifetim
         var answered = await DataLifecycleApi.ReadAsync<JsonElement>(await owner.Browser.PostAsync($"/api/v1/assistants/{assistant}/completions", new { question = "When is the log written?", stream = false }));
         var conversation = answered.GetProperty("conversation").GetProperty("id").GetString()!;
         var agent = (await DataLifecycleApi.ReadAsync<JsonElement>(await owner.Browser.PostAsync("/api/v1/agents", new { name = "Exported agent" }))).GetProperty("id").GetString()!;
-        var pipeline = (await DataLifecycleApi.ReadAsync<JsonElement>(await owner.Browser.PostAsync("/api/v1/pipelines", new { name = "Exported pipeline" }))).GetProperty("id").GetString()!;
 
         var export = await ExportAsync(owner, team);
         using var archive = await DownloadAsync(owner, team, export);
@@ -68,19 +67,17 @@ public sealed class WorkspaceExportTests(PostgresFixture server) : IAsyncLifetim
             "assistants/assistants.json",
             $"conversations/{conversation}.json",
             $"agents/{agent}.json",
-            $"pipelines/{pipeline}.json",
         ]);
         using var manifest = JsonDocument.Parse(entries["manifest.json"]);
         manifest.RootElement.GetProperty("format").GetString().Should().Be("prismrag.workspace-export");
         manifest.RootElement.GetProperty("version").GetInt32().Should().Be(1);
         manifest.RootElement.GetProperty("workspace").GetString().Should().Be(team.ToString());
-        manifest.RootElement.GetProperty("sections").EnumerateObject().Select(section => section.Name).Should().BeEquivalentTo(["agents", "assistants", "datasets", "pipelines"]);
+        manifest.RootElement.GetProperty("sections").EnumerateObject().Select(section => section.Name).Should().BeEquivalentTo(["agents", "assistants", "datasets"]);
         entries[$"datasets/{dataset}/documents/{document}/handbook.txt"].Should().Be(Content);
         entries[$"datasets/{dataset}/chunks/{document}.jsonl"].Should().Contain("lighthouse");
         entries["datasets/datasets.json"].Should().Contain("Handbook");
         entries[$"conversations/{conversation}.json"].Should().Contain("The keeper writes the log at midnight.").And.Contain("When is the log written?");
         entries[$"agents/{agent}.json"].Should().Contain("Exported agent");
-        entries[$"pipelines/{pipeline}.json"].Should().Contain("Exported pipeline");
         entries.Where(entry => entry.Value.Contains(ScriptedModelProvider.ValidKey, StringComparison.Ordinal) || entry.Value.Contains(CredentialValue, StringComparison.Ordinal))
             .Select(entry => entry.Key).Should().BeEmpty("an export names credentials and keys, never their values");
         (await _api.ScalarAsync("SELECT count(*) FROM audit_events WHERE action = 'workspace.exported' AND target_id = @p0", team.ToString())).Should().Be(1);

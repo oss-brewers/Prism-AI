@@ -151,7 +151,7 @@ public sealed class DocumentAvailabilityTests(CompilationApiHost host) : IClassF
             ? found.GetProperty("state").GetString()!
             : "none";
 
-    [Fact]
+    [Fact(Skip = "No dataset's stages compile since custom pipelines ended (C3.2); C4.8 gives ingestion templates the compile stage, and this test then pins it.")]
     public async Task A_document__is_available_while_its_dataset_still_compiles()
     {
         using var owner = await host.OwnerAsync();

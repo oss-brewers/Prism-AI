@@ -13,7 +13,7 @@ namespace PrismRag.Ingestion.Tests;
 internal static class Modes
 {
     public static ParsingMode General(int chunkSize = 512) =>
-        new("general", null, new ParserSettings(), new ChunkerSettings(chunkSize, 10, ["\n"]), new IndexerSettings(0.1, ["title"]));
+        new("general", new ParserSettings(), new ChunkerSettings(chunkSize, 10, ["\n"]), new IndexerSettings(0.1, ["title"]));
 }
 
 [Trait("Category", "Unit")]
@@ -176,99 +176,8 @@ public sealed class EffectiveConfigurationTests
             Modes.General() with { Parser = new ParserSettings("1-3") },
             Modes.General() with { Indexer = new IndexerSettings(0.2, ["title"]) },
             Modes.General() with { Chunker = new ChunkerSettings(512, 11, ["\n"]) },
-            Modes.General() with { PipelineVersionId = Guid.Empty },
         };
 
         changed.Select(EffectiveConfiguration.Hash).Should().OnlyHaveUniqueItems().And.NotContain(baseline);
-    }
-}
-
-[Trait("Category", "Unit")]
-public sealed class IngestionEventProjectorTests
-{
-    private static readonly DateTimeOffset _now = new(2026, 11, 28, 9, 0, 0, TimeSpan.Zero);
-
-    private static RunEvent Node(string type, string executor, object data, int second) =>
-        new(RunId.New(), second, _now.AddSeconds(second), type, executor.Split(':')[1], JsonSerializer.SerializeToElement(data));
-
-    private static IngestionRun Running()
-    {
-        var run = IngestionRun.Queue(Guid.CreateVersion7(), WorkspaceId.New(), DatasetId.New(), DocumentId.New(), "manual", "builtin:general", "hash", 1, _now);
-        run.Begin(RunId.New(), "builtin:general", "hash", _now);
-        return run;
-    }
-
-    [Fact]
-    public void Node_events__become_stage_rows_with_their_timings__and_the_progress_climbs()
-    {
-        var run = Running();
-        var events = new[]
-        {
-            Node(RunEventTypes.NodeStarted, "begin:begin", new { executorId = "begin:begin", step = 1 }, 1),
-            Node(RunEventTypes.NodeCompleted, "begin:begin", new { executorId = "begin:begin", durationMs = 5 }, 2),
-            Node(RunEventTypes.NodeStarted, "parser:parse", new { executorId = "parser:parse", step = 2 }, 3),
-            Node(RunEventTypes.NodeCompleted, "parser:parse", new { executorId = "parser:parse", durationMs = 900 }, 4),
-            Node(RunEventTypes.NodeStarted, "chunker.token:chunk", new { executorId = "chunker.token:chunk", step = 3 }, 5),
-        };
-        var progress = new List<int>();
-
-        foreach (var runEvent in events)
-        {
-            IngestionEventProjector.Apply(run, runEvent, 4, log: null).Should().BeTrue();
-            progress.Add(run.Progress);
-        }
-
-        IngestionEventProjector.Apply(run, Node(RunEventTypes.RunStarted, "x:y", new { }, 6), 4, null).Should().BeFalse();
-        IngestionEventProjector.Apply(run, Node(RunEventTypes.NodeStarted, "x:y", new { step = 1 }, 7), 4, null).Should().BeFalse("an event without an executor names no stage");
-
-        run.Stages.Select(stage => (stage.Stage, stage.Status, stage.DurationMs)).Should().Equal(("begin", StageRunStatus.Succeeded, 5L), ("parse", StageRunStatus.Succeeded, 900L), ("chunk", StageRunStatus.Running, (long?)null));
-        run.Stages[1].StartedAt.Should().Be(_now.AddSeconds(3));
-        run.Stages[1].FinishedAt.Should().Be(_now.AddSeconds(4));
-        run.Stage.Should().Be("chunk");
-        progress.Should().BeInAscendingOrder().And.EndWith(50);
-    }
-
-    [Fact]
-    public void A_failed_node__fails_its_stage_with_its_message__and_no_message_carries_the_documents_content()
-    {
-        var run = Running();
-        var secret = "the confidential text of the document";
-
-        IngestionEventProjector.Apply(run, Node(RunEventTypes.NodeStarted, "parser:parse", new { executorId = "parser:parse", step = 1, text = secret }, 1), 4, null);
-        IngestionEventProjector.Apply(run, Node(RunEventTypes.NodeFailed, "parser:parse", new { executorId = "parser:parse", code = "node.failed", message = "The file is damaged.", durationMs = 3, text = secret }, 2), 4, null);
-        IngestionEventProjector.Apply(run, Node(RunEventTypes.NodeFailed, "parser:parse", new { executorId = "parser:parse" }, 3), 4, null);
-
-        run.Stages.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Stage = "parse", Status = StageRunStatus.Failed, Error = "The stage failed." }, options => options.ExcludingMissingMembers());
-        IngestionEventProjector.StageOf(Node(RunEventTypes.NodeFailed, "indexer:index", new { executorId = "indexer:index" }, 1)).Should().Be("index");
-        IngestionEventProjector.StageOf(new RunEvent(RunId.New(), 1, _now, RunEventTypes.NodeFailed, null, JsonSerializer.SerializeToElement("text"))).Should().BeNull();
-        JsonSerializer.Serialize(run.Stages).Should().NotContain(secret);
-    }
-
-    [Fact]
-    public void A_node__is_found_through_the_pipelines_canvas_first__and_an_executor_id_without_a_type__names_no_stage()
-    {
-        var run = Running();
-        var byNode = new Dictionary<string, string>(StringComparer.Ordinal) { ["parse"] = "parse" };
-
-        IngestionEventProjector.Apply(run, new RunEvent(RunId.New(), 1, _now, RunEventTypes.NodeStarted, "parse", JsonSerializer.SerializeToElement(new { })), 4, null, byNode).Should().BeTrue("the canvas names the node's stage");
-        IngestionEventProjector.Apply(run, new RunEvent(RunId.New(), 2, _now, RunEventTypes.NodeCompleted, "parse", JsonSerializer.SerializeToElement(new { durationMs = "soon" })), 4, null, byNode).Should().BeTrue();
-        IngestionEventProjector.Apply(run, new RunEvent(RunId.New(), 3, _now, RunEventTypes.NodeStarted, "other", JsonSerializer.SerializeToElement(new { executorId = "plain" })), 4, null, byNode).Should().BeFalse("neither the canvas nor the executor id names a stage");
-
-        run.Stages.Should().ContainSingle().Which.DurationMs.Should().Be(0, "a duration that is not a number counts as none");
-        IngestionEventProjector.StageOf(new RunEvent(RunId.New(), 1, _now, RunEventTypes.NodeFailed, null, JsonSerializer.SerializeToElement(new { executorId = ":node" }))).Should().BeNull();
-        IngestionEventProjector.StageOf(new RunEvent(RunId.New(), 1, _now, RunEventTypes.NodeFailed, null, JsonSerializer.SerializeToElement(new { executorId = 7 }))).Should().BeNull();
-        IngestionEventProjector.StagesOf(null).Should().BeEmpty();
-    }
-
-    [Theory]
-    [InlineData("pipeline:0193")]
-    [InlineData("ingestion:not-a-run")]
-    public async Task A_definition_that_is_not_an_ingestion_runs__is_not_found(string definition)
-    {
-        await using var services = new ServiceCollection().BuildServiceProvider();
-        var source = new PipelineDefinitionSource(new BuiltInPipelineCatalog(), services.GetRequiredService<IServiceScopeFactory>(), new PipelineTestCanvases(TimeProvider.System));
-
-        (await source.FindAsync(new WorkflowRef(definition, "hash", RunKind.Pipeline), WorkspaceId.New(), TestContext.Current.CancellationToken)).Should().BeNull();
-        source.Kind.Should().Be(RunKind.Pipeline);
     }
 }

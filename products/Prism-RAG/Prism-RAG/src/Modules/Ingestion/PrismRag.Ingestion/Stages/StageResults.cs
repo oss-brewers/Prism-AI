@@ -3,17 +3,15 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Microsoft.Agents.AI.Workflows;
 using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Storage;
-using PrismRag.AI.Canvas;
 using PrismRag.Ingestion.Domain;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Ingestion.Pipeline;
+namespace PrismRag.Ingestion.Stages;
 
 /// <summary>What a stage counted.</summary>
 /// <param name="Pages">The pages of the parsed document.</param>
@@ -24,17 +22,11 @@ internal sealed record StageCounters(int Pages = 0, int Blocks = 0, int Chunks =
 
 /// <summary>
 /// What the stages of a pipeline hand one another (design document 05, section 3): handles to the source and to the
-/// stage results in the blob store, never their content, with what was counted and warned of. It is kept in the
-/// workflow state, so that it is in every checkpoint.
+/// stage results in the blob store, never their content, with what was counted and warned of. The stage runner passes
+/// it from one stage to the next.
 /// </summary>
 internal sealed record StageHandoff
 {
-    /// <summary>The state scope the hand-off is kept in.</summary>
-    public const string StateScope = "run";
-
-    /// <summary>The state key it is kept under.</summary>
-    public const string StateKey = "handoff";
-
     public required DocumentId Document { get; init; }
 
     public required int Generation { get; init; }
@@ -86,26 +78,6 @@ internal sealed record StageHandoff
     /// dataset; it leaves this hand-off where the test run reads the stages' outputs back.
     /// </summary>
     public bool Test { get; init; }
-
-    private static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web);
-
-    /// <summary>The hand-off of the workflow, as the stage before left it.</summary>
-    /// <exception cref="InvalidOperationException">No stage before left one: the pipeline does not start with Begin.</exception>
-    public static async ValueTask<StageHandoff> ReadAsync(IWorkflowContext context, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        var stored = await context.ReadStateAsync<JsonElement>(StateKey, StateScope, cancellationToken).ConfigureAwait(false);
-        return stored.ValueKind == JsonValueKind.Object
-            ? stored.Deserialize<StageHandoff>(_options)!
-            : throw new InvalidOperationException("No stage before this one left a hand-off; a pipeline starts with Begin.");
-    }
-
-    /// <summary>Leaves the hand-off for the next stage.</summary>
-    public ValueTask WriteAsync(IWorkflowContext context, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        return context.QueueStateUpdateAsync(StateKey, JsonSerializer.SerializeToElement(this, _options), StateScope, cancellationToken);
-    }
 }
 
 /// <summary>A stage result is not where its hand-off says, or is not what it was when it was written.</summary>
@@ -203,62 +175,14 @@ internal sealed class StageResultStore(IBlobStore blobs)
     }
 }
 
-/// <summary>The settings schemas of the pipeline nodes, with the hints a form needs (FR-ING-021).</summary>
-internal static class PipelineNodeSchemas
-{
-    public static JsonSchemaDocument Begin { get; } = JsonSchemaDocument.Parse("""{"type":"object","properties":{},"additionalProperties":false}""");
-
-    public static JsonSchemaDocument Parser { get; } = JsonSchemaDocument.Parse("""
-        {"type":"object","properties":{
-          "parserId":{"type":"string","title":"Parser","description":"A parser to use instead of the one the file's format selects"},
-          "pageRanges":{"type":"string","title":"Pages","description":"Pages to read, such as 1-3,7; every page when empty"},
-          "removeHeadersAndFooters":{"type":"boolean","title":"Remove headers and footers","default":true},
-          "maximumPages":{"type":"integer","minimum":1,"title":"Most pages"},
-          "ocr":{"type":"boolean","title":"Recognise the text of images","default":true},
-          "vision":{"type":"object","title":"Vision enhancement","properties":{
-            "enabled":{"type":"boolean","default":false},"model":{"type":"string"},"prompt":{"type":"string"},"tables":{"type":"boolean","default":false}
-          },"additionalProperties":false},
-          "speechModel":{"type":"string","title":"Speech-to-text model"}
-        },"additionalProperties":false}
-        """);
-
-    public static JsonSchemaDocument Chunker { get; } = JsonSchemaDocument.Parse("""
-        {"type":"object","properties":{
-          "chunker":{"type":"string","enum":["token","one","title","qa","table","manual","paper","book","laws","presentation","picture","audio","email"],"default":"token","title":"Chunker"},
-          "chunkSize":{"type":"integer","minimum":64,"maximum":8192,"default":512,"title":"Chunk size (tokens)"},
-          "overlapPercent":{"type":"integer","minimum":0,"maximum":50,"default":0,"title":"Overlap (%)"},
-          "delimiters":{"type":"string","title":"Delimiters"},
-          "tableContextWindow":{"type":"integer","minimum":0,"maximum":2048,"default":0},
-          "imageContextWindow":{"type":"integer","minimum":0,"maximum":2048,"default":0},
-          "childDelimiters":{"type":"string","title":"Child delimiters"},
-          "mode":{"type":"string","enum":["hierarchy","group"],"title":"Title chunker mode"},
-          "level":{"type":["integer","string"],"title":"Title chunker level"},
-          "separateParentContent":{"type":"boolean"},
-          "globalContext":{"type":"boolean"},
-          "globalContextTokens":{"type":"integer","minimum":16,"maximum":2048},
-          "ruleSets":{"type":"array","items":{"type":"string"}},
-          "customRuleSets":{"type":"object"},
-          "minimumMatches":{"type":"integer","minimum":1},
-          "forceRules":{"type":"boolean"},
-          "qaDelimiter":{"type":"string","minLength":1,"title":"Between a question and its answer"},
-          "columnRoles":{"type":"object","additionalProperties":{"type":"string","enum":["auto","indexing","metadata","both"]},"title":"Column roles"}
-        },"additionalProperties":false}
-        """);
-
-    public static JsonSchemaDocument Indexer { get; } = JsonSchemaDocument.Parse("""
-        {"type":"object","properties":{
-          "filenameWeight":{"type":"number","minimum":0,"maximum":1,"default":0.1,"title":"Weight of the file name"},
-          "embeddedFields":{"type":"array","items":{"type":"string"},"title":"Fields embedded with the text"}
-        },"additionalProperties":false}
-        """);
-}
-
 /// <summary>
-/// The built-in pipeline of a dataset's template (design document 05, sections 3 and 8.3), with its nodes' settings filled
-/// from the dataset's parsing mode: the parser's from the parser settings, the chunker's (the template's own chunker) from
-/// the chunker settings, the indexer's from the indexer settings. The <c>one</c> template keeps each document whole.
+/// The stages of a dataset's template (design document 05, sections 3 and 8.3; C3.2): Begin, the parser, the template's
+/// chunker, the transformer and the indexer, each with its settings filled from the dataset's parsing mode: the parser's
+/// from the parser settings, the chunker's (the template's own chunker) from the chunker settings, the transformer's from
+/// the enrichment settings, the indexer's from the indexer settings. The <c>one</c> template keeps each document whole.
+/// Every template runs these five stages; C4.4 replaces this with the stage plan of an ingestion template.
 /// </summary>
-internal static class BuiltInPipelineResolver
+internal static class BuiltInStagePlan
 {
     /// <summary>The templates, each with its built-in pipeline.</summary>
     public static IReadOnlyList<string> Templates { get; } = ["general", "qa", "manual", "table", "paper", "book", "laws", "presentation", "picture", "one", "audio", "email"];
@@ -266,8 +190,11 @@ internal static class BuiltInPipelineResolver
     /// <summary>The chunker of a template: the token chunker for <c>general</c>, the template's own otherwise.</summary>
     public static string ChunkerOf(string template) => template == "general" ? "token" : template;
 
-    /// <summary>The pipeline of a configuration, or null when its template has none.</summary>
-    public static CanvasDocument? Resolve(EffectiveConfiguration configuration)
+    /// <summary>The stage types every template runs, in order.</summary>
+    public static IReadOnlyList<string> StageTypes { get; } = [IngestionStageTypes.Begin, IngestionStageTypes.Parser, IngestionStageTypes.TokenChunker, IngestionStageTypes.Transformer, IngestionStageTypes.Indexer];
+
+    /// <summary>The stages of a configuration, in order, or null when its template is not one of <see cref="Templates"/>.</summary>
+    public static IReadOnlyList<PlannedStage>? Of(EffectiveConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
         var mode = configuration.Mode;
@@ -276,12 +203,20 @@ internal static class BuiltInPipelineResolver
             return null;
         }
 
-        var document = BuiltInPipelines.Get(mode.Template);
-        return document with
-        {
-            Nodes = [.. document.Nodes.Select(node => node with { Config = Settings(node.Type, mode) ?? node.Config })],
-        };
+        return [.. StageTypes.Select(type => new PlannedStage(IdOf(type), type, Settings(type, mode) ?? EmptySettings))];
     }
+
+    private static JsonElement EmptySettings { get; } = JsonSerializer.SerializeToElement(new JsonObject());
+
+    // The stage's id, as the built-in pipelines named their nodes.
+    private static string IdOf(string type) => type switch
+    {
+        IngestionStageTypes.Begin => "begin",
+        IngestionStageTypes.Parser => "parse",
+        IngestionStageTypes.TokenChunker => "chunk",
+        IngestionStageTypes.Transformer => "enrich",
+        _ => "index",
+    };
 
     // The parser node's settings: those the dataset sets, and nothing for those it leaves to the defaults.
     private static JsonObject ParserSettings(Knowledge.Contracts.ParserSettings parser)
@@ -418,28 +353,14 @@ internal static class BuiltInPipelineResolver
         return settings;
     }
 
-    /// <summary>
-    /// A custom pipeline's canvas (FR-DS-006): each node keeps the settings it was published with, and a node that has
-    /// none takes the dataset's, as a built-in pipeline's node does.
-    /// </summary>
-    public static CanvasDocument Custom(CanvasDocument document, EffectiveConfiguration configuration)
-    {
-        ArgumentNullException.ThrowIfNull(document);
-        ArgumentNullException.ThrowIfNull(configuration);
-        return document with
-        {
-            Nodes = [.. document.Nodes.Select(node => node.Config.ValueKind == JsonValueKind.Object && node.Config.EnumerateObject().Any() ? node : node with { Config = Settings(node.Type, configuration.Mode) ?? node.Config })],
-        };
-    }
-
     private static JsonElement? Settings(string nodeType, ParsingMode mode)
     {
         JsonObject? settings = nodeType switch
         {
-            PipelineNodeTypes.Parser => ParserSettings(mode.Parser),
-            PipelineNodeTypes.TokenChunker => mode.Template == "one" ? new JsonObject { ["chunker"] = "one" } : ChunkerSettings(mode),
-            PipelineNodeTypes.Transformer => TransformerSettings(mode.Enrichment),
-            PipelineNodeTypes.Indexer => new JsonObject
+            IngestionStageTypes.Parser => ParserSettings(mode.Parser),
+            IngestionStageTypes.TokenChunker => mode.Template == "one" ? new JsonObject { ["chunker"] = "one" } : ChunkerSettings(mode),
+            IngestionStageTypes.Transformer => TransformerSettings(mode.Enrichment),
+            IngestionStageTypes.Indexer => new JsonObject
             {
                 ["filenameWeight"] = mode.Indexer.FilenameWeight,
                 ["embeddedFields"] = new JsonArray([.. mode.Indexer.EmbeddedFields.Select(field => (JsonNode?)JsonValue.Create(field))]),

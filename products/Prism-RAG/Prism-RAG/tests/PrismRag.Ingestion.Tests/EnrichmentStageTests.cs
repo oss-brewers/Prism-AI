@@ -7,7 +7,7 @@ using PrismRag.Abstractions.Storage;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Ingestion.Domain;
 using PrismRag.Ingestion.Indexing;
-using PrismRag.Ingestion.Pipeline;
+using PrismRag.Ingestion.Stages;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
@@ -70,7 +70,7 @@ public sealed class TransformerStageExecutorTests
     private static async Task<List<Chunk>> EnrichedAsync(StageHarness stages)
     {
         var handoff = stages.Seen.Single();
-        return [.. ChunkerNodeFactory.ReadChunks(await new StageResultStore(stages.Blobs).ReadAsync(BlobKey.Parse(handoff.Chunks!), handoff.ChunksHash, TestContext.Current.CancellationToken))];
+        return [.. ChunkStage.ReadChunks(await new StageResultStore(stages.Blobs).ReadAsync(BlobKey.Parse(handoff.Chunks!), handoff.ChunksHash, TestContext.Current.CancellationToken))];
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public sealed class TransformerStageExecutorTests
         outcome.Should().Be(JobOutcome.Completed);
         summary.Batches.Should().Equal(2);
         chunks.Should().OnlyContain(chunk => chunk.Fields.ContainsKey("summary") && !chunk.Fields.ContainsKey("keywords"));
-        stages.Seen.Single().Warnings.Should().Contain(warning => warning.Code == TransformerNodeFactory.FailedWarning && warning.Message.Contains("Test keywords", StringComparison.Ordinal));
+        stages.Seen.Single().Warnings.Should().Contain(warning => warning.Code == EnrichStage.FailedWarning && warning.Message.Contains("Test keywords", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public sealed class TransformerStageExecutorTests
 
         plain.Seen.Single().Unenriched.Should().BeNull();
         outcome.Should().Be(JobOutcome.Completed);
-        missing.Seen.Single().Warnings.Should().Contain(warning => warning.Code == TransformerNodeFactory.FailedWarning && warning.Message.Contains("enrichment.builtin", StringComparison.Ordinal));
+        missing.Seen.Single().Warnings.Should().Contain(warning => warning.Code == EnrichStage.FailedWarning && warning.Message.Contains("enrichment.builtin", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -153,13 +153,13 @@ public sealed class TransformerStageExecutorTests
         var parent = Of(9, "Parent.");
         parent.Fields["searchable"] = false;
 
-        TransformerNodeFactory.Batches([.. Enumerable.Range(0, 5).Select(index => Of(index, new string('x', 400)))], 16, 1000).Select(batch => batch.Count).Should().Equal(2, 2, 1);
-        TransformerNodeFactory.Batches([Of(0, new string('x', 5000)), Of(1, "y")], 16, 1000).Select(batch => batch.Count).Should().Equal(1, 1);
-        TransformerNodeFactory.IsEnriched(parent).Should().BeFalse();
-        TransformerNodeFactory.IsEnriched(Of(1, "  ")).Should().BeFalse();
-        TransformerNodeFactory.IsEnriched(Of(2, "Text.")).Should().BeTrue();
-        TransformerNodeFactory.Enabled(JsonElement.Parse("""{"keywords":{"count":2},"model":"m@i@p","questions":3}""")).Select(entry => entry.Id).Should().Equal("keywords");
-        TransformerNodeFactory.Enabled(default).Should().BeEmpty();
+        EnrichStage.Batches([.. Enumerable.Range(0, 5).Select(index => Of(index, new string('x', 400)))], 16, 1000).Select(batch => batch.Count).Should().Equal(2, 2, 1);
+        EnrichStage.Batches([Of(0, new string('x', 5000)), Of(1, "y")], 16, 1000).Select(batch => batch.Count).Should().Equal(1, 1);
+        EnrichStage.IsEnriched(parent).Should().BeFalse();
+        EnrichStage.IsEnriched(Of(1, "  ")).Should().BeFalse();
+        EnrichStage.IsEnriched(Of(2, "Text.")).Should().BeTrue();
+        EnrichStage.Enabled(JsonElement.Parse("""{"keywords":{"count":2},"model":"m@i@p","questions":3}""")).Select(entry => entry.Id).Should().Equal("keywords");
+        EnrichStage.Enabled(default).Should().BeEmpty();
     }
 }
 
@@ -197,7 +197,7 @@ public sealed class EnrichmentCacheTests
     private static async Task<Chunk> LastChunkAsync(StageHarness stages)
     {
         var handoff = stages.Seen.Last();
-        return ChunkerNodeFactory.ReadChunks(await new StageResultStore(stages.Blobs).ReadAsync(BlobKey.Parse(handoff.Chunks!), handoff.ChunksHash, TestContext.Current.CancellationToken)).Single();
+        return ChunkStage.ReadChunks(await new StageResultStore(stages.Blobs).ReadAsync(BlobKey.Parse(handoff.Chunks!), handoff.ChunksHash, TestContext.Current.CancellationToken)).Single();
     }
 
     private static IReadOnlyList<string> ListOf(Chunk chunk) => PrismRag.Plugins.Enrichment.ListEnricher.Texts(chunk.Fields["keywords"]);

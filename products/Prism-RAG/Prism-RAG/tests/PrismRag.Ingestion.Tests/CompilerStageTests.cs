@@ -4,11 +4,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Storage;
-using PrismRag.AI.Canvas;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Ingestion.Application;
 using PrismRag.Ingestion.Domain;
-using PrismRag.Ingestion.Pipeline;
+using PrismRag.Ingestion.Stages;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -19,20 +18,12 @@ internal sealed class CompilerPipelines(object compilerConfig) : IPipelineCatalo
 {
     public string RefFor(EffectiveConfiguration configuration) => "test:compiler";
 
-    public CanvasDocument? Resolve(EffectiveConfiguration configuration) => CanvasSerializer.Deserialize(JsonSerializer.Serialize(new
-    {
-        schemaVersion = "1.0",
-        kind = "pipeline",
-        nodes = new object[]
-        {
-            new { id = "begin", type = "begin" },
-            new { id = "parse", type = "parser" },
-            new { id = "chunk", type = "chunker.token" },
-            new { id = "compile", type = "compiler", config = compilerConfig },
-            new { id = "index", type = "indexer" },
-        },
-        edges = new object[] { new { from = "begin", to = "parse" }, new { from = "parse", to = "chunk" }, new { from = "chunk", to = "compile" }, new { from = "compile", to = "index" } },
-    }));
+    public IReadOnlyList<PlannedStage>? Plan(EffectiveConfiguration configuration) => TestPlans.Of(
+        ("begin", IngestionStageTypes.Begin, null),
+        ("parse", IngestionStageTypes.Parser, null),
+        ("chunk", IngestionStageTypes.TokenChunker, null),
+        ("compile", IngestionStageTypes.Compiler, compilerConfig),
+        ("index", IngestionStageTypes.Indexer, null));
 }
 
 /// <summary>The Compilation module's document compilation, as a test scripts it: it records the requests and answers as told.</summary>
@@ -78,7 +69,7 @@ public sealed class CompilerStageTests
     private static async Task<List<Chunk>> ChunksAsync(StageHarness stages)
     {
         var handoff = stages.Seen.Single();
-        return [.. ChunkerNodeFactory.ReadChunks(await new StageResultStore(stages.Blobs).ReadAsync(BlobKey.Parse(handoff.Chunks!), handoff.ChunksHash, TestContext.Current.CancellationToken))];
+        return [.. ChunkStage.ReadChunks(await new StageResultStore(stages.Blobs).ReadAsync(BlobKey.Parse(handoff.Chunks!), handoff.ChunksHash, TestContext.Current.CancellationToken))];
     }
 
     [Fact]
@@ -140,13 +131,12 @@ public sealed class CompilerStageTests
     [Fact]
     public void The_settings__name_a_template_group_and_a_chat_model()
     {
-        CompilerNodeFactory.TemplateGroup(JsonSerializer.SerializeToElement(new { templateGroup = _group.ToString() })).Should().Be(_group);
-        CompilerNodeFactory.TemplateGroup(JsonSerializer.SerializeToElement(new { templateGroup = "not a group" })).Should().BeNull();
-        CompilerNodeFactory.TemplateGroup(JsonSerializer.SerializeToElement(new { templateGroup = 7 })).Should().BeNull();
-        CompilerNodeFactory.TemplateGroup(default).Should().BeNull();
-        CompilerNodeFactory.ChatModel(JsonSerializer.SerializeToElement(new { chatModel = "m@i@p" })).Should().Be("m@i@p");
-        CompilerNodeFactory.ChatModel(JsonSerializer.SerializeToElement(new { chatModel = "" })).Should().BeNull();
-        CompilerNodeFactory.ChatModel(default).Should().BeNull();
-        new CompilerNodeFactory().Descriptor.Should().NotBeNull();
+        CompileStage.TemplateGroup(JsonSerializer.SerializeToElement(new { templateGroup = _group.ToString() })).Should().Be(_group);
+        CompileStage.TemplateGroup(JsonSerializer.SerializeToElement(new { templateGroup = "not a group" })).Should().BeNull();
+        CompileStage.TemplateGroup(JsonSerializer.SerializeToElement(new { templateGroup = 7 })).Should().BeNull();
+        CompileStage.TemplateGroup(default).Should().BeNull();
+        CompileStage.ChatModel(JsonSerializer.SerializeToElement(new { chatModel = "m@i@p" })).Should().Be("m@i@p");
+        CompileStage.ChatModel(JsonSerializer.SerializeToElement(new { chatModel = "" })).Should().BeNull();
+        CompileStage.ChatModel(default).Should().BeNull();
     }
 }

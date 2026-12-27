@@ -5,7 +5,7 @@ using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Storage;
-using PrismRag.Ingestion.Pipeline;
+using PrismRag.Ingestion.Stages;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel.Ids;
 

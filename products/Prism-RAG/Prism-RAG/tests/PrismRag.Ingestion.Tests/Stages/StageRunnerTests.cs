@@ -1,10 +1,7 @@
 using System.Diagnostics;
-using Microsoft.Extensions.Configuration;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Errors;
-using PrismRag.AI.Canvas;
 using PrismRag.Ingestion.Domain;
-using PrismRag.Ingestion.Pipeline;
 using PrismRag.Ingestion.Stages;
 using PrismRag.SharedKernel.Ids;
 
@@ -18,10 +15,10 @@ public sealed class StageRunnerTests
 
     private static readonly PlannedStage[] _plan =
     [
-        new("begin", PipelineNodeTypes.Begin, default),
-        new("parse", PipelineNodeTypes.Parser, default),
-        new("chunk", PipelineNodeTypes.TokenChunker, default),
-        new("index", PipelineNodeTypes.Indexer, default),
+        new("begin", IngestionStageTypes.Begin, default),
+        new("parse", IngestionStageTypes.Parser, default),
+        new("chunk", IngestionStageTypes.TokenChunker, default),
+        new("index", IngestionStageTypes.Indexer, default),
     ];
 
     [Fact]
@@ -127,41 +124,11 @@ public sealed class StageRunnerTests
             .Should().NotContain(name => name == "PrismRag.AI" || (name != null && name.StartsWith("Microsoft.Agents.AI", StringComparison.Ordinal)));
     }
 
-    [Fact]
-    public void The_stages_of_a_pipeline__follow_its_edges_from_Begin()
-    {
-        var canvas = CanvasSerializer.Deserialize("""
-            {"schemaVersion":"1.0","kind":"pipeline",
-             "nodes":[{"id":"i","type":"indexer"},{"id":"c","type":"chunker.token"},{"id":"b","type":"begin"},{"id":"p","type":"parser"}],
-             "edges":[{"from":"p","to":"c"},{"from":"b","to":"p"},{"from":"c","to":"i"}]}
-            """);
-
-        StageOrder.Of(canvas)!.Select(stage => stage.Stage).Should().Equal("begin", "parse", "chunk", "index");
-    }
-
-    [Fact]
-    public void A_pipeline_that_branches_or_leaves_a_node_out__is_no_line_of_stages()
-    {
-        var branching = CanvasSerializer.Deserialize("""
-            {"schemaVersion":"1.0","kind":"pipeline",
-             "nodes":[{"id":"b","type":"begin"},{"id":"p","type":"parser"},{"id":"q","type":"parser"}],
-             "edges":[{"from":"b","to":"p"},{"from":"b","to":"q"}]}
-            """);
-        var unreached = CanvasSerializer.Deserialize("""
-            {"schemaVersion":"1.0","kind":"pipeline",
-             "nodes":[{"id":"b","type":"begin"},{"id":"p","type":"parser"},{"id":"q","type":"parser"}],
-             "edges":[{"from":"b","to":"p"}]}
-            """);
-
-        StageOrder.Of(branching).Should().BeNull();
-        StageOrder.Of(unreached).Should().BeNull();
-    }
-
     [Theory]
     [MemberData(nameof(BuiltIn))]
-    public void Every_built_in_pipeline__is_a_line_of_stages_the_module_has(string name)
+    public void Every_template__has_stages_the_module_has(string name)
     {
-        var plan = StageOrder.Of(BuiltInPipelines.Get(name));
+        var plan = BuiltInStagePlan.Of(EffectiveConfiguration.From(Modes.General() with { Template = name }));
 
         plan.Should().NotBeNull();
         plan![0].Stage.Should().Be(IngestionStages.Begin);
@@ -169,16 +136,7 @@ public sealed class StageRunnerTests
         new IngestionStageRegistry(ModuleStages()).Covers(plan).Should().BeTrue();
     }
 
-    public static TheoryData<string> BuiltIn() => [.. BuiltInPipelines.Names];
-
-    [Fact]
-    public void The_engine_is_the_stage_runner_unless_the_setting_says_workflow()
-    {
-        IngestionEngineOptions.From(Configuration(null)).Engine.Should().Be(IngestionEngineOptions.Stages);
-        IngestionEngineOptions.From(Configuration("workflow")).Engine.Should().Be(IngestionEngineOptions.Workflow);
-        var wrong = () => IngestionEngineOptions.From(Configuration("graph"));
-        wrong.Should().Throw<InvalidOperationException>().WithMessage("*graph*");
-    }
+    public static TheoryData<string> BuiltIn() => [.. BuiltInStagePlan.Templates];
 
     [Fact]
     public void A_skipped_stage__counts_toward_progress__and_keeps_its_key()
@@ -191,13 +149,10 @@ public sealed class StageRunnerTests
         run.Progress.Should().Be(25);
     }
 
-    private static IConfiguration Configuration(string? engine) =>
-        new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { [IngestionEngineOptions.Key] = engine }).Build();
-
     private static IEnumerable<IIngestionStage> ModuleStages() =>
     [
-        new BeginNodeFactory.BeginStage(), new ParserNodeFactory.ParseStage(), new ChunkerNodeFactory.ChunkStage(PipelineNodeTypes.TokenChunker, "token"),
-        new ChunkerNodeFactory.ChunkStage(PipelineNodeTypes.TitleChunker, "title"), new TransformerNodeFactory.EnrichStage(), new CompilerNodeFactory.CompileStage(), new IndexerNodeFactory.IndexStage(),
+        new BeginStage(), new ParseStage(), new ChunkStage(IngestionStageTypes.TokenChunker, "token"),
+        new ChunkStage(IngestionStageTypes.TitleChunker, "title"), new EnrichStage(), new CompileStage(), new IndexStage(),
     ];
 
     private static List<ScriptedStage> Stages() => [.. _plan.Select(stage => new ScriptedStage(stage.NodeType, stage.Stage))];

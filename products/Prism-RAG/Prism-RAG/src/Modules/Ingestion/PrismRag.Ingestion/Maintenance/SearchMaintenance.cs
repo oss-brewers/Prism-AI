@@ -21,7 +21,7 @@ using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Domain;
 using PrismRag.Ingestion.Indexing;
 using PrismRag.Ingestion.Infrastructure;
-using PrismRag.Ingestion.Pipeline;
+using PrismRag.Ingestion.Stages;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
@@ -648,7 +648,7 @@ internal sealed class SearchMaintenance(
             List<PrismRag.Abstractions.Documents.Chunk> chunks;
             try
             {
-                chunks = ChunkerNodeFactory.ReadChunks(await stages.ReadAsync(BlobKey.Parse(document.StageResults[^1]), null, cancellationToken).ConfigureAwait(false)).ToList();
+                chunks = ChunkStage.ReadChunks(await stages.ReadAsync(BlobKey.Parse(document.StageResults[^1]), null, cancellationToken).ConfigureAwait(false)).ToList();
             }
             catch (StageResultException failure)
             {

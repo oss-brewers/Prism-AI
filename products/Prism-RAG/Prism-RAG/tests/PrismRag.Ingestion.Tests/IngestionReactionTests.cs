@@ -3,7 +3,7 @@ using System.Text.Json;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Ingestion.Application;
 using PrismRag.Ingestion.Contracts;
-using PrismRag.Ingestion.Pipeline;
+using PrismRag.Ingestion.Stages;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;

@@ -58,13 +58,6 @@ public sealed class CliCommandCoverageTests
         "agent runs list Support",
         "agent runs get Support run_1",
         "agent runs cancel Support run_1",
-        "pipeline list",
-        "pipeline get Contracts",
-        "pipeline delete Contracts --yes",
-        "pipeline export Contracts --out contracts.json",
-        "pipeline import contracts.json",
-        "pipeline publish Contracts",
-        "pipeline test Contracts sample.pdf",
         "key list",
         "key create --name ci --scope datasets:read",
         "key revoke 0198c8f5-1b2c-7000-8000-000000000001 --yes",
@@ -126,7 +119,6 @@ public sealed class CliCommandCoverageTests
     [InlineData("assistant", "list get create delete")]
     [InlineData("agent", "list get create delete")]
     [InlineData("agent runs", "list get cancel")]
-    [InlineData("pipeline", "list get import delete")]
     [InlineData("key", "list create revoke")]
     [InlineData("source", "list add remove")]
     [InlineData("workspace", "list use")]
@@ -147,7 +139,7 @@ public sealed class CliCommandCoverageTests
     {
         var leaves = Leaves(Root, []).ToList();
 
-        leaves.Should().HaveCountGreaterThan(90, "the documented areas are all there");
+        leaves.Should().HaveCountGreaterThan(80, "the documented areas are all there");
         foreach (var path in leaves)
         {
             var parsed = Root.Parse([.. path, "--output", "json"]);
@@ -165,7 +157,7 @@ public sealed class CliCommandCoverageTests
 
         foreach (var commandLine in new[]
         {
-            "assistant list", "assistant get Helper", "agent list", "agent runs list Support", "pipeline list", "workspace members list",
+            "assistant list", "assistant get Helper", "agent list", "agent runs list Support", "workspace members list",
             "admin users list", "admin workspaces list", "admin settings list", "admin settings get logging.level", "admin plugins list",
             "admin jobs list", "admin jobs redrive dl_1", "admin secrets rotate --yes", "admin status", "completion zsh",
         })
@@ -253,7 +245,6 @@ public sealed class CliCommandCoverageTests
             ["GET /api/v1/assistants/asst_1"] = """{"id":"asst_1","name":"Helper","chatModel":"c@main@openai","datasets":["ds_1"]}""",
             ["GET /api/v1/agents"] = """{"items":[{"id":"agt_1","name":"Support","publishedVersion":2,"sharingScope":"private","tags":["help"]}],"nextCursor":null}""",
             ["GET /api/v1/agents/agt_1/runs"] = """{"items":[{"id":"run_1","status":"completed","mode":"published","steps":3,"createdAt":"2026-12-06T10:00:00Z"}],"nextCursor":null}""",
-            ["GET /api/v1/pipelines"] = """[{"id":"pl_1","name":"Contracts","kind":"ingestion","latestVersion":1}]""",
             ["GET /api/v1/workspaces"] = """[{"id":"ws_1","name":"Personal","role":"owner","isPersonal":true}]""",
             ["GET /api/v1/workspaces/ws_1/members"] = """[{"userId":"usr_1","email":"ops@example.com","displayName":"Ops","role":"owner","joinedAt":"2026-12-06T10:00:00Z"}]""",
             ["GET /api/v1/admin/users"] = """{"items":[{"id":"usr_1","email":"ops@example.com","displayName":"Ops","status":"active","isPlatformAdmin":true}],"nextCursor":null}""",

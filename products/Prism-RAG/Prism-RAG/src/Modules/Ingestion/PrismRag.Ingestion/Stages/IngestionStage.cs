@@ -1,19 +1,41 @@
 using System.Text.Json;
 using PrismRag.Abstractions.Documents;
-using PrismRag.AI.Canvas;
 using PrismRag.Ingestion.Domain;
-using PrismRag.Ingestion.Pipeline;
 
 namespace PrismRag.Ingestion.Stages;
 
+/// <summary>The types of the stages of ingestion, by the role each plays.</summary>
+internal static class IngestionStageTypes
+{
+    /// <summary>Starts the document's target generation.</summary>
+    public const string Begin = "begin";
+
+    /// <summary>Reads the file into the parsed document model.</summary>
+    public const string Parser = "parser";
+
+    /// <summary>Splits by tokens, or with the chunker its settings name.</summary>
+    public const string TokenChunker = "chunker.token";
+
+    /// <summary>Splits by titles.</summary>
+    public const string TitleChunker = "chunker.title";
+
+    /// <summary>Enriches chunks with a model.</summary>
+    public const string Transformer = "transformer";
+
+    /// <summary>Compiles knowledge artifacts.</summary>
+    public const string Compiler = "compiler";
+
+    /// <summary>Embeds and indexes the chunks.</summary>
+    public const string Indexer = "indexer";
+}
+
 /// <summary>
 /// One stage of ingestion (L05, section 2; C1.4): it takes the hand-off the stage before it left and gives the next one.
-/// The stage runner runs the stages of a built-in pipeline in order; until the canvas leaves (C3.2), the workflow engine
-/// runs the same stages through <see cref="StageNodeExecutor"/>, so that both find the same stage results.
+/// The stage runner runs a dataset's stages in order (<see cref="BuiltInStagePlan"/>).
 /// </summary>
 internal interface IIngestionStage
 {
-    /// <summary>The pipeline node type the stage runs (<c>parser</c>, <c>chunker.token</c>, ...).</summary>
+    /// <summary>The type of the stage (<c>parser</c>, <c>chunker.token</c>, ...; <see cref="IngestionStageTypes"/>).</summary>
     string NodeType { get; }
 
     /// <summary>Runs the stage.</summary>
@@ -23,9 +45,9 @@ internal interface IIngestionStage
 }
 
 /// <summary>What a stage runs with.</summary>
-/// <param name="NodeId">The node of the pipeline the stage stands for.</param>
-/// <param name="NodeType">The node's type.</param>
-/// <param name="Config">The node's settings.</param>
+/// <param name="NodeId">The stage's id in its plan.</param>
+/// <param name="NodeType">The stage's type.</param>
+/// <param name="Config">The stage's settings.</param>
 /// <param name="Services">The host's services.</param>
 internal sealed record StageExecution(string NodeId, string NodeType, JsonElement Config, IServiceProvider Services)
 {
@@ -60,8 +82,8 @@ internal sealed record StageOutcome(StageHandoff Handoff)
     public string? Key { get; init; }
 }
 
-/// <summary>A stage as a run plans it: a node of the pipeline, in the order the stages run.</summary>
-/// <param name="NodeId">The node.</param>
+/// <summary>A stage as a run plans it, in the order the stages run.</summary>
+/// <param name="NodeId">The stage's id.</param>
 /// <param name="NodeType">Its type.</param>
 /// <param name="Config">Its settings.</param>
 internal sealed record PlannedStage(string NodeId, string NodeType, JsonElement Config)
@@ -70,49 +92,7 @@ internal sealed record PlannedStage(string NodeId, string NodeType, JsonElement 
     public string Stage => IngestionStages.Of(NodeType);
 }
 
-/// <summary>The order of a pipeline's stages.</summary>
-internal static class StageOrder
-{
-    /// <summary>
-    /// The nodes of a pipeline from Begin along its edges; null for a pipeline that is not one line of nodes, which only
-    /// the workflow engine runs.
-    /// </summary>
-    public static IReadOnlyList<PlannedStage>? Of(CanvasDocument canvas)
-    {
-        ArgumentNullException.ThrowIfNull(canvas);
-        var nodes = canvas.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
-        var begins = canvas.Nodes.Where(node => node.Type == PipelineNodeTypes.Begin).ToList();
-        if (begins.Count != 1)
-        {
-            return null;
-        }
-
-        var next = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var edge in canvas.Edges)
-        {
-            if (!next.TryAdd(edge.From, edge.To))
-            {
-                return null;
-            }
-        }
-
-        var plan = new List<PlannedStage>();
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        for (var id = begins[0].Id; id is not null; id = next.GetValueOrDefault(id))
-        {
-            if (!seen.Add(id) || !nodes.TryGetValue(id, out var node))
-            {
-                return null;
-            }
-
-            plan.Add(new PlannedStage(node.Id, node.Type, node.Config));
-        }
-
-        return plan.Count == nodes.Count ? plan : null;
-    }
-}
-
-/// <summary>The stages a host has, by node type.</summary>
+/// <summary>The stages a host has, by type.</summary>
 /// <param name="stages">The registered stages; the last of a node type wins, so a host or a test can replace one.</param>
 internal sealed class IngestionStageRegistry(IEnumerable<IIngestionStage> stages)
 {
@@ -123,31 +103,4 @@ internal sealed class IngestionStageRegistry(IEnumerable<IIngestionStage> stages
 
     /// <summary>Whether every node of the plan has a stage.</summary>
     public bool Covers(IEnumerable<PlannedStage> plan) => plan.All(stage => _byType.ContainsKey(stage.NodeType));
-}
-
-/// <summary>The engine that runs built-in pipelines (<c>Prism:Rag:Ingestion:Engine</c>).</summary>
-internal sealed class IngestionEngineOptions
-{
-    /// <summary>The engine that runs the built-in pipelines: <c>stages</c> (the default), the stage runner; <c>workflow</c>, the workflow engine, until it is removed.</summary>
-    public const string Key = "Prism:Rag:Ingestion:Engine";
-
-    /// <summary>The stage runner (the default).</summary>
-    public const string Stages = "stages";
-
-    /// <summary>The workflow engine, until C3.6 removes it.</summary>
-    public const string Workflow = "workflow";
-
-    /// <summary>The engine.</summary>
-    public string Engine { get; init; } = Stages;
-
-    /// <summary>Reads the engine from the configuration.</summary>
-    /// <exception cref="InvalidOperationException">The value is neither <c>stages</c> nor <c>workflow</c>.</exception>
-    public static IngestionEngineOptions From(Microsoft.Extensions.Configuration.IConfiguration configuration)
-    {
-        ArgumentNullException.ThrowIfNull(configuration);
-        var engine = configuration[Key] is { Length: > 0 } value ? value.Trim() : Stages;
-        return engine is Stages or Workflow
-            ? new IngestionEngineOptions { Engine = engine }
-            : throw new InvalidOperationException($"{Key} is '{engine}'; it is '{Stages}' or '{Workflow}'.");
-    }
 }

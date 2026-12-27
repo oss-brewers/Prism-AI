@@ -2,23 +2,20 @@ using PrismRag.Abstractions.Models;
 using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
-using Microsoft.Agents.AI.Workflows;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Storage;
-using PrismRag.AI.Canvas;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Ingestion.Pipeline;
+namespace PrismRag.Ingestion.Stages;
 
 /// <summary>What an enricher answered for some content (table <c>enrichment_cache</c>), keyed by the enricher, the model and the enricher's key.</summary>
 internal sealed class EnrichmentCacheEntry : IWorkspaceOwned
@@ -164,7 +161,7 @@ internal sealed class IngestionEnrichmentContext(
 /// file. An enricher that fails leaves the chunks without its field and warns, unless <c>required</c>, which fails the run.
 /// With no enricher enabled, it passes the chunks on as they are.
 /// </summary>
-internal sealed class TransformerNodeFactory() : PipelineNodeFactory(PipelineNodeTypes.Transformer, "Transformer", NodeCategory.Ingestion, Schema)
+internal sealed class EnrichStage : IIngestionStage
 {
     /// <summary>The enrichers the settings may enable, in the order they run.</summary>
     public static IReadOnlyList<string> Enrichers { get; } = ["keywords", "questions", "tags", "summary", "metadata"];
@@ -178,30 +175,7 @@ internal sealed class TransformerNodeFactory() : PipelineNodeFactory(PipelineNod
     /// <summary>The file name of the enriched chunks' stage result.</summary>
     public const string ResultName = "chunks.jsonl";
 
-    /// <summary>The schema of the node's settings.</summary>
-    public static JsonSchemaDocument Schema { get; } = JsonSchemaDocument.Parse("""
-        {"type":"object","properties":{
-          "model":{"type":"string","title":"Chat model","description":"model@instance@provider; the workspace's default chat model when not set"},
-          "required":{"type":"boolean","default":false,"title":"Fail the run when an enrichment fails"},
-          "batchSize":{"type":"integer","minimum":1,"maximum":64,"default":16},
-          "batchCharacters":{"type":"integer","minimum":1000,"maximum":200000,"default":24000},
-          "concurrency":{"type":"integer","minimum":1,"maximum":8,"default":4},
-          "keywords":{"type":"object","properties":{"count":{"type":"integer","minimum":0,"maximum":30},"prompt":{"type":"string"}},"additionalProperties":false},
-          "questions":{"type":"object","properties":{"count":{"type":"integer","minimum":0,"maximum":10},"prompt":{"type":"string"}},"additionalProperties":false},
-          "tags":{"type":"object","required":["tagSet"],"properties":{"tagSet":{"type":"string"},"count":{"type":"integer","minimum":1,"maximum":10},"prompt":{"type":"string"}},"additionalProperties":false},
-          "summary":{"type":"object","properties":{"prompt":{"type":"string"},"documentPrompt":{"type":"string"},"concurrency":{"type":"integer","minimum":1,"maximum":8}},"additionalProperties":false},
-          "metadata":{"type":"object","properties":{"fields":{"type":"array"},"builtIn":{"type":"array","items":{"type":"string"}},"samples":{"type":"integer","minimum":1,"maximum":32},"prompt":{"type":"string"}},"additionalProperties":false}
-        },"additionalProperties":false}
-        """);
-
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
-
-    public override ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context)
-    {
-        ArgumentNullException.ThrowIfNull(node);
-        ArgumentNullException.ThrowIfNull(context);
-        return new StageNodeExecutor(context.ExecutorId, node, context.Services, new EnrichStage());
-    }
 
     /// <summary>The enrichers a node's settings enable, each with its own settings.</summary>
     public static IReadOnlyList<(string Id, JsonElement Settings)> Enabled(JsonElement config) =>
@@ -251,127 +225,124 @@ internal sealed class TransformerNodeFactory() : PipelineNodeFactory(PipelineNod
             ? Math.Clamp(number, minimum, maximum)
             : fallback;
 
-    internal sealed class EnrichStage : Stages.IIngestionStage
+    public string NodeType => IngestionStageTypes.Transformer;
+
+    public async ValueTask<StageOutcome> RunAsync(StageExecution execution, CancellationToken cancellationToken)
     {
-        public string NodeType => PipelineNodeTypes.Transformer;
-
-        public async ValueTask<Stages.StageOutcome> RunAsync(Stages.StageExecution execution, CancellationToken cancellationToken)
+        ArgumentNullException.ThrowIfNull(execution);
+        var services = execution.Services;
+        var config = execution.Config;
+        var handoff = execution.RequiredHandoff;
+        if (handoff.Chunks is null)
         {
-            ArgumentNullException.ThrowIfNull(execution);
-            var services = execution.Services;
-            var config = execution.Config;
-            var handoff = execution.RequiredHandoff;
-            if (handoff.Chunks is null)
-            {
-                throw new PermanentPortException("The transformer comes after a chunker, which left no chunks.");
-            }
-
-            var enabled = Enabled(config);
-            if (enabled.Count == 0)
-            {
-                return new Stages.StageOutcome(handoff);
-            }
-
-            var workspace = WorkspaceScope.CurrentWorkspace ?? throw new InvalidOperationException("A pipeline runs in a workspace scope.");
-            var blobs = services.GetRequiredService<IBlobStore>();
-            var store = new StageResultStore(blobs);
-            var key = StageResultStore.Key(handoff.ChunksHash ?? string.Empty, "transformer", typeof(TransformerNodeFactory).Assembly.GetName().Version?.ToString(), config.GetRawText());
-            var location = StageResultStore.Location(workspace, handoff.Document, "enrich", key, ResultName);
-            var warnings = new List<StageWarning>();
-            string hash;
-            var reused = await store.ExistsAsync(location, cancellationToken).ConfigureAwait(false);
-            if (reused)
-            {
-                hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(await store.ReadAsync(location, null, cancellationToken).ConfigureAwait(false)));
-            }
-            else
-            {
-                var chunks = ChunkerNodeFactory.ReadChunks(await store.ReadAsync(BlobKey.Parse(handoff.Chunks), handoff.ChunksHash, cancellationToken).ConfigureAwait(false)).ToList();
-                await EnrichAsync(execution, handoff, chunks, enabled, warnings, cancellationToken).ConfigureAwait(false);
-                using var lines = new MemoryStream();
-                foreach (var chunk in chunks)
-                {
-                    await JsonSerializer.SerializeAsync(lines, chunk, _json, cancellationToken).ConfigureAwait(false);
-                    lines.WriteByte((byte)'\n');
-                }
-
-                hash = await store.WriteAsync(location, lines.ToArray(), cancellationToken).ConfigureAwait(false);
-            }
-
-            return new Stages.StageOutcome(handoff with
-            {
-                Unenriched = handoff.Unenriched ?? handoff.Chunks,
-                Chunks = location.ToString(),
-                ChunksHash = hash,
-                Warnings = [.. handoff.Warnings, .. warnings],
-            })
-            { Reused = reused, Key = key };
+            throw new PermanentPortException("The transformer comes after a chunker, which left no chunks.");
         }
 
-        private static async Task EnrichAsync(Stages.StageExecution execution, StageHandoff handoff, List<Chunk> chunks, IReadOnlyList<(string Id, JsonElement Settings)> enabled, List<StageWarning> warnings, CancellationToken cancellationToken)
+        var enabled = Enabled(config);
+        if (enabled.Count == 0)
         {
-            var config = execution.Config;
-            await using var scope = execution.Services.CreateAsyncScope();
-            var provider = scope.ServiceProvider;
-            var workspace = WorkspaceScope.CurrentWorkspace!.Value;
-            // A test run's sample belongs to no dataset (FR-ING-031).
-            var dataset = handoff.Test
-                ? default
-                : (await provider.GetRequiredService<Knowledge.Contracts.IDocumentLifecycle>().IndexContextAsync(handoff.Document, cancellationToken).ConfigureAwait(false)
-                    ?? throw new PermanentPortException($"The document {handoff.Document} does not exist any more.")).Dataset;
-            var models = provider.GetRequiredService<IModelResolver>();
-            var cache = provider.GetRequiredService<IEnrichmentCache>();
-            var enrichers = provider.GetServices<IChunkEnricher>().ToList();
-            var required = config.TryGetProperty("required", out var flag) && flag.ValueKind == JsonValueKind.True;
-            var modelText = config.TryGetProperty("model", out var modelValue) && modelValue.ValueKind == JsonValueKind.String ? modelValue.GetString() : null;
-            string? model = modelText is { Length: > 0 } && ModelTarget.IsValid(modelText) ? modelText : null;
-            var targets = chunks.Where(IsEnriched).ToList();
-            var batchSize = Number(config, "batchSize", 16, 1, 64);
-            var characters = Number(config, "batchCharacters", 24_000, 1000, 200_000);
-            var concurrency = Number(config, "concurrency", 4, 1, 8);
-            foreach (var (id, settings) in enabled)
+            return new StageOutcome(handoff);
+        }
+
+        var workspace = WorkspaceScope.CurrentWorkspace ?? throw new InvalidOperationException("A pipeline runs in a workspace scope.");
+        var blobs = services.GetRequiredService<IBlobStore>();
+        var store = new StageResultStore(blobs);
+        var key = StageResultStore.Key(handoff.ChunksHash ?? string.Empty, "transformer", typeof(EnrichStage).Assembly.GetName().Version?.ToString(), config.GetRawText());
+        var location = StageResultStore.Location(workspace, handoff.Document, "enrich", key, ResultName);
+        var warnings = new List<StageWarning>();
+        string hash;
+        var reused = await store.ExistsAsync(location, cancellationToken).ConfigureAwait(false);
+        if (reused)
+        {
+            hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(await store.ReadAsync(location, null, cancellationToken).ConfigureAwait(false)));
+        }
+        else
+        {
+            var chunks = ChunkStage.ReadChunks(await store.ReadAsync(BlobKey.Parse(handoff.Chunks), handoff.ChunksHash, cancellationToken).ConfigureAwait(false)).ToList();
+            await EnrichAsync(execution, handoff, chunks, enabled, warnings, cancellationToken).ConfigureAwait(false);
+            using var lines = new MemoryStream();
+            foreach (var chunk in chunks)
             {
-                var enricher = enrichers.FirstOrDefault(candidate => candidate.Descriptor.Id == id);
+                await JsonSerializer.SerializeAsync(lines, chunk, _json, cancellationToken).ConfigureAwait(false);
+                lines.WriteByte((byte)'\n');
+            }
+
+            hash = await store.WriteAsync(location, lines.ToArray(), cancellationToken).ConfigureAwait(false);
+        }
+
+        return new StageOutcome(handoff with
+        {
+            Unenriched = handoff.Unenriched ?? handoff.Chunks,
+            Chunks = location.ToString(),
+            ChunksHash = hash,
+            Warnings = [.. handoff.Warnings, .. warnings],
+        })
+        { Reused = reused, Key = key };
+    }
+
+    private static async Task EnrichAsync(StageExecution execution, StageHandoff handoff, List<Chunk> chunks, IReadOnlyList<(string Id, JsonElement Settings)> enabled, List<StageWarning> warnings, CancellationToken cancellationToken)
+    {
+        var config = execution.Config;
+        await using var scope = execution.Services.CreateAsyncScope();
+        var provider = scope.ServiceProvider;
+        var workspace = WorkspaceScope.CurrentWorkspace!.Value;
+        // A test run's sample belongs to no dataset (FR-ING-031).
+        var dataset = handoff.Test
+            ? default
+            : (await provider.GetRequiredService<Knowledge.Contracts.IDocumentLifecycle>().IndexContextAsync(handoff.Document, cancellationToken).ConfigureAwait(false)
+                ?? throw new PermanentPortException($"The document {handoff.Document} does not exist any more.")).Dataset;
+        var models = provider.GetRequiredService<IModelResolver>();
+        var cache = provider.GetRequiredService<IEnrichmentCache>();
+        var enrichers = provider.GetServices<IChunkEnricher>().ToList();
+        var required = config.TryGetProperty("required", out var flag) && flag.ValueKind == JsonValueKind.True;
+        var modelText = config.TryGetProperty("model", out var modelValue) && modelValue.ValueKind == JsonValueKind.String ? modelValue.GetString() : null;
+        string? model = modelText is { Length: > 0 } && ModelTarget.IsValid(modelText) ? modelText : null;
+        var targets = chunks.Where(IsEnriched).ToList();
+        var batchSize = Number(config, "batchSize", 16, 1, 64);
+        var characters = Number(config, "batchCharacters", 24_000, 1000, 200_000);
+        var concurrency = Number(config, "concurrency", 4, 1, 8);
+        foreach (var (id, settings) in enabled)
+        {
+            var enricher = enrichers.FirstOrDefault(candidate => candidate.Descriptor.Id == id);
+            try
+            {
+                if (enricher is null)
+                {
+                    throw new InvalidOperationException($"No enricher '{id}' is registered; the plugin enrichment.builtin is not enabled.");
+                }
+
+                // An enricher that needs no model, such as the built-in metadata alone, runs without one; one that needs it fails for want of it.
+                IChatClient? chat = null;
                 try
                 {
-                    if (enricher is null)
-                    {
-                        throw new InvalidOperationException($"No enricher '{id}' is registered; the plugin enrichment.builtin is not enabled.");
-                    }
-
-                    // An enricher that needs no model, such as the built-in metadata alone, runs without one; one that needs it fails for want of it.
-                    IChatClient? chat = null;
-                    try
-                    {
-                        chat = await models.ChatAsync(new ModelUse(ModelFeatures.Enrich(id), handoff.Document.ToString()) { Lane = ModelLane.Background }, model, cancellationToken).ConfigureAwait(false);
-                    }
-                    catch (ModelUnavailableException)
-                    {
-                    }
-
-                    using var enrichment = new IngestionEnrichmentContext(workspace, dataset, handoff.Document, handoff.FileName, handoff.StartedAt ?? DateTimeOffset.UnixEpoch, id, model?.ToString() ?? "default", settings, chat, cache);
-                    if (enricher.Descriptor.WholeDocument)
-                    {
-                        await enricher.EnrichAsync(enrichment, targets, cancellationToken).ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        await Parallel.ForEachAsync(Batches(targets, batchSize, characters), new ParallelOptions { MaxDegreeOfParallelism = concurrency, CancellationToken = cancellationToken }, async (batch, token) =>
-                            await enricher.EnrichAsync(enrichment, batch, token).ConfigureAwait(false)).ConfigureAwait(false);
-                    }
-
-                    warnings.AddRange(enrichment.Warnings);
+                    chat = await models.ChatAsync(new ModelUse(ModelFeatures.Enrich(id), handoff.Document.ToString()) { Lane = ModelLane.Background }, model, cancellationToken).ConfigureAwait(false);
                 }
-                catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+                catch (ModelUnavailableException)
                 {
-                    var name = enricher?.Descriptor.DisplayName ?? id;
-                    if (required)
-                    {
-                        throw new PermanentPortException($"The {name} enrichment failed, and the dataset requires it: {exception.Message}", exception);
-                    }
-
-                    warnings.Add(new StageWarning(FailedWarning, $"The {name} enrichment failed, so the chunks are indexed without it: {exception.Message}"));
                 }
+
+                using var enrichment = new IngestionEnrichmentContext(workspace, dataset, handoff.Document, handoff.FileName, handoff.StartedAt ?? DateTimeOffset.UnixEpoch, id, model?.ToString() ?? "default", settings, chat, cache);
+                if (enricher.Descriptor.WholeDocument)
+                {
+                    await enricher.EnrichAsync(enrichment, targets, cancellationToken).ConfigureAwait(false);
+                }
+                else
+                {
+                    await Parallel.ForEachAsync(Batches(targets, batchSize, characters), new ParallelOptions { MaxDegreeOfParallelism = concurrency, CancellationToken = cancellationToken }, async (batch, token) =>
+                        await enricher.EnrichAsync(enrichment, batch, token).ConfigureAwait(false)).ConfigureAwait(false);
+                }
+
+                warnings.AddRange(enrichment.Warnings);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+            {
+                var name = enricher?.Descriptor.DisplayName ?? id;
+                if (required)
+                {
+                    throw new PermanentPortException($"The {name} enrichment failed, and the dataset requires it: {exception.Message}", exception);
+                }
+
+                warnings.Add(new StageWarning(FailedWarning, $"The {name} enrichment failed, so the chunks are indexed without it: {exception.Message}"));
             }
         }
     }

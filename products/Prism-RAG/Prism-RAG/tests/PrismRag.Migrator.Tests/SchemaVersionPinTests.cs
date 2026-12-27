@@ -21,6 +21,7 @@ public sealed class SchemaVersionPinTests
         ("1.18", "20261211160206_HostKeyRing"),
         ("1.19", "20261226182857_StageKeys"),
         ("1.20", "20261226230000_DropModelsTables"),
+        ("1.21", "20261227090000_DropPipelines"),
     ];
 
     [Fact]

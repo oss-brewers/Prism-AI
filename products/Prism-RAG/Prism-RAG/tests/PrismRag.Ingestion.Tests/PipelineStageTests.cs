@@ -2,20 +2,16 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Storage;
-using PrismRag.AI.Canvas;
-using PrismRag.Conformance;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Domain;
-using PrismRag.Ingestion.Pipeline;
+using PrismRag.Ingestion.Stages;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
@@ -100,42 +96,16 @@ internal sealed class CountingChunker(string id = "token") : IChunker
     }
 }
 
-/// <summary>The last node of a test pipeline in place of the indexer: it keeps the hand-off it finds.</summary>
-internal sealed class ProbeIndexerFactory(ConcurrentQueue<StageHandoff> seen) : IWorkflowNodeFactory
-{
-    public NodeDescriptor Descriptor { get; } = new()
-    {
-        TypeId = PipelineNodeTypes.Indexer,
-        DisplayName = "Probe",
-        Category = NodeCategory.Ingestion,
-        ConfigSchema = PipelineNodeSchemas.Indexer,
-    };
-
-    public ValidationOutcome Validate(NodeDefinition node, GraphValidationContext graph) => ValidationOutcome.Valid;
-
-    public ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context) => new Probe(context.ExecutorId, node.Id, seen);
-
-    private sealed class Probe(string executorId, string nodeId, ConcurrentQueue<StageHandoff> seen) : NodeExecutor(executorId, nodeId)
-    {
-        protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
-        {
-            var context = execution.Context;
-            seen.Enqueue(await StageHandoff.ReadAsync(context, cancellationToken));
-            return NodeResult.Default;
-        }
-    }
-}
-
 /// <summary>The stage runner's probe in place of the indexer (C1.4): it keeps the hand-off it is given.</summary>
-internal sealed class ProbeIndexStage(ConcurrentQueue<StageHandoff> seen) : PrismRag.Ingestion.Stages.IIngestionStage
+internal sealed class ProbeIndexStage(ConcurrentQueue<StageHandoff> seen) : IIngestionStage
 {
-    public string NodeType => PipelineNodeTypes.Indexer;
+    public string NodeType => IngestionStageTypes.Indexer;
 
-    public ValueTask<PrismRag.Ingestion.Stages.StageOutcome> RunAsync(PrismRag.Ingestion.Stages.StageExecution execution, CancellationToken cancellationToken)
+    public ValueTask<StageOutcome> RunAsync(StageExecution execution, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(execution);
         seen.Enqueue(execution.RequiredHandoff);
-        return ValueTask.FromResult(new PrismRag.Ingestion.Stages.StageOutcome(execution.RequiredHandoff));
+        return ValueTask.FromResult(new StageOutcome(execution.RequiredHandoff));
     }
 }
 
@@ -173,10 +143,8 @@ internal sealed class StageHarness : IAsyncDisposable
             services.AddSingleton<IChunker>(new CountingChunker("one"));
             if (!realIndexer)
             {
-                var indexer = services.Single(descriptor => descriptor.ImplementationType == typeof(IndexerNodeFactory));
-                services.Remove(indexer);
-                services.AddSingleton<IWorkflowNodeFactory>(new ProbeIndexerFactory(seen));
-                services.AddSingleton<PrismRag.Ingestion.Stages.IIngestionStage>(new ProbeIndexStage(seen));
+                // The registry keeps the last stage of a type: the probe stands in for the module's indexer.
+                services.AddSingleton<IIngestionStage>(new ProbeIndexStage(seen));
             }
 
             configure?.Invoke(services);
@@ -224,20 +192,6 @@ internal sealed class StageHarness : IAsyncDisposable
         var started = await Harness.InAsync(services => services.GetRequiredService<IIngestionService>().StartAsync(Harness.Dataset, new IngestionDocumentsRequest([document.Id]), trigger, TestContext.Current.CancellationToken));
         var run = started.Value.Single().Id;
         return (run, await Harness.HandleAsync(run, attempt));
-    }
-
-    /// <summary>The host events of a run's workflow run.</summary>
-    public async Task<List<HostEvent>> HostEventsAsync(Guid run)
-    {
-        var workflowRun = (await Harness.RunAsync(run)).WorkflowRunId!.Value;
-        var host = Harness.Provider.GetRequiredService<IWorkflowHost>();
-        var events = new List<HostEvent>();
-        await foreach (var hostEvent in host.ObserveAsync(workflowRun, Harness.Workspace, 0, TestContext.Current.CancellationToken))
-        {
-            events.Add(hostEvent);
-        }
-
-        return events;
     }
 
     public ValueTask DisposeAsync() => Harness.DisposeAsync();
@@ -301,17 +255,17 @@ public sealed class StageResultStoreTests
 }
 
 [Trait("Category", "Unit")]
-public sealed class BuiltInPipelineResolverTests
+public sealed class BuiltInStagePlanTests
 {
     [Fact]
-    public void The_datasets_settings__fill_the_nodes_of_its_pipeline()
+    public void The_datasets_settings__fill_the_settings_of_its_stages()
     {
-        var mode = new ParsingMode("general", null, new ParserSettings("1-3"), new ChunkerSettings(256, 20, ["\n", "##"]), new IndexerSettings(0.3, ["title", "keywords"]));
+        var mode = new ParsingMode("general", new ParserSettings("1-3"), new ChunkerSettings(256, 20, ["\n", "##"]), new IndexerSettings(0.3, ["title", "keywords"]));
 
-        var canvas = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(mode))!;
-        var parser = canvas.Nodes.Single(node => node.Type == PipelineNodeTypes.Parser).Config;
-        var chunker = canvas.Nodes.Single(node => node.Type == PipelineNodeTypes.TokenChunker).Config;
-        var indexer = canvas.Nodes.Single(node => node.Type == PipelineNodeTypes.Indexer).Config;
+        var canvas = BuiltInStagePlan.Of(EffectiveConfiguration.From(mode))!;
+        var parser = canvas.Single(stage => stage.NodeType == IngestionStageTypes.Parser).Config;
+        var chunker = canvas.Single(stage => stage.NodeType == IngestionStageTypes.TokenChunker).Config;
+        var indexer = canvas.Single(stage => stage.NodeType == IngestionStageTypes.Indexer).Config;
 
         parser.GetProperty("pageRanges").GetString().Should().Be("1-3");
         chunker.GetProperty("chunker").GetString().Should().Be("token");
@@ -320,20 +274,20 @@ public sealed class BuiltInPipelineResolverTests
         chunker.GetProperty("delimiters").GetString().Should().Be("\n`##`");
         indexer.GetProperty("filenameWeight").GetDouble().Should().Be(0.3);
         indexer.GetProperty("embeddedFields").EnumerateArray().Select(field => field.GetString()).Should().Equal("title", "keywords");
-        canvas.Nodes.Single(node => node.Type == PipelineNodeTypes.Begin).Config.ValueKind.Should().NotBe(JsonValueKind.Undefined);
+        canvas.Single(stage => stage.NodeType == IngestionStageTypes.Begin).Config.ValueKind.Should().NotBe(JsonValueKind.Undefined);
     }
 
     [Fact]
-    public void The_image_vision_and_speech_settings__reach_the_parser_node_and_unset_ones_stay_out()
+    public void The_image_vision_and_speech_settings__reach_the_parser_stage_and_unset_ones_stay_out()
     {
         var mode = Modes.General() with { Parser = new ParserSettings(Ocr: false, Vision: new VisionSettings(true, "gpt-4o@main@openai", "Describe it.", Tables: true), SpeechModel: "whisper@main@openai") };
         var bare = Modes.General() with { Parser = new ParserSettings(Vision: new VisionSettings(true)) };
 
-        var parser = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(mode))!.Nodes.Single(node => node.Type == PipelineNodeTypes.Parser).Config;
-        var vision = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(bare))!.Nodes.Single(node => node.Type == PipelineNodeTypes.Parser).Config.GetProperty("vision");
+        var parser = BuiltInStagePlan.Of(EffectiveConfiguration.From(mode))!.Single(stage => stage.NodeType == IngestionStageTypes.Parser).Config;
+        var vision = BuiltInStagePlan.Of(EffectiveConfiguration.From(bare))!.Single(stage => stage.NodeType == IngestionStageTypes.Parser).Config.GetProperty("vision");
 
         parser.GetProperty("ocr").GetBoolean().Should().BeFalse();
-        BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Parser = new ParserSettings(ParserId: "vision.pdf") }))!.Nodes.Single(node => node.Type == PipelineNodeTypes.Parser).Config.GetProperty("parserId").GetString().Should().Be("vision.pdf");
+        BuiltInStagePlan.Of(EffectiveConfiguration.From(Modes.General() with { Parser = new ParserSettings(ParserId: "vision.pdf") }))!.Single(stage => stage.NodeType == IngestionStageTypes.Parser).Config.GetProperty("parserId").GetString().Should().Be("vision.pdf");
         parser.GetProperty("speechModel").GetString().Should().Be("whisper@main@openai");
         parser.GetProperty("vision").GetProperty("model").GetString().Should().Be("gpt-4o@main@openai");
         parser.GetProperty("vision").GetProperty("prompt").GetString().Should().Be("Describe it.");
@@ -344,19 +298,19 @@ public sealed class BuiltInPipelineResolverTests
     }
 
     [Fact]
-    public void The_one_template__keeps_each_document_whole__and_a_template_without_a_pipeline__has_none()
+    public void The_one_template__keeps_each_document_whole__and_a_template_without_stages__has_none()
     {
-        var one = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Template = "one" }))!;
+        var one = BuiltInStagePlan.Of(EffectiveConfiguration.From(Modes.General() with { Template = "one" }))!;
 
-        one.Nodes.Single(node => node.Type == PipelineNodeTypes.TokenChunker).Config.GetProperty("chunker").GetString().Should().Be("one");
-        BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Template = "unknown" })).Should().BeNull();
-        BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Parser = new ParserSettings() }))!
-            .Nodes.Single(node => node.Type == PipelineNodeTypes.Parser).Config.EnumerateObject().Should().BeEmpty();
+        one.Single(stage => stage.NodeType == IngestionStageTypes.TokenChunker).Config.GetProperty("chunker").GetString().Should().Be("one");
+        BuiltInStagePlan.Of(EffectiveConfiguration.From(Modes.General() with { Template = "unknown" })).Should().BeNull();
+        BuiltInStagePlan.Of(EffectiveConfiguration.From(Modes.General() with { Parser = new ParserSettings() }))!
+            .Single(stage => stage.NodeType == IngestionStageTypes.Parser).Config.EnumerateObject().Should().BeEmpty();
     }
 }
 
 [Trait("Category", "Unit")]
-public sealed class BuiltInPipelinesTests
+public sealed class BuiltInStagePlanTemplateTests
 {
     [Theory]
     [InlineData("general", "token")]
@@ -374,16 +328,14 @@ public sealed class BuiltInPipelinesTests
     {
         var mode = Modes.General() with { Template = template, Chunker = new ChunkerSettings(256, 10, ["\n"], "。", new Dictionary<string, string> { ["Price"] = "metadata" }) };
 
-        var canvas = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(mode))!;
-        var config = canvas.Nodes.Single(node => node.Type == PipelineNodeTypes.TokenChunker).Config;
-        var catalog = new NodeCatalog([new BeginNodeFactory(), new ParserNodeFactory(), new ChunkerNodeFactory(), new TransformerNodeFactory(), new IndexerNodeFactory()]);
+        var canvas = BuiltInStagePlan.Of(EffectiveConfiguration.From(mode))!;
+        var config = canvas.Single(stage => stage.NodeType == IngestionStageTypes.TokenChunker).Config;
 
         config.GetProperty("chunker").GetString().Should().Be(chunker);
         config.GetProperty("chunkSize").GetInt32().Should().Be(256);
         config.GetProperty("childDelimiters").GetString().Should().Be("。");
         config.GetProperty("columnRoles").GetProperty("Price").GetString().Should().Be("metadata");
-        new CanvasValidator(catalog).Validate(canvas).Where(issue => issue.Severity == IssueSeverity.Error).Should().BeEmpty("the node's schema takes every setting the resolver writes");
-        BuiltInPipelineResolver.Templates.Should().HaveCount(12).And.Contain(template);
+        BuiltInStagePlan.Templates.Should().HaveCount(12).And.Contain(template);
     }
 
     [Fact]
@@ -391,10 +343,10 @@ public sealed class BuiltInPipelinesTests
     {
         var enrichment = new EnrichmentSettings(Keywords: 4, Questions: 0, Summary: true, MetadataFields: [new MetadataFieldDefinition("department", "text", "Who wrote it", ["Finance"])], BuiltInMetadata: ["file_name"], Prompts: new Dictionary<string, string> { ["keywords"] = "K {{ chunks }}", ["documentSummary"] = "D {{ text }}" }, Model: "chat@main@scripted", Required: true);
 
-        var config = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Enrichment = enrichment }))!.Nodes.Single(node => node.Type == PipelineNodeTypes.Transformer).Config;
-        var none = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Enrichment = new EnrichmentSettings(Model: "chat@main@scripted") }))!.Nodes.Single(node => node.Type == PipelineNodeTypes.Transformer).Config;
+        var config = BuiltInStagePlan.Of(EffectiveConfiguration.From(Modes.General() with { Enrichment = enrichment }))!.Single(stage => stage.NodeType == IngestionStageTypes.Transformer).Config;
+        var none = BuiltInStagePlan.Of(EffectiveConfiguration.From(Modes.General() with { Enrichment = new EnrichmentSettings(Model: "chat@main@scripted") }))!.Single(stage => stage.NodeType == IngestionStageTypes.Transformer).Config;
 
-        TransformerNodeFactory.Enabled(config).Select(entry => entry.Id).Should().Equal("keywords", "summary", "metadata");
+        EnrichStage.Enabled(config).Select(entry => entry.Id).Should().Equal("keywords", "summary", "metadata");
         config.GetProperty("keywords").GetProperty("count").GetInt32().Should().Be(4);
         config.GetProperty("keywords").GetProperty("prompt").GetString().Should().Be("K {{ chunks }}");
         config.GetProperty("summary").GetProperty("documentPrompt").GetString().Should().Be("D {{ text }}");
@@ -404,7 +356,7 @@ public sealed class BuiltInPipelinesTests
         config.GetProperty("model").GetString().Should().Be("chat@main@scripted");
         config.GetProperty("required").GetBoolean().Should().BeTrue();
         none.EnumerateObject().Should().BeEmpty("a dataset that turns nothing on gives the transformer nothing to do");
-        BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General()))!.Nodes.Single(node => node.Type == PipelineNodeTypes.Transformer).Config.EnumerateObject().Should().BeEmpty();
+        BuiltInStagePlan.Of(EffectiveConfiguration.From(Modes.General()))!.Single(stage => stage.NodeType == IngestionStageTypes.Transformer).Config.EnumerateObject().Should().BeEmpty();
     }
 
     [Fact]
@@ -413,21 +365,19 @@ public sealed class BuiltInPipelinesTests
         var source = DatasetId.New();
         var enrichment = new EnrichmentSettings(Keywords: 2, Summary: true, Prompts: new Dictionary<string, string> { ["tags"] = "T {{ tags }}" }, AutoTags: new AutoTagSettings(source, 4));
 
-        var canvas = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Enrichment = enrichment }))!;
-        var config = canvas.Nodes.Single(node => node.Type == PipelineNodeTypes.Transformer).Config;
+        var canvas = BuiltInStagePlan.Of(EffectiveConfiguration.From(Modes.General() with { Enrichment = enrichment }))!;
+        var config = canvas.Single(stage => stage.NodeType == IngestionStageTypes.Transformer).Config;
 
-        TransformerNodeFactory.Enabled(config).Select(entry => entry.Id).Should().Equal("keywords", "tags", "summary");
+        EnrichStage.Enabled(config).Select(entry => entry.Id).Should().Equal("keywords", "tags", "summary");
         config.GetProperty("tags").GetProperty("tagSet").GetString().Should().Be(source.Value.ToString());
         config.GetProperty("tags").GetProperty("count").GetInt32().Should().Be(4);
         config.GetProperty("tags").GetProperty("prompt").GetString().Should().Be("T {{ tags }}");
-        var catalog = new NodeCatalog([new BeginNodeFactory(), new ParserNodeFactory(), new ChunkerNodeFactory(), new TransformerNodeFactory(), new IndexerNodeFactory()]);
-        new CanvasValidator(catalog).Validate(canvas).Where(issue => issue.Severity == IssueSeverity.Error).Should().BeEmpty("the node's schema takes the tags");
     }
 
     [Fact]
     public void A_dataset_without_children_or_roles__leaves_them_out()
     {
-        var config = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Template = "table" }))!.Nodes.Single(node => node.Type == PipelineNodeTypes.TokenChunker).Config;
+        var config = BuiltInStagePlan.Of(EffectiveConfiguration.From(Modes.General() with { Template = "table" }))!.Single(stage => stage.NodeType == IngestionStageTypes.TokenChunker).Config;
 
         config.TryGetProperty("childDelimiters", out _).Should().BeFalse();
         config.TryGetProperty("columnRoles", out _).Should().BeFalse();
@@ -435,31 +385,19 @@ public sealed class BuiltInPipelinesTests
 }
 
 [Trait("Category", "Unit")]
-public sealed class BuiltInPipelinesGoldenTests
+public sealed class BuiltInStagePlanOrderTests
 {
-    public static TheoryData<string> Templates => [.. BuiltInPipelineResolver.Templates];
+    public static TheoryData<string> Templates => [.. BuiltInStagePlan.Templates];
 
     [Theory]
     [MemberData(nameof(Templates))]
-    public void Each_built_in_pipeline__validates_and_compiles_with_the_modules_nodes__in_the_graph_of_its_golden_file(string template)
+    public void Each_template__runs_begin_parse_chunk_enrich_and_index__in_that_order(string template)
     {
-        var catalog = new NodeCatalog([new BeginNodeFactory(), new ParserNodeFactory(), new ChunkerNodeFactory(), new TransformerNodeFactory(), new IndexerNodeFactory()]);
-        var canvas = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Template = template }))!;
+        var plan = BuiltInStagePlan.Of(EffectiveConfiguration.From(Modes.General() with { Template = template }))!;
 
-        var issues = new CanvasValidator(catalog).Validate(canvas);
-        var compiled = new CanvasCompiler(catalog).CompileForRun(canvas, WorkspaceId.New(), new ServiceCollection().BuildServiceProvider());
-        var mermaid = compiled.Workflow.ToMermaidString().ReplaceLineEndings("\n");
-        var golden = Path.Combine(AppContext.BaseDirectory, "Golden", $"{template}.mmd");
-        if (Environment.GetEnvironmentVariable("PRISM_RAG_UPDATE_GOLDEN") == "1")
-        {
-            var source = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Golden", $"{template}.mmd");
-            Directory.CreateDirectory(Path.GetDirectoryName(source)!);
-            File.WriteAllText(source, mermaid);
-        }
-
-        issues.Where(issue => issue.Severity == IssueSeverity.Error).Should().BeEmpty();
-        File.Exists(golden).Should().BeTrue($"the golden file of '{template}' exists; set PRISM_RAG_UPDATE_GOLDEN=1 to write it");
-        mermaid.Should().Be(File.ReadAllText(golden).ReplaceLineEndings("\n"));
+        plan.Select(stage => (stage.NodeId, stage.NodeType)).Should().Equal(
+            ("begin", IngestionStageTypes.Begin), ("parse", IngestionStageTypes.Parser), ("chunk", IngestionStageTypes.TokenChunker), ("enrich", IngestionStageTypes.Transformer), ("index", IngestionStageTypes.Indexer));
+        plan.Select(stage => stage.Stage).Should().Equal("begin", "parse", "chunk", "enrich", "index");
     }
 }
 
@@ -469,17 +407,15 @@ public sealed class ParserStageExecutorTests
     private static int TemporaryFiles() => Directory.GetFiles(Path.GetTempPath(), "prismrag-parse-*").Length;
 
     [Fact]
-    public async Task A_document__is_parsed_and_its_result_stored__with_progress__and_its_temporary_file_removed()
+    public async Task A_document__is_parsed_and_its_result_stored__and_its_temporary_file_removed()
     {
-        // The parser's progress events are the workflow run's; the stage runner keeps no run event log (C1.4).
-        await using var stages = await StageHarness.CreateAsync(settings: Engines.Of(PrismRag.Ingestion.Stages.IngestionEngineOptions.Workflow));
+        await using var stages = await StageHarness.CreateAsync();
         var document = await stages.DocumentAsync("first line\nsecond line\n");
         var before = TemporaryFiles();
 
         var (run, outcome) = await stages.IngestAsync(document);
         var handoff = stages.Seen.Single();
         var parsed = ParsedDocumentSerializer.Deserialize(Encoding.UTF8.GetString(await new StageResultStore(stages.Blobs).ReadAsync(BlobKey.Parse(handoff.Parsed!), handoff.ParsedHash, TestContext.Current.CancellationToken)));
-        var events = await stages.HostEventsAsync(run);
 
         outcome.Should().Be(JobOutcome.Completed);
         (await stages.Harness.RunAsync(run)).Status.Should().Be(IngestionRunStatus.Succeeded);
@@ -487,7 +423,6 @@ public sealed class ParserStageExecutorTests
         handoff.Counters.Should().Be(new StageCounters(Pages: 1, Blocks: 2, Chunks: 2, Tokens: 21));
         handoff.Generation.Should().Be(1);
         stages.Harness.Documents.Generations.Should().ContainSingle().Which.Should().Be((document.Id, 1));
-        events.Where(hostEvent => hostEvent.Kind == HostEventKinds.Custom && hostEvent.Payload.GetProperty("type").GetString()!.EndsWith(nameof(StageProgressEvent), StringComparison.Ordinal)).Should().HaveCount(2);
         // The folder is the machine's: a parse of another test may hold a file of its own there for a moment.
         await Eventually.BecomesTrueAsync(() => TemporaryFiles() <= before, "the temporary copy of the source is removed", TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
     }
@@ -544,7 +479,7 @@ public sealed class ChunkerStageExecutorTests
 
         await stages.IngestAsync(document);
         var handoff = stages.Seen.Single();
-        var chunks = ChunkerNodeFactory.ReadChunks(await new StageResultStore(stages.Blobs).ReadAsync(BlobKey.Parse(handoff.Chunks!), handoff.ChunksHash, TestContext.Current.CancellationToken)).ToList();
+        var chunks = ChunkStage.ReadChunks(await new StageResultStore(stages.Blobs).ReadAsync(BlobKey.Parse(handoff.Chunks!), handoff.ChunksHash, TestContext.Current.CancellationToken)).ToList();
 
         chunks.Select(chunk => chunk.Text).Should().Equal("alpha", "beta", "gamma");
         handoff.Counters.Chunks.Should().Be(3);
@@ -564,142 +499,3 @@ public sealed class ChunkerStageExecutorTests
         stages.Chunker.Runs.Should().Be(0, "the one template asks for the chunker 'one'");
     }
 }
-
-/// <summary>What the node fixtures share: a workspace, the counting parser and chunker, the fake documents and a blob store.</summary>
-public abstract class PipelineNodeFixture : NodeFactoryFixture
-{
-    private readonly ServiceProvider _services;
-
-    protected PipelineNodeFixture()
-    {
-        Blobs = new InMemoryBlobStore();
-        _services = new ServiceCollection()
-            .AddSingleton<IBlobStore>(Blobs)
-            .AddSingleton<IDocumentParser>(new CountingParser())
-            .AddSingleton<IChunker>(new CountingChunker())
-            .AddSingleton<IDocumentLifecycle>(Documents)
-            .AddSingleton<PrismRag.Abstractions.Search.ISearchIndexProvider>(new PrismRag.Testing.Plugins.InMemorySearchIndexProvider())
-            .AddIndexing(new FakeModels())
-            .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
-        Document = Documents.Add(DatasetId.New(), "general", "node.txt", "text/plain", new string('b', 64), 9, BlobKey.ContentAddressed(Workspace, PrismRag.SharedKernel.ContentHash.OfString("node text")).ToString());
-    }
-
-    public WorkspaceId Workspace { get; } = WorkspaceId.New();
-
-    internal FakeDocuments Documents { get; } = new();
-
-    internal IngestibleDocument Document { get; }
-
-    internal InMemoryBlobStore Blobs { get; }
-
-    public override IServiceProvider Services => _services;
-
-    public override JsonElement? InvalidConfig => JsonSerializer.SerializeToElement(new { unknownSetting = 1 });
-
-    public override async Task<T> InScopeAsync<T>(Func<Task<T>> work)
-    {
-        ArgumentNullException.ThrowIfNull(work);
-        using (WorkspaceScope.Begin(Workspace))
-        {
-            return await work();
-        }
-    }
-
-    internal StageHandoff Handoff() => new()
-    {
-        Document = Document.Id,
-        Generation = 1,
-        ConfigHash = "hash",
-        Source = Document.StorageKey,
-        FileName = Document.Name,
-        MediaType = Document.MediaType,
-        SizeBytes = Document.SizeBytes,
-        ContentHash = Document.Sha256,
-    };
-
-    internal static (string, string) HandoffKey => (StageHandoff.StateScope, StageHandoff.StateKey);
-
-    public override async ValueTask DisposeAsync()
-    {
-        await _services.DisposeAsync();
-        await base.DisposeAsync();
-        GC.SuppressFinalize(this);
-    }
-}
-
-public sealed class BeginNodeFixture : PipelineNodeFixture
-{
-    public override IWorkflowNodeFactory Factory { get; } = new BeginNodeFactory();
-
-    public override JsonElement ValidConfig { get; } = JsonSerializer.SerializeToElement(new { });
-
-    public override IReadOnlyDictionary<(string Scope, string Key), JsonElement> InitialState =>
-        new Dictionary<(string Scope, string Key), JsonElement>
-        {
-            [(RunInputExecutor.StateScope, RunInputExecutor.StateKey)] = JsonSerializer.SerializeToElement(new { document = Document.Id.ToString(), generation = 1, configHash = "hash" }),
-        };
-}
-
-public sealed class ParserNodeFixture : PipelineNodeFixture
-{
-    public ParserNodeFixture() => Blobs.PutAsync(BlobKey.Parse(Document.StorageKey), new MemoryStream("node text"u8.ToArray()), null, CancellationToken.None).GetAwaiter().GetResult();
-
-    public override IWorkflowNodeFactory Factory { get; } = new ParserNodeFactory();
-
-    public override JsonElement ValidConfig { get; } = JsonSerializer.SerializeToElement(new { pageRanges = "1-2", removeHeadersAndFooters = true });
-
-    public override IReadOnlyDictionary<(string Scope, string Key), JsonElement> InitialState =>
-        new Dictionary<(string Scope, string Key), JsonElement> { [HandoffKey] = JsonSerializer.SerializeToElement(Handoff() with { FileName = "node.txt" }, JsonSerializerOptions.Web) };
-}
-
-public sealed class ChunkerNodeFixture : PipelineNodeFixture
-{
-    private readonly StageHandoff _handoff;
-
-    public ChunkerNodeFixture()
-    {
-        var parsed = new ParsedDocument { Info = new DocumentInfo { SourceFormat = "txt", ParserId = "test.text" }, Blocks = [new ParagraphBlock("node text") { Order = 0 }] };
-        var key = StageResultStore.Location(Workspace, Document.Id, "parse", "fixture", ParserNodeFactory.ResultName);
-        var hash = new StageResultStore(Blobs).WriteAsync(key, ParsedDocumentSerializer.SerializeToUtf8Bytes(parsed), CancellationToken.None).GetAwaiter().GetResult();
-        _handoff = Handoff() with { Parsed = key.ToString(), ParsedHash = hash };
-    }
-
-    public override IWorkflowNodeFactory Factory { get; } = new ChunkerNodeFactory();
-
-    public override JsonElement ValidConfig { get; } = JsonSerializer.SerializeToElement(new { chunker = "token", chunkSize = 128 });
-
-    public override IReadOnlyDictionary<(string Scope, string Key), JsonElement> InitialState =>
-        new Dictionary<(string Scope, string Key), JsonElement> { [HandoffKey] = JsonSerializer.SerializeToElement(_handoff, JsonSerializerOptions.Web) };
-}
-
-public sealed class IndexerNodeFixture : PipelineNodeFixture
-{
-    private readonly StageHandoff _handoff;
-
-    public IndexerNodeFixture()
-    {
-        var chunk = new Chunk { Id = "c0", Kind = ChunkKind.Text, Ordinal = 0, Text = "node text", TokenCount = 2 };
-        var key = StageResultStore.Location(Workspace, Document.Id, "chunk", "fixture", ChunkerNodeFactory.ResultName);
-        var hash = new StageResultStore(Blobs).WriteAsync(key, Encoding.UTF8.GetBytes(JsonSerializer.Serialize(chunk, JsonSerializerOptions.Web) + "\n"), CancellationToken.None).GetAwaiter().GetResult();
-        _handoff = Handoff() with { Chunks = key.ToString(), ChunksHash = hash };
-    }
-
-    public override IWorkflowNodeFactory Factory { get; } = new IndexerNodeFactory();
-
-    public override JsonElement ValidConfig { get; } = JsonSerializer.SerializeToElement(new { filenameWeight = 0.1 });
-
-    public override IReadOnlyDictionary<(string Scope, string Key), JsonElement> InitialState =>
-        new Dictionary<(string Scope, string Key), JsonElement> { [HandoffKey] = JsonSerializer.SerializeToElement(_handoff, JsonSerializerOptions.Web) };
-}
-
-[Trait("Category", "Conformance")]
-public sealed class BeginNodeConformance(BeginNodeFixture fixture) : NodeFactoryConformanceTests<BeginNodeFixture>(fixture), IClassFixture<BeginNodeFixture>;
-
-[Trait("Category", "Conformance")]
-public sealed class ParserNodeConformance(ParserNodeFixture fixture) : NodeFactoryConformanceTests<ParserNodeFixture>(fixture), IClassFixture<ParserNodeFixture>;
-
-[Trait("Category", "Conformance")]
-public sealed class ChunkerNodeConformance(ChunkerNodeFixture fixture) : NodeFactoryConformanceTests<ChunkerNodeFixture>(fixture), IClassFixture<ChunkerNodeFixture>;
-
-[Trait("Category", "Conformance")]
-public sealed class IndexerNodeConformance(IndexerNodeFixture fixture) : NodeFactoryConformanceTests<IndexerNodeFixture>(fixture), IClassFixture<IndexerNodeFixture>;

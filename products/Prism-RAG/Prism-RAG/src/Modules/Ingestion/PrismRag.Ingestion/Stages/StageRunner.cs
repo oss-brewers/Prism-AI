@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using PrismRag.Infrastructure.Telemetry;
-using PrismRag.Ingestion.Pipeline;
 using System.Text.Json;
 using PrismRag.Abstractions.Errors;
 

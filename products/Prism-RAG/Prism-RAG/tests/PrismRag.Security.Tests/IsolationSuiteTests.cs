@@ -595,7 +595,7 @@ internal sealed class EmbeddingCacheEntrySeeder : IIsolationSeeder
 /// <summary>An answer of the enrichment cache of the workspace; its value is the secret.</summary>
 internal sealed class EnrichmentCacheEntrySeeder : IIsolationSeeder
 {
-    public Type EntityType { get; } = Type.GetType("PrismRag.Ingestion.Pipeline.EnrichmentCacheEntry, PrismRag.Ingestion", throwOnError: true)!;
+    public Type EntityType { get; } = Type.GetType("PrismRag.Ingestion.Stages.EnrichmentCacheEntry, PrismRag.Ingestion", throwOnError: true)!;
 
     public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
     {

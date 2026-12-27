@@ -158,7 +158,7 @@ internal sealed partial class EmbeddingCacheEvictionJob(IServiceScopeFactory sco
             var vectors = await context.Set<EmbeddingCacheEntry>().AcrossWorkspaces().Where(entry => entry.CreatedAt < before).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
 
             // What the enrichers answered ages out the same way (FR-ENR-006).
-            var answers = await context.Set<Pipeline.EnrichmentCacheEntry>().AcrossWorkspaces().Where(entry => entry.CreatedAt < before).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            var answers = await context.Set<Stages.EnrichmentCacheEntry>().AcrossWorkspaces().Where(entry => entry.CreatedAt < before).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             return vectors + answers;
         }
     }

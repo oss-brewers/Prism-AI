@@ -12,7 +12,6 @@ public sealed class AgentAndPipelineCommandsTests : IDisposable
 {
     private const string Agents = """{"items":[{"id":"agt_1","name":"Support","publishedVersion":2,"sharingScope":"workspace","tags":["help","orders"]},{"id":"agt_2","name":"Draft","publishedVersion":null,"sharingScope":"private","tags":[]}],"nextCursor":null}""";
 
-    private const string Pipelines = """[{"id":"pl_1","name":"Contracts","kind":"ingestion","latestVersion":1},{"id":"pl_2","name":"Scratch","kind":"ingestion","latestVersion":null}]""";
 
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("prismrag-agents-");
 
@@ -101,7 +100,7 @@ public sealed class AgentAndPipelineCommandsTests : IDisposable
         using var cli = await deployment.SignedInAsync();
 
         var missing = await cli.RunAsync($"agent import {Path.Combine(_folder.FullName, "absent.json")}");
-        var broken = await cli.RunAsync($"pipeline import {notJson}");
+        var broken = await cli.RunAsync($"agent import {notJson}");
 
         missing.ExitCode.Should().Be(2);
         missing.Error.Should().Contain("There is no file");
@@ -197,83 +196,5 @@ public sealed class AgentAndPipelineCommandsTests : IDisposable
         finished.Output.Should().Contain("run_1: succeeded, 4 steps").And.Contain("It ships today.");
         running.Output.Trim().Should().Be("run_2: running, 1 steps");
         cancelled.Output.Should().Contain("Asked to cancel the run run_2.");
-    }
-
-    [Fact]
-    public async Task Pipeline_list_get_publish_and_delete__by_name()
-    {
-        using var deployment = new ScriptedDeployment()
-            .Json("GET /api/v1/pipelines", Pipelines)
-            .Json("GET /api/v1/pipelines/pl_1", """{"id":"pl_1","name":"Contracts","latestVersion":1}""")
-            .Json("GET /api/v1/pipelines/pl_2", """{"id":"pl_2","name":"Scratch"}""")
-            .Json("POST /api/v1/pipelines/pl_2:publish", """{"number":1}""")
-            .Json("DELETE /api/v1/pipelines/pl_2", string.Empty);
-        using var cli = await deployment.SignedInAsync();
-
-        var table = await cli.RunAsync("pipeline list");
-        var published = await cli.RunAsync("pipeline get contracts");
-        var draft = await cli.RunAsync("pipeline get Scratch");
-        var version = await cli.RunAsync("pipeline publish Scratch --notes first");
-        var refused = await cli.RunAsync("pipeline delete Scratch");
-        var deleted = await cli.RunAsync("pipeline delete Scratch --yes");
-        var unknown = await cli.RunAsync("pipeline get Nothing");
-
-        table.Output.Should().Contain("Contracts").And.Contain("draft only");
-        published.Output.Should().Contain("Contracts (pl_1): version 1 published.");
-        draft.Output.Should().Contain("Scratch (pl_2): not published.");
-        version.Output.Should().Contain("Published version 1 of the pipeline pl_2.");
-        refused.ExitCode.Should().Be(2);
-        deleted.Output.Should().Contain("Deleted the pipeline pl_2.");
-        unknown.ExitCode.Should().Be(1);
-        unknown.Error.Should().Contain("There is no pipeline 'Nothing' here; see prism-rag pipeline list.");
-    }
-
-    [Fact]
-    public async Task Pipeline_export_of_a_version__and_import__report_the_missing_models()
-    {
-        var file = Path.Combine(_folder.FullName, "contracts.json");
-        using var deployment = new ScriptedDeployment()
-            .Json("GET /api/v1/pipelines", Pipelines)
-            .Json("GET /api/v1/pipelines/pl_1/export?version=1", """{"name":"Contracts","nodes":[]}""")
-            .Json("POST /api/v1/pipelines/import", """{"pipeline":{"id":"pl_7","name":"Contracts"},"missing":[]}""");
-        using var cli = await deployment.SignedInAsync();
-
-        var written = await cli.RunAsync($"pipeline export Contracts --version 1 --out {file}");
-        var imported = await cli.RunAsync($"pipeline import {file}");
-        deployment.Json("POST /api/v1/pipelines/import", """{"pipeline":{"id":"pl_8","name":"Contracts"},"missing":[{"model":"e@main@openai"}]}""");
-        var lacking = await cli.RunAsync($"pipeline import {file}");
-
-        written.Output.Should().Contain($"Wrote Contracts to {file}.");
-        imported.Output.Should().Contain("Imported the pipeline Contracts (pl_7).");
-        lacking.Output.Should().Contain("Imported the pipeline Contracts (pl_8); 1 model(s) it names are missing here.");
-    }
-
-    [Fact]
-    public async Task Pipeline_test__streams_each_step__and_a_failed_node_ends_with_exit_one()
-    {
-        var sample = Path.Combine(_folder.FullName, "sample.txt");
-        await File.WriteAllTextAsync(sample, "Annual leave is 25 days.", TestContext.Current.CancellationToken);
-        using var deployment = new ScriptedDeployment()
-            .Json("GET /api/v1/pipelines", Pipelines)
-            .Events("POST /api/v1/pipelines/pl_1:test", ("node.started", """{"nodeId":"parse"}"""), ("node.completed", """{"nodeId":"parse"}"""), ("test.completed", string.Empty))
-            .Events("POST /api/v1/pipelines/pl_2:test", ("node.started", """{"nodeId":"chunk"}"""), ("node.failed", """{"nodeId":"chunk"}"""));
-        using var cli = await deployment.SignedInAsync();
-
-        var passed = await cli.RunAsync($"pipeline test Contracts {sample} --version 1");
-        var failed = await cli.RunAsync($"pipeline test Scratch {sample}");
-        var json = await cli.RunAsync($"pipeline test Contracts {sample} -o json");
-        var missing = await cli.RunAsync($"pipeline test Contracts {Path.Combine(_folder.FullName, "absent.txt")}");
-
-        passed.ExitCode.Should().Be(0, passed.Error);
-        passed.Error.Should().Contain("node.started parse").And.Contain("node.completed parse");
-        passed.Output.Should().Contain("The test ran 3 step(s).");
-        deployment.Requests.Single(request => request.Path == "/api/v1/pipelines/pl_1:test" && request.Query.Contains("version", StringComparison.Ordinal)).Query.Should().Be("?name=sample.txt&version=1");
-        failed.ExitCode.Should().Be(1);
-        failed.Output.Should().Contain("The test failed; see the events above.");
-        failed.Error.Should().Contain("node.failed chunk");
-        json.ExitCode.Should().Be(0);
-        Json(json).GetArrayLength().Should().Be(3);
-        json.Error.Should().BeEmpty("the steps are told to a person only");
-        missing.ExitCode.Should().Be(2);
     }
 }

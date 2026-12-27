@@ -399,7 +399,7 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Ingestion
                     b.ToTable("ingestion_messages", (string)null);
                 });
 
-            modelBuilder.Entity("PrismRag.Ingestion.Pipeline.EnrichmentCacheEntry", b =>
+            modelBuilder.Entity("PrismRag.Ingestion.Stages.EnrichmentCacheEntry", b =>
                 {
                     b.Property<Guid>("WorkspaceId")
                         .HasColumnType("uuid")

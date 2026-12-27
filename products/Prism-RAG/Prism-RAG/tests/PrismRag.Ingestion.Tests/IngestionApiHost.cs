@@ -2,7 +2,6 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using PrismRag.AI.Canvas;
 using PrismRag.Client;
 using PrismRag.Ingestion.Application;
 using PrismRag.Ingestion.Domain;
@@ -17,13 +16,13 @@ internal sealed class FixedPipelines(string behaviour) : IPipelineCatalog
 {
     public string RefFor(EffectiveConfiguration configuration) => "test:" + behaviour;
 
-    public CanvasDocument? Resolve(EffectiveConfiguration configuration) => TestPipelines.ForTemplate(behaviour);
+    public IReadOnlyList<PrismRag.Ingestion.Stages.PlannedStage>? Plan(EffectiveConfiguration configuration) => TestPipelines.ForTemplate(behaviour);
 }
 
 /// <summary>
 /// The API host on a test server with an owner, a team workspace with the scripted provider's embedding model as its
 /// default, and a dataset. With <c>runsJobs</c> it also has the ingestion role, serves the queue and runs the test
-/// pipeline of the behaviour given, with the stub stage nodes.
+/// pipeline of the behaviour given, with the stub stages.
 /// </summary>
 internal sealed class IngestionApiHost : IAsyncDisposable
 {
@@ -91,12 +90,6 @@ internal sealed class IngestionApiHost : IAsyncDisposable
             Configure = realPipeline ? configure : builder =>
             {
                 builder.Services.Replace(ServiceDescriptor.Singleton<IPipelineCatalog>(new FixedPipelines(behaviour)));
-                builder.Services.RemoveAll<PrismRag.Abstractions.Agents.IWorkflowNodeFactory>();
-                foreach (var factory in TestPipelines.Factories(log))
-                {
-                    builder.Services.AddSingleton(factory);
-                }
-
                 builder.Services.RemoveAll<PrismRag.Ingestion.Stages.IIngestionStage>();
                 foreach (var stage in TestPipelines.Stages(log))
                 {

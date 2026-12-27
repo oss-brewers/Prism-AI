@@ -179,7 +179,7 @@ internal sealed class FixtureCorpus : IDisposable
     public static async Task<IReadOnlyList<CorpusDocument>> ChunkAsync(CancellationToken cancellationToken)
     {
         using var catalogue = new PluginCatalogue();
-        IPipelineChunkingPath path = new PlatformPipelineChunkingPath(catalogue);
+        IPipelineChunkingPath path = new StagePipelineChunkingPath(catalogue);
         var names = Directory.GetFiles(Path.Combine(ParityFixture.FixturesRoot, "corpus", "documents")).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToList();
         var documents = new List<CorpusDocument>();
         for (var index = 0; index < names.Count; index++)

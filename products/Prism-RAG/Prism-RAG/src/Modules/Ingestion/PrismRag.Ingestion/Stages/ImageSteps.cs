@@ -9,7 +9,7 @@ using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Storage;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Ingestion.Pipeline;
+namespace PrismRag.Ingestion.Stages;
 
 /// <summary>
 /// The models a parser may call (WP-5.5), resolved by the model gateway in the document's workspace on the background

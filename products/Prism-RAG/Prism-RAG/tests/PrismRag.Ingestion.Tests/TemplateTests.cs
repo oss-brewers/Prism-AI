@@ -21,7 +21,7 @@ public sealed class TemplateCatalogTests
 
         status.Should().Be(HttpStatusCode.OK, body.ToString());
         var templates = body.EnumerateArray().ToList();
-        templates.Select(template => template.GetProperty("id").GetString()).Should().Equal(PrismRag.Ingestion.Pipeline.BuiltInPipelineResolver.Templates);
+        templates.Select(template => template.GetProperty("id").GetString()).Should().Equal(PrismRag.Ingestion.Stages.BuiltInStagePlan.Templates);
         templates.Should().OnlyContain(template => template.GetProperty("description").GetString()!.Length > 0 && template.GetProperty("example").GetString()!.Length > 0 && template.GetProperty("formats").GetArrayLength() > 0);
         templates.Single(template => template.GetProperty("id").GetString() == "table").GetProperty("formats").EnumerateArray().Select(format => format.GetString()).Should().Contain("xlsx");
     }
@@ -62,7 +62,7 @@ public sealed class TemplateEndToEndTests
     public async Task A_document_of_each_template__ingests_to_succeeded_with_the_chunks_of_its_chunker()
     {
         var completions = new PrismRag.Testing.ApiHost.ScriptedCompletions { ScriptRetrieval = false };
-        completions.Features.Add(PrismRag.Ingestion.Pipeline.VisionEnhancementStep.Feature);
+        completions.Features.Add(PrismRag.Ingestion.Stages.VisionEnhancementStep.Feature);
         completions.Chats.Enqueue(new ScriptedChatClient().Reply("A diagram of the cooling loop of the plant."));
         completions.Speech = new ScriptedSpeechToText().Reply(new Transcript("Welcome. The release is on schedule.", "en", TimeSpan.FromSeconds(1), [new TranscriptSegment(TimeSpan.Zero, TimeSpan.FromSeconds(0.4), "Welcome."), new TranscriptSegment(TimeSpan.FromSeconds(0.4), TimeSpan.FromSeconds(1), "The release is on schedule.")]));
         await using var host = await IngestionApiHost.StartAsync(runsJobs: true, realPipeline: true, configure: completions.Configure, extra: new Dictionary<string, string?>

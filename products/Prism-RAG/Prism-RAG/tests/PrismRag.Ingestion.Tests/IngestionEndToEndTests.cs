@@ -71,7 +71,7 @@ public sealed class FigureDescriptionEndToEndTests
     public async Task A_figure__is_chunked_with_its_image_and_its_description_and_the_image_is_served()
     {
         var completions = new PrismRag.Testing.ApiHost.ScriptedCompletions { ScriptRetrieval = false };
-        completions.Features.Add(PrismRag.Ingestion.Pipeline.VisionEnhancementStep.Feature);
+        completions.Features.Add(PrismRag.Ingestion.Stages.VisionEnhancementStep.Feature);
         completions.Chats.Enqueue(new ScriptedChatClient().Reply("A diagram of the cooling loop of the plant."));
         await using var host = await IngestionApiHost.StartAsync(runsJobs: true, realPipeline: true, configure: completions.Configure);
         using var owner = await host.OwnerAsync();

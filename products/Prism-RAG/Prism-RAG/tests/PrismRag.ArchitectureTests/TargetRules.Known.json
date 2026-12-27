@@ -1,7 +1,5 @@
 {
-  "no-ai-reference": [
-    "src/Modules/Ingestion/PrismRag.Ingestion/PrismRag.Ingestion.csproj"
-  ],
+  "no-ai-reference": [],
   "no-agent-abstractions": [],
   "no-leaving-contracts": [
     "src/Modules/Knowledge/PrismRag.Knowledge/Application/DocumentAccess.cs",
@@ -104,8 +102,6 @@
     "operations",
     "outbox_messages",
     "pending_requests",
-    "pipeline_versions",
-    "pipelines",
     "quarantined_uploads",
     "quota_usage",
     "quotas",

@@ -109,7 +109,7 @@ internal static class Datasets
         text is null ? (SharingScope?)null : SharingScopes.Parse(text).Map(scope => (SharingScope?)scope);
 }
 
-internal sealed class CreateDatasetHandler(KnowledgeDbContext context, IKnowledgeContext workspace, IModelResolver models, IEnumerable<IPipelineVersionDirectory> pipelines, TimeProvider timeProvider) : ICommandHandler<CreateDatasetCommand, VersionedDataset>
+internal sealed class CreateDatasetHandler(KnowledgeDbContext context, IKnowledgeContext workspace, IModelResolver models, TimeProvider timeProvider) : ICommandHandler<CreateDatasetCommand, VersionedDataset>
 {
     public async Task<Result<VersionedDataset>> HandleAsync(CreateDatasetCommand command, CancellationToken cancellationToken)
     {
@@ -131,12 +131,7 @@ internal sealed class CreateDatasetHandler(KnowledgeDbContext context, IKnowledg
             return resolved.Error;
         }
 
-        var mode = await PipelinePins.ApplyAsync(resolved.Value, request.PipelineVersionId, null, pipelines, cancellationToken).ConfigureAwait(false);
-        if (mode.IsFailure)
-        {
-            return mode.Error;
-        }
-
+        var mode = resolved;
         var embedding = await Datasets.EmbeddingModelAsync(models, request.EmbeddingModel, cancellationToken).ConfigureAwait(false);
         if (embedding.IsFailure)
         {
@@ -175,7 +170,7 @@ internal sealed class CreateDatasetHandler(KnowledgeDbContext context, IKnowledg
     }
 }
 
-internal sealed class UpdateDatasetHandler(KnowledgeDbContext context, IKnowledgeAuthorizer permissions, IModelResolver models, EmbeddingCompatibilityChecker checker, IEnumerable<IPipelineVersionDirectory> pipelines, TimeProvider timeProvider) : ICommandHandler<UpdateDatasetCommand, VersionedDataset>
+internal sealed class UpdateDatasetHandler(KnowledgeDbContext context, IKnowledgeAuthorizer permissions, IModelResolver models, EmbeddingCompatibilityChecker checker, TimeProvider timeProvider) : ICommandHandler<UpdateDatasetCommand, VersionedDataset>
 {
     public async Task<Result<VersionedDataset>> HandleAsync(UpdateDatasetCommand command, CancellationToken cancellationToken)
     {
@@ -205,7 +200,7 @@ internal sealed class UpdateDatasetHandler(KnowledgeDbContext context, IKnowledg
         }
 
         ParsingMode? mode = null;
-        if (request.Template is not null || request.Parser is not null || request.Chunker is not null || request.Indexer is not null || request.Enrichment is not null || request.PipelineVersionId is not null)
+        if (request.Template is not null || request.Parser is not null || request.Chunker is not null || request.Indexer is not null || request.Enrichment is not null)
         {
             var resolved = ParsingModeDefaults.Resolve(request.Template, request.Parser, request.Chunker, request.Indexer, dataset.ParsingMode, request.Enrichment);
             if (resolved.IsFailure)
@@ -213,13 +208,7 @@ internal sealed class UpdateDatasetHandler(KnowledgeDbContext context, IKnowledg
                 return resolved.Error;
             }
 
-            var pinned = await PipelinePins.ApplyAsync(resolved.Value, request.PipelineVersionId, dataset.ParsingMode.PipelineVersionId, pipelines, cancellationToken).ConfigureAwait(false);
-            if (pinned.IsFailure)
-            {
-                return pinned.Error;
-            }
-
-            mode = pinned.Value;
+            mode = resolved.Value;
         }
 
         var now = timeProvider.GetUtcNow();
@@ -483,37 +472,5 @@ internal sealed class KnowledgeIndexEraser(KnowledgeDbContext context, ISearchIn
         {
             return false;
         }
-    }
-}
-
-/// <summary>
-/// A dataset's pinned pipeline version (FR-DS-006): one asked for must be a published version the caller may select; the
-/// empty id unpins; none asked for keeps the one pinned before, whatever else of the parsing mode changes.
-/// </summary>
-internal static class PipelinePins
-{
-    public static async Task<Result<ParsingMode>> ApplyAsync(ParsingMode mode, Guid? requested, Guid? current, IEnumerable<IPipelineVersionDirectory> directories, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(mode);
-        ArgumentNullException.ThrowIfNull(directories);
-        if (requested is not { } version)
-        {
-            return mode with { PipelineVersionId = current };
-        }
-
-        if (version == Guid.Empty)
-        {
-            return mode with { PipelineVersionId = null };
-        }
-
-        foreach (var directory in directories)
-        {
-            if (await directory.SelectableAsync(version, cancellationToken).ConfigureAwait(false))
-            {
-                return mode with { PipelineVersionId = version };
-            }
-        }
-
-        return Error.NotFound(KnowledgeErrors.PipelineVersionNotFound, $"There is no published pipeline version {version} you may use. Publish the pipeline, or ask its owner to share it.");
     }
 }

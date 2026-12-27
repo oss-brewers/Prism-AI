@@ -3,7 +3,6 @@ using PrismRag.Abstractions.Access;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using PrismRag.Abstractions.Messaging;
-using PrismRag.AI.Runs;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Ingestion.Contracts;
@@ -177,7 +176,6 @@ internal sealed class IngestionService(
     IDocumentLifecycle documents,
     IJobScheduler jobs,
     IPipelineCatalog pipelines,
-    IWorkflowRunService runs,
     IKnowledgeContext workspace,
     TimeProvider clock,
     IQuotaService? quotas = null) : IIngestionService
@@ -277,15 +275,7 @@ internal sealed class IngestionService(
         await recorder.SaveAsync(ended, DocumentIngestionStatus.Cancelled, cancellationToken).ConfigureAwait(false);
         await recorder.SaveAsync(active.Except(ended).ToList(), null, cancellationToken).ConfigureAwait(false);
 
-        // A running run is stopped at once through its workflow run; its worker also sees the flag within seconds.
-        foreach (var run in active.Except(ended))
-        {
-            if (run.WorkflowRunId is { } workflowRun)
-            {
-                await runs.CancelAsync(workflowRun, cancellationToken).ConfigureAwait(false);
-            }
-        }
-
+        // A running run's worker sees the flag within seconds and stops its stage (CancellationRegistry).
         return new IngestionCancelResponse(active.Count);
     }
 
