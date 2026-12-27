@@ -37,7 +37,7 @@ public static partial class StrategyKit
 
         // Its passages come from the pipeline, and its datasets are the retrieval's.
         var pipeline = new RecordingPipeline();
-        var answered = await strategy.RetrieveAsync(Context(pipeline, new StrategyBudget(8, 50_000), DateTimeOffset.UtcNow.AddMinutes(1)), cancellationToken).ConfigureAwait(false);
+        var answered = await strategy.RetrieveAsync(Context(pipeline, new StrategyBudget(8, 50_000), TimeProvider.System.GetUtcNow().AddMinutes(1)), cancellationToken).ConfigureAwait(false);
         if (answered.IsFailure)
         {
             faults.Add($"It failed a plain retrieval: {answered.Error.Message}");
@@ -62,14 +62,14 @@ public static partial class StrategyKit
         }
 
         // A spent budget is a bound, not a failure.
-        var spent = await strategy.RetrieveAsync(Context(new RecordingPipeline(), new StrategyBudget(0, 0), DateTimeOffset.UtcNow.AddMinutes(1)), cancellationToken).ConfigureAwait(false);
+        var spent = await strategy.RetrieveAsync(Context(new RecordingPipeline(), new StrategyBudget(0, 0), TimeProvider.System.GetUtcNow().AddMinutes(1)), cancellationToken).ConfigureAwait(false);
         if (spent.IsFailure)
         {
             faults.Add($"It failed when its model budget was spent, rather than answering complete or partial: {spent.Error.Message}");
         }
 
         // A failing pipeline is not an empty answer.
-        var broken = await strategy.RetrieveAsync(Context(new RecordingPipeline(fail: true), new StrategyBudget(8, 50_000), DateTimeOffset.UtcNow.AddMinutes(1)), cancellationToken).ConfigureAwait(false);
+        var broken = await strategy.RetrieveAsync(Context(new RecordingPipeline(fail: true), new StrategyBudget(8, 50_000), TimeProvider.System.GetUtcNow().AddMinutes(1)), cancellationToken).ConfigureAwait(false);
         if (broken.IsSuccess && broken.Value.Completeness == Completeness.Complete)
         {
             faults.Add("It answered as complete when the pipeline failed.");
@@ -77,7 +77,7 @@ public static partial class StrategyKit
 
         // A passed deadline is answered soon.
         var clock = Stopwatch.StartNew();
-        await strategy.RetrieveAsync(Context(new RecordingPipeline(), new StrategyBudget(8, 50_000), DateTimeOffset.UtcNow.AddSeconds(-1)), cancellationToken).ConfigureAwait(false);
+        await strategy.RetrieveAsync(Context(new RecordingPipeline(), new StrategyBudget(8, 50_000), TimeProvider.System.GetUtcNow().AddSeconds(-1)), cancellationToken).ConfigureAwait(false);
         if (clock.Elapsed > TimeSpan.FromSeconds(5))
         {
             faults.Add($"It took {clock.Elapsed.TotalSeconds:F1} s after its deadline had passed.");

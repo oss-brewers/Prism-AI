@@ -13,7 +13,15 @@ namespace PrismRag.Client.Generated.Models
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class TemplateTestRequest : IParsable
     {
-        /// <summary>The results to return: `blocks`, `chunks`, `items`, `prompts`.</summary>
+        /// <summary>The datasets a retrieval template&apos;s test searches, by identifier, when the template names none.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<string>? Datasets { get; set; }
+#nullable restore
+#else
+        public List<string> Datasets { get; set; }
+#endif
+        /// <summary>The results to return: `blocks`, `chunks`, `items`, `prompts`, `trace`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public List<string>? Include { get; set; }
@@ -63,6 +71,7 @@ namespace PrismRag.Client.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "datasets", n => { Datasets = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "include", n => { Include = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "sample", n => { Sample = n.GetObjectValue<global::PrismRag.Client.Generated.Models.TemplateTestSample>(global::PrismRag.Client.Generated.Models.TemplateTestSample.CreateFromDiscriminatorValue); } },
                 { "stopAfter", n => { StopAfter = n.GetStringValue(); } },
@@ -76,6 +85,7 @@ namespace PrismRag.Client.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteCollectionOfPrimitiveValues<string>("datasets", Datasets);
             writer.WriteCollectionOfPrimitiveValues<string>("include", Include);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.TemplateTestSample>("sample", Sample);
             writer.WriteStringValue("stopAfter", StopAfter);

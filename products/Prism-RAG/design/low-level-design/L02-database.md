@@ -228,7 +228,7 @@ Stay with the common changes:
 | Table | Notes |
 |---|---|
 | `evaluation_sets` | `cases jsonb`, at most 200. A case gains optional `answer` and `statements` for the answer measures |
-| `evaluation_runs` | `settings jsonb` gains `template` and `strategy`; `metrics jsonb` gains the answer measures and `cost` |
+| `evaluation_runs` | Gains `strategy varchar(64)` (default `hybrid`), `template varchar(300)`, `answers jsonb` (the answer measures) and `cost jsonb` as their own columns (migration `EvaluationByStrategy`, schema 1.29; C5.9) |
 | `saved_queries` | — |
 | `memories` | `sharing`; `extraction jsonb` becomes `extraction_template_version_id uuid` (null: the built-in) |
 | `memory_messages` | Unique on memory and sequence. An index on (`tenant_id`, `end_user`) is added, for forgetting a user |

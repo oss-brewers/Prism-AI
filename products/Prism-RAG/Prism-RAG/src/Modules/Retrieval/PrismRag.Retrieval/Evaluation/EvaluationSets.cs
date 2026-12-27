@@ -108,10 +108,11 @@ internal sealed class EvaluationSets(RetrievalDbContext context, IRetrievalServi
         }
 
         // The page holds at least the depth of the metrics. The run retrieves, and answers, under its template and strategy (C5.9).
-        var asked = settings.TopN >= k ? settings : settings with { TopN = k };
+        // Under a template the page is the template's: a request may only narrow it.
+        var asked = settings.TopN >= k || request.Template is not null ? settings : settings with { TopN = k };
         var started = clock.GetTimestamp();
         var answers = request.Answers ? services?.GetService(typeof(IAnswerService)) as IAnswerService : null;
-        var measurer = new AnswerMeasurer(services?.GetService(typeof(PrismRag.Abstractions.Models.IModelResolver)) as PrismRag.Abstractions.Models.IModelResolver);
+        var measurer = new AnswerMeasurer(services?.GetService(typeof(PrismRag.Abstractions.Models.IModelResolver)) as PrismRag.Abstractions.Models.IModelResolver, services?.GetService(typeof(PrismRag.Abstractions.Documents.ITextAnalyzer)) as PrismRag.Abstractions.Documents.ITextAnalyzer);
         var measures = new List<AnswerMeasures>();
         var strategy = request.Strategy;
         long answerTokens = 0;

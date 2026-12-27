@@ -4,6 +4,7 @@ using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item;
+using PrismRag.Client.Generated.Api.V1.Datasets.WithDatasetIdApplyProfile;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
 using System.IO;
@@ -138,6 +139,16 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets
             requestInfo.Headers.TryAdd("Accept", "application/json");
             requestInfo.SetContentFromParsable(RequestAdapter, "application/json", body);
             return requestInfo;
+        }
+        /// <summary>
+        /// Builds and executes requests for operations under \api\v1\datasets\{datasetId}:apply-profile
+        /// </summary>
+        /// <returns>A <see cref="global::PrismRag.Client.Generated.Api.V1.Datasets.WithDatasetIdApplyProfile.WithDatasetIdApplyProfileRequestBuilder"/></returns>
+        /// <param name="datasetId">The path parameter: datasetId</param>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.WithDatasetIdApplyProfile.WithDatasetIdApplyProfileRequestBuilder WithDatasetIdApplyProfile(string datasetId)
+        {
+            if(string.IsNullOrEmpty(datasetId)) throw new ArgumentNullException(nameof(datasetId));
+            return new global::PrismRag.Client.Generated.Api.V1.Datasets.WithDatasetIdApplyProfile.WithDatasetIdApplyProfileRequestBuilder(PathParameters, RequestAdapter, datasetId);
         }
         /// <summary>
         /// Returns a request builder with the provided arbitrary URL. Using this method means any other path or query parameters are ignored.

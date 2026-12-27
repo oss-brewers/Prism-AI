@@ -102,7 +102,7 @@ public sealed class CorrectiveStrategyTests
             Request = new ResolvedRetrieval(request, CorrectiveStrategy.Id, RetrievalSettings.Default, [_primary, _fallback]) { FallbackDatasets = [_fallback] },
             Principal = new KnowledgePrincipal(WorkspaceId.New(), "dana", PrincipalKind.User),
             Settings = JsonSerializer.SerializeToElement(settings ?? new { }),
-            Deadline = DateTimeOffset.UtcNow.AddMinutes(1),
+            Deadline = TimeProvider.System.GetUtcNow().AddMinutes(1),
             Budget = budget ?? new StrategyBudget(24, 200_000),
             Pipeline = pipeline,
             Models = models,

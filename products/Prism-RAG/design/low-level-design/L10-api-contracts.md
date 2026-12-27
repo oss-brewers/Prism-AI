@@ -114,8 +114,8 @@ The wire shapes of the routes that are new or changed, the events of an answer a
 
 | Method and path | Body | Answer |
 |---|---|---|
-| `GET /catalog/profiles` | — | `{ profiles: [{ reference, architecture, summary, parameters, requires, available, unavailableReason? }] }`, with an entity tag |
-| `POST /datasets/{id}:apply-profile` | `{ profile, parameters, dryRun }` | `{ pinned: [references], created: [{ kind, name, version }], affectedDocuments, findings }`. `422 profile.parameters_invalid` with field errors |
+| `GET /catalog/profiles` | — | `[ { name, architecture, description, summary, parameters, requires, available, unavailable? } ]`, the built-in profiles, with an entity tag (C5.10; a tenant's profiles are listed by `GET /templates?kind=profile`) |
+| `POST /datasets/{id}:apply-profile` | `{ profile, parameters, dryRun }` | `{ profile, dryRun, templates: [ { kind, reference, created, overrides } ], ingestionPins: [references], affectedDocuments, retrieval, findings }`. `422` with `findings` when the parameters are not valid; `404` for an unknown profile (C5.10) |
 | `GET /catalog/ontologies` | — | The ontologies the tenant may read, built-in and its own, with their type names |
 
 ## 4. Retrieval and answers

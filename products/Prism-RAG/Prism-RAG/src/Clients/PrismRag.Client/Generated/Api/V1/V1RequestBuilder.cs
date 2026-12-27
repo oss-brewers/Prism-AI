@@ -3,8 +3,10 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Admin;
+using PrismRag.Client.Generated.Api.V1.Answers;
 using PrismRag.Client.Generated.Api.V1.ApiKeys;
 using PrismRag.Client.Generated.Api.V1.Catalog;
+using PrismRag.Client.Generated.Api.V1.CitationsAttribute;
 using PrismRag.Client.Generated.Api.V1.CompilationTemplateGroups;
 using PrismRag.Client.Generated.Api.V1.CompilationTemplates;
 using PrismRag.Client.Generated.Api.V1.Connectors;
@@ -30,6 +32,7 @@ using PrismRag.Client.Generated.Api.V1.TemplatesExport;
 using PrismRag.Client.Generated.Api.V1.TemplatesImport;
 using PrismRag.Client.Generated.Api.V1.TemplatesTest;
 using PrismRag.Client.Generated.Api.V1.TemplatesValidate;
+using PrismRag.Client.Generated.Api.V1.Tools;
 using PrismRag.Client.Generated.Api.V1.Uploads;
 using PrismRag.Client.Generated.Api.V1.WebhookSubscriptions;
 using System.Collections.Generic;
@@ -49,6 +52,11 @@ namespace PrismRag.Client.Generated.Api.V1
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Admin.AdminRequestBuilder(PathParameters, RequestAdapter);
         }
+        /// <summary>The answers property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Answers.AnswersRequestBuilder Answers
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Answers.AnswersRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The apiKeys property</summary>
         public global::PrismRag.Client.Generated.Api.V1.ApiKeys.ApiKeysRequestBuilder ApiKeys
         {
@@ -58,6 +66,11 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.Catalog.CatalogRequestBuilder Catalog
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Catalog.CatalogRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The citationsAttribute property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.CitationsAttribute.CitationsAttributeRequestBuilder CitationsAttribute
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.CitationsAttribute.CitationsAttributeRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The compilationTemplateGroups property</summary>
         public global::PrismRag.Client.Generated.Api.V1.CompilationTemplateGroups.CompilationTemplateGroupsRequestBuilder CompilationTemplateGroups
@@ -183,6 +196,11 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.TemplatesValidate.TemplatesValidateRequestBuilder TemplatesValidate
         {
             get => new global::PrismRag.Client.Generated.Api.V1.TemplatesValidate.TemplatesValidateRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The tools property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Tools.ToolsRequestBuilder Tools
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Tools.ToolsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The uploads property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Uploads.UploadsRequestBuilder Uploads

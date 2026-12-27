@@ -95,6 +95,8 @@ Inheritance of an ontology adds to its parent (refinement of section 3, 2026-12-
 | `extraction` | List | Extraction template references |
 | `bindings` | Object | A parameter name to a list of `<kind>:<JSON Pointer>` places it is written in the templates applying creates |
 
+Applying a profile (`ProfileApplier`, C5.10): the parameters are checked against the schema and substituted; each template whose values differ from the profile's becomes a tenant template named `<profile>-<kind>-<hash>` (the hash of the template's reference and its values) that `extends` the profile's and holds the values at their pointers, saved and published; publishing the same document again answers `unchanged`, so applying twice publishes nothing new. The ingestion references are pinned on the dataset through `ITemplateDatasets.PinAsync`, which the Knowledge module implements. The retrieval template is returned for answers and retrieval to name: a dataset has no default retrieval template yet. A built-in profile named without a version is its latest version.
+
 The JSON Schema of each kind is embedded in the Templates module and served at `GET /catalog/templates`. The schemas of plugin options are not in it: they are joined at validation from the catalogue.
 
 ## 2. Canonical form and identity

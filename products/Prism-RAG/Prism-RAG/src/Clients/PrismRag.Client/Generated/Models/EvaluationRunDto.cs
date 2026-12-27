@@ -13,6 +13,14 @@ namespace PrismRag.Client.Generated.Models
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class EvaluationRunDto : IParsable
     {
+        /// <summary>The answers property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.AnswerMeasures? Answers { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.AnswerMeasures Answers { get; set; }
+#endif
         /// <summary>The cases property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -20,6 +28,14 @@ namespace PrismRag.Client.Generated.Models
 #nullable restore
 #else
         public List<global::PrismRag.Client.Generated.Models.EvaluationCaseResult> Cases { get; set; }
+#endif
+        /// <summary>The cost property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.EvaluationCost? Cost { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.EvaluationCost Cost { get; set; }
 #endif
         /// <summary>The id property</summary>
         public Guid? Id { get; set; }
@@ -43,6 +59,22 @@ namespace PrismRag.Client.Generated.Models
 #else
         public global::PrismRag.Client.Generated.Models.RetrievalSettings Settings { get; set; }
 #endif
+        /// <summary>The strategy the run retrieved with (C5.9).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Strategy { get; set; }
+#nullable restore
+#else
+        public string Strategy { get; set; }
+#endif
+        /// <summary>The retrieval template the run named, if any (C5.9).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Template { get; set; }
+#nullable restore
+#else
+        public string Template { get; set; }
+#endif
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
         /// </summary>
@@ -61,12 +93,16 @@ namespace PrismRag.Client.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "answers", n => { Answers = n.GetObjectValue<global::PrismRag.Client.Generated.Models.AnswerMeasures>(global::PrismRag.Client.Generated.Models.AnswerMeasures.CreateFromDiscriminatorValue); } },
                 { "cases", n => { Cases = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.EvaluationCaseResult>(global::PrismRag.Client.Generated.Models.EvaluationCaseResult.CreateFromDiscriminatorValue)?.AsList(); } },
+                { "cost", n => { Cost = n.GetObjectValue<global::PrismRag.Client.Generated.Models.EvaluationCost>(global::PrismRag.Client.Generated.Models.EvaluationCost.CreateFromDiscriminatorValue); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "metrics", n => { Metrics = n.GetObjectValue<global::PrismRag.Client.Generated.Models.EvaluationMetrics>(global::PrismRag.Client.Generated.Models.EvaluationMetrics.CreateFromDiscriminatorValue); } },
                 { "ranAt", n => { RanAt = n.GetDateTimeOffsetValue(); } },
                 { "set", n => { Set = n.GetGuidValue(); } },
                 { "settings", n => { Settings = n.GetObjectValue<global::PrismRag.Client.Generated.Models.RetrievalSettings>(global::PrismRag.Client.Generated.Models.RetrievalSettings.CreateFromDiscriminatorValue); } },
+                { "strategy", n => { Strategy = n.GetStringValue(); } },
+                { "template", n => { Template = n.GetStringValue(); } },
             };
         }
         /// <summary>
@@ -76,12 +112,16 @@ namespace PrismRag.Client.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.AnswerMeasures>("answers", Answers);
             writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.EvaluationCaseResult>("cases", Cases);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.EvaluationCost>("cost", Cost);
             writer.WriteGuidValue("id", Id);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.EvaluationMetrics>("metrics", Metrics);
             writer.WriteDateTimeOffsetValue("ranAt", RanAt);
             writer.WriteGuidValue("set", Set);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.RetrievalSettings>("settings", Settings);
+            writer.WriteStringValue("strategy", Strategy);
+            writer.WriteStringValue("template", Template);
         }
     }
 }

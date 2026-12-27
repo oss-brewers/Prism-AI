@@ -3258,6 +3258,7 @@ const PrismRag.Abstractions.Models.ModelFeatures.AnswersCheck = "answers.check" 
 const PrismRag.Abstractions.Models.ModelFeatures.AnswersCite = "answers.cite" -> string!
 const PrismRag.Abstractions.Models.ModelFeatures.AnswersGenerate = "answers.generate" -> string!
 const PrismRag.Abstractions.Models.ModelFeatures.CompilationEmbed = "compilation.embed" -> string!
+const PrismRag.Abstractions.Models.ModelFeatures.EvaluationGrade = "evaluation.grade" -> string!
 const PrismRag.Abstractions.Models.ModelFeatures.IngestionEmbed = "ingestion.embed" -> string!
 const PrismRag.Abstractions.Models.ModelFeatures.IngestionOcr = "ingestion.ocr" -> string!
 const PrismRag.Abstractions.Models.ModelFeatures.IngestionTranscribe = "ingestion.transcribe" -> string!

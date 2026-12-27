@@ -235,7 +235,7 @@ public sealed class PipelineServiceTests
 
         var response = (await harness.RetrieveAsync("annual leave", request => request with { Template = "answers" })).Value;
 
-        response.Chunks.Should().OnlyContain(chunk => chunk.Text == chunk.Text.ToUpperInvariant());
+        response.Chunks.Should().OnlyContain(chunk => string.Equals(chunk.Text, chunk.Text.ToUpperInvariant(), StringComparison.Ordinal));
     }
 
     [Fact]

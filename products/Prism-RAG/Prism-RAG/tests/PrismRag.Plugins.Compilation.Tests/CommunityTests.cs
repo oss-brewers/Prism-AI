@@ -184,6 +184,8 @@ public sealed class CommunityIncrementalTests
 [Trait("Category", "Unit")]
 public sealed class CommunityReportTests
 {
+    private static readonly JsonSerializerOptions _web = new(JsonSerializerDefaults.Web);
+
     [Fact]
     public async Task A_report_is_titled__summarised__rated__and_its_findings_cite_entities__resting_on_its_members_documents()
     {
@@ -196,7 +198,7 @@ public sealed class CommunityReportTests
         community.Fields["rating"].Should().Be("6");
         community.Fields[CompiledRecords.SourceDocuments].Should().Be(document.ToString());
         community.Fields.Should().NotContainKey("fallback");
-        var findings = JsonSerializer.Deserialize<List<CommunityFinding>>(community.Fields["findings"], new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        var findings = JsonSerializer.Deserialize<List<CommunityFinding>>(community.Fields["findings"], _web)!;
         findings.Should().ContainSingle().Which.Entities.Should().ContainSingle().Which.Should().StartWith("entity/");
         community.Body.Should().Contain("- Group1");
         Communities.Level(community).Should().Be(0);

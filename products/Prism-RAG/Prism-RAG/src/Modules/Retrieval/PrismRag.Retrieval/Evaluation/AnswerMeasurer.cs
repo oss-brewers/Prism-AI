@@ -22,7 +22,7 @@ internal sealed record MeasuredAnswer(string Text, IReadOnlyList<CitationSpan> C
 /// call a case, or, without a grader or when its answer is not the JSON asked for, by the share of a sentence's words the
 /// passages hold.
 /// </summary>
-internal sealed partial class AnswerMeasurer(IModelResolver? models)
+internal sealed partial class AnswerMeasurer(IModelResolver? models, PrismRag.Abstractions.Documents.ITextAnalyzer? analyzer = null)
 {
     /// <summary>The grader's name when there is no model.</summary>
     public const string Lexical = "lexical";
@@ -82,7 +82,7 @@ internal sealed partial class AnswerMeasurer(IModelResolver? models)
     }
 
     /// <summary>The sentences of a text, with where each starts and ends.</summary>
-    internal static List<(string Text, int Start, int End)> Sentences(string text)
+    internal List<(string Text, int Start, int End)> Sentences(string text)
     {
         var sentences = new List<(string, int, int)>();
         foreach (Match match in SentencePattern().Matches(text ?? string.Empty))
@@ -97,7 +97,7 @@ internal sealed partial class AnswerMeasurer(IModelResolver? models)
     }
 
     // The lexical grader: a sentence is supported when the passages hold most of its words.
-    private static Judged Lexically(EvaluationCase item, MeasuredAnswer answer, List<(string Text, int Start, int End)> sentences)
+    private Judged Lexically(EvaluationCase item, MeasuredAnswer answer, List<(string Text, int Start, int End)> sentences)
     {
         var all = answer.Sources.SelectMany(source => Words(source.Text ?? string.Empty)).ToHashSet(StringComparer.Ordinal);
         var grounded = (double)sentences.Count(sentence => Held(sentence.Text, all)) / sentences.Count;
@@ -224,20 +224,44 @@ internal sealed partial class AnswerMeasurer(IModelResolver? models)
             ? [.. list.EnumerateArray().Where(value => value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var n) && n >= 1 && n <= count).Select(value => value.GetInt32())]
             : [];
 
-    private static bool Held(string sentence, HashSet<string> words)
+    private bool Held(string sentence, HashSet<string> words)
     {
         var own = Words(sentence);
         return own.Count > 0 && (double)own.Count(words.Contains) / own.Count >= Support;
     }
 
-    private static List<string> Words(string text) =>
-        [.. WordPattern().Matches(text).Select(match => match.Value.ToUpperInvariant()).Where(word => word.Length >= 3)];
+    // The words of a text by the deployment's analyser; without one, runs of letters and digits.
+    private List<string> Words(string text)
+    {
+        if (analyzer is not null)
+        {
+            return [.. analyzer.Analyze(text, PrismRag.Abstractions.Documents.AnalysisMode.Query).Select(token => token.Text.ToUpperInvariant()).Where(word => word.Length >= 3)];
+        }
+
+        var words = new List<string>();
+        var word = new StringBuilder();
+        foreach (var character in text.Append(' '))
+        {
+            if (char.IsLetterOrDigit(character))
+            {
+                word.Append(char.ToUpperInvariant(character));
+            }
+            else if (word.Length > 0)
+            {
+                if (word.Length >= 3)
+                {
+                    words.Add(word.ToString());
+                }
+
+                word.Clear();
+            }
+        }
+
+        return words;
+    }
 
     [GeneratedRegex(@"[^.!?\n]+[.!?]*")]
     private static partial Regex SentencePattern();
-
-    [GeneratedRegex(@"[\p{L}\p{N}]+")]
-    private static partial Regex WordPattern();
 
     private sealed record Judged(double Groundedness, double? CitationPrecision, double? Statements);
 }

@@ -8,7 +8,7 @@ using System;
 namespace PrismRag.Client.Generated.Models
 {
     /// <summary>
-    /// What a test runs on: a text, or a file&apos;s content in base64 with its name and media type. A stored document or anuploaded blob is refused for now (C4.9; the samples of L04, section 8, that read the dataset come with C5.1).
+    /// What a test runs on: a text, or a file&apos;s content in base64 with its name and media type; for a retrieval template, thetext is the question. A stored document or an uploaded blob is refused for now (the samples of L04, section 8, thatread a dataset come with C5.10).
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class TemplateTestSample : IParsable

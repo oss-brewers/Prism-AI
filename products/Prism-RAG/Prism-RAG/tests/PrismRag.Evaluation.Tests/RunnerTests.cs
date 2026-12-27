@@ -284,8 +284,8 @@ public sealed class EvaluationRunnerTests : IDisposable
         recording.Exists.Should().BeTrue();
         (await EvaluationCommand.RunAsync(options with { Mode = EvaluationMode.Replay, UpdateBaseline = false }, replayed, Cancellation)).Should().BeTrue();
 
-        recorded.ToString().Should().Contain("Suite three, mode record, judge lexical: 3 cases.");
-        replayed.ToString().Should().Contain("Suite three, mode replay, judge lexical: 3 cases.").And.Contain("The quality gate passed.");
+        recorded.ToString().Should().Contain("Suite three, strategy hybrid, mode record, judge lexical: 3 cases.");
+        replayed.ToString().Should().Contain("Suite three, strategy hybrid, mode replay, judge lexical: 3 cases.").And.Contain("The quality gate passed.");
         ExpectScores(JsonSerializer.Deserialize<EvaluationReport>(await File.ReadAllTextAsync(_folder.File("reports/three.json"), Cancellation), EvaluationSuite.Json)!);
     }
 }

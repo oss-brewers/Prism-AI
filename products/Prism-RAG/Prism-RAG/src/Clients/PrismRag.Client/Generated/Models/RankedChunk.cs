@@ -39,6 +39,14 @@ namespace PrismRag.Client.Generated.Models
 #endif
         /// <summary>What its rank features added.</summary>
         public double? FeatureBoost { get; set; }
+        /// <summary>The grade property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.ChunkGrade? Grade { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.ChunkGrade Grade { get; set; }
+#endif
         /// <summary>The headings above it.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -105,6 +113,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public UntypedNode Positions { get; set; }
 #endif
+        /// <summary>A signed handle of the passage, which a host sends back to cite or read it again (L08, section 7).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Ref { get; set; }
+#nullable restore
+#else
+        public string Ref { get; set; }
+#endif
         /// <summary>Its final relevance.</summary>
         public double? Relevance { get; set; }
         /// <summary>Its vector similarity, from 0 to 1.</summary>
@@ -125,13 +141,21 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Text { get; set; }
 #endif
-        /// <summary>How the result came beyond the search: `graph` for a chunk the graph expansion added, `structure` for one widened to its section; null otherwise.</summary>
+        /// <summary>How the result came beyond the search: `graph` for a chunk the graph expansion added, `structure` for one widened to its section, `entity` for one the graph strategy read through an entity; null otherwise.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? Via { get; set; }
 #nullable restore
 #else
         public string Via { get; set; }
+#endif
+        /// <summary>For a chunk that came through an entity (`Via` is `entity`), the entity or the relation it is a source of, as words: &quot;Annual leave approved by Manager&quot; (C5.5).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? ViaRelation { get; set; }
+#nullable restore
+#else
+        public string ViaRelation { get; set; }
 #endif
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
@@ -155,6 +179,7 @@ namespace PrismRag.Client.Generated.Models
                 { "document", n => { Document = n.GetStringValue(); } },
                 { "documentName", n => { DocumentName = n.GetStringValue(); } },
                 { "featureBoost", n => { FeatureBoost = n.GetDoubleValue(); } },
+                { "grade", n => { Grade = n.GetObjectValue<global::PrismRag.Client.Generated.Models.ChunkGrade>(global::PrismRag.Client.Generated.Models.ChunkGrade.CreateFromDiscriminatorValue); } },
                 { "headingPath", n => { HeadingPath = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "highlightedText", n => { HighlightedText = n.GetStringValue(); } },
                 { "id", n => { Id = n.GetStringValue(); } },
@@ -164,11 +189,13 @@ namespace PrismRag.Client.Generated.Models
                 { "metadata", n => { Metadata = n.GetObjectValue<UntypedNode>(UntypedNode.CreateFromDiscriminatorValue); } },
                 { "pages", n => { Pages = n.GetCollectionOfPrimitiveValues<int?>()?.AsList(); } },
                 { "positions", n => { Positions = n.GetObjectValue<UntypedNode>(UntypedNode.CreateFromDiscriminatorValue); } },
+                { "ref", n => { Ref = n.GetStringValue(); } },
                 { "relevance", n => { Relevance = n.GetDoubleValue(); } },
                 { "semanticSimilarity", n => { SemanticSimilarity = n.GetDoubleValue(); } },
                 { "sourceUrl", n => { SourceUrl = n.GetStringValue(); } },
                 { "text", n => { Text = n.GetStringValue(); } },
                 { "via", n => { Via = n.GetStringValue(); } },
+                { "viaRelation", n => { ViaRelation = n.GetStringValue(); } },
             };
         }
         /// <summary>
@@ -182,6 +209,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteStringValue("document", Document);
             writer.WriteStringValue("documentName", DocumentName);
             writer.WriteDoubleValue("featureBoost", FeatureBoost);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.ChunkGrade>("grade", Grade);
             writer.WriteCollectionOfPrimitiveValues<string>("headingPath", HeadingPath);
             writer.WriteStringValue("highlightedText", HighlightedText);
             writer.WriteStringValue("id", Id);
@@ -191,11 +219,13 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteObjectValue<UntypedNode>("metadata", Metadata);
             writer.WriteCollectionOfPrimitiveValues<int?>("pages", Pages);
             writer.WriteObjectValue<UntypedNode>("positions", Positions);
+            writer.WriteStringValue("ref", Ref);
             writer.WriteDoubleValue("relevance", Relevance);
             writer.WriteDoubleValue("semanticSimilarity", SemanticSimilarity);
             writer.WriteStringValue("sourceUrl", SourceUrl);
             writer.WriteStringValue("text", Text);
             writer.WriteStringValue("via", Via);
+            writer.WriteStringValue("viaRelation", ViaRelation);
         }
     }
 }

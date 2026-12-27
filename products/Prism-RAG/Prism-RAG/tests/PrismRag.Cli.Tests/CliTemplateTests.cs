@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using System.Net.Http.Json;
 using System.Text.Json;
 using PrismRag.Abstractions.Models;
 using PrismRag.Testing.ApiHost;

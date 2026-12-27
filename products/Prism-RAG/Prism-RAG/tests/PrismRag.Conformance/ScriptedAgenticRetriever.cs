@@ -15,7 +15,7 @@ namespace PrismRag.Conformance;
 public sealed class ScriptedAgenticRetriever(IReadOnlyList<RankedChunk> read, string? answer = null, Error? error = null) : IAgenticRetriever
 {
     /// <summary>The requests it was given, in order.</summary>
-    public List<AgenticRequest> Requests { get; } = [];
+    public System.Collections.ObjectModel.Collection<AgenticRequest> Requests { get; } = [];
 
     /// <summary>The completeness it answers with.</summary>
     public Completeness Completeness { get; init; } = Completeness.Complete;

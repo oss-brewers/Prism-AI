@@ -13,8 +13,24 @@ namespace PrismRag.Client.Generated.Models
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class EvaluationCaseResult : IParsable
     {
+        /// <summary>The case&apos;s answer, when the run answered (C5.9).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Answer { get; set; }
+#nullable restore
+#else
+        public string Answer { get; set; }
+#endif
         /// <summary>The case&apos;s place in the set, from 0.</summary>
         public int? Case { get; set; }
+        /// <summary>The measures property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.AnswerMeasures? Measures { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.AnswerMeasures Measures { get; set; }
+#endif
         /// <summary>Its normalised discounted cumulative gain.</summary>
         public double? Ndcg { get; set; }
         /// <summary>Its question.</summary>
@@ -39,6 +55,8 @@ namespace PrismRag.Client.Generated.Models
 #else
         public List<string> Results { get; set; }
 #endif
+        /// <summary>The tokens the case&apos;s answer reported (C5.9).</summary>
+        public long? Tokens { get; set; }
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
         /// </summary>
@@ -57,13 +75,16 @@ namespace PrismRag.Client.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "answer", n => { Answer = n.GetStringValue(); } },
                 { "case", n => { Case = n.GetIntValue(); } },
+                { "measures", n => { Measures = n.GetObjectValue<global::PrismRag.Client.Generated.Models.AnswerMeasures>(global::PrismRag.Client.Generated.Models.AnswerMeasures.CreateFromDiscriminatorValue); } },
                 { "ndcg", n => { Ndcg = n.GetDoubleValue(); } },
                 { "question", n => { Question = n.GetStringValue(); } },
                 { "rank", n => { Rank = n.GetIntValue(); } },
                 { "recall", n => { Recall = n.GetDoubleValue(); } },
                 { "reciprocalRank", n => { ReciprocalRank = n.GetDoubleValue(); } },
                 { "results", n => { Results = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
+                { "tokens", n => { Tokens = n.GetLongValue(); } },
             };
         }
         /// <summary>
@@ -73,13 +94,16 @@ namespace PrismRag.Client.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteStringValue("answer", Answer);
             writer.WriteIntValue("case", Case);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.AnswerMeasures>("measures", Measures);
             writer.WriteDoubleValue("ndcg", Ndcg);
             writer.WriteStringValue("question", Question);
             writer.WriteIntValue("rank", Rank);
             writer.WriteDoubleValue("recall", Recall);
             writer.WriteDoubleValue("reciprocalRank", ReciprocalRank);
             writer.WriteCollectionOfPrimitiveValues<string>("results", Results);
+            writer.WriteLongValue("tokens", Tokens);
         }
     }
 }

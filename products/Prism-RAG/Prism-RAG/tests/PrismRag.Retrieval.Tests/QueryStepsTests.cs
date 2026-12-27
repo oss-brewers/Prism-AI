@@ -7,7 +7,6 @@ using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Retrieval.Contracts;
 using PrismRag.Retrieval.Pipeline;
 using PrismRag.Retrieval.Ranking;
 

@@ -5,7 +5,6 @@ using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
 using PrismRag.Plugins.Strategies;
-using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -87,7 +86,7 @@ public sealed class GraphLocalTests
             Request = new ResolvedRetrieval(request, GraphStrategy.Id, RetrievalSettings.Default with { TopN = topN }, [_dataset]),
             Principal = new KnowledgePrincipal(WorkspaceId.New(), "dana", PrincipalKind.User),
             Settings = JsonSerializer.SerializeToElement(settings ?? new { }),
-            Deadline = DateTimeOffset.UtcNow.AddMinutes(1),
+            Deadline = TimeProvider.System.GetUtcNow().AddMinutes(1),
             Budget = new StrategyBudget(8, 50_000),
             Pipeline = pipeline,
             Models = models ?? new NoModels(),

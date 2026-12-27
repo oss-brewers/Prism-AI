@@ -9741,6 +9741,821 @@
         }
       }
     },
+    "/api/v1/answers": {
+      "post": {
+        "tags": [
+          "Answers"
+        ],
+        "summary": "A cited answer to a question, streamed as server-sent events or given whole; nothing of it is stored.",
+        "operationId": "Answer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerHttpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerResponse"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/citations:attribute": {
+      "post": {
+        "tags": [
+          "Answers"
+        ],
+        "summary": "Attributes a text\u0027s markers, and its uncited sentences by similarity, to passages named by handle or supplied as text.",
+        "operationId": "AttributeCitations",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttributionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CitedAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tools/grep-chunks": {
+      "post": {
+        "tags": [
+          "Tools"
+        ],
+        "summary": "The chunks whose text matches a regular expression, in reading order.",
+        "operationId": "ToolGrepChunks",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrepToolRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPassages"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tools/search-keyword-chunks": {
+      "post": {
+        "tags": [
+          "Tools"
+        ],
+        "summary": "Up to five queries by keyword, merged by best relevance.",
+        "operationId": "ToolSearchKeywordChunks",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchToolRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPassages"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tools/search-semantic-chunks": {
+      "post": {
+        "tags": [
+          "Tools"
+        ],
+        "summary": "Up to five queries by meaning, merged by best relevance.",
+        "operationId": "ToolSearchSemanticChunks",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchToolRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPassages"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tools/read-chunks": {
+      "post": {
+        "tags": [
+          "Tools"
+        ],
+        "summary": "Named chunks of one document with their neighbours, in reading order.",
+        "operationId": "ToolReadChunks",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadChunksToolRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPassages"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tools/search-metadata": {
+      "post": {
+        "tags": [
+          "Tools"
+        ],
+        "summary": "The documents whose metadata meets conditions.",
+        "operationId": "ToolSearchMetadata",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetadataToolRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolDocuments"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tools/navigate-tree": {
+      "post": {
+        "tags": [
+          "Tools"
+        ],
+        "summary": "The documents whose compiled structure matches a query, with a short outline.",
+        "operationId": "ToolNavigateTree",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NavigateToolRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolNavigation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tools/navigate-structure": {
+      "post": {
+        "tags": [
+          "Tools"
+        ],
+        "summary": "A document\u0027s outline and its claims that match a query.",
+        "operationId": "ToolNavigateStructure",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructureToolRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolStructure"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tools/graph-neighbours": {
+      "post": {
+        "tags": [
+          "Tools"
+        ],
+        "summary": "The entities a query names, with their relations and the source chunks of each.",
+        "operationId": "ToolGraphNeighbours",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GraphToolRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphContext"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/datasets/{datasetId}/evaluation-sets": {
       "get": {
         "tags": [
@@ -11612,6 +12427,422 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageOfArtifactDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/graph/entities": {
+      "get": {
+        "tags": [
+          "Compilation"
+        ],
+        "summary": "The entities of the dataset\u0027s graph that a query names, as the caller may see them.",
+        "operationId": "ListGraphEntities",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GraphEntity"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/graph/neighbours": {
+      "get": {
+        "tags": [
+          "Compilation"
+        ],
+        "summary": "The relations from and to the entity of the key, to a depth of 1 or 2, between entities the caller may see.",
+        "operationId": "ListGraphNeighbours",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "depth",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GraphRelation"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/graph/communities": {
+      "get": {
+        "tags": [
+          "Compilation"
+        ],
+        "summary": "The communities of the dataset\u0027s graph at a level, the most highly rated first, that rest only on documents the caller may read.",
+        "operationId": "ListGraphCommunities",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GraphCommunity"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/graph/community": {
+      "get": {
+        "tags": [
+          "Compilation"
+        ],
+        "summary": "A community of the dataset\u0027s graph by its key, with its report, members, parent and children.",
+        "operationId": "GetGraphCommunity",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphCommunity"
                 }
               }
             }
@@ -15050,6 +16281,107 @@
         }
       }
     },
+    "/api/v1/datasets/{datasetId}:apply-profile": {
+      "post": {
+        "tags": [
+          "Templates"
+        ],
+        "summary": "Applies a RAG profile to a dataset: tenant templates for the parameters\u0027 values, and the dataset\u0027s ingestion pins; a dry run says what it would do.",
+        "operationId": "ApplyProfile",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileApplyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/catalog/chunkers": {
       "get": {
         "tags": [
@@ -15433,6 +16765,154 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/OntologyCatalogueItem"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/strategies": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "The retrieval strategies templates and requests may name, with the schema of each one\u0027s section and what it needs.",
+        "operationId": "ListStrategies",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StrategyInfo"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/profiles": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "The built-in RAG profiles, with the schema of their parameters and whether this host can serve each.",
+        "operationId": "ListProfiles",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProfileCatalogItem"
                   }
                 }
               }
@@ -18566,6 +20046,513 @@
         "additionalProperties": false,
         "description": "A chunk added to a document by hand (FR-CHK-004)."
       },
+      "AnswerHttpRequest": {
+        "required": [
+          "question"
+        ],
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "description": "The question."
+          },
+          "template": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A retrieval template, whose \u0060answer\u0060 section gives the answer\u0027s settings."
+          },
+          "datasets": {
+            "type": "array",
+            "description": "The datasets to search; the template\u0027s when it names them."
+          },
+          "documents": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "description": "The documents to restrict the search to."
+          },
+          "history": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RetrievalTurn"
+            },
+            "description": "The conversation before the question, oldest first."
+          },
+          "settings": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The retrieval\u0027s settings, which only narrow a template\u0027s.",
+                "$ref": "#/components/schemas/RetrievalSettings"
+              }
+            ]
+          },
+          "strategy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The strategy, without a template."
+          },
+          "answer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The answer\u0027s overrides.",
+                "$ref": "#/components/schemas/AnswerOverrides"
+              }
+            ]
+          },
+          "stream": {
+            "type": "boolean",
+            "description": "Whether the answer is streamed as server-sent events; one response when false."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A request of \u0060POST /answers\u0060 (L10, section 4)."
+      },
+      "AnswerMeasures": {
+        "required": [
+          "groundedness",
+          "citationPrecision",
+          "citationCoverage",
+          "unanswerable",
+          "statements",
+          "grader"
+        ],
+        "type": "object",
+        "properties": {
+          "groundedness": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The share of an answer\u0027s sentences its supplied passages support.",
+            "format": "double"
+          },
+          "citationPrecision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The share of citations whose cited passages support the sentence they mark.",
+            "format": "double"
+          },
+          "citationCoverage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The share of an answer\u0027s sentences that carry a citation.",
+            "format": "double"
+          },
+          "unanswerable": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "For the cases with no answer to give, the share answered with the empty response or a refusal.",
+            "format": "double"
+          },
+          "statements": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "For the cases with expected statements, the share of them the answer states.",
+            "format": "double"
+          },
+          "grader": {
+            "type": "string",
+            "description": "The grader the measures came from: the model\u0027s reference, or \u0060lexical\u0060."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The answer measures of a run, each the mean over the cases it applies to, from 0 to 1; null where no case applies (C5.9)."
+      },
+      "AnswerOverrides": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The model target; without a template only."
+          },
+          "instructions": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The instructions; without a template only."
+          },
+          "maxOutputTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The most tokens the answer may take; with a template, at most the template\u0027s.",
+            "format": "int32"
+          },
+          "citations": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "How the answer carries its citations: \u0060structured\u0060, \u0060inline\u0060 or \u0060none\u0060."
+          },
+          "emptyResponse": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The answer when nothing is found."
+          },
+          "historyTurns": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The turns of history given to the model; with a template, at most the template\u0027s.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "What a request may change of an answer\u0027s settings (L10, section 4); with a template, only to make it smaller."
+      },
+      "AnswerResponse": {
+        "required": [
+          "text",
+          "citations",
+          "sources",
+          "completeness",
+          "finishReason",
+          "usage"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The answer."
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "required": [
+                "start",
+                "end",
+                "sources"
+              ],
+              "type": "object",
+              "properties": {
+                "start": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)$",
+                  "type": [
+                    "integer",
+                    "string"
+                  ],
+                  "description": "The offset of its first character in the text without markers.",
+                  "format": "int32"
+                },
+                "end": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)$",
+                  "type": [
+                    "integer",
+                    "string"
+                  ],
+                  "description": "The offset after its last character.",
+                  "format": "int32"
+                },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "pattern": "^-?(?:0|[1-9]\\d*)$",
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "format": "int32"
+                  },
+                  "description": "The numbers of its sources, in ascending order."
+                }
+              },
+              "additionalProperties": false,
+              "description": "A span of an answer\u0027s text and the sources that support it."
+            },
+            "description": "Its citations."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "required": [
+                "id",
+                "kind",
+                "chunkId",
+                "document",
+                "documentName",
+                "dataset",
+                "pages",
+                "positions",
+                "score",
+                "sourceUrl",
+                "text"
+              ],
+              "type": "object",
+              "properties": {
+                "id": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)$",
+                  "type": [
+                    "integer",
+                    "string"
+                  ],
+                  "description": "Its number.",
+                  "format": "int32"
+                },
+                "kind": {
+                  "type": "string",
+                  "description": "Where it comes from: \u0060corpus\u0060 or the kind of a tool\u0027s result."
+                },
+                "chunkId": {
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "description": "The chunk."
+                },
+                "document": {
+                  "type": "string",
+                  "description": "The chunk\u0027s document."
+                },
+                "documentName": {
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "description": "The document\u0027s name."
+                },
+                "dataset": {
+                  "type": "string",
+                  "description": "The chunk\u0027s dataset."
+                },
+                "pages": {
+                  "type": "array",
+                  "items": {
+                    "pattern": "^-?(?:0|[1-9]\\d*)$",
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "format": "int32"
+                  },
+                  "description": "The pages."
+                },
+                "positions": {
+                  "description": "Where on the pages (JSON)."
+                },
+                "score": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+                  "type": [
+                    "null",
+                    "number",
+                    "string"
+                  ],
+                  "description": "Its relevance when it was retrieved.",
+                  "format": "double"
+                },
+                "sourceUrl": {
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "description": "Where it came from.",
+                  "format": "uri"
+                },
+                "text": {
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "description": "The passage as the model was given it, which a reader sees beside the citation (FR-CHAT-007)."
+                },
+                "ref": {
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "description": "The passage\u0027s signed handle, for a passage retrieval gave."
+                }
+              },
+              "additionalProperties": false,
+              "description": "A source an answer cites."
+            },
+            "description": "Its sources."
+          },
+          "completeness": {
+            "required": [
+              "partial"
+            ],
+            "type": "object",
+            "properties": {
+              "partial": {
+                "type": "boolean",
+                "description": "True when it stopped early."
+              },
+              "bound": {
+                "type": [
+                  "null",
+                  "string"
+                ],
+                "description": "The bound it stopped at, such as \u0060deadline\u0060, \u0060model-calls\u0060 or \u0060rounds\u0060; null when complete."
+              }
+            },
+            "additionalProperties": false,
+            "description": "Whether a strategy finished its work, or stopped at a bound (L01, section 3.1)."
+          },
+          "finishReason": {
+            "type": "string",
+            "description": "Why the model stopped."
+          },
+          "usage": {
+            "required": [
+              "inputTokens",
+              "outputTokens",
+              "sequence"
+            ],
+            "type": "object",
+            "properties": {
+              "inputTokens": {
+                "pattern": "^-?(?:0|[1-9]\\d*)$",
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "Read.",
+                "format": "int64"
+              },
+              "outputTokens": {
+                "pattern": "^-?(?:0|[1-9]\\d*)$",
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "Written.",
+                "format": "int64"
+              },
+              "sequence": {
+                "pattern": "^-?(?:0|[1-9]\\d*)$",
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The event\u0027s place in the answer, from 1.",
+                "format": "int64"
+              }
+            },
+            "additionalProperties": false,
+            "description": "The tokens the model read and wrote."
+          },
+          "strategy": {
+            "type": "string",
+            "description": "The strategy that retrieved."
+          },
+          "reasoning": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The model\u0027s reasoning, when it gave any."
+          },
+          "unsupported": {
+            "type": "array",
+            "items": {
+              "required": [
+                "text",
+                "reason"
+              ],
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "description": "The sentence."
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "Why: \u0060unsupported\u0060 or \u0060partly supported\u0060."
+                }
+              },
+              "additionalProperties": false,
+              "description": "A sentence the answer check removed, with why."
+            },
+            "description": "The sentences the answer check removed."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The response of \u0060POST /answers\u0060 with \u0060stream: false\u0060: the completed answer, with its usage beside it."
+      },
+      "AnswerUsage": {
+        "required": [
+          "inputTokens",
+          "outputTokens",
+          "sequence"
+        ],
+        "type": "object",
+        "properties": {
+          "inputTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Read.",
+            "format": "int64"
+          },
+          "outputTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Written.",
+            "format": "int64"
+          },
+          "sequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The event\u0027s place in the answer, from 1.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The tokens the model read and wrote."
+      },
       "ApiKeyResponse": {
         "required": [
           "id",
@@ -18647,6 +20634,65 @@
         },
         "additionalProperties": false,
         "description": "An API key, without its secret."
+      },
+      "AppliedTemplate": {
+        "required": [
+          "kind",
+          "reference",
+          "created",
+          "overrides"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "The template\u0027s kind."
+          },
+          "reference": {
+            "type": "string",
+            "description": "The reference the dataset or a request names it by."
+          },
+          "created": {
+            "type": "boolean",
+            "description": "Whether the application published it (a dry run: would publish it)."
+          },
+          "overrides": {
+            "type": "object",
+            "description": "The values the parameters set in it, by pointer; empty for the profile\u0027s own."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A template a profile\u0027s application uses: the profile\u0027s own, or a tenant template that extends it with the parameters\u0027 values."
+      },
+      "ApplyProfileRequest": {
+        "required": [
+          "profile"
+        ],
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "string",
+            "description": "The profile\u0027s reference, such as \u0060builtin/graph\u0060."
+          },
+          "parameters": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The parameters, against the profile\u0027s schema; a parameter left out takes its default.",
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            ]
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "Whether to say what would be done and do nothing.",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "description": "A profile to apply to a dataset (L10, section 3.1; C5.10)."
       },
       "ArtifactDetailDto": {
         "required": [
@@ -18777,6 +20823,65 @@
         },
         "additionalProperties": false,
         "description": "A dataset\u0027s compiled graph (FR-KC-013)."
+      },
+      "AttributionRequest": {
+        "required": [
+          "text",
+          "sources"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The text with its \u0060[ID:n]\u0060 markers."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttributionSource"
+            },
+            "description": "Its sources."
+          },
+          "attribute": {
+            "type": "boolean",
+            "description": "Whether a sentence left without a marker is attributed by similarity."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A request of \u0060POST /citations:attribute\u0060 (L08, section 9)."
+      },
+      "AttributionSource": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The number the text cites it under.",
+            "format": "int32"
+          },
+          "ref": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A passage handle that retrieval gave."
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Text in place of a handle, marked \u0060supplied\u0060."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A source of \u0060POST /citations:attribute\u0060: a passage handle, or text the caller obtained elsewhere."
       },
       "AutoTagSettings": {
         "required": [
@@ -19080,6 +21185,46 @@
         "additionalProperties": false,
         "description": "How the chunker of the dataset\u0027s template splits a document (FR-CHUNK-001\u2026005, FR-CHUNK-010)."
       },
+      "ChunkGrade": {
+        "required": [
+          "grade",
+          "score"
+        ],
+        "type": "object",
+        "properties": {
+          "grade": {
+            "type": "string",
+            "description": "\u0060relevant\u0060, \u0060partial\u0060 or \u0060irrelevant\u0060."
+          },
+          "score": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "How well it helps, from 0 to 1.",
+            "format": "double"
+          },
+          "sentences": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "description": "The sentences of a partial passage that help, by index from 0."
+          },
+          "ungraded": {
+            "type": "boolean",
+            "description": "True when no model graded it, and its retrieval relevance stands in for the score."
+          }
+        },
+        "additionalProperties": false,
+        "description": "How a passage was graded for a question (L08, section 5)."
+      },
       "ChunkPosition": {
         "required": [
           "page",
@@ -19291,6 +21436,78 @@
         "additionalProperties": false,
         "description": "A chunk of a document\u0027s active generation, as its index record holds it."
       },
+      "CitationSpan": {
+        "required": [
+          "start",
+          "end",
+          "sources"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The offset of its first character in the text without markers.",
+            "format": "int32"
+          },
+          "end": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The offset after its last character.",
+            "format": "int32"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "description": "The numbers of its sources, in ascending order."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A span of an answer\u0027s text and the sources that support it."
+      },
+      "CitedAnswer": {
+        "required": [
+          "text",
+          "citations",
+          "sources"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The answer without its markers."
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CitationSpan"
+            },
+            "description": "The cited spans, in the order of the text."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceRef"
+            },
+            "description": "The sources the spans cite, by number."
+          }
+        },
+        "additionalProperties": false,
+        "description": "An answer with its citations as a structure beside its text, which carries no markers (design document 06, section 13)."
+      },
       "ClaimDto": {
         "required": [
           "statement",
@@ -19314,6 +21531,28 @@
         },
         "additionalProperties": false,
         "description": "A claim of a document, with its quote and chunk."
+      },
+      "CommunityFinding": {
+        "required": [
+          "text",
+          "entities"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The statement."
+          },
+          "entities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The keys of the entities it rests on."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A finding of a community\u0027s report."
       },
       "CompilationKindStatus": {
         "required": [
@@ -19415,6 +21654,27 @@
         },
         "additionalProperties": false,
         "description": "A compiler as the catalogue lists it."
+      },
+      "Completeness": {
+        "required": [
+          "partial"
+        ],
+        "type": "object",
+        "properties": {
+          "partial": {
+            "type": "boolean",
+            "description": "True when it stopped early."
+          },
+          "bound": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The bound it stopped at, such as \u0060deadline\u0060, \u0060model-calls\u0060 or \u0060rounds\u0060; null when complete."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Whether a strategy finished its work, or stopped at a bound (L01, section 3.1)."
       },
       "CompleteUploadRequest": {
         "required": [
@@ -20600,6 +22860,35 @@
         "additionalProperties": false,
         "description": "A document as the API shows it."
       },
+      "DocumentMatch": {
+        "required": [
+          "document",
+          "name",
+          "chunks"
+        ],
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "description": "The document."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "chunks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many of its chunks matched.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A document whose metadata matched."
+      },
       "DocumentStats": {
         "required": [
           "pages",
@@ -20925,6 +23214,23 @@
               "type": "string"
             },
             "description": "The passages a relevant result holds: a result matches one when it holds at least half of its words."
+          },
+          "answer": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The expected answer, for the answer measures (C5.9); an empty one marks a question the datasets cannot answer."
+          },
+          "statements": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Statements a good answer makes, for the answer measures (C5.9)."
           }
         },
         "additionalProperties": false,
@@ -20998,6 +23304,34 @@
               "type": "string"
             },
             "description": "The chunks of the first results, best first."
+          },
+          "answer": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The case\u0027s answer, when the run answered (C5.9)."
+          },
+          "measures": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The case\u0027s answer measures, when the run answered (C5.9): the same names as the run\u0027s, for this case alone.",
+                "$ref": "#/components/schemas/AnswerMeasures"
+              }
+            ]
+          },
+          "tokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The tokens the case\u0027s answer reported (C5.9).",
+            "format": "int64"
           }
         },
         "additionalProperties": false,
@@ -21036,6 +23370,55 @@
         },
         "additionalProperties": false,
         "description": "Two runs of a set side by side, with each case\u0027s rank delta."
+      },
+      "EvaluationCost": {
+        "required": [
+          "cases",
+          "answerTokens",
+          "graderTokens",
+          "milliseconds"
+        ],
+        "type": "object",
+        "properties": {
+          "cases": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The cases run.",
+            "format": "int32"
+          },
+          "answerTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The tokens the answers\u0027 model calls reported, input and output.",
+            "format": "int64"
+          },
+          "graderTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The tokens the grader\u0027s calls reported.",
+            "format": "int64"
+          },
+          "milliseconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How long the run took.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "What a run cost (C5.9)."
       },
       "EvaluationMetrics": {
         "required": [
@@ -21120,6 +23503,39 @@
           "ranAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "strategy": {
+            "type": "string",
+            "description": "The strategy the run retrieved with (C5.9)."
+          },
+          "template": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The retrieval template the run named, if any (C5.9)."
+          },
+          "answers": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The answer measures, when the run answered (C5.9).",
+                "$ref": "#/components/schemas/AnswerMeasures"
+              }
+            ]
+          },
+          "cost": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What the run cost (C5.9).",
+                "$ref": "#/components/schemas/EvaluationCost"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -21148,6 +23564,24 @@
             ],
             "description": "The depth the metrics are taken at, 1 to 50; 10 when left out.",
             "format": "int32"
+          },
+          "template": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The retrieval template the cases are retrieved and answered under (C5.9), whose strategy the run uses unless string? EvaluationRunRequest.Strategy is given."
+          },
+          "strategy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The strategy the cases are retrieved with (C5.9); the template\u0027s, or \u0060hybrid\u0060, when none."
+          },
+          "answers": {
+            "type": "boolean",
+            "description": "Whether each case is also answered, and the answer measured (C5.9)."
           }
         },
         "additionalProperties": false,
@@ -21507,6 +23941,116 @@
         "additionalProperties": false,
         "description": "A supporting function as the catalogue lists it (GET /catalog/functions)."
       },
+      "GraphCommunity": {
+        "required": [
+          "dataset",
+          "key",
+          "level",
+          "title",
+          "summary",
+          "rating"
+        ],
+        "type": "object",
+        "properties": {
+          "dataset": {
+            "type": "string",
+            "description": "Its dataset."
+          },
+          "key": {
+            "type": "string",
+            "description": "Its key, \u0060community/\u0026lt;level\u0026gt;/\u0026lt;hash\u0026gt;\u0060."
+          },
+          "level": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Its level, 0 the finest.",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string",
+            "description": "Its report\u0027s title."
+          },
+          "summary": {
+            "type": "string",
+            "description": "Its report\u0027s summary."
+          },
+          "rating": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "How much it matters to the whole collection, from 0 to 10.",
+            "format": "double"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommunityFinding"
+            },
+            "description": "Its report\u0027s findings, each with the keys of the entities it rests on."
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The keys of the entities it holds."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The keys of the communities of the level below that it joins."
+          },
+          "parent": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The key of the community of the level above that joins it, if any."
+          },
+          "sourceDocuments": {
+            "type": "array",
+            "description": "The documents it rests on."
+          },
+          "fallback": {
+            "type": "boolean",
+            "description": "Whether its report is the fallback written without a model, which a later run replaces."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A community of a dataset\u0027s graph: entities found together, with its report (L07, section 3.4; C5.6)."
+      },
+      "GraphContext": {
+        "required": [
+          "entities",
+          "relations"
+        ],
+        "type": "object",
+        "properties": {
+          "entities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GraphEntity"
+            },
+            "description": "The entities, rebuilt for the caller."
+          },
+          "relations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GraphRelation"
+            },
+            "description": "The relations whose sources were read."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The part of a dataset\u0027s graph a retrieval used (L01, section 4.1)."
+      },
       "GraphEdgeDto": {
         "required": [
           "from",
@@ -21542,6 +24086,58 @@
         },
         "additionalProperties": false,
         "description": "A relation between two entities of a dataset\u0027s graph."
+      },
+      "GraphEntity": {
+        "required": [
+          "dataset",
+          "key",
+          "name",
+          "type",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "dataset": {
+            "type": "string",
+            "description": "Its dataset."
+          },
+          "key": {
+            "type": "string",
+            "description": "Its key."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its canonical name."
+          },
+          "type": {
+            "type": "string",
+            "description": "Its type."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the documents the caller may read say of it."
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The other names it was found under."
+          },
+          "sourceDocuments": {
+            "type": "array",
+            "description": "The documents it rests on that the caller may read."
+          },
+          "sourceChunkIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Its source chunks in those documents."
+          }
+        },
+        "additionalProperties": false,
+        "description": "An entity of a dataset\u0027s graph as the caller may see it (L07, section 6; C5.4)."
       },
       "GraphNodeDto": {
         "required": [
@@ -21582,6 +24178,126 @@
         },
         "additionalProperties": false,
         "description": "An entity of a dataset\u0027s graph."
+      },
+      "GraphRelation": {
+        "required": [
+          "from",
+          "to",
+          "relation",
+          "weight",
+          "depth"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "The key of the entity it starts at."
+          },
+          "to": {
+            "type": "string",
+            "description": "The key of the entity it ends at."
+          },
+          "relation": {
+            "type": "string",
+            "description": "Its type."
+          },
+          "weight": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "How often the documents state it.",
+            "format": "double"
+          },
+          "depth": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many steps from the entity asked for, 1 or 2.",
+            "format": "int32"
+          },
+          "fromName": {
+            "type": "string",
+            "description": "The name of the entity it starts at."
+          },
+          "toName": {
+            "type": "string",
+            "description": "The name of the entity it ends at."
+          },
+          "sourceChunkIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Its source chunks the caller may read."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A relation of a dataset\u0027s graph between two entities the caller may see (C5.4)."
+      },
+      "GraphToolRequest": {
+        "required": [
+          "datasets",
+          "entity"
+        ],
+        "type": "object",
+        "properties": {
+          "datasets": {
+            "type": "array",
+            "description": "The datasets searched."
+          },
+          "entity": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The entity\u0027s name, or words its description holds."
+          },
+          "depth": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "1 or 2.",
+            "format": "int32",
+            "default": 1
+          }
+        },
+        "additionalProperties": false,
+        "description": "A request of \u0060tools/graph-neighbours\u0060."
+      },
+      "GrepToolRequest": {
+        "required": [
+          "datasets",
+          "pattern"
+        ],
+        "type": "object",
+        "properties": {
+          "datasets": {
+            "type": "array",
+            "description": "The datasets searched."
+          },
+          "pattern": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The regular expression."
+          },
+          "documents": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "description": "Only these documents of the datasets."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A request of \u0060tools/grep-chunks\u0060 (L10, section 5; C5.7)."
       },
       "HostCapabilities": {
         "required": [
@@ -22136,6 +24852,9 @@
         },
         "additionalProperties": false,
         "description": "An item a batch could not change."
+      },
+      "JsonObject": {
+        "type": "object"
       },
       "LinkDto": {
         "required": [
@@ -23331,6 +26050,43 @@
         "additionalProperties": false,
         "description": "The metadata of a dataset\u0027s documents (FR-DS-011)."
       },
+      "MetadataToolRequest": {
+        "required": [
+          "datasets",
+          "conditions"
+        ],
+        "type": "object",
+        "properties": {
+          "datasets": {
+            "type": "array",
+            "description": "The datasets searched."
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetadataCondition"
+            },
+            "description": "At least one condition."
+          },
+          "logic": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "\u0060and\u0060 or \u0060or\u0060.",
+            "default": "and"
+          },
+          "documents": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "description": "Only these documents of the datasets."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A request of \u0060tools/search-metadata\u0060."
+      },
       "MetadataUpdateRequest": {
         "required": [
           "documentIds"
@@ -23446,6 +26202,77 @@
         },
         "additionalProperties": false,
         "description": "Files and folders to move into a folder (FR-FILE-005)."
+      },
+      "NavigatedDocument": {
+        "required": [
+          "dataset",
+          "document",
+          "title",
+          "outline",
+          "score"
+        ],
+        "type": "object",
+        "properties": {
+          "dataset": {
+            "type": "string",
+            "description": "Its dataset."
+          },
+          "document": {
+            "type": "string",
+            "description": "The document."
+          },
+          "title": {
+            "type": "string",
+            "description": "The title of its compiled structure, or of its first section."
+          },
+          "outline": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Its top sections or tree nodes, in order, at most a few."
+          },
+          "score": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "How well it matches: the share of the query\u0027s words its structure holds.",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A document whose compiled structure matches a query, with a short outline (design document 06, section 14.1, \u0060navigate_tree\u0060)."
+      },
+      "NavigateToolRequest": {
+        "required": [
+          "datasets",
+          "query"
+        ],
+        "type": "object",
+        "properties": {
+          "datasets": {
+            "type": "array",
+            "description": "The datasets searched."
+          },
+          "query": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What to look for."
+          },
+          "documents": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "description": "Only these documents of the datasets."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A request of \u0060tools/navigate-tree\u0060."
       },
       "NavigationNodeDto": {
         "required": [
@@ -24431,6 +27258,128 @@
         },
         "description": "An RFC 9457 problem document."
       },
+      "ProfileApplyResponse": {
+        "required": [
+          "profile",
+          "dryRun",
+          "templates",
+          "ingestionPins",
+          "affectedDocuments",
+          "retrieval",
+          "findings"
+        ],
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "string",
+            "description": "The profile\u0027s reference."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "Whether it was a dry run."
+          },
+          "templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppliedTemplate"
+            },
+            "description": "The templates it uses."
+          },
+          "ingestionPins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The dataset\u0027s ingestion pins it set, in order."
+          },
+          "affectedDocuments": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "How many documents\u0027 configuration the pins changed; null in a dry run.",
+            "format": "int32"
+          },
+          "retrieval": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The retrieval template answers and retrieval name to retrieve by the profile\u0027s architecture."
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateFinding"
+            },
+            "description": "Why it could not be applied; empty when it was."
+          }
+        },
+        "additionalProperties": false,
+        "description": "What applying a profile did, or would do in a dry run (C5.10)."
+      },
+      "ProfileCatalogItem": {
+        "required": [
+          "name",
+          "architecture",
+          "description",
+          "summary",
+          "parameters",
+          "requires",
+          "available",
+          "unavailable"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its reference."
+          },
+          "architecture": {
+            "type": "string",
+            "description": "Its RAG architecture."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it does."
+          },
+          "summary": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A line for a card."
+          },
+          "parameters": {
+            "description": "The JSON Schema of its parameters."
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What the datasets and the host must offer."
+          },
+          "available": {
+            "type": "boolean",
+            "description": "Whether this host can serve it."
+          },
+          "unavailable": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why not, when it cannot."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A profile of the catalogue (C5.10): what a designer shows, with a form drawn from its parameters\u0027 schema."
+      },
       "ProviderHealthResponse": {
         "required": [
           "instance",
@@ -24868,11 +27817,73 @@
               "null",
               "string"
             ],
-            "description": "How the result came beyond the search: \u0060graph\u0060 for a chunk the graph expansion added, \u0060structure\u0060 for one widened to its section; null otherwise."
+            "description": "How the result came beyond the search: \u0060graph\u0060 for a chunk the graph expansion added, \u0060structure\u0060 for one widened to its section, \u0060entity\u0060 for one the graph strategy read through an entity; null otherwise."
+          },
+          "viaRelation": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "For a chunk that came through an entity (\u0060Via\u0060 is \u0060entity\u0060), the entity or the relation it is a source of, as words: \u0022Annual leave approved by Manager\u0022 (C5.5)."
+          },
+          "ref": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A signed handle of the passage, which a host sends back to cite or read it again (L08, section 7)."
+          },
+          "grade": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How a grading strategy, such as \u0060corrective\u0060, graded the passage; null when it was not graded.",
+                "$ref": "#/components/schemas/ChunkGrade"
+              }
+            ]
           }
         },
         "additionalProperties": false,
         "description": "One result: a chunk with where it comes from and the parts of its relevance (FR-RET-016)."
+      },
+      "ReadChunksToolRequest": {
+        "required": [
+          "datasets",
+          "document",
+          "chunks"
+        ],
+        "type": "object",
+        "properties": {
+          "datasets": {
+            "type": "array",
+            "description": "The datasets the document is in."
+          },
+          "document": {
+            "type": "string",
+            "description": "The document."
+          },
+          "chunks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "One to twenty chunk identifiers."
+          },
+          "neighbours": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many neighbours on each side, from 0 to 5.",
+            "format": "int32",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "description": "A request of \u0060tools/read-chunks\u0060."
       },
       "ReapplyRequest": {
         "type": "object",
@@ -25179,6 +28190,30 @@
         "additionalProperties": false,
         "description": "One question retrieved with two settings, to compare them (FR-RET-021)."
       },
+      "RetrievalIdentity": {
+        "required": [
+          "kind",
+          "subject",
+          "accessApplied"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "The principal\u0027s kind, such as \u0060user\u0060, \u0060service\u0060 or \u0060key\u0060."
+          },
+          "subject": {
+            "type": "string",
+            "description": "The principal\u0027s subject."
+          },
+          "accessApplied": {
+            "type": "boolean",
+            "description": "Whether documents\u0027 access lists narrowed the results."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Who a retrieval was answered for (L01, section 4.1)."
+      },
       "RetrievalRequest": {
         "required": [
           "question",
@@ -25227,6 +28262,31 @@
               "$ref": "#/components/schemas/RetrievalTurn"
             },
             "description": "The conversation\u0027s turns before the question, oldest first, for the multi-turn rewrite."
+          },
+          "template": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A retrieval template, \u0060name@version\u0060 or \u0060name\u0060 for the tenant\u0027s current version (L08, section 1); the request may only narrow it."
+          },
+          "strategy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The strategy, without a template: \u0060hybrid\u0060 when left out (L08, section 1)."
+          },
+          "strategySettings": {
+            "description": "The strategy\u0027s own settings, without a template; the strategy\u0027s defaults when left out."
+          },
+          "deadline": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the retrieval must have answered by; the template\u0027s or the deployment\u0027s limit when sooner.",
+            "format": "date-time"
           }
         },
         "additionalProperties": false,
@@ -25281,6 +28341,43 @@
               "string"
             ],
             "description": "The embedding model of the datasets searched, \u0060model@instance@provider\u0060, which citations embed answers with; null when none was resolved."
+          },
+          "strategy": {
+            "type": "string",
+            "description": "The strategy that answered (L08, section 1)."
+          },
+          "completeness": {
+            "description": "Whether the strategy finished its work, or stopped at a bound.",
+            "$ref": "#/components/schemas/Completeness"
+          },
+          "identity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Who the retrieval was answered for, and whether the access lists were applied.",
+                "$ref": "#/components/schemas/RetrievalIdentity"
+              }
+            ]
+          },
+          "graph": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The entities and relations the graph strategy used, as the caller may see them (C5.5).",
+                "$ref": "#/components/schemas/GraphContext"
+              }
+            ]
+          },
+          "answer": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "An answer the strategy produced itself, as a host\u0027s agentic retriever does (C5.7): the answer service keeps it and only checks its markers."
           }
         },
         "additionalProperties": false,
@@ -25633,6 +28730,38 @@
         },
         "additionalProperties": false,
         "description": "Builds the search index again from the stage results and the embedding cache, every dataset or those named."
+      },
+      "SearchToolRequest": {
+        "required": [
+          "datasets",
+          "queries"
+        ],
+        "type": "object",
+        "properties": {
+          "datasets": {
+            "type": "array",
+            "description": "The datasets searched."
+          },
+          "queries": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "One to five queries."
+          },
+          "documents": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "description": "Only these documents of the datasets."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A request of \u0060tools/search-keyword-chunks\u0060 and \u0060tools/search-semantic-chunks\u0060."
       },
       "SearchVerificationRequest": {
         "required": [
@@ -26018,6 +29147,108 @@
         "additionalProperties": false,
         "description": "A skill version: what putting it gave, or what reading it gives."
       },
+      "SourceRef": {
+        "required": [
+          "id",
+          "kind",
+          "chunkId",
+          "document",
+          "documentName",
+          "dataset",
+          "pages",
+          "positions",
+          "score",
+          "sourceUrl",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Its number.",
+            "format": "int32"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Where it comes from: \u0060corpus\u0060 or the kind of a tool\u0027s result."
+          },
+          "chunkId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The chunk."
+          },
+          "document": {
+            "type": "string",
+            "description": "The chunk\u0027s document."
+          },
+          "documentName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The document\u0027s name."
+          },
+          "dataset": {
+            "type": "string",
+            "description": "The chunk\u0027s dataset."
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "description": "The pages."
+          },
+          "positions": {
+            "description": "Where on the pages (JSON)."
+          },
+          "score": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Its relevance when it was retrieved.",
+            "format": "double"
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Where it came from.",
+            "format": "uri"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The passage as the model was given it, which a reader sees beside the citation (FR-CHAT-007)."
+          },
+          "ref": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The passage\u0027s signed handle, for a passage retrieval gave."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A source an answer cites."
+      },
       "StorageMigrationRequest": {
         "required": [
           "target"
@@ -26070,6 +29301,46 @@
         "additionalProperties": false,
         "description": "A retrieval strategy as templates see it (L08, section 2)."
       },
+      "StructureSection": {
+        "required": [
+          "title",
+          "level",
+          "pages",
+          "chunkIds"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Its title."
+          },
+          "level": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Its depth, 0 for the document.",
+            "format": "int32"
+          },
+          "pages": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its page range, such as \u00603-7\u0060; null when unknown."
+          },
+          "chunkIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The chunks beneath it, in reading order."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A section of a document\u0027s compiled outline."
+      },
       "StructureSectionDto": {
         "required": [
           "title",
@@ -26111,6 +29382,32 @@
         },
         "additionalProperties": false,
         "description": "A section of a document\u0027s compiled outline."
+      },
+      "StructureToolRequest": {
+        "required": [
+          "datasets",
+          "document"
+        ],
+        "type": "object",
+        "properties": {
+          "datasets": {
+            "type": "array",
+            "description": "The datasets the document is in."
+          },
+          "document": {
+            "type": "string",
+            "description": "The document."
+          },
+          "query": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What to look for; null for the whole outline."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A request of \u0060tools/navigate-structure\u0060."
       },
       "SyncCounters": {
         "required": [
@@ -26877,7 +30174,17 @@
             "items": {
               "type": "string"
             },
-            "description": "The results to return: \u0060blocks\u0060, \u0060chunks\u0060, \u0060items\u0060, \u0060prompts\u0060."
+            "description": "The results to return: \u0060blocks\u0060, \u0060chunks\u0060, \u0060items\u0060, \u0060prompts\u0060, \u0060trace\u0060."
+          },
+          "datasets": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The datasets a retrieval template\u0027s test searches, by identifier, when the template names none."
           }
         },
         "additionalProperties": false,
@@ -26962,7 +30269,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "What a test runs on: a text, or a file\u0027s content in base64 with its name and media type. A stored document or an\nuploaded blob is refused for now (C4.9; the samples of L04, section 8, that read the dataset come with C5.1)."
+        "description": "What a test runs on: a text, or a file\u0027s content in base64 with its name and media type; for a retrieval template, the\ntext is the question. A stored document or an uploaded blob is refused for now (the samples of L04, section 8, that\nread a dataset come with C5.10)."
       },
       "TemplateTestStage": {
         "required": [
@@ -27317,6 +30624,227 @@
         },
         "additionalProperties": false,
         "description": "A tenant as an operator sees it."
+      },
+      "ToolClaim": {
+        "required": [
+          "statement",
+          "quote",
+          "chunkId",
+          "ref"
+        ],
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": "string",
+            "description": "The statement."
+          },
+          "quote": {
+            "type": "string",
+            "description": "The verbatim quote it rests on."
+          },
+          "chunkId": {
+            "type": "string",
+            "description": "Its chunk."
+          },
+          "ref": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its chunk\u0027s handle."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A claim of a document\u0027s structure."
+      },
+      "ToolDocuments": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentMatch"
+            },
+            "description": "The documents."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The documents a tool found."
+      },
+      "ToolNavigation": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NavigatedDocument"
+            },
+            "description": "The documents with their outlines."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The documents a navigation found."
+      },
+      "ToolPassage": {
+        "required": [
+          "ref",
+          "chunkId",
+          "document",
+          "documentName",
+          "dataset",
+          "pages"
+        ],
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The passage\u0027s signed handle."
+          },
+          "chunkId": {
+            "type": "string",
+            "description": "The chunk."
+          },
+          "document": {
+            "type": "string",
+            "description": "Its document."
+          },
+          "documentName": {
+            "type": "string",
+            "description": "Its document\u0027s name."
+          },
+          "dataset": {
+            "type": "string",
+            "description": "Its dataset."
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "description": "The pages it is on."
+          },
+          "ordinal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Its place in its document\u0027s reading order.",
+            "format": "int32"
+          },
+          "snippet": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A snippet around what matched, for a search."
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its whole text, for a read."
+          },
+          "score": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Its relevance to the queries, for a ranked search.",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A passage a tool gives, with its handle to cite or read it again."
+      },
+      "ToolPassages": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolPassage"
+            },
+            "description": "The passages."
+          },
+          "documentChunksTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "For \u0060read-chunks\u0060, the chunks of the document in all.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The passages a tool found."
+      },
+      "ToolStructure": {
+        "required": [
+          "outline",
+          "claims"
+        ],
+        "type": "object",
+        "properties": {
+          "outline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StructureSection"
+            },
+            "description": "The outline."
+          },
+          "claims": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolClaim"
+            },
+            "description": "The claims."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A document\u0027s outline and the claims that match, each claim with its passage\u0027s handle."
+      },
+      "UnsupportedSentence": {
+        "required": [
+          "text",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The sentence."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why: \u0060unsupported\u0060 or \u0060partly supported\u0060."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A sentence the answer check removed, with why."
       },
       "UpdateArtifactRequest": {
         "type": "object",
@@ -28047,6 +31575,9 @@
       "name": "Administration"
     },
     {
+      "name": "Answers"
+    },
+    {
       "name": "Catalogue"
     },
     {
@@ -28087,6 +31618,9 @@
     },
     {
       "name": "Templates"
+    },
+    {
+      "name": "Tools"
     },
     {
       "name": "Webhooks"
@@ -28163,6 +31697,7 @@
     "resource.not_found",
     "retention.platform_only",
     "retention.unknown_category",
+    "retrieval.template_widened",
     "search.invalid",
     "search.same_store",
     "search.unknown_target",
@@ -28173,6 +31708,8 @@
     "skill.not_found",
     "storage.same_store",
     "storage.unknown_target",
+    "strategy.unavailable",
+    "strategy.unknown",
     "template.draft_changed",
     "template.in_use",
     "template.invalid",

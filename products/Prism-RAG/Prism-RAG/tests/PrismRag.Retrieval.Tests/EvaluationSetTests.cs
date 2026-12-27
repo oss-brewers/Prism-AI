@@ -140,12 +140,12 @@ public sealed class EvaluationSetTests(RetrievalApiHost fixture) : IClassFixture
         using var owner = await fixture.OwnerAsync(fixture.Team);
         var set = await SetAsync(owner);
 
-        var (status, structured) = await RetrievalApiHost.SendAsync(owner, HttpMethod.Post, $"{Sets}/{set}/runs", new { settings = Loose, template = "builtin/structured" });
+        var (status, structured) = await RetrievalApiHost.SendAsync(owner, HttpMethod.Post, $"{Sets}/{set}/runs", new { template = "builtin/structured@1" });
         var (_, named) = await RetrievalApiHost.SendAsync(owner, HttpMethod.Post, $"{Sets}/{set}/runs", new { settings = Loose, strategy = "sql" });
         var (_, plain) = await RetrievalApiHost.SendAsync(owner, HttpMethod.Post, $"{Sets}/{set}/runs", new { settings = Loose });
 
         status.Should().Be(HttpStatusCode.Created, structured.ToString());
-        (structured.GetProperty("strategy").GetString(), structured.GetProperty("template").GetString()).Should().Be(("sql", "builtin/structured"));
+        (structured.GetProperty("strategy").GetString(), structured.GetProperty("template").GetString()).Should().Be(("sql", "builtin/structured@1"));
         named.GetProperty("strategy").GetString().Should().Be("sql");
         plain.GetProperty("strategy").GetString().Should().Be("hybrid");
         plain.GetProperty("cost").GetProperty("cases").GetInt32().Should().Be(3);

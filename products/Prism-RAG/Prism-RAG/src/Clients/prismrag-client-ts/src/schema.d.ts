@@ -1430,6 +1430,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A cited answer to a question, streamed as server-sent events or given whole; nothing of it is stored. */
+        post: operations["Answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citations:attribute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attributes a text's markers, and its uncited sentences by similarity, to passages named by handle or supplied as text. */
+        post: operations["AttributeCitations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tools/grep-chunks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The chunks whose text matches a regular expression, in reading order. */
+        post: operations["ToolGrepChunks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tools/search-keyword-chunks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Up to five queries by keyword, merged by best relevance. */
+        post: operations["ToolSearchKeywordChunks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tools/search-semantic-chunks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Up to five queries by meaning, merged by best relevance. */
+        post: operations["ToolSearchSemanticChunks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tools/read-chunks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Named chunks of one document with their neighbours, in reading order. */
+        post: operations["ToolReadChunks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tools/search-metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The documents whose metadata meets conditions. */
+        post: operations["ToolSearchMetadata"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tools/navigate-tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The documents whose compiled structure matches a query, with a short outline. */
+        post: operations["ToolNavigateTree"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tools/navigate-structure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A document's outline and its claims that match a query. */
+        post: operations["ToolNavigateStructure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tools/graph-neighbours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The entities a query names, with their relations and the source chunks of each. */
+        post: operations["ToolGraphNeighbours"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets/{datasetId}/evaluation-sets": {
         parameters: {
             query?: never;
@@ -1646,6 +1816,74 @@ export interface paths {
             cookie?: never;
         };
         get: operations["ListArtifacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/graph/entities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The entities of the dataset's graph that a query names, as the caller may see them. */
+        get: operations["ListGraphEntities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/graph/neighbours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The relations from and to the entity of the key, to a depth of 1 or 2, between entities the caller may see. */
+        get: operations["ListGraphNeighbours"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/graph/communities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The communities of the dataset's graph at a level, the most highly rated first, that rest only on documents the caller may read. */
+        get: operations["ListGraphCommunities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/graph/community": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A community of the dataset's graph by its key, with its report, members, parent and children. */
+        get: operations["GetGraphCommunity"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2149,6 +2387,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{datasetId}:apply-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Applies a RAG profile to a dataset: tenant templates for the parameters' values, and the dataset's ingestion pins; a dry run says what it would do. */
+        post: operations["ApplyProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/chunkers": {
         parameters: {
             query?: never;
@@ -2243,6 +2498,40 @@ export interface paths {
         };
         /** The ontologies templates may name: the built-in ones and the current version of each of the tenant's, with their types. */
         get: operations["ListOntologies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/strategies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The retrieval strategies templates and requests may name, with the schema of each one's section and what it needs. */
+        get: operations["ListStrategies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The built-in RAG profiles, with the schema of their parameters and whether this host can serve each. */
+        get: operations["ListProfiles"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2750,6 +3039,188 @@ export interface components {
              */
             ordinal?: null | number | string;
         };
+        /** @description A request of `POST /answers` (L10, section 4). */
+        AnswerHttpRequest: {
+            /** @description The question. */
+            question: string;
+            /** @description A retrieval template, whose `answer` section gives the answer's settings. */
+            template?: null | string;
+            /** @description The datasets to search; the template's when it names them. */
+            datasets?: unknown[];
+            /** @description The documents to restrict the search to. */
+            documents?: null | unknown[];
+            /** @description The conversation before the question, oldest first. */
+            history?: null | components["schemas"]["RetrievalTurn"][];
+            settings?: null | components["schemas"]["RetrievalSettings"];
+            /** @description The strategy, without a template. */
+            strategy?: null | string;
+            answer?: null | components["schemas"]["AnswerOverrides"];
+            /** @description Whether the answer is streamed as server-sent events; one response when false. */
+            stream?: boolean;
+        };
+        /** @description The answer measures of a run, each the mean over the cases it applies to, from 0 to 1; null where no case applies (C5.9). */
+        AnswerMeasures: {
+            /**
+             * Format: double
+             * @description The share of an answer's sentences its supplied passages support.
+             */
+            groundedness: null | number | string;
+            /**
+             * Format: double
+             * @description The share of citations whose cited passages support the sentence they mark.
+             */
+            citationPrecision: null | number | string;
+            /**
+             * Format: double
+             * @description The share of an answer's sentences that carry a citation.
+             */
+            citationCoverage: null | number | string;
+            /**
+             * Format: double
+             * @description For the cases with no answer to give, the share answered with the empty response or a refusal.
+             */
+            unanswerable: null | number | string;
+            /**
+             * Format: double
+             * @description For the cases with expected statements, the share of them the answer states.
+             */
+            statements: null | number | string;
+            /** @description The grader the measures came from: the model's reference, or `lexical`. */
+            grader: string;
+        };
+        /** @description What a request may change of an answer's settings (L10, section 4); with a template, only to make it smaller. */
+        AnswerOverrides: {
+            /** @description The model target; without a template only. */
+            model?: null | string;
+            /** @description The instructions; without a template only. */
+            instructions?: null | string;
+            /**
+             * Format: int32
+             * @description The most tokens the answer may take; with a template, at most the template's.
+             */
+            maxOutputTokens?: null | number | string;
+            /** @description How the answer carries its citations: `structured`, `inline` or `none`. */
+            citations?: null | string;
+            /** @description The answer when nothing is found. */
+            emptyResponse?: null | string;
+            /**
+             * Format: int32
+             * @description The turns of history given to the model; with a template, at most the template's.
+             */
+            historyTurns?: null | number | string;
+        };
+        /** @description The response of `POST /answers` with `stream: false`: the completed answer, with its usage beside it. */
+        AnswerResponse: {
+            /** @description The answer. */
+            text: string;
+            /** @description Its citations. */
+            citations: {
+                /**
+                 * Format: int32
+                 * @description The offset of its first character in the text without markers.
+                 */
+                start: number | string;
+                /**
+                 * Format: int32
+                 * @description The offset after its last character.
+                 */
+                end: number | string;
+                /** @description The numbers of its sources, in ascending order. */
+                sources: (number | string)[];
+            }[];
+            /** @description Its sources. */
+            sources: {
+                /**
+                 * Format: int32
+                 * @description Its number.
+                 */
+                id: number | string;
+                /** @description Where it comes from: `corpus` or the kind of a tool's result. */
+                kind: string;
+                /** @description The chunk. */
+                chunkId: null | string;
+                /** @description The chunk's document. */
+                document: string;
+                /** @description The document's name. */
+                documentName: null | string;
+                /** @description The chunk's dataset. */
+                dataset: string;
+                /** @description The pages. */
+                pages: (number | string)[];
+                /** @description Where on the pages (JSON). */
+                positions: unknown;
+                /**
+                 * Format: double
+                 * @description Its relevance when it was retrieved.
+                 */
+                score: null | number | string;
+                /**
+                 * Format: uri
+                 * @description Where it came from.
+                 */
+                sourceUrl: null | string;
+                /** @description The passage as the model was given it, which a reader sees beside the citation (FR-CHAT-007). */
+                text: null | string;
+                /** @description The passage's signed handle, for a passage retrieval gave. */
+                ref?: null | string;
+            }[];
+            /** @description Whether a strategy finished its work, or stopped at a bound (L01, section 3.1). */
+            completeness: {
+                /** @description True when it stopped early. */
+                partial: boolean;
+                /** @description The bound it stopped at, such as `deadline`, `model-calls` or `rounds`; null when complete. */
+                bound?: null | string;
+            };
+            /** @description Why the model stopped. */
+            finishReason: string;
+            /** @description The tokens the model read and wrote. */
+            usage: {
+                /**
+                 * Format: int64
+                 * @description Read.
+                 */
+                inputTokens: number | string;
+                /**
+                 * Format: int64
+                 * @description Written.
+                 */
+                outputTokens: number | string;
+                /**
+                 * Format: int64
+                 * @description The event's place in the answer, from 1.
+                 */
+                sequence: number | string;
+            };
+            /** @description The strategy that retrieved. */
+            strategy?: string;
+            /** @description The model's reasoning, when it gave any. */
+            reasoning?: null | string;
+            /** @description The sentences the answer check removed. */
+            unsupported?: {
+                /** @description The sentence. */
+                text: string;
+                /** @description Why: `unsupported` or `partly supported`. */
+                reason: string;
+            }[];
+        };
+        /** @description The tokens the model read and wrote. */
+        AnswerUsage: {
+            /**
+             * Format: int64
+             * @description Read.
+             */
+            inputTokens: number | string;
+            /**
+             * Format: int64
+             * @description Written.
+             */
+            outputTokens: number | string;
+            /**
+             * Format: int64
+             * @description The event's place in the answer, from 1.
+             */
+            sequence: number | string;
+        };
         /** @description An API key, without its secret. */
         ApiKeyResponse: {
             /**
@@ -2787,6 +3258,28 @@ export interface components {
              * @description When it was made.
              */
             createdAt: string;
+        };
+        /** @description A template a profile's application uses: the profile's own, or a tenant template that extends it with the parameters' values. */
+        AppliedTemplate: {
+            /** @description The template's kind. */
+            kind: string;
+            /** @description The reference the dataset or a request names it by. */
+            reference: string;
+            /** @description Whether the application published it (a dry run: would publish it). */
+            created: boolean;
+            /** @description The values the parameters set in it, by pointer; empty for the profile's own. */
+            overrides: Record<string, never>;
+        };
+        /** @description A profile to apply to a dataset (L10, section 3.1; C5.10). */
+        ApplyProfileRequest: {
+            /** @description The profile's reference, such as `builtin/graph`. */
+            profile: string;
+            parameters?: null | components["schemas"]["JsonObject"];
+            /**
+             * @description Whether to say what would be done and do nothing.
+             * @default false
+             */
+            dryRun: boolean;
         };
         /** @description An artifact with its content. */
         ArtifactDetailDto: {
@@ -2836,6 +3329,27 @@ export interface components {
             nodes: components["schemas"]["GraphNodeDto"][];
             /** @description Its relations. */
             edges: components["schemas"]["GraphEdgeDto"][];
+        };
+        /** @description A request of `POST /citations:attribute` (L08, section 9). */
+        AttributionRequest: {
+            /** @description The text with its `[ID:n]` markers. */
+            text: string;
+            /** @description Its sources. */
+            sources: components["schemas"]["AttributionSource"][];
+            /** @description Whether a sentence left without a marker is attributed by similarity. */
+            attribute?: boolean;
+        };
+        /** @description A source of `POST /citations:attribute`: a passage handle, or text the caller obtained elsewhere. */
+        AttributionSource: {
+            /**
+             * Format: int32
+             * @description The number the text cites it under.
+             */
+            id: number | string;
+            /** @description A passage handle that retrieval gave. */
+            ref?: null | string;
+            /** @description Text in place of a handle, marked `supplied`. */
+            text?: null | string;
         };
         /** @description Auto-tags (FR-ENR-003): up to Count tags of the tag set of a tag-source dataset for each chunk. */
         AutoTagSettings: {
@@ -2953,6 +3467,20 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** @description How a passage was graded for a question (L08, section 5). */
+        ChunkGrade: {
+            /** @description `relevant`, `partial` or `irrelevant`. */
+            grade: string;
+            /**
+             * Format: double
+             * @description How well it helps, from 0 to 1.
+             */
+            score: number | string;
+            /** @description The sentences of a partial passage that help, by index from 0. */
+            sentences?: (number | string)[];
+            /** @description True when no model graded it, and its retrieval relevance stands in for the score. */
+            ungraded?: boolean;
+        };
         /** @description Where a chunk is on a page (FR-CHK-002). */
         ChunkPosition: {
             /**
@@ -3027,6 +3555,30 @@ export interface components {
             /** @description Where it is on its pages, which the chunk viewer highlights (FR-CHK-002); none for a format without positions. */
             positions?: null | components["schemas"]["ChunkPosition"][];
         };
+        /** @description A span of an answer's text and the sources that support it. */
+        CitationSpan: {
+            /**
+             * Format: int32
+             * @description The offset of its first character in the text without markers.
+             */
+            start: number | string;
+            /**
+             * Format: int32
+             * @description The offset after its last character.
+             */
+            end: number | string;
+            /** @description The numbers of its sources, in ascending order. */
+            sources: (number | string)[];
+        };
+        /** @description An answer with its citations as a structure beside its text, which carries no markers (design document 06, section 13). */
+        CitedAnswer: {
+            /** @description The answer without its markers. */
+            text: string;
+            /** @description The cited spans, in the order of the text. */
+            citations: components["schemas"]["CitationSpan"][];
+            /** @description The sources the spans cite, by number. */
+            sources: components["schemas"]["SourceRef"][];
+        };
         /** @description A claim of a document, with its quote and chunk. */
         ClaimDto: {
             /** @description The claim. */
@@ -3035,6 +3587,13 @@ export interface components {
             quote: string;
             /** @description The chunk. */
             chunkId: string;
+        };
+        /** @description A finding of a community's report. */
+        CommunityFinding: {
+            /** @description The statement. */
+            text: string;
+            /** @description The keys of the entities it rests on. */
+            entities: string[];
         };
         /** @description Where the compilation of one kind of artifact of a dataset stands (FR-KC-021). */
         CompilationKindStatus: {
@@ -3074,6 +3633,13 @@ export interface components {
             artifactKind: string;
             /** @description `document` or `dataset`. */
             scope: string;
+        };
+        /** @description Whether a strategy finished its work, or stopped at a bound (L01, section 3.1). */
+        Completeness: {
+            /** @description True when it stopped early. */
+            partial: boolean;
+            /** @description The bound it stopped at, such as `deadline`, `model-calls` or `rounds`; null when complete. */
+            bound?: null | string;
         };
         /** @description Completes an upload: its parts, in order, become the file. */
         CompleteUploadRequest: {
@@ -3512,6 +4078,18 @@ export interface components {
             metadata?: null | Record<string, never>;
             access?: null | components["schemas"]["DocumentAccessDto"];
         };
+        /** @description A document whose metadata matched. */
+        DocumentMatch: {
+            /** @description The document. */
+            document: string;
+            /** @description Its name. */
+            name: string;
+            /**
+             * Format: int32
+             * @description How many of its chunks matched.
+             */
+            chunks: number | string;
+        };
         /** @description A document's counts. */
         DocumentStats: {
             /**
@@ -3650,6 +4228,10 @@ export interface components {
             documents?: null | unknown[];
             /** @description The passages a relevant result holds: a result matches one when it holds at least half of its words. */
             passages?: null | string[];
+            /** @description The expected answer, for the answer measures (C5.9); an empty one marks a question the datasets cannot answer. */
+            answer?: null | string;
+            /** @description Statements a good answer makes, for the answer measures (C5.9). */
+            statements?: null | string[];
         };
         /** @description What a run found for one case. */
         EvaluationCaseResult: {
@@ -3682,6 +4264,14 @@ export interface components {
             ndcg: number | string;
             /** @description The chunks of the first results, best first. */
             results: string[];
+            /** @description The case's answer, when the run answered (C5.9). */
+            answer?: null | string;
+            measures?: null | components["schemas"]["AnswerMeasures"];
+            /**
+             * Format: int64
+             * @description The tokens the case's answer reported (C5.9).
+             */
+            tokens?: null | number | string;
         };
         /** @description Two runs of a set side by side, with each case's rank delta. */
         EvaluationComparisonDto: {
@@ -3692,6 +4282,29 @@ export interface components {
             baseMetrics: components["schemas"]["EvaluationMetrics"];
             otherMetrics: components["schemas"]["EvaluationMetrics"];
             cases: components["schemas"]["CaseRankDelta"][];
+        };
+        /** @description What a run cost (C5.9). */
+        EvaluationCost: {
+            /**
+             * Format: int32
+             * @description The cases run.
+             */
+            cases: number | string;
+            /**
+             * Format: int64
+             * @description The tokens the answers' model calls reported, input and output.
+             */
+            answerTokens: number | string;
+            /**
+             * Format: int64
+             * @description The tokens the grader's calls reported.
+             */
+            graderTokens: number | string;
+            /**
+             * Format: int64
+             * @description How long the run took.
+             */
+            milliseconds: number | string;
         };
         /** @description The metrics of a run, the mean over its cases. */
         EvaluationMetrics: {
@@ -3727,6 +4340,12 @@ export interface components {
             cases: components["schemas"]["EvaluationCaseResult"][];
             /** Format: date-time */
             ranAt: string;
+            /** @description The strategy the run retrieved with (C5.9). */
+            strategy?: string;
+            /** @description The retrieval template the run named, if any (C5.9). */
+            template?: null | string;
+            answers?: null | components["schemas"]["AnswerMeasures"];
+            cost?: null | components["schemas"]["EvaluationCost"];
         };
         /** @description A run of an evaluation set. */
         EvaluationRunRequest: {
@@ -3736,6 +4355,12 @@ export interface components {
              * @description The depth the metrics are taken at, 1 to 50; 10 when left out.
              */
             k?: null | number | string;
+            /** @description The retrieval template the cases are retrieved and answered under (C5.9), whose strategy the run uses unless string? EvaluationRunRequest.Strategy is given. */
+            template?: null | string;
+            /** @description The strategy the cases are retrieved with (C5.9); the template's, or `hybrid`, when none. */
+            strategy?: null | string;
+            /** @description Whether each case is also answered, and the answer measured (C5.9). */
+            answers?: boolean;
         };
         /** @description An evaluation set of a dataset. */
         EvaluationSetDto: {
@@ -3881,6 +4506,46 @@ export interface components {
             /** @description `constant`, `linear` or `heavy`. */
             cost: string;
         };
+        /** @description A community of a dataset's graph: entities found together, with its report (L07, section 3.4; C5.6). */
+        GraphCommunity: {
+            /** @description Its dataset. */
+            dataset: string;
+            /** @description Its key, `community/&lt;level&gt;/&lt;hash&gt;`. */
+            key: string;
+            /**
+             * Format: int32
+             * @description Its level, 0 the finest.
+             */
+            level: number | string;
+            /** @description Its report's title. */
+            title: string;
+            /** @description Its report's summary. */
+            summary: string;
+            /**
+             * Format: double
+             * @description How much it matters to the whole collection, from 0 to 10.
+             */
+            rating: number | string;
+            /** @description Its report's findings, each with the keys of the entities it rests on. */
+            findings?: components["schemas"]["CommunityFinding"][];
+            /** @description The keys of the entities it holds. */
+            members?: string[];
+            /** @description The keys of the communities of the level below that it joins. */
+            children?: string[];
+            /** @description The key of the community of the level above that joins it, if any. */
+            parent?: null | string;
+            /** @description The documents it rests on. */
+            sourceDocuments?: unknown[];
+            /** @description Whether its report is the fallback written without a model, which a later run replaces. */
+            fallback?: boolean;
+        };
+        /** @description The part of a dataset's graph a retrieval used (L01, section 4.1). */
+        GraphContext: {
+            /** @description The entities, rebuilt for the caller. */
+            entities: components["schemas"]["GraphEntity"][];
+            /** @description The relations whose sources were read. */
+            relations: components["schemas"]["GraphRelation"][];
+        };
         /** @description A relation between two entities of a dataset's graph. */
         GraphEdgeDto: {
             /**
@@ -3901,6 +4566,25 @@ export interface components {
              */
             weight: number | string;
         };
+        /** @description An entity of a dataset's graph as the caller may see it (L07, section 6; C5.4). */
+        GraphEntity: {
+            /** @description Its dataset. */
+            dataset: string;
+            /** @description Its key. */
+            key: string;
+            /** @description Its canonical name. */
+            name: string;
+            /** @description Its type. */
+            type: string;
+            /** @description What the documents the caller may read say of it. */
+            description: string;
+            /** @description The other names it was found under. */
+            aliases?: string[];
+            /** @description The documents it rests on that the caller may read. */
+            sourceDocuments?: unknown[];
+            /** @description Its source chunks in those documents. */
+            sourceChunkIds?: string[];
+        };
         /** @description An entity of a dataset's graph. */
         GraphNodeDto: {
             /**
@@ -3919,6 +4603,53 @@ export interface components {
              * @description How many chunks mention it.
              */
             sources: number | string;
+        };
+        /** @description A relation of a dataset's graph between two entities the caller may see (C5.4). */
+        GraphRelation: {
+            /** @description The key of the entity it starts at. */
+            from: string;
+            /** @description The key of the entity it ends at. */
+            to: string;
+            /** @description Its type. */
+            relation: string;
+            /**
+             * Format: double
+             * @description How often the documents state it.
+             */
+            weight: number | string;
+            /**
+             * Format: int32
+             * @description How many steps from the entity asked for, 1 or 2.
+             */
+            depth: number | string;
+            /** @description The name of the entity it starts at. */
+            fromName?: string;
+            /** @description The name of the entity it ends at. */
+            toName?: string;
+            /** @description Its source chunks the caller may read. */
+            sourceChunkIds?: string[];
+        };
+        /** @description A request of `tools/graph-neighbours`. */
+        GraphToolRequest: {
+            /** @description The datasets searched. */
+            datasets: unknown[];
+            /** @description The entity's name, or words its description holds. */
+            entity: null | string;
+            /**
+             * Format: int32
+             * @description 1 or 2.
+             * @default 1
+             */
+            depth: number | string;
+        };
+        /** @description A request of `tools/grep-chunks` (L10, section 5; C5.7). */
+        GrepToolRequest: {
+            /** @description The datasets searched. */
+            datasets: unknown[];
+            /** @description The regular expression. */
+            pattern: null | string;
+            /** @description Only these documents of the datasets. */
+            documents?: null | unknown[];
         };
         /** @description What the host supplies that some templates need (L04, section 5, TPL-405 and TPL-633). */
         HostCapabilities: {
@@ -4141,6 +4872,7 @@ export interface components {
             /** @description What went wrong. */
             message: string;
         };
+        JsonObject: Record<string, never>;
         /** @description A link of a data source to a dataset. */
         LinkDto: {
             /**
@@ -4631,6 +5363,20 @@ export interface components {
             /** @description The union of the fields, configured and held, by name. */
             fields: components["schemas"]["MetadataFieldSummary"][];
         };
+        /** @description A request of `tools/search-metadata`. */
+        MetadataToolRequest: {
+            /** @description The datasets searched. */
+            datasets: unknown[];
+            /** @description At least one condition. */
+            conditions: components["schemas"]["MetadataCondition"][];
+            /**
+             * @description `and` or `or`.
+             * @default and
+             */
+            logic: null | string;
+            /** @description Only these documents of the datasets. */
+            documents?: null | unknown[];
+        };
         /** @description A change to the metadata of documents of a dataset (FR-DS-011). */
         MetadataUpdateRequest: {
             /** @description The documents, at most 500. */
@@ -4671,6 +5417,31 @@ export interface components {
              * @description The folder to move them into; the root when not given.
              */
             targetFolderId?: null | string;
+        };
+        /** @description A document whose compiled structure matches a query, with a short outline (design document 06, section 14.1, `navigate_tree`). */
+        NavigatedDocument: {
+            /** @description Its dataset. */
+            dataset: string;
+            /** @description The document. */
+            document: string;
+            /** @description The title of its compiled structure, or of its first section. */
+            title: string;
+            /** @description Its top sections or tree nodes, in order, at most a few. */
+            outline: string[];
+            /**
+             * Format: double
+             * @description How well it matches: the share of the query's words its structure holds.
+             */
+            score: number | string;
+        };
+        /** @description A request of `tools/navigate-tree`. */
+        NavigateToolRequest: {
+            /** @description The datasets searched. */
+            datasets: unknown[];
+            /** @description What to look for. */
+            query: null | string;
+            /** @description Only these documents of the datasets. */
+            documents?: null | unknown[];
         };
         /** @description A directory or a document of a dataset's skills directory (FR-KC-016). */
         NavigationNodeDto: {
@@ -5001,6 +5772,45 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /** @description What applying a profile did, or would do in a dry run (C5.10). */
+        ProfileApplyResponse: {
+            /** @description The profile's reference. */
+            profile: string;
+            /** @description Whether it was a dry run. */
+            dryRun: boolean;
+            /** @description The templates it uses. */
+            templates: components["schemas"]["AppliedTemplate"][];
+            /** @description The dataset's ingestion pins it set, in order. */
+            ingestionPins: string[];
+            /**
+             * Format: int32
+             * @description How many documents' configuration the pins changed; null in a dry run.
+             */
+            affectedDocuments: null | number | string;
+            /** @description The retrieval template answers and retrieval name to retrieve by the profile's architecture. */
+            retrieval: null | string;
+            /** @description Why it could not be applied; empty when it was. */
+            findings: components["schemas"]["TemplateFinding"][];
+        };
+        /** @description A profile of the catalogue (C5.10): what a designer shows, with a form drawn from its parameters' schema. */
+        ProfileCatalogItem: {
+            /** @description Its reference. */
+            name: string;
+            /** @description Its RAG architecture. */
+            architecture: string;
+            /** @description What it does. */
+            description: null | string;
+            /** @description A line for a card. */
+            summary: null | string;
+            /** @description The JSON Schema of its parameters. */
+            parameters: unknown;
+            /** @description What the datasets and the host must offer. */
+            requires: string[];
+            /** @description Whether this host can serve it. */
+            available: boolean;
+            /** @description Why not, when it cannot. */
+            unavailable: null | string;
+        };
         ProviderHealthResponse: {
             instance: string;
             state: string;
@@ -5170,8 +5980,28 @@ export interface components {
              * @description What its rank features added.
              */
             featureBoost: number | string;
-            /** @description How the result came beyond the search: `graph` for a chunk the graph expansion added, `structure` for one widened to its section; null otherwise. */
+            /** @description How the result came beyond the search: `graph` for a chunk the graph expansion added, `structure` for one widened to its section, `entity` for one the graph strategy read through an entity; null otherwise. */
             via?: null | string;
+            /** @description For a chunk that came through an entity (`Via` is `entity`), the entity or the relation it is a source of, as words: "Annual leave approved by Manager" (C5.5). */
+            viaRelation?: null | string;
+            /** @description A signed handle of the passage, which a host sends back to cite or read it again (L08, section 7). */
+            ref?: null | string;
+            grade?: null | components["schemas"]["ChunkGrade"];
+        };
+        /** @description A request of `tools/read-chunks`. */
+        ReadChunksToolRequest: {
+            /** @description The datasets the document is in. */
+            datasets: unknown[];
+            /** @description The document. */
+            document: string;
+            /** @description One to twenty chunk identifiers. */
+            chunks: string[];
+            /**
+             * Format: int32
+             * @description How many neighbours on each side, from 0 to 5.
+             * @default 0
+             */
+            neighbours: number | string;
         };
         /** @description A request to ingest again the documents whose configuration changed (L05, section 6). */
         ReapplyRequest: {
@@ -5295,6 +6125,15 @@ export interface components {
             first: components["schemas"]["RetrievalSettings"];
             second: components["schemas"]["RetrievalSettings"];
         };
+        /** @description Who a retrieval was answered for (L01, section 4.1). */
+        RetrievalIdentity: {
+            /** @description The principal's kind, such as `user`, `service` or `key`. */
+            kind: string;
+            /** @description The principal's subject. */
+            subject: string;
+            /** @description Whether documents' access lists narrowed the results. */
+            accessApplied: boolean;
+        };
         /** @description A retrieval: a question over datasets of the current workspace. */
         RetrievalRequest: {
             /** @description The question. */
@@ -5314,6 +6153,17 @@ export interface components {
             includeTrace?: boolean;
             /** @description The conversation's turns before the question, oldest first, for the multi-turn rewrite. */
             history?: null | components["schemas"]["RetrievalTurn"][];
+            /** @description A retrieval template, `name@version` or `name` for the tenant's current version (L08, section 1); the request may only narrow it. */
+            template?: null | string;
+            /** @description The strategy, without a template: `hybrid` when left out (L08, section 1). */
+            strategy?: null | string;
+            /** @description The strategy's own settings, without a template; the strategy's defaults when left out. */
+            strategySettings?: unknown;
+            /**
+             * Format: date-time
+             * @description When the retrieval must have answered by; the template's or the deployment's limit when sooner.
+             */
+            deadline?: null | string;
         };
         /** @description What a retrieval found. */
         RetrievalResponse: {
@@ -5329,6 +6179,14 @@ export interface components {
             trace: null | components["schemas"]["RetrievalTrace"];
             /** @description The embedding model of the datasets searched, `model@instance@provider`, which citations embed answers with; null when none was resolved. */
             embeddingModel?: null | string;
+            /** @description The strategy that answered (L08, section 1). */
+            strategy?: string;
+            /** @description Whether the strategy finished its work, or stopped at a bound. */
+            completeness?: components["schemas"]["Completeness"];
+            identity?: null | components["schemas"]["RetrievalIdentity"];
+            graph?: null | components["schemas"]["GraphContext"];
+            /** @description An answer the strategy produced itself, as a host's agentic retriever does (C5.7): the answer service keeps it and only checks its markers. */
+            answer?: null | string;
         };
         /**
          * @description The settings of one retrieval (design document 06, section 1.1), each with the default the design gives. The steps
@@ -5465,6 +6323,15 @@ export interface components {
         SearchRebuildRequest: {
             /** @description The datasets; none for every dataset of every workspace. */
             datasetIds?: null | unknown[];
+        };
+        /** @description A request of `tools/search-keyword-chunks` and `tools/search-semantic-chunks`. */
+        SearchToolRequest: {
+            /** @description The datasets searched. */
+            datasets: unknown[];
+            /** @description One to five queries. */
+            queries: null | string[];
+            /** @description Only these documents of the datasets. */
+            documents?: null | unknown[];
         };
         /** @description Compares the search store the hosts use with another, dataset by dataset. */
         SearchVerificationRequest: {
@@ -5609,6 +6476,42 @@ export interface components {
             /** @description Its files. */
             files: components["schemas"]["SkillFileDto"][];
         };
+        /** @description A source an answer cites. */
+        SourceRef: {
+            /**
+             * Format: int32
+             * @description Its number.
+             */
+            id: number | string;
+            /** @description Where it comes from: `corpus` or the kind of a tool's result. */
+            kind: string;
+            /** @description The chunk. */
+            chunkId: null | string;
+            /** @description The chunk's document. */
+            document: string;
+            /** @description The document's name. */
+            documentName: null | string;
+            /** @description The chunk's dataset. */
+            dataset: string;
+            /** @description The pages. */
+            pages: (number | string)[];
+            /** @description Where on the pages (JSON). */
+            positions: unknown;
+            /**
+             * Format: double
+             * @description Its relevance when it was retrieved.
+             */
+            score: null | number | string;
+            /**
+             * Format: uri
+             * @description Where it came from.
+             */
+            sourceUrl: null | string;
+            /** @description The passage as the model was given it, which a reader sees beside the citation (FR-CHAT-007). */
+            text: null | string;
+            /** @description The passage's signed handle, for a passage retrieval gave. */
+            ref?: null | string;
+        };
         /**
          * @description Copies every blob of the store the hosts use into another (WP-9.6, `prism-rag admin storage migrate`), each read back
          *     and verified by its hash; a migration started again skips what the target holds already.
@@ -5631,6 +6534,20 @@ export interface components {
             unavailable: null | string;
         };
         /** @description A section of a document's compiled outline. */
+        StructureSection: {
+            /** @description Its title. */
+            title: string;
+            /**
+             * Format: int32
+             * @description Its depth, 0 for the document.
+             */
+            level: number | string;
+            /** @description Its page range, such as `3-7`; null when unknown. */
+            pages: null | string;
+            /** @description The chunks beneath it, in reading order. */
+            chunkIds: string[];
+        };
+        /** @description A section of a document's compiled outline. */
         StructureSectionDto: {
             /** @description Its title. */
             title: string;
@@ -5646,6 +6563,15 @@ export interface components {
              * @description How many chunks it holds.
              */
             chunks: number | string;
+        };
+        /** @description A request of `tools/navigate-structure`. */
+        StructureToolRequest: {
+            /** @description The datasets the document is in. */
+            datasets: unknown[];
+            /** @description The document. */
+            document: string;
+            /** @description What to look for; null for the whole outline. */
+            query?: null | string;
         };
         /** @description What a sync did to the link's documents. */
         SyncCounters: {
@@ -5940,8 +6866,10 @@ export interface components {
             sample: components["schemas"]["TemplateTestSample"];
             /** @description The last stage to run, such as `chunk` or `extract`; all of them when left out. */
             stopAfter?: null | string;
-            /** @description The results to return: `blocks`, `chunks`, `items`, `prompts`. */
+            /** @description The results to return: `blocks`, `chunks`, `items`, `prompts`, `trace`. */
             include?: string[];
+            /** @description The datasets a retrieval template's test searches, by identifier, when the template names none. */
+            datasets?: null | string[];
         };
         /** @description What a test gave (L10, section 2). */
         TemplateTestResponse: {
@@ -5955,8 +6883,9 @@ export interface components {
             usage: components["schemas"]["TemplateTestUsage"];
         };
         /**
-         * @description What a test runs on: a text, or a file's content in base64 with its name and media type. A stored document or an
-         *     uploaded blob is refused for now (C4.9; the samples of L04, section 8, that read the dataset come with C5.1).
+         * @description What a test runs on: a text, or a file's content in base64 with its name and media type; for a retrieval template, the
+         *     text is the question. A stored document or an uploaded blob is refused for now (the samples of L04, section 8, that
+         *     read a dataset come with C5.10).
          */
         TemplateTestSample: {
             /** @description A text, tested as a plain-text file. */
@@ -6115,6 +7044,80 @@ export interface components {
              * @description When an operator last changed it; none for a tenant the deployment keeps nothing of.
              */
             updatedAt: null | string;
+        };
+        /** @description A claim of a document's structure. */
+        ToolClaim: {
+            /** @description The statement. */
+            statement: string;
+            /** @description The verbatim quote it rests on. */
+            quote: string;
+            /** @description Its chunk. */
+            chunkId: string;
+            /** @description Its chunk's handle. */
+            ref: null | string;
+        };
+        /** @description The documents a tool found. */
+        ToolDocuments: {
+            /** @description The documents. */
+            items: components["schemas"]["DocumentMatch"][];
+        };
+        /** @description The documents a navigation found. */
+        ToolNavigation: {
+            /** @description The documents with their outlines. */
+            items: components["schemas"]["NavigatedDocument"][];
+        };
+        /** @description A passage a tool gives, with its handle to cite or read it again. */
+        ToolPassage: {
+            /** @description The passage's signed handle. */
+            ref: null | string;
+            /** @description The chunk. */
+            chunkId: string;
+            /** @description Its document. */
+            document: string;
+            /** @description Its document's name. */
+            documentName: string;
+            /** @description Its dataset. */
+            dataset: string;
+            /** @description The pages it is on. */
+            pages: (number | string)[];
+            /**
+             * Format: int32
+             * @description Its place in its document's reading order.
+             */
+            ordinal?: null | number | string;
+            /** @description A snippet around what matched, for a search. */
+            snippet?: null | string;
+            /** @description Its whole text, for a read. */
+            text?: null | string;
+            /**
+             * Format: double
+             * @description Its relevance to the queries, for a ranked search.
+             */
+            score?: null | number | string;
+        };
+        /** @description The passages a tool found. */
+        ToolPassages: {
+            /** @description The passages. */
+            items: components["schemas"]["ToolPassage"][];
+            /**
+             * Format: int32
+             * @description For `read-chunks`, the chunks of the document in all.
+             */
+            documentChunksTotal?: null | number | string;
+        };
+        /** @description A document's outline and the claims that match, each claim with its passage's handle. */
+        ToolStructure: {
+            /** @description The outline. */
+            outline: components["schemas"]["StructureSection"][];
+            /** @description The claims. */
+            claims: components["schemas"]["ToolClaim"][];
+        };
+        /** @description A sentence the answer check removed, with why. */
+        UnsupportedSentence: {
+            /** @description The sentence. */
+            text: string;
+            /** @description Why: `unsupported` or `partly supported`. */
+            reason: string;
         };
         /** @description A person's edit of an artifact (FR-KC-023): a field left out is kept. */
         UpdateArtifactRequest: {
@@ -14223,6 +15226,697 @@ export interface operations {
             };
         };
     };
+    Answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerHttpRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerResponse"];
+                    "text/event-stream": components["schemas"]["AnswerResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    AttributeCitations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttributionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitedAnswer"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ToolGrepChunks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrepToolRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolPassages"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ToolSearchKeywordChunks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchToolRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolPassages"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ToolSearchSemanticChunks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchToolRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolPassages"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ToolReadChunks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadChunksToolRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolPassages"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ToolSearchMetadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetadataToolRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolDocuments"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ToolNavigateTree: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NavigateToolRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolNavigation"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ToolNavigateStructure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StructureToolRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolStructure"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ToolGraphNeighbours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GraphToolRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphContext"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     ListEvaluationSets: {
         parameters: {
             query?: never;
@@ -15689,6 +17383,286 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageOfArtifactDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListGraphEntities: {
+        parameters: {
+            query?: {
+                q?: string;
+                limit?: number | string;
+            };
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphEntity"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListGraphNeighbours: {
+        parameters: {
+            query: {
+                key: string;
+                depth?: number | string;
+                limit?: number | string;
+            };
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphRelation"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListGraphCommunities: {
+        parameters: {
+            query?: {
+                level?: number | string;
+                limit?: number | string;
+            };
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphCommunity"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetGraphCommunity: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphCommunity"];
                 };
             };
             /** @description Bad Request */
@@ -18311,6 +20285,86 @@ export interface operations {
             };
         };
     };
+    ApplyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileApplyResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     ListChunkers: {
         parameters: {
             query?: never;
@@ -18652,6 +20706,136 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OntologyCatalogueItem"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListStrategies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyInfo"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListProfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileCatalogItem"][];
                 };
             };
             /** @description Bad Request */

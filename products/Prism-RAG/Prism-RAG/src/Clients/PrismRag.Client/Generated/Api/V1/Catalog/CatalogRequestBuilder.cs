@@ -10,6 +10,8 @@ using PrismRag.Client.Generated.Api.V1.Catalog.Functions;
 using PrismRag.Client.Generated.Api.V1.Catalog.Ontologies;
 using PrismRag.Client.Generated.Api.V1.Catalog.Parsers;
 using PrismRag.Client.Generated.Api.V1.Catalog.ParsingModes;
+using PrismRag.Client.Generated.Api.V1.Catalog.Profiles;
+using PrismRag.Client.Generated.Api.V1.Catalog.Strategies;
 using PrismRag.Client.Generated.Api.V1.Catalog.Templates;
 using System.Collections.Generic;
 using System.IO;
@@ -62,6 +64,16 @@ namespace PrismRag.Client.Generated.Api.V1.Catalog
         public global::PrismRag.Client.Generated.Api.V1.Catalog.ParsingModes.ParsingModesRequestBuilder ParsingModes
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Catalog.ParsingModes.ParsingModesRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The profiles property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Catalog.Profiles.ProfilesRequestBuilder Profiles
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Catalog.Profiles.ProfilesRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The strategies property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Catalog.Strategies.StrategiesRequestBuilder Strategies
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Catalog.Strategies.StrategiesRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The templates property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Catalog.Templates.TemplatesRequestBuilder Templates
