@@ -57,6 +57,14 @@ public interface IRetrievalToolset
     /// <param name="query">What to look for; null for the whole outline.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     Task<Result<DocumentStructure?>> NavigateStructureAsync(ChunkScope scope, DocumentId document, string? query, CancellationToken cancellationToken);
+
+    /// <summary><c>graph_neighbours</c>: the entities of the datasets' graphs that a query names, as the caller may see them, with their relations and the source chunks of each (C5.5).</summary>
+    /// <param name="scope">The datasets searched.</param>
+    /// <param name="query">The entity's name, or words its description holds.</param>
+    /// <param name="depth">1 or 2.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    Task<Result<GraphContext>> GraphNeighboursAsync(ChunkScope scope, string? query, int depth, CancellationToken cancellationToken) =>
+        Task.FromResult<Result<GraphContext>>(Error.Unprocessable(RetrievalToolErrors.NavigationUnavailable, "The datasets have no compiled graph to navigate."));
 }
 
 /// <summary>The limits of the toolset's operations.</summary>
@@ -79,6 +87,9 @@ public static class RetrievalToolLimits
 
     /// <summary>The documents a navigation returns at most.</summary>
     public const int RouteLimit = 5;
+
+    /// <summary>The relations <c>graph_neighbours</c> gives for each entity at most.</summary>
+    public const int NeighbourLimit = 10;
 }
 
 /// <summary>The codes of the toolset's refusals. Each refusal's message tells a model what to do instead.</summary>

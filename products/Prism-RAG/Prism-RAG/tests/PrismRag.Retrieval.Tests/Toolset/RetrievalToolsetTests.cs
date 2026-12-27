@@ -91,6 +91,22 @@ public sealed class RetrievalToolsetTests
         Assert.Equal(RetrievalToolErrors.NavigationUnavailable, none.Error.Code);
     }
 
+    [Fact]
+    public async Task Graph_neighbours__gives_the_named_entities_with_their_relations__and_refuses_without_a_graph_or_a_query()
+    {
+        var toolset = new RetrievalToolset(new Reader(), [new GraphNavigation()]);
+
+        var found = await toolset.GraphNeighboursAsync(new ChunkScope([_dataset]), "leave", 5, Cancellation);
+        var empty = await toolset.GraphNeighboursAsync(new ChunkScope([_dataset]), " ", 1, Cancellation);
+        var none = await new RetrievalToolset(new Reader(), []).GraphNeighboursAsync(new ChunkScope([_dataset]), "leave", 1, Cancellation);
+
+        Assert.Equal(["Annual leave"], found.Value.Entities.Select(entity => entity.Name));
+        Assert.Equal(["approved by"], found.Value.Relations.Select(relation => relation.Relation));
+        Assert.Equal(2, found.Value.Relations[0].Depth);
+        Assert.Equal(RetrievalToolErrors.QueryMissing, empty.Error.Code);
+        Assert.Equal(RetrievalToolErrors.NavigationUnavailable, none.Error.Code);
+    }
+
     internal static ChunkHit Hit(string id, double relevance) =>
         new(new RankedChunk(id, "chunk", id, null, _open, "Open", _dataset, [], null, null, [], null, null, relevance, 0, 0, 0), 0, id);
 
@@ -143,7 +159,28 @@ public sealed class RetrievalToolsetTests
 
         public Task<IReadOnlyList<GraphNeighbourhood>> NeighboursAsync(IReadOnlyList<DatasetId> datasets, string query, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<GraphNeighbourhood>>([]);
     }
+
+    private sealed class GraphNavigation : INavigationService
+    {
+        public Task<bool> HasArtifactsAsync(IReadOnlyList<DatasetId> datasets, CancellationToken cancellationToken) => Task.FromResult(true);
+
+        public Task<IReadOnlyList<NavigatedDocument>> RouteAsync(IReadOnlyList<DatasetId> datasets, string query, int limit, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<NavigatedDocument>>([]);
+
+        public Task<DocumentStructure?> StructureAsync(IReadOnlyList<DatasetId> datasets, DocumentId document, string? query, CancellationToken cancellationToken) => Task.FromResult<DocumentStructure?>(null);
+
+        public Task<IReadOnlyList<string>> SectionOfAsync(DatasetId dataset, DocumentId document, string chunkId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<string>>([]);
+
+        public Task<IReadOnlyList<GraphNeighbourhood>> NeighboursAsync(IReadOnlyList<DatasetId> datasets, string query, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<GraphNeighbourhood>>([]);
+
+        public Task<IReadOnlyList<GraphEntity>> EntitiesAsync(IReadOnlyList<DatasetId> datasets, string? query, IReadOnlyList<string>? keys, int limit, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<GraphEntity>>([new GraphEntity(_dataset, "entity/annual-leave", "Annual leave", "policy", "Paid time off.")]);
+
+        // Answers at the depth asked, so the test sees the clamp.
+        public Task<IReadOnlyList<GraphRelation>> RelationsAsync(DatasetId dataset, string key, int depth, int limit, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<GraphRelation>>([new GraphRelation(key, "entity/manager", "approved by", 3, depth)]);
+    }
 }
+
 
 /// <summary>Signed, expiring passage handles (C1.6).</summary>
 [Trait("Category", "Unit")]

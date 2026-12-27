@@ -89,6 +89,26 @@ public sealed class RetrievalToolset(IChunkReader reader, IEnumerable<INavigatio
     }
 
     /// <inheritdoc />
+    public async Task<Result<GraphContext>> GraphNeighboursAsync(ChunkScope scope, string? query, int depth, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        if (navigation.FirstOrDefault() is not { } service || !await service.HasArtifactsAsync(scope.Datasets, cancellationToken).ConfigureAwait(false))
+        {
+            return Error.Unprocessable(RetrievalToolErrors.NavigationUnavailable, "The datasets have no compiled graph to navigate.");
+        }
+
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            return Error.Validation(RetrievalToolErrors.QueryMissing, "Give the name of an entity, or words its description holds.");
+        }
+
+        // The navigation rebuilds entities and relations from the documents the caller may read (C5.4).
+        var entities = await service.EntitiesAsync(scope.Datasets, query, null, RetrievalToolLimits.RouteLimit, cancellationToken).ConfigureAwait(false);
+        var relations = await Task.WhenAll(entities.Select(entity => service.RelationsAsync(entity.Dataset, entity.Key, Math.Clamp(depth, 1, 2), RetrievalToolLimits.NeighbourLimit, cancellationToken))).ConfigureAwait(false);
+        return new GraphContext(entities, [.. relations.SelectMany(list => list).DistinctBy(relation => (relation.From, relation.To, relation.Relation))]);
+    }
+
+    /// <inheritdoc />
     public async Task<Result<DocumentStructure?>> NavigateStructureAsync(ChunkScope scope, DocumentId document, string? query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(scope);

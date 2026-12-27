@@ -192,8 +192,11 @@ public sealed record RankedChunk(
     double SemanticSimilarity,
     double FeatureBoost)
 {
-    /// <summary>How the result came beyond the search: <c>graph</c> for a chunk the graph expansion added, <c>structure</c> for one widened to its section; null otherwise.</summary>
+    /// <summary>How the result came beyond the search: <c>graph</c> for a chunk the graph expansion added, <c>structure</c> for one widened to its section, <c>entity</c> for one the graph strategy read through an entity; null otherwise.</summary>
     public string? Via { get; init; }
+
+    /// <summary>For a chunk that came through an entity (<c>Via</c> is <c>entity</c>), the entity or the relation it is a source of, as words: "Annual leave approved by Manager" (C5.5).</summary>
+    public string? ViaRelation { get; init; }
 
     /// <summary>A signed handle of the passage, which a host sends back to cite or read it again (L08, section 7).</summary>
     public string? Ref { get; init; }
@@ -253,7 +256,15 @@ public sealed record RetrievalResponse(IReadOnlyList<RankedChunk> Chunks, IReadO
 
     /// <summary>Who the retrieval was answered for, and whether the access lists were applied.</summary>
     public RetrievalIdentity? Identity { get; init; }
+
+    /// <summary>The entities and relations the graph strategy used, as the caller may see them (C5.5).</summary>
+    public GraphContext? Graph { get; init; }
 }
+
+/// <summary>The part of a dataset's graph a retrieval used (L01, section 4.1).</summary>
+/// <param name="Entities">The entities, rebuilt for the caller.</param>
+/// <param name="Relations">The relations whose sources were read.</param>
+public sealed record GraphContext(IReadOnlyList<PrismRag.Abstractions.Documents.GraphEntity> Entities, IReadOnlyList<PrismRag.Abstractions.Documents.GraphRelation> Relations);
 
 /// <summary>Whether a strategy finished its work, or stopped at a bound (L01, section 3.1).</summary>
 /// <param name="Partial">True when it stopped early.</param>

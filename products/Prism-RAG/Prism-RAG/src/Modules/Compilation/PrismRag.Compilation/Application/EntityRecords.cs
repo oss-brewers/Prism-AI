@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Search;
@@ -16,9 +14,11 @@ namespace PrismRag.Compilation.Application;
 /// </summary>
 internal static class EntityRecords
 {
-    /// <summary>The record's id for an entity of a dataset: stable, so that compiling again replaces it.</summary>
-    public static string RecordId(DatasetId dataset, string key) =>
-        "entity-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{dataset}|{key}")))[..40];
+    /// <summary>
+    /// The record's id for an entity of a dataset: <c>key@dataset</c>, stable so that compiling again replaces it, and from
+    /// which a strategy that found the record takes the entity's key (C5.5).
+    /// </summary>
+    public static string RecordId(DatasetId dataset, string key) => $"{key}@{dataset}";
 
     /// <summary>Writes the records of the entities written and deletes those of the entities removed; answers how many were written.</summary>
     public static async Task<int> SyncAsync(

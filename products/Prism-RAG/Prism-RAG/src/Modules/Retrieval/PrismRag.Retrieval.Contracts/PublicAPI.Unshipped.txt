@@ -454,6 +454,7 @@ PrismRag.Retrieval.Contracts.IRetrievalService
 PrismRag.Retrieval.Contracts.IRetrievalService.CheckAsync(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets, PrismRag.Abstractions.Retrieval.RetrievalSettings! settings, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result>!
 PrismRag.Retrieval.Contracts.IRetrievalService.RetrieveAsync(PrismRag.Abstractions.Retrieval.RetrievalRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Abstractions.Retrieval.RetrievalResponse!>>!
 PrismRag.Retrieval.Contracts.IRetrievalToolset
+PrismRag.Retrieval.Contracts.IRetrievalToolset.GraphNeighboursAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, string? query, int depth, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Abstractions.Retrieval.GraphContext!>>!
 PrismRag.Retrieval.Contracts.IRetrievalToolset.GrepAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, string? pattern, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!>>!
 PrismRag.Retrieval.Contracts.IRetrievalToolset.NavigateStructureAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, PrismRag.SharedKernel.Ids.DocumentId document, string? query, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Abstractions.Documents.DocumentStructure?>>!
 PrismRag.Retrieval.Contracts.IRetrievalToolset.NavigateTreeAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, string? query, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.NavigatedDocument!>!>>!
@@ -501,6 +502,7 @@ PrismRag.Retrieval.Contracts.RetrievalErrors
 PrismRag.Retrieval.Contracts.RetrievalToolErrors
 PrismRag.Retrieval.Contracts.RetrievalToolLimits
 PrismRag.Retrieval.Contracts.RetrievalToolset
+PrismRag.Retrieval.Contracts.RetrievalToolset.GraphNeighboursAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, string? query, int depth, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Abstractions.Retrieval.GraphContext!>>!
 PrismRag.Retrieval.Contracts.RetrievalToolset.GrepAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, string? pattern, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!>>!
 PrismRag.Retrieval.Contracts.RetrievalToolset.NavigateStructureAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, PrismRag.SharedKernel.Ids.DocumentId document, string? query, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Abstractions.Documents.DocumentStructure?>>!
 PrismRag.Retrieval.Contracts.RetrievalToolset.NavigateTreeAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, string? query, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.NavigatedDocument!>!>>!
@@ -661,6 +663,7 @@ const PrismRag.Retrieval.Contracts.RetrievalToolLimits.MaximumChunks = 20 -> int
 const PrismRag.Retrieval.Contracts.RetrievalToolLimits.MaximumNeighbours = 5 -> int
 const PrismRag.Retrieval.Contracts.RetrievalToolLimits.MaximumPassages = 20 -> int
 const PrismRag.Retrieval.Contracts.RetrievalToolLimits.MaximumQueries = 5 -> int
+const PrismRag.Retrieval.Contracts.RetrievalToolLimits.NeighbourLimit = 10 -> int
 const PrismRag.Retrieval.Contracts.RetrievalToolLimits.PerQuery = 8 -> int
 const PrismRag.Retrieval.Contracts.RetrievalToolLimits.RouteLimit = 5 -> int
 override PrismRag.Retrieval.Contracts.AnswerCitations.<Clone>$() -> PrismRag.Retrieval.Contracts.AnswerCitations!

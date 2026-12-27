@@ -2138,6 +2138,15 @@ PrismRag.Abstractions.Retrieval.FusedHit.Score.get -> double
 PrismRag.Abstractions.Retrieval.FusedHit.Score.init -> void
 PrismRag.Abstractions.Retrieval.FusedHit.SourceScores.get -> System.Collections.Generic.IReadOnlyDictionary<string!, double>!
 PrismRag.Abstractions.Retrieval.FusedHit.SourceScores.init -> void
+PrismRag.Abstractions.Retrieval.GraphContext
+PrismRag.Abstractions.Retrieval.GraphContext.<Clone>$() -> PrismRag.Abstractions.Retrieval.GraphContext!
+PrismRag.Abstractions.Retrieval.GraphContext.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.GraphEntity!>! Entities, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.GraphRelation!>! Relations) -> void
+PrismRag.Abstractions.Retrieval.GraphContext.Entities.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.GraphEntity!>!
+PrismRag.Abstractions.Retrieval.GraphContext.Entities.init -> void
+PrismRag.Abstractions.Retrieval.GraphContext.Equals(PrismRag.Abstractions.Retrieval.GraphContext? other) -> bool
+PrismRag.Abstractions.Retrieval.GraphContext.GraphContext(System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.GraphEntity!>! Entities, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.GraphRelation!>! Relations) -> void
+PrismRag.Abstractions.Retrieval.GraphContext.Relations.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.GraphRelation!>!
+PrismRag.Abstractions.Retrieval.GraphContext.Relations.init -> void
 PrismRag.Abstractions.Retrieval.IFusionStrategy
 PrismRag.Abstractions.Retrieval.IFusionStrategy.Fuse(System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RankedList!>! lists, PrismRag.Abstractions.Search.FusionSpec! spec) -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.FusedHit!>!
 PrismRag.Abstractions.Retrieval.IFusionStrategy.Id.get -> string!
@@ -2261,6 +2270,8 @@ PrismRag.Abstractions.Retrieval.RankedChunk.Text.get -> string!
 PrismRag.Abstractions.Retrieval.RankedChunk.Text.init -> void
 PrismRag.Abstractions.Retrieval.RankedChunk.Via.get -> string?
 PrismRag.Abstractions.Retrieval.RankedChunk.Via.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.ViaRelation.get -> string?
+PrismRag.Abstractions.Retrieval.RankedChunk.ViaRelation.init -> void
 PrismRag.Abstractions.Retrieval.RankedList
 PrismRag.Abstractions.Retrieval.RankedList.<Clone>$() -> PrismRag.Abstractions.Retrieval.RankedList!
 PrismRag.Abstractions.Retrieval.RankedList.Deconstruct(out string! Source, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Search.SearchHit!>! Hits) -> void
@@ -2358,6 +2369,8 @@ PrismRag.Abstractions.Retrieval.RetrievalResponse.Documents.init -> void
 PrismRag.Abstractions.Retrieval.RetrievalResponse.EmbeddingModel.get -> string?
 PrismRag.Abstractions.Retrieval.RetrievalResponse.EmbeddingModel.init -> void
 PrismRag.Abstractions.Retrieval.RetrievalResponse.Equals(PrismRag.Abstractions.Retrieval.RetrievalResponse? other) -> bool
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Graph.get -> PrismRag.Abstractions.Retrieval.GraphContext?
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Graph.init -> void
 PrismRag.Abstractions.Retrieval.RetrievalResponse.Identity.get -> PrismRag.Abstractions.Retrieval.RetrievalIdentity?
 PrismRag.Abstractions.Retrieval.RetrievalResponse.Identity.init -> void
 PrismRag.Abstractions.Retrieval.RetrievalResponse.RetrievalResponse(System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RankedChunk!>! Chunks, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.DocumentAggregate!>! Documents, int Total, PrismRag.Abstractions.Retrieval.RetrievalTrace? Trace) -> void
@@ -3617,6 +3630,9 @@ override PrismRag.Abstractions.Retrieval.DocumentAggregate.ToString() -> string!
 override PrismRag.Abstractions.Retrieval.FusedHit.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Retrieval.FusedHit.GetHashCode() -> int
 override PrismRag.Abstractions.Retrieval.FusedHit.ToString() -> string!
+override PrismRag.Abstractions.Retrieval.GraphContext.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Retrieval.GraphContext.GetHashCode() -> int
+override PrismRag.Abstractions.Retrieval.GraphContext.ToString() -> string!
 override PrismRag.Abstractions.Retrieval.MetadataCondition.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Retrieval.MetadataCondition.GetHashCode() -> int
 override PrismRag.Abstractions.Retrieval.MetadataCondition.ToString() -> string!
@@ -4188,6 +4204,8 @@ static PrismRag.Abstractions.Retrieval.DocumentAggregate.operator !=(PrismRag.Ab
 static PrismRag.Abstractions.Retrieval.DocumentAggregate.operator ==(PrismRag.Abstractions.Retrieval.DocumentAggregate? left, PrismRag.Abstractions.Retrieval.DocumentAggregate? right) -> bool
 static PrismRag.Abstractions.Retrieval.FusedHit.operator !=(PrismRag.Abstractions.Retrieval.FusedHit? left, PrismRag.Abstractions.Retrieval.FusedHit? right) -> bool
 static PrismRag.Abstractions.Retrieval.FusedHit.operator ==(PrismRag.Abstractions.Retrieval.FusedHit? left, PrismRag.Abstractions.Retrieval.FusedHit? right) -> bool
+static PrismRag.Abstractions.Retrieval.GraphContext.operator !=(PrismRag.Abstractions.Retrieval.GraphContext? left, PrismRag.Abstractions.Retrieval.GraphContext? right) -> bool
+static PrismRag.Abstractions.Retrieval.GraphContext.operator ==(PrismRag.Abstractions.Retrieval.GraphContext? left, PrismRag.Abstractions.Retrieval.GraphContext? right) -> bool
 static PrismRag.Abstractions.Retrieval.MetadataCondition.Operators.get -> System.Collections.Generic.IReadOnlyList<string!>!
 static PrismRag.Abstractions.Retrieval.MetadataCondition.operator !=(PrismRag.Abstractions.Retrieval.MetadataCondition? left, PrismRag.Abstractions.Retrieval.MetadataCondition? right) -> bool
 static PrismRag.Abstractions.Retrieval.MetadataCondition.operator ==(PrismRag.Abstractions.Retrieval.MetadataCondition? left, PrismRag.Abstractions.Retrieval.MetadataCondition? right) -> bool

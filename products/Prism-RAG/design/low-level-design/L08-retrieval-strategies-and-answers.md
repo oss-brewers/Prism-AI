@@ -90,18 +90,23 @@ Settings: `entityTypes` (none: every type; else entity records of these types on
 Local(c):
   E = c.Pipeline.RunAsync({ question, kinds: [entity], settings: topN = entities, no rerank })
       if E is empty: note "no entity matched"; return Hybrid(c)
-  for each e in E (in parallel):
-      N[e] = c.Navigation.NeighboursAsync(scope, e.chunkId, depth, neighbours)
-  S = the source chunk ids of E and of the relations in N, each weighted by
-          w = entityRelevance(e) × relationWeight(r)                         // 1.0 for an entity's own sources
+  keys = the entity keys of E, read from the record ids (key@dataset)
+  in parallel:
+      R = c.Navigation.EntitiesAsync(datasets, keys)                         // rebuilt from what the caller may read (C5.4)
+      N[e] = c.Navigation.RelationsAsync(e.dataset, e.key, depth, neighbours) for each e in R
+  S = the source chunk ids of R and of the relations in N, each weighted by
+          w = entityRelevance(e) × relationWeight(r) / strongestWeight(e) / depth(r)   // 1.0 × relevance for an entity's own sources
       keep the best ceil(share × topN × 3) by w
   G = read those chunks through the pipeline: { question, extraFilter: chunk_id IN S, settings: topN = |S|, threshold 0 }
       // so that access, generations and relevance to the question are applied by the one pipeline
-      score(g) = 0.5 × relevance(g) + 0.5 × w(g);  each marked via: 'entity', with the entity and relation that brought it
+      score(g) = 0.5 × relevance(g) + 0.5 × w(g);  each marked via: 'entity', and viaRelation: the entity's name, or the
+      relation in words ("Annual leave approved by Manager") that brought it
   H = c.Pipeline.RunAsync({ question, history })                               // ordinary chunks
   result = Interleave(G, H): take ceil(share × topN) from G by score, the rest from H, dropping from H what is in G
-  response.Graph = { entities: E with their descriptions as rebuilt for the caller, relations: the ones used }
+  response.Graph = { entities: R, with their descriptions as rebuilt for the caller, relations: the ones used }
 ```
+
+The same entities and relations are offered to an agent as the tool `graph_neighbours` of the retrieval toolset (section 7): the entities a query names, with their relations to a depth of 1 or 2, at most 10 for each. Until communities arrive (C5.6), `global` and `mixed` run `Local`.
 
 ```
 Global(c):
@@ -211,7 +216,7 @@ Each tool is a method of the Retrieval module's `IChunkReader` or of `INavigatio
 | `search_metadata` | `SearchMetadataAsync` | Conditions with the metadata filter's operators | Documents, no content |
 | `navigate_tree` | `RouteAsync` | — | Documents whose compiled structure matches, with a short outline |
 | `navigate_structure` | `StructureAsync` | One document | The outline and matching claims, each with its quote and chunk |
-| `graph_neighbours` | `NeighboursAsync` | Depth 1 or 2; 25 neighbours | Relations with their sources |
+| `graph_neighbours` | `GraphNeighboursAsync` | Depth 1 or 2; 5 entities, 10 relations each (C5.5) | The entities, and their relations with their source chunks |
 
 A `ref` is the passage handle: an opaque token that encodes the dataset, the document, the chunk and the generation, signed with a key of the deployment and valid for an hour. `POST /citations:attribute` accepts refs as sources and resolves them to text and positions itself, so that a caller cannot attribute an answer to text it was never given.
 

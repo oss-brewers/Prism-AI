@@ -9,7 +9,6 @@ using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Plugins.Strategies;
 
@@ -68,7 +67,8 @@ public sealed class CorrectiveStrategy : IRetrievalStrategy
         ArgumentNullException.ThrowIfNull(context);
         var settings = CorrectiveSettings.From(context.Settings);
         var started = Stopwatch.StartNew();
-        var deadline = Min(context.Deadline, DateTimeOffset.UtcNow.AddSeconds(settings.TimeoutSeconds));
+        var time = context.Services?.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
+        var deadline = Min(context.Deadline, time.GetUtcNow().AddSeconds(settings.TimeoutSeconds));
         var question = context.Request.Request.Question;
         var history = context.Request.Request.History ?? [];
         var kept = new Dictionary<string, RankedChunk>(StringComparer.Ordinal);
@@ -126,7 +126,7 @@ public sealed class CorrectiveStrategy : IRetrievalStrategy
                 break;
             }
 
-            if (DateTimeOffset.UtcNow >= deadline)
+            if (time.GetUtcNow() >= deadline)
             {
                 stoppedAt = "deadline";
                 break;
@@ -237,7 +237,7 @@ public sealed class CorrectiveStrategy : IRetrievalStrategy
             try
             {
                 var client = await context.Models.ChatAsync($"{Id}.grade", settings.Grader, cancellationToken).ConfigureAwait(false);
-                var response = await client.GetResponseAsync(GradePrompt(question, batch), new ChatOptions { ResponseFormat = ChatResponseFormat.ForJsonSchema(GradeSchema, "grades", "The grade of each passage.") }, cancellationToken).ConfigureAwait(false);
+                var response = await client.GetResponseAsync(GradePrompt(question, batch), new ChatOptions { ResponseFormat = ChatResponseFormat.ForJsonSchema(_gradeSchema, "grades", "The grade of each passage.") }, cancellationToken).ConfigureAwait(false);
                 foreach (var (index, grade) in ParseGrades(response.Text, batch.Length))
                 {
                     var passage = batch[index];
@@ -263,10 +263,10 @@ public sealed class CorrectiveStrategy : IRetrievalStrategy
         return [.. passages.Select(passage => results[passage.Id])];
     }
 
-    private static List<ChatMessage> GradePrompt(string question, IReadOnlyList<RankedChunk> batch)
+    private static List<ChatMessage> GradePrompt(string question, RankedChunk[] batch)
     {
         var passages = new StringBuilder();
-        for (var index = 0; index < batch.Count; index++)
+        for (var index = 0; index < batch.Length; index++)
         {
             passages.Append(CultureInfo.InvariantCulture, $"<passage n=\"{index + 1}\">\n{batch[index].Text.Replace("</passage", "&lt;/passage", StringComparison.OrdinalIgnoreCase)}\n</passage>\n");
         }
@@ -278,7 +278,7 @@ public sealed class CorrectiveStrategy : IRetrievalStrategy
         ];
     }
 
-    private static readonly JsonElement GradeSchema = JsonElement.Parse("""
+    private static readonly JsonElement _gradeSchema = JsonElement.Parse("""
         {"type":"object","properties":{"grades":{"type":"array","items":{"type":"object","properties":{
           "n":{"type":"integer"},"grade":{"type":"string","enum":["relevant","partial","irrelevant"]},
           "score":{"type":"number"},"sentences":{"type":"array","items":{"type":"integer"}}},"required":["n","grade","score"]}}},
