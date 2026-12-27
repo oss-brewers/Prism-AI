@@ -19,6 +19,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Schemas/*.schema.json" LogicalName="PrismRag.Templates.Schemas.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Builtin/templates/**/*.yaml" LogicalName="PrismRag.Templates.Builtin.$([System.String]::Copy('%(RecursiveDir)').Replace('\','/').TrimEnd('/')).%(Filename)" />
+    <EmbeddedResource Include="Builtin/skills/**/*" LogicalName="PrismRag.Templates.BuiltinSkills/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

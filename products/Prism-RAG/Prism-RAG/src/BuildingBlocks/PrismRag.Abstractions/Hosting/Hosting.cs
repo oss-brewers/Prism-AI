@@ -119,3 +119,34 @@ public sealed record KnowledgeAuditRecord(WorkspaceId? Tenant, string ActorKind,
     /// <summary>More about it, as a flat map; never content or a secret.</summary>
     public IReadOnlyDictionary<string, string> Details { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 }
+
+/// <summary>
+/// A request to run a script of a skill (L06, section 5.4): the script reads one JSON value on standard input and writes
+/// one on standard output; a non-zero exit is a failure.
+/// </summary>
+/// <param name="Tenant">The tenant.</param>
+/// <param name="Skill">The skill's name.</param>
+/// <param name="Version">The skill version.</param>
+/// <param name="Path">The script's path in the skill, under <c>scripts/</c>.</param>
+/// <param name="Input">The value given on standard input.</param>
+public sealed record SkillScriptRequest(WorkspaceId Tenant, string Skill, string Version, string Path, System.Text.Json.Nodes.JsonNode? Input)
+{
+    /// <summary>Opens a file of the skill version, read-only.</summary>
+    public Func<string, CancellationToken, Task<Stream>>? OpenFile { get; init; }
+
+    /// <summary>The longest the script may run.</summary>
+    public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(30);
+}
+
+/// <summary>
+/// Runs a skill's script in a sandbox: no network, the skill's files read-only, the host's limits (L06, section 5.4).
+/// Prism-RAG ships none; a host that has one, such as over Prism-Agents' sandbox, registers it, and templates may then use
+/// scripts as steps (TPL-405).
+/// </summary>
+public interface ISkillScriptRunner
+{
+    /// <summary>Runs the script and answers the value it wrote.</summary>
+    /// <param name="request">The request.</param>
+    /// <param name="cancellationToken">Cancels the run.</param>
+    Task<System.Text.Json.Nodes.JsonNode?> RunAsync(SkillScriptRequest request, CancellationToken cancellationToken);
+}

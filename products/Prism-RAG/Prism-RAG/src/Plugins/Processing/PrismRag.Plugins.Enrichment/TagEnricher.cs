@@ -35,6 +35,7 @@ public sealed class TagEnricher(IServiceScopeFactory scopes) : IChunkEnricher
         Id = EnricherId,
         DisplayName = "Tags",
         ProducesFields = [IndexFields.Tags, IndexFields.TagFeatures],
+        Skills = new Dictionary<string, string>(StringComparer.Ordinal) { ["prompt"] = "builtin/tags" },
         RequiredCapabilities = Abstractions.Models.ModelCapabilities.Chat,
         OptionsSchema = JsonSchemaDocument.Parse(string.Create(CultureInfo.InvariantCulture, $$$"""
             {"type":"object","required":["tagSet"],"properties":{
@@ -124,7 +125,7 @@ public sealed class TagEnricher(IServiceScopeFactory scopes) : IChunkEnricher
         }
 
         var allowed = new HashSet<string>(tags, StringComparer.Ordinal);
-        var prompt = EnrichmentPrompts.Render(EnrichmentPrompts.Of(context.Settings, "prompt", EnrichmentPrompts.Tags), new Dictionary<string, string>(StringComparer.Ordinal)
+        var prompt = EnrichmentPrompts.Render(EnrichmentPrompts.Of(context, "prompt", EnrichmentPrompts.Tags), new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["topn"] = count.ToString(CultureInfo.InvariantCulture),
             ["tags"] = string.Join("\n", tags.Select(tag => "- " + tag)),

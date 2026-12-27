@@ -133,7 +133,7 @@ public sealed class SchemaVersionTests
         SchemaVersion.Parse(host).CanRunAgainst(SchemaVersion.Parse(database)).Should().Be(expected);
 
     [Fact]
-    public void Current__relational_schema__is_the_version_with_the_dataset_template_pins() => RelationalSchema.Current.Should().Be(new SchemaVersion(1, 27));
+    public void Current__relational_schema__is_the_version_with_the_skill_library() => RelationalSchema.Current.Should().Be(new SchemaVersion(1, 28));
 }
 
 [Trait("Category", "Unit")]

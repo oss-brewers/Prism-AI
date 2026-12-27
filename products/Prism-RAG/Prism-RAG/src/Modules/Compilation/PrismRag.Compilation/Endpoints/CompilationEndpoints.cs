@@ -66,7 +66,7 @@ internal sealed class CompilationEndpointModule : IEndpointModule
             .RequirePermission(Permission.Read, ReadScope, KnowledgeResources.Dataset);
         datasets.MapGet("/{datasetId}/navigation/{nodeId:guid}/children", NavigationChildrenAsync).WithName("GetNavigationChildren").Produces<IReadOnlyList<NavigationNodeDto>>()
             .RequirePermission(Permission.Read, ReadScope, KnowledgeResources.Dataset);
-        datasets.MapGet("/{datasetId}/skills", SkillsAsync).WithName("ListSkills").Produces<IReadOnlyList<NavigationNodeDto>>()
+        datasets.MapGet("/{datasetId}/skills", SkillsAsync).WithName("ListDatasetSkills").Produces<IReadOnlyList<NavigationNodeDto>>()
             .RequirePermission(Permission.Read, ReadScope, KnowledgeResources.Dataset);
         datasets.MapGet("/{datasetId}/documents/{documentId}/structure", StructureAsync).WithName("GetDocumentStructure").Produces<DocumentStructureDto>()
             .RequirePermission(Permission.Read, ReadScope, KnowledgeResources.Dataset);

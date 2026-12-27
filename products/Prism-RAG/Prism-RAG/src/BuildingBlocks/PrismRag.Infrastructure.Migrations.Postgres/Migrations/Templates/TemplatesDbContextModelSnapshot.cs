@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using NpgsqlTypes;
 using PrismRag.Templates.Infrastructure;
 
 #nullable disable
@@ -16,7 +17,7 @@ partial class TemplatesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227115844_TemplateStore";
+    public override string LastMigrationId => "20261227133122_SkillLibrary";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -100,7 +101,7 @@ partial class TemplatesDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<Guid?>("WorkspaceId")
                     .HasColumnType("uuid")
-                    .HasColumnName("tenant_id");
+                    .HasColumnName("workspace_id");
 
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
@@ -299,6 +300,197 @@ partial class TemplatesDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("template_versions");
             });
 
+        modelBuilder.Entity("PrismRag.Templates.Skills.SkillFileRecord", b =>
+            {
+                b.Property<Guid>("SkillId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("skill_id");
+
+                b.Property<string>("Version")
+                    .HasMaxLength(64)
+                    .HasColumnType("character(64)")
+                    .HasColumnName("version")
+                    .IsFixedLength();
+
+                b.Property<string>("Path")
+                    .HasMaxLength(400)
+                    .HasColumnType("character varying(400)")
+                    .HasColumnName("path");
+
+                b.Property<string>("ContentHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character(64)")
+                    .HasColumnName("content_hash")
+                    .IsFixedLength();
+
+                b.Property<string>("MediaType")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("media_type");
+
+                b.Property<string>("Role")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("role");
+
+                b.Property<long>("SizeBytes")
+                    .HasColumnType("bigint")
+                    .HasColumnName("size_bytes");
+
+                b.Property<int?>("Tokens")
+                    .HasColumnType("integer")
+                    .HasColumnName("tokens");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<uint>("xmin")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("SkillId", "Version", "Path")
+                    .HasName("pk_skill_files");
+
+                b.ToTable("skill_files");
+            });
+
+        modelBuilder.Entity("PrismRag.Templates.Skills.SkillRecord", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Description")
+                    .IsRequired()
+                    .HasMaxLength(1024)
+                    .HasColumnType("character varying(1024)")
+                    .HasColumnName("description");
+
+                b.Property<string>("LatestVersion")
+                    .HasMaxLength(64)
+                    .HasColumnType("character(64)")
+                    .HasColumnName("latest_version")
+                    .IsFixedLength();
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("name");
+
+                b.Property<string>("OwnerSubject")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("owner_subject");
+
+                b.Property<NpgsqlTsVector>("Search")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("tsvector")
+                    .HasColumnName("search")
+                    .HasComputedColumnSql("to_tsvector('simple', name || ' ' || description)", true);
+
+                b.Property<string>("Sharing")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("sharing");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<uint>("xmin")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id")
+                    .HasName("pk_skills");
+
+                var index = b.HasIndex("Search")
+                    .HasDatabaseName("ix_skills_search");
+
+                NpgsqlIndexBuilderExtensions.HasMethod(index, "gin");
+
+                b.HasIndex("WorkspaceId", "Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_skills_tenant_id_name");
+
+                b.ToTable("skills");
+            });
+
+        modelBuilder.Entity("PrismRag.Templates.Skills.SkillVersionRecord", b =>
+            {
+                b.Property<Guid>("SkillId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("skill_id");
+
+                b.Property<string>("Version")
+                    .HasMaxLength(64)
+                    .HasColumnType("character(64)")
+                    .HasColumnName("version")
+                    .IsFixedLength();
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("created_by");
+
+                b.Property<string>("FrontMatter")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("front_matter");
+
+                b.Property<bool>("HasScripts")
+                    .HasColumnType("boolean")
+                    .HasColumnName("has_scripts");
+
+                b.Property<int>("InstructionsTokens")
+                    .HasColumnType("integer")
+                    .HasColumnName("instructions_tokens");
+
+                b.Property<string>("Label")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("label");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<uint>("xmin")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("SkillId", "Version")
+                    .HasName("pk_skill_versions");
+
+                b.ToTable("skill_versions");
+            });
+
         modelBuilder.Entity("PrismRag.Templates.Domain.TemplateVersion", b =>
             {
                 b.HasOne("PrismRag.Templates.Domain.Template", null)
@@ -307,6 +499,26 @@ partial class TemplatesDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_template_versions_templates_template_id");
+            });
+
+        modelBuilder.Entity("PrismRag.Templates.Skills.SkillFileRecord", b =>
+            {
+                b.HasOne("PrismRag.Templates.Skills.SkillVersionRecord", null)
+                    .WithMany()
+                    .HasForeignKey("SkillId", "Version")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_skill_files_skill_versions_skill_id_version");
+            });
+
+        modelBuilder.Entity("PrismRag.Templates.Skills.SkillVersionRecord", b =>
+            {
+                b.HasOne("PrismRag.Templates.Skills.SkillRecord", null)
+                    .WithMany()
+                    .HasForeignKey("SkillId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_skill_versions_skills_skill_id");
             });
 #pragma warning restore 612, 618
     }

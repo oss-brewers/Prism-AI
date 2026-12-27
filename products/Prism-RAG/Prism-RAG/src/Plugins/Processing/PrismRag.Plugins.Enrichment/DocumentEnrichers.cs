@@ -25,6 +25,7 @@ public sealed class SummaryEnricher : IChunkEnricher
     public EnricherDescriptor Descriptor { get; } = new()
     {
         Id = "summary",
+        Skills = new Dictionary<string, string>(StringComparer.Ordinal) { ["prompt"] = "builtin/summary", ["documentPrompt"] = "builtin/document-summary" },
         DisplayName = "Contextual summary",
         ProducesFields = ["summary"],
         RequiredCapabilities = Abstractions.Models.ModelCapabilities.Chat,
@@ -57,7 +58,7 @@ public sealed class SummaryEnricher : IChunkEnricher
             return;
         }
 
-        var template = EnrichmentPrompts.Of(context.Settings, "prompt", EnrichmentPrompts.ChunkSummary);
+        var template = EnrichmentPrompts.Of(context, "prompt", EnrichmentPrompts.ChunkSummary);
         var concurrency = EnrichmentPrompts.Number(context.Settings, "concurrency", 4, 1, 8);
         await Parallel.ForEachAsync(chunks, new ParallelOptions { MaxDegreeOfParallelism = concurrency, CancellationToken = cancellationToken }, async (chunk, token) =>
         {
@@ -106,7 +107,7 @@ public sealed class SummaryEnricher : IChunkEnricher
 
     private static async Task<string> DocumentSummaryAsync(EnrichmentContext context, Microsoft.Extensions.AI.IChatClient chat, IReadOnlyList<Chunk> chunks, CancellationToken cancellationToken)
     {
-        var template = EnrichmentPrompts.Of(context.Settings, "documentPrompt", EnrichmentPrompts.DocumentSummary);
+        var template = EnrichmentPrompts.Of(context, "documentPrompt", EnrichmentPrompts.DocumentSummary);
         var prompt = EnrichmentPrompts.Render(template, new Dictionary<string, string>(StringComparer.Ordinal) { ["outline"] = Outline(chunks), ["text"] = Opening(chunks) });
         var key = ContentHash.OfString($"summary-document|{prompt}");
         if (await context.GetCachedAsync(key, cancellationToken).ConfigureAwait(false) is { } cached)
@@ -152,6 +153,7 @@ public sealed class MetadataEnricher : IChunkEnricher
     public EnricherDescriptor Descriptor { get; } = new()
     {
         Id = "metadata",
+        Skills = new Dictionary<string, string>(StringComparer.Ordinal) { ["prompt"] = "builtin/metadata-fields" },
         DisplayName = "Metadata",
         ProducesFields = ["metadata"],
         RequiredCapabilities = Abstractions.Models.ModelCapabilities.Chat,
@@ -186,7 +188,7 @@ public sealed class MetadataEnricher : IChunkEnricher
         {
             var chat = context.ChatModel ?? throw new InvalidOperationException("The metadata enricher was given no chat model.");
             var samples = Sample(chunks, EnrichmentPrompts.Number(context.Settings, "samples", 8, 1, 32));
-            var prompt = EnrichmentPrompts.Render(EnrichmentPrompts.Of(context.Settings, "prompt", EnrichmentPrompts.Metadata), new Dictionary<string, string>(StringComparer.Ordinal)
+            var prompt = EnrichmentPrompts.Render(EnrichmentPrompts.Of(context, "prompt", EnrichmentPrompts.Metadata), new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["schema"] = Schema(fields).ToJsonString(),
                 ["chunks"] = EnrichmentPrompts.Passages([.. samples.Select(EnrichmentPrompts.TextOf)]),

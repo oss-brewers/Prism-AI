@@ -346,7 +346,7 @@ public sealed class EnrichmentPluginTests
         new SummaryEnricher().Descriptor.WholeDocument.Should().BeTrue();
         new KeywordEnricher().Descriptor.WholeDocument.Should().BeFalse();
         EnrichmentPrompts.Of(JsonElement.Parse($$"""{"prompt":"{{new string('x', EnrichmentPrompts.MaximumLength + 1)}}"}"""), "prompt", "default").Should().Be("default");
-        EnrichmentPrompts.Of(null, "prompt", "default").Should().Be("default");
+        EnrichmentPrompts.Of((JsonElement?)null, "prompt", "default").Should().Be("default");
         EnrichmentPrompts.Render("{{topn}} and {{ topn }}", new Dictionary<string, string> { ["topn"] = "5" }).Should().Be("5 and 5");
         StructuredCall.Parse("[1, 2]").Should().BeNull();
         StructuredCall.Parse("{ not json }").Should().BeNull();

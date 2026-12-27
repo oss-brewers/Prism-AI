@@ -524,6 +524,12 @@ public sealed record EnricherDescriptor
     /// <summary>The chunk fields it writes.</summary>
     public required IReadOnlyList<string> ProducesFields { get; init; }
 
+    /// <summary>
+    /// The built-in skills its prompts come from, by the name of the prompt (C4.6): <c>prompt</c> to <c>builtin/keywords</c>,
+    /// for instance. The enrich stage builds each skill's prompt and gives it to the enricher as instructions.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Skills { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
     /// <summary>What the model it is given must be able to do.</summary>
     public ModelCapabilities RequiredCapabilities { get; init; } = ModelCapabilities.None;
 
@@ -576,6 +582,13 @@ public abstract class EnrichmentContext
 
     /// <summary>Caches a value under a key, so that unchanged content is not sent to a model twice.</summary>
     public abstract ValueTask SetCachedAsync(ContentHash key, string value, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The instructions of the skills the enricher works by (L06, section 5; C4.6), by the name of the prompt each takes the
+    /// place of, such as <c>prompt</c> or <c>documentPrompt</c>. A dataset's own prompt comes before them; the enricher's own
+    /// text after them, for a run with no skill library.
+    /// </summary>
+    public virtual IReadOnlyDictionary<string, string> Instructions { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
 }
 
 /// <summary>Adds fields to chunks: keywords, questions, tags, summaries.</summary>

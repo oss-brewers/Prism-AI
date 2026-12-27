@@ -20,6 +20,12 @@ internal sealed class TemplatesDbContext(DbContextOptions<TemplatesDbContext> op
     public DbSet<Template> Templates => Set<Template>();
 
     public DbSet<TemplateVersion> Versions => Set<TemplateVersion>();
+
+    public DbSet<Skills.SkillRecord> Skills => Set<Skills.SkillRecord>();
+
+    public DbSet<Skills.SkillVersionRecord> SkillVersions => Set<Skills.SkillVersionRecord>();
+
+    public DbSet<Skills.SkillFileRecord> SkillFiles => Set<Skills.SkillFileRecord>();
 }
 
 /// <summary>The table names, for the migration and the tests.</summary>

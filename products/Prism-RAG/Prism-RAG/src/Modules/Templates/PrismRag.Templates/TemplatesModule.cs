@@ -31,10 +31,12 @@ public static class TemplatesModule
         services.AddPrismRagEndpointSecurity();
         services.TryAddSingleton<ResolvedTemplateCache>();
         services.AddPrismRagFunctions();
-        services.TryAddSingleton<ISkillLibrary, EmptySkillLibrary>();
+        services.TryAddSingleton<Skills.BuiltInSkills>();
+        services.AddScoped<Skills.SkillLibrary>();
+        services.TryAddScoped<ISkillLibrary>(provider => provider.GetRequiredService<Skills.SkillLibrary>());
         services.TryAddSingleton<IStrategyCatalogue, DefaultStrategyCatalogue>();
         services.TryAddSingleton(provider => new HostCapabilities(
-            SkillScripts: false,
+            SkillScripts: provider.GetService<PrismRag.Abstractions.Hosting.ISkillScriptRunner>() is not null,
             AgenticRetriever: false,
             WebSearch: provider.GetService<PrismRag.Abstractions.Retrieval.IWebSearchProvider>() is not null));
         services.AddScoped<TemplateResolver>();
@@ -49,6 +51,7 @@ public static class TemplatesModule
         }
         services.AddSingleton<IIntegrationEventMapper, TemplatesEventMapper>();
         services.AddEndpointModule<TemplateEndpointModule>();
+        services.AddEndpointModule<SkillEndpointModule>();
         return services;
     }
 }

@@ -100,7 +100,8 @@ internal sealed class IngestionEnrichmentContext(
     string model,
     JsonElement? settings,
     IChatClient? chat,
-    IEnrichmentCache cache) : EnrichmentContext, IDisposable
+    IEnrichmentCache cache,
+    IReadOnlyDictionary<string, string> instructions) : EnrichmentContext, IDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
 
@@ -119,6 +120,8 @@ internal sealed class IngestionEnrichmentContext(
     public override DateTimeOffset DocumentUpdatedAt => documentUpdatedAt;
 
     public override JsonElement? Settings => settings;
+
+    public override IReadOnlyDictionary<string, string> Instructions => instructions;
 
     public override IChatClient? ChatModel => chat;
 
@@ -162,6 +165,30 @@ internal sealed class IngestionEnrichmentContext(
 /// </summary>
 internal sealed class EnrichStage : IIngestionStage
 {
+    /// <summary>The token budget of an enricher's skill prompt (L06, section 5.3).</summary>
+    private const int SkillBudget = 4000;
+
+    // The instructions of the skills the enricher works by (C4.6): each built by the skill library within the budget. A host
+    // without the library, or a skill it cannot find, leaves the enricher to its own text.
+    private static async Task<IReadOnlyDictionary<string, string>> InstructionsAsync(IServiceProvider provider, EnricherDescriptor descriptor, CancellationToken cancellationToken)
+    {
+        var instructions = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (descriptor.Skills.Count == 0 || provider.GetService<PrismRag.Templates.Contracts.ISkillLibrary>() is not { } skills)
+        {
+            return instructions;
+        }
+
+        foreach (var (prompt, skill) in descriptor.Skills)
+        {
+            if (await skills.BuildPromptAsync(skill, SkillBudget, cancellationToken).ConfigureAwait(false) is { } built)
+            {
+                instructions[prompt] = built.Prompt;
+            }
+        }
+
+        return instructions;
+    }
+
     /// <summary>The enrichers the settings may enable, in the order they run.</summary>
     public static IReadOnlyList<string> Enrichers { get; } = ["keywords", "questions", "tags", "summary", "metadata"];
 
@@ -320,7 +347,8 @@ internal sealed class EnrichStage : IIngestionStage
                 {
                 }
 
-                using var enrichment = new IngestionEnrichmentContext(workspace, dataset, handoff.Document, handoff.FileName, handoff.StartedAt ?? DateTimeOffset.UnixEpoch, id, model?.ToString() ?? "default", settings, chat, cache);
+                var instructions = await InstructionsAsync(provider, enricher.Descriptor, cancellationToken).ConfigureAwait(false);
+                using var enrichment = new IngestionEnrichmentContext(workspace, dataset, handoff.Document, handoff.FileName, handoff.StartedAt ?? DateTimeOffset.UnixEpoch, id, model?.ToString() ?? "default", settings, chat, cache, instructions);
                 if (enricher.Descriptor.WholeDocument)
                 {
                     await enricher.EnrichAsync(enrichment, targets, cancellationToken).ConfigureAwait(false);

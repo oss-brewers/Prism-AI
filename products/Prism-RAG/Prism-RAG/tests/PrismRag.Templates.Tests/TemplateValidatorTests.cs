@@ -163,6 +163,8 @@ internal sealed class ValidatorRig
 
     private sealed class FakeSkills : ISkillLibrary
     {
+        public Task<SkillPrompt?> BuildPromptAsync(string reference, int tokenBudget, CancellationToken cancellationToken) => Task.FromResult<SkillPrompt?>(null);
+
         public Task<SkillInfo?> FindAsync(string reference, CancellationToken cancellationToken) => Task.FromResult(reference.Split('@')[0] switch
         {
             "contract-review" => new SkillInfo("contract-review", new string('a', 64), HasScripts: false),

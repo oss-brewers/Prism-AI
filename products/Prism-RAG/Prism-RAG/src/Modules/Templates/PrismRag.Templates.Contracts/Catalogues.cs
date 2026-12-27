@@ -27,7 +27,22 @@ public interface ISkillLibrary
     /// <param name="reference">The reference: <c>name</c>, <c>name@label</c> or <c>name@sha256:…</c>.</param>
     /// <param name="cancellationToken">Cancels the lookup.</param>
     Task<SkillInfo?> FindAsync(string reference, CancellationToken cancellationToken);
+
+    /// <summary>The prompt a skill gives within a token budget (L06, section 5.3), or null when the reference names none.</summary>
+    /// <param name="reference">The reference.</param>
+    /// <param name="tokenBudget">The most tokens of instructions and resources.</param>
+    /// <param name="cancellationToken">Cancels the build.</param>
+    Task<SkillPrompt?> BuildPromptAsync(string reference, int tokenBudget, CancellationToken cancellationToken);
 }
+
+/// <summary>The prompt a skill version gives (L06, section 5.3): its instructions, then the text resources they name that fit.</summary>
+/// <param name="Prompt">The prompt.</param>
+/// <param name="Name">The skill's name.</param>
+/// <param name="Version">The version.</param>
+/// <param name="Included">The resources included, in order of first mention.</param>
+/// <param name="Omitted">The resources named but left out, each with why.</param>
+/// <param name="OverBudget">Whether the instructions alone exceed the budget.</param>
+public sealed record SkillPrompt(string Prompt, string Name, string Version, IReadOnlyList<string> Included, IReadOnlyList<string> Omitted, bool OverBudget);
 
 /// <summary>A retrieval strategy as templates see it (L08, section 2).</summary>
 /// <param name="Id">Its identifier, such as <c>hybrid</c>.</param>

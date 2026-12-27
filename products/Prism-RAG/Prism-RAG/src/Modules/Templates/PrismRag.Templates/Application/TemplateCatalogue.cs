@@ -8,12 +8,6 @@ using PrismRag.Templates.Engine;
 
 namespace PrismRag.Templates.Application;
 
-/// <summary>The skill library until C4.6 fills it: no skill.</summary>
-internal sealed class EmptySkillLibrary : ISkillLibrary
-{
-    public Task<SkillInfo?> FindAsync(string reference, CancellationToken cancellationToken) => Task.FromResult<SkillInfo?>(null);
-}
-
 /// <summary>
 /// The strategies templates may name until C5.1 registers the strategy port's implementations: the seven architectures'
 /// strategies by name (ADR-R14), with no section schema of their own yet and what each needs of its datasets.
