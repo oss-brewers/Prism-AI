@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
 using Prism.Studio.Canvas.Nodes;
 using Prism.Studio.Canvas.References;
@@ -9,9 +10,6 @@ namespace Prism.Studio.Canvas.Validation;
 public sealed class RuleContext
 {
     private readonly List<Finding> _findings;
-    private CanvasDocument? _document;
-    private DocumentTree? _tree;
-    private IReadOnlyList<ReferenceSite>? _sites;
 
     internal RuleContext(JsonObject json, ValidationContext validation, List<Finding> findings)
     {
@@ -30,12 +28,12 @@ public sealed class RuleContext
     /// <exception cref="InvalidOperationException">In pass 1, before the document is read.</exception>
     public CanvasDocument Document
     {
-        get => _document ?? throw new InvalidOperationException("Pass 1 reads the document as sent; the typed document exists from pass 2.");
+        get => field ?? throw new InvalidOperationException("Pass 1 reads the document as sent; the typed document exists from pass 2.");
         internal set
         {
-            _document = value;
-            _tree = null;
-            _sites = null;
+            field = value;
+            Tree = null;
+            Sites = null;
         }
     }
 
@@ -43,10 +41,12 @@ public sealed class RuleContext
     public CanvasKind Kind => Document.Kind;
 
     /// <summary>The document's nodes, located.</summary>
-    public DocumentTree Tree => _tree ??= new DocumentTree(Document, Validation.Nodes);
+    [AllowNull]
+    public DocumentTree Tree { get => field ??= new DocumentTree(Document, Validation.Nodes); private set; }
 
     /// <summary>Every reference of the document, with its verdict.</summary>
-    public IReadOnlyList<ReferenceSite> Sites => _sites ??= Reach.Analyse(Tree);
+    [AllowNull]
+    public IReadOnlyList<ReferenceSite> Sites { get => field ??= Reach.Analyse(Tree); private set; }
 
     /// <summary>The rule whose findings are being added.</summary>
     internal RuleInfo? Rule { get; set; }
@@ -210,6 +210,7 @@ public sealed class CanvasValidator(IEnumerable<ICanvasRule>? rules = null)
         return new ValidationReport([.. findings.OrderBy(f => RuleCatalogue.Find(f.Code)?.Pass ?? 9)
             .ThenBy(f => f.NodeId ?? string.Empty, StringComparer.Ordinal)
             .ThenBy(f => f.Pointer, StringComparer.Ordinal)
-            .ThenBy(f => f.Code, StringComparer.Ordinal)]) { DocumentHash = hash };
+            .ThenBy(f => f.Code, StringComparer.Ordinal)])
+        { DocumentHash = hash };
     }
 }

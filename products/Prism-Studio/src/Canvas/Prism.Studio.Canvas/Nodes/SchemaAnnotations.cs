@@ -19,7 +19,7 @@ public sealed record AcceptsSpec(string Kind, IReadOnlyList<string> Arguments)
 
         var colon = text.IndexOf(':', StringComparison.Ordinal);
         var kind = colon < 0 ? text : text[..colon];
-        string[] arguments = colon < 0 ? [] : text[(colon + 1)..].Split(',', StringSplitOptions.TrimEntries);
+        var arguments = colon < 0 ? [] : text[(colon + 1)..].Split(',', StringSplitOptions.TrimEntries);
         if (!SchemaAnnotations.AcceptsKinds.Contains(kind))
         {
             return null;

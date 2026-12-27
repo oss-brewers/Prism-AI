@@ -393,7 +393,11 @@ internal sealed class TeamPatternRule() : CanvasRule("CNV-220", 2, FindingSeveri
 {
     private static readonly Dictionary<string, string?> Heads = new(StringComparer.Ordinal)
     {
-        ["supervisor"] = "lead", ["handoff"] = "entry", ["sequential"] = null, ["concurrent"] = "combine", ["group"] = "manager",
+        ["supervisor"] = "lead",
+        ["handoff"] = "entry",
+        ["sequential"] = null,
+        ["concurrent"] = "combine",
+        ["group"] = "manager",
     };
 
     public override void Check(RuleContext context)

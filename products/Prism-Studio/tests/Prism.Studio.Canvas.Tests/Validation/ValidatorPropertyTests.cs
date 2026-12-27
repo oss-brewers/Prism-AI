@@ -244,7 +244,7 @@ public sealed class ValidatorBenchmark
             {
                 ["id"] = $"n{i}",
                 ["type"] = i % 3 == 0 ? "agent" : "message",
-                ["config"] = i % 3 == 0 ? new JsonObject { ["prompt"] = "{{begin.query}}" } : new JsonObject { ["text"] = i > 3 ? $"{{{{n{i - (i % 3) }.text}}}} and {{{{begin.query}}}}" : "hi" },
+                ["config"] = i % 3 == 0 ? new JsonObject { ["prompt"] = "{{begin.query}}" } : new JsonObject { ["text"] = i > 3 ? $"{{{{n{i - (i % 3)}.text}}}} and {{{{begin.query}}}}" : "hi" },
             });
             edges.Add(new JsonObject { ["from"] = previous, ["to"] = $"n{i}" });
         }

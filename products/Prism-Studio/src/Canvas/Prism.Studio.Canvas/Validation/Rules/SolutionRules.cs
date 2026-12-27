@@ -219,11 +219,11 @@ internal sealed class ModelNamesRule() : CanvasRule("CNV-505", 5, FindingSeverit
         var seen = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var named in Named.All(context, "catalogue", "design").Where(n => n.At.Node.Type is "tool" or "mcp-server" or "delegate"))
         {
-            IEnumerable<string> names = named.At.Node.Type switch
+            var names = named.At.Node.Type switch
             {
-                "delegate" => [$"delegate_to_{named.Value}"],
-                "mcp-server" => Tools(named, catalogue),
-                _ => catalogue?.Find("tool", named.Value) is { ModelNames.Count: > 0 } tool ? tool.ModelNames : [named.Value],
+                "delegate" => new[] { $"delegate_to_{named.Value}" },
+                "mcp-server" => [.. Tools(named, catalogue)],
+                _ => catalogue?.Find("tool", named.Value) is { ModelNames.Count: > 0 } tool ? [.. tool.ModelNames] : new[] { named.Value },
             };
 
             foreach (var name in names)

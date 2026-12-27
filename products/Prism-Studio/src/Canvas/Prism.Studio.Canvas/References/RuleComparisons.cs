@@ -122,7 +122,7 @@ internal static class RuleComparisons
     // numbers a decimal cannot hold.
     private static (decimal? Exact, double Approximate)? Number(JsonElement value)
     {
-        string? text = value.ValueKind switch
+        var text = value.ValueKind switch
         {
             JsonValueKind.Number => value.GetRawText(),
             JsonValueKind.String => value.GetString(),

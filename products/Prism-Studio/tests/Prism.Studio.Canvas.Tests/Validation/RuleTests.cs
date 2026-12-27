@@ -39,7 +39,7 @@ public sealed class RuleTests
 
     private static string Nested(int depth)
     {
-        var inner = "{\"nodes\":[" + (Message("deep")) + "],\"edges\":[]}";
+        var inner = "{\"nodes\":[" + Message("deep") + "],\"edges\":[]}";
         for (var i = depth - 1; i >= 1; i--)
         {
             inner = "{\"nodes\":[{\"id\":\"p" + i.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\",\"type\":\"parallel\",\"body\":" + inner + "}],\"edges\":[]}";
@@ -83,7 +83,7 @@ public sealed class RuleTests
 
     private sealed record Case(string Document, string Neighbour, Func<ValidationContext, ValidationContext>? Change = null);
 
-    private static readonly string Body = "{\"nodes\":[" + (Message("inner", "{{a.text}}")) + "],\"edges\":[]}";
+    private static readonly string Body = "{\"nodes\":[" + Message("inner", "{{a.text}}") + "],\"edges\":[]}";
 
     private static readonly Dictionary<string, Case> Cases = new(StringComparer.Ordinal)
     {
@@ -100,14 +100,14 @@ public sealed class RuleTests
         ["CNV-201"] = new(Flow($"[{Begin},{Message("m")}]", """[{"from":"begin","to":"m"},{"from":"m","to":"ghost"}]"""), Flow($"[{Begin},{Message("m")}]", Chain("begin", "m"))),
         ["CNV-202"] = new(Flow($"[{Begin},{Message("m")},{Message("n")}]", """[{"from":"begin","to":"m"},{"from":"m","port":"nope","to":"n"}]"""), Flow($"[{Begin},{Message("m")},{Message("n")}]", Chain("begin", "m", "n"))),
         ["CNV-203"] = new(Doc("context", """[{"id":"ds","type":"dataset","config":{"dataset":"d"}},{"id":"p","type":"parse"},{"id":"c","type":"chunk"},{"id":"i","type":"index"},{"id":"a","type":"answer-settings"}]""", Chain("ds", "p", "c", "i")),
-            Doc("context", """[{"id":"ds","type":"dataset","config":{"dataset":"d"}},{"id":"p","type":"parse"},{"id":"c","type":"chunk"},{"id":"i","type":"index"},{"id":"s","type":"strategy"},{"id":"a","type":"answer-settings"}]""", Chain("ds", "p", "c", "i") [..^1] + ",{\"from\":\"s\",\"to\":\"a\"}]")),
-        ["CNV-204"] = new(Flow("[" + (Begin) + ",{\"id\":\"a\",\"type\":\"once\"},{\"id\":\"b\",\"type\":\"once\"}]", Chain("begin", "a", "b")), Flow("[" + (Begin) + ",{\"id\":\"a\",\"type\":\"once\"}]", Chain("begin", "a"))),
-        ["CNV-205"] = new(Flow("""[{"id":"f","type":"free"}]"""), Flow("[" + (Begin) + "]")),
-        ["CNV-206"] = new(Flow("[" + (Begin) + ",{\"id\":\"f\",\"type\":\"free\"}]"), Flow("[" + (Begin) + "," + (Message("m")) + "]", Chain("begin", "m"))),
+            Doc("context", """[{"id":"ds","type":"dataset","config":{"dataset":"d"}},{"id":"p","type":"parse"},{"id":"c","type":"chunk"},{"id":"i","type":"index"},{"id":"s","type":"strategy"},{"id":"a","type":"answer-settings"}]""", Chain("ds", "p", "c", "i")[..^1] + ",{\"from\":\"s\",\"to\":\"a\"}]")),
+        ["CNV-204"] = new(Flow("[" + Begin + ",{\"id\":\"a\",\"type\":\"once\"},{\"id\":\"b\",\"type\":\"once\"}]", Chain("begin", "a", "b")), Flow("[" + Begin + ",{\"id\":\"a\",\"type\":\"once\"}]", Chain("begin", "a"))),
+        ["CNV-205"] = new(Flow("""[{"id":"f","type":"free"}]"""), Flow("[" + Begin + "]")),
+        ["CNV-206"] = new(Flow("[" + Begin + ",{\"id\":\"f\",\"type\":\"free\"}]"), Flow("[" + Begin + "," + Message("m") + "]", Chain("begin", "m"))),
         ["CNV-207"] = new(Flow($"[{Begin},{Message("m1")},{Message("m2")}]", """[{"from":"begin","to":"m1"},{"from":"m1","to":"m2"},{"from":"m2","to":"m1"}]"""), Flow($"[{Begin},{Message("m1")},{Message("m2")}]", Chain("begin", "m1", "m2"))),
-        ["CNV-208"] = new(Flow("[" + (Begin) + ",{\"id\":\"each\",\"type\":\"iteration\",\"config\":{\"items\":\"{{sys.files}}\"},\"body\":{\"nodes\":[],\"edges\":[]}}]", Chain("begin", "each")),
-            Flow("[" + (Begin) + ",{\"id\":\"each\",\"type\":\"iteration\",\"config\":{\"items\":\"{{sys.files}}\"},\"body\":{\"nodes\":[" + (Message("m")) + "],\"edges\":[]}}]", Chain("begin", "each"))),
-        ["CNV-209"] = new(Flow("""[{"id":"begin","type":"begin"},{"id":"t","type":"text","config":{"operation":"split","text":"a"}}]""", Chain("begin", "t")), Flow("[{\"id\":\"begin\",\"type\":\"begin\"}," + (Message("m")) + "]", Chain("begin", "m"))),
+        ["CNV-208"] = new(Flow("[" + Begin + ",{\"id\":\"each\",\"type\":\"iteration\",\"config\":{\"items\":\"{{sys.files}}\"},\"body\":{\"nodes\":[],\"edges\":[]}}]", Chain("begin", "each")),
+            Flow("[" + Begin + ",{\"id\":\"each\",\"type\":\"iteration\",\"config\":{\"items\":\"{{sys.files}}\"},\"body\":{\"nodes\":[" + Message("m") + "],\"edges\":[]}}]", Chain("begin", "each"))),
+        ["CNV-209"] = new(Flow("""[{"id":"begin","type":"begin"},{"id":"t","type":"text","config":{"operation":"split","text":"a"}}]""", Chain("begin", "t")), Flow("[{\"id\":\"begin\",\"type\":\"begin\"}," + Message("m") + "]", Chain("begin", "m"))),
         ["CNV-210"] = new(Doc("agent", """[{"id":"t","type":"tool","config":{"tool":"x"}}]"""), Agent(string.Empty, "[]")),
         ["CNV-211"] = new(Agent("""{"id":"t","type":"tool","config":{"tool":"x"}}""", "[]"), Agent("""{"id":"t","type":"tool","config":{"tool":"x"}}""", Attach("t"))),
         ["CNV-212"] = new(Agent("""{"id":"s1","type":"probe"},{"id":"s2","type":"probe"}""", Attach("s1", "s2")), Agent("""{"id":"s1","type":"probe"}""", Attach("s1"))),
@@ -126,40 +126,40 @@ public sealed class RuleTests
         ["CNV-233"] = new(Doc("context", """[{"id":"s","type":"strategy"}]"""), Doc("context", """[{"id":"ds","type":"dataset","config":{"dataset":"d"}},{"id":"p","type":"parse"},{"id":"c","type":"chunk"},{"id":"i","type":"index"}]""", Chain("ds", "p", "c", "i"))),
 
         // Pass 3
-        ["CNV-301"] = new(Flow("[" + (Begin) + ",{\"id\":\"x\",\"type\":\"nope\"}]", Chain("begin", "x")), Flow($"[{Begin},{Message("x")}]", Chain("begin", "x"))),
-        ["CNV-302"] = new(Flow("[" + (Begin) + ",{\"id\":\"c\",\"type\":\"code\",\"config\":{\"source\":\"x\"}}]", Chain("begin", "c")), Flow("[" + (Begin) + "," + (Message("m")) + "]", Chain("begin", "m")),
+        ["CNV-301"] = new(Flow("[" + Begin + ",{\"id\":\"x\",\"type\":\"nope\"}]", Chain("begin", "x")), Flow($"[{Begin},{Message("x")}]", Chain("begin", "x"))),
+        ["CNV-302"] = new(Flow("[" + Begin + ",{\"id\":\"c\",\"type\":\"code\",\"config\":{\"source\":\"x\"}}]", Chain("begin", "c")), Flow("[" + Begin + "," + Message("m") + "]", Chain("begin", "m")),
             c => c with { Capabilities = new HashSet<string> { NodeCapabilities.Context } }),
-        ["CNV-303"] = new(Flow("[" + (Begin) + ",{\"id\":\"m\",\"type\":\"message\"}]", Chain("begin", "m")), Flow($"[{Begin},{Message("m")}]", Chain("begin", "m"))),
+        ["CNV-303"] = new(Flow("[" + Begin + ",{\"id\":\"m\",\"type\":\"message\"}]", Chain("begin", "m")), Flow($"[{Begin},{Message("m")}]", Chain("begin", "m"))),
         ["CNV-304"] = new(Flow($"[{Begin},{Message("m", "bad")}]", Chain("begin", "m")), Flow($"[{Begin},{Message("m")}]", Chain("begin", "m")),
             c => c with { NodeChecks = new Dictionary<string, Func<CanvasNode, IReadOnlyList<string>>> { ["message"] = n => n.Config.GetProperty("text").GetString() == "bad" ? ["bad text"] : [] } }),
-        ["CNV-305"] = new(Flow("[" + (Begin) + ",{\"id\":\"m\",\"type\":\"message\",\"config\":{\"text\":\"hi\",\"onError\":{\"retries\":11}}}]", Chain("begin", "m")), Flow("[" + (Begin) + ",{\"id\":\"m\",\"type\":\"message\",\"config\":{\"text\":\"hi\",\"onError\":{\"retries\":10}}}]", Chain("begin", "m"))),
+        ["CNV-305"] = new(Flow("[" + Begin + ",{\"id\":\"m\",\"type\":\"message\",\"config\":{\"text\":\"hi\",\"onError\":{\"retries\":11}}}]", Chain("begin", "m")), Flow("[" + Begin + ",{\"id\":\"m\",\"type\":\"message\",\"config\":{\"text\":\"hi\",\"onError\":{\"retries\":10}}}]", Chain("begin", "m"))),
         ["CNV-306"] = new(Flow($"[{Begin},{Message("m")}]", Chain("begin", "m")), Flow($"[{Begin}]"),
             c => c with { SupportedTypeVersions = new Dictionary<string, IReadOnlySet<string>> { ["message"] = new HashSet<string> { "2" }, ["begin"] = new HashSet<string> { "1" } } }),
 
         // Pass 4
-        ["CNV-401"] = new(Flow("[" + (Begin) + "," + (Message("m", "{{a.text}}")) + ",{\"id\":\"a\",\"type\":\"agent\"}]", Chain("begin", "m", "a")), Flow("[" + (Begin) + ",{\"id\":\"a\",\"type\":\"agent\"}," + (Message("m", "{{a.text}}")) + "]", Chain("begin", "a", "m"))),
-        ["CNV-402"] = new(Flow("[" + (Begin) + ",{\"id\":\"route\",\"type\":\"switch\",\"config\":{\"cases\":[{\"name\":\"yes\",\"rule\":{\"left\":\"{{sys.query}}\",\"operator\":\"is_empty\"}}]}},{\"id\":\"a\",\"type\":\"agent\"}," + (Message("m", "{{a.text}}")) + "]",
+        ["CNV-401"] = new(Flow("[" + Begin + "," + Message("m", "{{a.text}}") + ",{\"id\":\"a\",\"type\":\"agent\"}]", Chain("begin", "m", "a")), Flow("[" + Begin + ",{\"id\":\"a\",\"type\":\"agent\"}," + Message("m", "{{a.text}}") + "]", Chain("begin", "a", "m"))),
+        ["CNV-402"] = new(Flow("[" + Begin + ",{\"id\":\"route\",\"type\":\"switch\",\"config\":{\"cases\":[{\"name\":\"yes\",\"rule\":{\"left\":\"{{sys.query}}\",\"operator\":\"is_empty\"}}]}},{\"id\":\"a\",\"type\":\"agent\"}," + Message("m", "{{a.text}}") + "]",
                 """[{"from":"begin","to":"route"},{"from":"route","port":"yes","to":"a"},{"from":"a","to":"m"},{"from":"route","port":"else","to":"m"}]"""),
-            Flow("[" + (Begin) + ",{\"id\":\"a\",\"type\":\"agent\"}," + (Message("m", "{{a.text}}")) + "]", Chain("begin", "a", "m"))),
-        ["CNV-403"] = new(Flow("[" + (Begin) + ",{\"id\":\"box\",\"type\":\"parallel\",\"body\":" + (Body) + "},{\"id\":\"a\",\"type\":\"agent\"}]", Chain("begin", "box", "a")),
-            Flow("[" + (Begin) + ",{\"id\":\"a\",\"type\":\"agent\"},{\"id\":\"box\",\"type\":\"parallel\",\"body\":" + (Body) + "}]", Chain("begin", "a", "box"))),
+            Flow("[" + Begin + ",{\"id\":\"a\",\"type\":\"agent\"}," + Message("m", "{{a.text}}") + "]", Chain("begin", "a", "m"))),
+        ["CNV-403"] = new(Flow("[" + Begin + ",{\"id\":\"box\",\"type\":\"parallel\",\"body\":" + Body + "},{\"id\":\"a\",\"type\":\"agent\"}]", Chain("begin", "box", "a")),
+            Flow("[" + Begin + ",{\"id\":\"a\",\"type\":\"agent\"},{\"id\":\"box\",\"type\":\"parallel\",\"body\":" + Body + "}]", Chain("begin", "a", "box"))),
         ["CNV-404"] = new(Flow($"[{Begin},{Message("m", "{{m.text}}")}]", Chain("begin", "m")), Flow($"[{Begin},{Message("m", "{{begin.query}}")}]", Chain("begin", "m"))),
-        ["CNV-405"] = new(Flow("[" + (Begin) + ",{\"id\":\"box\",\"type\":\"parallel\",\"body\":{\"nodes\":[{\"id\":\"inner\",\"type\":\"agent\"}],\"edges\":[]}}," + (Message("m", "{{inner.text}}")) + "]", Chain("begin", "box", "m")),
-            Flow("[" + (Begin) + ",{\"id\":\"box\",\"type\":\"parallel\",\"body\":{\"nodes\":[{\"id\":\"inner\",\"type\":\"agent\"}],\"edges\":[]}}," + (Message("m", "{{box.results}}")) + "]", Chain("begin", "box", "m"))),
-        ["CNV-406"] = new(Flow("[" + (Begin) + ",{\"id\":\"both\",\"type\":\"parallel\",\"body\":{\"nodes\":[{\"id\":\"left\",\"type\":\"agent\"}," + (Message("lm", "{{right.text}}")) + ",{\"id\":\"right\",\"type\":\"agent\"}],\"edges\":" + (Chain("left", "lm")) + "}}]", Chain("begin", "both")),
-            Flow("[" + (Begin) + ",{\"id\":\"both\",\"type\":\"parallel\",\"body\":{\"nodes\":[{\"id\":\"left\",\"type\":\"agent\"}," + (Message("lm", "{{left.text}}")) + ",{\"id\":\"right\",\"type\":\"agent\"}],\"edges\":" + (Chain("left", "lm")) + "}}]", Chain("begin", "both"))),
-        ["CNV-407"] = new(Flow("[" + (Begin) + ",{\"id\":\"a\",\"type\":\"agent\"}," + (Message("m", "{{a.colour}}")) + "]", Chain("begin", "a", "m")), Flow("[" + (Begin) + ",{\"id\":\"a\",\"type\":\"agent\"}," + (Message("m", "{{a.text}}")) + "]", Chain("begin", "a", "m"))),
+        ["CNV-405"] = new(Flow("[" + Begin + ",{\"id\":\"box\",\"type\":\"parallel\",\"body\":{\"nodes\":[{\"id\":\"inner\",\"type\":\"agent\"}],\"edges\":[]}}," + Message("m", "{{inner.text}}") + "]", Chain("begin", "box", "m")),
+            Flow("[" + Begin + ",{\"id\":\"box\",\"type\":\"parallel\",\"body\":{\"nodes\":[{\"id\":\"inner\",\"type\":\"agent\"}],\"edges\":[]}}," + Message("m", "{{box.results}}") + "]", Chain("begin", "box", "m"))),
+        ["CNV-406"] = new(Flow("[" + Begin + ",{\"id\":\"both\",\"type\":\"parallel\",\"body\":{\"nodes\":[{\"id\":\"left\",\"type\":\"agent\"}," + Message("lm", "{{right.text}}") + ",{\"id\":\"right\",\"type\":\"agent\"}],\"edges\":" + Chain("left", "lm") + "}}]", Chain("begin", "both")),
+            Flow("[" + Begin + ",{\"id\":\"both\",\"type\":\"parallel\",\"body\":{\"nodes\":[{\"id\":\"left\",\"type\":\"agent\"}," + Message("lm", "{{left.text}}") + ",{\"id\":\"right\",\"type\":\"agent\"}],\"edges\":" + Chain("left", "lm") + "}}]", Chain("begin", "both"))),
+        ["CNV-407"] = new(Flow("[" + Begin + ",{\"id\":\"a\",\"type\":\"agent\"}," + Message("m", "{{a.colour}}") + "]", Chain("begin", "a", "m")), Flow("[" + Begin + ",{\"id\":\"a\",\"type\":\"agent\"}," + Message("m", "{{a.text}}") + "]", Chain("begin", "a", "m"))),
         ["CNV-408"] = new(Flow($"[{Begin},{Message("m", "{{env.key}}")}]", Chain("begin", "m"), variables: """{"environment":[{"key":"key","secret":true,"credential":"c"}]}"""),
             Flow($"[{Begin},{Message("m", "{{env.key}}")}]", Chain("begin", "m"), variables: """{"environment":[{"key":"key","value":"v"}]}""")),
         ["CNV-409"] = new(Flow($"[{Begin},{Message("m", "{{ begin. }}")}]", Chain("begin", "m")), Flow($"[{Begin},{Message("m", "{{ begin.query }}")}]", Chain("begin", "m"))),
         ["CNV-410"] = new(Flow($"[{Begin},{Message("m", "{{conv.missing}}")}]", Chain("begin", "m")), Flow($"[{Begin},{Message("m", "{{conv.here}}")}]", Chain("begin", "m"), variables: """{"conversation":[{"key":"here"}]}""")),
         ["CNV-411"] = new(Flow($"[{Begin},{Message("m", "{{item.value}}")}]", Chain("begin", "m")),
-            Flow("[" + (Begin) + ",{\"id\":\"each\",\"type\":\"iteration\",\"config\":{\"items\":\"{{sys.files}}\"},\"body\":{\"nodes\":[" + (Message("m", "{{item.value}}")) + "],\"edges\":[]}}]", Chain("begin", "each"))),
+            Flow("[" + Begin + ",{\"id\":\"each\",\"type\":\"iteration\",\"config\":{\"items\":\"{{sys.files}}\"},\"body\":{\"nodes\":[" + Message("m", "{{item.value}}") + "],\"edges\":[]}}]", Chain("begin", "each"))),
 
         // Pass 5
-        ["CNV-501"] = new(Flow("[" + (Begin) + ",{\"id\":\"a\",\"type\":\"agent\",\"config\":{\"design\":\"ghost\"}}]", Chain("begin", "a")), Flow("[" + (Begin) + ",{\"id\":\"a\",\"type\":\"agent\",\"config\":{\"design\":\"helper\"}}]", Chain("begin", "a")),
+        ["CNV-501"] = new(Flow("[" + Begin + ",{\"id\":\"a\",\"type\":\"agent\",\"config\":{\"design\":\"ghost\"}}]", Chain("begin", "a")), Flow("[" + Begin + ",{\"id\":\"a\",\"type\":\"agent\",\"config\":{\"design\":\"helper\"}}]", Chain("begin", "a")),
             c => c with { Solution = Designs(null, new SolutionDesign("helper", CanvasKind.Agent)) }),
-        ["CNV-502"] = new(Flow("[" + (Begin) + ",{\"id\":\"a\",\"type\":\"agent\",\"config\":{\"design\":\"helper\"}}]", Chain("begin", "a")), Flow("[" + (Begin) + ",{\"id\":\"a\",\"type\":\"agent\",\"config\":{\"design\":\"other\"}}]", Chain("begin", "a")),
+        ["CNV-502"] = new(Flow("[" + Begin + ",{\"id\":\"a\",\"type\":\"agent\",\"config\":{\"design\":\"helper\"}}]", Chain("begin", "a")), Flow("[" + Begin + ",{\"id\":\"a\",\"type\":\"agent\",\"config\":{\"design\":\"other\"}}]", Chain("begin", "a")),
             c => c with { Solution = Designs("me", new SolutionDesign("helper", CanvasKind.Agent) { References = ["me"] }, new SolutionDesign("other", CanvasKind.Agent), new SolutionDesign("me", CanvasKind.Flow)) }),
         ["CNV-503"] = new(Agent("""{"id":"t","type":"tool","config":{"tool":"ghost"}}""", Attach("t")), Agent("""{"id":"t","type":"tool","config":{"tool":"orders"}}""", Attach("t")),
             c => c with { Catalogue = Items(new CatalogueItem("tool", "orders")) }),
@@ -174,7 +174,7 @@ public sealed class RuleTests
             c => c with { Catalogue = Items(new CatalogueItem("skill", "py") { HasScripts = true }, new CatalogueItem("sandbox", "std")) }),
         ["CNV-508"] = new(Flow($"[{Begin}]", variables: """{"environment":[{"key":"k","secret":true,"credential":"ghost"}]}"""), Flow($"[{Begin}]", variables: """{"environment":[{"key":"k","secret":true,"credential":"real"}]}"""),
             c => c with { Catalogue = new CatalogueIndex { Secrets = new Dictionary<string, string> { ["real"] = "secret" } } }),
-        ["CNV-509"] = new(Flow("[" + (Begin) + ",{\"id\":\"a\",\"type\":\"agent\",\"config\":{\"design\":\"helper\"}}]", Chain("begin", "a")), Flow("[" + (Begin) + ",{\"id\":\"a\",\"type\":\"agent\",\"config\":{\"design\":\"done\"}}]", Chain("begin", "a")),
+        ["CNV-509"] = new(Flow("[" + Begin + ",{\"id\":\"a\",\"type\":\"agent\",\"config\":{\"design\":\"helper\"}}]", Chain("begin", "a")), Flow("[" + Begin + ",{\"id\":\"a\",\"type\":\"agent\",\"config\":{\"design\":\"done\"}}]", Chain("begin", "a")),
             c => c with { Stage = PublicationStage.Publish, Solution = Designs(null, new SolutionDesign("helper", CanvasKind.Agent), new SolutionDesign("done", CanvasKind.Agent) { Published = true }) }),
 
         // Pass 6
@@ -190,8 +190,8 @@ public sealed class RuleTests
         ["CNV-607"] = new(Doc("context", """[{"id":"s","type":"strategy"},{"id":"ds","type":"dataset","config":{"dataset":"d"}},{"id":"p","type":"parse"},{"id":"c","type":"chunk"},{"id":"i","type":"index"}]""", Chain("ds", "p", "c", "i"), """{"binding":"forbidden"}"""),
             Doc("context", """[{"id":"s","type":"strategy"},{"id":"ds","type":"dataset","config":{"dataset":"d"}},{"id":"p","type":"parse"},{"id":"c","type":"chunk"},{"id":"i","type":"index"}]""", Chain("ds", "p", "c", "i"), """{"binding":"main"}"""),
             c => c with { Policy = new Judge() }),
-        ["CNV-608"] = new(Flow("[" + (Begin) + ",{\"id\":\"h\",\"type\":\"http-request\",\"config\":{\"url\":\"https://forbidden.example/{{sys.query}}\"}}]", Chain("begin", "h")),
-            Flow("[" + (Begin) + ",{\"id\":\"h\",\"type\":\"http-request\",\"config\":{\"url\":\"https://ok.example/{{sys.query}}\"}}]", Chain("begin", "h")), c => c with { Policy = new Judge() }),
+        ["CNV-608"] = new(Flow("[" + Begin + ",{\"id\":\"h\",\"type\":\"http-request\",\"config\":{\"url\":\"https://forbidden.example/{{sys.query}}\"}}]", Chain("begin", "h")),
+            Flow("[" + Begin + ",{\"id\":\"h\",\"type\":\"http-request\",\"config\":{\"url\":\"https://ok.example/{{sys.query}}\"}}]", Chain("begin", "h")), c => c with { Policy = new Judge() }),
     };
 
     public static TheoryData<string> Codes => [.. Cases.Keys.Order(StringComparer.Ordinal)];

@@ -96,11 +96,28 @@ public sealed record CatalogueNodeView
         var d = entry.Descriptor;
         return new CatalogueNodeView
         {
-            TypeId = d.TypeId, TypeVersion = d.TypeVersion, DisplayName = d.DisplayName, Description = d.Description ?? string.Empty, Category = d.Category,
-            Kinds = d.Kinds, Role = d.Role, Provider = d.Provider, ConfigSchema = d.ConfigSchema, Inputs = d.Inputs, Outputs = d.Outputs,
-            ConfiguredOutputs = d.ConfiguredOutputs, OutputValues = d.OutputValues, ConfiguredValues = d.ConfiguredValues, BodyScope = d.BodyScope,
-            BodyValues = d.BodyValues, RequestPorts = d.RequestPorts, Requires = d.Requires, Repeatable = d.Repeatable, Enabled = entry.Enabled,
-            DisabledReason = entry.DisabledReason, UiHints = d.UiHints,
+            TypeId = d.TypeId,
+            TypeVersion = d.TypeVersion,
+            DisplayName = d.DisplayName,
+            Description = d.Description ?? string.Empty,
+            Category = d.Category,
+            Kinds = d.Kinds,
+            Role = d.Role,
+            Provider = d.Provider,
+            ConfigSchema = d.ConfigSchema,
+            Inputs = d.Inputs,
+            Outputs = d.Outputs,
+            ConfiguredOutputs = d.ConfiguredOutputs,
+            OutputValues = d.OutputValues,
+            ConfiguredValues = d.ConfiguredValues,
+            BodyScope = d.BodyScope,
+            BodyValues = d.BodyValues,
+            RequestPorts = d.RequestPorts,
+            Requires = d.Requires,
+            Repeatable = d.Repeatable,
+            Enabled = entry.Enabled,
+            DisabledReason = entry.DisabledReason,
+            UiHints = d.UiHints,
         };
     }
 }
