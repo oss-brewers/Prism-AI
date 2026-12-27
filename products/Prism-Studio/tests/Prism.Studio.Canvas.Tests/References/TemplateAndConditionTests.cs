@@ -1,9 +1,8 @@
 using System.Text.Json;
-using PrismRag.AI.Canvas;
+using Prism.Studio.Canvas.References;
 
-namespace PrismRag.AI.Tests.Canvas;
+namespace Prism.Studio.Canvas.Tests.References;
 
-[Trait("Category", "Unit")]
 public sealed class TemplateRendererTests
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -32,7 +31,24 @@ public sealed class TemplateRendererTests
         (await RenderAsync("{% if conv.tier == 'gold' %}VIP{% else %}standard{% endif %}")).Should().Be("VIP");
         (await RenderAsync("{% for r in kb.results %}{{ forloop.index }}.{{ r.title }} {% endfor %}")).Should().Be("1.Alpha 2.Beta ");
         (await RenderAsync("{% unless kb.empty.size > 0 %}none{% endunless %}{% if conv.note %}x{% endif %}")).Should().Be("none");
-        (await RenderAsync("{% assign best = kb.results | first %}{{ best.title | upcase }}")).Should().Be("ALPHA");
+        (await RenderAsync("{% case conv.tier %}{% when 'gold' %}G{% else %}O{% endcase %}{{ kb.results | first | map: 'title' | upcase }}")).Should().Be("GALPHA");
+    }
+
+    [Theory]
+    [InlineData("{% assign best = kb.results | first %}{{ best.title }}", "assign")]
+    [InlineData("{% capture x %}y{% endcapture %}", "capture")]
+    [InlineData("{% increment n %}", "increment")]
+    [InlineData("{% cycle 'a', 'b' %}", "cycle")]
+    [InlineData("{% tablerow r in kb.results %}{% endtablerow %}", "tablerow")]
+    [InlineData("{% echo 'x' %}", "echo")]
+    public async Task Only_if_unless_for_and_case__are_tags_a_template_may_use(string template, string tag)
+    {
+        // L03, section 2.5: nothing is assigned or captured, so a template is a function of its model.
+        var act = async () => await RenderAsync(template);
+
+        (await act.Should().ThrowAsync<TemplateException>()).Which.Message.Should().Contain($"'{tag}'");
+        TemplateRenderer.Check(template).Should().ContainSingle().Which.Should().Contain(tag);
+        TemplateRenderer.Check("{% raw %}{% assign x = 1 %}{% endraw %}{% comment %}c{% endcomment %}").Should().BeEmpty("raw text is text");
     }
 
     [Theory]
@@ -144,7 +160,7 @@ public sealed class TemplateRendererTests
     [Fact]
     public async Task A_filter_not_on_the_allow_list__is_refused()
     {
-        TemplateRenderer.AllowedFilters.Should().Contain(["upcase", "join", "default"]).And.NotContain("shell");
+        TemplateFilters.Allowed.Should().Contain(["upcase", "join", "default"]).And.NotContain("shell");
 
         var act = async () => await RenderAsync("{{ sys.query | shell }}");
 
@@ -168,11 +184,11 @@ public sealed class TemplateRendererTests
     [Fact]
     public async Task A_file_tag_inside_a_liquid_block__or_a_function_call__does_not_parse()
     {
-        TemplateRenderer.Check("{% liquid\ninclude 'secrets'\n%}").Should().ContainSingle("the parser itself has no include tag");
+        TemplateRenderer.Check("{% liquid\ninclude 'secrets'\n%}").Should().ContainSingle("liquid is not a tag a template may use");
         TemplateRenderer.Check("{{ sys.query(1) }}").Should().ContainSingle("functions are not allowed");
         var act = async () => await RenderAsync("{% liquid\nrender 'other'\n%}");
 
-        (await act.Should().ThrowAsync<TemplateException>()).Which.Code.Should().Be(TemplateException.SyntaxCode);
+        (await act.Should().ThrowAsync<TemplateException>()).Which.Code.Should().Be(TemplateException.DisallowedCode);
     }
 
     [Fact]
@@ -226,11 +242,10 @@ public sealed class TemplateRendererTests
     }
 }
 
-[Trait("Category", "Unit")]
-public sealed class ConditionEvaluatorTests
+public sealed class RuleEvaluatorComparisonTests
 {
-    private static bool Eval(string left, ConditionOperator op, string? right = null) =>
-        ConditionEvaluator.Evaluate(J.Parse(left), op, right is null ? null : J.Parse(right));
+    private static bool Eval(string left, string op, string? right = null) =>
+        RuleEvaluator.Compare(J.Parse(left), op, right is null ? default : J.Parse(right));
 
     [Theory]
     [InlineData("\"gold\"", "\"gold\"", true)]
@@ -248,8 +263,8 @@ public sealed class ConditionEvaluatorTests
     [InlineData("1", "true", false)]
     public void Equals_and_not_equal__follow_the_coercion_rules(string left, string right, bool equal)
     {
-        Eval(left, ConditionOperator.Equal, right).Should().Be(equal);
-        Eval(left, ConditionOperator.NotEqual, right).Should().Be(!equal);
+        Eval(left, "equals", right).Should().Be(equal);
+        Eval(left, "not_equals", right).Should().Be(!equal);
     }
 
     [Theory]
@@ -262,10 +277,10 @@ public sealed class ConditionEvaluatorTests
     [InlineData("-1.5", "-1.25", -1)]
     public void Ordering__compares_numbers_as_numbers__and_text_ordinally(string left, string right, int order)
     {
-        Eval(left, ConditionOperator.GreaterThan, right).Should().Be(order > 0);
-        Eval(left, ConditionOperator.GreaterThanOrEqual, right).Should().Be(order >= 0);
-        Eval(left, ConditionOperator.LessThan, right).Should().Be(order < 0);
-        Eval(left, ConditionOperator.LessThanOrEqual, right).Should().Be(order <= 0);
+        Eval(left, "gt", right).Should().Be(order > 0);
+        Eval(left, "gte", right).Should().Be(order >= 0);
+        Eval(left, "lt", right).Should().Be(order < 0);
+        Eval(left, "lte", right).Should().Be(order <= 0);
     }
 
     [Theory]
@@ -275,7 +290,7 @@ public sealed class ConditionEvaluatorTests
     [InlineData("[1]", "[2]")]
     public void Values_that_cannot_be_ordered__fail_every_ordering(string left, string right)
     {
-        foreach (var op in new[] { ConditionOperator.GreaterThan, ConditionOperator.GreaterThanOrEqual, ConditionOperator.LessThan, ConditionOperator.LessThanOrEqual })
+        foreach (var op in new[] { "gt", "gte", "lt", "lte" })
         {
             Eval(left, op, right).Should().BeFalse($"{left} {op} {right}");
         }
@@ -295,8 +310,8 @@ public sealed class ConditionEvaluatorTests
     [InlineData("null", "\"x\"", false)]
     public void Contains_and_not_contains__look_into_text__arrays_and_objects(string left, string right, bool contains)
     {
-        Eval(left, ConditionOperator.Contains, right).Should().Be(contains);
-        Eval(left, ConditionOperator.NotContains, right).Should().Be(!contains);
+        Eval(left, "contains", right).Should().Be(contains);
+        Eval(left, "not_contains", right).Should().Be(!contains);
     }
 
     [Theory]
@@ -309,8 +324,8 @@ public sealed class ConditionEvaluatorTests
     [InlineData("\"v2\"", "2", false, true)]
     public void Starts_and_ends_with__look_at_the_edges_of_text_and_arrays(string left, string right, bool starts, bool ends)
     {
-        Eval(left, ConditionOperator.StartsWith, right).Should().Be(starts);
-        Eval(left, ConditionOperator.EndsWith, right).Should().Be(ends);
+        Eval(left, "starts_with", right).Should().Be(starts);
+        Eval(left, "ends_with", right).Should().Be(ends);
     }
 
     [Theory]
@@ -324,13 +339,13 @@ public sealed class ConditionEvaluatorTests
     [InlineData("[null]", false)]
     public void Empty_and_not_empty__mean_null_or_nothing_in_it(string value, bool empty)
     {
-        Eval(value, ConditionOperator.IsEmpty).Should().Be(empty);
-        Eval(value, ConditionOperator.NotEmpty).Should().Be(!empty);
-        ConditionEvaluator.IsEmpty(default).Should().BeTrue("a value that does not exist is empty");
+        Eval(value, "is_empty").Should().Be(empty);
+        Eval(value, "is_not_empty").Should().Be(!empty);
+        RuleComparisons.IsEmpty(default).Should().BeTrue("a value that does not exist is empty");
     }
 
     [Fact]
-    public async Task Groups__combine_with_and_and_or__and_nest()
+    public void Groups__combine_with_all_and_any__and_nest()
     {
         var values = new Dictionary<string, JsonElement>(StringComparer.Ordinal)
         {
@@ -339,54 +354,55 @@ public sealed class ConditionEvaluatorTests
             ["{{sys.conversation_turns}}"] = J.Of(1),
         };
         var resolved = new List<string>();
-        ValueTask<JsonElement> Resolve(JsonElement value, CancellationToken cancellationToken)
+        JsonElement Resolve(JsonElement value)
         {
             var text = value.ValueKind == JsonValueKind.String ? value.GetString()! : value.GetRawText();
             resolved.Add(text);
-            return new(values.TryGetValue(text, out var found) ? found : value);
+            return values.TryGetValue(text, out var found) ? found : value;
         }
 
-        var group = new ConditionGroup(ConditionLogic.And,
+        var group = new RuleGroup(true,
         [
-            new Condition(J.Of("{{sys.query}}"), ConditionOperator.Contains, J.Of("refund")),
-            new ConditionGroup(ConditionLogic.Or,
+            new RuleLeaf(J.Of("{{sys.query}}"), "contains", J.Of("refund")),
+            new RuleGroup(false,
             [
-                new Condition(J.Of("{{conv.tier}}"), ConditionOperator.Equal, J.Of("silver")),
-                new Condition(J.Of("{{sys.conversation_turns}}"), ConditionOperator.LessThan, J.Of(2)),
+                new RuleLeaf(J.Of("{{conv.tier}}"), "equals", J.Of("silver")),
+                new RuleLeaf(J.Of("{{sys.conversation_turns}}"), "lt", J.Of(2)),
             ]),
         ]);
 
-        (await ConditionEvaluator.EvaluateAsync(group, Resolve, TestContext.Current.CancellationToken)).Should().BeTrue();
-        (await ConditionEvaluator.EvaluateAsync(new ConditionGroup(ConditionLogic.And, [new Condition(J.Of("{{conv.tier}}"), ConditionOperator.Equal, J.Of("silver")), new Condition(J.Of("{{sys.query}}"), ConditionOperator.NotEmpty)]), Resolve, TestContext.Current.CancellationToken)).Should().BeFalse();
-        (await ConditionEvaluator.EvaluateAsync(new ConditionGroup(ConditionLogic.Or, []), Resolve, TestContext.Current.CancellationToken)).Should().BeFalse("no condition holds in an empty OR");
-        (await ConditionEvaluator.EvaluateAsync(new ConditionGroup(ConditionLogic.And, []), Resolve, TestContext.Current.CancellationToken)).Should().BeTrue("every condition holds in an empty AND");
+        RuleEvaluator.Evaluate(group, Resolve).Should().BeTrue();
+        RuleEvaluator.Evaluate(new RuleGroup(true, [new RuleLeaf(J.Of("{{conv.tier}}"), "equals", J.Of("silver")), new RuleLeaf(J.Of("{{sys.query}}"), "is_not_empty", null)]), Resolve).Should().BeFalse();
+        RuleEvaluator.Evaluate(new RuleGroup(false, []), Resolve).Should().BeFalse("no rule holds in an empty any");
+        RuleEvaluator.Evaluate(new RuleGroup(true, []), Resolve).Should().BeTrue("every rule holds in an empty all");
         resolved.Clear();
-        (await ConditionEvaluator.EvaluateAsync(new ConditionGroup(ConditionLogic.Or, [new Condition(J.Of("{{conv.tier}}"), ConditionOperator.Equal, J.Of("gold")), new Condition(J.Of("{{never}}"), ConditionOperator.IsEmpty)]), Resolve, TestContext.Current.CancellationToken)).Should().BeTrue();
-        resolved.Should().NotContain("{{never}}", "an OR stops at the first condition that holds");
+        RuleEvaluator.Evaluate(new RuleGroup(false, [new RuleLeaf(J.Of("{{conv.tier}}"), "equals", J.Of("gold")), new RuleLeaf(J.Of("{{never}}"), "is_empty", null)]), Resolve).Should().BeTrue();
+        resolved.Should().NotContain("{{never}}", "an any stops at the first rule that holds");
     }
 
     [Fact]
-    public void A_condition_tree__reads_from_JSON()
+    public void A_rule__reads_from_JSON()
     {
         const string Json = """
-            {"kind":"group","logic":"or","conditions":[
-              {"kind":"condition","left":"{{sys.query}}","operator":"starts_with","right":"refund"},
-              {"kind":"condition","left":"{{kb.results}}","operator":"is_empty"}]}
+            {"any":[
+              {"left":"{{sys.query}}","operator":"starts_with","right":"refund","ignoreCase":true},
+              {"left":"{{kb.results}}","operator":"is_empty"}]}
             """;
 
-        var node = JsonSerializer.Deserialize<ConditionNode>(Json, JsonSerializerOptions.Web)!;
+        var rule = RuleChecker.Read(JsonElement.Parse(Json))!;
 
-        var group = node.Should().BeOfType<ConditionGroup>().Which;
-        group.Logic.Should().Be(ConditionLogic.Or);
-        group.Conditions.Should().HaveCount(2);
-        ((Condition)group.Conditions[0]).Operator.Should().Be(ConditionOperator.StartsWith);
-        ((Condition)group.Conditions[1]).Right.Should().BeNull();
+        var group = rule.Should().BeOfType<RuleGroup>().Which;
+        group.All.Should().BeFalse();
+        group.Rules.Should().HaveCount(2);
+        ((RuleLeaf)group.Rules[0]).Operator.Should().Be("starts_with");
+        ((RuleLeaf)group.Rules[0]).IgnoreCase.Should().BeTrue();
+        ((RuleLeaf)group.Rules[1]).Right.Should().BeNull();
     }
 
     [Fact]
     public void An_operator_outside_the_list__is_refused()
     {
-        var act = () => ConditionEvaluator.Evaluate(J.Of(1), (ConditionOperator)99, J.Of(1));
+        var act = () => RuleEvaluator.Compare(J.Of(1), "about", J.Of(1));
 
         act.Should().Throw<ArgumentOutOfRangeException>();
     }

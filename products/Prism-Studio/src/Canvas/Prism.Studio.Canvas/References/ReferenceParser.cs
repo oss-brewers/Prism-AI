@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace PrismRag.AI.Canvas;
+namespace Prism.Studio.Canvas.References;
 
 /// <summary>One step of a reference's path: a property, or an index into an array.</summary>
 public abstract record PathSegment;
@@ -12,6 +12,9 @@ public abstract record PathSegment;
 /// <param name="Name">The property's name.</param>
 public sealed record PropertySegment(string Name) : PathSegment
 {
+    /// <summary>True when it was written after a dot, where the grammar asks for a name; false for a quoted index, <c>["any text"]</c>.</summary>
+    public bool Dotted { get; init; }
+
     /// <inheritdoc />
     public override string ToString() => Name;
 }
@@ -25,8 +28,8 @@ public sealed record IndexSegment(int Index) : PathSegment
 }
 
 /// <summary>
-/// A reference to a value of a run, <c>{{root.path}}</c> (design document 04, section 4): the root is a scope (<c>sys</c>,
-/// <c>conv</c>, <c>env</c>, <c>loop</c>, <c>item</c>) or a node id; the path uses dot and index access.
+/// A reference to a value of a run, <c>{{root.path}}</c> (L03, section 2.1): the root is a scope (<c>sys</c>, <c>conv</c>, <c>env</c>,
+/// <c>loop</c>, <c>item</c>) or a node id; the path uses dot and index access.
 /// </summary>
 /// <param name="Root">The scope or the node id.</param>
 /// <param name="Path">The path below the root.</param>
@@ -75,10 +78,12 @@ public sealed record ParsedText(IReadOnlyList<VariableReference> References, IRe
 }
 
 /// <summary>
-/// Finds the references in a configuration value. The text is read as a Liquid template: a reference is a path in an
-/// output, <c>{{ kb.results[0].content | truncate: 80 }}</c>, or in a tag's expression, <c>{% if conv.tier == "gold" %}</c>.
-/// Names a template binds itself (<c>for</c>, <c>assign</c>, <c>capture</c>) are not references, filter names are not,
-/// and a <c>{% raw %}</c> block escapes its braces. A malformed reference is reported with its position.
+/// Finds the references in a configuration value (moved; T5.4 holds it to the grammar of L03, section 2.1). The text is read as a Liquid
+/// template: a reference is a path in an output, <c>{{ kb.results[0].content | truncate: 80 }}</c>, or in a tag's expression,
+/// <c>{% if conv.tier == "gold" %}</c>. Names a template binds itself (<c>for</c>) are not references, filter names are not, and a
+/// <c>{% raw %}</c> block escapes its braces. A root is a node id (a letter, then letters, digits, <c>-</c> and <c>_</c>); a name after a dot
+/// is a letter or <c>_</c>, then letters, digits and <c>_</c>; a filter is one of <see cref="TemplateFilters.Allowed"/>. What breaks these is
+/// reported with its position.
 /// </summary>
 public static partial class ReferenceParser
 {
@@ -261,6 +266,11 @@ public static partial class ReferenceParser
             if (afterPipe)
             {
                 filters.Add(token.Text);
+                if (!TemplateFilters.Allowed.Contains(token.Text))
+                {
+                    errors.Add(new ReferenceError(token.Position, $"The filter '{token.Text}' is not one a template may use."));
+                }
+
                 continue;
             }
 
@@ -271,6 +281,18 @@ public static partial class ReferenceParser
 
             if (ParsePath(token.Text, token.Position, errors) is { } reference && !_keywords.Contains(reference.Root) && !locals.Contains(reference.Root))
             {
+                if (!RootPattern().IsMatch(reference.Root))
+                {
+                    errors.Add(new ReferenceError(token.Position, $"'{reference.Root}' is not a node id or a scope: a letter, then letters, digits, '-' and '_'."));
+                    continue;
+                }
+
+                if (reference.Path.OfType<PropertySegment>().FirstOrDefault(p => p.Dotted && !NamePattern().IsMatch(p.Name)) is { } bad)
+                {
+                    errors.Add(new ReferenceError(token.Position, $"'{bad.Name}' in '{token.Text}' is not a name: a letter or '_', then letters, digits and '_'."));
+                    continue;
+                }
+
                 references.Add(reference);
             }
         }
@@ -405,7 +427,7 @@ public static partial class ReferenceParser
                     return null;
                 }
 
-                segments.Add(new PropertySegment(name));
+                segments.Add(new PropertySegment(name) { Dotted = true });
             }
             else if (text[index] == '[')
             {
@@ -461,4 +483,10 @@ public static partial class ReferenceParser
 
     [GeneratedRegex(@"^\{\{-?\s*(?<body>[^{}]*?)\s*-?\}\}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex WholePattern();
+
+    [GeneratedRegex("^[A-Za-z][A-Za-z0-9_-]*$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex RootPattern();
+
+    [GeneratedRegex("^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex NamePattern();
 }

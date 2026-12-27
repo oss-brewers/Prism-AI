@@ -1,12 +1,11 @@
-using PrismRag.AI.Canvas;
+using Prism.Studio.Canvas.References;
 
-namespace PrismRag.AI.Tests.Canvas;
+namespace Prism.Studio.Canvas.Tests.References;
 
 /// <summary>
 /// The Liquid a reference parser reads (design document 04): whitespace control, numbers and ranges, quoted keys in
 /// brackets, operators of two characters, and what it reports as malformed with its position.
 /// </summary>
-[Trait("Category", "Unit")]
 public sealed class ReferenceParserEdgeTests
 {
     private static IEnumerable<string> Texts(ParsedText parsed) => parsed.References.Select(reference => reference.Text);

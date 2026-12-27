@@ -23,6 +23,8 @@ removed from `Received/`. The rest wait for the package that takes in what they 
 | Moved tests | Package |
 |---|---|
 | `CanvasImportCompatibilityTests.cs` (imports of 1.0) | T5.2; its checkpoint cases T7.1 |
-| `NodeReferenceTests.cs`, `ReferenceParserEdgeTests.cs`, `TemplateAndConditionTests.cs`, `ConditionCoercionTests.cs`, `SecretHandlingTests.cs` | T5.4 |
+| `ReferenceParserEdgeTests.cs`, `TemplateAndConditionTests.cs`, `ConditionCoercionTests.cs` | Taken in by T5.4 into `References/` |
+| `SecretHandlingTests.cs` (redaction in the variable store) | T7.1 |
+| `NodeReferenceTests.cs` | T12.2 |
 | `CanvasValidatorTests` and the catalogue case (in `CanvasTests.cs`), `ValidatorAgentTests.cs`, `CanvasEdgeTests.cs` | T5.3 and T5.5 |
 | The compiler and executor cases of `CanvasTests.cs`, `CompilerRoutingTests.cs`, `StepLimitTests.cs`, `ErrorPolicyTests.cs`, `VariableTests.cs`, `CanvasHarness.cs`, `Stubs.cs`, `Golden/*.mmd` | T6 and T7 (T6.2, T7.1, T7.2) |

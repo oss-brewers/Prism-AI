@@ -20,4 +20,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Templates (T5.4): a Liquid subset, parsed and rendered in memory. -->
+    <PackageReference Include="Fluid.Core" />
+  </ItemGroup>
 </Project>

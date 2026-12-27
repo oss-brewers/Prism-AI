@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 using Fluid;
 using Fluid.Values;
 
-namespace PrismRag.AI.Canvas;
+namespace Prism.Studio.Canvas.References;
 
 /// <summary>A template could not be parsed or rendered.</summary>
 public sealed class TemplateException : Exception
@@ -54,8 +54,8 @@ public sealed record TemplateLimits(int MaximumOutputCharacters = TemplateLimits
     /// <summary>The default output cap: 256 Ki characters.</summary>
     public const int DefaultOutputCharacters = 256 * 1024;
 
-    /// <summary>The default step cap.</summary>
-    public const int DefaultSteps = 100_000;
+    /// <summary>The default step cap: 10,000 iterations and statements (L03, section 2.5).</summary>
+    public const int DefaultSteps = 10_000;
 
     /// <summary>The default time limit.</summary>
     public static TimeSpan DefaultTimeout { get; } = TimeSpan.FromSeconds(2);
@@ -64,17 +64,38 @@ public sealed record TemplateLimits(int MaximumOutputCharacters = TemplateLimits
     public TimeSpan EffectiveTimeout => Timeout ?? DefaultTimeout;
 }
 
+/// <summary>The filters a template may use (the moved list): text, list and number filters that compute and reach nothing outside. The
+/// reference parser refuses any other, and so does the renderer.</summary>
+public static class TemplateFilters
+{
+    /// <summary>The filters.</summary>
+    public static IReadOnlySet<string> Allowed { get; } = new[]
+    {
+        "append", "prepend", "capitalize", "downcase", "upcase", "strip", "lstrip", "rstrip", "strip_newlines", "strip_html", "newline_to_br",
+        "escape", "escape_once", "url_encode", "url_decode", "truncate", "truncatewords", "replace", "replace_first", "replace_last",
+        "remove", "remove_first", "remove_last", "split", "slice", "size", "default", "join", "first", "last", "map", "reverse", "sort",
+        "sort_natural", "uniq", "compact", "concat", "where", "sum", "plus", "minus", "times", "divided_by", "modulo", "round", "ceil", "floor",
+        "abs", "at_least", "at_most", "date", "json", "base64_encode", "base64_decode", "base64_url_safe_encode", "base64_url_safe_decode",
+    }.ToFrozenSet(StringComparer.Ordinal);
+}
+
 /// <summary>
-/// Renders the Liquid-compatible templates of prompt and message fields (design document 04, section 4) in a sandbox:
-/// the model is plain JSON, so no host object can be reached; only the filters of <see cref="AllowedFilters"/> exist; the
-/// tags that read files (<c>include</c>, <c>render</c>) are refused; output, steps and time are capped. A value is
-/// rendered as text and never parsed again, so a template in a variable's value is inert.
+/// Renders the templates of instructions, messages and prompts (moved; L03, section 2.5) in a sandbox: the model is plain JSON, so no host
+/// object can be reached; only the filters of <see cref="TemplateFilters.Allowed"/> exist; the tags are <c>if</c>, <c>unless</c>,
+/// <c>for</c> and <c>case</c> with their parts (and <c>raw</c> and <c>comment</c>, which render nothing of their own), so that nothing is
+/// included, rendered from elsewhere, assigned or captured; at most 10,000 steps and 256 KB of output. A value is rendered as text and never
+/// parsed again, so a template in a variable's value is inert. A secret environment entry is never in a model built by
+/// <see cref="TemplateModel"/>.
 /// </summary>
 public sealed partial class TemplateRenderer
 {
-    // In this order: the parser is made without the disallowed tags.
-    private static readonly FrozenSet<string> _disallowedTags = new[] { "include", "render", "layout", "section", "renderbody" }.ToFrozenSet(StringComparer.Ordinal);
-    private static readonly FluidParser _parser = CreateParser();
+    private static readonly FrozenSet<string> _allowedTags = new[]
+    {
+        "if", "elsif", "else", "endif", "unless", "endunless", "for", "endfor", "break", "continue", "case", "when", "endcase",
+        "raw", "endraw", "comment", "endcomment",
+    }.ToFrozenSet(StringComparer.Ordinal);
+
+    private static readonly FluidParser _parser = new(new FluidParserOptions { AllowFunctions = false });
 
     private readonly TemplateLimits _limits;
     private readonly TemplateOptions _options;
@@ -93,7 +114,7 @@ public sealed partial class TemplateRenderer
             .WithMaxCollectionSize(MaximumCollectionSize)
             .WithCultureInfo(System.Globalization.CultureInfo.InvariantCulture)
             .WithTimeZone(TimeZoneInfo.Utc);
-        foreach (var name in AllowedFilters)
+        foreach (var name in TemplateFilters.Allowed)
         {
             if (defaults.TryGetValue(name, out var filter))
             {
@@ -103,16 +124,6 @@ public sealed partial class TemplateRenderer
 
         _options = builder.Build();
     }
-
-    /// <summary>The filters a template may use: text, list and number filters that compute and reach nothing outside.</summary>
-    public static IReadOnlySet<string> AllowedFilters { get; } = new[]
-    {
-        "append", "prepend", "capitalize", "downcase", "upcase", "strip", "lstrip", "rstrip", "strip_newlines", "strip_html", "newline_to_br",
-        "escape", "escape_once", "url_encode", "url_decode", "truncate", "truncatewords", "replace", "replace_first", "replace_last",
-        "remove", "remove_first", "remove_last", "split", "slice", "size", "default", "join", "first", "last", "map", "reverse", "sort",
-        "sort_natural", "uniq", "compact", "concat", "where", "sum", "plus", "minus", "times", "divided_by", "modulo", "round", "ceil", "floor",
-        "abs", "at_least", "at_most", "date", "json", "base64_encode", "base64_decode", "base64_url_safe_encode", "base64_url_safe_decode",
-    }.ToFrozenSet(StringComparer.Ordinal);
 
     /// <summary>The faults of a template's syntax; none when it parses.</summary>
     public static IReadOnlyList<string> Check(string template)
@@ -128,8 +139,16 @@ public sealed partial class TemplateRenderer
             return [error ?? "The template's syntax is wrong."];
         }
 
-        return [.. ReferenceParser.Parse(template).Filters.Where(name => !AllowedFilters.Contains(name)).Distinct(StringComparer.Ordinal)
+        return [.. ReferenceParser.Parse(template).Filters.Where(name => !TemplateFilters.Allowed.Contains(name)).Distinct(StringComparer.Ordinal)
             .Select(name => $"The filter '{name}' is not allowed in a template.")];
+    }
+
+    /// <summary>Renders a template with a model built so that no secret is in it.</summary>
+    /// <exception cref="TemplateException">The template is malformed, uses a tag that is not allowed, or goes past a limit.</exception>
+    public ValueTask<string> RenderAsync(string template, TemplateModel model, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return RenderAsync(template, model.Roots, cancellationToken);
     }
 
     /// <summary>Renders a template with the values of its roots.</summary>
@@ -206,29 +225,28 @@ public sealed partial class TemplateRenderer
         _ => null,
     };
 
+    // The first tag that is not one a template may use, or null. A tag inside raw is text, which the parser keeps as text.
     private static string? DisallowedTag(string template)
     {
+        var raw = false;
         foreach (Match match in TagPattern().Matches(template))
         {
             var name = match.Groups["name"].Value;
-            if (_disallowedTags.Contains(name))
+            if (raw)
+            {
+                raw = name != "endraw";
+                continue;
+            }
+
+            if (!_allowedTags.Contains(name))
             {
                 return name;
             }
+
+            raw = name == "raw";
         }
 
         return null;
-    }
-
-    private static FluidParser CreateParser()
-    {
-        var parser = new FluidParser(new FluidParserOptions { AllowFunctions = false });
-        foreach (var tag in _disallowedTags)
-        {
-            parser.RegisteredTags.Remove(tag);
-        }
-
-        return parser;
     }
 
     [GeneratedRegex(@"\{%-?\s*(?<name>[A-Za-z_][A-Za-z0-9_]*)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]

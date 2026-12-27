@@ -93,6 +93,8 @@ Reach(graph, begin):
 | `M` cannot reach `N` | Error `CNV-401` |
 | A cycle | Only inside a `loop` body, where the graph for this analysis is the body with its back edge removed. A node may read its own previous iteration through `loop.<variable>`, never through its node id |
 | `parallel` | Each branch is analysed as its own graph. A branch cannot refer to a node of another branch (`CNV-406`) |
+| Entries | The document's graph is entered at `begin`; a body at its one source (a node no edge enters), or its first node when it has none; a body with several sources, as a `parallel`'s, has a branch for each (T5.4) |
+| Other kinds | Only a flow's nodes refer to one another. In every kind, `loop` and `item` need a container that provides them (`CNV-411`) |
 
 ### 2.4 Types
 
@@ -137,7 +139,7 @@ A rule is a structure. The canvas never stores a condition as text.
 
 Nesting is at most 4 deep and a rule has at most 50 leaves. Comparison is ordinal and case-sensitive unless the leaf sets `"ignoreCase": true`.
 
-A template is rendered by the moved renderer: a Liquid subset through Fluid, with tags limited to `if`, `unless`, `for` and `case`; no `include`, `render`, `assign` or `capture`; the filters of the moved list; at most 10,000 iterations and 256 KB of output. A secret environment entry is never available to a template: its use there is `CNV-408`.
+A template is rendered by the moved renderer: a Liquid subset through Fluid, with tags limited to `if`, `unless`, `for` and `case` (with their parts, and `raw` and `comment`, which render nothing of their own); no `include`, `render`, `assign` or `capture`; the filters of the moved list; at most 10,000 iterations and 256 KB of output. A secret environment entry is never available to a template: its use there is `CNV-408`, and a `TemplateModel` takes the environment only from the document's entries and leaves the secret ones out.
 
 ## 3. Validation
 

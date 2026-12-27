@@ -24,7 +24,10 @@ Moved by `git mv` from `products/Prism-RAG/Prism-RAG`. `Received/Canvas`: the ca
 | `CanvasSerializer.cs` (with `CanvasUpgrader`) | Replaced by `Documents/CanvasReader.cs`, `CanvasWriter.cs` and `CanvasSchema.cs`; the upgrade chain is T5.2's `CanvasUpgrade`; deleted here |
 | `CanvasCompiler.cs` | Set aside in `Legacy/`, which is never compiled and nothing references: T6 writes the compilers to plans, T7.2 takes its builder half into the runtime |
 | `NodeCatalog.cs` | Replaced by T5.3's `Nodes/NodeCatalogue.cs` (by kind and capability, from descriptor sources); deleted here. Its container compilers are T6 and T7's |
-| `References.cs`, `NodeReference.cs`, `ReferenceResolver.cs`, `ReferenceValidator.cs`, `TemplateRenderer.cs`, `ConditionEvaluator.cs` | T5.4 |
+| `References.cs`, `TemplateRenderer.cs`, `ConditionEvaluator.cs` | Taken in by T5.4 as `References/ReferenceParser.cs` (held to L03's grammar), `References/TemplateRenderer.cs` (the tags of L03, 10,000 steps) and `References/RuleComparisons.cs` (the comparisons, under L03's operators, for `RuleEvaluator`) |
+| `ReferenceValidator.cs` | T5.5, whose pass 4 replaces it |
+| `ReferenceResolver.cs` | T7.1, with `VariableStore`: it resolves references at run time |
+| `NodeReference.cs` | The generated node reference page: T12.2, with the documentation |
 | `CanvasValidator.cs` | T5.5 |
 | `BuiltInPipelines.cs` | T5.2, as fixtures of schema 1.0 |
 | `NodeExecutor.cs`, `Variables.cs` (`VariableStore`), `ErrorPolicy.cs`, `ItemBodies.cs`, `RunInputExecutor.cs`, `RunStepCounter.cs`, `DebugSeedNode.cs`, `AgentRuns.cs` | T7.1, into `Prism.Studio.Nodes`; out of this project's build until then |

@@ -55,6 +55,8 @@
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="$(MsExtVersion)" />
     <PackageVersion Include="System.Text.Json" Version="11.0.1" />
+    <!-- Templates of the canvas (L03, section 2.5): a Liquid subset, rendered by the canvas library with no I/O (T5.4). -->
+    <PackageVersion Include="Fluid.Core" Version="3.0.0" />
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(MsExtVersion)" />
     <!-- PostgreSQL: the only store (STU-PLT-2), at the version Prism-Agents uses. -->
     <PackageVersion Include="Npgsql" Version="11.0.0" />
