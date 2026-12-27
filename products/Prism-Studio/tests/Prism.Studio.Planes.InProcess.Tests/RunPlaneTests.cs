@@ -106,11 +106,12 @@ public sealed class RunPlaneTests
     [Fact]
     public async Task An_instance_of_another_tenant_is_one_that_does_not_exist()
     {
-        _instances.GetAsync("i1", Arg.Any<CancellationToken>()).Returns(Instance(status: InstanceStatus.Completed));
+        _instances.GetAsync("i1", Arg.Any<CancellationToken>()).Returns(Instance(status: InstanceStatus.Completed) with { ContextJson = "{\"query\":\"hi\"}" });
         _instances.GetAsync("i2", Arg.Any<CancellationToken>()).Returns(Instance("i2", tenant: "globex"));
         var info = await Plane.GetAsync(Ana, "i1", Ct);
         info!.Status.Should().Be("Completed");
         info.Result!.Value.GetProperty("ok").GetBoolean().Should().BeTrue();
+        info.Context!.Value.GetProperty("query").GetString().Should().Be("hi", "the start context a rerun gives again (T11.1)");
         (await Plane.GetAsync(Ana, "i2", Ct)).Should().BeNull();
         (await Plane.GetAsync(Ana, "i3", Ct)).Should().BeNull();
         await FluentActions.Awaiting(async () => await Plane.ReadEventsAsync(Ana, "i2", 0, false, Ct).ToListAsync(Ct))

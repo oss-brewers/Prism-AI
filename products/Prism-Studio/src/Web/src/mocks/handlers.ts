@@ -1075,6 +1075,18 @@ for (const served of servedByT11_4) {
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
+/** Routes T11.1 serves (the run list, a run's trace, a rerun): their behaviours stay in `special` as doubles for the tests and dev:mock, with the
+ *  route they had while pending. */
+const servedByT11_1 = [
+  'GET /api/v1/workspaces/{workspace}/runs', 'GET /api/v1/workspaces/{workspace}/runs/{run}/trace', 'POST /api/v1/workspaces/{workspace}/runs/{run}/rerun',
+] as const;
+for (const served of servedByT11_1) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served]!;
+  const route = { method, path, servedBy: 'T11.1' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
 /** Routes T4.2 serves (workspaces, members, invitations, the operator's): their behaviours stay as they were while pending, as doubles for the
  *  tests and dev:mock; a route without a behaviour of its own keeps the answer by its path's shape. */
 const servedByT4_2 = [

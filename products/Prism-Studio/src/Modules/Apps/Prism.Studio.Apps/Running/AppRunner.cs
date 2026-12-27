@@ -428,6 +428,9 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             userId = principal.Kind == PrincipalKind.User ? principal.Subject : null,
             session = session.Id,
             files = (files ?? []).Select(f => new { id = f.Id, name = f.Name, mediaType = f.MediaType, sizeBytes = f.SizeBytes, blob = f.Hash }).ToList(),
+
+            // A dry run (T11.1): the nodes with an effect give their declared result and execute nothing.
+            dryRun = request.DryRun,
         }, ContextJson);
     }
 

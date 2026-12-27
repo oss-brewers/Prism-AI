@@ -241,6 +241,12 @@ public sealed class HttpRequestNodeFactory() : FlowNodeFactory(TypeIdValue)
 
         protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
+            // A dry run executes nothing with an effect: the node's declared result stands in, and the trace marks it (T11.1).
+            if (await NodeEffects.IsDryRunAsync(execution, cancellationToken).ConfigureAwait(false))
+            {
+                return NodeEffects.DryRunResult(execution);
+            }
+
             var http = _http ?? throw new NodeFailedException(NodeCodes.Unavailable, "This host cannot send HTTP requests.");
             var url = Text(execution.Inputs, "url") ?? throw new NodeFailedException(RunLimits.InputFailedCode, $"The node '{NodeId}' has no url.");
             var headers = execution.Inputs.TryGetProperty("headers", out var given) && given.ValueKind == JsonValueKind.Object
@@ -285,6 +291,12 @@ public sealed class CodeNodeFactory() : FlowNodeFactory(TypeIdValue)
 
         protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
+            // A dry run executes nothing with an effect: the node's declared result stands in, and the trace marks it (T11.1).
+            if (await NodeEffects.IsDryRunAsync(execution, cancellationToken).ConfigureAwait(false))
+            {
+                return NodeEffects.DryRunResult(execution);
+            }
+
             var sandbox = _sandbox ?? throw new NodeFailedException(NodeCodes.Unavailable, "This host has no sandbox to run code in.");
             var source = Text(execution.Inputs, "source") ?? throw new NodeFailedException(RunLimits.InputFailedCode, $"The node '{NodeId}' has no source.");
             var inputs = execution.Inputs.TryGetProperty("inputs", out var given) && given.ValueKind == JsonValueKind.Object ? given : Prism.Studio.Plans.PlanJson.EmptyObject;

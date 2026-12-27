@@ -44,13 +44,13 @@ internal static class NodesHarness
 
     /// <summary>Runs a flow from an input; each request the run asks is answered by the function, or left unanswered when it gives null.</summary>
     public static async Task<RunResult> RunAsync(string canvas, AgentRunInput? input = null, Func<JsonElement, JsonElement?>? reply = null, IServiceProvider? services = null,
-        NodeFactories? factories = null, RunActivationContext? run = null)
+        NodeFactories? factories = null, RunActivationContext? run = null, JsonElement? start = null)
     {
         var document = Read(canvas);
         run ??= new RunActivationContext(RunId.New(TimeProvider.System), Acme, EnvironmentVariables.Empty);
         var compiled = new FlowWiring(factories ?? Factories).Wire(document, "test", Acme, services ?? NoServices.Instance, run);
         var events = new List<WorkflowEvent>();
-        await using var running = await InProcessExecution.Lockstep.RunStreamingAsync(compiled.Workflow, (input ?? new AgentRunInput()).ToJson(), cancellationToken: TestContext.Current.CancellationToken);
+        await using var running = await InProcessExecution.Lockstep.RunStreamingAsync(compiled.Workflow, start ?? (input ?? new AgentRunInput()).ToJson(), cancellationToken: TestContext.Current.CancellationToken);
         await foreach (var workflowEvent in running.WatchStreamAsync(TestContext.Current.CancellationToken))
         {
             events.Add(workflowEvent);

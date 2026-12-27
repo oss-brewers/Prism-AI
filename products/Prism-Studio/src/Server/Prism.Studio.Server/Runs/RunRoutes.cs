@@ -19,7 +19,7 @@ namespace Prism.Studio.Server.Runs;
 /// <summary>The handlers of the run routes (L09, sections 3.2 and 3.3; L07, section 5): each resolves the run's link and app in the request's
 /// workspace, authorises the caller for the app as the runner does, and acts as the principal that the run carries.</summary>
 public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IAppStore apps, IRunLinkStore links, RunComponents agents, RunStreams streams,
-    StreamLimits limits, LeaveCanceller leaving, IHostApplicationLifetime lifetime, TimeProvider time, IPermissionService permissions)
+    StreamLimits limits, LeaveCanceller leaving, IHostApplicationLifetime lifetime, TimeProvider time, IPermissionService permissions, IRunList? list = null)
 {
     /// <summary>The longest wait a start may ask for.</summary>
     public static readonly TimeSpan MaximumWait = TimeSpan.FromMinutes(2);
@@ -117,7 +117,8 @@ public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IA
 
         var (link, app, principal) = resolved.Value;
         var info = await agents.GetRunAsync(principal, link.Run, ct);
-        return Results.Ok(View(link, app, info, info?.Pending, http));
+        var item = list is null ? null : await list.GetAsync(principal.Workspace, link.Run, ct);
+        return Results.Ok(View(link, app, info, info?.Pending, http, item));
     }
 
     /// <summary><c>GET /runs/{run}/events</c>, resumed after <c>Last-Event-ID</c>.</summary>
@@ -205,7 +206,7 @@ public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IA
         return Results.Ok(View(link, app, info, info?.Pending, http));
     }
 
-    private Caller CallerOf()
+    internal Caller CallerOf()
     {
         var principal = workspace.RequirePrincipal();
         return workspace.IsKey ? new Caller(CallerKind.ApiKey, principal) { KeyScope = workspace.KeyApps }
@@ -213,7 +214,7 @@ public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IA
             : new Caller(CallerKind.Member, principal);
     }
 
-    private async Task<Result<(RunLink Link, App? App, Principal Principal)>> ResolveAsync(string run, CancellationToken ct)
+    internal async Task<Result<(RunLink Link, App? App, Principal Principal)>> ResolveAsync(string run, CancellationToken ct)
     {
         var caller = CallerOf();
         var notFound = StudioErrors.Create(StudioErrors.NotFound, "There is no such run.");
@@ -289,13 +290,19 @@ public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IA
         _ => status.ToLowerInvariant(),
     };
 
-    private static RunView View(RunLink link, App? app, AgentRunInfo? info, IReadOnlyList<PendingItem>? pending, HttpContext http) => new()
+    /// <summary>A link's final status as the wire names it: a run that did not start failed.</summary>
+    public static string FinalStatusOf(string status) => status == AppRunner.FailedToStart ? "failed" : status;
+
+    /// <summary>A run as the routes answer it (L09, section 3.3): its link, its app, its state in its component where known, and, read with the link,
+    /// its design and the version it ran (T11.1).</summary>
+    internal static RunView View(RunLink link, App? app, AgentRunInfo? info, IReadOnlyList<PendingItem>? pending, HttpContext http, RunListItem? item = null) => new()
     {
         Id = link.Run.Value,
-        Status = info is not null ? StatusOf(info.Status) : link.FinalStatus ?? "queued",
+        Status = info is not null ? StatusOf(info.Status) : link.FinalStatus is { } final ? FinalStatusOf(final) : "queued",
         Component = AppKinds.Name(link.Component),
-        App = app is null ? null : new AppView(app.Id, app.Slug),
-        Version = link.Version ?? app?.LiveVersion,
+        App = app is null ? item?.AppSlug is { } slug && link.App is { } appId ? new AppView(appId, slug) : null : new AppView(app.Id, app.Slug),
+        Design = item is null ? null : new RunDesignView(link.Design, item.DesignSlug, item.DesignKind) { Solution = item.SolutionSlug },
+        Version = link.Version ?? item?.Version ?? app?.LiveVersion,
         Mode = AppKinds.Name(link.Mode),
         Trigger = AppKinds.Name(link.Trigger),
         StartedBy = new StartedByView(link.StartedByKind, link.StartedBy),
@@ -306,7 +313,14 @@ public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IA
             ? [.. pending.Select(p => new WaitingView(InboxIds.For(InboxIds.Agents, link.Run, p.Id), p.Kind == PendingKind.Question ? "question" : "toolApproval", p.Id))]
             : null,
         Usage = (info?.Cost ?? link.Cost) is { } cost ? new UsageView(cost.ToString(CultureInfo.InvariantCulture), "USD") : null,
-        Links = new RunLinksView(RunPath(http, link.Run) + "/events"),
+        Links = new RunLinksView(RunPath(http, link.Run) + "/events")
+        {
+            Self = RunPath(http, link.Run),
+            Trace = RunPath(http, link.Run) + "/trace",
+            Canvas = item is { SolutionSlug: { } solution, DesignSlug: { } design, Version: { } number }
+                ? $"/api/v1/workspaces/{http.Request.RouteValues[EndpointModuleExtensions.WorkspaceRouteValue]}/solutions/{solution}/designs/{design}/versions/{number.ToString(CultureInfo.InvariantCulture)}"
+                : null,
+        },
     };
 
     private static string RunPath(HttpContext http, RunId run) =>

@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
 import { api, buildRequest } from '@/api/client';
 import { key } from '@/api/keys';
-import type { DesignKind, RunSummary, TraceStep } from '@/api/pending';
+import type { DesignKind, Page as Paged, RunSummary, Trace, TraceStep } from '@/api/pending';
 import type { CanvasDocument } from '@/canvas/document';
 import { fromServer } from '@/canvas/catalogue';
 import { RunCanvas } from '@/canvas/RunCanvas';
@@ -66,7 +66,8 @@ function RunList() {
   const [period, setPeriod] = useUrlState('time');
   const runs = useQuery({
     queryKey: key(ws, 'runs', 'list', { app, status }),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/runs', { signal, params: { path: { workspace: ws }, query: { limit: 200, ...(app ? { app } : {}), ...(status ? { status } : {}) } } })).data!,
+    // The served shapes are read as the refined ones the screens are written against (T11.1), as the run itself is below.
+    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/runs', { signal, params: { path: { workspace: ws }, query: { limit: 200, ...(app ? { app } : {}), ...(status ? { status } : {}) } } })).data! as unknown as Paged<RunSummary>,
   });
   const apps = useQuery({
     queryKey: key(ws, 'apps', 'list'),
@@ -234,7 +235,7 @@ function RunPage() {
   });
   const trace = useQuery({
     queryKey: key(ws, 'runs', 'trace', id),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/runs/{run}/trace', { signal, params: { path: { workspace: ws, run: id } } })).data!,
+    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/runs/{run}/trace', { signal, params: { path: { workspace: ws, run: id } } })).data! as unknown as Trace,
   });
   const events = useRunEvents(ws, id);
   const [cancelling, setCancelling] = useState(false);
@@ -248,7 +249,7 @@ function RunPage() {
     onSuccess: () => { void client.invalidateQueries({ queryKey: key(ws, 'runs') }); },
   });
   const rerun = useMutation({
-    mutationFn: async () => (await api.POST('/api/v1/workspaces/{workspace}/runs/{run}/rerun', { params: { path: { workspace: ws, run: id } }, body: {} })).data!,
+    mutationFn: async () => (await api.POST('/api/v1/workspaces/{workspace}/runs/{run}/rerun', { params: { path: { workspace: ws, run: id } }, body: {} })).data! as unknown as RunSummary,
     onSuccess: (fresh) => { void client.invalidateQueries({ queryKey: key(ws, 'runs', 'list') }); navigate(`/w/${ws}/runs/${fresh.id}`); },
   });
   const tabs = useMemo(() => {

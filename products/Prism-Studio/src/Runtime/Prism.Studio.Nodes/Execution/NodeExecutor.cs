@@ -46,6 +46,12 @@ public sealed class NodeCompletedEvent(string NodeId, string Port, TimeSpan Dura
 
     /// <summary>A summary of its outputs.</summary>
     public string? Outputs { get; } = Outputs;
+
+    /// <summary>True when the node has an outside effect and a dry run gave its declared result in place of executing it (T11.1).</summary>
+    public bool DryRun { get; init; }
+
+    /// <summary>How many times its error policy tried the work again before it finished.</summary>
+    public int Retries { get; init; }
 }
 
 /// <summary>A node failed: the run fails with it, unless its error policy handled the failure.</summary>
@@ -242,6 +248,9 @@ public sealed record NodeResult(string Port)
 
     /// <summary>True when the node waits for a reply to its request.</summary>
     public bool IsWaiting { get; init; }
+
+    /// <summary>True when the node has an outside effect that a dry run did not execute: its outputs are its declared result (T11.1).</summary>
+    public bool DryRun { get; init; }
 
     /// <summary>Continue on the default port with outputs.</summary>
     public static NodeResult WithOutputs(object outputs) => Default with { Outputs = outputs as JsonElement? ?? JsonSerializer.SerializeToElement(outputs) };
@@ -678,7 +687,11 @@ public abstract class NodeExecutor : Executor<NodeActivation>, IResettableExecut
 
         var inputSummary = NodeSummaries.Of(environment.Redact(resolved));
         var duration = _timeProvider.GetElapsedTime(started);
-        await context.AddEventAsync(new NodeCompletedEvent(NodeId, outcome.Result.Port, duration, outcome.Result.Usage, inputSummary, outputSummary), cancellationToken).ConfigureAwait(false);
+        await context.AddEventAsync(new NodeCompletedEvent(NodeId, outcome.Result.Port, duration, outcome.Result.Usage, inputSummary, outputSummary)
+        {
+            DryRun = outcome.Result.DryRun,
+            Retries = Math.Max(0, outcome.Attempts - 1),
+        }, cancellationToken).ConfigureAwait(false);
         await context.SendMessageAsync(new NodeActivation(NodeId, outcome.Result.Port, message.Step + 1), targetId: null, cancellationToken).ConfigureAwait(false);
     }
 

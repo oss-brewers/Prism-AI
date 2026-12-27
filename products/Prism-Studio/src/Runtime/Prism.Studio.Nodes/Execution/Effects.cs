@@ -90,6 +90,29 @@ public static class NodeEffects
     /// <summary>The feature of a flow's model calls.</summary>
     public const string ModelFeature = "studio.flow.model";
 
+    /// <summary>The input of a node with an outside effect where its run is a dry run (T11.1; L07, section 1): the node's <c>dryRunResult</c>, its
+    /// declared result, or <c>{}</c> when it declares none.</summary>
+    public const string DryRunResultInput = "dryRunResult";
+
+    /// <summary>Whether the run is a dry run: its start context says <c>dryRun</c>, which a start with <c>dryRun</c> sets (T11.1).</summary>
+    public static async ValueTask<bool> IsDryRunAsync(NodeExecution execution, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(execution);
+        var input = await execution.Context.ReadStateAsync<JsonElement>(RunInputExecutor.StateKey, RunInputExecutor.StateScope, cancellationToken).ConfigureAwait(false);
+        return input.ValueKind == JsonValueKind.Object && input.TryGetProperty("dryRun", out var dry) && dry.ValueKind == JsonValueKind.True;
+    }
+
+    /// <summary>A node's result in a dry run, in place of its effect: its declared result as its outputs, on the default port, marked as not executed.
+    /// No request leaves the host.</summary>
+    public static NodeResult DryRunResult(NodeExecution execution)
+    {
+        ArgumentNullException.ThrowIfNull(execution);
+        var declared = execution.Inputs.ValueKind == JsonValueKind.Object && execution.Inputs.TryGetProperty(DryRunResultInput, out var given) && given.ValueKind == JsonValueKind.Object
+            ? given
+            : Prism.Studio.Plans.PlanJson.EmptyObject;
+        return NodeResult.WithOutputs(declared) with { DryRun = true };
+    }
+
     /// <summary>The call of an activation.</summary>
     public static NodeCall CallOf(NodeExecution execution, string nodeId, WorkspaceId workspace, int callIndex = 0)
     {

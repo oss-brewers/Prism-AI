@@ -25,6 +25,10 @@ public interface IAgentPlane : IPlane
     /// <summary>A run's state; null when the workspace has no such run.</summary>
     ValueTask<AgentRunInfo?> GetRunAsync(Principal by, RunId run, CancellationToken ct);
 
+    /// <summary>A run's record as the component keeps it (T11.1): its tool calls with their arguments and results, the passages that reached the
+    /// model with their scores, its error and its trace; null when the workspace has no such run. Arguments, results and messages are content.</summary>
+    ValueTask<AgentRunRecord?> GetRunRecordAsync(Principal by, RunId run, CancellationToken ct);
+
     /// <summary>A run's events after a sequence, uninterpreted.</summary>
     IAsyncEnumerable<ComponentEvent> ReadEventsAsync(Principal by, RunId run, long afterSequence, bool follow, bool includeTree, CancellationToken ct);
 
@@ -328,6 +332,117 @@ public sealed record AgentRunInfo(RunId Run, string Status, DateTimeOffset Statu
 
     /// <summary>The cost, once known.</summary>
     public decimal? Cost { get; init; }
+}
+
+/// <summary>A run's record as Prism-Agents keeps it, for a run's trace (T11.1; L09, section 3.3).</summary>
+/// <param name="Run">The run.</param>
+/// <param name="Agent">The agent that ran it.</param>
+/// <param name="Status">The run's status, as <see cref="AgentRunInfo.Status"/> names it.</param>
+public sealed record AgentRunRecord(RunId Run, string Agent, string Status)
+{
+    /// <summary>The agent's version.</summary>
+    public string? AgentVersion { get; init; }
+
+    /// <summary>The run that started this one, for a child run.</summary>
+    public RunId? ParentRun { get; init; }
+
+    /// <summary>The tool calls, in the order of their steps and ordinals.</summary>
+    public IReadOnlyList<AgentToolCallRecord> ToolCalls { get; init; } = [];
+
+    /// <summary>The passages that reached the model, in order of number; empty until the run has ended.</summary>
+    public IReadOnlyList<AgentSourceRecord> Sources { get; init; } = [];
+
+    /// <summary>The error of a run that did not complete.</summary>
+    public AgentRunError? Error { get; init; }
+
+    /// <summary>Whether it was a dry run, whose tools with an effect were not executed.</summary>
+    public bool DryRun { get; init; }
+
+    /// <summary>The W3C trace context the run was started under, where there was one.</summary>
+    public string? TraceParent { get; init; }
+
+    /// <summary>The tokens of its model calls.</summary>
+    public long InputTokens { get; init; }
+
+    /// <summary>The tokens of its model calls' answers.</summary>
+    public long OutputTokens { get; init; }
+
+    /// <summary>The cost; null when a model had no price.</summary>
+    public decimal? Cost { get; init; }
+
+    /// <summary>The currency of <see cref="Cost"/>.</summary>
+    public string? Currency { get; init; }
+
+    /// <summary>When it started.</summary>
+    public DateTimeOffset? StartedAt { get; init; }
+
+    /// <summary>When it ended.</summary>
+    public DateTimeOffset? FinishedAt { get; init; }
+}
+
+/// <summary>A tool call of a run, as the component's journal holds it.</summary>
+/// <param name="Step">The step that asked for it.</param>
+/// <param name="CallId">The call's identifier.</param>
+/// <param name="Tool">The tool's name.</param>
+public sealed record AgentToolCallRecord(int Step, string CallId, string Tool)
+{
+    /// <summary>The arguments the call ran with: content.</summary>
+    public JsonElement? Arguments { get; init; }
+
+    /// <summary>The result: content.</summary>
+    public JsonElement? Result { get; init; }
+
+    /// <summary><c>Proposed</c>, <c>Started</c>, <c>Completed</c>, <c>Failed</c>, <c>Denied</c>, <c>Rejected</c>, …</summary>
+    public string State { get; init; } = "Proposed";
+
+    /// <summary>The attempts started.</summary>
+    public int Attempts { get; init; }
+
+    /// <summary>The error code of a failure.</summary>
+    public string? ErrorCode { get; init; }
+
+    /// <summary>What screening decided.</summary>
+    public string? Verdict { get; init; }
+
+    /// <summary>When its last attempt started.</summary>
+    public DateTimeOffset? StartedAt { get; init; }
+
+    /// <summary>When it returned.</summary>
+    public DateTimeOffset? CompletedAt { get; init; }
+}
+
+/// <summary>A passage that reached the model in a run.</summary>
+/// <param name="Number">Its number, as the answer's markers name it.</param>
+/// <param name="Document">The document's identifier.</param>
+public sealed record AgentSourceRecord(int Number, string Document)
+{
+    /// <summary>The dataset.</summary>
+    public string? Dataset { get; init; }
+
+    /// <summary>The document's name.</summary>
+    public string? DocumentName { get; init; }
+
+    /// <summary>The pages it comes from.</summary>
+    public IReadOnlyList<int> Pages { get; init; } = [];
+
+    /// <summary>Its relevance as the source ranked it.</summary>
+    public double Score { get; init; }
+
+    /// <summary>The step that first supplied it.</summary>
+    public int Step { get; init; }
+
+    /// <summary>What supplied it: a context provider's key or a tool's name.</summary>
+    public string? Origin { get; init; }
+}
+
+/// <summary>Why a run did not complete, as the component said.</summary>
+/// <param name="Code">The stable code.</param>
+/// <param name="Message">A message for a person, without content or secrets.</param>
+/// <param name="Retryable">Whether a retry of the same request can succeed.</param>
+public sealed record AgentRunError(string Code, string Message, bool Retryable)
+{
+    /// <summary>Further facts, such as the rule or the setting that refused (<c>rule</c>, <c>setting</c>).</summary>
+    public IReadOnlyDictionary<string, string> Metadata { get; init; } = new Dictionary<string, string>();
 }
 
 /// <summary>A decision of an approval.</summary>

@@ -381,6 +381,7 @@ public sealed class InProcessRunPlane(WorkflowServices workflow, TimeProvider ti
         TerminalReason = instance.TerminalReason,
         CreatedAt = instance.CreatedAt,
         CompletedAt = instance.CompletedAt,
+        Context = instance.ContextJson is { } context ? JsonElement.Parse(context) : null,
     };
 
     internal static ComponentEvent ToStudio(EventEnvelope envelope, WorkflowInstance instance) =>

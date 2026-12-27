@@ -1,0 +1,269 @@
+{
+  "runId": "run_team-concurrent",
+  "status": "completed",
+  "component": "workflow",
+  "nodes": [
+    {
+      "nodeId": "legal",
+      "activations": [
+        {
+          "status": "completed",
+          "step": 1,
+          "port": "default",
+          "durationMs": 500,
+          "usage": {
+            "inputTokens": 500,
+            "outputTokens": 125,
+            "cost": "0.005"
+          },
+          "childRunId": "run_legal_1"
+        }
+      ]
+    },
+    {
+      "nodeId": "finance",
+      "activations": [
+        {
+          "status": "completed",
+          "step": 2,
+          "port": "default",
+          "durationMs": 500,
+          "usage": {
+            "inputTokens": 500,
+            "outputTokens": 125,
+            "cost": "0.005"
+          },
+          "childRunId": "run_finance_1"
+        }
+      ]
+    },
+    {
+      "nodeId": "support",
+      "activations": [
+        {
+          "status": "completed",
+          "step": 3,
+          "port": "default",
+          "durationMs": 500,
+          "usage": {
+            "inputTokens": 500,
+            "outputTokens": 125,
+            "cost": "0.005"
+          },
+          "childRunId": "run_support_1"
+        }
+      ]
+    },
+    {
+      "nodeId": "join",
+      "activations": [
+        {
+          "status": "completed",
+          "step": 4,
+          "port": "default",
+          "durationMs": 1
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "legal#1",
+      "kind": "node",
+      "name": "legal",
+      "status": "completed",
+      "nodeId": "legal",
+      "durationMs": 500,
+      "usage": {
+        "inputTokens": 500,
+        "outputTokens": 125,
+        "cost": "0.005"
+      },
+      "steps": [
+        {
+          "id": "run_legal_1",
+          "kind": "run",
+          "name": "legal",
+          "status": "completed",
+          "nodeId": "legal",
+          "runId": "run_legal_1",
+          "durationMs": 5000,
+          "usage": {
+            "inputTokens": 500,
+            "outputTokens": 125,
+            "cost": "0.005",
+            "currency": "USD"
+          },
+          "steps": [
+            {
+              "id": "run_legal_1/step/1",
+              "kind": "node",
+              "name": "Step 1",
+              "status": "completed",
+              "nodeId": "legal",
+              "durationMs": 2000,
+              "usage": {
+                "inputTokens": 500,
+                "outputTokens": 125,
+                "cost": "0.005",
+                "currency": "USD"
+              },
+              "steps": [
+                {
+                  "id": "run_legal_1/model/1/0",
+                  "kind": "model",
+                  "name": "openai/gpt-5-mini",
+                  "status": "completed",
+                  "durationMs": 500,
+                  "usage": {
+                    "inputTokens": 500,
+                    "outputTokens": 125,
+                    "cost": "0.005",
+                    "currency": "USD"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "finance#1",
+      "kind": "node",
+      "name": "finance",
+      "status": "completed",
+      "nodeId": "finance",
+      "durationMs": 500,
+      "usage": {
+        "inputTokens": 500,
+        "outputTokens": 125,
+        "cost": "0.005"
+      },
+      "steps": [
+        {
+          "id": "run_finance_1",
+          "kind": "run",
+          "name": "finance",
+          "status": "completed",
+          "nodeId": "finance",
+          "runId": "run_finance_1",
+          "durationMs": 5000,
+          "usage": {
+            "inputTokens": 500,
+            "outputTokens": 125,
+            "cost": "0.005",
+            "currency": "USD"
+          },
+          "steps": [
+            {
+              "id": "run_finance_1/step/1",
+              "kind": "node",
+              "name": "Step 1",
+              "status": "completed",
+              "nodeId": "finance",
+              "durationMs": 2000,
+              "usage": {
+                "inputTokens": 500,
+                "outputTokens": 125,
+                "cost": "0.005",
+                "currency": "USD"
+              },
+              "steps": [
+                {
+                  "id": "run_finance_1/model/1/0",
+                  "kind": "model",
+                  "name": "openai/gpt-5-mini",
+                  "status": "completed",
+                  "durationMs": 500,
+                  "usage": {
+                    "inputTokens": 500,
+                    "outputTokens": 125,
+                    "cost": "0.005",
+                    "currency": "USD"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "support#1",
+      "kind": "node",
+      "name": "support",
+      "status": "completed",
+      "nodeId": "support",
+      "durationMs": 500,
+      "usage": {
+        "inputTokens": 500,
+        "outputTokens": 125,
+        "cost": "0.005"
+      },
+      "steps": [
+        {
+          "id": "run_support_1",
+          "kind": "run",
+          "name": "support",
+          "status": "completed",
+          "nodeId": "support",
+          "runId": "run_support_1",
+          "durationMs": 5000,
+          "usage": {
+            "inputTokens": 500,
+            "outputTokens": 125,
+            "cost": "0.005",
+            "currency": "USD"
+          },
+          "steps": [
+            {
+              "id": "run_support_1/step/1",
+              "kind": "node",
+              "name": "Step 1",
+              "status": "completed",
+              "nodeId": "support",
+              "durationMs": 2000,
+              "usage": {
+                "inputTokens": 500,
+                "outputTokens": 125,
+                "cost": "0.005",
+                "currency": "USD"
+              },
+              "steps": [
+                {
+                  "id": "run_support_1/model/1/0",
+                  "kind": "model",
+                  "name": "openai/gpt-5-mini",
+                  "status": "completed",
+                  "durationMs": 500,
+                  "usage": {
+                    "inputTokens": 500,
+                    "outputTokens": 125,
+                    "cost": "0.005",
+                    "currency": "USD"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "join#1",
+      "kind": "node",
+      "name": "join",
+      "status": "completed",
+      "nodeId": "join",
+      "durationMs": 1
+    }
+  ],
+  "usage": {
+    "inputTokens": 1500,
+    "outputTokens": 375,
+    "cost": "0.015"
+  },
+  "dryRun": false,
+  "contentHidden": false
+}

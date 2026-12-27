@@ -43,6 +43,8 @@ public sealed class FakeRunPlane(TimeProvider? time = null) : FakePlane, IRunPla
 
         public DateTimeOffset? CompletedAt { get; set; }
 
+        public JsonElement? Context { get; init; }
+
         public List<ComponentEvent> Events { get; } = [];
 
         public List<PendingItem> Approvals { get; } = [];
@@ -98,7 +100,7 @@ public sealed class FakeRunPlane(TimeProvider? time = null) : FakePlane, IRunPla
                 throw Refusal("workflow.unknown", $"There is no workflow '{start.Workflow}' version '{start.Version}'.", ErrorKind.NotFound);
             }
 
-            var instance = new FakeInstance(by.Workspace, workflow, start.Run) { CreatedAt = _time.GetUtcNow() };
+            var instance = new FakeInstance(by.Workspace, workflow, start.Run) { CreatedAt = _time.GetUtcNow(), Context = start.Context?.Clone() };
             var id = "inst_" + Guid.CreateVersion7(_time.GetUtcNow()).ToString("N");
             _instances[id] = instance;
             Emit(instance, "workflow.started", new { workflow = workflow.Name, version = workflow.Version, context = start.Context });
@@ -160,6 +162,7 @@ public sealed class FakeRunPlane(TimeProvider? time = null) : FakePlane, IRunPla
                     Result = instance.Status == "Completed" ? instance.Workflow.Result : null,
                     CreatedAt = instance.CreatedAt,
                     CompletedAt = instance.CompletedAt,
+                    Context = instance.Context,
                 }
                 : null);
         }

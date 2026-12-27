@@ -9,7 +9,7 @@ import { Link as RouterLink, Route, Routes, useLocation, useNavigate, useParams 
 import { asApp } from '@/api/apps';
 import { api } from '@/api/client';
 import { areaKey, key } from '@/api/keys';
-import type { App, RunSummary } from '@/api/pending';
+import type { App, Page as Paged, RunSummary } from '@/api/pending';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { atLeast, useRequiredWorkspace } from '@/lib/session';
 import { CodeBlock } from '@/ui/CodeBlock';
@@ -47,7 +47,8 @@ function useApp(ws: string, app: string) {
 function useRuns(ws: string, app: string) {
   return useQuery({
     queryKey: key(ws, 'runs', 'list', { app }),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/runs', { signal, params: { path: { workspace: ws }, query: { app, limit: 50 } } })).data!,
+    // The served list's shape, read as the refined one the screens are written against (T11.1).
+    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/runs', { signal, params: { path: { workspace: ws }, query: { app, limit: 50 } } })).data! as unknown as Paged<RunSummary>,
   });
 }
 

@@ -543,6 +543,19 @@ Prism.Studio.Planes.AgentRetention.Runs.get -> System.TimeSpan?
 Prism.Studio.Planes.AgentRetention.Runs.init -> void
 Prism.Studio.Planes.AgentRetention.Sessions.get -> System.TimeSpan?
 Prism.Studio.Planes.AgentRetention.Sessions.init -> void
+Prism.Studio.Planes.AgentRunError
+Prism.Studio.Planes.AgentRunError.<Clone>$() -> Prism.Studio.Planes.AgentRunError!
+Prism.Studio.Planes.AgentRunError.AgentRunError(string! Code, string! Message, bool Retryable) -> void
+Prism.Studio.Planes.AgentRunError.Code.get -> string!
+Prism.Studio.Planes.AgentRunError.Code.init -> void
+Prism.Studio.Planes.AgentRunError.Deconstruct(out string! Code, out string! Message, out bool Retryable) -> void
+Prism.Studio.Planes.AgentRunError.Equals(Prism.Studio.Planes.AgentRunError? other) -> bool
+Prism.Studio.Planes.AgentRunError.Message.get -> string!
+Prism.Studio.Planes.AgentRunError.Message.init -> void
+Prism.Studio.Planes.AgentRunError.Metadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Planes.AgentRunError.Metadata.init -> void
+Prism.Studio.Planes.AgentRunError.Retryable.get -> bool
+Prism.Studio.Planes.AgentRunError.Retryable.init -> void
 Prism.Studio.Planes.AgentRunInfo
 Prism.Studio.Planes.AgentRunInfo.<Clone>$() -> Prism.Studio.Planes.AgentRunInfo!
 Prism.Studio.Planes.AgentRunInfo.AgentRunInfo(Prism.Studio.RunId Run, string! Status, System.DateTimeOffset StatusAt, long LastSequence) -> void
@@ -564,6 +577,43 @@ Prism.Studio.Planes.AgentRunInfo.StatusAt.get -> System.DateTimeOffset
 Prism.Studio.Planes.AgentRunInfo.StatusAt.init -> void
 Prism.Studio.Planes.AgentRunInfo.StructuredOutput.get -> System.Text.Json.JsonElement?
 Prism.Studio.Planes.AgentRunInfo.StructuredOutput.init -> void
+Prism.Studio.Planes.AgentRunRecord
+Prism.Studio.Planes.AgentRunRecord.<Clone>$() -> Prism.Studio.Planes.AgentRunRecord!
+Prism.Studio.Planes.AgentRunRecord.Agent.get -> string!
+Prism.Studio.Planes.AgentRunRecord.Agent.init -> void
+Prism.Studio.Planes.AgentRunRecord.AgentRunRecord(Prism.Studio.RunId Run, string! Agent, string! Status) -> void
+Prism.Studio.Planes.AgentRunRecord.AgentVersion.get -> string?
+Prism.Studio.Planes.AgentRunRecord.AgentVersion.init -> void
+Prism.Studio.Planes.AgentRunRecord.Cost.get -> decimal?
+Prism.Studio.Planes.AgentRunRecord.Cost.init -> void
+Prism.Studio.Planes.AgentRunRecord.Currency.get -> string?
+Prism.Studio.Planes.AgentRunRecord.Currency.init -> void
+Prism.Studio.Planes.AgentRunRecord.Deconstruct(out Prism.Studio.RunId Run, out string! Agent, out string! Status) -> void
+Prism.Studio.Planes.AgentRunRecord.DryRun.get -> bool
+Prism.Studio.Planes.AgentRunRecord.DryRun.init -> void
+Prism.Studio.Planes.AgentRunRecord.Equals(Prism.Studio.Planes.AgentRunRecord? other) -> bool
+Prism.Studio.Planes.AgentRunRecord.Error.get -> Prism.Studio.Planes.AgentRunError?
+Prism.Studio.Planes.AgentRunRecord.Error.init -> void
+Prism.Studio.Planes.AgentRunRecord.FinishedAt.get -> System.DateTimeOffset?
+Prism.Studio.Planes.AgentRunRecord.FinishedAt.init -> void
+Prism.Studio.Planes.AgentRunRecord.InputTokens.get -> long
+Prism.Studio.Planes.AgentRunRecord.InputTokens.init -> void
+Prism.Studio.Planes.AgentRunRecord.OutputTokens.get -> long
+Prism.Studio.Planes.AgentRunRecord.OutputTokens.init -> void
+Prism.Studio.Planes.AgentRunRecord.ParentRun.get -> Prism.Studio.RunId?
+Prism.Studio.Planes.AgentRunRecord.ParentRun.init -> void
+Prism.Studio.Planes.AgentRunRecord.Run.get -> Prism.Studio.RunId
+Prism.Studio.Planes.AgentRunRecord.Run.init -> void
+Prism.Studio.Planes.AgentRunRecord.Sources.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.AgentSourceRecord!>!
+Prism.Studio.Planes.AgentRunRecord.Sources.init -> void
+Prism.Studio.Planes.AgentRunRecord.StartedAt.get -> System.DateTimeOffset?
+Prism.Studio.Planes.AgentRunRecord.StartedAt.init -> void
+Prism.Studio.Planes.AgentRunRecord.Status.get -> string!
+Prism.Studio.Planes.AgentRunRecord.Status.init -> void
+Prism.Studio.Planes.AgentRunRecord.ToolCalls.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.AgentToolCallRecord!>!
+Prism.Studio.Planes.AgentRunRecord.ToolCalls.init -> void
+Prism.Studio.Planes.AgentRunRecord.TraceParent.get -> string?
+Prism.Studio.Planes.AgentRunRecord.TraceParent.init -> void
 Prism.Studio.Planes.AgentRunStart
 Prism.Studio.Planes.AgentRunStart.<Clone>$() -> Prism.Studio.Planes.AgentRunStart!
 Prism.Studio.Planes.AgentRunStart.Agent.get -> string!
@@ -618,6 +668,27 @@ Prism.Studio.Planes.AgentSandboxPolicy.Processors.get -> double?
 Prism.Studio.Planes.AgentSandboxPolicy.Processors.init -> void
 Prism.Studio.Planes.AgentSandboxPolicy.WallClock.get -> System.TimeSpan?
 Prism.Studio.Planes.AgentSandboxPolicy.WallClock.init -> void
+Prism.Studio.Planes.AgentSourceRecord
+Prism.Studio.Planes.AgentSourceRecord.<Clone>$() -> Prism.Studio.Planes.AgentSourceRecord!
+Prism.Studio.Planes.AgentSourceRecord.AgentSourceRecord(int Number, string! Document) -> void
+Prism.Studio.Planes.AgentSourceRecord.Dataset.get -> string?
+Prism.Studio.Planes.AgentSourceRecord.Dataset.init -> void
+Prism.Studio.Planes.AgentSourceRecord.Deconstruct(out int Number, out string! Document) -> void
+Prism.Studio.Planes.AgentSourceRecord.Document.get -> string!
+Prism.Studio.Planes.AgentSourceRecord.Document.init -> void
+Prism.Studio.Planes.AgentSourceRecord.DocumentName.get -> string?
+Prism.Studio.Planes.AgentSourceRecord.DocumentName.init -> void
+Prism.Studio.Planes.AgentSourceRecord.Equals(Prism.Studio.Planes.AgentSourceRecord? other) -> bool
+Prism.Studio.Planes.AgentSourceRecord.Number.get -> int
+Prism.Studio.Planes.AgentSourceRecord.Number.init -> void
+Prism.Studio.Planes.AgentSourceRecord.Origin.get -> string?
+Prism.Studio.Planes.AgentSourceRecord.Origin.init -> void
+Prism.Studio.Planes.AgentSourceRecord.Pages.get -> System.Collections.Generic.IReadOnlyList<int>!
+Prism.Studio.Planes.AgentSourceRecord.Pages.init -> void
+Prism.Studio.Planes.AgentSourceRecord.Score.get -> double
+Prism.Studio.Planes.AgentSourceRecord.Score.init -> void
+Prism.Studio.Planes.AgentSourceRecord.Step.get -> int
+Prism.Studio.Planes.AgentSourceRecord.Step.init -> void
 Prism.Studio.Planes.AgentTenantSettings
 Prism.Studio.Planes.AgentTenantSettings.<Clone>$() -> Prism.Studio.Planes.AgentTenantSettings!
 Prism.Studio.Planes.AgentTenantSettings.AgentTenantSettings() -> void
@@ -638,6 +709,33 @@ Prism.Studio.Planes.AgentTenantSettings.Sandbox.get -> Prism.Studio.Planes.Agent
 Prism.Studio.Planes.AgentTenantSettings.Sandbox.init -> void
 Prism.Studio.Planes.AgentTenantSettings.Tools.get -> Prism.Studio.Planes.AgentToolPolicy!
 Prism.Studio.Planes.AgentTenantSettings.Tools.init -> void
+Prism.Studio.Planes.AgentToolCallRecord
+Prism.Studio.Planes.AgentToolCallRecord.<Clone>$() -> Prism.Studio.Planes.AgentToolCallRecord!
+Prism.Studio.Planes.AgentToolCallRecord.AgentToolCallRecord(int Step, string! CallId, string! Tool) -> void
+Prism.Studio.Planes.AgentToolCallRecord.Arguments.get -> System.Text.Json.JsonElement?
+Prism.Studio.Planes.AgentToolCallRecord.Arguments.init -> void
+Prism.Studio.Planes.AgentToolCallRecord.Attempts.get -> int
+Prism.Studio.Planes.AgentToolCallRecord.Attempts.init -> void
+Prism.Studio.Planes.AgentToolCallRecord.CallId.get -> string!
+Prism.Studio.Planes.AgentToolCallRecord.CallId.init -> void
+Prism.Studio.Planes.AgentToolCallRecord.CompletedAt.get -> System.DateTimeOffset?
+Prism.Studio.Planes.AgentToolCallRecord.CompletedAt.init -> void
+Prism.Studio.Planes.AgentToolCallRecord.Deconstruct(out int Step, out string! CallId, out string! Tool) -> void
+Prism.Studio.Planes.AgentToolCallRecord.Equals(Prism.Studio.Planes.AgentToolCallRecord? other) -> bool
+Prism.Studio.Planes.AgentToolCallRecord.ErrorCode.get -> string?
+Prism.Studio.Planes.AgentToolCallRecord.ErrorCode.init -> void
+Prism.Studio.Planes.AgentToolCallRecord.Result.get -> System.Text.Json.JsonElement?
+Prism.Studio.Planes.AgentToolCallRecord.Result.init -> void
+Prism.Studio.Planes.AgentToolCallRecord.StartedAt.get -> System.DateTimeOffset?
+Prism.Studio.Planes.AgentToolCallRecord.StartedAt.init -> void
+Prism.Studio.Planes.AgentToolCallRecord.State.get -> string!
+Prism.Studio.Planes.AgentToolCallRecord.State.init -> void
+Prism.Studio.Planes.AgentToolCallRecord.Step.get -> int
+Prism.Studio.Planes.AgentToolCallRecord.Step.init -> void
+Prism.Studio.Planes.AgentToolCallRecord.Tool.get -> string!
+Prism.Studio.Planes.AgentToolCallRecord.Tool.init -> void
+Prism.Studio.Planes.AgentToolCallRecord.Verdict.get -> string?
+Prism.Studio.Planes.AgentToolCallRecord.Verdict.init -> void
 Prism.Studio.Planes.AgentToolPolicy
 Prism.Studio.Planes.AgentToolPolicy.<Clone>$() -> Prism.Studio.Planes.AgentToolPolicy!
 Prism.Studio.Planes.AgentToolPolicy.AgentToolPolicy() -> void
@@ -875,6 +973,8 @@ Prism.Studio.Planes.FlowRunInfo
 Prism.Studio.Planes.FlowRunInfo.<Clone>$() -> Prism.Studio.Planes.FlowRunInfo!
 Prism.Studio.Planes.FlowRunInfo.CompletedAt.get -> System.DateTimeOffset?
 Prism.Studio.Planes.FlowRunInfo.CompletedAt.init -> void
+Prism.Studio.Planes.FlowRunInfo.Context.get -> System.Text.Json.JsonElement?
+Prism.Studio.Planes.FlowRunInfo.Context.init -> void
 Prism.Studio.Planes.FlowRunInfo.CreatedAt.get -> System.DateTimeOffset
 Prism.Studio.Planes.FlowRunInfo.CreatedAt.init -> void
 Prism.Studio.Planes.FlowRunInfo.Deconstruct(out string! InstanceId, out string! Workflow, out string! Version, out string! Status) -> void
@@ -960,6 +1060,7 @@ Prism.Studio.Planes.IAgentPlane.ExportAuditAsync(Prism.Studio.Principal! by, Pri
 Prism.Studio.Planes.IAgentPlane.GetOperationAsync(Prism.Studio.Principal! by, string! operation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.OperationRef?>
 Prism.Studio.Planes.IAgentPlane.GetPendingAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
 Prism.Studio.Planes.IAgentPlane.GetRunAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AgentRunInfo?>
+Prism.Studio.Planes.IAgentPlane.GetRunRecordAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AgentRunRecord?>
 Prism.Studio.Planes.IAgentPlane.GetTenantSettingsAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.Versioned<Prism.Studio.Planes.AgentTenantSettings!>!>
 Prism.Studio.Planes.IAgentPlane.ListApprovalsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.ApprovalQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
 Prism.Studio.Planes.IAgentPlane.ListMcpToolsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AgentMcpServer! server, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.McpToolList!>
@@ -2128,9 +2229,15 @@ override Prism.Studio.Planes.AgentPrismRagSettings.ToString() -> string!
 override Prism.Studio.Planes.AgentRetention.Equals(object? obj) -> bool
 override Prism.Studio.Planes.AgentRetention.GetHashCode() -> int
 override Prism.Studio.Planes.AgentRetention.ToString() -> string!
+override Prism.Studio.Planes.AgentRunError.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentRunError.GetHashCode() -> int
+override Prism.Studio.Planes.AgentRunError.ToString() -> string!
 override Prism.Studio.Planes.AgentRunInfo.Equals(object? obj) -> bool
 override Prism.Studio.Planes.AgentRunInfo.GetHashCode() -> int
 override Prism.Studio.Planes.AgentRunInfo.ToString() -> string!
+override Prism.Studio.Planes.AgentRunRecord.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentRunRecord.GetHashCode() -> int
+override Prism.Studio.Planes.AgentRunRecord.ToString() -> string!
 override Prism.Studio.Planes.AgentRunStart.Equals(object? obj) -> bool
 override Prism.Studio.Planes.AgentRunStart.GetHashCode() -> int
 override Prism.Studio.Planes.AgentRunStart.ToString() -> string!
@@ -2140,9 +2247,15 @@ override Prism.Studio.Planes.AgentRunStarted.ToString() -> string!
 override Prism.Studio.Planes.AgentSandboxPolicy.Equals(object? obj) -> bool
 override Prism.Studio.Planes.AgentSandboxPolicy.GetHashCode() -> int
 override Prism.Studio.Planes.AgentSandboxPolicy.ToString() -> string!
+override Prism.Studio.Planes.AgentSourceRecord.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentSourceRecord.GetHashCode() -> int
+override Prism.Studio.Planes.AgentSourceRecord.ToString() -> string!
 override Prism.Studio.Planes.AgentTenantSettings.Equals(object? obj) -> bool
 override Prism.Studio.Planes.AgentTenantSettings.GetHashCode() -> int
 override Prism.Studio.Planes.AgentTenantSettings.ToString() -> string!
+override Prism.Studio.Planes.AgentToolCallRecord.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentToolCallRecord.GetHashCode() -> int
+override Prism.Studio.Planes.AgentToolCallRecord.ToString() -> string!
 override Prism.Studio.Planes.AgentToolPolicy.Equals(object? obj) -> bool
 override Prism.Studio.Planes.AgentToolPolicy.GetHashCode() -> int
 override Prism.Studio.Planes.AgentToolPolicy.ToString() -> string!
@@ -2487,16 +2600,24 @@ static Prism.Studio.Planes.AgentPrismRagSettings.operator !=(Prism.Studio.Planes
 static Prism.Studio.Planes.AgentPrismRagSettings.operator ==(Prism.Studio.Planes.AgentPrismRagSettings? left, Prism.Studio.Planes.AgentPrismRagSettings? right) -> bool
 static Prism.Studio.Planes.AgentRetention.operator !=(Prism.Studio.Planes.AgentRetention? left, Prism.Studio.Planes.AgentRetention? right) -> bool
 static Prism.Studio.Planes.AgentRetention.operator ==(Prism.Studio.Planes.AgentRetention? left, Prism.Studio.Planes.AgentRetention? right) -> bool
+static Prism.Studio.Planes.AgentRunError.operator !=(Prism.Studio.Planes.AgentRunError? left, Prism.Studio.Planes.AgentRunError? right) -> bool
+static Prism.Studio.Planes.AgentRunError.operator ==(Prism.Studio.Planes.AgentRunError? left, Prism.Studio.Planes.AgentRunError? right) -> bool
 static Prism.Studio.Planes.AgentRunInfo.operator !=(Prism.Studio.Planes.AgentRunInfo? left, Prism.Studio.Planes.AgentRunInfo? right) -> bool
 static Prism.Studio.Planes.AgentRunInfo.operator ==(Prism.Studio.Planes.AgentRunInfo? left, Prism.Studio.Planes.AgentRunInfo? right) -> bool
+static Prism.Studio.Planes.AgentRunRecord.operator !=(Prism.Studio.Planes.AgentRunRecord? left, Prism.Studio.Planes.AgentRunRecord? right) -> bool
+static Prism.Studio.Planes.AgentRunRecord.operator ==(Prism.Studio.Planes.AgentRunRecord? left, Prism.Studio.Planes.AgentRunRecord? right) -> bool
 static Prism.Studio.Planes.AgentRunStart.operator !=(Prism.Studio.Planes.AgentRunStart? left, Prism.Studio.Planes.AgentRunStart? right) -> bool
 static Prism.Studio.Planes.AgentRunStart.operator ==(Prism.Studio.Planes.AgentRunStart? left, Prism.Studio.Planes.AgentRunStart? right) -> bool
 static Prism.Studio.Planes.AgentRunStarted.operator !=(Prism.Studio.Planes.AgentRunStarted? left, Prism.Studio.Planes.AgentRunStarted? right) -> bool
 static Prism.Studio.Planes.AgentRunStarted.operator ==(Prism.Studio.Planes.AgentRunStarted? left, Prism.Studio.Planes.AgentRunStarted? right) -> bool
 static Prism.Studio.Planes.AgentSandboxPolicy.operator !=(Prism.Studio.Planes.AgentSandboxPolicy? left, Prism.Studio.Planes.AgentSandboxPolicy? right) -> bool
 static Prism.Studio.Planes.AgentSandboxPolicy.operator ==(Prism.Studio.Planes.AgentSandboxPolicy? left, Prism.Studio.Planes.AgentSandboxPolicy? right) -> bool
+static Prism.Studio.Planes.AgentSourceRecord.operator !=(Prism.Studio.Planes.AgentSourceRecord? left, Prism.Studio.Planes.AgentSourceRecord? right) -> bool
+static Prism.Studio.Planes.AgentSourceRecord.operator ==(Prism.Studio.Planes.AgentSourceRecord? left, Prism.Studio.Planes.AgentSourceRecord? right) -> bool
 static Prism.Studio.Planes.AgentTenantSettings.operator !=(Prism.Studio.Planes.AgentTenantSettings? left, Prism.Studio.Planes.AgentTenantSettings? right) -> bool
 static Prism.Studio.Planes.AgentTenantSettings.operator ==(Prism.Studio.Planes.AgentTenantSettings? left, Prism.Studio.Planes.AgentTenantSettings? right) -> bool
+static Prism.Studio.Planes.AgentToolCallRecord.operator !=(Prism.Studio.Planes.AgentToolCallRecord? left, Prism.Studio.Planes.AgentToolCallRecord? right) -> bool
+static Prism.Studio.Planes.AgentToolCallRecord.operator ==(Prism.Studio.Planes.AgentToolCallRecord? left, Prism.Studio.Planes.AgentToolCallRecord? right) -> bool
 static Prism.Studio.Planes.AgentToolPolicy.operator !=(Prism.Studio.Planes.AgentToolPolicy? left, Prism.Studio.Planes.AgentToolPolicy? right) -> bool
 static Prism.Studio.Planes.AgentToolPolicy.operator ==(Prism.Studio.Planes.AgentToolPolicy? left, Prism.Studio.Planes.AgentToolPolicy? right) -> bool
 static Prism.Studio.Planes.ApprovalDecision.operator !=(Prism.Studio.Planes.ApprovalDecision? left, Prism.Studio.Planes.ApprovalDecision? right) -> bool

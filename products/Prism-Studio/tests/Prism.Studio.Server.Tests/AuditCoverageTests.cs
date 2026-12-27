@@ -45,6 +45,7 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         [$"PATCH {Ws}/apps/{{app}}/sessions/{{session:guid}}"] = (null, "a person's own conversation: its title and whether it is pinned"),
         [$"DELETE {Ws}/apps/{{app}}/sessions/{{session:guid}}"] = (null, "a person deletes their own conversation; Prism-Agents records data.delete of its session"),
         [$"POST {Ws}/apps/{{app}}/attachments"] = (null, "a file for the person's own next turn, kept with their conversation and deleted with it"),
+        [$"POST {Ws}/runs/{{run}}/rerun"] = (null, "a new run, or a flow taken up again, which Prism-Agents or Prism AI Workflow records with the caller as it records a start"),
         [$"POST {Ws}/inbox/{{id}}/decision"] = (null, "Prism-Agents records approval.decide with the decider"),
         [$"POST {Ws}/inbox/{{id}}/answer"] = (null, "Prism-Agents records the answer with the person who gave it"),
         [$"POST {Ws}/tools"] = ("studio.catalogue.changed", null),

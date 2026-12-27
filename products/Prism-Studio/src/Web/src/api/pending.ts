@@ -583,21 +583,9 @@ export interface pendingPaths {
   };
 
   // Apps and runs (design 08, section 2.4)
-  '/api/v1/workspaces/{workspace}/runs': {
-    parameters: Params<Ws>;
-    get: Read<Params<Ws, PageQuery & { app?: string; status?: string }>, Page<RunSummary>>;
-  };
   '/api/v1/workspaces/{workspace}/inbox/events': {
     parameters: Params<Ws>;
     get: Events<Params<Ws>>;
-  };
-  '/api/v1/workspaces/{workspace}/runs/{run}/trace': {
-    parameters: Params<Ws & { run: string }>;
-    get: Read<Params<Ws & { run: string }>, Trace>;
-  };
-  '/api/v1/workspaces/{workspace}/runs/{run}/rerun': {
-    parameters: Params<Ws & { run: string }>;
-    post: Write<Params<Ws & { run: string }>, { version?: number }, RunSummary, 202>;
   };
   '/api/v1/workspaces/{workspace}/apps/{app}/schedules': {
     parameters: Params<Ws & { app: string }>;
@@ -683,10 +671,7 @@ export const pendingRoutes = [
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings/{binding}:check', servedBy: 'T10.1' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/runs', servedBy: 'T11.1' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/runs/{run}/trace', servedBy: 'T11.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/inbox/events', servedBy: 'T11.2' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/runs/{run}/rerun', servedBy: 'T11.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps/{app}/schedules', servedBy: 'T9.4' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/apps/{app}/schedules', servedBy: 'T9.4' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps/{app}/webhook', servedBy: 'T9.4' },

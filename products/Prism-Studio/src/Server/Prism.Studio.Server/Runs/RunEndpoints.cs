@@ -18,6 +18,16 @@ public sealed class RunEndpoints : IEndpointModule
             .Produces<RunResult>(StatusCodes.Status200OK).Produces<RunResult>(StatusCodes.Status202Accepted).Produces(StatusCodes.Status200OK, contentType: "text/event-stream")
             .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status429TooManyRequests).ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+        runs.MapGet("/runs", (HttpContext http, [AsParameters] RunListParameters query, RunListRoutes routes, CancellationToken ct) => routes.ListAsync(http, query, ct))
+            .WithName("ListRuns").WithSummary("The workspace's runs the caller may see, newest first, filtered by app, design, version, starter, status, mode, trigger, period and cost.")
+            .Produces<RunPage>().ProducesProblem(StatusCodes.Status400BadRequest);
+        runs.MapGet("/runs/{run}/trace", (string run, RunListRoutes routes, CancellationToken ct) => routes.TraceAsync(run, ct))
+            .WithName("GetRunTrace").WithSummary("The run's per-node record for the overlay and its tree of steps, assembled from its components' events and records.")
+            .Produces<Apps.Tracing.RunTrace>().ProducesProblem(StatusCodes.Status404NotFound);
+        runs.MapPost("/runs/{run}/rerun", (HttpContext http, string run, [FromBody] RerunBody? body, RunListRoutes routes, CancellationToken ct) => routes.RerunAsync(http, run, body, ct))
+            .WithName("RerunRun").WithSummary("A new run with the same input on the version the run had; for a flow, from its last checkpoint when asked.")
+            .Produces<RunView>(StatusCodes.Status202Accepted).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
         runs.MapGet("/runs/{run}", (HttpContext http, string run, RunRoutes routes, CancellationToken ct) => routes.GetAsync(http, run, ct))
             .WithName("GetRun").WithSummary("A run, with what it waits for.")
             .Produces<RunView>().ProducesProblem(StatusCodes.Status404NotFound);

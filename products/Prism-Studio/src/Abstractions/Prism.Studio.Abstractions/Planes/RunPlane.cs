@@ -91,4 +91,7 @@ public sealed record FlowRunInfo(string InstanceId, string Workflow, string Vers
 
     /// <summary>When it ended.</summary>
     public DateTimeOffset? CompletedAt { get; init; }
+
+    /// <summary>The start context it was given: the run's input, which a rerun gives again (T11.1).</summary>
+    public JsonElement? Context { get; init; }
 }

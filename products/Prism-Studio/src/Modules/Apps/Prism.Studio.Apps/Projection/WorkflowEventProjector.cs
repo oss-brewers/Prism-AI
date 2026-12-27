@@ -143,7 +143,16 @@ public sealed class WorkflowEventProjector : IEventProjector
                 var nodeUsage = usage.ValueKind == JsonValueKind.Object ? new { inputTokens = Number(usage, "InputTokens"), outputTokens = Number(usage, "OutputTokens") } : null;
                 List<(string, JsonElement)> completedEvents =
                 [
-                    ("node.completed", Data(new { nodeId = completedNode, port = Text(properties, "Port"), durationMs = Duration(properties, "Duration"), usage = nodeUsage })),
+                    // A node's input and output summaries for a caller who may read content, how often it was tried again, and whether a dry run
+                    // gave its declared result in place of its effect (T11.1; L09, section 4).
+                    ("node.completed", Data(new
+                    {
+                        nodeId = completedNode, port = Text(properties, "Port"), durationMs = Duration(properties, "Duration"), usage = nodeUsage,
+                        retries = Number(properties, "Retries") is { } retries and > 0 ? retries : (long?)null,
+                        dryRun = Flag(properties, "DryRun") ? true : (bool?)null,
+                        input = content ? Summary(Text(properties, "Inputs")) : null,
+                        output = content ? Summary(Text(properties, "Outputs")) : null,
+                    })),
                 ];
 
                 // A member of a team that comes back: who it was, how it ended and what it spent, so a run shows who did what at what cost.
@@ -309,6 +318,9 @@ public sealed class WorkflowEventProjector : IEventProjector
     }
 
     private static JsonElement Data(object value) => JsonSerializer.SerializeToElement(value, Json);
+
+    // A summary the node pack wrote as text: its JSON where it is JSON, the text otherwise.
+    private static JsonElement? Summary(string? text) => text is null ? null : Parse(text) is { ValueKind: not JsonValueKind.Undefined } parsed && text.TrimStart() is ['{' or '[', ..] ? parsed : JsonSerializer.SerializeToElement(text);
 
     // An event's properties with their names as the event's type writes them (Prism AI Workflow serialises them as declared), whatever casing
     // they were written in.

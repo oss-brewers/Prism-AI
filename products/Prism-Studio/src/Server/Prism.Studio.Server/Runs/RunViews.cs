@@ -60,7 +60,10 @@ public sealed record RunView
     /// <summary>The app.</summary>
     public AppView? App { get; init; }
 
-    /// <summary>The app's live version the run started from.</summary>
+    /// <summary>The design it ran.</summary>
+    public RunDesignView? Design { get; init; }
+
+    /// <summary>The number of the design's version it ran; absent for a test of a draft.</summary>
     public int? Version { get; init; }
 
     /// <summary><c>live</c>, <c>test</c> or <c>evaluation</c>.</summary>
@@ -103,8 +106,29 @@ public sealed record WaitingView(string Id, string Kind, string RequestId);
 /// <summary>What a run cost: a decimal string with its currency.</summary>
 public sealed record UsageView(string Cost, string Currency);
 
+/// <summary>A design, as a run names it.</summary>
+/// <param name="Id">The design.</param>
+/// <param name="Slug">Its slug.</param>
+/// <param name="Kind">Its kind: agent, team, flow or context.</param>
+public sealed record RunDesignView(Guid Id, string? Slug, string? Kind)
+{
+    /// <summary>Its solution's slug.</summary>
+    public string? Solution { get; init; }
+}
+
 /// <summary>A run's links.</summary>
-public sealed record RunLinksView(string Events);
+/// <param name="Events">Its event stream.</param>
+public sealed record RunLinksView(string Events)
+{
+    /// <summary>The run.</summary>
+    public string Self { get; init; } = string.Empty;
+
+    /// <summary>Its trace.</summary>
+    public string? Trace { get; init; }
+
+    /// <summary>The version of the design it ran, whose canvas shows it.</summary>
+    public string? Canvas { get; init; }
+}
 
 /// <summary>A run's output.</summary>
 public sealed record RunOutputView

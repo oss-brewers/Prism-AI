@@ -40,6 +40,14 @@ public static class AppsServiceCollectionExtensions
         services.TryAddSingleton<Chat.ChatService>();
         services.TryAddSingleton<Chat.ChatRoutes>();
         services.AddEndpointModule<Chat.ChatEndpoints>();
+
+        // T11.1: the run list, the trace read from the components, and reruns.
+        services.TryAddSingleton<IRunList, PostgreSqlRunList>();
+        services.AddOptions<Tracing.RunTraceOptions>().BindConfiguration(Tracing.RunTraceOptions.Section);
+        services.TryAddSingleton(sp => new Tracing.RunTraces(sp.GetRequiredService<IAgentPlane>(), sp.GetService<IRunPlane>(), sp.GetService<IModelPlane>(),
+            sp.GetService<Microsoft.Extensions.Options.IOptions<Tracing.RunTraceOptions>>()?.Value, sp.GetService<TimeProvider>()));
+        services.TryAddSingleton(sp => new Running.RunReruns(sp.GetRequiredService<IRunLinkStore>(), sp.GetRequiredService<IRunList>(), sp.GetRequiredService<ISessionStore>(),
+            sp.GetRequiredService<IAgentPlane>(), sp.GetRequiredService<TimeProvider>(), sp.GetService<IRunPlane>(), sp.GetService<Following.IRunFollowing>()));
         return services;
     }
 

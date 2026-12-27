@@ -1,0 +1,186 @@
+{
+  "runId": "run_flow",
+  "status": "completed",
+  "component": "workflow",
+  "nodes": [
+    {
+      "nodeId": "begin",
+      "activations": [
+        {
+          "status": "completed",
+          "step": 1,
+          "port": "default",
+          "durationMs": 10,
+          "input": {
+            "query": "Where is my refund?"
+          },
+          "output": {
+            "query": "Where is my refund?"
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": "classify",
+      "activations": [
+        {
+          "status": "completed",
+          "step": 2,
+          "port": "refund",
+          "durationMs": 640,
+          "retries": 1,
+          "usage": {
+            "inputTokens": 300,
+            "outputTokens": 10,
+            "cost": "0.0006"
+          },
+          "output": {
+            "category": "refund"
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": "lookup",
+      "activations": [
+        {
+          "status": "completed",
+          "step": 3,
+          "port": "error",
+          "durationMs": 5000,
+          "code": "node.transient",
+          "message": "The order service did not answer in 5 seconds.",
+          "handled": true
+        }
+      ]
+    },
+    {
+      "nodeId": "answer",
+      "activations": [
+        {
+          "status": "completed",
+          "step": 4,
+          "port": "default",
+          "durationMs": 2100,
+          "usage": {
+            "inputTokens": 1200,
+            "outputTokens": 90,
+            "cost": "0.003"
+          },
+          "output": "Your refund was issued on 12 December.",
+          "childRunId": "run_answer"
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "begin#1",
+      "kind": "node",
+      "name": "begin",
+      "status": "completed",
+      "nodeId": "begin",
+      "durationMs": 10,
+      "input": {
+        "query": "Where is my refund?"
+      },
+      "output": {
+        "query": "Where is my refund?"
+      }
+    },
+    {
+      "id": "classify#1",
+      "kind": "node",
+      "name": "classify",
+      "status": "completed",
+      "nodeId": "classify",
+      "durationMs": 640,
+      "usage": {
+        "inputTokens": 300,
+        "outputTokens": 10,
+        "cost": "0.0006"
+      },
+      "output": {
+        "category": "refund"
+      }
+    },
+    {
+      "id": "lookup#1",
+      "kind": "node",
+      "name": "lookup",
+      "status": "completed",
+      "nodeId": "lookup",
+      "durationMs": 5000,
+      "code": "node.transient"
+    },
+    {
+      "id": "answer#1",
+      "kind": "node",
+      "name": "answer",
+      "status": "completed",
+      "nodeId": "answer",
+      "durationMs": 2100,
+      "usage": {
+        "inputTokens": 1200,
+        "outputTokens": 90,
+        "cost": "0.003"
+      },
+      "output": "Your refund was issued on 12 December.",
+      "steps": [
+        {
+          "id": "run_answer",
+          "kind": "run",
+          "name": "answer",
+          "status": "completed",
+          "nodeId": "answer",
+          "runId": "run_answer",
+          "durationMs": 5000,
+          "usage": {
+            "inputTokens": 1200,
+            "outputTokens": 300,
+            "cost": "0.003",
+            "currency": "USD"
+          },
+          "steps": [
+            {
+              "id": "run_answer/step/1",
+              "kind": "node",
+              "name": "Step 1",
+              "status": "completed",
+              "nodeId": "answer",
+              "durationMs": 2000,
+              "usage": {
+                "inputTokens": 1200,
+                "outputTokens": 300,
+                "cost": "0.003",
+                "currency": "USD"
+              },
+              "steps": [
+                {
+                  "id": "run_answer/model/1/0",
+                  "kind": "model",
+                  "name": "openai/gpt-5-mini",
+                  "status": "completed",
+                  "durationMs": 500,
+                  "usage": {
+                    "inputTokens": 1200,
+                    "outputTokens": 300,
+                    "cost": "0.003",
+                    "currency": "USD"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "inputTokens": 1500,
+    "outputTokens": 100,
+    "cost": "0.0036"
+  },
+  "dryRun": false,
+  "contentHidden": false
+}

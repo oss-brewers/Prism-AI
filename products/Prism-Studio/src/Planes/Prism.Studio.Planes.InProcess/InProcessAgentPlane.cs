@@ -159,6 +159,60 @@ public sealed class InProcessAgentPlane(AgentServices agents, TimeProvider time,
     });
 
     /// <inheritdoc />
+    public ValueTask<AgentRunRecord?> GetRunRecordAsync(Principal by, RunId run, CancellationToken ct) => PlaneErrors.Call(Name, async () =>
+    {
+        if (await agents.Reader.GetAsync(Caller(by), Run(run), ct) is not { } record)
+        {
+            return null;
+        }
+
+        var calls = await agents.Reader.ReadToolCallsAsync(Caller(by), Run(run), ct);
+        IReadOnlyList<AgentSourceRecord> sources = [];
+        if (record.Status is RunStatus.Completed or RunStatus.Failed or RunStatus.Cancelled)
+        {
+            try
+            {
+                var result = await agents.Reader.GetResultAsync(Caller(by), Run(run), ct);
+                sources = result is null ? [] : [.. result.Sources.Select(s => new AgentSourceRecord(s.Number, s.Document)
+                {
+                    Dataset = s.Dataset, DocumentName = s.DocumentName, Pages = [.. s.Pages], Score = s.Score, Step = s.Step, Origin = s.Origin,
+                })];
+            }
+            catch (AgentException failure) when (failure.Error.Code == "run.not_ended")
+            {
+                // Ended in the record and not yet in the journal: the passages come with the next read.
+            }
+        }
+
+        return (AgentRunRecord?)new AgentRunRecord(run, record.AgentName, record.Status.ToString())
+        {
+            AgentVersion = record.AgentVersion,
+            ParentRun = record.ParentRun is { } parent ? new RunId(parent.Value) : null,
+            ToolCalls = [.. calls.Select(c => new AgentToolCallRecord(c.Step, c.CallId, c.Tool)
+            {
+                Arguments = c.EffectiveArguments ?? c.Arguments, Result = c.Result, State = c.State.ToString(), Attempts = c.Attempts, ErrorCode = c.ErrorCode,
+                Verdict = c.Verdict.ToString(), StartedAt = c.StartedAt, CompletedAt = c.CompletedAt,
+            })],
+            Sources = sources,
+            Error = record.Error is { } error
+                ? new AgentRunError(error.Code, error.Message, error.Retryable)
+                {
+                    Metadata = error.Metadata?.Where(m => m.Value is not null).ToDictionary(m => m.Key, m => Convert.ToString(m.Value, System.Globalization.CultureInfo.InvariantCulture)!, StringComparer.Ordinal)
+                               ?? new Dictionary<string, string>(),
+                }
+                : null,
+            DryRun = record.DryRun,
+            TraceParent = record.TraceParent,
+            InputTokens = record.InputTokens,
+            OutputTokens = record.OutputTokens,
+            Cost = record.Cost,
+            Currency = record.Currency,
+            StartedAt = record.StartedAt ?? record.CreatedAt,
+            FinishedAt = record.FinishedAt,
+        };
+    });
+
+    /// <inheritdoc />
     public IAsyncEnumerable<ComponentEvent> ReadEventsAsync(Principal by, RunId run, long afterSequence, bool follow, bool includeTree, CancellationToken ct) =>
         PlaneErrors.Stream(Name, ReadEventsCoreAsync(by, run, afterSequence, follow, includeTree, ct), ct);
 

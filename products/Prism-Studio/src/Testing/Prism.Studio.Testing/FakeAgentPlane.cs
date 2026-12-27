@@ -31,6 +31,7 @@ public sealed class FakeAgentPlane(TimeProvider? time = null) : FakePlane, IAgen
     private readonly Dictionary<WorkspaceId, Versioned<AgentTenantSettings>> _tenants = [];
     private readonly Dictionary<(string Name, string Version), FakeAgent> _agents = [];
     private readonly Dictionary<(WorkspaceId Workspace, RunId Run), FakeRun> _runs = [];
+    private readonly Dictionary<(WorkspaceId Workspace, RunId Run), AgentRunRecord> _records = [];
     private readonly Dictionary<string, List<AuditRecordView>> _audit = new(StringComparer.Ordinal);
     private readonly List<OperationRef> _operations = [];
     private readonly HashSet<WorkspaceId> _suspended = [];
@@ -229,6 +230,42 @@ public sealed class FakeAgentPlane(TimeProvider? time = null) : FakePlane, IAgen
                     Pending = [.. found.Pending],
                     Output = found.Status == "Completed" ? found.Agent.Output : null,
                 }
+                : null);
+        }
+    }
+
+    /// <summary>Seeds a run as Prism-Agents recorded it (T11.1): its record and its events in order, so that a test reads back a run it did not
+    /// start here, a child run of a team or a flow's agent node among them.</summary>
+    public FakeAgentPlane Recorded(WorkspaceId workspace, AgentRunRecord record, IEnumerable<ComponentEvent> events)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        ArgumentNullException.ThrowIfNull(events);
+        lock (Gate)
+        {
+            var agent = new FakeAgent(record.Agent, record.AgentVersion ?? "1");
+            var run = new FakeRun(agent, "ses_recorded") { Start = new AgentRunStart(agent.Name, agent.Version, record.Run) { DryRun = record.DryRun } };
+            run.Events.AddRange(events.Select(e => e with { Run = e.Run ?? record.Run }));
+            Status(run, record.Status);
+            _runs[(workspace, record.Run)] = run;
+            _records[(workspace, record.Run)] = record;
+        }
+
+        return this;
+    }
+
+    /// <inheritdoc />
+    public ValueTask<AgentRunRecord?> GetRunRecordAsync(Principal by, RunId run, CancellationToken ct)
+    {
+        Enter(by, "runs.read");
+        lock (Gate)
+        {
+            if (_records.TryGetValue((by.Workspace, run), out var record))
+            {
+                return ValueTask.FromResult<AgentRunRecord?>(record with { Status = _runs[(by.Workspace, run)].Status });
+            }
+
+            return ValueTask.FromResult(_runs.TryGetValue((by.Workspace, run), out var found)
+                ? new AgentRunRecord(run, found.Agent.Name, found.Status) { AgentVersion = found.Agent.Version, DryRun = found.Start.DryRun }
                 : null);
         }
     }

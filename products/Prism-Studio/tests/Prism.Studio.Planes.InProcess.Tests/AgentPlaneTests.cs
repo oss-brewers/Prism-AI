@@ -193,6 +193,55 @@ public sealed class AgentPlaneTests
     }
 
     [Fact]
+    public async Task A_runs_record_carries_its_tool_calls_its_passages_its_error_and_its_trace_and_a_run_of_nobody_is_null()
+    {
+        (await Plane.GetRunRecordAsync(Ana, new RunId("run_1"), Ct)).Should().BeNull();
+
+        var failed = Record(RunStatus.Failed) with
+        {
+            Error = new AgentError("tool.denied_by_policy", Agents.ErrorKind.Forbidden, "Refused.", false, Metadata: new Dictionary<string, object?> { ["rule"] = "tools.maxRisk", ["limit"] = null }),
+            TraceParent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+            DryRun = true,
+            InputTokens = 10,
+            OutputTokens = 2,
+            Cost = 0.5m,
+            Currency = "USD",
+        };
+        _reader.GetAsync(Arg.Any<ClaimsPrincipal>(), Run1, Ct).Returns(failed);
+        _reader.ReadToolCallsAsync(Arg.Any<ClaimsPrincipal>(), Run1, Ct).Returns([new ToolCallView
+        {
+            Tenant = Acme, Run = Run1, Step = 1, CallId = "c1", Tool = "lookup", Arguments = JsonElement.Parse("""{"id":1}"""), ArgumentsSha256 = new string('a', 64),
+            EffectiveArguments = JsonElement.Parse("""{"id":2}"""), Result = JsonElement.Parse("""{"ok":true}"""), State = ToolCallState.Completed, Attempts = 2,
+        }]);
+        _reader.GetResultAsync(Arg.Any<ClaimsPrincipal>(), Run1, Ct).Returns(new Agents.Runs.RunResult
+        {
+            Run = Run1,
+            Status = RunStatus.Failed,
+            EndReason = RunEndReason.ToolFailed,
+            ModelCalls = [],
+            Usage = UsageTotals.None,
+            Events = Stream<RunEvent>(),
+            Sources = [new Agents.Knowledge.SourceReference(1, "policies", "doc-1", "Refunds.pdf", "chunk-1", [3], null, 0.8, null) { Step = 1, Origin = "knowledge" }],
+        });
+
+        var record = (await Plane.GetRunRecordAsync(Ana, new RunId("run_1"), Ct))!;
+
+        (record.Agent, record.Status, record.DryRun, record.Cost).Should().Be(("helper", "Failed", true, 0.5m));
+        record.ToolCalls.Single().Should().Match<AgentToolCallRecord>(c => c.CallId == "c1" && c.Arguments!.Value.GetProperty("id").GetInt32() == 2
+            && c.Result!.Value.GetProperty("ok").GetBoolean() && c.State == "Completed" && c.Attempts == 2);
+        record.Sources.Single().Should().Match<AgentSourceRecord>(s => s.DocumentName == "Refunds.pdf" && s.Score == 0.8 && s.Step == 1 && s.Pages.Single() == 3);
+        record.Error!.Code.Should().Be("tool.denied_by_policy");
+        record.Error.Metadata.Should().Equal(new Dictionary<string, string> { ["rule"] = "tools.maxRisk" });
+        record.TraceParent.Should().StartWith("00-4bf92f35");
+
+        // A run that has not ended has no passages yet, and its journal is not asked for them.
+        _reader.GetAsync(Arg.Any<ClaimsPrincipal>(), Run1, Ct).Returns(Record(RunStatus.Running));
+        _reader.ClearReceivedCalls();
+        (await Plane.GetRunRecordAsync(Ana, new RunId("run_1"), Ct))!.Sources.Should().BeEmpty();
+        await _reader.DidNotReceiveWithAnyArgs().GetResultAsync(default!, default, default);
+    }
+
+    [Fact]
     public async Task Answers_decisions_and_control_go_to_the_run_control_as_the_caller()
     {
         var run = new RunId("run_1");
