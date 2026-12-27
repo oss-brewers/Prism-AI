@@ -44,7 +44,9 @@ internal sealed class ExtractionRunner(ITemplateResolver templates, ISkillLibrar
     public async Task<Result<ExtractionOutcome>> ExtractAsync(ExtractionRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var resolved = await templates.ResolveAsync(TemplateKind.Extraction, request.Template, forNewPin: false, cancellationToken).ConfigureAwait(false);
+        var resolved = request.Resolved is { Kind: TemplateKind.Extraction } given
+            ? Result.Success(given)
+            : await templates.ResolveAsync(TemplateKind.Extraction, request.Template, forNewPin: false, cancellationToken).ConfigureAwait(false);
         if (resolved.IsFailure)
         {
             return resolved.Error;
@@ -100,6 +102,7 @@ internal sealed class ExtractionRunner(ITemplateResolver templates, ISkillLibrar
             InputTokens = tally.Input,
             OutputTokens = tally.Output,
             RefusedCalls = tally.Refused,
+            Prompts = tally.Prompts,
         };
     }
 
@@ -281,7 +284,12 @@ internal sealed class ExtractionRunner(ITemplateResolver templates, ISkillLibrar
 
         var schema = template.Schema;
         var messages = Messages(template, instructions, schema, selected, request, toolList);
-        var client = await models.ChatAsync(new ModelUse(ModelFeatures.Extract(template.Name), request.ResourceId) { Lane = ModelLane.Background }, request.Model ?? template.Model, cancellationToken).ConfigureAwait(false);
+        if (request.KeepPrompts)
+        {
+            tally.Prompt(string.Join("\n\n", messages.Select(message => $"[{message.Role}]\n{message.Text}")));
+        }
+
+        var client = await models.ChatAsync(new ModelUse(ModelFeatures.Extract(template.Name), request.ResourceId) { Lane = ModelLane.Background, RunId = request.RunId }, request.Model ?? template.Model, cancellationToken).ConfigureAwait(false);
         var answer = await CallAsync(client, template, schema, messages, toolList, context, tally, warnings, cancellationToken).ConfigureAwait(false);
         var result = Parse(answer);
         var findings = result is null ? ["The answer is not a JSON object."] : await ProcessAsync(template, result, context, warnings, cancellationToken).ConfigureAwait(false);
@@ -512,7 +520,8 @@ internal sealed class ExtractionRunner(ITemplateResolver templates, ISkillLibrar
             text.Append(TemplateCanonical.Hash(schema));
         }
 
-        return "x:" + ContentHash.OfString(text.ToString()).ToHex();
+        // The cache's keys are at most 64 characters: the prefix and 248 bits of the hash.
+        return "x:" + ContentHash.OfString(text.ToString()).ToHex()[..62];
     }
 
     private IKnowledgeFunction? FunctionReference(string reference)
@@ -562,6 +571,27 @@ internal sealed class ExtractionRunner(ITemplateResolver templates, ISkillLibrar
         public void DroppedUnit() => Interlocked.Increment(ref _dropped);
 
         public void RefusedCall() => Interlocked.Increment(ref _refused);
+
+        private readonly List<string> _prompts = [];
+
+        public IReadOnlyList<string> Prompts
+        {
+            get
+            {
+                lock (_prompts)
+                {
+                    return [.. _prompts];
+                }
+            }
+        }
+
+        public void Prompt(string prompt)
+        {
+            lock (_prompts)
+            {
+                _prompts.Add(prompt);
+            }
+        }
     }
 
     /// <summary>A function offered to the model: its reference as a name a model accepts, its summary, its input schema.</summary>

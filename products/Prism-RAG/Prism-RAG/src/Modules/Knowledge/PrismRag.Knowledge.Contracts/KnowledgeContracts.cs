@@ -1192,3 +1192,14 @@ public sealed record DatasetTemplatePinDto(int Position, string Name, int Versio
 /// <param name="Pins">The pins, in order; empty when the dataset ingests with its parsing mode.</param>
 /// <param name="AffectedDocuments">How many documents' effective configuration the change made differs; 0 when only read.</param>
 public sealed record DatasetTemplatesResponse(IReadOnlyList<DatasetTemplatePinDto> Pins, int AffectedDocuments);
+
+/// <summary>
+/// The parsing mode and the extraction templates of a resolved ingestion template (C4.9), for a test of the template that
+/// runs the stages without a dataset.
+/// </summary>
+public interface IIngestionTemplateModes
+{
+    /// <summary>The mode and the extractions of the resolved template's document.</summary>
+    /// <param name="resolved">The resolved document of an ingestion template.</param>
+    (ParsingMode Mode, IReadOnlyList<string> Extractions) Of(JsonElement resolved);
+}

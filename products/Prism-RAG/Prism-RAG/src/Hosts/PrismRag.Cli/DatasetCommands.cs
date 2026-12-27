@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace PrismRag.Cli;
@@ -24,6 +25,11 @@ internal static class DatasetCommands
         dataset.Add(DeleteDataset(environment));
         dataset.Add(Stats(environment));
         dataset.Add(SearchCommands.Reembed(environment, DatasetArgument()));
+        foreach (var templates in TemplateCommands.DatasetCommands(environment))
+        {
+            dataset.Add(templates);
+        }
+
         yield return dataset;
 
         var document = new Command("document", "Upload documents to a dataset, parse them, follow their progress, and remove them.");
@@ -726,6 +732,17 @@ internal static class DatasetCommands
         {
             using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative)) { Content = content };
             return (await ReadAsync(request, cancellationToken)).Body;
+        }
+
+        public async Task<byte[]> PostForBytesAsync(string path, object body, CancellationToken cancellationToken)
+        {
+            using var response = await connected.Client.Http.PostAsJsonAsync(new Uri(path, UriKind.Relative), body, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                await FailAsync(response, cancellationToken);
+            }
+
+            return await response.Content.ReadAsByteArrayAsync(cancellationToken);
         }
 
         public async Task<long> DownloadAsync(string path, FileInfo target, CancellationToken cancellationToken)

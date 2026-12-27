@@ -47,6 +47,7 @@ public static class IngestionModule
         services.TryAddSingleton(provider => new Stages.IngestionStageRegistry(provider.GetServices<Stages.IIngestionStage>()));
         services.TryAddSingleton(configuration.GetSection(Stages.StageRunnerOptions.Section).Get<Stages.StageRunnerOptions>() ?? new Stages.StageRunnerOptions());
         services.TryAddSingleton<Stages.StageRunner>();
+        services.AddScoped<PrismRag.Templates.Contracts.ITemplateTrialRunner, Application.IngestionTrial>();
         // The parser host (WP-5.1): parsers that ask for isolation run in a pool of supervised child processes.
         services.AddParserHosting(configuration);
         services.TryAddSingleton(configuration.GetSection(CancellationOptions.Section).Get<CancellationOptions>() ?? new CancellationOptions());

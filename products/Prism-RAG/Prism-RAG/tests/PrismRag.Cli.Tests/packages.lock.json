@@ -1815,7 +1815,8 @@
           "PrismAI.RAG.Client": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Layout.Onnx": "[0.1.0, )",
           "Spectre.Console": "[0.57.2, )",
-          "System.CommandLine": "[3.0.0, )"
+          "System.CommandLine": "[3.0.0, )",
+          "YamlDotNet": "[18.1.2, )"
         }
       },
       "PrismAI.RAG.Client": {
@@ -1892,6 +1893,7 @@
           "PrismRag.Plugins.Connectors.Storage": "[0.1.0, )",
           "PrismRag.Plugins.Connectors.Web": "[0.1.0, )",
           "PrismRag.Plugins.Enrichment": "[0.1.0, )",
+          "PrismRag.Plugins.Functions": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Docling": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.DocumentIntelligence": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Email": "[0.1.0, )",
@@ -1934,7 +1936,8 @@
         "dependencies": {
           "PrismRag.Compilation.Contracts": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Knowledge.Contracts": "[0.1.0, )"
+          "PrismRag.Knowledge.Contracts": "[0.1.0, )",
+          "PrismRag.Templates.Contracts": "[0.1.0, )"
         }
       },
       "prismrag.compilation.contracts": {
@@ -1992,7 +1995,8 @@
           "PrismRag.Knowledge": "[0.1.0, )",
           "PrismRag.Memory": "[0.1.0, )",
           "PrismRag.Platform": "[0.1.0, )",
-          "PrismRag.Retrieval": "[0.1.0, )"
+          "PrismRag.Retrieval": "[0.1.0, )",
+          "PrismRag.Templates": "[0.1.0, )"
         }
       },
       "prismrag.ingestion": {
@@ -2001,7 +2005,8 @@
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Ingestion.Contracts": "[0.1.0, )",
           "PrismRag.Knowledge.Contracts": "[0.1.0, )",
-          "PrismRag.Platform.Contracts": "[0.1.0, )"
+          "PrismRag.Platform.Contracts": "[0.1.0, )",
+          "PrismRag.Templates.Contracts": "[0.1.0, )"
         }
       },
       "prismrag.ingestion.contracts": {
@@ -2016,7 +2021,8 @@
         "dependencies": {
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Knowledge.Contracts": "[0.1.0, )",
-          "PrismRag.Platform.Contracts": "[0.1.0, )"
+          "PrismRag.Platform.Contracts": "[0.1.0, )",
+          "PrismRag.Templates.Contracts": "[0.1.0, )"
         }
       },
       "prismrag.knowledge.contracts": {
@@ -2030,7 +2036,8 @@
         "type": "Project",
         "dependencies": {
           "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Memory.Contracts": "[0.1.0, )"
+          "PrismRag.Memory.Contracts": "[0.1.0, )",
+          "PrismRag.Templates.Contracts": "[0.1.0, )"
         }
       },
       "prismrag.memory.contracts": {
@@ -2125,6 +2132,14 @@
         "type": "Project",
         "dependencies": {
           "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
+      "prismrag.plugins.functions": {
+        "type": "Project",
+        "dependencies": {
+          "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )",
+          "PrismRag.Plugins.Chunking": "[0.1.0, )",
+          "PrismRag.Plugins.Compilation": "[0.1.0, )"
         }
       },
       "prismrag.plugins.parsing.docling": {
@@ -2411,6 +2426,7 @@
       "prismrag.templates.contracts": {
         "type": "Project",
         "dependencies": {
+          "PrismAI.RAG.Abstractions": "[0.1.0, )",
           "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
       },

@@ -60,6 +60,15 @@ public sealed record ExtractionRequest(string Template, IReadOnlyList<Extraction
 
     /// <summary>The model to run it on in place of the template's, such as a memory's own chat model.</summary>
     public string? Model { get; init; }
+
+    /// <summary>The template already resolved, such as an unsaved document a test runs; <see cref="Template"/> is then its name.</summary>
+    public ResolvedTemplate? Resolved { get; init; }
+
+    /// <summary>The run the model use is recorded under, such as a test's <c>template-test:…</c>.</summary>
+    public string? RunId { get; init; }
+
+    /// <summary>Whether to keep the prompts the model is given, for a test's editors.</summary>
+    public bool KeepPrompts { get; init; }
 }
 
 /// <summary>An item an extraction gives, with the sources it came from.</summary>
@@ -101,6 +110,9 @@ public sealed record ExtractionOutcome(string Template, string Identity, string 
 
     /// <summary>How many times the model named a function the template does not list.</summary>
     public int RefusedCalls { get; init; }
+
+    /// <summary>The prompts the model was given, each as its messages, when the request kept them.</summary>
+    public IReadOnlyList<string> Prompts { get; init; } = [];
 }
 
 /// <summary>The error codes of extraction.</summary>

@@ -54,6 +54,12 @@ internal sealed class TemplateEndpointModule : IEndpointModule
         var actions = endpoints.MapGroup("/api/v1").WithTags("Templates").Protected();
         actions.MapPost("/templates:validate", ValidateAsync).WithName("ValidateTemplate").WithSummary("Validates a document without saving it, and gives its findings, identity and resolved form.")
             .Produces<ValidateTemplateResponse>().RequirePermission(Permission.Read, ReadScope);
+        actions.MapPost("/templates:export", ExportAsync).WithName("ExportTemplates").WithSummary("An archive of templates with the tenant templates and skills they name, each pinned by identity.")
+            .Produces(StatusCodes.Status200OK, contentType: TemplateArchiveFormat.MediaType).RequirePermission(Permission.Read, ReadScope);
+        actions.MapPost("/templates:import", ImportAsync).WithName("ImportTemplates").WithSummary("Imports an archive: its skills, then its templates; reports what was created, what existed by identity and what could not be resolved.")
+            .Accepts<byte[]>(TemplateArchiveFormat.MediaType).Produces<ImportReport>().RequirePermission(Permission.Edit, WriteScope).Audited("template.import");
+        actions.MapPost("/templates:test", TestAsync).WithName("TestTemplate").WithSummary("Runs a template on a sample without touching a dataset, and gives each stage's status, counters, warnings and the results asked for.")
+            .Produces<TemplateTestResponse>().RequirePermission(Permission.Read, ReadScope);
 
         var catalogue = endpoints.MapApiGroup("catalog", "Catalogue").Protected();
         catalogue.MapGet("/chunkers", (TemplateCatalogue c, HttpContext h) => Tagged(c, h, c.Chunkers)).WithName("ListChunkers").WithSummary("The loaded chunkers, with the schema of their options.")
@@ -209,6 +215,31 @@ internal sealed class TemplateEndpointModule : IEndpointModule
         var report = await validator.ValidateAsync(kind, name: null, document, stage.Value, context.RequestAborted).ConfigureAwait(false);
         return Results.Ok(new ValidateTemplateResponse(report.Findings, report.Identity is null ? null : TemplateService.IdentityPrefix + report.Identity,
             report.Resolved is null ? null : JsonSerializer.SerializeToElement(report.Resolved)));
+    }
+
+    private static async Task<IResult> ExportAsync(ExportTemplatesRequest request, TemplateArchive archive, HttpContext context)
+    {
+        var result = await archive.ExportAsync(request, context.RequestAborted).ConfigureAwait(false);
+        return result.IsSuccess ? Results.File(result.Value, TemplateArchiveFormat.MediaType, "templates.zip") : result.Error.ToProblem();
+    }
+
+    private static async Task<IResult> ImportAsync(TemplateArchive archive, HttpContext context)
+    {
+        if (context.Request.ContentLength > TemplateArchiveFormat.MaximumBytes)
+        {
+            return Error.PayloadTooLarge(TemplateErrorCodes.Invalid, "An archive is at most 50 MiB.").ToProblem();
+        }
+
+        using var body = new MemoryStream();
+        await context.Request.Body.CopyToAsync(body, context.RequestAborted).ConfigureAwait(false);
+        var result = await archive.ImportAsync(body.ToArray(), context.RequestAborted).ConfigureAwait(false);
+        return result.IsSuccess ? Results.Ok(result.Value) : result.Error.ToProblem();
+    }
+
+    private static async Task<IResult> TestAsync(TemplateTestRequest request, TemplateTests tests, HttpContext context)
+    {
+        var result = await tests.RunAsync(request, WriteScope, context.RequestAborted).ConfigureAwait(false);
+        return result.IsSuccess ? Results.Ok(result.Value) : result.Error.ToProblem();
     }
 
     // A catalogue answer with its entity tag; 304 when the client's copy still holds.

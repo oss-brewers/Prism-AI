@@ -25,7 +25,6 @@ internal sealed record EffectiveConfiguration(ParsingMode Mode)
 {
     private static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web);
 
-    /// <summary>The hash: SHA-256 of the canonical JSON of the mode, in lower-case hexadecimal.</summary>
     /// <summary>The extraction templates the document's ingestion template names, pinned (C4.7).</summary>
     public IReadOnlyList<string> Extractions { get; init; } = [];
 

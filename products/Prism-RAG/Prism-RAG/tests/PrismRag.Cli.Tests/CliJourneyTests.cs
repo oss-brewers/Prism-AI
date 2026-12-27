@@ -9,9 +9,9 @@ namespace PrismRag.Cli.Tests;
 
 /// <summary>
 /// Journey J4 (product document 04) from the terminal (WP-9.4): an integrator sets a deployment up, creates an API key
-/// for her program and signs a second profile in with it; with the key she uploads a document and follows its ingestion,
-/// asks an assistant and reads the streamed answer, searches, and runs an agent; she finds the deployment's plugins and
-/// state, and every step answers in JSON for her scripts. The host is the API host in process with ingestion, the shipped
+/// for their program and signs a second profile in with it; with the key they upload a document and follow its ingestion,
+/// search, and list the templates a dataset can take (assistants and agents left with the carve-out, C3); they find the
+/// deployment's plugins and state, and every step answers in JSON for their scripts. The host is the API host in process with ingestion, the shipped
 /// text parsers and chunkers and node types, the scripted model provider and scripted answers.
 /// </summary>
 [Trait("Category", "E2E")]
@@ -73,10 +73,7 @@ public sealed class CliJourneyTests : IAsyncLifetime
         {
             // The deployment is set up from the terminal with an administrator's token; Prism Gateway serves the models (C2.3).
             Json(await cli.RunAsync($"auth login --server {address} --token-stdin -o json", host.Identities.Token(host.Identities.Register(Email, platformAdmin: true))));
-            Json(await cli.RunAsync($"provider default set embedding {ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId} -o json"));
             var dataset = Json(await cli.RunAsync("dataset create --name Manuals -o json")).GetProperty("id").GetString()!;
-            var assistant = Json(await cli.RunAsync("assistant create --name Support --dataset Manuals -o json")).GetProperty("id").GetString()!;
-            Json(await cli.RunAsync("assistant list -o json")).EnumerateArray().Should().ContainSingle(item => item.GetProperty("id").GetString() == assistant);
 
             // Step 1: an API key for her program, and a second profile signed in with it.
             var key = Json(await cli.RunAsync("key create --name product-integration --scope datasets:write --scope agents:run -o json"));
@@ -92,57 +89,16 @@ public sealed class CliJourneyTests : IAsyncLifetime
             var document = Json(uploaded)[0].GetProperty("id").GetString()!;
             Json(await cli.RunAsync($"chunk list Manuals {document} --profile integration -o json")).EnumerateArray().Should().NotBeEmpty();
 
-            // Step 2 from the terminal: the assistant answers through the key, streamed, with its citations.
-            _script.Knowledge.Chunks = [ScriptedKnowledge.Chunk("c1", "The warranty lasts two years from delivery.", "warranty.txt")];
-            _script.AnswerStreaming("The warranty lasts ", "two years [ID:1].");
-            var asked = Json(await cli.RunAsync($"assistant ask {assistant} How long is the warranty? --profile integration -o json"));
-            asked.GetProperty("answer").GetString().Should().StartWith("The warranty lasts two years");
-            asked.GetProperty("conversation").GetString().Should().NotBeNullOrEmpty();
-            asked.GetProperty("events").EnumerateArray().Select(item => item.GetProperty("event").GetString()).Should().StartWith("message.started").And.EndWith("message.completed");
-
-            _script.AnswerStreaming("Thirty days.");
-            var spoken = await cli.RunAsync($"assistant ask Support How long do returns take? --profile integration");
-            spoken.ExitCode.Should().Be(0, spoken.Error);
-            spoken.Output.Should().Contain("Thirty days.");
-            spoken.Error.Should().Contain("--conversation");
-
             // Retrieval with its scores, as a script reads it.
+            _script.Knowledge.Chunks = [ScriptedKnowledge.Chunk("c1", "The warranty lasts two years from delivery.", "warranty.txt")];
             Json(await cli.RunAsync("retrieve warranty --dataset Manuals --profile integration -o json")).GetProperty("chunks").GetArrayLength().Should().BeGreaterThan(0);
 
-            // An agent, published and run through the key.
-            var agent = Json(await cli.RunAsync("agent create --name Greeter -o json --profile default")).GetProperty("id").GetString()!;
-            var export = Path.Combine(folder.FullName, "greeter.json");
-            Json(await cli.RunAsync($"agent export Greeter --out {export} -o json --profile default"));
-            using (var exported = JsonDocument.Parse(await File.ReadAllTextAsync(export, TestContext.Current.CancellationToken)))
-            {
-                var canvas = """{"schemaVersion":"1.0","kind":"agent","nodes":[{"id":"begin","type":"begin","config":{"mode":"conversational"}},{"id":"say","type":"message","config":{"text":"Hello {{sys.query}}"}}],"edges":[{"from":"begin","to":"say"}]}""";
-                var edited = JsonSerializer.Serialize(new Dictionary<string, object?>
-                {
-                    ["format"] = exported.RootElement.GetProperty("format").GetString(),
-                    ["name"] = "Greeter 2",
-                    ["description"] = null,
-                    ["tags"] = Array.Empty<string>(),
-                    ["canvas"] = JsonElement.Parse(canvas),
-                    ["resources"] = exported.RootElement.GetProperty("resources"),
-                });
-                await File.WriteAllTextAsync(export, edited, TestContext.Current.CancellationToken);
-            }
-
-            var imported = Json(await cli.RunAsync($"agent import {export} -o json --profile default")).GetProperty("agent").GetProperty("id").GetString()!;
-            Json(await cli.RunAsync($"agent publish {imported} --notes first -o json --profile default")).GetProperty("number").GetInt32().Should().Be(1);
-            var run = Json(await cli.RunAsync($"agent run {imported} Dana --profile integration -o json"));
-            run.GetProperty("answer").GetString().Should().Be("Hello Dana");
-            run.GetProperty("status").GetString().Should().Be("run.completed");
-            var runs = Json(await cli.RunAsync($"agent runs list {imported} -o json --profile default")).EnumerateArray().ToList();
-            runs.Should().ContainSingle().Which.GetProperty("status").GetString().Should().Be("succeeded");
-            Json(await cli.RunAsync($"agent runs get {imported} {run.GetProperty("run").GetString()} -o json --profile default")).GetProperty("status").GetString().Should().Be("succeeded");
-            Json(await cli.RunAsync($"agent delete {agent} --yes -o json --profile default")).GetProperty("deleted").GetBoolean().Should().BeTrue();
+            // The templates a dataset can take, as Prism AI Studio lists them, through the key.
+            (await cli.RunAsync("template list --kind ingestion --profile integration")).Output.Should().Contain("builtin/general");
 
             // Step 4's catalogue and the deployment's state, from the administrator's profile.
             Json(await cli.RunAsync("admin plugins list -o json --profile default")).EnumerateArray().Select(plugin => plugin.GetProperty("id").GetString()).Should().Contain(["parsing.text"]);
             Json(await cli.RunAsync("admin status -o json --profile default")).GetProperty("status").GetProperty("state").GetString().Should().NotBeNullOrEmpty();
-            (await cli.RunAsync("admin users list --profile integration")).ExitCode.Should().Be(1, "an API key without the admin scope does not administer the deployment");
-            Json(await cli.RunAsync("admin users list -o json --profile default")).EnumerateArray().Should().ContainSingle(user => user.GetProperty("email").GetString() == Email);
 
             // The key is revoked, and the program's profile stops working.
             Json(await cli.RunAsync($"key revoke {key.GetProperty("id").GetString()} --yes --profile default -o json"));

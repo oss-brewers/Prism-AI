@@ -79,7 +79,7 @@ internal sealed class EnrichmentCache(Infrastructure.IngestionDbContext context,
         var dataset = owner?.Dataset.Value;
         var document = owner?.Document?.Value;
         await context.Database.ExecuteSqlAsync(
-            $"INSERT INTO enrichment_cache (workspace_id, key, value, created_at, dataset_id, document_id) VALUES ({workspace}, {key}, {value}, {now}, {dataset}, {document}) ON CONFLICT DO NOTHING",
+            $"INSERT INTO enrichment_cache (workspace_id, key, value, created_at, dataset_id, document_id) VALUES ({workspace}, {key}, {value}, {now}, CAST({dataset} AS uuid), CAST({document} AS uuid)) ON CONFLICT DO NOTHING",
             cancellationToken).ConfigureAwait(false);
     }
 }

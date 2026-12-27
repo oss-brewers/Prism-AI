@@ -594,10 +594,7 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
     private static string Fingerprint((ParsingMode Mode, IReadOnlyList<string> Extractions) effective) =>
         IngestionTemplateMapping.Canonical(effective.Mode) + "|" + string.Join(',', effective.Extractions);
 
-    private static IReadOnlyList<string> ExtractionsOf(ResolvedTemplate template) =>
-        template.Document.TryGetProperty("stages", out var stages) && stages.TryGetProperty("extract", out var extract) && extract.ValueKind == JsonValueKind.Array
-            ? [.. extract.EnumerateArray().Where(reference => reference.ValueKind == JsonValueKind.String).Select(reference => reference.GetString()!)]
-            : [];
+    private static IReadOnlyList<string> ExtractionsOf(ResolvedTemplate template) => ExtractionsOf(template.Document);
 
     /// <inheritdoc />
     public async Task<TemplateDataset?> FindAsync(string nameOrId, CancellationToken cancellationToken)
@@ -627,10 +624,26 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
             .ToListAsync(cancellationToken).ConfigureAwait(false))
             .Select(row => new DocumentForMatch(row.MediaType, row.Name, row.Metadata, row.TemplateVersionId))];
 
-    private static ParsingMode ModeOf(ResolvedTemplate template) =>
-        IngestionTemplateMapping.FromStages(JsonNode.Parse(template.Document.GetRawText())?["stages"] as JsonObject ?? []);
+    private static ParsingMode ModeOf(ResolvedTemplate template) => ModeOf(template.Document);
+
+    /// <summary>The parsing mode of a resolved ingestion template's document.</summary>
+    internal static ParsingMode ModeOf(JsonElement document) =>
+        IngestionTemplateMapping.FromStages(JsonNode.Parse(document.GetRawText())?["stages"] as JsonObject ?? []);
+
+    /// <summary>The extraction templates a resolved ingestion template's document names.</summary>
+    internal static IReadOnlyList<string> ExtractionsOf(JsonElement document) =>
+        document.TryGetProperty("stages", out var stages) && stages.TryGetProperty("extract", out var extract) && extract.ValueKind == JsonValueKind.Array
+            ? [.. extract.EnumerateArray().Where(reference => reference.ValueKind == JsonValueKind.String).Select(reference => reference.GetString()!)]
+            : [];
 
     private static DatasetTemplatePinDto Dto(int position, ResolvedTemplate template) =>
         new(position, template.Name, template.Version, "sha256:" + template.Identity,
             template.Document.TryGetProperty("match", out var match) && match.ValueKind == JsonValueKind.Object ? match : null);
+}
+
+/// <summary>The parsing mode and extractions of a resolved ingestion template, for a test of it (C4.9).</summary>
+internal sealed class IngestionTemplateModes : IIngestionTemplateModes
+{
+    public (ParsingMode Mode, IReadOnlyList<string> Extractions) Of(JsonElement resolved) =>
+        (DatasetTemplates.ModeOf(resolved), DatasetTemplates.ExtractionsOf(resolved));
 }

@@ -164,7 +164,8 @@ internal sealed class ExtractStage : IIngestionStage
         {
             var chunks = ChunkStage.ReadChunks(await store.ReadAsync(BlobKey.Parse(handoff.Chunks), handoff.ChunksHash, cancellationToken).ConfigureAwait(false)).ToList();
             var extraction = services.GetRequiredService<IExtractionService>();
-            var cache = new StageExtractionCache(services.GetRequiredService<IEnrichmentCache>());
+            // A test run keeps nothing: its sample is no document, and its results go with it.
+            IExtractionCache? cache = handoff.Test ? null : new StageExtractionCache(services.GetRequiredService<IEnrichmentCache>());
             var schema = execution.Config.TryGetProperty("metadataSchema", out var metadata) && metadata.ValueKind == JsonValueKind.Object ? JsonNode.Parse(metadata.GetRawText()) as JsonObject : null;
             var sources = chunks.Where(chunk => chunk.Kind != ChunkKind.Child && (chunk.IndexText ?? chunk.Text).Trim().Length > 0)
                 .Select(chunk => new ExtractionSource(chunk.Id, chunk.IndexText ?? chunk.Text) { Pages = chunk.Pages, HeadingPath = chunk.HeadingPath, Kind = KindOf(chunk.Kind) })
