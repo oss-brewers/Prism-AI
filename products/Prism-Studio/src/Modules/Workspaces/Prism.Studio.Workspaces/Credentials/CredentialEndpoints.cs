@@ -122,7 +122,8 @@ public sealed partial class CredentialService(CredentialStore store, StudioDataS
         }
 
         var principal = workspace.RequirePrincipal();
-        var made = await store.CreateEmbedTokenAsync(principal.Workspace, app, name, [.. origins.Select(o => o.TrimEnd('/'))], body.ExpiresAt, principal.Subject, ct);
+        var made = await store.CreateEmbedTokenAsync(principal.Workspace, app, name, [.. origins.Select(o => EmbedOrigins.Normalise(o)!).Distinct(StringComparer.Ordinal)],
+            body.ExpiresAt, principal.Subject, ct);
         if (made is null)
         {
             return StudioErrors.Create(StudioErrors.NotFound, "There is no such app.");
@@ -289,8 +290,8 @@ public sealed partial class CredentialService(CredentialStore store, StudioDataS
 
     private Error? Refused(Permission permission, string message) => workspace.Holds(permission) ? null : StudioErrors.Create(StudioErrors.AuthForbidden, message);
 
-    private static bool IsOrigin(string origin) =>
-        Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.Scheme is "https" or "http" && uri.AbsolutePath is "/" or "" && string.IsNullOrEmpty(uri.Query);
+    // An origin and nothing more (T9.2): it becomes a page's frame-ancestors and is compared with a request's Origin in its one form.
+    private static bool IsOrigin(string origin) => EmbedOrigins.Normalise(origin) is not null;
 
     private static Error Invalid(string field, string message) => new("studio.validation", message, ErrorKind.Validation) { Fields = [new FieldError(field, "invalid", message)] };
 

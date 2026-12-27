@@ -287,12 +287,33 @@ public sealed class ChatRoutes(IWorkspaceContext workspace, ChatService chat, Ru
     public async Task<IResult> TurnAsync(HttpContext http, string app, string session, ChatTurnBody? body, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(http);
+        var read = ReadTurn(http, session, body);
+        if (read.IsFailure)
+        {
+            return read.Error!.ToProblem();
+        }
+
+        var started = await chat.TurnAsync(Caller, app, read.Value.Session, read.Value.Turn, ct);
+        if (started.IsFailure)
+        {
+            return started.Error!.ToProblem();
+        }
+
+        var events = $"/api/v1/workspaces/{http.Request.RouteValues[EndpointModuleExtensions.WorkspaceRouteValue]}/runs/{Uri.EscapeDataString(started.Value.Run.Value)}/events";
+        return await RespondAsync(http, started.Value, events, workspace.RequirePrincipal().Subject, ct);
+    }
+
+    /// <summary>A turn as a request gives it: the session (<c>new</c>, or a session's identifier), the attachments by the identifiers their uploads
+    /// gave, and the caller's <c>Idempotency-Key</c>.</summary>
+    public static Result<(Guid? Session, ChatTurnRequest Turn)> ReadTurn(HttpContext http, string? session, ChatTurnBody? body)
+    {
+        ArgumentNullException.ThrowIfNull(http);
         Guid? sessionId = null;
-        if (!string.Equals(session, "new", StringComparison.Ordinal))
+        if (session is not null && !string.Equals(session, "new", StringComparison.Ordinal))
         {
             if (!Guid.TryParse(session, out var parsed))
             {
-                return Problem(StudioErrors.Create(StudioErrors.NotFound, "There is no such session."));
+                return StudioErrors.Create(StudioErrors.NotFound, "There is no such session.");
             }
 
             sessionId = parsed;
@@ -303,7 +324,7 @@ public sealed class ChatRoutes(IWorkspaceContext workspace, ChatService chat, Ru
         {
             if (!Guid.TryParse(attachment.Blob, out var id))
             {
-                return ChatErrors.Field("attachments", "An attachment is named by the blob its upload gave.").ToProblem();
+                return ChatErrors.Field("attachments", "An attachment is named by the blob its upload gave.");
             }
 
             files.Add(id);
@@ -312,29 +333,39 @@ public sealed class ChatRoutes(IWorkspaceContext workspace, ChatService chat, Ru
         var key = http.Request.Headers["Idempotency-Key"].ToString() is { Length: > 0 } k ? k : null;
         if (key is { Length: > 200 })
         {
-            return ChatErrors.Field("Idempotency-Key", "An Idempotency-Key is at most 200 characters.").ToProblem();
+            return ChatErrors.Field("Idempotency-Key", "An Idempotency-Key is at most 200 characters.");
         }
 
-        var started = await chat.TurnAsync(Caller, app, sessionId, new ChatTurnRequest(body?.Text ?? string.Empty)
+        return (sessionId, new ChatTurnRequest(body?.Text ?? string.Empty)
         {
             Attachments = files,
             Fields = body?.Fields.ValueKind is JsonValueKind.Object ? body.Fields : Plans.PlanJson.EmptyObject,
             IdempotencyKey = key,
-        }, ct);
-        if (started.IsFailure)
-        {
-            return started.Error!.ToProblem();
-        }
+        });
+    }
 
-        var turn = started.Value;
-        var events = $"/api/v1/workspaces/{http.Request.RouteValues[EndpointModuleExtensions.WorkspaceRouteValue]}/runs/{Uri.EscapeDataString(turn.Run.Value)}/events";
+    /// <summary>The answer of a started turn: <c>202</c> with where its events are for a caller that accepts JSON, and otherwise the run's event
+    /// stream, counted against the streams that <paramref name="owner"/> may hold open.</summary>
+    public async Task<IResult> RespondAsync(HttpContext http, ChatTurnStarted turn, string events, string owner, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        ArgumentNullException.ThrowIfNull(turn);
         var accept = http.Request.Headers.Accept.ToString();
         if (accept.Contains("application/json", StringComparison.OrdinalIgnoreCase) && !accept.Contains(SseWriter.ContentType, StringComparison.OrdinalIgnoreCase))
         {
             return Results.Accepted(events, new ChatTurnAccepted(turn.Run.Value, turn.Session, events));
         }
 
-        using var place = limits.TryEnter(workspace.RequirePrincipal().Subject, out var refusal);
+        return await StreamAsync(http, turn, null, owner, ct);
+    }
+
+    /// <summary>A turn's run as a chat shows it (<see cref="Shape"/>), from after the event the client last had, as an event stream; a chat with
+    /// <c>cancelOnLeave</c> cancels the run once every stream of it has closed, unless one comes back.</summary>
+    public async Task<IResult> StreamAsync(HttpContext http, ChatTurnStarted turn, string? lastEventId, string owner, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        ArgumentNullException.ThrowIfNull(turn);
+        using var place = limits.TryEnter(owner, out var refusal);
         if (place is null)
         {
             return refusal!.ToProblem();
@@ -343,7 +374,7 @@ public sealed class ChatRoutes(IWorkspaceContext workspace, ChatService chat, Ru
         var attached = await leaving.AttachAsync(turn.App, turn.Run, ct);
         try
         {
-            var source = streams.Open(turn.Principal, turn.Run, null, ct);
+            var source = streams.Open(turn.Principal, turn.Run, lastEventId, ct);
             await SseWriter.StreamAsync(http.Response, Shape(source, turn, ChatSettings.Of(turn.App), ct), time, lifetime.ApplicationStopping, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -422,7 +453,10 @@ public sealed class ChatRoutes(IWorkspaceContext workspace, ChatService chat, Ru
     }
 
     /// <summary><c>POST …/apps/{app}/attachments</c>: the form's <c>file</c>.</summary>
-    public async Task<IResult> UploadAsync(HttpRequest request, string app, CancellationToken ct)
+    public Task<IResult> UploadAsync(HttpRequest request, string app, CancellationToken ct) => UploadAsync(request, Caller, app, ct);
+
+    /// <summary>An upload of the form's <c>file</c> by a caller, for their next turn in the app.</summary>
+    public async Task<IResult> UploadAsync(HttpRequest request, Caller caller, string app, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (!request.HasFormContentType)
@@ -437,13 +471,11 @@ public sealed class ChatRoutes(IWorkspaceContext workspace, ChatService chat, Ru
         }
 
         await using var content = file.OpenReadStream();
-        var uploaded = await chat.UploadAsync(Caller, app, file.FileName, file.ContentType, content, ct);
+        var uploaded = await chat.UploadAsync(caller, app, file.FileName, file.ContentType, content, ct);
         return uploaded.IsFailure
             ? uploaded.Error!.ToProblem()
             : Results.Created((string?)null, new ChatAttachmentUploaded(uploaded.Value.Id.ToString(), uploaded.Value.Name, uploaded.Value.SizeBytes, uploaded.Value.MediaType));
     }
-
-    private static IResult Problem(Error error) => error.ToProblem();
 
     /// <summary>A session's view.</summary>
     public static ChatSessionView View(Session session, string state)

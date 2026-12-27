@@ -86,11 +86,24 @@ public sealed record EmbedTokenBody
 /// <param name="Apps">The apps it may reach beyond those open to keys; the one app of an embed token.</param>
 public sealed record CredentialCaller(Principal Principal, IReadOnlyList<Guid> Apps);
 
+/// <summary>What an embed token presented to a public route names (T9.2): its principal in its app's workspace, its one app, and the origins of the
+/// pages that may embed it.</summary>
+/// <param name="Principal">The token's principal: <c>embed:&lt;prefix&gt;</c>, in the workspace of its app.</param>
+/// <param name="App">The one app it opens.</param>
+/// <param name="Origins">The origins of the pages that may embed the app, each a scheme and a host.</param>
+public sealed record EmbedCaller(Principal Principal, Guid App, IReadOnlyList<string> Origins)
+{
+    /// <summary>The token's lookup prefix.</summary>
+    public string Prefix => Principal.Subject["embed:".Length..];
+}
+
 /// <summary>API keys and embed tokens (L08, sections 1 and 1.2): each stored as its prefix and the SHA-256 of the whole, found by its prefix in the
 /// workspace the request's path names, compared in constant time, refused once revoked or expired. Its last use is written at most once a
 /// minute.</summary>
 public sealed class CredentialStore(StudioDataSource source, TimeProvider time)
 {
+    private readonly Stores.PostgreSql.Security.EmbedTokenDirectory _directory = new(source);
+
     /// <summary>How long without use before a key is flagged.</summary>
     public static readonly TimeSpan StaleAfter = TimeSpan.FromDays(90);
 
@@ -142,6 +155,52 @@ public sealed class CredentialStore(StudioDataSource source, TimeProvider time)
         }
 
         return new CredentialCaller(new Principal(workspace, (embed ? "embed:" : "key:") + parsed.Prefix, PrincipalKind.Service), apps);
+    }
+
+    /// <summary>The app an embed token presented to a public route opens, in whichever workspace holds it (T9.2; L08, section 2: the workspace is the
+    /// app's, and the path does not name one), or <c>studio.auth.required</c> for any token that is not valid, without saying why. The origin of the
+    /// request is checked by the caller against <see cref="EmbedCaller.Origins"/>.</summary>
+    public async ValueTask<Result<EmbedCaller>> ResolveEmbedAsync(string presented, CancellationToken ct)
+    {
+        if (CredentialFormat.Parse(presented) is not { Kind: CredentialFormat.EmbedToken } parsed
+            || await _directory.WorkspaceOfAsync(parsed.Prefix, ct) is not { } workspace)
+        {
+            return Invalid();
+        }
+
+        await using var tx = await source.BeginForAsync(workspace, ct);
+        await using var read = tx.Command("SELECT id, hash, expires_at, revoked_at, last_used_at, app_id, origins FROM prism_studio.embed_tokens WHERE workspace_id = @w AND prefix = @p");
+        read.Parameters.AddWithValue("w", workspace.Value);
+        read.Parameters.AddWithValue("p", parsed.Prefix);
+        Guid id;
+        Guid app;
+        string[] origins;
+        DateTimeOffset? lastUsed;
+        await using (var reader = await read.ExecuteReaderAsync(ct))
+        {
+            if (!await reader.ReadAsync(ct) || !CredentialFormat.Matches(presented, reader.GetFieldValue<byte[]>(1))
+                || (!reader.IsDBNull(2) && reader.GetFieldValue<DateTimeOffset>(2) <= time.GetUtcNow()) || !reader.IsDBNull(3))
+            {
+                return Invalid();
+            }
+
+            id = reader.GetGuid(0);
+            lastUsed = reader.IsDBNull(4) ? null : reader.GetFieldValue<DateTimeOffset>(4);
+            app = reader.GetGuid(5);
+            origins = reader.GetFieldValue<string[]>(6);
+        }
+
+        var now = time.GetUtcNow();
+        if (lastUsed is null || now - lastUsed > TimeSpan.FromMinutes(1))
+        {
+            await using var touch = tx.Command("UPDATE prism_studio.embed_tokens SET last_used_at = @now WHERE id = @id");
+            touch.Parameters.AddWithValue("id", id);
+            touch.Parameters.AddWithValue("now", now);
+            await touch.ExecuteNonQueryAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+
+        return new EmbedCaller(new Principal(workspace, "embed:" + parsed.Prefix, PrincipalKind.Service), app, origins);
     }
 
     /// <summary>Makes an API key; its value is in the result and nowhere else.</summary>

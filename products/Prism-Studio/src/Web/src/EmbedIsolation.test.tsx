@@ -1,11 +1,14 @@
 // EmbedIsolation (L10, sections 2 and 12): the embedded chat's bundle imports nothing of the shell, the canvas or another feature than the
-// conversation, and talks only to its own token's public routes, without the workspace's cookies.
+// conversation, and talks only to its own token's public routes, with the visitor's cookie (T9.2), which the server scopes to them.
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it } from 'vitest';
-import { server } from '@/test/server';
+import { runStream } from '@/mocks/handlers';
+import { hostileCorpus } from '@/test/hostile';
+import { server, testOrigin } from '@/test/server';
 import { web } from '@/test/contract';
 import { EmbedRoot, publicTransport, siteTheme, tokenFromAddress } from './embed';
 
@@ -56,11 +59,11 @@ describe('EmbedIsolation', () => {
     expect(tokenFromAddress({ search: '', hash: '' })).toBeUndefined();
   });
 
-  it('builds only its token\'s public routes, without cookies', () => {
+  it('builds only its token\'s public routes, with the visitor\'s cookie of its own origin and no other site\'s', () => {
     const transport = publicTransport('pet_1');
     const request = transport.send({ text: 'Hi' }, 'ses_1')();
     expect(new URL(request.url).pathname).toBe('/api/v1/public/apps/pet_1/messages');
-    expect(request.credentials).toBe('omit');
+    expect(request.credentials).toBe('same-origin');
     expect(transport.cancel).toBeUndefined();
     expect(transport.decide).toBeUndefined();
   });
@@ -83,6 +86,27 @@ describe('EmbedIsolation', () => {
     server.events.removeListener('request:start', listener);
     expect(requested.length).toBeGreaterThanOrEqual(2);
     expect(requested.filter((p) => p.startsWith('/api/')).every((p) => p.startsWith('/api/v1/public/apps/pet_91c2_demo'))).toBe(true);
+  });
+
+  // HostileContent, extended to what the public routes return (T9.2): an app's name and greeting and a streamed answer are text, whatever a builder
+  // or a model put in them, and the site's colour is a colour or nothing.
+  it('renders what the public routes return inert', async () => {
+    const hostile = hostileCorpus.join('\n\n');
+    server.use(
+      http.get(`${testOrigin}/api/v1/public/apps/:token`, () => HttpResponse.json({ name: '<img src=x onerror="alert(1)">Shop', greeting: hostile, theme: { brand: 'red;}body{display:none' } })),
+      http.post(`${testOrigin}/api/v1/public/apps/:token/messages`, () => runStream(hostile)),
+    );
+    window.history.replaceState(null, '', '/embed.html?token=pet_91c2_demo');
+    const user = userEvent.setup();
+    const { container } = render(<EmbedRoot />);
+    expect(await screen.findByRole('heading', { name: '<img src=x onerror="alert(1)">Shop' })).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Message' }), 'Hello{Enter}');
+    await screen.findAllByText(/alert/);
+    for (const el of Array.from(container.querySelectorAll('*'))) {
+      expect(['script', 'iframe', 'object', 'embed', 'img', 'form', 'style']).not.toContain(el.tagName.toLowerCase());
+      for (const attr of Array.from(el.attributes)) expect(attr.name).not.toMatch(/^on/i);
+    }
+    expect(container.innerHTML).not.toMatch(/javascript:|vbscript:|data:text\/html|display:none/i);
   });
 
   it('says so when it has no token', async () => {

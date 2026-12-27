@@ -48,6 +48,12 @@ public static class AppsServiceCollectionExtensions
             sp.GetService<Microsoft.Extensions.Options.IOptions<Tracing.RunTraceOptions>>()?.Value, sp.GetService<TimeProvider>()));
         services.TryAddSingleton(sp => new Running.RunReruns(sp.GetRequiredService<IRunLinkStore>(), sp.GetRequiredService<IRunList>(), sp.GetRequiredService<ISessionStore>(),
             sp.GetRequiredService<IAgentPlane>(), sp.GetRequiredService<TimeProvider>(), sp.GetService<IRunPlane>(), sp.GetService<Following.IRunFollowing>()));
+
+        // The public routes of shared and embedded apps, and the launcher script (T9.2).
+        services.TryAddSingleton<Public.PublicVisitors>();
+        services.TryAddSingleton<Public.PublicLauncher>();
+        services.TryAddSingleton<Public.PublicRoutes>();
+        services.AddEndpointModule<Public.PublicEndpoints>();
         return services;
     }
 

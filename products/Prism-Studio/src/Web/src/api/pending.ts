@@ -515,17 +515,10 @@ type Write<P, B, R, Status extends number = 200> = {
   responses: { [S in Status]: { headers: Headers; content: Json<R> } } & Failure;
 };
 
-/** An operation answered with an event stream (L09, section 4). */
 /** A GET that answers an event stream (L09, section 5). */
 type Events<P> = {
   parameters: P;
   requestBody?: never;
-  responses: { 200: { headers: Headers; content: { 'text/event-stream': string } } } & Failure;
-};
-
-type Stream<P, B> = {
-  parameters: P;
-  requestBody: { content: Json<B> };
   responses: { 200: { headers: Headers; content: { 'text/event-stream': string } } } & Failure;
 };
 
@@ -597,18 +590,6 @@ export interface pendingPaths {
     get: Read<Params<Ws & { app: string }>, { url: string; enabled: boolean }>;
   };
   '/api/v1/workspaces/{workspace}/channels': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<Item>> };
-  '/api/v1/public/apps/{token}': {
-    parameters: Params<{ token: string }>;
-    get: Read<Params<{ token: string }>, { name: string; greeting?: string; theme?: Record<string, string> }>;
-  };
-  '/api/v1/public/apps/{token}/attachments': {
-    parameters: Params<{ token: string }>;
-    post: Write<Params<{ token: string }>, Record<string, never>, Attachment, 201>;
-  };
-  '/api/v1/public/apps/{token}/messages': {
-    parameters: Params<{ token: string }>;
-    post: Stream<Params<{ token: string }>, ChatTurn & { session?: string }>;
-  };
 
   // Operate (design 08, section 2.5)
   '/api/v1/workspaces/{workspace}/usage': {
@@ -676,9 +657,6 @@ export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/apps/{app}/schedules', servedBy: 'T9.4' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps/{app}/webhook', servedBy: 'T9.4' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/channels', servedBy: 'T9.6' },
-  { method: 'GET', path: '/api/v1/public/apps/{token}', servedBy: 'T9.2' },
-  { method: 'POST', path: '/api/v1/public/apps/{token}/messages', servedBy: 'T9.2' },
-  { method: 'POST', path: '/api/v1/public/apps/{token}/attachments', servedBy: 'T9.2' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/usage', servedBy: 'T11.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/usage/sums', servedBy: 'T11.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets', servedBy: 'T11.5' },

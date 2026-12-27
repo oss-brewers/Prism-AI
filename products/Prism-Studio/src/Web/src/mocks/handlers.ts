@@ -1245,6 +1245,19 @@ for (const served of servedByT9_1) {
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
+// T9.2 serves the public routes of shared and embedded apps; the mock keeps answering the ones the embedded page calls in mock mode.
+const servedByT9_2 = [
+  'GET /api/v1/public/apps/{token}',
+  'POST /api/v1/public/apps/{token}/messages',
+  'POST /api/v1/public/apps/{token}/attachments',
+] as const;
+for (const served of servedByT9_2) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy: 'T9.2' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
 // T5.3 serves the node catalogue and the capabilities; the mock keeps answering them in mock mode, from tests/fixtures/canvas.
 const servedByT5_3 = ['GET /api/v1/workspaces/{workspace}/catalog/nodes', 'GET /api/v1/workspaces/{workspace}/catalog/capabilities'] as const;
 for (const served of servedByT5_3) {

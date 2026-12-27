@@ -21,3 +21,11 @@ The moved tests of the conversations, the transcript, feedback, attachments, tit
 (`ChatTurnTests`, `AttachmentTests`, `AccessTests`, `SessionDeletionTests`, `TitleTests`, `ConversationStoreTests`, `ChatRouteTests` in the
 server's tests); those of the deleted answer loop, the assistants and the conversation history are deleted. Left for their packages:
 `PrismRag.Conversations.Tests/PublishingTests.cs` (T9.2), the search app's (T10.6), `OpenAICompat` (T9.5) and `PrismRag.AI.Tests/Agents`.
+
+## Adapted by T9.2 (2026-12-27)
+
+`PrismRag.Conversations.Tests/PublishingTests.cs` is deleted with the code it tested; its behaviours are tested now in the server's tests:
+the public routes in `PublicRouteTests` (a visitor's turn streamed and answered, an attachment reaching the run, a visitor's sessions theirs
+alone, the limits of each visitor, the launcher), what a token opens in `EmbedIsolationTests`, and the embedded page's frame ancestors in the
+host's `EmbedPageTests`; an assistant's attachments in T9.1's `AttachmentTests` and `ChatRouteTests`; the feedback export is not kept. The
+helper the search app's tests took from it (`Publishing.Seen`) moved into `SearchAppComponentTests.cs`.

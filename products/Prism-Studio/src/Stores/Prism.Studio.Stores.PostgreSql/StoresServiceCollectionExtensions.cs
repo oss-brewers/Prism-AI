@@ -38,6 +38,7 @@ public static class StoresServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISecretWriter, ProtectedSecretStore>(sp => sp.GetRequiredService<ProtectedSecretStore>()));
         services.TryAddSingleton<SigningKeyRing>();
         services.TryAddSingleton<ContentKeyStore>();
+        services.TryAddSingleton<EmbedTokenDirectory>();
 
         // Limits that hold across instances, and the audit records of a part that runs apart from the runtime (T4.8).
         services.TryAddSingleton<PostgreSqlRateLimiter>();

@@ -9,6 +9,10 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The launcher script a host site loads (T9.2), served with the hash of these bytes. -->
+    <EmbeddedResource Include="Public\launcher.js" LogicalName="Prism.Studio.Apps.Public.launcher.js" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Prism.Studio.Apps.Contracts\Prism.Studio.Apps.Contracts.csproj" />
     <ProjectReference Include="..\..\Workspaces\Prism.Studio.Workspaces.Contracts\Prism.Studio.Workspaces.Contracts.csproj" />
     <ProjectReference Include="..\..\Design\Prism.Studio.Design.Contracts\Prism.Studio.Design.Contracts.csproj" />

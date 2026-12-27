@@ -235,7 +235,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
                 return whole.ToError("of the app");
             }
 
-            var one = await limiter.TryAcquireAsync(Infrastructure.Limits.RateLimit.AppCaller, $"{app.Id:N}:{request.Caller.Principal.Subject}", ct);
+            var one = await limiter.TryAcquireAsync(Infrastructure.Limits.RateLimit.AppCaller, CallerLimitKey(app.Id, request.Caller), ct);
             if (!one.Admitted)
             {
                 return one.ToError("of the app by one caller");
@@ -585,6 +585,14 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         }
 
         return Authorise(caller, app);
+    }
+
+    /// <summary>The key of one caller's limit of an app (L08, section 6: <c>app:&lt;id&gt;:&lt;visitor or user or key&gt;</c>): a visitor's own, so
+    /// that the visitors of one embed token do not share it (T9.2); otherwise the caller's subject.</summary>
+    public static string CallerLimitKey(Guid app, Caller caller)
+    {
+        ArgumentNullException.ThrowIfNull(caller);
+        return caller.Visitor is { Length: > 0 } visitor ? $"{app:N}:visitor:{visitor}" : $"{app:N}:{caller.Principal.Subject}";
     }
 
     /// <summary>An app's own principal: <c>app:&lt;id&gt;</c>, with the least that running needs.</summary>

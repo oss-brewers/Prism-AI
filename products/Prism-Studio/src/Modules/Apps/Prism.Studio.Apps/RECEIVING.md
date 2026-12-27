@@ -4,7 +4,7 @@
 |---|---|
 | Receives, from `products/Prism-RAG/Prism-RAG` | `Modules/Conversations` with its contracts and tests; the session, schedule and webhook parts of `Modules/Agents`; `Hosts/PrismRag.Api/OpenAICompat/*`; `PrismRag.AI/Conversations` |
 | Moved by | Prism-RAG's work package C3.3 (`design/Prism-RAG/implementation`), by `git mv` in a commit that changes nothing else |
-| Adapted by | Studio's work package T3.1 switches the project on as new code; T9.1, T9.4 and T9.5 adapt what waits in `Received/` (`design/Prism-Studio/implementation`) |
+| Adapted by | Studio's work package T3.1 switches the project on as new code; T9.1, T9.2, T9.4 and T9.5 adapt what waits in `Received/` (`design/Prism-Studio/implementation`) |
 
 How a move is received: document 00, section 6, of Studio's plan. Until the adapting package switches it on, this project is out of the
 build: `<PrismStudioReceiving>true</PrismStudioReceiving>` compiles nothing in it, and the architecture rules and the gates skip it.
@@ -26,3 +26,15 @@ is `IAppRunner.StartAsync` and the answer is the run's. An assistant becomes an 
 `tools/prism-studio-assistants.py` maps exported assistants. What stays waits for its package: `Publishing` (the public assistant, T9.2), the
 search app (T10.6), `OpenAICompat` (T9.5), the run, completion, schedule and webhook parts of the Agents module (T9.4, T9.5), and the agent
 runtime of `PrismRag.AI/Agents`, which Prism-Agents succeeds.
+
+## Adapted by T9.2 (2026-12-27)
+
+The public routes of shared and embedded apps are written in Studio's patterns in `Public/` (`/api/v1/public/apps/{token}/…` and the launcher
+script), with the token's resolution and origin check in the Workspaces module's `PublicAppMiddleware`, not adapted from the moved EF Core
+code. Deleted from `Received/`: `PrismRag.Conversations/Application/Publishing.cs` (an assistant's public flag, its embed tokens issued through
+the Identity module, the visitor named by a header of their own choosing, and the export of an assistant's feedback as CSV) and
+`PrismRag.Conversations/Endpoints/PublishingEndpoints.cs` (the assistant's attachments, publishing and embed-token routes, and its public
+routes). An app is open to visitors by its access `link` and Studio's embed tokens of T4.7 (`POST /embed-tokens`); a visitor is a cookie that
+Studio makes, scoped to the token's routes; a turn is `IAppRunner.StartAsync` through the chat back end of T9.1. The feedback export is not a
+route of design 08 and is not kept. What stays waits for its package: the search app (T10.6), `OpenAICompat` (T9.5), the run, completion,
+schedule and webhook parts of the Agents module (T9.4, T9.5), and the agent runtime of `PrismRag.AI/Agents`, which Prism-Agents succeeds.

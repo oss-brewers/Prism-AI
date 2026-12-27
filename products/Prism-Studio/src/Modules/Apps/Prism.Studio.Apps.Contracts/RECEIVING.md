@@ -14,3 +14,8 @@ adapting package moves it into place.
 ## Received (Prism-RAG C3.3, 2026-12-27)
 
 Moved by `git mv` from `products/Prism-RAG/Prism-RAG`. `Received/PrismRag.Conversations.Contracts`: the Conversations module's contracts. Their project, lock and public-API files were not moved: a moved project file would fail this tree's rule that every project is in `Prism.Studio.slnx`, and the adapting package writes its own. Namespaces are as they were. Nothing here is compiled (`Received/**`).
+
+## Adapted by T9.2 (2026-12-27)
+
+The publishing contracts of `ConversationsContracts.cs` (`AssistantPublishSettingsDto`, `IssueAssistantEmbedTokenRequest`, `PublicAssistantDto`,
+`PublicVisitors`) are deleted with the code that used them; the public routes' shapes are `Prism.Studio.Apps.Public`'s.

@@ -50,6 +50,8 @@ public sealed record AttachmentRules(bool Enabled, int MaxFiles, long MaxBytes, 
 /// type is ignored, so that a stored document never stops a chat.</summary>
 public sealed record ChatSettings
 {
+    private static readonly string[] ThemeSlots = ["brand"];
+
     /// <summary>What the chat opens with.</summary>
     public string? Greeting { get; init; }
 
@@ -73,6 +75,10 @@ public sealed record ChatSettings
 
     /// <summary>Whether up to three follow-up questions are suggested after an answer.</summary>
     public bool FollowUps { get; init; }
+
+    /// <summary>The site's colours for the embedded page (T9.2), by slot (<c>brand</c>), each a colour of the form <c>#rrggbb</c>; anything else is
+    /// left out, so that a stored value never reaches a page as more than a colour.</summary>
+    public IReadOnlyDictionary<string, string> Theme { get; init; } = new Dictionary<string, string>();
 
     /// <summary>An app's chat settings.</summary>
     public static ChatSettings Of(App app)
@@ -109,8 +115,28 @@ public sealed record ChatSettings
             Attachments = attachments,
             CancelOnLeave = Bool(settings, "cancelOnLeave") ?? false,
             FollowUps = Bool(settings, "followUps") ?? false,
+            Theme = ThemeOf(settings),
         };
     }
+
+    private static Dictionary<string, string> ThemeOf(JsonElement settings)
+    {
+        var theme = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (settings.TryGetProperty("theme", out var colours) && colours.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var colour in colours.EnumerateObject())
+            {
+                if (ThemeSlots.Contains(colour.Name) && colour.Value.ValueKind == JsonValueKind.String && IsColour(colour.Value.GetString()!))
+                {
+                    theme[colour.Name] = colour.Value.GetString()!;
+                }
+            }
+        }
+
+        return theme;
+    }
+
+    private static bool IsColour(string value) => value is ['#', _, _, _, _, _, _] && value.Skip(1).All(char.IsAsciiHexDigit);
 
     /// <summary>The fields a first turn lacks: the required ones it does not give a value for.</summary>
     public IReadOnlyList<string> Missing(JsonElement fields) =>

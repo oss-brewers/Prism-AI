@@ -12,6 +12,14 @@ using PrismRag.Testing.Models;
 
 namespace PrismRag.Conversations.Tests;
 
+/// <summary>What the search app's tests take from the received publishing tests, which T9.2 deleted with the code they tested: the text a
+/// scripted model was shown.</summary>
+internal static class Publishing
+{
+    public static string Seen(ScriptedChatRequest request) =>
+        string.Join("\n", request.Messages.Select(message => message.Text)) + "\n" + request.Options?.Instructions;
+}
+
 /// <summary>The completions host with the search's features scripted.</summary>
 public sealed class SearchHost : CompletionsHost
 {

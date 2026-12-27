@@ -115,5 +115,6 @@ public static class WorkspacesServiceCollectionExtensions
     }
 
     /// <summary>Takes the workspace of each request from its path.</summary>
-    public static IApplicationBuilder UsePrismStudioWorkspaces(this IApplicationBuilder app) => app.UseMiddleware<WorkspaceRequestMiddleware>();
+    public static IApplicationBuilder UsePrismStudioWorkspaces(this IApplicationBuilder app) =>
+        app.UseMiddleware<PublicAppMiddleware>().UseMiddleware<WorkspaceRequestMiddleware>();
 }

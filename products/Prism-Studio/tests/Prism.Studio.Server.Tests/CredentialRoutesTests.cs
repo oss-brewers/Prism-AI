@@ -10,7 +10,8 @@ using Prism.Studio.TestSupport;
 
 namespace Prism.Studio.Server.Tests;
 
-/// <summary>T4.7: keys and embed tokens through the API: a key calls an app, a token opens one app from its origins and nothing else.</summary>
+/// <summary>T4.7: keys and embed tokens through the API: a key calls an app; a token is made for one app and its origins, and since T9.2 opens no
+/// route of a workspace, only its app's public routes.</summary>
 [Collection(PostgreSqlCollection.Name)]
 [Trait("Category", "Component")]
 public sealed class ApiKeyRoutesTests(PostgreSqlFixture postgres)
@@ -52,7 +53,7 @@ public sealed class ApiKeyRoutesTests(PostgreSqlFixture postgres)
     }
 
     [Fact]
-    public async Task An_embed_token_opens_one_app_and_nothing_else_and_only_from_its_origins()
+    public async Task An_embed_token_is_made_for_one_app_with_its_origins_and_opens_no_route_of_a_workspace()
     {
         await using var rig = await ServerRig.CreateAsync(postgres);
         var plain = await rig.AppIdAsync("plain");
@@ -62,11 +63,14 @@ public sealed class ApiKeyRoutesTests(PostgreSqlFixture postgres)
         made.StatusCode.Should().Be(HttpStatusCode.Created);
         var token = body.GetProperty("value").GetString()!;
         token.Should().StartWith("pet_");
-        (await SendFromAsync(rig, "apps/plain/runs", token, "https://shop.example")).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await SendFromAsync(rig, "apps/keyed/runs", token, "https://shop.example")).StatusCode.Should().Be(HttpStatusCode.Forbidden, "it opens one app");
-        (await SendFromAsync(rig, "apps/plain/runs", token, "https://evil.example")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        body.GetProperty("credential").GetProperty("origins").EnumerateArray().Select(o => o.GetString()).Should().Equal("https://shop.example");
+
+        // T9.2: a token opens its app's public routes (EmbedIsolationTests, PublicRouteTests) and is answered as any credential that is not valid on
+        // a route of a workspace, from whatever origin.
+        (await SendFromAsync(rig, "apps/plain/runs", token, "https://shop.example")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await SendFromAsync(rig, "apps/keyed/runs", token, "https://shop.example")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await SendFromAsync(rig, "apps/plain/runs", token, origin: null)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await SendFromAsync(rig, "policy", token, "https://shop.example")).StatusCode.Should().NotBe(HttpStatusCode.OK, "it reads nothing of the workspace");
+        (await SendFromAsync(rig, "policy", token, "https://shop.example")).StatusCode.Should().Be(HttpStatusCode.Unauthorized, "it reads nothing of the workspace");
 
         (await rig.SendAsync(HttpMethod.Post, "embed-tokens", ServerRig.Builder, new { app = plain, name = "x", origins = new[] { "shop.example/path" } })).Response.StatusCode
             .Should().Be(HttpStatusCode.BadRequest);

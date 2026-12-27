@@ -15,12 +15,13 @@ export function tokenFromAddress(location: Pick<Location, 'search' | 'hash'> = w
   return token === '' ? undefined : token;
 }
 
-/** The public routes of one token, and nothing else (EmbedIsolation.test.ts). */
+/** The public routes of one token, and nothing else (EmbedIsolation.test.ts). They carry the visitor's cookie, which the server scopes to this
+ *  token's routes (T9.2): the routes read no member's session, and a page framed by another site is not sent Studio's session cookie at all. */
 export function publicTransport(token: string): ChatTransport {
   const base = `/api/v1/public/apps/${encodeURIComponent(token)}`;
   return {
     send: (turn, session) => () => buildRequest(`${base}/messages`, {
-      method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
       body: JSON.stringify({ ...turn, ...(session ? { session } : {}) }),
     }),
     upload: (file, onProgress, signal) => upload<Attachment>(`${base}/attachments`, file, onProgress, signal),
@@ -45,11 +46,11 @@ function Embed({ onTheme }: { onTheme: (theme: Theme) => void }) {
   useEffect(() => {
     if (token === undefined) return undefined;
     const controller = new AbortController();
-    api.GET('/api/v1/public/apps/{token}', { params: { path: { token } }, signal: controller.signal, credentials: 'omit' })
+    api.GET('/api/v1/public/apps/{token}', { params: { path: { token } }, signal: controller.signal, credentials: 'same-origin' })
       .then((r) => {
         if (!r.data) return;
         setApp({ name: r.data.name, ...(r.data.greeting ? { greeting: r.data.greeting } : {}) });
-        onTheme(siteTheme(r.data.theme));
+        onTheme(siteTheme(r.data.theme ?? undefined));
       })
       .catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();

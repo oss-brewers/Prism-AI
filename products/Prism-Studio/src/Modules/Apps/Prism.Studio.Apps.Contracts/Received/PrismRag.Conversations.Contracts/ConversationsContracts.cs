@@ -283,29 +283,3 @@ public sealed record DeleteConversationsRequest(IReadOnlyList<ConversationId> Co
 /// <summary>What a bulk deletion did.</summary>
 /// <param name="Deleted">How many conversations it deleted.</param>
 public sealed record DeleteConversationsResponse(int Deleted);
-
-/// <summary>Whether an assistant's public page and widget are open to its embed tokens (FR-CHAT-019).</summary>
-/// <param name="Public">Whether they are.</param>
-public sealed record AssistantPublishSettingsDto(bool Public);
-
-/// <summary>A request to issue an embed token for an assistant.</summary>
-/// <param name="AllowedOrigins">The origins of the pages that embed it.</param>
-/// <param name="ExpiresAt">When the token stops working.</param>
-public sealed record IssueAssistantEmbedTokenRequest(IReadOnlyList<string> AllowedOrigins, DateTimeOffset ExpiresAt);
-
-/// <summary>A public assistant as its page and widget show it.</summary>
-/// <param name="Id">The assistant.</param>
-/// <param name="Name">Its name.</param>
-/// <param name="Description">What it is for.</param>
-/// <param name="Greeting">What it says first.</param>
-public sealed record PublicAssistantDto(AssistantId Id, string Name, string? Description, string? Greeting);
-
-/// <summary>The header a visitor of a public assistant names themself by: an id the widget makes and keeps in the browser.</summary>
-public static class PublicVisitors
-{
-    /// <summary>The header.</summary>
-    public const string Header = "X-PrismRag-Visitor";
-
-    /// <summary>The longest visitor id.</summary>
-    public const int MaximumLength = 64;
-}

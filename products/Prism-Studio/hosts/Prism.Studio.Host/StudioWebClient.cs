@@ -21,13 +21,30 @@ public static class StudioWebClient
         "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; " +
         "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
-    /// <summary>The policy of the embedded chat's page. Its frame ancestors are the embed token's origins (L10, section 12), which the public
-    /// routes of T9.2 supply; until then the page may not be framed.</summary>
+    /// <summary>The policy of the embedded chat's page without a valid token in its address: it may not be framed. With one, its frame ancestors
+    /// are the token's origins (L10, section 12; T9.2): <see cref="EmbedPolicyFor"/>.</summary>
     public const string EmbedPolicy =
         "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; " +
         "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
     private const string ImmutableCache = "public, max-age=31536000, immutable";
+
+    /// <summary>The policy of the embedded chat's page for an embed token's origins: framed by pages of those origins only.</summary>
+    public static string EmbedPolicyFor(IEnumerable<string> origins) =>
+        EmbedPolicy.Replace("frame-ancestors 'none'", "frame-ancestors " + Infrastructure.Security.EmbedOrigins.FrameAncestors(origins), StringComparison.Ordinal);
+
+    // The embedded page's policy for the token its address names (?token=), when the token is valid; otherwise it may not be framed.
+    private static async Task<string> EmbedPolicyAsync(HttpContext context)
+    {
+        if (context.Request.Query["token"].ToString() is { Length: > 0 } token
+            && context.RequestServices.GetService<Workspaces.Credentials.CredentialStore>() is { } store
+            && await store.ResolveEmbedAsync(token, context.RequestAborted) is { IsSuccess: true } resolved)
+        {
+            return EmbedPolicyFor(resolved.Value.Origins);
+        }
+
+        return EmbedPolicy;
+    }
 
     /// <summary>The folder of the client's build: the configured one, or <c>web</c> beside the host's assemblies; null when there is none, and
     /// the host then serves the API alone.</summary>
@@ -82,7 +99,7 @@ public static class StudioWebClient
 
             var hashed = path.StartsWith("/assets/", StringComparison.Ordinal);
             var policy = !type.StartsWith("text/html", StringComparison.Ordinal) ? null
-                : path.Equals("/embed.html", StringComparison.OrdinalIgnoreCase) ? EmbedPolicy : ApplicationPolicy;
+                : path.Equals("/embed.html", StringComparison.OrdinalIgnoreCase) ? await EmbedPolicyAsync(context) : ApplicationPolicy;
             await SendAsync(context, file, type, hashed ? ImmutableCache : "no-cache", policy);
             return;
         }
@@ -94,7 +111,7 @@ public static class StudioWebClient
             return;
         }
 
-        await SendAsync(context, page, "text/html; charset=utf-8", "no-cache", embed ? EmbedPolicy : ApplicationPolicy);
+        await SendAsync(context, page, "text/html; charset=utf-8", "no-cache", embed ? await EmbedPolicyAsync(context) : ApplicationPolicy);
     }
 
     private static async Task SendAsync(HttpContext context, IFileInfo file, string contentType, string cache, string? policy)
