@@ -17,14 +17,14 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T4 Identity and Workspaces | 8 | 10 | 0 | 0 | 0 | 8 |
 | T5 The Canvas and Design | 6 | 7 | 0 | 0 | 0 | 6 |
 | T6 Compilers and Publication | 6 | 7 | 0 | 0 | 0 | 6 |
-| T7 Flows at Run Time | 7 | 9 | 7 | 0 | 0 | 0 |
+| T7 Flows at Run Time | 7 | 9 | 6 | 0 | 0 | 1 |
 | T8 The Catalogue | 5 | 5 | 4 | 0 | 0 | 1 |
 | T9 Apps: Delivery | 6 | 7 | 6 | 0 | 0 | 0 |
 | T10 Context Layers | 6 | 8 | 6 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 5 | 0 | 0 | 1 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
 | T13 The Web Client | 13 | 19 | 0 | 0 | 0 | 13 |
-| **Total** | **96** | **112.5** | **35** | **0** | **0** | **61** |
+| **Total** | **96** | **112.5** | **34** | **0** | **0** | **62** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -140,7 +140,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
-| T7.1 | The node pack arrives | L | T5.3, T2.7; `RAG-C3.2` | Not started | |
+| T7.1 | The node pack arrives | L | T5.3, T2.7; `RAG-C3.2` | Done | 30538ad2. Prism.Studio.Nodes switched on: the executor base (limits steps, tokens, deadline and cost with run.step_limit, run.time_limit, run.token_limit, run.cost_limit; onError fail, default, branch; retries doubling to 5 minutes; summaries cut to 2,000 characters; the four node events; the state scopes; a value over 64 KB in IRunBlobStore), FlowWiring over NodeFactories (the back half of the moved compiler, from a valid graph), the node types in final form (begin, message, switch, text, variable-assigner, variable-aggregator, data-operations, list-operations, loop, iteration, parallel), FlowRules over RuleEvaluator for a switch's cases and a loop's until, IChildRunCoordinator for an iteration's items, AddStudioNodes. The other types have no factory: a flow holding one does not build in this host. Tests (Nodes 176): the moved node and executor-base tests (error policy, step limit, variables, routing, container golden graphs equal to the moved ones), ExecutorBaseTests (deadline, cost, cancellation within 2 s), NodeTypeContractTests over real executors, IterationExecutorTests, ItemBodyAndFailureTests, NodesRegistrationTests; StudioRunsNothingTests scan the pack (arch 44). Nodes coverage 89.8% of lines and 84.4% of branches; Canvas 1,043, Catalogue 8, client vitest 486. The mutation gate is not ready |
 | T7.2 | The flow plan's builder and the workflow source | L | T7.1, T6.2 | Not started | |
 | T7.3 | Composite nodes: agent, subflow, delay | M | T7.2, T2.2 | Not started | |
 | T7.4 | The approval gate and questions to a person | M | T7.2 | Not started | |
@@ -364,6 +364,7 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-27 | T6.4 | The resolver takes the node catalogue and the caller's context and reads no policy (pass 6 has judged it) and no context plane (a context layer is studio.context.not_installed until T10.3); it answers a ResolutionResult with the pins. Catalogue items are the workspace's: any member may use one, a key or an embedded visitor may not. Tools, MCP servers and skills have no catalogue rows until T8.2 to T8.4, so a document naming one does not resolve until then | L04, section 8, in the same change |
 | 2026-12-27 | T6.5 | A refusal for findings (studio.design.invalid) carries them as the problem's errors (field: the pointer, code: the rule, message), not a findings member; the version routes are the Design module's, which owns design_versions; artefacts are written one statement each through PostgreSqlArtifactWriter, in the same transaction; the expected number is checked under the lock and a later publication's is studio.publish.conflict (retryable). Setting an app's live version has no route until T9 (PUT …/apps/{app}/live) | L09, section 2.3, when it is next revised |
 | 2026-12-27 | T6.6 | A node run alone (…/draft/nodes/{node}:run) is a flow's, which runs from T7: the route answers studio.plane.unsupported until then, and an input taken from an earlier run's trace comes with it. A test run answers its event stream from the draft:run route itself (the client's contract); a run without an app is read by its builder only. The second approver reuses the publishing rules' SecondApprover and Approvers, which also govern setting a version live (T9); Studio's st: inbox items arrive here rather than in T11. The routes are draft:run and draft/nodes/{node}:run, as the client has them, not …/test-runs | The plan's T6.6 row and L09, section 3.4, when next revised |
+| 2026-12-27 | T7.1 | A node type's descriptor stays the built-in one of the canvas library (T5.3) and the factory names its type, rather than descriptors in code beside the executors; GET /catalog/nodes?kind=flow is unchanged and still offers the types the host cannot run yet, which fail at build until their package. A factory validates nothing: the validator of T5.5 has. An iteration runs every item as a child run through IChildRunCoordinator, as the moved code did, rather than a sequential body in the workflow for parallelism 1; its settings are the descriptor's (parallelism, onItemError). The begin descriptor is repeatable (T5.3 had it not, which gave it an approval port). The moved validator, pipeline, run-service and database tests are left out | L05, sections 5 and 6, when next revised |
 ;MfaServiceTests: OtpAuthUri read as Uri
 ;EmailTemplateTests: Editor is Builder
 ;MfaTestSupport.cs: sign-in answers 200 with the person (L09's Me), not 204
@@ -444,3 +445,4 @@ What Studio builds in place of something a component does not have yet (requirem
 | Until T8.2 to T8.4: a design that names a tool, an MCP server or a skill cannot be published, since the catalogue reader has none (ICatalogueReader answers missing) | T6.4 | T8.2, T8.3, T8.4 | Open |
 | The milestone A drawn agent (T6 exit, DrawnAgentTests): the first milestone's agent has an HTTP tool, which the catalogue holds only from T8.2; the end-to-end test is written with T8.2, before T6's phase end | T6.5 | T8.2 | Open |
 | A node of a flow run alone, with input by hand or from an earlier run's trace (T6.6's …/draft/nodes/{node}:run), and test runs of flows | T6.6 | T7 | Open |
+| Until T7.3: an iteration with items fails with node.unavailable, as no child-run coordinator is registered; until T7.3 to T7.5 and T10.6, the canvas offers flow node types that the host cannot run | T7.1 | T7.3, T7.5, T10.6 | Open |
