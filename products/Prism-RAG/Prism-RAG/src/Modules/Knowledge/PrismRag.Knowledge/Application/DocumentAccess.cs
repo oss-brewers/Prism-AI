@@ -1,3 +1,4 @@
+using PrismRag.Knowledge.Contracts;
 using Microsoft.EntityFrameworkCore;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Search;
@@ -145,5 +146,32 @@ internal sealed class DocumentAccessWriter(KnowledgeDbContext context, PrismRag.
         {
             // No collection of the dataset's width: nothing was indexed in it.
         }
+    }
+}
+
+/// <summary>The documents the current caller may not read, each looked up once for the request (C5.4).</summary>
+internal sealed class DocumentAccessDirectory(IDocumentReadCheck reads) : IDocumentAccessDirectory
+{
+    private readonly Dictionary<DocumentId, bool> _known = [];
+
+    public async Task<IReadOnlySet<DocumentId>> UnreadableAsync(IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(documents);
+        var unreadable = new HashSet<DocumentId>();
+        foreach (var document in documents.Distinct())
+        {
+            if (!_known.TryGetValue(document, out var readable))
+            {
+                readable = await reads.MayReadAsync(document.ToString(), cancellationToken).ConfigureAwait(false);
+                _known[document] = readable;
+            }
+
+            if (!readable)
+            {
+                unreadable.Add(document);
+            }
+        }
+
+        return unreadable;
     }
 }

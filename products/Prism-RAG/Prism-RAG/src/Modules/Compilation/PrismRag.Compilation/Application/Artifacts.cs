@@ -16,7 +16,7 @@ namespace PrismRag.Compilation.Application;
 /// content, edited by a person (the edit kept by compilations until a regeneration), deleted; the graph, the skills
 /// directory and a document's outline and claims. The permission filter has checked the dataset before any of these runs.
 /// </summary>
-internal sealed class Artifacts(CompilationDbContext context, INavigationService navigation, TimeProvider clock)
+internal sealed class Artifacts(CompilationDbContext context, INavigationService navigation, TimeProvider clock, CompiledAccess access)
 {
     /// <summary>The longest body a person may write.</summary>
     public const int MaximumBody = 200_000;
@@ -37,16 +37,41 @@ internal sealed class Artifacts(CompilationDbContext context, INavigationService
             .OrderBy(artifact => artifact.Kind).ThenBy(artifact => artifact.Slug)
             .Skip(offset).Take(page.Limit + 1)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+        // What rests only on documents the caller may not read is left out; an entity is shown as they may see it (C5.4).
+        var visible = await access.VisibleAsync(rows.Take(page.Limit), cancellationToken).ConfigureAwait(false);
         return new Page<ArtifactDto>(
-            [.. rows.Take(page.Limit).Select(Dto)],
+            [.. visible.Select(entry => Dto(Shown(entry.Row, entry.Compiled)))],
             rows.Count > page.Limit ? Cursors.Encode((offset + page.Limit).ToString(CultureInfo.InvariantCulture)) : null,
             null);
     }
 
     public async Task<Result<ArtifactDetailDto>> GetAsync(DatasetId dataset, Guid id, CancellationToken cancellationToken) =>
         await context.Artifacts.AsNoTracking().FirstOrDefaultAsync(artifact => artifact.DatasetId == dataset && artifact.Id == id, cancellationToken).ConfigureAwait(false) is { } row
-            ? Detail(row)
+            && (await access.VisibleAsync([row], cancellationToken).ConfigureAwait(false)) is [var shown]
+            ? Detail(Shown(shown.Row, shown.Compiled))
             : _notFound;
+
+    // An artifact's row with the content the caller may see in place of what is stored.
+    private static Artifact Shown(Artifact row, CompiledArtifact compiled) =>
+        compiled == ArtifactStore.ToCompiled(row) ? row : new Artifact
+        {
+            Id = row.Id,
+            WorkspaceId = row.WorkspaceId,
+            DatasetId = row.DatasetId,
+            DocumentId = row.DocumentId,
+            Kind = row.Kind,
+            Slug = row.Slug,
+            Title = row.Title,
+            ParentId = row.ParentId,
+            Body = JsonSerializer.Serialize(new { body = compiled.Body, fields = compiled.Fields }),
+            Summary = row.Summary,
+            Sources = JsonSerializer.Serialize(compiled.SourceChunkIds),
+            ContentHash = row.ContentHash,
+            IsManual = row.IsManual,
+            Generation = row.Generation,
+            UpdatedReason = row.UpdatedReason,
+            UpdatedAt = row.UpdatedAt,
+        };
 
     /// <summary>A person's edit: the artifact is marked manual, which compilations keep until a regeneration.</summary>
     public async Task<Result<ArtifactDetailDto>> UpdateAsync(DatasetId dataset, Guid id, UpdateArtifactRequest request, CancellationToken cancellationToken)
@@ -92,14 +117,14 @@ internal sealed class Artifacts(CompilationDbContext context, INavigationService
 
     public async Task<Result<ArtifactGraphDto>> GraphAsync(DatasetId dataset, CancellationToken cancellationToken)
     {
-        var entities = await context.Artifacts.AsNoTracking().Where(artifact => artifact.DatasetId == dataset && artifact.Kind == ArtifactKinds.Graph && artifact.Slug.StartsWith("entity/"))
-            .OrderBy(artifact => artifact.Title).ToListAsync(cancellationToken).ConfigureAwait(false);
-        var ids = entities.Select(entity => entity.Id).ToList();
-        var edges = await context.Edges.AsNoTracking().Where(edge => edge.DatasetId == dataset && ids.Contains(edge.FromId))
-            .OrderBy(edge => edge.FromId).ThenBy(edge => edge.ToId).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var entities = await access.VisibleAsync(await context.Artifacts.AsNoTracking().Where(artifact => artifact.DatasetId == dataset && artifact.Kind == ArtifactKinds.Graph && artifact.Slug.StartsWith("entity/"))
+            .OrderBy(artifact => artifact.Title).ToListAsync(cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        var ids = entities.Select(entity => entity.Row.Id).ToHashSet();
+        var edges = (await context.Edges.AsNoTracking().Where(edge => edge.DatasetId == dataset)
+            .OrderBy(edge => edge.FromId).ThenBy(edge => edge.ToId).ToListAsync(cancellationToken).ConfigureAwait(false))
+            .Where(edge => ids.Contains(edge.FromId) && ids.Contains(edge.ToId)).ToList();
         return new ArtifactGraphDto(
-            [.. entities.Select(entity => (Row: entity, Compiled: ArtifactStore.ToCompiled(entity)))
-                .Select(entity => new GraphNodeDto(entity.Row.Id, entity.Row.Title, entity.Compiled.Fields.GetValueOrDefault("type") ?? string.Empty, entity.Compiled.Body, entity.Compiled.SourceChunkIds.Count))],
+            [.. entities.Select(entity => new GraphNodeDto(entity.Row.Id, entity.Row.Title, entity.Compiled.Fields.GetValueOrDefault("type") ?? string.Empty, entity.Compiled.Body, entity.Compiled.SourceChunkIds.Count))],
             [.. edges.Select(edge => new GraphEdgeDto(edge.FromId, edge.ToId, edge.Relation, edge.Weight))]);
     }
 

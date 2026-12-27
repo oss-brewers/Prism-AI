@@ -144,15 +144,48 @@ public sealed class GraphCompiler : IKnowledgeCompiler
         var resolver = new EntityResolver(CompilerCalls.Fraction(context.Settings, "similarity", 0.92, 0.5, 1));
         var mentions = contributions.Values.SelectMany(contribution => contribution.Entities).Select(entity => new ExtractedEntity(entity.Name, entity.Type, entity.Description ?? string.Empty, entity.Sources)).ToList();
         var entities = await resolver.ResolveAsync(mentions, context.EmbeddingModel, cancellationToken).ConfigureAwait(false);
+
+        // Which document each chunk of a contribution comes from, so that an entity keeps each document's part apart
+        // (L07, section 3.2): what a caller may read of it is rebuilt from the parts of the documents they may read.
+        var documentOf = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (document, contribution) in contributions)
+        {
+            foreach (var chunk in contribution.Entities.SelectMany(entity => entity.Sources).Concat(contribution.Relations.SelectMany(relation => relation.Sources)))
+            {
+                documentOf.TryAdd(chunk, document);
+            }
+        }
+
         foreach (var entity in entities)
         {
+            var names = entity.Aliases.Append(entity.Name).Select(EntityResolver.Normalise).ToHashSet(StringComparer.Ordinal);
+            var descriptions = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            foreach (var (document, contribution) in contributions)
+            {
+                var parts = contribution.Entities.Where(mention => names.Contains(EntityResolver.Normalise(mention.Name)) && string.Equals(mention.Type, entity.Type, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(mention.Description))
+                    .Select(mention => mention.Description!.Trim()).Distinct(StringComparer.Ordinal).ToList();
+                if (parts.Count > 0)
+                {
+                    descriptions[document] = string.Join(" ", parts);
+                }
+            }
+
+            var sourcesByDocument = entity.Sources.GroupBy(chunk => documentOf.GetValueOrDefault(chunk, "unknown"), StringComparer.Ordinal)
+                .OrderBy(group => group.Key, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.ToList(), StringComparer.Ordinal);
             await context.WriteArtifactAsync(new CompiledArtifact
             {
                 Key = entity.Key,
                 Title = entity.Name,
                 Body = entity.Description.Length > 0 ? entity.Description : entity.Name,
                 SourceChunkIds = entity.Sources,
-                Fields = new Dictionary<string, string>(StringComparer.Ordinal) { ["type"] = entity.Type, ["aliases"] = string.Join("; ", entity.Aliases) },
+                Fields = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["type"] = entity.Type,
+                    ["aliases"] = string.Join("; ", entity.Aliases),
+                    [CompiledRecords.SourceDocuments] = string.Join(',', sourcesByDocument.Keys.Where(document => document != "unknown")),
+                    [CompiledRecords.Descriptions] = JsonSerializer.Serialize(descriptions),
+                    [CompiledRecords.SourcesByDocument] = JsonSerializer.Serialize(sourcesByDocument),
+                },
             }, cancellationToken).ConfigureAwait(false);
             written++;
         }

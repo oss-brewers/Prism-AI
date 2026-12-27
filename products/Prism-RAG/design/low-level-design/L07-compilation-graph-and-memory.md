@@ -195,6 +195,8 @@ The readable set of restricted documents is found by one query on `documents` fo
 
 When a document's access changes: `UPDATE artifacts … WHERE source_documents @> ARRAY[$doc]` recomputes access for each, and their records are patched in place with `ISearchIndex.PatchAsync`.
 
+As built in C5.4: access is decided when compiled knowledge is read, from the source documents and the caller's access to them at that moment (`IDocumentAccessDirectory`), so nothing is stored or patched; a search keeps an entity record only for a caller who may read every source document, and navigation and the artifact routes rebuild a partly readable entity.
+
 ## 5. Memory
 
 *Stays*, with two changes: extraction runs on a template, and a user can be forgotten in one call.

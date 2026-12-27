@@ -28,7 +28,7 @@ public sealed class RetrievalContractTests(PostgresFixture server) : IClassFixtu
 
         var routes = ModuleRoutes.Mapped(host, typeof(RetrievalModule).Assembly);
 
-        routes.Should().HaveCount(14, "a route that goes, or comes, is a change of the API");
+        routes.Should().HaveCount(16, "a route that goes, or comes, is a change of the API");
         ModuleRoutes.Described().Should().Contain(routes);
     }
 }

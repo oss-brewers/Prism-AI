@@ -171,6 +171,9 @@ internal sealed record Seed(string Id, string Text, DocumentId? Document = null,
     /// <summary>The principals of the record's document access list, as the indexer writes them (FR-CON-011); none for an open document.</summary>
     public IReadOnlyList<string>? Acl { get; init; }
 
+    /// <summary>The documents a compiled record, such as an entity, rests on (C5.4).</summary>
+    public IReadOnlyList<DocumentId>? SourceDocuments { get; init; }
+
     /// <summary>The record id of the parent of a child chunk.</summary>
     public string? Parent { get; init; }
 
@@ -275,6 +278,11 @@ internal sealed class RetrievalHarness : IDisposable
         if (DocumentAccess.Field(seed.Acl) is { } principals)
         {
             fields[IndexFields.AclPrincipals] = principals;
+        }
+
+        if (seed.SourceDocuments is { } sources)
+        {
+            fields[IndexFields.SourceDocuments] = sources.Select(source => source.ToString()).ToArray();
         }
 
         return new IndexRecord

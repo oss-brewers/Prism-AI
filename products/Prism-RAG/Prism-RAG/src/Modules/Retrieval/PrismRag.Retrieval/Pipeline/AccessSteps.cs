@@ -1,3 +1,5 @@
+using PrismRag.Abstractions.Documents;
+using PrismRag.SharedKernel.Ids;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Access;
@@ -72,4 +74,62 @@ internal sealed class AclFilterStep(DocumentAccessFilter access, ISearchIndexPro
 
         await next(context, cancellationToken).ConfigureAwait(false);
     }
+}
+
+/// <summary>
+/// Step 690 (L07, section 4; C5.4): a graph's entity records are left out of a search that does not name their kind, and
+/// compiled records that rest on several documents, such as entities, carry their source documents: such a record is kept
+/// only for a caller who may read every one of them, since a record's text cannot be cut to what they may read, which
+/// navigation does instead. The check is made once for the request's candidates.
+/// </summary>
+internal sealed class CompiledAccessStep(IServiceProvider services) : IBuiltInRetrievalStep
+{
+    public string Id => RetrievalSteps.CompiledAccess;
+
+    public int Order => 690;
+
+    public async Task InvokeAsync(RetrievalContext context, RetrievalDelegate next, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(next);
+        var run = RetrievalRun.Of(context);
+        if (run.Settings.Kinds is not { } kinds || !kinds.Contains(CompiledRecords.Entity, StringComparer.Ordinal))
+        {
+            var entities = context.Candidates.Where(hit => RecordFields.Text(hit.Record.Fields.GetValueOrDefault(IndexFields.Kind)) == CompiledRecords.Entity).ToHashSet();
+            if (entities.Count > 0)
+            {
+                var others = context.Candidates.Where(hit => !entities.Contains(hit)).ToList();
+                context.Candidates.Clear();
+                foreach (var hit in others)
+                {
+                    context.Candidates.Add(hit);
+                }
+            }
+        }
+
+        var resting = context.Candidates.Select(hit => (Hit: hit, Sources: Sources(hit.Record))).Where(entry => entry.Sources.Count > 0).ToList();
+        if (resting.Count > 0 && services.GetService(typeof(IDocumentAccessDirectory)) is IDocumentAccessDirectory access)
+        {
+            var unreadable = await access.UnreadableAsync([.. resting.SelectMany(entry => entry.Sources).Distinct()], cancellationToken).ConfigureAwait(false);
+            if (unreadable.Count > 0)
+            {
+                var dropped = resting.Where(entry => entry.Sources.Any(unreadable.Contains)).Select(entry => entry.Hit).ToHashSet();
+                var kept = context.Candidates.Where(hit => !dropped.Contains(hit)).ToList();
+                context.Candidates.Clear();
+                foreach (var hit in kept)
+                {
+                    context.Candidates.Add(hit);
+                }
+
+                run.Note($"{dropped.Count} compiled records resting on documents the caller may not read were left out.");
+            }
+        }
+
+        await next(context, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static List<DocumentId> Sources(IndexRecord record) =>
+        record.Fields.TryGetValue(IndexFields.SourceDocuments, out var value)
+            ? [.. RecordFields.List(value).Select(RecordFields.Text).Select(text => DocumentId.TryParse(text, out var id) ? id : (DocumentId?)null).OfType<DocumentId>()]
+            : [];
 }

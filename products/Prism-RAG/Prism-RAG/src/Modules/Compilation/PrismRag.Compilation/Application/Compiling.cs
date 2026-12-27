@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Models;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
@@ -476,6 +477,12 @@ internal sealed class CompileRunner(
                 // The edges of the dataset's kind are replaced by those the compilation wrote, between the artifacts saved.
                 await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
                 counters["edges"] = await artifacts.ReplaceEdgesAsync(claim.Workspace, claim.Dataset, claim.Kind, null, compiling.Edges, cancellationToken).ConfigureAwait(false);
+
+                // A graph's entities are found by search as records of kind entity (C5.4).
+                if (claim.Kind == ArtifactKinds.Graph && services.GetService(typeof(ISearchIndexProvider)) is ISearchIndexProvider search)
+                {
+                    counters["entityRecords"] = await EntityRecords.SyncAsync(search, datasets, embeddings, claim.Workspace, claim.Dataset, compiling.Written, compiling.Deleted, cancellationToken).ConfigureAwait(false);
+                }
             }
 
             run.Counters = JsonSerializer.Serialize(counters);

@@ -246,3 +246,50 @@ public sealed class GraphOntologyTests
         outcome.Warnings.Should().Contain(warning => warning.Code == GraphCompiler.OntologyUnavailableWarning);
     }
 }
+
+/// <summary>An entity keeps each document's part apart (C5.4, <c>GraphMergeTests</c>; L07, section 3.2).</summary>
+[Trait("Category", "Unit")]
+public sealed class GraphMergeTests
+{
+    private static readonly DocumentId _first = DocumentId.New();
+
+    private static readonly DocumentId _second = DocumentId.New();
+
+    private static Chunk Of(DocumentId document, int ordinal, string text) => new()
+    {
+        Id = Chunk.ComputeId(document, ChunkKind.Text, ordinal, text),
+        Kind = ChunkKind.Text,
+        Ordinal = ordinal,
+        Text = text,
+        TokenCount = 5,
+        Fields = new Dictionary<string, object?>(StringComparer.Ordinal) { ["document_id"] = document.ToString() },
+    };
+
+    private static async Task<KitCompilationContext> CompileAsync(IReadOnlyList<Chunk> chunks, CompilationPlan plan, IReadOnlyList<CompiledArtifact>? stored = null)
+    {
+        var context = new KitCompilationContext(WorkspaceId.New(), DatasetId.New(), null, null, new RuleChatClient(), chunks, plan) { Stored = stored ?? [] };
+        await new GraphCompiler().CompileAsync(context, TestContext.Current.CancellationToken);
+        return context;
+    }
+
+    [Fact]
+    public async Task An_entity_two_documents_name__holds_each_one_s_description_and_sources_apart__and_a_removed_one_is_subtracted()
+    {
+        var first = Of(_first, 0, "E|Analytical Engine|product|A machine designed by Babbage.");
+        var second = Of(_second, 0, "E|Analytical Engine|product|Described in Lovelace's notes.");
+        var both = await CompileAsync([first, second], new CompilationPlan([_first, _second], []));
+        var engine = both.Written.Single(artifact => artifact.Title == "Analytical Engine");
+
+        engine.Fields[CompiledRecords.SourceDocuments].Split(',').Should().BeEquivalentTo([_first.ToString(), _second.ToString()]);
+        var descriptions = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(engine.Fields[CompiledRecords.Descriptions])!;
+        (descriptions[_first.ToString()], descriptions[_second.ToString()]).Should().Be(("A machine designed by Babbage.", "Described in Lovelace's notes."));
+        var sources = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, List<string>>>(engine.Fields[CompiledRecords.SourcesByDocument])!;
+        sources[_first.ToString()].Should().Equal(first.Id);
+
+        // The second document removed: its contribution and its part of the entity go.
+        var removed = await CompileAsync([first], new CompilationPlan([], [_second]), both.Written);
+        var left = removed.Written.Single(artifact => artifact.Title == "Analytical Engine");
+        left.Fields[CompiledRecords.SourceDocuments].Should().Be(_first.ToString());
+        left.SourceChunkIds.Should().Equal(first.Id);
+    }
+}

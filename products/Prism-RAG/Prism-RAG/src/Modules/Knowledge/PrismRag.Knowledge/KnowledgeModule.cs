@@ -55,6 +55,7 @@ public static class KnowledgeModule
         services.AddScoped<DocumentAccessWriter>();
         services.AddScoped<DocumentReadAccess>();
         services.AddScoped<IDocumentReadCheck>(provider => provider.GetRequiredService<DocumentReadAccess>());
+        services.AddScoped<IDocumentAccessDirectory, DocumentAccessDirectory>();
         services.AddScoped<IDocumentLifecycle, DocumentLifecycle>();
         services.AddScoped<DatasetTemplates>();
         services.AddScoped<PrismRag.Abstractions.Functions.IReferenceData, ReferenceData>();

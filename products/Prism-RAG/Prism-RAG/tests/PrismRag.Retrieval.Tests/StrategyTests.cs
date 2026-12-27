@@ -288,3 +288,42 @@ public sealed class HybridStrategyConformance
         faults.Should().BeEmpty();
     }
 }
+
+/// <summary>Entity records in a search (C5.4): left out unless named, and kept only for a caller who may read all they rest on.</summary>
+[Trait("Category", "Unit")]
+public sealed class EntityRecordSearchTests
+{
+    private sealed class Directory(params DocumentId[] unreadable) : PrismRag.Knowledge.Contracts.IDocumentAccessDirectory
+    {
+        public Task<IReadOnlySet<DocumentId>> UnreadableAsync(IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlySet<DocumentId>>(documents.Where(unreadable.Contains).ToHashSet());
+    }
+
+    private static readonly DocumentId _open = DocumentId.New();
+
+    private static readonly DocumentId _restricted = DocumentId.New();
+
+    private static async Task<IReadOnlyList<string>> FoundAsync(IReadOnlyList<string>? kinds, params DocumentId[] unreadable)
+    {
+        using var harness = new RetrievalHarness(configure: services => services.AddScoped<PrismRag.Knowledge.Contracts.IDocumentAccessDirectory>(_ => new Directory(unreadable)));
+        await harness.SeedAsync(
+            new Seed("leave", "Annual leave for Acme staff is twenty-five days."),
+            new Seed("acme", "Acme is the supplier of steel and annual leave rules.", Kind: "entity") { SourceDocuments = [_open] },
+            new Seed("secret", "Acme secret project annual leave codename.", Kind: "entity") { SourceDocuments = [_open, _restricted] });
+        var response = (await harness.RetrieveAsync("Acme annual leave", request => request with { Settings = request.Settings with { SimilarityThreshold = 0, Kinds = kinds } })).Value;
+        return [.. response.Chunks.Select(chunk => chunk.Id)];
+    }
+
+    [Fact]
+    public async Task A_search_that_names_no_kind__finds_no_entity_record()
+    {
+        (await FoundAsync(null)).Should().Equal("leave");
+    }
+
+    [Fact]
+    public async Task A_search_of_entities__finds_them__and_leaves_out_one_resting_on_a_document_the_caller_may_not_read()
+    {
+        (await FoundAsync(["entity"])).Should().BeEquivalentTo("acme", "secret");
+        (await FoundAsync(["entity"], _restricted)).Should().Equal("acme");
+    }
+}

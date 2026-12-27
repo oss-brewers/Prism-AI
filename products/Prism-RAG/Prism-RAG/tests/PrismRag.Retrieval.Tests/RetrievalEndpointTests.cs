@@ -119,7 +119,7 @@ public sealed class RetrievalEndpointTests(RetrievalApiHost fixture) : IClassFix
         first.GetProperty("relevance").GetDouble().Should().BePositive();
         first.GetProperty("keywordSimilarity").GetDouble().Should().BePositive();
         first.GetProperty("highlightedText").GetString().Should().Contain("<em>");
-        body.GetProperty("trace").GetProperty("steps").GetArrayLength().Should().Be(14, "the built-in steps, the document access lists of slot 150 among them");
+        body.GetProperty("trace").GetProperty("steps").GetArrayLength().Should().Be(15, "the built-in steps, the document access lists of slot 150 and compiled access of slot 690 among them");
     }
 
     [Theory]

@@ -43,6 +43,7 @@ public static class CompilationModule
         services.AddScoped<CompilationCache>();
         services.AddScoped<CompileRunner>();
         services.TryAddScoped<IDocumentCompilation, DocumentCompilation>();
+        services.TryAddScoped(provider => new CompiledAccess(provider.GetService<PrismRag.Knowledge.Contracts.IDocumentAccessDirectory>()));
         services.TryAddScoped<INavigationService, NavigationService>();
         services.AddScoped<Artifacts>();
 

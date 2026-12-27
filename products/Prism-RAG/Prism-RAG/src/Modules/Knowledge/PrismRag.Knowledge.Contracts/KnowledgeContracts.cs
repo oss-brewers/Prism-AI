@@ -1203,3 +1203,16 @@ public interface IIngestionTemplateModes
     /// <param name="resolved">The resolved document of an ingestion template.</param>
     (ParsingMode Mode, IReadOnlyList<string> Extractions) Of(JsonElement resolved);
 }
+
+/// <summary>
+/// Which documents the current caller may not read (L07, section 4; C5.4): compiled knowledge that rests on several
+/// documents, such as an entity, is shown only from those the caller may read. Evaluated when it is read, so a change of a
+/// document's access takes effect at once.
+/// </summary>
+public interface IDocumentAccessDirectory
+{
+    /// <summary>The documents of the set the current caller may not read; empty when they may read all.</summary>
+    /// <param name="documents">The documents.</param>
+    /// <param name="cancellationToken">Cancels the lookup.</param>
+    Task<IReadOnlySet<DocumentId>> UnreadableAsync(IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken);
+}

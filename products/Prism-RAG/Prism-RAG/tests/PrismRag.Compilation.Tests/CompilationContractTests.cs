@@ -23,7 +23,7 @@ public sealed class CompilationContractTests(CompilationApiHost host) : IClassFi
     [Fact]
     public void The_routes__are_those_of_the_api_description()
     {
-        ModuleRoutes.Mapped(host.Host, "Compilation").Should().HaveCount(18).And.Equal(ModuleRoutes.Described("Compilation"));
+        ModuleRoutes.Mapped(host.Host, "Compilation").Should().HaveCount(20).And.Equal(ModuleRoutes.Described("Compilation"));
     }
 
     [Fact]

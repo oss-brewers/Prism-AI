@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Access;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -54,6 +55,10 @@ internal sealed class CompilationEndpointModule : IEndpointModule
         // The artifacts (FR-KC-022, FR-KC-023): read by whoever reads the dataset, edited and deleted by whoever edits it.
         datasets.MapGet("/{datasetId}/artifacts", ListArtifactsAsync).WithName("ListArtifacts").Produces<Page<ArtifactDto>>()
             .RequirePermission(Permission.Read, ReadScope, KnowledgeResources.Dataset);
+        datasets.MapGet("/{datasetId}/graph/entities", EntitiesAsync).WithName("ListGraphEntities").WithSummary("The entities of the dataset's graph that a query names, as the caller may see them.")
+            .Produces<IReadOnlyList<GraphEntity>>().RequirePermission(Permission.Read, ReadScope, KnowledgeResources.Dataset);
+        datasets.MapGet("/{datasetId}/graph/neighbours", NeighboursAsync).WithName("ListGraphNeighbours").WithSummary("The relations from and to the entity of the key, to a depth of 1 or 2, between entities the caller may see.")
+            .Produces<IReadOnlyList<GraphRelation>>().RequirePermission(Permission.Read, ReadScope, KnowledgeResources.Dataset);
         datasets.MapGet("/{datasetId}/artifacts/graph", GraphAsync).WithName("GetArtifactGraph").Produces<ArtifactGraphDto>()
             .RequirePermission(Permission.Read, ReadScope, KnowledgeResources.Dataset);
         datasets.MapGet("/{datasetId}/artifacts/{artifactId:guid}", GetArtifactAsync).WithName("GetArtifact").Produces<ArtifactDetailDto>()
@@ -101,6 +106,12 @@ internal sealed class CompilationEndpointModule : IEndpointModule
         var result = await artifacts.DeleteAsync(DatasetId.Parse(datasetId), artifactId, context.RequestAborted).ConfigureAwait(false);
         return result.IsSuccess ? Results.NoContent() : result.Error.ToProblem();
     }
+
+    private static async Task<IResult> EntitiesAsync(string datasetId, string? q, int? limit, INavigationService navigation, HttpContext context) =>
+        Results.Ok(await navigation.EntitiesAsync([DatasetId.Parse(datasetId)], q, null, limit ?? 50, context.RequestAborted).ConfigureAwait(false));
+
+    private static async Task<IResult> NeighboursAsync(string datasetId, string key, int? depth, int? limit, INavigationService navigation, HttpContext context) =>
+        Results.Ok(await navigation.RelationsAsync(DatasetId.Parse(datasetId), key, depth ?? 1, limit ?? 50, context.RequestAborted).ConfigureAwait(false));
 
     private static async Task<IResult> GraphAsync(string datasetId, Artifacts artifacts, HttpContext context) =>
         (await artifacts.GraphAsync(DatasetId.Parse(datasetId), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();

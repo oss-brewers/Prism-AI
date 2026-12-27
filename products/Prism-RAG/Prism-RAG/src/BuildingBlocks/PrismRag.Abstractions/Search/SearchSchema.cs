@@ -222,6 +222,12 @@ public static class IndexFields
     /// without it is open to every reader of its dataset.
     /// </summary>
     public const string AclPrincipals = "acl_principals";
+
+    /// <summary>An entity record's type (L03, section 2.1; C5.4).</summary>
+    public const string EntityType = "entity_type";
+
+    /// <summary>The documents a compiled record rests on, whose access decides who may read it (L07, section 4; C5.4).</summary>
+    public const string SourceDocuments = "source_documents";
 }
 
 /// <summary>
@@ -597,6 +603,8 @@ public static class ChunkCollection
         FieldSpec.Keyword(IndexFields.ChunkId),
         FieldSpec.DateTime(IndexFields.UpdatedAt),
         FieldSpec.Keyword(IndexFields.AclPrincipals, isArray: true),
+        FieldSpec.Keyword(IndexFields.EntityType),
+        FieldSpec.Keyword(IndexFields.SourceDocuments, isArray: true),
         FieldSpec.DenseVector(IndexFields.Vector, dimensions),
     ]);
 }

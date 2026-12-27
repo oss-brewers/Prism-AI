@@ -23,6 +23,7 @@ internal static class RetrievalSteps
     public const string QueryAnalysis = "retrieval.query-analysis";
     public const string Recall = "retrieval.recall";
     public const string GenerationGuard = "retrieval.generation-guard";
+    public const string CompiledAccess = "retrieval.compiled-access";
     public const string Ranking = "retrieval.ranking";
     public const string ThresholdAndPage = "retrieval.threshold-and-page";
     public const string Expand = "retrieval.expand";

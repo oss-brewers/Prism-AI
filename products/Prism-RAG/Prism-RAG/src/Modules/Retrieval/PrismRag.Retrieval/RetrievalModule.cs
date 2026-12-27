@@ -62,6 +62,7 @@ public static class RetrievalModule
         [
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ScopeStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, AclFilterStep>(),
+            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, CompiledAccessStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, MultiTurnRewriteStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ExpansionStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, MetadataFilterStep>(),

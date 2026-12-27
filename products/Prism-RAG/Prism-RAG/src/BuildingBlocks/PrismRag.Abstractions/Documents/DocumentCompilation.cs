@@ -43,6 +43,18 @@ public static class CompiledRecords
 {
     /// <summary>The field of an artifact that names the kind of record it adds: <c>summary</c>, <c>tree_node</c> or <c>claim</c>.</summary>
     public const string Field = "record";
+
+    /// <summary>The kind of an entity record of a dataset's graph (C5.4), which a search leaves out unless it names it.</summary>
+    public const string Entity = "entity";
+
+    /// <summary>The field of an entity artifact that lists the documents it rests on, separated by commas.</summary>
+    public const string SourceDocuments = "source_documents";
+
+    /// <summary>The field of an entity artifact that holds each document's description, as a JSON object by document.</summary>
+    public const string Descriptions = "descriptions";
+
+    /// <summary>The field of an entity artifact that holds each document's source chunks, as a JSON object by document.</summary>
+    public const string SourcesByDocument = "sources_by_document";
 }
 
 /// <summary>A document whose compiled structure matches a query, with a short outline (design document 06, section 14.1, <c>navigate_tree</c>).</summary>
@@ -84,6 +96,44 @@ public sealed record DocumentStructure(DatasetId Dataset, DocumentId Document, I
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
 public sealed record GraphNeighbourhood(DatasetId Dataset, string Entity, IReadOnlyList<string> NeighbourChunkIds);
 
+/// <summary>An entity of a dataset's graph as the caller may see it (L07, section 6; C5.4).</summary>
+/// <param name="Dataset">Its dataset.</param>
+/// <param name="Key">Its key.</param>
+/// <param name="Name">Its canonical name.</param>
+/// <param name="Type">Its type.</param>
+/// <param name="Description">What the documents the caller may read say of it.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record GraphEntity(DatasetId Dataset, string Key, string Name, string Type, string Description)
+{
+    /// <summary>The other names it was found under.</summary>
+    public IReadOnlyList<string> Aliases { get; init; } = [];
+
+    /// <summary>The documents it rests on that the caller may read.</summary>
+    public IReadOnlyList<DocumentId> SourceDocuments { get; init; } = [];
+
+    /// <summary>Its source chunks in those documents.</summary>
+    public IReadOnlyList<string> SourceChunkIds { get; init; } = [];
+}
+
+/// <summary>A relation of a dataset's graph between two entities the caller may see (C5.4).</summary>
+/// <param name="From">The key of the entity it starts at.</param>
+/// <param name="To">The key of the entity it ends at.</param>
+/// <param name="Relation">Its type.</param>
+/// <param name="Weight">How often the documents state it.</param>
+/// <param name="Depth">How many steps from the entity asked for, 1 or 2.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record GraphRelation(string From, string To, string Relation, double Weight, int Depth)
+{
+    /// <summary>The name of the entity it starts at.</summary>
+    public string FromName { get; init; } = string.Empty;
+
+    /// <summary>The name of the entity it ends at.</summary>
+    public string ToName { get; init; } = string.Empty;
+
+    /// <summary>Its source chunks the caller may read.</summary>
+    public IReadOnlyList<string> SourceChunkIds { get; init; } = [];
+}
+
 /// <summary>
 /// The reads of compiled artifacts that retrieval and the agentic tools make (design document 05, section 13.3; design
 /// document 06, sections 10 and 14.1), which the Compilation module provides: the documents whose structure matches a
@@ -106,4 +156,25 @@ public interface INavigationService
 
     /// <summary>The entities of the datasets' graphs that the query names, each with its neighbours' source chunks.</summary>
     Task<IReadOnlyList<GraphNeighbourhood>> NeighboursAsync(IReadOnlyList<DatasetId> datasets, string query, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The entities of the datasets' graphs, by key or by a query their names or descriptions match, as the caller may see
+    /// them: rebuilt from the documents they may read, and none that rests only on others (C5.4).
+    /// </summary>
+    /// <param name="datasets">The datasets.</param>
+    /// <param name="query">Words their names or descriptions hold; null for any.</param>
+    /// <param name="keys">Their keys; null for any.</param>
+    /// <param name="limit">The most to give.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    Task<IReadOnlyList<GraphEntity>> EntitiesAsync(IReadOnlyList<DatasetId> datasets, string? query, IReadOnlyList<string>? keys, int limit, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<GraphEntity>>([]);
+
+    /// <summary>The relations from and to an entity, to a depth of 1 or 2, strongest first, between entities the caller may see (C5.4).</summary>
+    /// <param name="dataset">The dataset.</param>
+    /// <param name="key">The entity's key.</param>
+    /// <param name="depth">1 or 2.</param>
+    /// <param name="limit">The most to give.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    Task<IReadOnlyList<GraphRelation>> RelationsAsync(DatasetId dataset, string key, int depth, int limit, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<GraphRelation>>([]);
 }

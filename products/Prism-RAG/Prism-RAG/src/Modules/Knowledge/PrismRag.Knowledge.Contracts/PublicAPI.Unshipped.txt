@@ -611,6 +611,8 @@ PrismRag.Knowledge.Contracts.IDatasetCatalog.ReadableByNameAsync(System.Collecti
 PrismRag.Knowledge.Contracts.IDatasetRowQueries
 PrismRag.Knowledge.Contracts.IDatasetRowQueries.ColumnsAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.RowColumn!>!>!
 PrismRag.Knowledge.Contracts.IDatasetRowQueries.QueryAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, string! statement, System.TimeSpan timeout, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Knowledge.Contracts.RowQueryResult!>>!
+PrismRag.Knowledge.Contracts.IDocumentAccessDirectory
+PrismRag.Knowledge.Contracts.IDocumentAccessDirectory.UnreadableAsync(System.Collections.Generic.IReadOnlyCollection<PrismRag.SharedKernel.Ids.DocumentId>! documents, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlySet<PrismRag.SharedKernel.Ids.DocumentId>!>!
 PrismRag.Knowledge.Contracts.IDocumentLifecycle
 PrismRag.Knowledge.Contracts.IDocumentLifecycle.AbandonGenerationAsync(PrismRag.SharedKernel.Ids.DocumentId document, int generation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 PrismRag.Knowledge.Contracts.IDocumentLifecycle.ActivateGenerationAsync(PrismRag.SharedKernel.Ids.DocumentId document, int generation, PrismRag.Knowledge.Contracts.DocumentStats! stats, System.Collections.Generic.IReadOnlyList<string!>! stageResults, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
