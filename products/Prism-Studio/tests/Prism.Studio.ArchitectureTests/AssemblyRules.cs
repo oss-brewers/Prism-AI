@@ -20,6 +20,7 @@ public static class AssemblyRules
     /// <summary>Base classes with the same meaning: a vector store or one of its collections.</summary>
     public static readonly string[] ForbiddenBaseTypes =
     [
+        "Microsoft.Agents.AI.AIAgent",
         "Microsoft.Extensions.VectorData.VectorStore",
         "Microsoft.Extensions.VectorData.VectorStoreCollection`2",
     ];
@@ -66,7 +67,7 @@ public static class AssemblyRules
             {
                 if (ForbiddenBaseTypes.Contains(NameOf(baseType)))
                 {
-                    yield return $"{type.FullName} derives from {NameOf(baseType)}: Studio has no search index (STU-PLT-1)";
+                    yield return $"{type.FullName} derives from {NameOf(baseType)}: Studio has no agent loop and no search index of its own (STU-PLT-1)";
                 }
             }
         }

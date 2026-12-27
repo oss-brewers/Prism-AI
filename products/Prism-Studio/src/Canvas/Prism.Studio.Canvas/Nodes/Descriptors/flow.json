@@ -99,7 +99,7 @@
         }
       ],
       "requires": [],
-      "repeatable": false,
+      "repeatable": true,
       "uiHints": {
         "icon": "play"
       }

@@ -18,3 +18,7 @@ Moved by `git mv` from `products/Prism-RAG/Prism-RAG`. `Received/PrismRag.Plugin
 ## Received (Prism-RAG C3.3, 2026-12-27)
 
 `Received/PrismRag.Api.Tests/NodeReferenceDocTests.cs`: the API host's test of the node reference documentation, which the node pack serves. Moved by `git mv` from `products/Prism-RAG/Prism-RAG`, source files only; namespaces as they were; nothing here is compiled (`Received/**`).
+
+## Adapted (Studio T7.1, 2026-12-27)
+
+The project is live. Moved and adapted: the tests of the nodes in final form (`Types/`: NodeTests, DataNodeTests without the document generator, ContainerNodeTests and the container golden graphs, NodeEdgeTests, IterationExecutorTests over a recording coordinator) and the moved canvas tests of the executor base (`Execution/`: ErrorPolicyTests, StepLimitTests, VariableTests, CompilerRoutingTests, with their stubs and harness, from `Prism.Studio.Canvas.Tests/Received/Canvas`). Left out: the tests of the validator, of pipelines, of Prism-RAG's run service and checkpoint store, and of database failures, which Studio has elsewhere or not at all. Still waiting here: the tests of the nodes later packages complete (agent, categorize, retrieval, memory, tool, documents, multi-agent, approval wrappers), the conformance fixtures of the old descriptors, and the API's flow integration tests.

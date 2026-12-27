@@ -3,6 +3,7 @@
        the built assemblies of every source project this project references; a project joins the reflection rules by being referenced here. -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Runtime\Prism.Studio.Nodes\Prism.Studio.Nodes.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />

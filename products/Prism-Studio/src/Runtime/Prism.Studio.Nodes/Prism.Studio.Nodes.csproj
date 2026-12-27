@@ -1,6 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- A receiving project (T0.5; document 00, section 6): see RECEIVING.md. It compiles nothing until its adapting package switches it on. -->
+  <!-- The node pack (T7.1; L05, sections 4 to 6 and 9): the executors of a flow's nodes on Agent Framework workflows, moved from Prism-RAG by
+       its C3.2 and adapted. It holds no model client, no agent loop and no sandbox of its own (StudioRunsNothingTests). The moved code that is
+       not adapted yet waits in Received/ (RECEIVING.md). -->
   <PropertyGroup>
-    <PrismStudioReceiving>true</PrismStudioReceiving>
+    <RootNamespace>Prism.Studio.Nodes</RootNamespace>
+    <Description>The node pack of Prism AI Studio: the executors of a flow's nodes.</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Canvas\Prism.Studio.Canvas\Prism.Studio.Canvas.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Agents.AI.Workflows" />
+  </ItemGroup>
 </Project>

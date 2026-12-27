@@ -11,6 +11,10 @@ public sealed class StudioRunsNothingTests
         AssemblyRules.StudioAssemblies().Select(a => a.GetName().Name).Should().Contain("Prism.Studio.Abstractions");
 
     [Fact]
+    public void The_node_pack_is_scanned_it_holds_no_model_client_no_agent_loop_and_no_sandbox_of_its_own() =>
+        AssemblyRules.StudioAssemblies().Select(a => a.GetName().Name).Should().Contain(["Prism.Studio.Nodes", "Prism.Studio.Canvas"]);
+
+    [Fact]
     public void No_studio_type_is_a_model_client_a_run_loop_a_sandbox_or_a_search_index() =>
         AssemblyRules.StudioRunsNothing(AssemblyRules.StudioAssemblies()).Should().BeEmpty();
 

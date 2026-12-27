@@ -1,6 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- A receiving project (T0.5; document 00, section 6): see RECEIVING.md. It compiles nothing until its adapting package switches it on. -->
-  <PropertyGroup>
-    <PrismStudioReceiving>true</PrismStudioReceiving>
-  </PropertyGroup>
+  <!-- The node pack's tests (T7.1): the moved tests of the nodes in final form and of the executor base, on a bare Agent Framework workflow.
+       The moved tests of the nodes that later packages complete wait in Received/ (RECEIVING.md). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Runtime\Prism.Studio.Nodes\Prism.Studio.Nodes.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Golden\*.mmd" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
