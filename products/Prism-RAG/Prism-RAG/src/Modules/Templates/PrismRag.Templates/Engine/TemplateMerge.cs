@@ -16,9 +16,7 @@ internal static class TemplateMerge
     {
         ArgumentNullException.ThrowIfNull(parent);
         ArgumentNullException.ThrowIfNull(child);
-        var result = (JsonObject)parent.DeepClone();
-        MergeInto(result, child);
-        return result;
+        return TemplatePatch.Apply(parent, child);
     }
 
     /// <summary>
@@ -63,25 +61,6 @@ internal static class TemplateMerge
     }
 
     private static string? Name(JsonObject entry) => entry["name"] is JsonValue value && value.TryGetValue<string>(out var name) ? name : null;
-
-    private static void MergeInto(JsonObject target, JsonObject child)
-    {
-        foreach (var (name, value) in child)
-        {
-            if (value is null)
-            {
-                target.Remove(name);
-            }
-            else if (value is JsonObject childObject && target[name] is JsonObject targetObject)
-            {
-                MergeInto(targetObject, childObject);
-            }
-            else
-            {
-                target[name] = value.DeepClone();
-            }
-        }
-    }
 
     /// <summary>
     /// Where a pointer of the merged document came from (L04, section 5): the pointer itself when the child wrote that

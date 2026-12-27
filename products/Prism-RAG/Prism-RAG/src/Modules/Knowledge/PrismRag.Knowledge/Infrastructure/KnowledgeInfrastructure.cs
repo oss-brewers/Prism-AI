@@ -43,6 +43,8 @@ internal sealed class KnowledgeDbContext(DbContextOptions<KnowledgeDbContext> op
     public DbSet<StoredFile> Files => Set<StoredFile>();
 
     public DbSet<QuarantinedUpload> QuarantinedUploads => Set<QuarantinedUpload>();
+
+    public DbSet<DatasetTemplatePin> DatasetTemplatePins => Set<DatasetTemplatePin>();
 }
 
 /// <summary>The datasets that are not deleted. A deleted one is gone from every query but the purge job's.</summary>
@@ -84,6 +86,21 @@ internal static class JsonColumn
                     (left, right) => JsonSerializer.Serialize(left, _options) == JsonSerializer.Serialize(right, _options),
                     value => JsonSerializer.Serialize(value, _options).GetHashCode(StringComparison.Ordinal),
                     value => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value, _options), _options)!));
+}
+
+[EntityConfigurationFor(typeof(KnowledgeDbContext))]
+internal sealed class DatasetTemplatePinConfiguration : IEntityTypeConfiguration<DatasetTemplatePin>
+{
+    public void Configure(EntityTypeBuilder<DatasetTemplatePin> builder)
+    {
+        builder.ToTable("dataset_templates");
+        builder.HasKey(pin => pin.Id);
+        builder.Property(pin => pin.Id).ValueGeneratedNever();
+        builder.Property(pin => pin.WorkspaceId).HasColumnName("tenant_id");
+        builder.Property(pin => pin.Reference).HasMaxLength(200);
+        builder.HasOne<Dataset>().WithMany().HasForeignKey(pin => pin.DatasetId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(pin => new { pin.DatasetId, pin.Position }).IsUnique();
+    }
 }
 
 [EntityConfigurationFor(typeof(KnowledgeDbContext))]

@@ -115,6 +115,9 @@ public interface IIngestionService
     /// <summary>Starts one run per document; a document that already has a run that has not ended is refused.</summary>
     Task<Result<IReadOnlyList<IngestionRunDto>>> StartAsync(DatasetId dataset, IngestionDocumentsRequest request, string trigger, CancellationToken cancellationToken);
 
+    /// <summary>Ingests again, or with a dry run counts, the documents whose effective configuration changed since their last run.</summary>
+    Task<Result<ReapplyResponse>> ReapplyAsync(DatasetId dataset, ReapplyRequest request, CancellationToken cancellationToken);
+
     /// <summary>Cancels the documents' runs that have not ended; a queued one at once, a running one within seconds.</summary>
     Task<Result<IngestionCancelResponse>> CancelAsync(DatasetId dataset, IngestionDocumentsRequest request, CancellationToken cancellationToken);
 
@@ -155,3 +158,14 @@ public sealed record IngestionProgress(WorkspaceId WorkspaceId, IngestionRunDto 
     /// <inheritdoc />
     public static string EventType => "ingestion.progress";
 }
+
+/// <summary>A request to ingest again the documents whose configuration changed (L05, section 6).</summary>
+/// <param name="DryRun">Only count them.</param>
+/// <param name="DocumentIds">The documents to consider; all the dataset's ingested documents when absent.</param>
+public sealed record ReapplyRequest(bool DryRun = false, IReadOnlyList<DocumentId>? DocumentIds = null);
+
+/// <summary>Which documents' effective configuration differs from the one they were last ingested with.</summary>
+/// <param name="Changed">Those documents.</param>
+/// <param name="Unchanged">How many considered documents need nothing.</param>
+/// <param name="Runs">The runs started; empty for a dry run.</param>
+public sealed record ReapplyResponse(IReadOnlyList<DocumentId> Changed, int Unchanged, IReadOnlyList<IngestionRunDto> Runs);

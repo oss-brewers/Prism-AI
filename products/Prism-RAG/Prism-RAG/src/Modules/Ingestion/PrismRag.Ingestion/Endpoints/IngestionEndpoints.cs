@@ -34,6 +34,8 @@ internal sealed class IngestionEndpointModule : IEndpointModule
         var datasets = endpoints.MapApiGroup("datasets", "Ingestion").Protected();
         datasets.MapPost("/{datasetId}/documents:parse", ParseAsync).WithName("ParseDocuments").Produces<IReadOnlyList<IngestionRunDto>>(StatusCodes.Status202Accepted)
             .RequirePermission(Permission.Edit, WriteScope, KnowledgeResources.Dataset);
+        datasets.MapPost("/{datasetId}/documents:reapply", ReapplyAsync).WithName("ReapplyDocuments").WithSummary("Ingests again the documents whose configuration changed since their last run; with dryRun, only counts them.")
+            .Produces<ReapplyResponse>().RequirePermission(Permission.Edit, WriteScope, KnowledgeResources.Dataset).Audited("document.reapply", KnowledgeResources.Dataset, "datasetId");
         datasets.MapPost("/{datasetId}/documents:cancel", CancelAsync).WithName("CancelDocumentIngestion").Produces<IngestionCancelResponse>()
             .RequirePermission(Permission.Edit, WriteScope, KnowledgeResources.Dataset);
         datasets.MapPost("/{datasetId}/documents:retry", RetryAsync).WithName("RetryDocumentIngestion").Produces<IReadOnlyList<IngestionRunDto>>(StatusCodes.Status202Accepted)
@@ -70,6 +72,9 @@ internal sealed class IngestionEndpointModule : IEndpointModule
     private static async Task<IResult> ParseAsync(string datasetId, IngestionDocumentsRequest request, IIngestionService ingestion, HttpContext context) =>
         (await ingestion.StartAsync(Dataset(datasetId), request, IngestionTriggers.Manual, context.RequestAborted).ConfigureAwait(false))
             .Match(started => Results.Accepted(value: started), error => error.ToProblem());
+
+    private static async Task<IResult> ReapplyAsync(string datasetId, ReapplyRequest request, IIngestionService ingestion, HttpContext context) =>
+        (await ingestion.ReapplyAsync(Dataset(datasetId), request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
 
     private static async Task<IResult> CancelAsync(string datasetId, IngestionDocumentsRequest request, IIngestionService ingestion, HttpContext context) =>
         (await ingestion.CancelAsync(Dataset(datasetId), request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();

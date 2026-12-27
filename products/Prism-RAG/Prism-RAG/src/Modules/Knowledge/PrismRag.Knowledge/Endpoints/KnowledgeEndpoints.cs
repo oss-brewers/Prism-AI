@@ -135,6 +135,11 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
             .RequirePermission(Permission.Edit, WriteScope, DocumentRefResolver.Kind);
         documents.MapDelete("/{documentId}", DeleteDocumentByIdAsync).WithName("DeleteDocumentById").Produces(StatusCodes.Status204NoContent)
             .RequirePermission(Permission.Edit, WriteScope, DocumentRefResolver.Kind).Audited("document.delete", "document", DocumentRefResolver.RouteValue);
+        // A dataset's ingestion template pins (C4.4): read by its readers, set by those who may change it.
+        datasets.MapGet("/{datasetId}/templates", GetTemplatesAsync).WithName("GetDatasetTemplates").WithSummary("The dataset's ingestion template pins, in the order they are tried.")
+            .Produces<DatasetTemplatesResponse>().RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
+        datasets.MapPut("/{datasetId}/templates", SetTemplatesAsync).WithName("SetDatasetTemplates").WithSummary("Pins the dataset's ingestion templates, and says how many documents' configuration that changes.")
+            .Produces<DatasetTemplatesResponse>().RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("dataset.templates", DatasetRefResolver.Kind, DatasetRefResolver.RouteValue);
         var catalog = endpoints.MapApiGroup("catalog", "Knowledge").Protected();
         catalog.MapGet("/parsers", ParsersAsync).WithName("ListParsers").Produces<IReadOnlyList<ParserCatalogItem>>().RequirePermission(Permission.Read, ReadScope);
         catalog.MapGet("/parsing-modes", () => Results.Ok(Domain.ParsingModeDefaults.Catalog)).WithName("ListParsingModes").Produces<IReadOnlyList<TemplateCatalogItem>>().RequirePermission(Permission.Read, ReadScope);
@@ -146,6 +151,16 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
         uploads.MapGet("/quarantine", QuarantineAsync).WithName("ListQuarantinedUploads").Produces<IReadOnlyList<QuarantinedUploadDto>>()
             .RequirePermission(Permission.ViewUsage);
     }
+
+    private static async Task<IResult> GetTemplatesAsync(string datasetId, DatasetTemplates templates, HttpContext context) =>
+        DatasetId.TryParse(datasetId, out var id)
+            ? (await templates.GetAsync(id, context.RequestAborted).ConfigureAwait(false)).ToHttpResult()
+            : Results.NotFound();
+
+    private static async Task<IResult> SetTemplatesAsync(string datasetId, SetDatasetTemplatesRequest request, DatasetTemplates templates, HttpContext context) =>
+        DatasetId.TryParse(datasetId, out var id)
+            ? (await templates.SetAsync(id, request.Templates, context.RequestAborted).ConfigureAwait(false)).ToHttpResult()
+            : Results.NotFound();
 
     private static async Task<IResult> QuarantineAsync(QuarantineQueries queries, HttpContext context) =>
         Results.Ok(await queries.ListAsync(context.RequestAborted).ConfigureAwait(false));

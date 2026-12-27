@@ -14,6 +14,9 @@ public static class KnowledgeErrors
     /// <summary>The owner has a dataset of that name already (FR-DS-001).</summary>
     public const string DatasetNameTaken = "dataset.name_taken";
 
+    /// <summary>A template pinned on the dataset embeds with vectors of another dimension than the dataset's (L10, section 7).</summary>
+    public const string TemplateDimensionMismatch = "dataset.template_dimension_mismatch";
+
     /// <summary>A field of a dataset is wrong; <c>errors</c> names it.</summary>
     public const string DatasetInvalid = "dataset.invalid";
 
@@ -1168,3 +1171,20 @@ public interface IFileTree
     /// <summary>The content of a file, which the caller disposes of, or <c>file.not_found</c>.</summary>
     Task<Result<Stream>> OpenAsync(Guid file, CancellationToken cancellationToken);
 }
+
+/// <summary>A dataset's ordered ingestion template pins to set (L10, section 2).</summary>
+/// <param name="Templates">Template references, in the order they are tried; the last must have no <c>match</c>.</param>
+public sealed record SetDatasetTemplatesRequest(IReadOnlyList<string> Templates);
+
+/// <summary>A pin of a dataset.</summary>
+/// <param name="Position">Its place, from 0.</param>
+/// <param name="Name">The template's name.</param>
+/// <param name="Version">The version's number.</param>
+/// <param name="Identity">The version's identity, <c>sha256:…</c>.</param>
+/// <param name="Match">The template's <c>match</c>, or null for the pin that takes every document.</param>
+public sealed record DatasetTemplatePinDto(int Position, string Name, int Version, string Identity, System.Text.Json.JsonElement? Match);
+
+/// <summary>A dataset's pins, and how many of its documents' configuration a change of them changes.</summary>
+/// <param name="Pins">The pins, in order; empty when the dataset ingests with its parsing mode.</param>
+/// <param name="AffectedDocuments">How many documents' effective configuration the change made differs; 0 when only read.</param>
+public sealed record DatasetTemplatesResponse(IReadOnlyList<DatasetTemplatePinDto> Pins, int AffectedDocuments);

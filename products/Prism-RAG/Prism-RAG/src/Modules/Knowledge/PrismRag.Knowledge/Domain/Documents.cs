@@ -170,6 +170,9 @@ internal sealed class Document : AggregateRoot<DocumentId>, IWorkspaceOwned
     /// <summary>The parser settings the document reads with in place of its dataset's, and its page ranges (FR-ING-008); null when it has none.</summary>
     public ParserSettings? Overrides { get; private set; }
 
+    /// <summary>The document's own ingestion template pin (L02, section 3), which takes the place of its dataset's pins.</summary>
+    public Guid? TemplateVersionId { get; private set; }
+
     /// <summary>The document's metadata by field (FR-DS-011), which every record of its active generation carries.</summary>
     public Dictionary<string, System.Text.Json.JsonElement> Metadata { get; private set; } = [];
 

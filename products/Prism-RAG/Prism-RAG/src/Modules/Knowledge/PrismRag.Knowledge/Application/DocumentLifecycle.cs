@@ -11,18 +11,24 @@ namespace PrismRag.Knowledge.Application;
 /// The documents as the Ingestion module sees them (<see cref="IDocumentLifecycle"/>): what a run needs to know of a
 /// document, its state mirrored from the latest run, and the datasets a caller may read, by the rule the dataset routes use.
 /// </summary>
-internal sealed class DocumentLifecycle(KnowledgeDbContext context, IKnowledgeAuthorizer permissions, TimeProvider timeProvider) : IDocumentLifecycle
+internal sealed class DocumentLifecycle(KnowledgeDbContext context, IKnowledgeAuthorizer permissions, DatasetTemplates templates, TimeProvider timeProvider) : IDocumentLifecycle
 {
     public async Task<IReadOnlyList<IngestibleDocument>> FindAsync(DatasetId dataset, IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(documents);
         var ids = documents.Distinct().ToList();
         var rows = await Rows(context.Documents.Where(document => document.DatasetId == dataset && ids.Contains(document.Id))).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return [.. rows.Select(Ingestible)];
+        var found = new List<IngestibleDocument>(rows.Count);
+        foreach (var row in rows)
+        {
+            found.Add(await IngestibleAsync(row, cancellationToken).ConfigureAwait(false));
+        }
+
+        return found;
     }
 
     public async Task<IngestibleDocument?> FindAsync(DocumentId document, CancellationToken cancellationToken) =>
-        await Rows(context.Documents.Where(candidate => candidate.Id == document)).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false) is { } row ? Ingestible(row) : null;
+        await Rows(context.Documents.Where(candidate => candidate.Id == document)).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false) is { } row ? await IngestibleAsync(row, cancellationToken).ConfigureAwait(false) : null;
 
     public Task<bool> SetThumbnailAsync(DocumentId document, string blobKey, CancellationToken cancellationToken) =>
         FreshAsync(() => SetThumbnailOnceAsync(document, blobKey, cancellationToken), cancellationToken);
@@ -402,15 +408,19 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IKnowledgeAu
 
     private const int MaximumAttempts = 5;
 
-    // The document's own parser settings take the place of its dataset's (FR-ING-008), so they change its configuration hash too.
-    private static IngestibleDocument Ingestible(Row row) =>
-        new(row.Id, row.Dataset, row.Name, row.MediaType, row.SizeBytes, row.Sha256, DocumentTransitions.Name(row.Status), row.ActiveGeneration, row.ParsingMode with { Parser = DocumentOverrides.Merge(row.ParsingMode.Parser, row.Overrides) }, row.EmbeddingModel, row.StorageKey);
+    // The document ingests with its own pin, else its dataset's pins, else its dataset's parsing mode (C4.4); its own parser
+    // settings take the place of those (FR-ING-008), so they change its configuration hash too.
+    private async Task<IngestibleDocument> IngestibleAsync(Row row, CancellationToken cancellationToken)
+    {
+        var mode = await templates.EffectiveModeAsync(row.Dataset, row.ParsingMode, new DocumentForMatch(row.MediaType, row.Name, row.Metadata, row.TemplateVersionId), cancellationToken).ConfigureAwait(false);
+        return new(row.Id, row.Dataset, row.Name, row.MediaType, row.SizeBytes, row.Sha256, DocumentTransitions.Name(row.Status), row.ActiveGeneration, mode with { Parser = DocumentOverrides.Merge(mode.Parser, row.Overrides) }, row.EmbeddingModel, row.StorageKey);
+    }
 
     private IQueryable<Row> Rows(IQueryable<Document> documents) =>
         from document in documents
         join dataset in context.Datasets.Live() on document.DatasetId equals dataset.Id
         join blob in context.Blobs on document.BlobId equals blob.Id
-        select new Row(document.Id, document.DatasetId, document.Name, document.MediaType, document.SizeBytes, blob.Sha256, document.Status, document.ActiveGeneration, dataset.ParsingMode, dataset.EmbeddingModel, blob.StorageKey, document.Overrides);
+        select new Row(document.Id, document.DatasetId, document.Name, document.MediaType, document.SizeBytes, blob.Sha256, document.Status, document.ActiveGeneration, dataset.ParsingMode, dataset.EmbeddingModel, blob.StorageKey, document.Overrides, document.Metadata, document.TemplateVersionId);
 
-    private sealed record Row(DocumentId Id, DatasetId Dataset, string Name, string MediaType, long SizeBytes, string Sha256, DocumentStatus Status, int ActiveGeneration, ParsingMode ParsingMode, string EmbeddingModel, string StorageKey, ParserSettings? Overrides);
+    private sealed record Row(DocumentId Id, DatasetId Dataset, string Name, string MediaType, long SizeBytes, string Sha256, DocumentStatus Status, int ActiveGeneration, ParsingMode ParsingMode, string EmbeddingModel, string StorageKey, ParserSettings? Overrides, Dictionary<string, System.Text.Json.JsonElement> Metadata, Guid? TemplateVersionId);
 }

@@ -1,0 +1,9 @@
+template: prism.rag/1.0
+kind: ingestion
+name: builtin/one
+description: "The whole document as one chunk."
+stages:
+  parse: { parser: auto }
+  chunk: { chunker: one }
+  embed: { fields: [text], filenameWeight: 0.1 }
+  index: {}

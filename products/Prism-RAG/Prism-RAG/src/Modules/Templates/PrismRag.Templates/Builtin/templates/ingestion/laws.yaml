@@ -1,0 +1,9 @@
+template: prism.rag/1.0
+kind: ingestion
+name: builtin/laws
+description: "Finds parts, chapters, sections and articles by their numbering and makes a chunk of each article, its full path before its text."
+stages:
+  parse: { parser: auto }
+  chunk: { chunker: laws, chunkSize: 512, overlapPercent: 0, delimiters: "\n。！？.!?" }
+  embed: { fields: [text], filenameWeight: 0.1 }
+  index: {}

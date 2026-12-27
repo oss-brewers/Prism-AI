@@ -141,6 +141,9 @@ public sealed class IngestionReactionTests
             return Task.FromResult(StartAnswer);
         }
 
+        public Task<Result<ReapplyResponse>> ReapplyAsync(DatasetId dataset, ReapplyRequest request, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<Result<IngestionCancelResponse>> CancelAsync(DatasetId dataset, IngestionDocumentsRequest request, CancellationToken cancellationToken)
         {
             Cancelled.Add((dataset, request, PrismRag.Infrastructure.Tenancy.WorkspaceScope.CurrentWorkspace));

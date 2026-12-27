@@ -1,0 +1,10 @@
+template: prism.rag/1.0
+kind: ingestion
+name: builtin/enriched
+description: "The general template, with keywords, questions and a summary written for every chunk."
+extends: builtin/general@1
+stages:
+  enrich:
+    - { enricher: keywords, count: 5 }
+    - { enricher: questions, count: 3 }
+    - { enricher: summary }

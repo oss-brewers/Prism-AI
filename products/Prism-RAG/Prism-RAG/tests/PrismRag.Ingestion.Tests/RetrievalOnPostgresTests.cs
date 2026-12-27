@@ -29,8 +29,7 @@ public sealed class RetrievalOnPostgresTests
         var documents = await host.UploadFilesAsync(owner, _corpus);
         var settled = await host.SettledAsync(owner);
         settled.Values.Should().OnlyContain(document => document.GetProperty("status").GetString() == "succeeded");
-        var (_, profile) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, "api/v1/me");
-        return (host, documents, UserId.Parse(profile.GetProperty("id").GetString()!));
+        return (host, documents, host.Host.Identities[IngestionApiHost.Email].Id);
     }
 
     private static async Task<RetrievalResponse> RetrieveAsync(IngestionApiHost host, UserId owner, string question, Func<RetrievalSettings, RetrievalSettings>? settings = null)

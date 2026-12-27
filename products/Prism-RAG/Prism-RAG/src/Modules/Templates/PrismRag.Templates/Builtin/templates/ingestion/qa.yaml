@@ -1,0 +1,9 @@
+template: prism.rag/1.0
+kind: ingestion
+name: builtin/qa
+description: "One chunk per question and its answer; the question is also searched on its own."
+stages:
+  parse: { parser: auto }
+  chunk: { chunker: qa }
+  embed: { fields: [text], filenameWeight: 0.1 }
+  index: {}

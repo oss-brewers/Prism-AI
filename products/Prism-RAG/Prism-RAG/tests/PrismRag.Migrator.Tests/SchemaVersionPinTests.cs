@@ -26,6 +26,7 @@ public sealed class SchemaVersionPinTests
         ("1.24", "20261227130000_TenantsAndAuditOutbox"),
         ("1.25", "20261227140000_TenantLimits"),
         ("1.26", "20261227150000_TemplateStore"),
+        ("1.27", "20261227160000_DatasetTemplatePins"),
     ];
 
     // Migrations of modules that left Prism-RAG (C3.4): their versions were raised, and their files are gone.

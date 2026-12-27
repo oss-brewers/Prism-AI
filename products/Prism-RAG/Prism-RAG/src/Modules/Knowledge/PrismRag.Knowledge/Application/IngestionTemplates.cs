@@ -1,0 +1,623 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Models;
+using PrismRag.Knowledge.Contracts;
+using PrismRag.Knowledge.Domain;
+using PrismRag.Knowledge.Infrastructure;
+using PrismRag.SharedKernel;
+using PrismRag.SharedKernel.Ids;
+using PrismRag.Templates.Contracts;
+
+namespace PrismRag.Knowledge.Application;
+
+/// <summary>
+/// The stages of an ingestion template and a parsing mode, each written as the other (C4.4). The built-in ingestion
+/// templates are the parsing modes' defaults written as templates, so a dataset that pins one ingests as its mode did;
+/// until C6.6 the stage runner takes its settings in the parsing mode's shape.
+/// </summary>
+internal static class IngestionTemplateMapping
+{
+    // The chunkers that take a size, an overlap and delimiters (their options' schemas say so).
+    private static readonly HashSet<string> _sized = new(StringComparer.Ordinal) { "token", "title", "manual", "paper", "book", "laws", "audio", "email" };
+
+    /// <summary>The chunker a parsing mode's template uses: the token chunker for <c>general</c>, the template's own otherwise.</summary>
+    public static string ChunkerOf(string template) => template == "general" ? "token" : template;
+
+    /// <summary>The parsing mode's template a chunker stands for.</summary>
+    public static string TemplateOf(string chunker) => chunker == "token" ? "general" : chunker;
+
+    /// <summary>The <c>stages</c> of an ingestion template that ingests as a parsing mode does.</summary>
+    public static JsonObject ToStages(ParsingMode mode)
+    {
+        ArgumentNullException.ThrowIfNull(mode);
+        var parse = new JsonObject { ["parser"] = mode.Parser.ParserId is { Length: > 0 } parser ? parser : "auto" };
+        if (mode.Parser.PageRanges is { Length: > 0 } pages)
+        {
+            parse["pageRanges"] = pages;
+        }
+
+        if (mode.Parser.Ocr is { } ocr)
+        {
+            parse["ocr"] = ocr;
+        }
+
+        if (mode.Parser.Vision is { } vision)
+        {
+            var node = new JsonObject { ["enabled"] = vision.Enabled, ["tables"] = vision.Tables };
+            if (vision.Model is { Length: > 0 } model)
+            {
+                node["model"] = model;
+            }
+
+            if (vision.Prompt is { Length: > 0 } prompt)
+            {
+                node["prompt"] = prompt;
+            }
+
+            parse["vision"] = node;
+        }
+
+        if (mode.Parser.SpeechModel is { Length: > 0 } speech)
+        {
+            parse["speechModel"] = speech;
+        }
+
+        var chunker = ChunkerOf(mode.Template);
+        var chunk = new JsonObject { ["chunker"] = chunker };
+        var defaults = ParsingModeDefaults.For(mode.Template).Chunker;
+        var sizedChanged = mode.Chunker.ChunkSize != defaults.ChunkSize || mode.Chunker.OverlapPercent != defaults.OverlapPercent || !mode.Chunker.Delimiters.SequenceEqual(defaults.Delimiters);
+        if (_sized.Contains(chunker) || sizedChanged)
+        {
+            chunk["chunkSize"] = mode.Chunker.ChunkSize;
+            chunk["overlapPercent"] = mode.Chunker.OverlapPercent;
+            chunk["delimiters"] = WriteDelimiters(mode.Chunker.Delimiters);
+        }
+
+        if (mode.Chunker.ChildDelimiters is { Length: > 0 } child)
+        {
+            chunk["childDelimiters"] = child;
+        }
+
+        if (mode.Chunker.ColumnRoles is { Count: > 0 } roles)
+        {
+            chunk["columnRoles"] = new JsonObject([.. roles.Select(role => KeyValuePair.Create(role.Key, (JsonNode?)JsonValue.Create(role.Value)))]);
+        }
+
+        var stages = new JsonObject { ["parse"] = parse, ["chunk"] = chunk };
+        if (Enrich(mode.Enrichment) is { Count: > 0 } enrich)
+        {
+            stages["enrich"] = enrich;
+        }
+
+        stages["embed"] = new JsonObject
+        {
+            ["fields"] = new JsonArray([.. mode.Indexer.EmbeddedFields.Select(field => (JsonNode?)JsonValue.Create(field))]),
+            ["filenameWeight"] = mode.Indexer.FilenameWeight,
+        };
+        stages["index"] = new JsonObject();
+        return stages;
+    }
+
+    /// <summary>The parsing mode an ingestion template's resolved <c>stages</c> ingest as; defaults for what they leave out.</summary>
+    public static ParsingMode FromStages(JsonObject stages)
+    {
+        ArgumentNullException.ThrowIfNull(stages);
+        var parse = stages["parse"] as JsonObject ?? [];
+        var chunk = stages["chunk"] as JsonObject ?? [];
+        var embed = stages["embed"] as JsonObject ?? [];
+        var template = TemplateOf(Text(chunk["chunker"]) ?? "token");
+        var defaults = ParsingModeDefaults.For(template);
+
+        VisionSettings? vision = parse["vision"] is JsonObject v
+            ? new VisionSettings(Bool(v["enabled"]) ?? false, Text(v["model"]), Text(v["prompt"]), Bool(v["tables"]) ?? false)
+            : null;
+        var parser = new ParserSettings(Text(parse["pageRanges"]), Bool(parse["ocr"]), vision, Text(parse["speechModel"]),
+            Text(parse["parser"]) is { } id && id != "auto" ? id : null);
+
+        var roles = chunk["columnRoles"] is JsonObject columnRoles
+            ? columnRoles.Where(pair => Text(pair.Value) is not null).ToDictionary(pair => pair.Key, pair => Text(pair.Value)!, StringComparer.Ordinal)
+            : null;
+        var chunker = new ChunkerSettings(
+            Int(chunk["chunkSize"]) ?? defaults.Chunker.ChunkSize,
+            Int(chunk["overlapPercent"]) ?? defaults.Chunker.OverlapPercent,
+            Text(chunk["delimiters"]) is { } delimiters ? ReadDelimiters(delimiters) : defaults.Chunker.Delimiters,
+            Text(chunk["childDelimiters"]),
+            roles);
+
+        var fields = embed["fields"] is JsonArray list ? list.Select(Text).OfType<string>().ToList() : [.. defaults.Indexer.EmbeddedFields];
+        var indexer = new IndexerSettings(Double(embed["filenameWeight"]) ?? defaults.Indexer.FilenameWeight, fields);
+        return new ParsingMode(template, parser, chunker, indexer, Enrichment(stages["enrich"] as JsonArray));
+    }
+
+    /// <summary>A mode with an enrichment that turns nothing on written as none, as a template without <c>enrich</c> reads back.</summary>
+    public static ParsingMode Normalise(ParsingMode mode) =>
+        mode.Enrichment is { } enrichment && Enrich(enrichment).Count == 0 ? mode with { Enrichment = null } : mode;
+
+    /// <summary>A mode as canonical JSON, for comparing two configurations.</summary>
+    public static string Canonical(ParsingMode mode) => TemplateCanonical.Text(JsonSerializer.SerializeToNode(Normalise(mode), Json));
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    // A delimiter of one character is written as itself; a longer one between back-quotes, as the chunkers read them.
+    private static string WriteDelimiters(IEnumerable<string> delimiters) =>
+        string.Concat(delimiters.Select(delimiter => delimiter.Length == 1 ? delimiter : $"`{delimiter}`"));
+
+    private static List<string> ReadDelimiters(string text)
+    {
+        var result = new List<string>();
+        for (var index = 0; index < text.Length; index++)
+        {
+            if (text[index] == '`' && text.IndexOf('`', index + 1) is var end and > 0)
+            {
+                result.Add(text[(index + 1)..end]);
+                index = end;
+            }
+            else
+            {
+                result.Add(text[index].ToString());
+            }
+        }
+
+        return result;
+    }
+
+    private static JsonArray Enrich(EnrichmentSettings? enrichment)
+    {
+        var list = new JsonArray();
+        if (enrichment is null)
+        {
+            return list;
+        }
+
+        JsonObject Item(string enricher, string? prompt, string promptName = "prompt")
+        {
+            var item = new JsonObject { ["enricher"] = enricher };
+            if (prompt is { Length: > 0 })
+            {
+                item[promptName] = prompt;
+            }
+
+            return item;
+        }
+
+        string? Prompt(string name) => enrichment.Prompts?.GetValueOrDefault(name);
+
+        if (enrichment.Keywords > 0)
+        {
+            var item = Item("keywords", Prompt("keywords"));
+            item["count"] = enrichment.Keywords;
+            list.Add(item);
+        }
+
+        if (enrichment.Questions > 0)
+        {
+            var item = Item("questions", Prompt("questions"));
+            item["count"] = enrichment.Questions;
+            list.Add(item);
+        }
+
+        if (enrichment.AutoTags is { } tags)
+        {
+            var item = Item("tags", Prompt("tags"));
+            item["tagSet"] = tags.TagSource.Value.ToString();
+            item["count"] = tags.Count;
+            list.Add(item);
+        }
+
+        if (enrichment.Summary)
+        {
+            var item = Item("summary", Prompt("summary"));
+            if (Prompt("documentSummary") is { Length: > 0 } document)
+            {
+                item["documentPrompt"] = document;
+            }
+
+            list.Add(item);
+        }
+
+        if (enrichment.MetadataFields is { Count: > 0 } || enrichment.BuiltInMetadata is { Count: > 0 })
+        {
+            var item = Item("metadata", Prompt("metadata"));
+            item["fields"] = new JsonArray([.. (enrichment.MetadataFields ?? []).Select(field => (JsonNode?)new JsonObject
+            {
+                ["name"] = field.Name,
+                ["type"] = field.Type,
+                ["description"] = field.Description ?? string.Empty,
+                ["values"] = new JsonArray([.. (field.Values ?? []).Select(value => (JsonNode?)JsonValue.Create(value))]),
+            })]);
+            item["builtIn"] = new JsonArray([.. (enrichment.BuiltInMetadata ?? []).Select(name => (JsonNode?)JsonValue.Create(name))]);
+            list.Add(item);
+        }
+
+        foreach (var item in list.OfType<JsonObject>())
+        {
+            if (enrichment.Model is { Length: > 0 } model)
+            {
+                item["model"] = model;
+            }
+
+            if (enrichment.Required)
+            {
+                item["required"] = true;
+            }
+        }
+
+        return list;
+    }
+
+    private static EnrichmentSettings? Enrichment(JsonArray? list)
+    {
+        var items = list?.OfType<JsonObject>().ToList() ?? [];
+        if (items.Count == 0)
+        {
+            return null;
+        }
+
+        JsonObject? Of(string enricher) => items.FirstOrDefault(item => Text(item["enricher"]) == enricher);
+        var prompts = new Dictionary<string, string>(StringComparer.Ordinal);
+        void Prompt(JsonObject? item, string member, string name)
+        {
+            if (item is not null && Text(item[member]) is { Length: > 0 } text)
+            {
+                prompts[name] = text;
+            }
+        }
+
+        var keywords = Of("keywords");
+        var questions = Of("questions");
+        var tags = Of("tags");
+        var summary = Of("summary");
+        var metadata = Of("metadata");
+        Prompt(keywords, "prompt", "keywords");
+        Prompt(questions, "prompt", "questions");
+        Prompt(tags, "prompt", "tags");
+        Prompt(summary, "prompt", "summary");
+        Prompt(summary, "documentPrompt", "documentSummary");
+        Prompt(metadata, "prompt", "metadata");
+        var fields = metadata?["fields"] is JsonArray definitions
+            ? definitions.OfType<JsonObject>().Select(field => new MetadataFieldDefinition(
+                Text(field["name"]) ?? string.Empty,
+                Text(field["type"]) ?? "text",
+                Text(field["description"]) is { Length: > 0 } description ? description : null,
+                field["values"] is JsonArray values && values.Count > 0 ? [.. values.Select(Text).OfType<string>()] : null)).ToList()
+            : null;
+        var builtIn = metadata?["builtIn"] is JsonArray names && names.Count > 0 ? names.Select(Text).OfType<string>().ToList() : null;
+        AutoTagSettings? autoTags = tags is not null && Text(tags["tagSet"]) is { } tagSet && Guid.TryParse(tagSet, out var source)
+            ? new AutoTagSettings(new DatasetId(source), Int(tags["count"]) ?? 3)
+            : null;
+        return new EnrichmentSettings(
+            Int(keywords?["count"]) ?? 0,
+            Int(questions?["count"]) ?? 0,
+            summary is not null,
+            fields is { Count: > 0 } ? fields : null,
+            builtIn,
+            prompts.Count > 0 ? prompts : null,
+            items.Select(item => Text(item["model"])).FirstOrDefault(model => model is not null),
+            items.Any(item => Bool(item["required"]) == true),
+            autoTags);
+    }
+
+    private static string? Text(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+
+    private static bool? Bool(JsonNode? node) => node is JsonValue value && value.TryGetValue<bool>(out var flag) ? flag : null;
+
+    private static int? Int(JsonNode? node) => node is JsonValue value && value.TryGetValue<int>(out var number) ? number : null;
+
+    private static double? Double(JsonNode? node) => node is JsonValue value && value.TryGetValue<double>(out var number) ? number : null;
+}
+
+/// <summary>Whether an ingestion template's <c>match</c> accepts a document (L04, section 1.1).</summary>
+internal static partial class TemplateMatch
+{
+    /// <summary>True for no <c>match</c>; otherwise every part that it has must accept the document.</summary>
+    public static bool Accepts(JsonObject? match, string mediaType, string path, IReadOnlyDictionary<string, JsonElement> metadata)
+    {
+        if (match is null)
+        {
+            return true;
+        }
+
+        if (match["mediaTypes"] is JsonArray types && !types.Select(type => type?.GetValue<string>()).OfType<string>().Any(type => MediaTypeMatches(type, mediaType)))
+        {
+            return false;
+        }
+
+        if (match["path"] is JsonValue glob && glob.TryGetValue<string>(out var pattern) && !Glob(pattern).IsMatch(path))
+        {
+            return false;
+        }
+
+        if (match["metadata"] is JsonObject conditions)
+        {
+            var all = conditions["all"] as JsonArray;
+            var any = conditions["any"] as JsonArray;
+            if (all is not null && !all.OfType<JsonObject>().All(condition => Holds(condition, metadata)))
+            {
+                return false;
+            }
+
+            if (any is not null && !any.OfType<JsonObject>().Any(condition => Holds(condition, metadata)))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>A media type pattern, with <c>*</c> allowed after the slash, against a document's media type.</summary>
+    public static bool MediaTypeMatches(string pattern, string mediaType)
+    {
+        var type = mediaType.Split(';')[0].Trim();
+        return pattern.EndsWith("/*", StringComparison.Ordinal)
+            ? type.StartsWith(pattern[..^1], StringComparison.OrdinalIgnoreCase)
+            : string.Equals(pattern, type, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>A glob over folder paths and names: <c>**</c> crosses folders, <c>*</c> and <c>?</c> do not.</summary>
+    public static Regex Glob(string pattern)
+    {
+        var builder = new StringBuilder("^");
+        for (var index = 0; index < pattern.Length; index++)
+        {
+            var c = pattern[index];
+            if (c == '*' && index + 1 < pattern.Length && pattern[index + 1] == '*')
+            {
+                // "**/" also matches no folder at all.
+                if (index + 2 < pattern.Length && pattern[index + 2] == '/')
+                {
+                    builder.Append("(?:.*/)?");
+                    index += 2;
+                }
+                else
+                {
+                    builder.Append(".*");
+                    index++;
+                }
+            }
+            else if (c == '*')
+            {
+                builder.Append("[^/]*");
+            }
+            else if (c == '?')
+            {
+                builder.Append("[^/]");
+            }
+            else
+            {
+                builder.Append(Regex.Escape(c.ToString()));
+            }
+        }
+
+        return new Regex(builder.Append('$').ToString(), RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(100));
+    }
+
+    private static bool Holds(JsonObject condition, IReadOnlyDictionary<string, JsonElement> metadata)
+    {
+        var key = condition["key"]?.GetValue<string>() ?? string.Empty;
+        var op = condition["operator"]?.GetValue<string>() ?? "=";
+        var expected = condition["value"];
+        var present = metadata.TryGetValue(key, out var actual) && actual.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined);
+        string Text(JsonElement element) => element.ValueKind == JsonValueKind.String ? element.GetString()! : element.GetRawText();
+        string ExpectedText() => expected is JsonValue value && value.TryGetValue<string>(out var text) ? text : expected?.ToJsonString() ?? string.Empty;
+        int Compare() => actual.ValueKind == JsonValueKind.Number && expected is JsonValue number && number.TryGetValue<double>(out var bound)
+            ? actual.GetDouble().CompareTo(bound)
+            : string.CompareOrdinal(Text(actual), ExpectedText());
+
+        return op switch
+        {
+            "is empty" => !present || (actual.ValueKind == JsonValueKind.String && actual.GetString()!.Length == 0),
+            "is not empty" => present && !(actual.ValueKind == JsonValueKind.String && actual.GetString()!.Length == 0),
+            _ when !present => op is "≠" or "not contains" or "not in",
+            "=" => string.Equals(Text(actual), ExpectedText(), StringComparison.Ordinal),
+            "≠" => !string.Equals(Text(actual), ExpectedText(), StringComparison.Ordinal),
+            "contains" => Text(actual).Contains(ExpectedText(), StringComparison.OrdinalIgnoreCase),
+            "not contains" => !Text(actual).Contains(ExpectedText(), StringComparison.OrdinalIgnoreCase),
+            "starts with" => Text(actual).StartsWith(ExpectedText(), StringComparison.OrdinalIgnoreCase),
+            "ends with" => Text(actual).EndsWith(ExpectedText(), StringComparison.OrdinalIgnoreCase),
+            "in" => expected is JsonArray options && options.Any(option => (option is JsonValue v && v.TryGetValue<string>(out var s) ? s : option?.ToJsonString()) == Text(actual)),
+            "not in" => expected is not JsonArray list || !list.Any(option => (option is JsonValue v && v.TryGetValue<string>(out var s) ? s : option?.ToJsonString()) == Text(actual)),
+            ">" => Compare() > 0,
+            "≥" => Compare() >= 0,
+            "<" => Compare() < 0,
+            "≤" => Compare() <= 0,
+            _ => false,
+        };
+    }
+}
+
+/// <summary>What of a document an ingestion template's <c>match</c> reads.</summary>
+/// <param name="MediaType">Its media type.</param>
+/// <param name="Path">Its folder path and name.</param>
+/// <param name="Metadata">Its metadata.</param>
+/// <param name="TemplateVersionId">Its own pin, if it has one.</param>
+internal sealed record DocumentForMatch(string MediaType, string Path, IReadOnlyDictionary<string, JsonElement> Metadata, Guid? TemplateVersionId);
+
+/// <summary>
+/// A dataset's ingestion template pins (L04, section 6; L05, section 1; C4.4): setting them, with the checks of the pin,
+/// and the parsing mode a document ingests as, from its own pin, the first of its dataset's pins that matches it, or its
+/// dataset's parsing mode when the dataset has no pin.
+/// </summary>
+internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateResolver templates, IModelResolver models, IKnowledgeContext caller, TimeProvider clock) : ITemplateDatasets
+{
+    public static Error DimensionMismatch(string reference, int? template, int? dataset) =>
+        Error.Unprocessable(KnowledgeErrors.TemplateDimensionMismatch, $"The template '{reference}' embeds with {template} dimensions; the dataset's vectors have {dataset}.");
+
+    public async Task<Result<DatasetTemplatesResponse>> GetAsync(DatasetId dataset, CancellationToken cancellationToken)
+    {
+        var pins = await PinsAsync(dataset, cancellationToken).ConfigureAwait(false);
+        var resolved = new List<DatasetTemplatePinDto>();
+        foreach (var pin in pins)
+        {
+            var template = await templates.GetAsync(new TemplateVersionId(pin.TemplateVersionId), cancellationToken).ConfigureAwait(false);
+            if (template.IsSuccess)
+            {
+                resolved.Add(Dto(pin.Position, template.Value));
+            }
+        }
+
+        return new DatasetTemplatesResponse(resolved, 0);
+    }
+
+    /// <summary>Replaces the pins of a dataset by its id.</summary>
+    public async Task<Result<DatasetTemplatesResponse>> SetAsync(DatasetId id, IReadOnlyList<string> references, CancellationToken cancellationToken)
+    {
+        var dataset = await context.Datasets.Live().AsNoTracking().FirstOrDefaultAsync(candidate => candidate.Id == id, cancellationToken).ConfigureAwait(false);
+        if (dataset is null)
+        {
+            return Error.NotFound(KnowledgeErrors.DatasetNotFound, "There is no dataset with this id in the workspace, or you cannot see it.");
+        }
+
+        if (references is not { Count: > 0 })
+        {
+            return Error.Unprocessable(TemplateErrorCodes.Invalid, "Pin at least one ingestion template; the last takes every document.");
+        }
+
+        return await SetAsync(dataset, references, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Replaces a dataset's pins (L04, section 6): each pinned to a version, all ingestion templates, the last without <c>match</c>.</summary>
+    public async Task<Result<DatasetTemplatesResponse>> SetAsync(Dataset dataset, IReadOnlyList<string> references, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(dataset);
+        ArgumentNullException.ThrowIfNull(references);
+        var resolved = new List<ResolvedTemplate>();
+        for (var index = 0; index < references.Count; index++)
+        {
+            var template = await templates.ResolveAsync(TemplateKind.Ingestion, references[index], forNewPin: true, cancellationToken).ConfigureAwait(false);
+            if (template.IsFailure)
+            {
+                return template.Error.Code == TemplateErrorCodes.Retired
+                    ? template.Error
+                    : Error.Unprocessable(TemplateErrorCodes.Invalid, $"'{references[index]}' names no published ingestion template that you can read.");
+            }
+
+            if (index == references.Count - 1 && template.Value.Document.TryGetProperty("match", out var match) && match.ValueKind == JsonValueKind.Object)
+            {
+                return Error.Unprocessable(TemplateErrorCodes.Invalid, $"The last pin, '{references[index]}', must take every document: it has a match.");
+            }
+
+            if (template.Value.Document.TryGetProperty("models", out var targets) && targets.TryGetProperty("embedding", out var embedding) && embedding.GetString() is { } target)
+            {
+                ModelFacts facts;
+                try
+                {
+                    facts = await models.DescribeAsync(target, ModelKind.Embedding, cancellationToken).ConfigureAwait(false);
+                }
+                catch (ModelUnavailableException exception)
+                {
+                    return Error.Unprocessable(TemplateErrorCodes.Invalid, $"The template '{references[index]}' embeds with '{target}', which does not resolve: {exception.Message}");
+                }
+
+                if (facts.Dimensions != dataset.EmbeddingDimensions)
+                {
+                    return DimensionMismatch(references[index], facts.Dimensions, dataset.EmbeddingDimensions);
+                }
+            }
+
+            resolved.Add(template.Value);
+        }
+
+        var before = await DocumentsAsync(dataset.Id, cancellationToken).ConfigureAwait(false);
+        var oldModes = new List<string>();
+        foreach (var document in before)
+        {
+            oldModes.Add(IngestionTemplateMapping.Canonical(await EffectiveModeAsync(dataset.Id, dataset.ParsingMode, document, cancellationToken).ConfigureAwait(false)));
+        }
+
+        var existing = await context.DatasetTemplatePins.Where(pin => pin.DatasetId == dataset.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        context.DatasetTemplatePins.RemoveRange(existing);
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        var now = clock.GetUtcNow();
+        for (var index = 0; index < resolved.Count; index++)
+        {
+            var template = resolved[index];
+            var reference = $"{template.Name}@sha256:{template.Identity}";
+            context.DatasetTemplatePins.Add(DatasetTemplatePin.Create(Guid.CreateVersion7(), caller.Tenant, dataset.Id, index, reference, template.Id.Value, now));
+        }
+
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        _pins.Remove(dataset.Id);
+
+        var affected = 0;
+        for (var index = 0; index < before.Count; index++)
+        {
+            var mode = await EffectiveModeAsync(dataset.Id, dataset.ParsingMode, before[index], cancellationToken).ConfigureAwait(false);
+            affected += IngestionTemplateMapping.Canonical(mode) == oldModes[index] ? 0 : 1;
+        }
+
+        return new DatasetTemplatesResponse([.. resolved.Select((template, index) => Dto(index, template))], affected);
+    }
+
+    /// <summary>
+    /// The parsing mode a document ingests as (L05, section 1): its own pin, else the first of its dataset's pins whose
+    /// <c>match</c> accepts it (the last when none does), else its dataset's parsing mode.
+    /// </summary>
+    public async Task<ParsingMode> EffectiveModeAsync(DatasetId dataset, ParsingMode legacy, DocumentForMatch document, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        if (document.TemplateVersionId is { } own && await templates.GetAsync(new TemplateVersionId(own), cancellationToken).ConfigureAwait(false) is { IsSuccess: true } pinned)
+        {
+            return ModeOf(pinned.Value);
+        }
+
+        var pins = await PinsAsync(dataset, cancellationToken).ConfigureAwait(false);
+        ResolvedTemplate? chosen = null;
+        foreach (var pin in pins)
+        {
+            var template = await templates.GetAsync(new TemplateVersionId(pin.TemplateVersionId), cancellationToken).ConfigureAwait(false);
+            if (template.IsFailure)
+            {
+                continue;
+            }
+
+            chosen = template.Value;
+            var match = JsonNode.Parse(template.Value.Document.GetRawText())?["match"] as JsonObject;
+            if (TemplateMatch.Accepts(match, document.MediaType, document.Path, document.Metadata))
+            {
+                break;
+            }
+        }
+
+        return chosen is null ? legacy : ModeOf(chosen);
+    }
+
+    /// <inheritdoc />
+    public async Task<TemplateDataset?> FindAsync(string nameOrId, CancellationToken cancellationToken)
+    {
+        var query = context.Datasets.Live().AsNoTracking();
+        var found = DatasetId.TryParse(nameOrId, out var id)
+            ? await query.FirstOrDefaultAsync(dataset => dataset.Id == id, cancellationToken).ConfigureAwait(false)
+            : await query.FirstOrDefaultAsync(dataset => dataset.NameKey == Dataset.Normalise(nameOrId), cancellationToken).ConfigureAwait(false);
+        return found is null ? null : new TemplateDataset(found.Id, found.Name, found.EmbeddingModel, Facts: null);
+    }
+
+    private readonly Dictionary<DatasetId, IReadOnlyList<DatasetTemplatePin>> _pins = [];
+
+    private async Task<IReadOnlyList<DatasetTemplatePin>> PinsAsync(DatasetId dataset, CancellationToken cancellationToken)
+    {
+        if (!_pins.TryGetValue(dataset, out var pins))
+        {
+            pins = await context.DatasetTemplatePins.AsNoTracking().Where(pin => pin.DatasetId == dataset).OrderBy(pin => pin.Position).ToListAsync(cancellationToken).ConfigureAwait(false);
+            _pins[dataset] = pins;
+        }
+
+        return pins;
+    }
+
+    private async Task<List<DocumentForMatch>> DocumentsAsync(DatasetId dataset, CancellationToken cancellationToken) =>
+        [.. (await context.Documents.AsNoTracking().Where(document => document.DatasetId == dataset).Select(document => new { document.MediaType, document.Name, document.Metadata, document.TemplateVersionId })
+            .ToListAsync(cancellationToken).ConfigureAwait(false))
+            .Select(row => new DocumentForMatch(row.MediaType, row.Name, row.Metadata, row.TemplateVersionId))];
+
+    private static ParsingMode ModeOf(ResolvedTemplate template) =>
+        IngestionTemplateMapping.FromStages(JsonNode.Parse(template.Document.GetRawText())?["stages"] as JsonObject ?? []);
+
+    private static DatasetTemplatePinDto Dto(int position, ResolvedTemplate template) =>
+        new(position, template.Name, template.Version, "sha256:" + template.Identity,
+            template.Document.TryGetProperty("match", out var match) && match.ValueKind == JsonValueKind.Object ? match : null);
+}

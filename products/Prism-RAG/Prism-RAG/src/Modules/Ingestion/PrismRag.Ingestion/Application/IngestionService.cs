@@ -254,6 +254,55 @@ internal sealed class IngestionService(
             ? Error.Conflict(SearchMaintenanceErrorCodes.Reembedding, "The dataset is being embedded again with another model; its documents are parsed once that has finished.")
             : null;
 
+    /// <summary>
+    /// Ingests again the documents whose effective configuration's hash differs from the one of their last successful run
+    /// (L05, section 6), after a change of the dataset's pins, the templates they name, or a document's own settings. A dry
+    /// run only counts them.
+    /// </summary>
+    public async Task<Result<ReapplyResponse>> ReapplyAsync(DatasetId dataset, ReapplyRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var succeeded = Context.Runs.AsNoTracking().Where(run => run.DatasetId == dataset && run.Status == IngestionRunStatus.Succeeded);
+        if (request.DocumentIds is { Count: > 0 } only)
+        {
+            var wanted = only.ToList();
+            succeeded = succeeded.Where(run => wanted.Contains(run.DocumentId));
+        }
+
+        var latest = (await succeeded.Select(run => new { run.DocumentId, run.ConfigHash, run.FinishedAt }).ToListAsync(cancellationToken).ConfigureAwait(false))
+            .GroupBy(run => run.DocumentId).ToDictionary(group => group.Key, group => group.MaxBy(run => run.FinishedAt)!.ConfigHash);
+        var changed = new List<DocumentId>();
+        foreach (var batch in latest.Keys.Chunk(IngestionDocumentsRequest.MaximumDocuments))
+        {
+            foreach (var document in await documents.FindAsync(dataset, batch, cancellationToken).ConfigureAwait(false))
+            {
+                if (EffectiveConfiguration.From(document.ParsingMode).ConfigHash != latest[document.Id])
+                {
+                    changed.Add(document.Id);
+                }
+            }
+        }
+
+        if (request.DryRun || changed.Count == 0)
+        {
+            return new ReapplyResponse(changed, latest.Count - changed.Count, []);
+        }
+
+        var runs = new List<IngestionRunDto>();
+        foreach (var batch in changed.Chunk(IngestionDocumentsRequest.MaximumDocuments))
+        {
+            var started = await StartAsync(dataset, new IngestionDocumentsRequest(batch), IngestionTriggers.Reapply, cancellationToken).ConfigureAwait(false);
+            if (started.IsFailure)
+            {
+                return started.Error;
+            }
+
+            runs.AddRange(started.Value);
+        }
+
+        return new ReapplyResponse(changed, latest.Count - changed.Count, runs);
+    }
+
     public async Task<Result<IngestionCancelResponse>> CancelAsync(DatasetId dataset, IngestionDocumentsRequest request, CancellationToken cancellationToken)
     {
         if (Validate(request) is { } invalid)

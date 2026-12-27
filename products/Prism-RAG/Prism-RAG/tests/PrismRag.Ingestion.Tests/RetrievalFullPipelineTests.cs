@@ -70,8 +70,7 @@ public sealed class RetrievalFullPipelineTests
 
         await host.UploadFilesAsync(owner, _corpus);
         (await host.SettledAsync(owner)).Values.Should().OnlyContain(document => document.GetProperty("status").GetString() == "succeeded");
-        var (_, profile) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, "api/v1/me");
-        var user = UserId.Parse(profile.GetProperty("id").GetString()!);
+        var user = host.Host.Identities[IngestionApiHost.Email].Id;
 
         async Task<RetrievalResponse> RetrieveAsync(string question, Func<RetrievalSettings, RetrievalSettings> settings, IReadOnlyList<RetrievalTurn>? history = null)
         {
