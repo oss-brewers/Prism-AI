@@ -515,13 +515,6 @@ type Write<P, B, R, Status extends number = 200> = {
   responses: { [S in Status]: { headers: Headers; content: Json<R> } } & Failure;
 };
 
-/** An operation that answers nothing. */
-type Act<P> = {
-  parameters: P;
-  requestBody?: never;
-  responses: { 204: { headers: Headers; content?: never } } & Failure;
-};
-
 /** An operation answered with an event stream (L09, section 4). */
 /** A GET that answers an event stream (L09, section 5). */
 type Events<P> = {

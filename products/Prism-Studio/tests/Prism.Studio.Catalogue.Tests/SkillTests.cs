@@ -184,7 +184,7 @@ public sealed class SkillImportTests(PostgreSqlFixture postgres)
         var skills = Service(rig);
         var first = (await skills.ImportAsync(SkillFolders.Folder(script: false), Ct)).Value.Version;
         var second = (await skills.ImportAsync(SkillFolders.Folder(), Ct)).Value.Version;
-        var reader = new CatalogueReader(rig.Source, rig.Context);
+        var reader = new CatalogueReader(rig.Source, rig.Context, new Prism.Studio.Catalogue.Tools.ToolStore(rig.Source, [], TimeProvider.System));
 
         var latest = await reader.FindSkillAsync("refund-rules", null, Ct);
         var older = await reader.FindSkillAsync("refund-rules", 1, Ct);

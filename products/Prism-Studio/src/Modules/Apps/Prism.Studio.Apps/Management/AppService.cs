@@ -207,7 +207,7 @@ internal static class AppRecords
 public sealed class AppService(StudioDataSource source, IWorkspaceContext context, IPermissionService permissions, IAppStore apps, IDesignDrafts designs, TimeProvider time)
 {
     /// <summary>The apps the caller may see, by slug.</summary>
-    public async Task<Result<Page<AppInfoView>>> ListAsync(string? cursor, int limit, CancellationToken ct)
+    public async Task<Result<Prism.Studio.Kernel.Paging.Page<AppInfoView>>> ListAsync(string? cursor, int limit, CancellationToken ct)
     {
         List<AppRecord> rows;
         await using (var tx = await source.BeginForAsync(context.RequireWorkspace(), ct))
@@ -229,7 +229,7 @@ public sealed class AppService(StudioDataSource source, IWorkspaceContext contex
         }
 
         var page = visible.Take(limit).Select(r => r.View()).ToList();
-        return new Page<AppInfoView>(page, visible.Count > limit ? page[^1].Slug : null);
+        return new Prism.Studio.Kernel.Paging.Page<AppInfoView>(page, visible.Count > limit ? page[^1].Slug : null);
     }
 
     /// <summary>An app the caller may see, by identifier or slug.</summary>
