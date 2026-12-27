@@ -11,6 +11,12 @@
     <UseMicrosoftTestingPlatformRunner>false</UseMicrosoftTestingPlatformRunner>
     <TestingPlatformDotnetTestSupport>false</TestingPlatformDotnetTestSupport>
   </PropertyGroup>
+  <!-- Moved code that waits for its adapting package, in a project that is already live (RECEIVING.md): never compiled. Here, after the SDK's
+       default items, which a Remove in Directory.Build.props would run before and so remove nothing. -->
+  <ItemGroup Condition="'$(PrismStudioReceiving)' != 'true'">
+    <Compile Remove="Received/**" />
+    <None Include="Received/**/*.cs" />
+  </ItemGroup>
   <!-- Analyzers of every source project (document 00, section 5): the banned-API list of BannedSymbols.txt. -->
   <ItemGroup Condition="('$(IsPrismStudioSource)' == 'true' or '$(IsPrismStudioHost)' == 'true') and '$(PrismStudioReceiving)' != 'true'">
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
