@@ -123,9 +123,21 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
     public const string FailedToStart = "failed_to_start";
 
     /// <summary>What an app runs: its live design version's entry, recorded in the run's link; or, for an app published by the development command
-    /// (T3.1, kept for tests), the entry in its settings.</summary>
-    private async Task<(Result<AppEntry> Entry, Guid? Version)> EntryAsync(App app, CancellationToken ct)
+    /// (T3.1, kept for tests), the entry in its settings. A builder may name another version of the app's design (T9.3).</summary>
+    private async Task<(Result<AppEntry> Entry, Guid? Version)> EntryAsync(App app, int? named, CancellationToken ct)
     {
+        if (named is { } number && number != app.LiveVersion)
+        {
+            if (app.Disabled)
+            {
+                return (StudioErrors.Create(StudioErrors.AppDisabled, $"The app '{app.Slug}' is disabled."), null);
+            }
+
+            return versions is not null && await versions.EntryAsync(app.Workspace, app.DesignId, number, ct) is { } other
+                ? (new AppEntry(other.Entry.Kind, other.Entry.Name, other.Entry.Version), other.VersionId)
+                : (StudioErrors.Create(StudioErrors.AppVersionUnknown, $"The app '{app.Slug}' has no version {number} to run."), null);
+        }
+
         var settings = app.Entry();
         if (settings.IsSuccess || app.Disabled || app.LiveVersion is not { } live || versions is null)
         {
@@ -184,7 +196,16 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         }
 
         measure.Kind = AppKinds.Name(app.Kind);
-        var (entry, designVersion) = await EntryAsync(app, ct);
+
+        // 4, in part: only a builder names a version. The live version is read here, once: the link records it, so that a run in progress
+        // finishes on the version it started with whatever is made live meanwhile (T9.3).
+        if (request.Version is not null && request.Caller.Kind != CallerKind.Builder)
+        {
+            return StudioErrors.Create(StudioErrors.AuthForbidden, "Only a builder may run a version other than the live one.");
+        }
+
+        var number = request.Version ?? app.LiveVersion;
+        var (entry, designVersion) = await EntryAsync(app, request.Version, ct);
         if (entry.IsFailure)
         {
             return entry.Error!;
@@ -210,20 +231,6 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             if (!one.Admitted)
             {
                 return one.ToError("of the app by one caller");
-            }
-        }
-
-        // 4. The version and its entry: only a builder names one, and until design versions exist (T5.6) only the live one is known.
-        if (request.Version is { } version)
-        {
-            if (request.Caller.Kind != CallerKind.Builder)
-            {
-                return StudioErrors.Create(StudioErrors.AuthForbidden, "Only a builder may run a version other than the live one.");
-            }
-
-            if (version != app.LiveVersion)
-            {
-                return StudioErrors.Create(StudioErrors.AppVersionUnknown, $"The app '{app.Slug}' has no version {version} to run.");
             }
         }
 
@@ -273,6 +280,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             App = app.Id,
             Design = app.DesignId,
             DesignVersion = designVersion,
+            Version = number,
             Artefact = new ArtefactRef(entry.Value.Kind, entry.Value.Name, entry.Value.Version),
             Session = session.Id,
             Mode = request.Mode,
@@ -292,7 +300,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         span?.SetTag(StudioTelemetry.SessionAttribute, session.Id.ToString());
         span?.SetTag(StudioTelemetry.AppAttribute, app.Id.ToString());
         span?.SetTag(StudioTelemetry.DesignAttribute, app.DesignId.ToString());
-        span?.SetTag(StudioTelemetry.VersionAttribute, app.LiveVersion ?? 0);
+        span?.SetTag(StudioTelemetry.VersionAttribute, number ?? 0);
         StudioInstruments.AppOverhead.Record(time.GetElapsedTime(measure.Began).TotalSeconds, new KeyValuePair<string, object?>(StudioInstruments.AppKindAttribute, measure.Kind));
         if (component == RunComponent.Workflow)
         {
@@ -315,7 +323,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
                 {
                     ["prism.studio.app"] = app.Id.ToString(),
                     ["prism.studio.design"] = app.DesignId.ToString(),
-                    ["prism.studio.version"] = (app.LiveVersion ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    ["prism.studio.version"] = (number ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture),
                     ["prism.studio.mode"] = AppKinds.Name(request.Mode),
                     ["prism.studio.trigger"] = AppKinds.Name(request.Trigger),
                 },

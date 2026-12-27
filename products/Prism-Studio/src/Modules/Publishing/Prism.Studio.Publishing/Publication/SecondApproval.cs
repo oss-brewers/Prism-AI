@@ -49,6 +49,15 @@ public sealed class SecondApproval(Publisher publisher, StudioDataSource source,
     }
 
     /// <inheritdoc />
+    public async ValueTask<bool> HoldsAsync(Guid id, CancellationToken ct)
+    {
+        await using var tx = await source.BeginForAsync(context.RequirePrincipal().Workspace, ct);
+        await using var read = tx.Command("SELECT EXISTS (SELECT 1 FROM prism_studio.pending_changes WHERE id = @id)");
+        read.Parameters.AddWithValue("id", id);
+        return (bool)(await read.ExecuteScalarAsync(ct))!;
+    }
+
+    /// <inheritdoc />
     public async ValueTask<IReadOnlyList<PendingChange>> ListAsync(CancellationToken ct)
     {
         var principal = context.RequirePrincipal();

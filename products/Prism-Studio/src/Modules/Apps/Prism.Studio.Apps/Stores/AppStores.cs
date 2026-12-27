@@ -344,7 +344,7 @@ public sealed class PostgreSqlSessionStore(StudioDataSource source, TimeProvider
 public sealed class PostgreSqlRunLinkStore(StudioDataSource source, TimeProvider time) : IRunLinkStore
 {
     private const string Columns = "run_id, component, component_ref, app_id, design_id, design_version_id, artefact_kind, artefact_name, artefact_version, session_id, "
-                                   + "mode, trigger, started_by_kind, started_by, started_at, final_status, finished_at, cost";
+                                   + "mode, trigger, started_by_kind, started_by, started_at, final_status, finished_at, cost, version";
 
     /// <inheritdoc />
     public async ValueTask<bool> BeginAsync(RunLink link, Message? userMessage, Session? newSession, CancellationToken ct)
@@ -369,7 +369,7 @@ public sealed class PostgreSqlRunLinkStore(StudioDataSource source, TimeProvider
 
         await using var command = tx.Command($"""
             INSERT INTO prism_studio.run_links (workspace_id, {Columns})
-            VALUES (@w, @run, @component, @ref, @app, @design, @version, @kind, @name, @artefact_version, @session, @mode, @trigger, @by_kind, @by, @at, NULL, NULL, NULL)
+            VALUES (@w, @run, @component, @ref, @app, @design, @version, @kind, @name, @artefact_version, @session, @mode, @trigger, @by_kind, @by, @at, NULL, NULL, NULL, @number)
             """);
         command.Parameters.AddWithValue("w", link.Workspace.Value);
         command.Parameters.AddWithValue("run", link.Run.Value);
@@ -387,6 +387,7 @@ public sealed class PostgreSqlRunLinkStore(StudioDataSource source, TimeProvider
         command.Parameters.AddWithValue("by_kind", link.StartedByKind);
         command.Parameters.AddWithValue("by", link.StartedBy);
         command.Parameters.AddWithValue("at", at);
+        command.Parameters.AddWithValue("number", (object?)link.Version ?? DBNull.Value);
         await command.ExecuteNonQueryAsync(ct);
         await tx.CommitAsync(ct);
         return true;
@@ -468,6 +469,7 @@ public sealed class PostgreSqlRunLinkStore(StudioDataSource source, TimeProvider
                 FinalStatus = reader.IsDBNull(15) ? null : reader.GetString(15),
                 FinishedAt = reader.IsDBNull(16) ? null : reader.GetFieldValue<DateTimeOffset>(16),
                 Cost = reader.IsDBNull(17) ? null : reader.GetDecimal(17),
+                Version = reader.IsDBNull(18) ? null : reader.GetInt32(18),
             });
         }
 

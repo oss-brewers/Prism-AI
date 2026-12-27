@@ -87,6 +87,26 @@ public sealed class AppTests
     }
 
     [Fact]
+    public void A_version_made_live_replaces_the_development_commands_entry_and_a_name_is_checked()
+    {
+        var app = Make.App();
+        app.PublishEntry(new AppEntry(ArtefactKind.Agent, "support--triage", "v1"), DateTimeOffset.UnixEpoch);
+        app.SetOption("cancelOnLeave", true, DateTimeOffset.UnixEpoch);
+
+        app.SetLive(3, DateTimeOffset.UnixEpoch.AddMinutes(1));
+
+        app.LiveVersion.Should().Be(3);
+        app.UpdatedAt.Should().Be(DateTimeOffset.UnixEpoch.AddMinutes(1));
+        app.Settings.TryGetProperty("entry", out _).Should().BeFalse("the live version's own entry is run from now on");
+        app.Settings.GetProperty("cancelOnLeave").GetBoolean().Should().BeTrue();
+        app.Entry().Error!.Code.Should().Be(StudioErrors.AppNotLive, "the entry comes from the design version, which the runner reads");
+        FluentActions.Invoking(() => app.SetLive(0, DateTimeOffset.UnixEpoch)).Should().Throw<ArgumentOutOfRangeException>();
+        app.Rename("  Front desk ", DateTimeOffset.UnixEpoch).IsSuccess.Should().BeTrue();
+        app.Name.Should().Be("Front desk");
+        app.Rename(" ", DateTimeOffset.UnixEpoch).Error!.Kind.Should().Be(ErrorKind.Validation);
+    }
+
+    [Fact]
     public void Names_of_kinds_round_trip()
     {
         AppKinds.Name(AppKind.Webhook).Should().Be("webhook");

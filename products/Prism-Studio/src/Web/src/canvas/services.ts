@@ -3,6 +3,7 @@
 // one for its design; a canvas without one (a test of the editor alone) shows no Test, Versions or Publish.
 import { createContext, useContext } from 'react';
 import { asPublicationOrPending, asValidation, asVersion, type PendingPublication } from '@/api/designs';
+import { asApp } from '@/api/apps';
 import { api, buildRequest, upload } from '@/api/client';
 import type { App, ChatTurn, DraftSample, Operation, Publication, ValidationResult, Version } from '@/api/pending';
 import type { CanvasDocument } from './document';
@@ -61,7 +62,7 @@ export function designService(workspace: string, solution: string, design: strin
     },
     apps: async () => {
       const all = (await api.GET('/api/v1/workspaces/{workspace}/apps', { params: { path: { workspace }, query: { limit: 200 } } })).data!.items;
-      return all.filter((a) => a.design.slug === design || a.design.id === design);
+      return all.map(asApp).filter((a) => a.design.slug === design || a.design.id === design);
     },
     setLive: async (app, version) => {
       await api.PUT('/api/v1/workspaces/{workspace}/apps/{app}/live', { params: { path: { workspace, app } }, body: { version } });

@@ -54,9 +54,9 @@ public sealed class ServerRig : IAsyncDisposable
     public string Connection { get; private init; } = string.Empty;
 
     /// <summary>A new host on the same database, as after the first was killed: what was acknowledged must be read back (T5.6).</summary>
-    public async Task<ServerRig> ReopenAsync()
+    public async Task<ServerRig> ReopenAsync(Action<IServiceCollection>? configure = null)
     {
-        var app = Build(Connection, null, null, configure: null);
+        var app = Build(Connection, null, null, configure: configure);
         await app.StartAsync();
         return new ServerRig(app, Owner) { Connection = Connection };
     }

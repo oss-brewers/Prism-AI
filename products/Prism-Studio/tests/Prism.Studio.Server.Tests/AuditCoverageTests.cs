@@ -30,6 +30,11 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         [$"PUT {Ws}/secrets/{{name}}"] = ("studio.secret.set", null),
         [$"DELETE {Ws}/secrets/{{name}}"] = ("studio.secret.deleted", null),
         [$"POST {Ws}/apps/{{app}}/runs"] = (null, "Prism-Agents records the run and each of its steps in the workspace's chain"),
+        // Apps and their live versions (T9.3).
+        [$"POST {Ws}/apps"] = ("studio.app.created", null),
+        [$"PATCH {Ws}/apps/{{app}}"] = ("studio.app.disabled", null),
+        [$"DELETE {Ws}/apps/{{app}}"] = ("studio.app.deleted", null),
+        [$"PUT {Ws}/apps/{{app}}/live"] = ("studio.app.live_changed", null),
         [$"POST {Ws}/runs/{{run}}/cancel"] = (null, "Prism-Agents records run.cancel with the caller"),
         [$"POST {Ws}/runs/{{run}}/suspend"] = (null, "Prism-Agents records run.suspend with the caller"),
         [$"POST {Ws}/runs/{{run}}/resume"] = (null, "Prism-Agents records run.resume with the caller"),

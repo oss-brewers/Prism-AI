@@ -6,6 +6,7 @@ import { ChatRegular, CopyRegular, LiveRegular } from '@fluentui/react-icons';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
+import { asApp } from '@/api/apps';
 import { api } from '@/api/client';
 import { areaKey, key } from '@/api/keys';
 import type { App, RunSummary } from '@/api/pending';
@@ -39,7 +40,7 @@ type TabId = (typeof tabs)[number];
 function useApp(ws: string, app: string) {
   return useQuery({
     queryKey: key(ws, 'apps', 'item', app),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/apps/{app}', { signal, params: { path: { workspace: ws, app } } })).data!,
+    queryFn: async ({ signal }) => asApp((await api.GET('/api/v1/workspaces/{workspace}/apps/{app}', { signal, params: { path: { workspace: ws, app } } })).data!),
   });
 }
 
@@ -149,7 +150,7 @@ function Settings({ app, ws, canBuild }: { app: App; ws: string; canBuild: boole
   const notify = useNotify();
   const [name, setName] = useState(app.name);
   const patch = useMutation({
-    mutationFn: async (changes: { name?: string; enabled?: boolean }) => (await api.PATCH('/api/v1/workspaces/{workspace}/apps/{app}', { params: { path: { workspace: ws, app: app.slug } }, body: changes })).data!,
+    mutationFn: async (changes: { name?: string; enabled?: boolean }) => asApp((await api.PATCH('/api/v1/workspaces/{workspace}/apps/{app}', { params: { path: { workspace: ws, app: app.slug } }, body: changes })).data!),
     onSuccess: (updated) => {
       client.setQueryData(key(ws, 'apps', 'item', app.slug), updated);
       void client.invalidateQueries({ queryKey: areaKey(ws, 'apps') });
@@ -187,7 +188,7 @@ export function AppPage() {
   if (!app.data) return <SkeletonBlock lines={6} label={t('app.loading')} />;
   const a = app.data;
   const toggle = async () => {
-    const updated = (await api.PATCH('/api/v1/workspaces/{workspace}/apps/{app}', { params: { path: { workspace: ws, app: a.slug } }, body: { enabled: !a.enabled } })).data!;
+    const updated = asApp((await api.PATCH('/api/v1/workspaces/{workspace}/apps/{app}', { params: { path: { workspace: ws, app: a.slug } }, body: { enabled: !a.enabled } })).data!);
     client.setQueryData(key(ws, 'apps', 'item', a.slug), updated);
     void client.invalidateQueries({ queryKey: areaKey(ws, 'apps') });
   };

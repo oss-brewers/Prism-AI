@@ -4,6 +4,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { asLiveChange } from '@/api/apps';
 import { api } from '@/api/client';
 import { areaKey, key } from '@/api/keys';
 import { isApiError } from '@/api/problems';
@@ -49,7 +50,7 @@ export function SetLiveDialog({ app, onClose }: { app: App; onClose: () => void 
   });
   const history = useQuery({
     queryKey: key(ws, 'apps', 'history', app.slug),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/apps/{app}/live/history', { signal, params: { path: { workspace: ws, app: app.slug } } })).data!,
+    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/apps/{app}/live/history', { signal, params: { path: { workspace: ws, app: app.slug } } })).data!.items.map(asLiveChange),
   });
   const numbers = useMemo(() => [...(versions.data?.items ?? [])].map(asVersion).sort((a, b) => b.number - a.number), [versions.data]);
   const [picked, setChosen] = useState<number | undefined>(undefined);
@@ -128,7 +129,7 @@ export function SetLiveDialog({ app, onClose }: { app: App; onClose: () => void 
             <Text weight="semibold">{t('apps.setLive.history')}</Text>
             {history.isPending ? <Spinner size="tiny" /> : (
               <ul className={styles.list}>
-                {(history.data?.items ?? []).map((h, i) => (
+                {(history.data ?? []).map((h, i) => (
                   <li key={`${h.version}-${i}`} className={styles.item}>
                     <span>
                       <Text>{t('apps.setLive.historyItem', { version: h.version, name: h.by.name, when: formatRelative(h.at) })}</Text>

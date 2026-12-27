@@ -272,4 +272,29 @@ public sealed class LiveDesignVersionTests(PostgreSqlFixture postgres)
         (await runner.StartAsync(new AppRunRequest(AppRef.ById(developed.Id), RunnerRig.Member(), new AppInput("x")), ct)).IsSuccess.Should().BeTrue();
         versions.Asked.Should().HaveCount(1, "an app of the development command keeps its own entry");
     }
+
+    [Fact]
+    public async Task The_link_records_the_live_version_read_at_the_start_and_a_builder_may_name_another()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var rig = await RunnerRig.CreateAsync(postgres);
+        var versions = new Versions(new Design.DesignVersionEntry(Guid.CreateVersion7(), new ArtefactRef(ArtefactKind.Agent, "support--triage", "v1")));
+        var runner = new AppRunner(rig.Apps, rig.Sessions, rig.Links, new PostgreSqlRunIdempotency(rig.Source, TimeProvider.System), new PostgreSqlWorkspaceStates(rig.Source),
+            rig.Agents, TimeProvider.System, versions: versions);
+        var now = DateTimeOffset.UtcNow;
+        var app = App.Restore(Guid.CreateVersion7(), Make.Acme, Guid.CreateVersion7(), Guid.CreateVersion7(), "desk", "Desk", AppKind.Api, 4, AppAccess.Members, false,
+            Plans.PlanJson.EmptyObject, RunnerRig.Ana, now, now);
+        await rig.Apps.AddAsync(app, ct);
+
+        var live = await runner.StartAsync(new AppRunRequest(AppRef.ById(app.Id), RunnerRig.Member(), new AppInput("x")), ct);
+        (await rig.Links.GetAsync(Make.Acme, live.Value!.Run, ct))!.Version.Should().Be(4);
+        rig.Agents.StartOf(Make.Acme, live.Value.Run)!.Metadata["prism.studio.version"].Should().Be("4");
+
+        var builder = new Caller(CallerKind.Builder, RunnerRig.Member().Principal);
+        var named = await runner.StartAsync(new AppRunRequest(AppRef.ById(app.Id), builder, new AppInput("x")) { Version = 2 }, ct);
+        named.IsSuccess.Should().BeTrue(named.Error?.Message);
+        versions.Asked.Should().EndWith((app.DesignId, 2));
+        (await rig.Links.GetAsync(Make.Acme, named.Value!.Run, ct))!.Version.Should().Be(2);
+        (await runner.StartAsync(new AppRunRequest(AppRef.ById(app.Id), RunnerRig.Member(), new AppInput("x")) { Version = 2 }, ct)).Error!.Code.Should().Be(StudioErrors.AuthForbidden);
+    }
 }

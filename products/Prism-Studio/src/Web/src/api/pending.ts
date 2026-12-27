@@ -534,7 +534,6 @@ type Stream<P, B> = {
 
 type Ws = { workspace: string };
 type PageQuery = { cursor?: string; limit?: number; q?: string };
-type Rename = { name?: string; description?: string };
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
 // The pending routes
@@ -587,25 +586,6 @@ export interface pendingPaths {
   };
 
   // Apps and runs (design 08, section 2.4)
-  '/api/v1/workspaces/{workspace}/apps': {
-    parameters: Params<Ws>;
-    get: Read<Params<Ws, PageQuery>, Page<App>>;
-    post: Write<Params<Ws>, { slug?: string; name: string; kind: App['kind']; design: string }, App, 201>;
-  };
-  '/api/v1/workspaces/{workspace}/apps/{app}': {
-    parameters: Params<Ws & { app: string }>;
-    get: Read<Params<Ws & { app: string }>, App>;
-    patch: Write<Params<Ws & { app: string }>, Rename & { enabled?: boolean }, App>;
-    delete: Act<Params<Ws & { app: string }>>;
-  };
-  '/api/v1/workspaces/{workspace}/apps/{app}/live': {
-    parameters: Params<Ws & { app: string }>;
-    put: Write<Params<Ws & { app: string }>, { version: number; reason?: string }, App>;
-  };
-  '/api/v1/workspaces/{workspace}/apps/{app}/live/history': {
-    parameters: Params<Ws & { app: string }>;
-    get: Read<Params<Ws & { app: string }>, Page<{ version: number; at: string; by: Person; reason?: string }>>;
-  };
   '/api/v1/workspaces/{workspace}/apps/{app}/sessions': {
     parameters: Params<Ws & { app: string }>;
     get: Read<Params<Ws & { app: string }, PageQuery>, Page<ChatSession>>;
@@ -727,13 +707,6 @@ export const pendingRoutes = [
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings/{binding}:check', servedBy: 'T10.1' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps', servedBy: 'T9.3' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/apps', servedBy: 'T9.3' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps/{app}', servedBy: 'T9.3' },
-  { method: 'PATCH', path: '/api/v1/workspaces/{workspace}/apps/{app}', servedBy: 'T9.3' },
-  { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/apps/{app}', servedBy: 'T9.3' },
-  { method: 'PUT', path: '/api/v1/workspaces/{workspace}/apps/{app}/live', servedBy: 'T9.3' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps/{app}/live/history', servedBy: 'T9.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps/{app}/sessions', servedBy: 'T9.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/messages', servedBy: 'T9.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/messages', servedBy: 'T9.1' },

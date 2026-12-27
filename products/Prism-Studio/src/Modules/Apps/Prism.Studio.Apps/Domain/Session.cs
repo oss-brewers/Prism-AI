@@ -74,6 +74,10 @@ public sealed record RunLink(RunId Run, WorkspaceId Workspace, RunComponent Comp
     /// <summary>The design's version; null for a test of a draft.</summary>
     public Guid? DesignVersion { get; init; }
 
+    /// <summary>The number of the app's live version the run started on, read once when it started (T9.3); null for a test of a draft and for a
+    /// link written before the number was recorded.</summary>
+    public int? Version { get; init; }
+
     /// <summary>The artefact run.</summary>
     public required Artefacts.ArtefactRef Artefact { get; init; }
 

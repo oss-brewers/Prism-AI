@@ -116,13 +116,22 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
                 return Invalid("decision", "A pending change is approved or rejected.");
             }
 
-            if (!Guid.TryParse(id[(StudioQueue.Length + 1)..], out var change) || changes?.FirstOrDefault() is not { } source)
+            if (!Guid.TryParse(id[(StudioQueue.Length + 1)..], out var change))
             {
                 return StudioErrors.Create(StudioErrors.NotFound, "There is no such item.");
             }
 
-            var decided = await source.DecideAsync(change, body.Decision == "approve", body.Comment, ct);
-            return decided.IsSuccess ? View(decided.Value!) : decided.Error!;
+            // The queue that holds the change decides it: the publications of T6.6, the live versions of T9.3.
+            foreach (var source in changes ?? [])
+            {
+                if (await source.HoldsAsync(change, ct))
+                {
+                    var decided = await source.DecideAsync(change, body.Decision == "approve", body.Comment, ct);
+                    return decided.IsSuccess ? View(decided.Value!) : decided.Error!;
+                }
+            }
+
+            return StudioErrors.Create(StudioErrors.NotFound, "There is no such item.");
         }
 
         var verdict = body?.Decision switch
@@ -334,20 +343,40 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
             : principal;
     }
 
+    // What a pending change asks, for the person who decides it: where it is and who asked, then what it asks: a publication's draft hash and
+    // notes, or a live version's app, versions and reason.
+    private static JsonElement RequestOf(Publishing.PendingChange change)
+    {
+        var request = new System.Text.Json.Nodes.JsonObject
+        {
+            ["solution"] = change.Solution,
+            ["design"] = change.Design,
+            ["requestedBy"] = change.RequestedBy,
+        };
+        if (change.Kind == "publication")
+        {
+            request["draftHash"] = null;
+            request["notes"] = null;
+        }
+
+        if (change.Request is { ValueKind: JsonValueKind.Object } asked)
+        {
+            foreach (var property in asked.EnumerateObject())
+            {
+                request[property.Name] = System.Text.Json.Nodes.JsonNode.Parse(property.Value.GetRawText());
+            }
+        }
+
+        return System.Text.Json.JsonSerializer.SerializeToElement(request);
+    }
+
     private static InboxItemView View(Publishing.PendingChange change) => new()
     {
         Id = $"{StudioQueue}:{change.Id:D}",
         Kind = change.Kind,
         RunId = string.Empty,
         RequestId = change.Id.ToString("D"),
-        Request = System.Text.Json.JsonSerializer.SerializeToElement(new
-        {
-            solution = change.Solution,
-            design = change.Design,
-            requestedBy = change.RequestedBy,
-            draftHash = change.Request is { } r && r.TryGetProperty("draftHash", out var h) ? h.GetString() : null,
-            notes = change.Request is { } n && n.TryGetProperty("notes", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null,
-        }),
+        Request = RequestOf(change),
         Assignees = change.Approvers,
         RaisedAt = change.RequestedAt,
         CanDecide = change.CanDecide,

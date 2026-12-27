@@ -3,6 +3,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { areaKey, key } from '@/api/keys';
+import { asApp } from '@/api/apps';
 import { asDesign, asSolution } from '@/api/designs';
 import { asModelEntry } from '@/api/models';
 import type { Design, DesignKind, Solution } from '@/api/pending';
@@ -62,7 +63,10 @@ export function useGallery(workspace: string, kind?: DesignKind) {
 export function useApps(workspace: string) {
   return useQuery({
     queryKey: key(workspace, 'apps', 'list'),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/apps', { signal, params: { path: { workspace } } })).data!,
+    queryFn: async ({ signal }) => {
+      const page = (await api.GET('/api/v1/workspaces/{workspace}/apps', { signal, params: { path: { workspace }, query: { limit: 200 } } })).data!;
+      return { ...page, items: page.items.map(asApp) };
+    },
   });
 }
 

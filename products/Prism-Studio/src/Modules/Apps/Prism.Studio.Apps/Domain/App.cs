@@ -131,6 +131,35 @@ public sealed class App
         UpdatedAt = at;
     }
 
+    /// <summary>Makes a version of its design the live one (T9.3): what the app runs from the next run on is that version's entry, so an entry a
+    /// development command left in its settings is dropped.</summary>
+    public void SetLive(int version, DateTimeOffset at)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(version, 1);
+        if (Settings.ValueKind == JsonValueKind.Object && Settings.TryGetProperty("entry", out _))
+        {
+            var settings = System.Text.Json.Nodes.JsonObject.Create(Settings)!;
+            settings.Remove("entry");
+            Settings = JsonSerializer.SerializeToElement(settings);
+        }
+
+        LiveVersion = version;
+        UpdatedAt = at;
+    }
+
+    /// <summary>Renames it.</summary>
+    public Result<App> Rename(string name, DateTimeOffset at)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 100)
+        {
+            return new Error("studio.app.invalid", "An app's name has 1 to 100 characters.", ErrorKind.Validation) { Fields = [new FieldError("name", "studio.app.invalid", "1 to 100 characters")] };
+        }
+
+        Name = name.Trim();
+        UpdatedAt = at;
+        return this;
+    }
+
     /// <summary>Sets one of its kind's options, such as a chat app's <c>cancelOnLeave</c>, keeping the others.</summary>
     public void SetOption(string name, bool value, DateTimeOffset at)
     {

@@ -295,7 +295,7 @@ public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IA
         Status = info is not null ? StatusOf(info.Status) : link.FinalStatus ?? "queued",
         Component = AppKinds.Name(link.Component),
         App = app is null ? null : new AppView(app.Id, app.Slug),
-        Version = app?.LiveVersion,
+        Version = link.Version ?? app?.LiveVersion,
         Mode = AppKinds.Name(link.Mode),
         Trigger = AppKinds.Name(link.Trigger),
         StartedBy = new StartedByView(link.StartedByKind, link.StartedBy),
