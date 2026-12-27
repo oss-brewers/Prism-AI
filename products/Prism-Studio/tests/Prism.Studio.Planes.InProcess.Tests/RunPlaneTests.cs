@@ -199,6 +199,17 @@ public sealed class RunPlaneTests
     }
 
     [Fact]
+    public async Task A_tool_approval_of_a_run_of_prism_agents_is_left_to_the_agent_plane()
+    {
+        var agentRun = Instance("i2") with { WorkflowName = "agent.support--orders", IdempotencyKey = "run_2" };
+        _approvalStore.QueryPendingAsync("acme", null, 100, Arg.Any<CancellationToken>()).Returns([Approval("ap1"), Approval("ap2") with { InstanceId = "i2" }]);
+        _instances.GetAsync("i1", Arg.Any<CancellationToken>()).Returns(Instance());
+        _instances.GetAsync("i2", Arg.Any<CancellationToken>()).Returns(agentRun);
+
+        (await Plane.ListApprovalsAsync(Ana, new ApprovalQuery(), Ct)).Select(p => p.Id).Should().Equal(["ap1"], "the agent plane lists the run's tool approval, once");
+    }
+
+    [Fact]
     public async Task A_decision_is_applied_as_the_caller_and_its_refusals_are_named()
     {
         _approvals.ApplyDecisionAsync("ap1", Arg.Any<ApprovalDecisionInput>(), Arg.Any<ClaimsPrincipal>(), "acme", Ct).Returns(new DecisionResult(DecisionResultKind.Accepted));

@@ -220,7 +220,9 @@ public sealed class InProcessRunPlane(WorkflowServices workflow, TimeProvider ti
                 instances[approval.InstanceId] = instance = await workflow.Instances.GetAsync(approval.InstanceId, ct);
             }
 
-            if (instance is not null)
+            // Prism-Agents' runs are instances of Prism AI Workflow too, and their tool approvals its approvals: the agent plane lists those as
+            // tool approvals, so a flow's steps are listed here and a run of Prism-Agents is not listed twice.
+            if (instance is not null && !IsAgentRun(instance))
             {
                 items.Add(ToStudio(approval, instance));
             }
@@ -365,6 +367,11 @@ public sealed class InProcessRunPlane(WorkflowServices workflow, TimeProvider ti
 
     private static string Snake(string pascal) =>
         string.Concat(pascal.Select((c, i) => char.IsUpper(c) && i > 0 ? "_" + char.ToLowerInvariant(c) : char.ToLowerInvariant(c).ToString()));
+
+    // A run graph of Prism-Agents: its workflow name is agent.<name> (Prism-Agents' design 08, section 3.2), which no artefact of Studio's has.
+    private const string AgentRunPrefix = "agent.";
+
+    private static bool IsAgentRun(WorkflowInstance instance) => instance.WorkflowName.StartsWith(AgentRunPrefix, StringComparison.Ordinal);
 
     private static RunId RunOf(WorkflowInstance instance) => new(instance.IdempotencyKey ?? instance.InstanceId);
 
