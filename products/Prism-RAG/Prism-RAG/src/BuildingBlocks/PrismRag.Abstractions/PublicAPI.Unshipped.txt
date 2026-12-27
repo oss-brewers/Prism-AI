@@ -1240,6 +1240,46 @@ PrismRag.Abstractions.Functions.IKnowledgeFunction.InvokeAsync(System.Text.Json.
 PrismRag.Abstractions.Functions.IReferenceData
 PrismRag.Abstractions.Functions.IReferenceData.GenerationKey(string! dataset) -> string!
 PrismRag.Abstractions.Functions.IReferenceData.LookupAsync(string! dataset, string! column, System.Text.Json.Nodes.JsonNode! value, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<System.Text.Json.Nodes.JsonObject!>!>
+PrismRag.Abstractions.Hosting.AgenticRequest
+PrismRag.Abstractions.Hosting.AgenticRequest.<Clone>$() -> PrismRag.Abstractions.Hosting.AgenticRequest!
+PrismRag.Abstractions.Hosting.AgenticRequest.AgenticRequest(string! Question, PrismRag.Abstractions.Access.KnowledgePrincipal! Principal, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets) -> void
+PrismRag.Abstractions.Hosting.AgenticRequest.AllowWebSearch.get -> bool
+PrismRag.Abstractions.Hosting.AgenticRequest.AllowWebSearch.init -> void
+PrismRag.Abstractions.Hosting.AgenticRequest.Datasets.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>!
+PrismRag.Abstractions.Hosting.AgenticRequest.Datasets.init -> void
+PrismRag.Abstractions.Hosting.AgenticRequest.Deadline.get -> System.DateTimeOffset
+PrismRag.Abstractions.Hosting.AgenticRequest.Deadline.init -> void
+PrismRag.Abstractions.Hosting.AgenticRequest.Deconstruct(out string! Question, out PrismRag.Abstractions.Access.KnowledgePrincipal! Principal, out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets) -> void
+PrismRag.Abstractions.Hosting.AgenticRequest.Effort.get -> string!
+PrismRag.Abstractions.Hosting.AgenticRequest.Effort.init -> void
+PrismRag.Abstractions.Hosting.AgenticRequest.Equals(PrismRag.Abstractions.Hosting.AgenticRequest? other) -> bool
+PrismRag.Abstractions.Hosting.AgenticRequest.History.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RetrievalTurn!>!
+PrismRag.Abstractions.Hosting.AgenticRequest.History.init -> void
+PrismRag.Abstractions.Hosting.AgenticRequest.Principal.get -> PrismRag.Abstractions.Access.KnowledgePrincipal!
+PrismRag.Abstractions.Hosting.AgenticRequest.Principal.init -> void
+PrismRag.Abstractions.Hosting.AgenticRequest.Question.get -> string!
+PrismRag.Abstractions.Hosting.AgenticRequest.Question.init -> void
+PrismRag.Abstractions.Hosting.AgenticRequest.RunId.get -> string?
+PrismRag.Abstractions.Hosting.AgenticRequest.RunId.init -> void
+PrismRag.Abstractions.Hosting.AgenticRequest.SessionId.get -> string?
+PrismRag.Abstractions.Hosting.AgenticRequest.SessionId.init -> void
+PrismRag.Abstractions.Hosting.AgenticRequest.WantAnswer.get -> bool
+PrismRag.Abstractions.Hosting.AgenticRequest.WantAnswer.init -> void
+PrismRag.Abstractions.Hosting.AgenticResult
+PrismRag.Abstractions.Hosting.AgenticResult.<Clone>$() -> PrismRag.Abstractions.Hosting.AgenticResult!
+PrismRag.Abstractions.Hosting.AgenticResult.AgenticResult(System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RankedChunk!>! Read, string? Answer, PrismRag.Abstractions.Retrieval.Completeness! Completeness, PrismRag.Abstractions.Retrieval.RetrievalTrace! Trace) -> void
+PrismRag.Abstractions.Hosting.AgenticResult.Answer.get -> string?
+PrismRag.Abstractions.Hosting.AgenticResult.Answer.init -> void
+PrismRag.Abstractions.Hosting.AgenticResult.Completeness.get -> PrismRag.Abstractions.Retrieval.Completeness!
+PrismRag.Abstractions.Hosting.AgenticResult.Completeness.init -> void
+PrismRag.Abstractions.Hosting.AgenticResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RankedChunk!>! Read, out string? Answer, out PrismRag.Abstractions.Retrieval.Completeness! Completeness, out PrismRag.Abstractions.Retrieval.RetrievalTrace! Trace) -> void
+PrismRag.Abstractions.Hosting.AgenticResult.Equals(PrismRag.Abstractions.Hosting.AgenticResult? other) -> bool
+PrismRag.Abstractions.Hosting.AgenticResult.Read.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RankedChunk!>!
+PrismRag.Abstractions.Hosting.AgenticResult.Read.init -> void
+PrismRag.Abstractions.Hosting.AgenticResult.Trace.get -> PrismRag.Abstractions.Retrieval.RetrievalTrace!
+PrismRag.Abstractions.Hosting.AgenticResult.Trace.init -> void
+PrismRag.Abstractions.Hosting.IAgenticRetriever
+PrismRag.Abstractions.Hosting.IAgenticRetriever.RetrieveAsync(PrismRag.Abstractions.Hosting.AgenticRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Abstractions.Hosting.AgenticResult!>>!
 PrismRag.Abstractions.Hosting.IAuditRecorder
 PrismRag.Abstractions.Hosting.IAuditRecorder.RecordAsync(PrismRag.Abstractions.Hosting.KnowledgeAuditRecord! record, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 PrismRag.Abstractions.Hosting.IKnowledgeAuditSink
@@ -2399,6 +2439,8 @@ PrismRag.Abstractions.Retrieval.RetrievalRequest.Template.get -> string?
 PrismRag.Abstractions.Retrieval.RetrievalRequest.Template.init -> void
 PrismRag.Abstractions.Retrieval.RetrievalResponse
 PrismRag.Abstractions.Retrieval.RetrievalResponse.<Clone>$() -> PrismRag.Abstractions.Retrieval.RetrievalResponse!
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Answer.get -> string?
+PrismRag.Abstractions.Retrieval.RetrievalResponse.Answer.init -> void
 PrismRag.Abstractions.Retrieval.RetrievalResponse.Chunks.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Retrieval.RankedChunk!>!
 PrismRag.Abstractions.Retrieval.RetrievalResponse.Chunks.init -> void
 PrismRag.Abstractions.Retrieval.RetrievalResponse.Completeness.get -> PrismRag.Abstractions.Retrieval.Completeness!
@@ -3536,6 +3578,12 @@ override PrismRag.Abstractions.Documents.ThumbnailRequest.ToString() -> string!
 override PrismRag.Abstractions.Functions.FunctionDescriptor.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Functions.FunctionDescriptor.GetHashCode() -> int
 override PrismRag.Abstractions.Functions.FunctionDescriptor.ToString() -> string!
+override PrismRag.Abstractions.Hosting.AgenticRequest.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Hosting.AgenticRequest.GetHashCode() -> int
+override PrismRag.Abstractions.Hosting.AgenticRequest.ToString() -> string!
+override PrismRag.Abstractions.Hosting.AgenticResult.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Hosting.AgenticResult.GetHashCode() -> int
+override PrismRag.Abstractions.Hosting.AgenticResult.ToString() -> string!
 override PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.GetHashCode() -> int
 override PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.ToString() -> string!
@@ -4100,6 +4148,10 @@ static PrismRag.Abstractions.Documents.ThumbnailRequest.operator ==(PrismRag.Abs
 static PrismRag.Abstractions.Errors.CollectionNotFoundException.For(string! collection, System.Exception? innerException = null) -> PrismRag.Abstractions.Errors.CollectionNotFoundException!
 static PrismRag.Abstractions.Functions.FunctionDescriptor.operator !=(PrismRag.Abstractions.Functions.FunctionDescriptor? left, PrismRag.Abstractions.Functions.FunctionDescriptor? right) -> bool
 static PrismRag.Abstractions.Functions.FunctionDescriptor.operator ==(PrismRag.Abstractions.Functions.FunctionDescriptor? left, PrismRag.Abstractions.Functions.FunctionDescriptor? right) -> bool
+static PrismRag.Abstractions.Hosting.AgenticRequest.operator !=(PrismRag.Abstractions.Hosting.AgenticRequest? left, PrismRag.Abstractions.Hosting.AgenticRequest? right) -> bool
+static PrismRag.Abstractions.Hosting.AgenticRequest.operator ==(PrismRag.Abstractions.Hosting.AgenticRequest? left, PrismRag.Abstractions.Hosting.AgenticRequest? right) -> bool
+static PrismRag.Abstractions.Hosting.AgenticResult.operator !=(PrismRag.Abstractions.Hosting.AgenticResult? left, PrismRag.Abstractions.Hosting.AgenticResult? right) -> bool
+static PrismRag.Abstractions.Hosting.AgenticResult.operator ==(PrismRag.Abstractions.Hosting.AgenticResult? left, PrismRag.Abstractions.Hosting.AgenticResult? right) -> bool
 static PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.operator !=(PrismRag.Abstractions.Hosting.KnowledgeAuditRecord? left, PrismRag.Abstractions.Hosting.KnowledgeAuditRecord? right) -> bool
 static PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.operator ==(PrismRag.Abstractions.Hosting.KnowledgeAuditRecord? left, PrismRag.Abstractions.Hosting.KnowledgeAuditRecord? right) -> bool
 static PrismRag.Abstractions.Hosting.SkillScriptRequest.operator !=(PrismRag.Abstractions.Hosting.SkillScriptRequest? left, PrismRag.Abstractions.Hosting.SkillScriptRequest? right) -> bool

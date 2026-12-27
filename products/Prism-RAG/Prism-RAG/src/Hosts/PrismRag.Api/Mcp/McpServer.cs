@@ -43,10 +43,20 @@ internal static class McpServer
         services.AddMcpServer(options =>
             {
                 options.ServerInfo = new() { Name = Name, Version = typeof(McpServer).Assembly.GetName().Version?.ToString(3) ?? "1.0.0" };
-                options.ServerInstructions = "Prism-RAG's knowledge base: list the datasets and documents you may read, retrieve ranked passages with their sources, read a document's chunks in order, and find documents by metadata.";
+                options.ServerInstructions = "Prism-RAG's knowledge base: list the datasets and documents you may read, retrieve ranked passages with their sources or a cited answer, search chunks by pattern, keyword or meaning, read a document's chunks in order, find documents by metadata, navigate compiled structure and the knowledge graph, search and write memories, and read skills.";
             })
             .WithHttpTransport(options => options.Stateless = true)
-            .WithTools<McpTools>();
+            .WithTools<McpTools>()
+            .WithTools<McpKnowledgeTools>()
+            .WithRequestFilters(filters => filters.AddListToolsFilter(next => async (context, cancellationToken) =>
+            {
+                // A tool the store cannot serve is not listed (L08, section 7).
+                var listed = await next(context, cancellationToken).ConfigureAwait(false);
+                var modes = context.Services?.GetService<PrismRag.Retrieval.Contracts.IChunkReader>()?.Modes ?? (PrismRag.Retrieval.Contracts.ChunkSearchModes.Keyword | PrismRag.Retrieval.Contracts.ChunkSearchModes.Semantic);
+                listed.Tools = [.. listed.Tools.Where(tool => !McpKnowledgeTools.SearchTools.TryGetValue(tool.Name, out var needs) || (modes & needs) != 0)];
+                return listed;
+            }));
+        services.AddHttpContextAccessor();
         return services;
     }
 

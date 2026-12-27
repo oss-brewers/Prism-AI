@@ -15,7 +15,7 @@ namespace PrismRag.Templates.Application;
 /// listed as unavailable with when they arrive, so that a template naming one is refused at publication (TPL-633) rather
 /// than at its first retrieval.
 /// </summary>
-internal sealed class DefaultStrategyCatalogue(IEnumerable<IRetrievalStrategy> registered) : IStrategyCatalogue
+internal sealed class DefaultStrategyCatalogue(IEnumerable<IRetrievalStrategy> registered, IEnumerable<PrismRag.Abstractions.Hosting.IAgenticRetriever> retrievers) : IStrategyCatalogue
 {
     private static readonly JsonElement _anySection = JsonElement.Parse("""{"type":"object"}""");
 
@@ -30,7 +30,8 @@ internal sealed class DefaultStrategyCatalogue(IEnumerable<IRetrievalStrategy> r
     public IReadOnlyList<StrategyInfo> Strategies { get; } =
     [
         .. registered.GroupBy(strategy => strategy.Descriptor.Id, StringComparer.Ordinal).Select(group => group.First().Descriptor)
-            .Select(descriptor => new StrategyInfo(descriptor.Id, descriptor.SettingsSchema.Root.Clone(), Requires(descriptor.Requires), null)),
+            .Select(descriptor => new StrategyInfo(descriptor.Id, descriptor.SettingsSchema.Root.Clone(), Requires(descriptor.Requires),
+                descriptor.Requires.HasFlag(StrategyRequirements.HostRetriever) && !retrievers.Any() ? $"The strategy '{descriptor.Id}' needs an agentic retriever from its host, and none is registered in this deployment." : null)),
         .. _planned.Where(plan => !registered.Any(strategy => strategy.Descriptor.Id == plan.Id))
             .Select(plan => new StrategyInfo(plan.Id, _anySection, plan.Requires, $"The strategy '{plan.Id}' arrives with work package {plan.Arrives}.")),
     ];

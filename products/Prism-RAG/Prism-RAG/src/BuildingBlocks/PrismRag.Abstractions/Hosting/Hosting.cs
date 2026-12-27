@@ -150,3 +150,53 @@ public interface ISkillScriptRunner
     /// <param name="cancellationToken">Cancels the run.</param>
     Task<System.Text.Json.Nodes.JsonNode?> RunAsync(SkillScriptRequest request, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// The host's agentic retriever (L01, section 6; C5.7): an agent that searches, reads and navigates the datasets with the
+/// retrieval toolset under the caller's principal, within the effort level's limits and the deadline, and answers with the
+/// passages it read and, when asked, an answer. Prism-RAG ships none and builds no agent; a host that has one, such as
+/// Prism-Agents, registers it, and the strategy <c>agentic</c> is then available.
+/// </summary>
+public interface IAgenticRetriever
+{
+    /// <summary>Runs the retrieval.</summary>
+    /// <param name="request">The request.</param>
+    /// <param name="cancellationToken">Cancels the run.</param>
+    Task<Result<AgenticResult>> RetrieveAsync(AgenticRequest request, CancellationToken cancellationToken);
+}
+
+/// <summary>A request to the host's agentic retriever (L01, section 6).</summary>
+/// <param name="Question">The question.</param>
+/// <param name="Principal">The caller, under whom every tool runs.</param>
+/// <param name="Datasets">The datasets in scope, after the read rule; access lists are applied by each tool.</param>
+public sealed record AgenticRequest(string Question, KnowledgePrincipal Principal, IReadOnlyList<DatasetId> Datasets)
+{
+    /// <summary>The conversation before the question.</summary>
+    public IReadOnlyList<Retrieval.RetrievalTurn> History { get; init; } = [];
+
+    /// <summary>The effort level, which the retriever enforces as its run's limits: <c>low</c>, <c>medium</c>, <c>high</c> or <c>ultra</c> (L08, section 6).</summary>
+    public string Effort { get; init; } = "medium";
+
+    /// <summary>Whether an answer is wanted beside the passages.</summary>
+    public bool WantAnswer { get; init; }
+
+    /// <summary>Whether the retriever may search the web.</summary>
+    public bool AllowWebSearch { get; init; }
+
+    /// <summary>When the run must end; it caps the effort level's time.</summary>
+    public required DateTimeOffset Deadline { get; init; }
+
+    /// <summary>The run it belongs to, for the trace.</summary>
+    public string? RunId { get; init; }
+
+    /// <summary>The session it belongs to, for the trace.</summary>
+    public string? SessionId { get; init; }
+}
+
+/// <summary>What the host's agentic retriever answers (L01, section 6).</summary>
+/// <param name="Read">The passages it read and relied on, best first.</param>
+/// <param name="Answer">Its answer, with markers that cite the passages by their order from 1, when one was wanted.</param>
+/// <param name="Completeness">Whether its limits or the deadline ended it early.</param>
+/// <param name="Trace">What it did.</param>
+public sealed record AgenticResult(IReadOnlyList<Retrieval.RankedChunk> Read, string? Answer, Retrieval.Completeness Completeness, Retrieval.RetrievalTrace Trace);
+

@@ -66,7 +66,7 @@ internal sealed class RetrievalService(
 
         if (Unavailable(strategy.Descriptor) is { } missing)
         {
-            return Error.Validation(StrategyErrorCodes.Unavailable, $"strategy: '{retrieval.Strategy}' needs {missing}, which this deployment does not give.");
+            return Error.Conflict(StrategyErrorCodes.Unavailable, $"strategy: '{retrieval.Strategy}' needs {missing}, which this deployment does not give.");
         }
 
         using var activity = RetrievalMetrics.Source.StartActivity("retrieve");
@@ -321,7 +321,7 @@ internal sealed class RetrievalService(
 
     // What of the strategy's needs this host does not give, or null.
     private string? Unavailable(StrategyDescriptor descriptor) =>
-        descriptor.Requires.HasFlag(StrategyRequirements.HostRetriever) && services.GetService<IAgenticRetrieverMarker>() is null ? "an agentic retriever from its host" : null;
+        descriptor.Requires.HasFlag(StrategyRequirements.HostRetriever) && services.GetService<PrismRag.Abstractions.Hosting.IAgenticRetriever>() is null ? "an agentic retriever from its host" : null;
 
     // The template's postprocess functions applied to each passage's text, in order.
     private async Task<IReadOnlyList<RankedChunk>> PostprocessAsync(IReadOnlyList<string> functions, IReadOnlyList<RankedChunk> chunks, WorkspaceId tenant, CancellationToken cancellationToken)
@@ -359,5 +359,3 @@ internal sealed class RetrievalService(
     }
 }
 
-/// <summary>Marks a host that supplies an agentic retriever (C5.7 replaces it with the host interface).</summary>
-internal interface IAgenticRetrieverMarker;

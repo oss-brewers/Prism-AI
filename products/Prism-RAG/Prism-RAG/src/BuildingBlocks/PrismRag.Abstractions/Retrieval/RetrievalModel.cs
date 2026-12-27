@@ -259,6 +259,9 @@ public sealed record RetrievalResponse(IReadOnlyList<RankedChunk> Chunks, IReadO
 
     /// <summary>The entities and relations the graph strategy used, as the caller may see them (C5.5).</summary>
     public GraphContext? Graph { get; init; }
+
+    /// <summary>An answer the strategy produced itself, as a host's agentic retriever does (C5.7): the answer service keeps it and only checks its markers.</summary>
+    public string? Answer { get; init; }
 }
 
 /// <summary>The part of a dataset's graph a retrieval used (L01, section 4.1).</summary>

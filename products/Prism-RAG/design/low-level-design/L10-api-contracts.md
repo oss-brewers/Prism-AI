@@ -180,17 +180,17 @@ With `"stream": false` the answer is `answer.completed`'s data, with `usage` bes
 
 ## 5. Tools, graph, memory, access
 
-`POST /tools/<name>`: each takes `{ "datasets": […], "documents"?: […], … the tool's parameters }` and answers `{ "items": […] }`, each item with a `ref`.
+`POST /tools/<name>`: each takes `{ "datasets": […], "documents"?: […], … the tool's parameters }` and answers `{ "items": […] }`, each passage item with a `ref` (C5.7). A dataset the caller may not read is `404`; a tool the store or the compiled knowledge cannot serve is `409 tool.unavailable`; a limit broken is `422`.
 
 | Route | Parameters | Item |
 |---|---|---|
-| `tools/grep-chunks` | `pattern`, `ignoreCase` | `ref`, `document`, `page`, `snippet` |
-| `tools/search-keyword-chunks`, `tools/search-semantic-chunks` | `queries[]` (1 to 5), `limit` | `ref`, `document`, `page`, `snippet`, `score` |
-| `tools/read-chunks` | `document`, `chunks[]`, `neighbours` | `ref`, `chunkId`, `ordinal`, `text`, `pages`; and `documentChunksTotal` |
-| `tools/search-metadata` | `conditions[]`, `logic` | `documentId`, `name`, `metadata` |
-| `tools/navigate-tree` | `query` | `documentId`, `name`, `outline` |
-| `tools/navigate-structure` | `document`, `query` | `outline`, `claims[]` (`statement`, `quote`, `ref`) |
-| `tools/graph-neighbours` | `entity`, `depth`, `limit` | `entity`, `relation`, `weight`, `sources[]` (refs) |
+| `tools/grep-chunks` | `pattern` (case by the pattern, `(?i)`) | `ref`, `chunkId`, `document`, `documentName`, `dataset`, `pages`, `ordinal`, `snippet` |
+| `tools/search-keyword-chunks`, `tools/search-semantic-chunks` | `queries[]` (1 to 5) | as above, with `score` |
+| `tools/read-chunks` | `document`, `chunks[]`, `neighbours` | as above, with `text` in place of `snippet`; and `documentChunksTotal` |
+| `tools/search-metadata` | `conditions[]`, `logic` | `document`, `name`, `chunks` |
+| `tools/navigate-tree` | `query` | `dataset`, `document`, `title`, `outline`, `score` |
+| `tools/navigate-structure` | `document`, `query` | `outline`, `claims[]` (`statement`, `quote`, `chunkId`, `ref`) |
+| `tools/graph-neighbours` | `entity`, `depth` | `{ "entities": […], "relations": [ { "from", "to", "relation", "weight", "depth", "fromName", "toName", "sourceChunkIds" } ] }`: chunk ids, not refs, as a relation's source chunk is known without its document |
 
 | Route | Shape |
 |---|---|
@@ -225,7 +225,7 @@ MCP tools mirror the routes. A tool's input schema is the route's request schema
 | `search_memory`, `write_memory` | `POST /memories/{id}/items/search`, `POST /memories/{id}/messages` |
 | `list_skills`, `read_skill` | `GET /skills`, `GET /skills/{name}/versions/{version}` with its `SKILL.md` |
 
-Every tool is annotated read-only except `write_memory`. The text rendering of passages wraps each in `<source ref="…" document="…" page="…">` and says, once, that sources are reference material.
+Every tool is annotated read-only except `write_memory`, which needs the permission to edit the memory and the scope `agents:run`, decided by the memory routes' resolver and the authorizer. The text rendering of passages wraps each in `<source ref="…" document="…" page="…">` and says, once, that sources are reference material. `read_skill` takes a skill's reference (a name, or `builtin/name`, for its latest version; `name@label`; `name@sha256:…`) and gives its instructions within a token budget. A search tool the store cannot serve is left out of the list (C5.7).
 
 ## 7. Errors
 

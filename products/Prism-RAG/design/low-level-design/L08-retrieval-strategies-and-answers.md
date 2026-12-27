@@ -202,6 +202,8 @@ internal sealed class AgenticStrategy : IRetrievalStrategy
 
 These are the platform's levels. Prism-RAG passes the level; the retriever enforces it as its run's limits. The request's deadline caps the time.
 
+As built (C5.7): the strategy finds the retriever among the context's services (`StrategyContext.Services`), as the graph strategy finds navigation, rather than in a member of its own. Its settings are `effort`, `webSearch` and `answer`; `answer: true` asks for the retriever's answer, which becomes `RetrievalResponse.Answer`. The answer service keeps such an answer without a model call and runs only the attribution of its markers (`CitationOptions.Similarity = false`). Without a retriever, the strategy, the resolver and `catalog/strategies` all say `strategy.unavailable` (409) with the reason; the start-up report has no line for it yet. `ScriptedAgenticRetriever` in `PrismRag.Conformance` stands in for a host's retriever in tests.
+
 `sql` is the platform's `SqlAnswerService` behind the port: translate (feature `retrieval.sql`), validate with `SqlStatementValidator` (one `SELECT` over `rows`; no comment, dollar quoting, modifying or locking clause, system function or schema-qualified name; a row limit injected), execute through `IDatasetRowQueries.QueryAsync` in a read-only transaction with a timeout of 5 seconds and at most 200 rows, and return the rows the result was computed from as sources (at most 20). On any failure it runs `Hybrid` and notes why.
 
 ## 7. The toolset
@@ -221,7 +223,7 @@ Each tool is a method of the Retrieval module's `IChunkReader` or of `INavigatio
 
 A `ref` is the passage handle: an opaque token that encodes the dataset, the document, the chunk and the generation, signed with a key of the deployment and valid for an hour. `POST /citations:attribute` accepts refs as sources and resolves them to text and positions itself, so that a caller cannot attribute an answer to text it was never given.
 
-`ChunkSearchModes` says which of the lexical-only and semantic-only searches the store supports. A tool the store cannot serve is absent from the MCP server's list and answers `tool.unavailable` as a route.
+`ChunkSearchModes` says which of the lexical-only and semantic-only searches the store supports. A tool the store cannot serve is absent from the MCP server's list and answers `tool.unavailable` as a route; so does `graph_neighbours` over datasets without a compiled graph. Navigation over datasets with nothing compiled answers no document, not a refusal.
 
 ## 8. The answer service
 

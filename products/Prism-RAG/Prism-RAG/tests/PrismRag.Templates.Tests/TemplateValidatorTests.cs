@@ -59,7 +59,7 @@ internal sealed class ValidatorRig
             new FakeStrategy(new("corrective", "Corrective") { Requires = StrategyRequirements.GraderModel }),
             new FakeStrategy(new("graph", "Graph") { Requires = StrategyRequirements.Graph }),
             new FakeStrategy(new("agentic", "Agentic") { Requires = StrategyRequirements.HostRetriever }),
-        ]);
+        ], [new AnyRetriever()]);
         var services = Substitute.For<IServiceProvider>();
         services.GetService(typeof(ITemplateDatasets)).Returns(new FakeDatasets(Datasets));
         ITemplateRule[] rules =
@@ -343,4 +343,11 @@ internal sealed class FakeStrategy(StrategyDescriptor descriptor) : IRetrievalSt
     public StrategyDescriptor Descriptor { get; } = descriptor;
 
     public Task<Result<RetrievalResponse>> RetrieveAsync(StrategyContext context, CancellationToken cancellationToken) => throw new NotSupportedException();
+}
+
+/// <summary>A host's agentic retriever that is present and never called, so that <c>agentic</c> is available to the validator.</summary>
+internal sealed class AnyRetriever : PrismRag.Abstractions.Hosting.IAgenticRetriever
+{
+    public Task<PrismRag.SharedKernel.Result<PrismRag.Abstractions.Hosting.AgenticResult>> RetrieveAsync(PrismRag.Abstractions.Hosting.AgenticRequest request, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
 }

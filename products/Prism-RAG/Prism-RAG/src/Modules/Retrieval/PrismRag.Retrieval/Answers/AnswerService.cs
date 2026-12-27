@@ -82,6 +82,32 @@ internal sealed partial class AnswerService(IRetrievalService retrieval, IModelR
             yield break;
         }
 
+        // A host's agentic retriever answered (C5.7): its answer stands without a model call here, and only its markers are
+        // checked against the passages it read, by the attribution without similarity.
+        if (retrieved.Value.Answer is { } hostAnswer)
+        {
+            yield return new AnswerRetrievalCompleted(sources.Count, sources.Count)
+            {
+                Sequence = ++sequence,
+                Strategy = retrieved.Value.Strategy,
+                Completeness = completeness,
+                Identity = retrieved.Value.Identity,
+                Sources = [.. sources.Select(source => Ref(source, refs))],
+            };
+            var marked = await citations.AttributeAsync(
+                hostAnswer,
+                sources,
+                new CitationOptions { Enabled = settings.Citations && settings.CitationMode != AnswerCitationModes.None && sources.Count > 0, Similarity = false },
+                cancellationToken).ConfigureAwait(false);
+            marked = marked with { Sources = [.. marked.Sources.Select(source => source with { Ref = source.ChunkId is { } chunk ? refs.GetValueOrDefault(chunk) : null })] };
+            var shown = settings.CitationMode == AnswerCitationModes.Inline ? Inline(marked.Text, marked.Citations) : marked.Text;
+            yield return new AnswerContentDelta(shown) { Sequence = ++sequence };
+            yield return new AnswerCitations(marked) { Sequence = ++sequence };
+            yield return new AnswerUsage(0, 0) { Sequence = ++sequence };
+            yield return new AnswerCompleted(shown, "stop") { Sequence = ++sequence, Citations = marked.Citations, Sources = marked.Sources, Completeness = completeness };
+            yield break;
+        }
+
         var (prepared, client, unavailable) = await ResolveAsync(request, settings, sources, cancellationToken).ConfigureAwait(false);
         if (unavailable is not null)
         {

@@ -33,6 +33,12 @@ public interface ISkillLibrary
     /// <param name="tokenBudget">The most tokens of instructions and resources.</param>
     /// <param name="cancellationToken">Cancels the build.</param>
     Task<SkillPrompt?> BuildPromptAsync(string reference, int tokenBudget, CancellationToken cancellationToken);
+
+    /// <summary>The tenant's skills and the built-in ones, by a full-text match of name and description (the MCP tool <c>list_skills</c>, C5.7).</summary>
+    /// <param name="query">Words of a name or description; null for every skill.</param>
+    /// <param name="limit">The most to give.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    Task<SkillListResponse> ListAsync(string? query, int limit, CancellationToken cancellationToken) => Task.FromResult(new SkillListResponse([]));
 }
 
 /// <summary>The prompt a skill version gives (L06, section 5.3): its instructions, then the text resources they name that fit.</summary>

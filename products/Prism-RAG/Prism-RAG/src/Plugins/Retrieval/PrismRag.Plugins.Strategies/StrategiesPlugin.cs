@@ -19,6 +19,6 @@ public sealed class StrategiesPlugin() : PrismRagPluginBase(PluginId, "Built-in 
     public override void Register(IPluginBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        builder.AddRetrievalStrategy<CorrectiveStrategy>().AddRetrievalStrategy<GraphStrategy>();
+        builder.AddRetrievalStrategy<CorrectiveStrategy>().AddRetrievalStrategy<GraphStrategy>().AddRetrievalStrategy<AgenticStrategy>();
     }
 }

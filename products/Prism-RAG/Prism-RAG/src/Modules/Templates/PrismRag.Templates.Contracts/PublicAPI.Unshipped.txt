@@ -238,6 +238,7 @@ PrismRag.Templates.Contracts.IExtractionService.ExtractAsync(PrismRag.Templates.
 PrismRag.Templates.Contracts.ISkillLibrary
 PrismRag.Templates.Contracts.ISkillLibrary.BuildPromptAsync(string! reference, int tokenBudget, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Templates.Contracts.SkillPrompt?>!
 PrismRag.Templates.Contracts.ISkillLibrary.FindAsync(string! reference, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Templates.Contracts.SkillInfo?>!
+PrismRag.Templates.Contracts.ISkillLibrary.ListAsync(string? query, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Templates.Contracts.SkillListResponse!>!
 PrismRag.Templates.Contracts.IStrategyCatalogue
 PrismRag.Templates.Contracts.IStrategyCatalogue.Strategies.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.StrategyInfo!>!
 PrismRag.Templates.Contracts.ITemplateDatasets
