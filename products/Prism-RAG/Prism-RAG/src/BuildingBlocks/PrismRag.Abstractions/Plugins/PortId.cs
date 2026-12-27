@@ -58,6 +58,9 @@ public readonly record struct PortId(string Value)
     /// <summary>Knowledge compilers.</summary>
     public static PortId KnowledgeCompiler { get; } = new("KnowledgeCompiler");
 
+    /// <summary>Supporting functions, which templates name by <c>id@version</c> (C4.5, contract 2.1).</summary>
+    public static PortId KnowledgeFunction { get; } = new("KnowledgeFunction");
+
     /// <summary>Data-source connectors.</summary>
     public static PortId Connector { get; } = new("Connector");
 

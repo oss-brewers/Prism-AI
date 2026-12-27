@@ -54,6 +54,7 @@ src/Plugins/Parsing/PrismRag.Plugins.Parsing.Web/PrismRag.Plugins.Parsing.Web.cs
 src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj
 src/Plugins/Processing/PrismRag.Plugins.Compilation/PrismRag.Plugins.Compilation.csproj
 src/Plugins/Processing/PrismRag.Plugins.Enrichment/PrismRag.Plugins.Enrichment.csproj
+src/Plugins/Processing/PrismRag.Plugins.Functions/PrismRag.Plugins.Functions.csproj
 src/Plugins/Rerank/PrismRag.Plugins.Rerank.Http/PrismRag.Plugins.Rerank.Http.csproj
 src/Plugins/Scanning/PrismRag.Plugins.Scanning.Clamd/PrismRag.Plugins.Scanning.Clamd.csproj
 src/Plugins/Search/PrismRag.Plugins.Search.AzureAISearch/PrismRag.Plugins.Search.AzureAISearch.csproj

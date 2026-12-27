@@ -99,6 +99,9 @@ internal sealed class PluginBuilder(
     public IPluginBuilder AddEnricher<T>()
         where T : class, IChunkEnricher => AddToCatalogue<IChunkEnricher, T>(PortId.Enricher);
 
+    public IPluginBuilder AddKnowledgeFunction<T>()
+        where T : class, PrismRag.Abstractions.Functions.IKnowledgeFunction => AddToCatalogue<PrismRag.Abstractions.Functions.IKnowledgeFunction, T>(PortId.KnowledgeFunction);
+
     public IPluginBuilder AddKnowledgeCompiler<T>()
         where T : class, IKnowledgeCompiler => AddToCatalogue<IKnowledgeCompiler, T>(PortId.KnowledgeCompiler);
 

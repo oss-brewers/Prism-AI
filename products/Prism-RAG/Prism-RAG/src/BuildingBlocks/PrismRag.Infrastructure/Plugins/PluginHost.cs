@@ -140,7 +140,7 @@ public static class PluginHost
         if (manifest.Implements.Select(port => port.Value).FirstOrDefault(name => name is not null && PortId.Removed.ContainsKey(name)) is { } removed)
         {
             throw new PluginLoadException(
-                $"The plugin '{manifest.Id}' implements the port {removed}, which contract version {ContractVersion.Current} removed: {PortId.Removed[removed]}. " +
+                $"The plugin '{manifest.Id}' implements the port {removed}, which contract version 2.0 removed: {PortId.Removed[removed]}. " +
                 "Remove it from the plugin and rebuild it against this contract.")
             {
                 PluginId = manifest.Id,

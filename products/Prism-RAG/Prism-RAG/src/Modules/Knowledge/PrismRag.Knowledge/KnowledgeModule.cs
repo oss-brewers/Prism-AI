@@ -57,6 +57,7 @@ public static class KnowledgeModule
         services.AddScoped<IDocumentReadCheck>(provider => provider.GetRequiredService<DocumentReadAccess>());
         services.AddScoped<IDocumentLifecycle, DocumentLifecycle>();
         services.AddScoped<DatasetTemplates>();
+        services.AddScoped<PrismRag.Abstractions.Functions.IReferenceData, ReferenceData>();
         services.AddScoped<PrismRag.Templates.Contracts.ITemplateDatasets>(provider => provider.GetRequiredService<DatasetTemplates>());
         services.AddOptions<TransitionSetOptions>().Bind(configuration.GetSection(TransitionSetOptions.Section))
             .Validate(options => options.CacheLifetime > TimeSpan.Zero, $"{TransitionSetOptions.Section}: the cache lifetime is more than zero.").ValidateOnStart();

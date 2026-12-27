@@ -102,6 +102,7 @@
     <Project Path="src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
     <Project Path="src/Plugins/Processing/PrismRag.Plugins.Compilation/PrismRag.Plugins.Compilation.csproj" />
     <Project Path="src/Plugins/Processing/PrismRag.Plugins.Enrichment/PrismRag.Plugins.Enrichment.csproj" />
+    <Project Path="src/Plugins/Processing/PrismRag.Plugins.Functions/PrismRag.Plugins.Functions.csproj" />
   </Folder>
   <Folder Name="/src/Plugins/Search/">
     <Project Path="src/Plugins/Search/PrismRag.Plugins.Search.Postgres/PrismRag.Plugins.Search.Postgres.csproj" />

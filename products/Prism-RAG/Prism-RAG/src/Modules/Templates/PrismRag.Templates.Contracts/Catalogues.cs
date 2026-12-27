@@ -3,26 +3,16 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Templates.Contracts;
 
-/// <summary>A supporting function as the validator and the catalogue see it (L06, section 1).</summary>
+/// <summary>A supporting function as the catalogue lists it (GET /catalog/functions).</summary>
 /// <param name="Id">Its identifier, such as <c>dates.normalise</c>.</param>
-/// <param name="Version">Its version; a reference names it, so that behaviour does not change under a template.</param>
-/// <param name="Description">What it does.</param>
+/// <param name="Version">Its version; a reference names it, as <c>id@version</c>.</param>
+/// <param name="Summary">What it does.</param>
 /// <param name="InputSchema">The JSON Schema of its input.</param>
 /// <param name="OutputSchema">The JSON Schema of its output.</param>
-/// <param name="Callable">Whether a model may call it as a tool: its input schema is one a model can fill.</param>
-public sealed record FunctionInfo(string Id, int Version, string Description, JsonElement InputSchema, JsonElement OutputSchema, bool Callable);
-
-/// <summary>The supporting functions of this deployment (C4.5). The default knows none.</summary>
-public interface IFunctionCatalogue
-{
-    /// <summary>Every function, each version.</summary>
-    IReadOnlyList<FunctionInfo> Functions { get; }
-
-    /// <summary>A function by identifier and version, or null.</summary>
-    /// <param name="id">The identifier.</param>
-    /// <param name="version">The version.</param>
-    FunctionInfo? Find(string id, int version);
-}
+/// <param name="Callable">Whether a model may call it as a tool.</param>
+/// <param name="ReadsReferenceData">Whether it reads the tenant's reference data.</param>
+/// <param name="Cost"><c>constant</c>, <c>linear</c> or <c>heavy</c>.</param>
+public sealed record FunctionCatalogueItem(string Id, int Version, string Summary, JsonElement InputSchema, JsonElement OutputSchema, bool Callable, bool ReadsReferenceData, string Cost);
 
 /// <summary>A resolved skill reference, as the validator needs it (L06, section 3).</summary>
 /// <param name="Name">The skill's name.</param>

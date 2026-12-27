@@ -72,6 +72,7 @@ x-prismrag-env: &prismrag-env
   # A broker and a cache are enabled only when they are selected; empty for PostgreSQL and for the in-process caches.
   Prism__Rag__Plugins__Load__Enabled__27: ${PRISM_RAG_QUEUE_PROVIDER:+queue.${PRISM_RAG_QUEUE_PROVIDER}}
   Prism__Rag__Plugins__Load__Enabled__28: ${PRISM_RAG_CACHE_PROVIDER:+cache.${PRISM_RAG_CACHE_PROVIDER}}
+  Prism__Rag__Plugins__Load__Enabled__29: functions.builtin
   Prism__Rag__Plugins__SearchIndex__Provider: ${PRISM_RAG_SEARCH_PROVIDER:-postgres}
   Prism__Rag__Plugins__SearchIndex__Options__Endpoint: ${PRISM_RAG_SEARCH_ENDPOINT:-http://qdrant:6334}
   Prism__Rag__Plugins__JobQueue__Provider: ${PRISM_RAG_QUEUE_PROVIDER:-postgres}

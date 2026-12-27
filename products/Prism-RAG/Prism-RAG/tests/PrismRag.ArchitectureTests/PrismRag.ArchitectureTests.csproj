@@ -41,6 +41,7 @@
     <!-- The protocol adapters (WP-10.6): A2A and AG-UI on preview packages, which no host compiles in. -->
     <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
     <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Enrichment/PrismRag.Plugins.Enrichment.csproj" />
+    <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Functions/PrismRag.Plugins.Functions.csproj" />
     <ProjectReference Include="../../src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
     <ProjectReference Include="../../src/Plugins/Rerank/PrismRag.Plugins.Rerank.Http/PrismRag.Plugins.Rerank.Http.csproj" />
     <ProjectReference Include="../../src/Hosts/PrismRag.Api/PrismRag.Api.csproj" />

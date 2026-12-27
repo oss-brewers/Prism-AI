@@ -40,4 +40,4 @@ public sealed record TemplateKindSchema(string Kind, JsonElement Schema);
 /// <param name="Strategies">The registered strategies.</param>
 /// <param name="Functions">The supporting functions.</param>
 /// <param name="Host">What the host supplies.</param>
-public sealed record CapabilitiesCatalogue(IReadOnlyList<StrategyInfo> Strategies, IReadOnlyList<FunctionInfo> Functions, HostCapabilities Host);
+public sealed record CapabilitiesCatalogue(IReadOnlyList<StrategyInfo> Strategies, IReadOnlyList<FunctionCatalogueItem> Functions, HostCapabilities Host);

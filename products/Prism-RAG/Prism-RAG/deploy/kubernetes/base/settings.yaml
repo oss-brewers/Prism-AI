@@ -55,6 +55,7 @@ data:
   Prism__Rag__Plugins__Load__Enabled__23: connector.confluence
   Prism__Rag__Plugins__Load__Enabled__24: connector.notion
   Prism__Rag__Plugins__Load__Enabled__25: connector.github
+  Prism__Rag__Plugins__Load__Enabled__26: functions.builtin
   # The providers of the infrastructure ports: PostgreSQL for search, the queue, the bus and the leases, an S3-compatible
   # store for the blobs. An overlay switches them (queue.nats, cache.redis, search.qdrant) with the plugin's settings.
   Prism__Rag__Plugins__SearchIndex__Provider: postgres

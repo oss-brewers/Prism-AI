@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using NSubstitute;
 using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Documents;
+using PrismRag.Abstractions.Functions;
 using PrismRag.Abstractions.Models;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
@@ -137,18 +138,27 @@ internal sealed class ValidatorRig
 
     private sealed class FakeFunctions : IFunctionCatalogue
     {
-        private static readonly JsonElement _string = JsonDocument.Parse("""{"type":"string"}""").RootElement.Clone();
-
-        private static readonly JsonElement _open = JsonDocument.Parse("""{}""").RootElement.Clone();
-
-        public IReadOnlyList<FunctionInfo> Functions { get; } =
+        public IReadOnlyList<IKnowledgeFunction> Functions { get; } =
         [
-            new("dates.normalise", 1, "Normalises a date.", _string, _string, Callable: true),
-            new("text.slug", 1, "Makes a slug.", _string, _string, Callable: false),
-            new("json.any", 1, "Takes anything.", _open, _open, Callable: true),
+            new Fake("dates.normalise", """{"type":"string"}"""),
+            new Fake("text.slug", """{"type":"string"}"""),
+            new Fake("json.any", """{"type":"object"}"""),
         ];
 
-        public FunctionInfo? Find(string id, int version) => Functions.FirstOrDefault(function => function.Id == id && function.Version == version);
+        public IKnowledgeFunction? Find(string id, int version) => Functions.FirstOrDefault(function => function.Descriptor.Id == id && function.Descriptor.Version == version);
+
+        // A function whose input schema is given: an object schema is one a model can call.
+        private sealed class Fake(string id, string input) : IKnowledgeFunction
+        {
+            public FunctionDescriptor Descriptor { get; } = new(id, 1)
+            {
+                Summary = id,
+                InputSchema = JsonSchemaDocument.Parse(input),
+                OutputSchema = JsonSchemaDocument.Parse("""{}"""),
+            };
+
+            public ValueTask<JsonNode?> InvokeAsync(JsonNode? input, FunctionContext context, CancellationToken cancellationToken) => ValueTask.FromResult(input);
+        }
     }
 
     private sealed class FakeSkills : ISkillLibrary

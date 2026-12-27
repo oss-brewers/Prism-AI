@@ -45,10 +45,10 @@ public sealed class PublicApiTests
     }
 
     [Fact]
-    public void Baseline__is_committed_at_contract_version_2_0()
+    public void Baseline__is_committed_at_contract_version_2_1()
     {
-        ContractVersion.Current.Should().Be("2.0");
-        ReadBaseline("PrismRag.Abstractions").Should().Contain("const PrismRag.Abstractions.Plugins.ContractVersion.Current = \"2.0\" -> string!");
+        ContractVersion.Current.Should().Be("2.1");
+        ReadBaseline("PrismRag.Abstractions").Should().Contain("const PrismRag.Abstractions.Plugins.ContractVersion.Current = \"2.1\" -> string!");
     }
 
     private static Assembly Assembly(string name) =>

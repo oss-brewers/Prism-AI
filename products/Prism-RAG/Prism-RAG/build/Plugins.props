@@ -42,6 +42,7 @@
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
     <!-- The built-in enrichers (WP-5.9). -->
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Processing/PrismRag.Plugins.Enrichment/PrismRag.Plugins.Enrichment.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Processing/PrismRag.Plugins.Functions/PrismRag.Plugins.Functions.csproj" />
     <!-- The built-in knowledge compilers (WP-7.4): the tree, the page index and the mind map. -->
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Processing/PrismRag.Plugins.Compilation/PrismRag.Plugins.Compilation.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/PrismRag.Plugins.Storage.FileSystem.csproj" />

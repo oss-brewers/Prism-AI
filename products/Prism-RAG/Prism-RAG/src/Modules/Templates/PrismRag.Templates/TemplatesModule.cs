@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Infrastructure.Api;
+using PrismRag.Infrastructure.Functions;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Templates.Application;
@@ -29,7 +30,7 @@ public static class TemplatesModule
         services.AddModuleDbContext<TemplatesDbContext>();
         services.AddPrismRagEndpointSecurity();
         services.TryAddSingleton<ResolvedTemplateCache>();
-        services.TryAddSingleton<IFunctionCatalogue, EmptyFunctionCatalogue>();
+        services.AddPrismRagFunctions();
         services.TryAddSingleton<ISkillLibrary, EmptySkillLibrary>();
         services.TryAddSingleton<IStrategyCatalogue, DefaultStrategyCatalogue>();
         services.TryAddSingleton(provider => new HostCapabilities(

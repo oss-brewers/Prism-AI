@@ -37,8 +37,7 @@ internal static class QueryNormalizer
     public static NormalizedQuery Normalize(string query, string? language)
     {
         ArgumentNullException.ThrowIfNull(query);
-        var compatible = WellFormed(query).Normalize(NormalizationForm.FormKC);
-        var collapsed = Collapse(compatible);
+        var collapsed = PrismRag.Abstractions.Common.TextNormalisation.Normalise(query);
         var (cased, quoted) = Quotes(collapsed);
         var folded = Fold(cased);
         var strip = StripLength(folded, quoted, Tables(language));
@@ -70,56 +69,6 @@ internal static class QueryNormalizer
     // The primary language's table, every table when the language is not known.
     private static List<string[]> Tables(string? language) =>
         Primary(language) is { } primary && _interrogatives.TryGetValue(primary, out var table) ? [table] : [.. _interrogatives.Values];
-
-    // The text with each lone surrogate, which is not Unicode text and cannot be normalised, replaced by U+FFFD.
-    private static string WellFormed(string text)
-    {
-        if (!text.Any(char.IsSurrogate))
-        {
-            return text;
-        }
-
-        var builder = new StringBuilder(text.Length);
-        for (var index = 0; index < text.Length; index++)
-        {
-            if (char.IsHighSurrogate(text[index]) && index + 1 < text.Length && char.IsLowSurrogate(text[index + 1]))
-            {
-                builder.Append(text, index, 2);
-                index++;
-            }
-            else
-            {
-                builder.Append(char.IsSurrogate(text[index]) ? '\uFFFD' : text[index]);
-            }
-        }
-
-        return builder.ToString();
-    }
-
-    // One space between words, none at either end.
-    private static string Collapse(string text)
-    {
-        var builder = new StringBuilder(text.Length);
-        var space = false;
-        foreach (var character in text)
-        {
-            if (char.IsWhiteSpace(character))
-            {
-                space = builder.Length > 0;
-                continue;
-            }
-
-            if (space)
-            {
-                builder.Append(' ');
-                space = false;
-            }
-
-            builder.Append(character);
-        }
-
-        return builder.ToString();
-    }
 
     // The text without its quote marks, and the spans the quotes enclosed; a quote that is not closed is kept as text.
     private static (string Text, List<TextSpan> Quoted) Quotes(string text)

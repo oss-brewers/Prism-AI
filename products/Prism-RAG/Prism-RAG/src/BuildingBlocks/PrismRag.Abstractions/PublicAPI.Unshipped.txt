@@ -112,6 +112,7 @@ PrismRag.Abstractions.Access.WorkspaceHeaders
 PrismRag.Abstractions.Common.JsonSchemaChecker
 PrismRag.Abstractions.Common.JsonSchemaDocument
 PrismRag.Abstractions.Common.JsonSchemaDocument.Root.get -> System.Text.Json.JsonElement
+PrismRag.Abstractions.Common.TextNormalisation
 PrismRag.Abstractions.Common.ValidationIssue
 PrismRag.Abstractions.Common.ValidationIssue.<Clone>$() -> PrismRag.Abstractions.Common.ValidationIssue!
 PrismRag.Abstractions.Common.ValidationIssue.Deconstruct(out string! Field, out string! Message) -> void
@@ -1094,6 +1095,54 @@ PrismRag.Abstractions.Errors.TransientPortException
 PrismRag.Abstractions.Errors.TransientPortException.TransientPortException() -> void
 PrismRag.Abstractions.Errors.TransientPortException.TransientPortException(string! message) -> void
 PrismRag.Abstractions.Errors.TransientPortException.TransientPortException(string! message, System.Exception! innerException) -> void
+PrismRag.Abstractions.Functions.FunctionContext
+PrismRag.Abstractions.Functions.FunctionContext.FunctionContext() -> void
+PrismRag.Abstractions.Functions.FunctionContext.Language.get -> string?
+PrismRag.Abstractions.Functions.FunctionContext.Language.init -> void
+PrismRag.Abstractions.Functions.FunctionContext.Now.get -> System.DateTimeOffset
+PrismRag.Abstractions.Functions.FunctionContext.Now.init -> void
+PrismRag.Abstractions.Functions.FunctionContext.Options.get -> System.Text.Json.JsonElement
+PrismRag.Abstractions.Functions.FunctionContext.Options.init -> void
+PrismRag.Abstractions.Functions.FunctionContext.Reference.get -> PrismRag.Abstractions.Functions.IReferenceData?
+PrismRag.Abstractions.Functions.FunctionContext.Reference.init -> void
+PrismRag.Abstractions.Functions.FunctionContext.Tenant.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Functions.FunctionContext.Tenant.init -> void
+PrismRag.Abstractions.Functions.FunctionCost
+PrismRag.Abstractions.Functions.FunctionCost.Constant = 0 -> PrismRag.Abstractions.Functions.FunctionCost
+PrismRag.Abstractions.Functions.FunctionCost.Heavy = 2 -> PrismRag.Abstractions.Functions.FunctionCost
+PrismRag.Abstractions.Functions.FunctionCost.Linear = 1 -> PrismRag.Abstractions.Functions.FunctionCost
+PrismRag.Abstractions.Functions.FunctionDescriptor
+PrismRag.Abstractions.Functions.FunctionDescriptor.<Clone>$() -> PrismRag.Abstractions.Functions.FunctionDescriptor!
+PrismRag.Abstractions.Functions.FunctionDescriptor.Callable.get -> bool
+PrismRag.Abstractions.Functions.FunctionDescriptor.Cost.get -> PrismRag.Abstractions.Functions.FunctionCost
+PrismRag.Abstractions.Functions.FunctionDescriptor.Cost.init -> void
+PrismRag.Abstractions.Functions.FunctionDescriptor.Deconstruct(out string! Id, out int Version) -> void
+PrismRag.Abstractions.Functions.FunctionDescriptor.Equals(PrismRag.Abstractions.Functions.FunctionDescriptor? other) -> bool
+PrismRag.Abstractions.Functions.FunctionDescriptor.FunctionDescriptor(string! Id, int Version) -> void
+PrismRag.Abstractions.Functions.FunctionDescriptor.Id.get -> string!
+PrismRag.Abstractions.Functions.FunctionDescriptor.Id.init -> void
+PrismRag.Abstractions.Functions.FunctionDescriptor.InputSchema.get -> PrismRag.Abstractions.Common.JsonSchemaDocument!
+PrismRag.Abstractions.Functions.FunctionDescriptor.InputSchema.init -> void
+PrismRag.Abstractions.Functions.FunctionDescriptor.OutputSchema.get -> PrismRag.Abstractions.Common.JsonSchemaDocument!
+PrismRag.Abstractions.Functions.FunctionDescriptor.OutputSchema.init -> void
+PrismRag.Abstractions.Functions.FunctionDescriptor.ReadsReferenceData.get -> bool
+PrismRag.Abstractions.Functions.FunctionDescriptor.ReadsReferenceData.init -> void
+PrismRag.Abstractions.Functions.FunctionDescriptor.Reference.get -> string!
+PrismRag.Abstractions.Functions.FunctionDescriptor.Summary.get -> string!
+PrismRag.Abstractions.Functions.FunctionDescriptor.Summary.init -> void
+PrismRag.Abstractions.Functions.FunctionDescriptor.Timeout.get -> System.TimeSpan
+PrismRag.Abstractions.Functions.FunctionDescriptor.Timeout.init -> void
+PrismRag.Abstractions.Functions.FunctionDescriptor.Version.get -> int
+PrismRag.Abstractions.Functions.FunctionDescriptor.Version.init -> void
+PrismRag.Abstractions.Functions.IFunctionCatalogue
+PrismRag.Abstractions.Functions.IFunctionCatalogue.Find(string! id, int version) -> PrismRag.Abstractions.Functions.IKnowledgeFunction?
+PrismRag.Abstractions.Functions.IFunctionCatalogue.Functions.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Functions.IKnowledgeFunction!>!
+PrismRag.Abstractions.Functions.IKnowledgeFunction
+PrismRag.Abstractions.Functions.IKnowledgeFunction.Descriptor.get -> PrismRag.Abstractions.Functions.FunctionDescriptor!
+PrismRag.Abstractions.Functions.IKnowledgeFunction.InvokeAsync(System.Text.Json.Nodes.JsonNode? input, PrismRag.Abstractions.Functions.FunctionContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Text.Json.Nodes.JsonNode?>
+PrismRag.Abstractions.Functions.IReferenceData
+PrismRag.Abstractions.Functions.IReferenceData.GenerationKey(string! dataset) -> string!
+PrismRag.Abstractions.Functions.IReferenceData.LookupAsync(string! dataset, string! column, System.Text.Json.Nodes.JsonNode! value, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<System.Text.Json.Nodes.JsonObject!>!>
 PrismRag.Abstractions.Hosting.IAuditRecorder
 PrismRag.Abstractions.Hosting.IAuditRecorder.RecordAsync(PrismRag.Abstractions.Hosting.KnowledgeAuditRecord! record, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 PrismRag.Abstractions.Hosting.IKnowledgeAuditSink
@@ -1906,6 +1955,7 @@ PrismRag.Abstractions.Plugins.IPluginBuilder.AddFusionStrategy<T>() -> PrismRag.
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddHealthCheck<T>(string! name) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddJobQueue<T>(string! key) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddKnowledgeCompiler<T>() -> PrismRag.Abstractions.Plugins.IPluginBuilder!
+PrismRag.Abstractions.Plugins.IPluginBuilder.AddKnowledgeFunction<T>() -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddLayoutAnalyzer<T>() -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddLeaseProvider<T>(string! key) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddProvider<TPort, TImplementation>(PrismRag.Abstractions.Plugins.PortId port, string! key) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
@@ -2695,7 +2745,7 @@ const PrismRag.Abstractions.Operations.QuotaErrorCodes.UnknownKind = "quota.unkn
 const PrismRag.Abstractions.Operations.SettingErrorCodes.Invalid = "setting.invalid" -> string!
 const PrismRag.Abstractions.Operations.SettingErrorCodes.Unknown = "setting.unknown" -> string!
 const PrismRag.Abstractions.Operations.SettingErrorCodes.WrongScope = "setting.wrong_scope" -> string!
-const PrismRag.Abstractions.Plugins.ContractVersion.Current = "2.0" -> string!
+const PrismRag.Abstractions.Plugins.ContractVersion.Current = "2.1" -> string!
 const PrismRag.Abstractions.Retrieval.RankedList.Dense = "dense" -> string!
 const PrismRag.Abstractions.Retrieval.RankedList.Lexical = "lexical" -> string!
 const PrismRag.Abstractions.Retrieval.RankedList.Sparse = "sparse" -> string!
@@ -2962,6 +3012,9 @@ override PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.ToString() 
 override PrismRag.Abstractions.Documents.ThumbnailRequest.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.ThumbnailRequest.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.ThumbnailRequest.ToString() -> string!
+override PrismRag.Abstractions.Functions.FunctionDescriptor.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Functions.FunctionDescriptor.GetHashCode() -> int
+override PrismRag.Abstractions.Functions.FunctionDescriptor.ToString() -> string!
 override PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.GetHashCode() -> int
 override PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.ToString() -> string!
@@ -3308,6 +3361,7 @@ static PrismRag.Abstractions.Common.JsonSchemaChecker.Check(System.Text.Json.Jso
 static PrismRag.Abstractions.Common.JsonSchemaChecker.Check(System.Text.Json.JsonElement schema, System.Text.Json.JsonElement value, System.Func<System.Text.Json.JsonElement, bool>? deferred) -> System.Collections.Generic.IReadOnlyList<string!>!
 static PrismRag.Abstractions.Common.JsonSchemaDocument.Empty.get -> PrismRag.Abstractions.Common.JsonSchemaDocument!
 static PrismRag.Abstractions.Common.JsonSchemaDocument.Parse(string! json) -> PrismRag.Abstractions.Common.JsonSchemaDocument!
+static PrismRag.Abstractions.Common.TextNormalisation.Normalise(string! text) -> string!
 static PrismRag.Abstractions.Common.ValidationIssue.operator !=(PrismRag.Abstractions.Common.ValidationIssue? left, PrismRag.Abstractions.Common.ValidationIssue? right) -> bool
 static PrismRag.Abstractions.Common.ValidationIssue.operator ==(PrismRag.Abstractions.Common.ValidationIssue? left, PrismRag.Abstractions.Common.ValidationIssue? right) -> bool
 static PrismRag.Abstractions.Common.ValidationOutcome.Invalid(params PrismRag.Abstractions.Common.ValidationIssue![]! issues) -> PrismRag.Abstractions.Common.ValidationOutcome!
@@ -3456,6 +3510,8 @@ static PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.operator ==(P
 static PrismRag.Abstractions.Documents.ThumbnailRequest.operator !=(PrismRag.Abstractions.Documents.ThumbnailRequest? left, PrismRag.Abstractions.Documents.ThumbnailRequest? right) -> bool
 static PrismRag.Abstractions.Documents.ThumbnailRequest.operator ==(PrismRag.Abstractions.Documents.ThumbnailRequest? left, PrismRag.Abstractions.Documents.ThumbnailRequest? right) -> bool
 static PrismRag.Abstractions.Errors.CollectionNotFoundException.For(string! collection, System.Exception? innerException = null) -> PrismRag.Abstractions.Errors.CollectionNotFoundException!
+static PrismRag.Abstractions.Functions.FunctionDescriptor.operator !=(PrismRag.Abstractions.Functions.FunctionDescriptor? left, PrismRag.Abstractions.Functions.FunctionDescriptor? right) -> bool
+static PrismRag.Abstractions.Functions.FunctionDescriptor.operator ==(PrismRag.Abstractions.Functions.FunctionDescriptor? left, PrismRag.Abstractions.Functions.FunctionDescriptor? right) -> bool
 static PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.operator !=(PrismRag.Abstractions.Hosting.KnowledgeAuditRecord? left, PrismRag.Abstractions.Hosting.KnowledgeAuditRecord? right) -> bool
 static PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.operator ==(PrismRag.Abstractions.Hosting.KnowledgeAuditRecord? left, PrismRag.Abstractions.Hosting.KnowledgeAuditRecord? right) -> bool
 static PrismRag.Abstractions.Messaging.DeadLetter.operator !=(PrismRag.Abstractions.Messaging.DeadLetter? left, PrismRag.Abstractions.Messaging.DeadLetter? right) -> bool
@@ -3567,7 +3623,7 @@ static PrismRag.Abstractions.Operations.WorkspaceExportResponse.operator !=(Pris
 static PrismRag.Abstractions.Operations.WorkspaceExportResponse.operator ==(PrismRag.Abstractions.Operations.WorkspaceExportResponse? left, PrismRag.Abstractions.Operations.WorkspaceExportResponse? right) -> bool
 static PrismRag.Abstractions.Operations.WorkspaceQuotasResponse.operator !=(PrismRag.Abstractions.Operations.WorkspaceQuotasResponse? left, PrismRag.Abstractions.Operations.WorkspaceQuotasResponse? right) -> bool
 static PrismRag.Abstractions.Operations.WorkspaceQuotasResponse.operator ==(PrismRag.Abstractions.Operations.WorkspaceQuotasResponse? left, PrismRag.Abstractions.Operations.WorkspaceQuotasResponse? right) -> bool
-static PrismRag.Abstractions.Plugins.ContractVersion.IsCompatible(string? pluginContractVersion, string! hostContractVersion = "2.0") -> bool
+static PrismRag.Abstractions.Plugins.ContractVersion.IsCompatible(string? pluginContractVersion, string! hostContractVersion = "2.1") -> bool
 static PrismRag.Abstractions.Plugins.ContractVersion.TryParse(string? text, out System.Version! version) -> bool
 static PrismRag.Abstractions.Plugins.PluginManifest.IsValidId(string? id) -> bool
 static PrismRag.Abstractions.Plugins.PluginManifest.operator !=(PrismRag.Abstractions.Plugins.PluginManifest? left, PrismRag.Abstractions.Plugins.PluginManifest? right) -> bool
@@ -3585,6 +3641,7 @@ static PrismRag.Abstractions.Plugins.PortId.GatewayProvider.get -> PrismRag.Abst
 static PrismRag.Abstractions.Plugins.PortId.Infrastructure.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Plugins.PortId>!
 static PrismRag.Abstractions.Plugins.PortId.JobQueue.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.KnowledgeCompiler.get -> PrismRag.Abstractions.Plugins.PortId
+static PrismRag.Abstractions.Plugins.PortId.KnowledgeFunction.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.LayoutAnalyzer.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Leases.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Removed.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!

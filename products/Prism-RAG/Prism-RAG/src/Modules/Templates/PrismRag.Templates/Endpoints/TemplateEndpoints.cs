@@ -64,6 +64,8 @@ internal sealed class TemplateEndpointModule : IEndpointModule
             .Produces<IReadOnlyList<CompilerCatalogItem>>().RequirePermission(Permission.Read, ReadScope);
         catalogue.MapGet("/templates", (TemplateCatalogue c, HttpContext h) => Tagged(c, h, c.Kinds)).WithName("ListTemplateKinds").WithSummary("The template kinds with their JSON Schemas, and the built-in templates.")
             .Produces<TemplateKindsCatalogue>().RequirePermission(Permission.Read, ReadScope);
+        catalogue.MapGet("/functions", (TemplateCatalogue c, HttpContext h) => Tagged(c, h, c.Functions)).WithName("ListFunctions").WithSummary("The supporting functions templates may name, with their schemas.")
+            .Produces<IReadOnlyList<FunctionCatalogueItem>>().RequirePermission(Permission.Read, ReadScope);
         catalogue.MapGet("/capabilities", (TemplateCatalogue c, HttpContext h) => Tagged(c, h, c.Capabilities)).WithName("ListCapabilities").WithSummary("The strategies, functions and host capabilities templates may name.")
             .Produces<CapabilitiesCatalogue>().RequirePermission(Permission.Read, ReadScope);
 

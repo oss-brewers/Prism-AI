@@ -2,18 +2,11 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using PrismRag.Abstractions.Documents;
+using PrismRag.Abstractions.Functions;
 using PrismRag.Templates.Contracts;
 using PrismRag.Templates.Engine;
 
 namespace PrismRag.Templates.Application;
-
-/// <summary>The function catalogue until C4.5 fills it: no function.</summary>
-internal sealed class EmptyFunctionCatalogue : IFunctionCatalogue
-{
-    public IReadOnlyList<FunctionInfo> Functions => [];
-
-    public FunctionInfo? Find(string id, int version) => null;
-}
 
 /// <summary>The skill library until C4.6 fills it: no skill.</summary>
 internal sealed class EmptySkillLibrary : ISkillLibrary
@@ -65,7 +58,10 @@ internal sealed class TemplateCatalogue(PluginDescriptors plugins, IFunctionCata
                 template.Document.TryGetProperty("description", out var text) && text.ValueKind == JsonValueKind.String ? text.GetString() : null,
                 template.Version, template.Version, false, "builtin", DateTimeOffset.UnixEpoch))]);
 
-    public CapabilitiesCatalogue Capabilities() => new(strategies.Strategies, functions.Functions, host);
+    public CapabilitiesCatalogue Capabilities() => new(strategies.Strategies, Functions(), host);
+
+    public IReadOnlyList<FunctionCatalogueItem> Functions() =>
+        [.. functions.Functions.Select(function => function.Descriptor).Select(d => new FunctionCatalogueItem(d.Id, d.Version, d.Summary, d.InputSchema.Root, d.OutputSchema.Root, d.Callable, d.ReadsReferenceData, d.Cost.ToString().ToLowerInvariant()))];
 
     /// <summary>
     /// An entity tag over what is loaded: the plugins with their schemas, the functions, the strategies, the host's
@@ -96,7 +92,7 @@ internal sealed class TemplateCatalogue(PluginDescriptors plugins, IFunctionCata
 
         foreach (var f in functions.Functions)
         {
-            text.Append("f:").Append(f.Id).Append('@').Append(f.Version).Append('\n');
+            text.Append("f:").Append(f.Descriptor.Reference).Append('\n');
         }
 
         foreach (var s in strategies.Strategies)

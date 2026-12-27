@@ -27,7 +27,7 @@ public static class ContractVersion
     /// A plugin built for 1.x that implements only ports that stay still loads; one that implements a removed port is
     /// refused with where the port went (<see cref="PortId.Removed"/>).
     /// </summary>
-    public const string Current = "2.0";
+    public const string Current = "2.1";
 
     /// <summary>Reads a contract version of the form major.minor. Nothing else is accepted.</summary>
     public static bool TryParse(string? text, out Version version)

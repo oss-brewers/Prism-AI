@@ -270,6 +270,30 @@ PrismRag.Knowledge.Contracts.DatasetStats.Documents.init -> void
 PrismRag.Knowledge.Contracts.DatasetStats.Equals(PrismRag.Knowledge.Contracts.DatasetStats? other) -> bool
 PrismRag.Knowledge.Contracts.DatasetStats.Tokens.get -> long
 PrismRag.Knowledge.Contracts.DatasetStats.Tokens.init -> void
+PrismRag.Knowledge.Contracts.DatasetTemplatePinDto
+PrismRag.Knowledge.Contracts.DatasetTemplatePinDto.<Clone>$() -> PrismRag.Knowledge.Contracts.DatasetTemplatePinDto!
+PrismRag.Knowledge.Contracts.DatasetTemplatePinDto.DatasetTemplatePinDto(int Position, string! Name, int Version, string! Identity, System.Text.Json.JsonElement? Match) -> void
+PrismRag.Knowledge.Contracts.DatasetTemplatePinDto.Deconstruct(out int Position, out string! Name, out int Version, out string! Identity, out System.Text.Json.JsonElement? Match) -> void
+PrismRag.Knowledge.Contracts.DatasetTemplatePinDto.Equals(PrismRag.Knowledge.Contracts.DatasetTemplatePinDto? other) -> bool
+PrismRag.Knowledge.Contracts.DatasetTemplatePinDto.Identity.get -> string!
+PrismRag.Knowledge.Contracts.DatasetTemplatePinDto.Identity.init -> void
+PrismRag.Knowledge.Contracts.DatasetTemplatePinDto.Match.get -> System.Text.Json.JsonElement?
+PrismRag.Knowledge.Contracts.DatasetTemplatePinDto.Match.init -> void
+PrismRag.Knowledge.Contracts.DatasetTemplatePinDto.Name.get -> string!
+PrismRag.Knowledge.Contracts.DatasetTemplatePinDto.Name.init -> void
+PrismRag.Knowledge.Contracts.DatasetTemplatePinDto.Position.get -> int
+PrismRag.Knowledge.Contracts.DatasetTemplatePinDto.Position.init -> void
+PrismRag.Knowledge.Contracts.DatasetTemplatePinDto.Version.get -> int
+PrismRag.Knowledge.Contracts.DatasetTemplatePinDto.Version.init -> void
+PrismRag.Knowledge.Contracts.DatasetTemplatesResponse
+PrismRag.Knowledge.Contracts.DatasetTemplatesResponse.<Clone>$() -> PrismRag.Knowledge.Contracts.DatasetTemplatesResponse!
+PrismRag.Knowledge.Contracts.DatasetTemplatesResponse.AffectedDocuments.get -> int
+PrismRag.Knowledge.Contracts.DatasetTemplatesResponse.AffectedDocuments.init -> void
+PrismRag.Knowledge.Contracts.DatasetTemplatesResponse.DatasetTemplatesResponse(System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.DatasetTemplatePinDto!>! Pins, int AffectedDocuments) -> void
+PrismRag.Knowledge.Contracts.DatasetTemplatesResponse.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.DatasetTemplatePinDto!>! Pins, out int AffectedDocuments) -> void
+PrismRag.Knowledge.Contracts.DatasetTemplatesResponse.Equals(PrismRag.Knowledge.Contracts.DatasetTemplatesResponse? other) -> bool
+PrismRag.Knowledge.Contracts.DatasetTemplatesResponse.Pins.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.DatasetTemplatePinDto!>!
+PrismRag.Knowledge.Contracts.DatasetTemplatesResponse.Pins.init -> void
 PrismRag.Knowledge.Contracts.DatasetUpdated
 PrismRag.Knowledge.Contracts.DatasetUpdated.<Clone>$() -> PrismRag.Knowledge.Contracts.DatasetUpdated!
 PrismRag.Knowledge.Contracts.DatasetUpdated.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
@@ -1042,6 +1066,13 @@ PrismRag.Knowledge.Contracts.SearchableDataset.Template.get -> string!
 PrismRag.Knowledge.Contracts.SearchableDataset.Template.init -> void
 PrismRag.Knowledge.Contracts.SearchableDataset.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
 PrismRag.Knowledge.Contracts.SearchableDataset.Workspace.init -> void
+PrismRag.Knowledge.Contracts.SetDatasetTemplatesRequest
+PrismRag.Knowledge.Contracts.SetDatasetTemplatesRequest.<Clone>$() -> PrismRag.Knowledge.Contracts.SetDatasetTemplatesRequest!
+PrismRag.Knowledge.Contracts.SetDatasetTemplatesRequest.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Templates) -> void
+PrismRag.Knowledge.Contracts.SetDatasetTemplatesRequest.Equals(PrismRag.Knowledge.Contracts.SetDatasetTemplatesRequest? other) -> bool
+PrismRag.Knowledge.Contracts.SetDatasetTemplatesRequest.SetDatasetTemplatesRequest(System.Collections.Generic.IReadOnlyList<string!>! Templates) -> void
+PrismRag.Knowledge.Contracts.SetDatasetTemplatesRequest.Templates.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Knowledge.Contracts.SetDatasetTemplatesRequest.Templates.init -> void
 PrismRag.Knowledge.Contracts.SourceDocument
 PrismRag.Knowledge.Contracts.SourceDocument.<Clone>$() -> PrismRag.Knowledge.Contracts.SourceDocument!
 PrismRag.Knowledge.Contracts.SourceDocument.Content.get -> System.IO.Stream!
@@ -1224,6 +1255,7 @@ const PrismRag.Knowledge.Contracts.KnowledgeErrors.DatasetNotFound = "dataset.no
 const PrismRag.Knowledge.Contracts.KnowledgeErrors.EmbeddingModelLocked = "dataset.embedding_model_locked" -> string!
 const PrismRag.Knowledge.Contracts.KnowledgeErrors.MetadataFieldNotFound = "metadata.field_not_found" -> string!
 const PrismRag.Knowledge.Contracts.KnowledgeErrors.MetadataInvalid = "metadata.invalid" -> string!
+const PrismRag.Knowledge.Contracts.KnowledgeErrors.TemplateDimensionMismatch = "dataset.template_dimension_mismatch" -> string!
 const PrismRag.Knowledge.Contracts.KnowledgeErrors.TemplateUnknown = "dataset.template_unknown" -> string!
 const PrismRag.Knowledge.Contracts.KnowledgeResources.Dataset = "dataset" -> string!
 const PrismRag.Knowledge.Contracts.KnowledgeResources.DatasetRouteValue = "datasetId" -> string!
@@ -1291,6 +1323,12 @@ override PrismRag.Knowledge.Contracts.DatasetRow.ToString() -> string!
 override PrismRag.Knowledge.Contracts.DatasetStats.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.DatasetStats.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.DatasetStats.ToString() -> string!
+override PrismRag.Knowledge.Contracts.DatasetTemplatePinDto.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.DatasetTemplatePinDto.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.DatasetTemplatePinDto.ToString() -> string!
+override PrismRag.Knowledge.Contracts.DatasetTemplatesResponse.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.DatasetTemplatesResponse.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.DatasetTemplatesResponse.ToString() -> string!
 override PrismRag.Knowledge.Contracts.DatasetUpdated.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.DatasetUpdated.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.DatasetUpdated.ToString() -> string!
@@ -1444,6 +1482,9 @@ override PrismRag.Knowledge.Contracts.RowSource.ToString() -> string!
 override PrismRag.Knowledge.Contracts.SearchableDataset.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.SearchableDataset.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.SearchableDataset.ToString() -> string!
+override PrismRag.Knowledge.Contracts.SetDatasetTemplatesRequest.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.SetDatasetTemplatesRequest.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.SetDatasetTemplatesRequest.ToString() -> string!
 override PrismRag.Knowledge.Contracts.SourceDocument.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.SourceDocument.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.SourceDocument.ToString() -> string!
@@ -1521,6 +1562,10 @@ static PrismRag.Knowledge.Contracts.DatasetRow.operator ==(PrismRag.Knowledge.Co
 static PrismRag.Knowledge.Contracts.DatasetStats.Empty.get -> PrismRag.Knowledge.Contracts.DatasetStats!
 static PrismRag.Knowledge.Contracts.DatasetStats.operator !=(PrismRag.Knowledge.Contracts.DatasetStats? left, PrismRag.Knowledge.Contracts.DatasetStats? right) -> bool
 static PrismRag.Knowledge.Contracts.DatasetStats.operator ==(PrismRag.Knowledge.Contracts.DatasetStats? left, PrismRag.Knowledge.Contracts.DatasetStats? right) -> bool
+static PrismRag.Knowledge.Contracts.DatasetTemplatePinDto.operator !=(PrismRag.Knowledge.Contracts.DatasetTemplatePinDto? left, PrismRag.Knowledge.Contracts.DatasetTemplatePinDto? right) -> bool
+static PrismRag.Knowledge.Contracts.DatasetTemplatePinDto.operator ==(PrismRag.Knowledge.Contracts.DatasetTemplatePinDto? left, PrismRag.Knowledge.Contracts.DatasetTemplatePinDto? right) -> bool
+static PrismRag.Knowledge.Contracts.DatasetTemplatesResponse.operator !=(PrismRag.Knowledge.Contracts.DatasetTemplatesResponse? left, PrismRag.Knowledge.Contracts.DatasetTemplatesResponse? right) -> bool
+static PrismRag.Knowledge.Contracts.DatasetTemplatesResponse.operator ==(PrismRag.Knowledge.Contracts.DatasetTemplatesResponse? left, PrismRag.Knowledge.Contracts.DatasetTemplatesResponse? right) -> bool
 static PrismRag.Knowledge.Contracts.DatasetUpdated.EventType.get -> string!
 static PrismRag.Knowledge.Contracts.DatasetUpdated.operator !=(PrismRag.Knowledge.Contracts.DatasetUpdated? left, PrismRag.Knowledge.Contracts.DatasetUpdated? right) -> bool
 static PrismRag.Knowledge.Contracts.DatasetUpdated.operator ==(PrismRag.Knowledge.Contracts.DatasetUpdated? left, PrismRag.Knowledge.Contracts.DatasetUpdated? right) -> bool
@@ -1627,6 +1672,8 @@ static PrismRag.Knowledge.Contracts.RowSource.operator !=(PrismRag.Knowledge.Con
 static PrismRag.Knowledge.Contracts.RowSource.operator ==(PrismRag.Knowledge.Contracts.RowSource? left, PrismRag.Knowledge.Contracts.RowSource? right) -> bool
 static PrismRag.Knowledge.Contracts.SearchableDataset.operator !=(PrismRag.Knowledge.Contracts.SearchableDataset? left, PrismRag.Knowledge.Contracts.SearchableDataset? right) -> bool
 static PrismRag.Knowledge.Contracts.SearchableDataset.operator ==(PrismRag.Knowledge.Contracts.SearchableDataset? left, PrismRag.Knowledge.Contracts.SearchableDataset? right) -> bool
+static PrismRag.Knowledge.Contracts.SetDatasetTemplatesRequest.operator !=(PrismRag.Knowledge.Contracts.SetDatasetTemplatesRequest? left, PrismRag.Knowledge.Contracts.SetDatasetTemplatesRequest? right) -> bool
+static PrismRag.Knowledge.Contracts.SetDatasetTemplatesRequest.operator ==(PrismRag.Knowledge.Contracts.SetDatasetTemplatesRequest? left, PrismRag.Knowledge.Contracts.SetDatasetTemplatesRequest? right) -> bool
 static PrismRag.Knowledge.Contracts.SourceDocument.operator !=(PrismRag.Knowledge.Contracts.SourceDocument? left, PrismRag.Knowledge.Contracts.SourceDocument? right) -> bool
 static PrismRag.Knowledge.Contracts.SourceDocument.operator ==(PrismRag.Knowledge.Contracts.SourceDocument? left, PrismRag.Knowledge.Contracts.SourceDocument? right) -> bool
 static PrismRag.Knowledge.Contracts.TagChangeResponse.operator !=(PrismRag.Knowledge.Contracts.TagChangeResponse? left, PrismRag.Knowledge.Contracts.TagChangeResponse? right) -> bool

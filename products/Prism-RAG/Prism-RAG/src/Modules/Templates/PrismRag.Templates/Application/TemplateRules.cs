@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Documents;
+using PrismRag.Abstractions.Functions;
 using PrismRag.Abstractions.Models;
 using PrismRag.Templates.Contracts;
 
@@ -669,14 +670,14 @@ internal sealed class FunctionSchemasRule(IFunctionCatalogue functions) : ITempl
                 continue;
             }
 
-            if (use.AsTool && !function.Callable)
+            if (use.AsTool && !function.Descriptor.Callable)
             {
                 context.Error(Code, use.Pointer, $"The function '{use.Value}' cannot be called by a model: its input schema is not one a model can fill.");
             }
 
             if (use.Field is { } field && OutputSchemaRules.FieldSchema(context.Resolved, field) is JsonObject fieldSchema
                 && Doc.Text(fieldSchema["type"]) is { } fieldType
-                && function.InputSchema.ValueKind == JsonValueKind.Object && function.InputSchema.TryGetProperty("type", out var input) && input.ValueKind == JsonValueKind.String)
+                && function.Descriptor.InputSchema.Root.ValueKind == JsonValueKind.Object && function.Descriptor.InputSchema.Root.TryGetProperty("type", out var input) && input.ValueKind == JsonValueKind.String)
             {
                 var accepted = input.GetString()!;
                 var fits = accepted == fieldType || (accepted == "number" && fieldType == "integer");
@@ -1256,7 +1257,7 @@ internal sealed class OntologyRule(IFunctionCatalogue functions) : ITemplateRule
                 if (Doc.Text(attribute["normalise"]) is { } normalise && FunctionReferencesRule.Parse(normalise) is { } reference
                     && functions.Find(reference.Id, reference.Version) is { } function
                     && Doc.Text(attribute["type"]) is { } attributeType
-                    && function.InputSchema.ValueKind == JsonValueKind.Object && function.InputSchema.TryGetProperty("type", out var input) && input.ValueKind == JsonValueKind.String
+                    && function.Descriptor.InputSchema.Root.ValueKind == JsonValueKind.Object && function.Descriptor.InputSchema.Root.TryGetProperty("type", out var input) && input.ValueKind == JsonValueKind.String
                     && input.GetString() != (attributeType == "date" ? "string" : attributeType) && !(input.GetString() == "number" && attributeType == "integer"))
                 {
                     context.Error("TPL-642", $"{typePointer}{pointer}/normalise", $"The function '{normalise}' takes a {input.GetString()}, and the attribute is a {attributeType}.");

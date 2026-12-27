@@ -59,6 +59,7 @@
       "src\\Plugins\\Processing\\PrismRag.Plugins.Chunking\\PrismRag.Plugins.Chunking.csproj",
       "src\\Plugins\\Processing\\PrismRag.Plugins.Compilation\\PrismRag.Plugins.Compilation.csproj",
       "src\\Plugins\\Processing\\PrismRag.Plugins.Enrichment\\PrismRag.Plugins.Enrichment.csproj",
+      "src\\Plugins\\Processing\\PrismRag.Plugins.Functions\\PrismRag.Plugins.Functions.csproj",
       "src\\Plugins\\Search\\PrismRag.Plugins.Search.Postgres\\PrismRag.Plugins.Search.Postgres.csproj",
       "src\\Plugins\\Search\\PrismRag.Plugins.Search.Elasticsearch\\PrismRag.Plugins.Search.Elasticsearch.csproj",
       "src\\Plugins\\Search\\PrismRag.Plugins.Search.OpenSearch\\PrismRag.Plugins.Search.OpenSearch.csproj",
