@@ -159,6 +159,16 @@ public sealed class WikiPageWriterTests
     ];
 
     [Fact]
+    public async Task A_page__carries_the_documents_it_rests_on__whose_access_decides_who_may_read_its_record()
+    {
+        var store = new KindStore(new WikiCompiler());
+
+        await store.CompileAsync(Contracts(), new CompilationPlan([_document], []), new RuleChatClient());
+
+        store.Artifacts["wiki/warranty"].Fields[CompiledRecords.SourceDocuments].Should().Be(_document.ToString());
+    }
+
+    [Fact]
     public async Task Citations_to_source_chunks__and_links_to_existing_pages__are_kept()
     {
         var store = new KindStore(new WikiCompiler());

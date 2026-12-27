@@ -114,7 +114,7 @@ C5.4 depends on C4.8 only and can start beside C5.1.
 | | |
 |---|---|
 | Starts from | `Modules/Retrieval/.../Sql/SqlAnswerService.cs`, `SqlStatementValidator.cs`; `Plugins/Processing/PrismRag.Plugins.Compilation/WikiCompiler.cs` (471 lines), which writes artifacts and no index record |
-| Code | `SqlStrategy` over `SqlAnswerService`, with the feature `retrieval.sql`, the requirement `RowProjection`, and the fallback to `hybrid`. The wiki compiler returns its pages as records of kind `wiki`, with the access of their source documents by C5.4's rule; a page that rests on a document the caller may not read is withheld whole |
+| Code | `SqlStrategy` over `SqlAnswerService`, built into the Retrieval module, with the feature `retrieval.sql`, the requirement `RowProjection`, the result as a first passage of kind `table`, and the fallback to `hybrid`. The wiki compiler gives each page its `source_documents`, and the record sync after a wiki run writes each page as a record of kind `wiki` (as it does entities and communities after a graph run), with the access of its source documents by C5.4's rule; a page that rests on a document the caller may not read is withheld whole |
 | Tests | `SqlStrategyTests`: the existing SQL suites through the port; the validator's refusals · `WikiRecordTests`: a page is found by search, cites its sources, and is replaced with its compile generation · `TCK-STRATEGY` on `sql` |
 | Verify | `test-unit`, `test-component`, `test-conformance`, `test-security` |
 | Done when | A table dataset is asked through the strategy port, and wiki pages are searchable as the platform's design said they would be |

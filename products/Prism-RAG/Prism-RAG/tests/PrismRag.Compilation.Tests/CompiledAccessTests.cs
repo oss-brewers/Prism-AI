@@ -117,3 +117,54 @@ public sealed class CompiledAccessTests
         visible.Select(entry => entry.Row.Slug).Should().Equal("community/0/open");
     }
 }
+
+/// <summary>Wiki pages as records (C5.8, <c>WikiRecordTests</c>; L03, section 2.2).</summary>
+[Trait("Category", "Unit")]
+public sealed class WikiRecordTests
+{
+    private sealed class Catalog(SearchableDataset dataset) : IDatasetCatalog
+    {
+        public Task<IReadOnlyList<SearchableDataset>> ReadableAsync(IReadOnlyCollection<DatasetId> datasets, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<SearchableDataset>>(datasets.Contains(dataset.Id) ? [dataset] : []);
+
+        public Task<IReadOnlyList<SearchableDataset>> ReadableByNameAsync(IReadOnlyCollection<string> names, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<SearchableDataset>>([]);
+
+        public Task<IReadOnlyDictionary<DocumentId, string>> DocumentNamesAsync(IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyDictionary<DocumentId, string>>(new Dictionary<DocumentId, string>());
+
+        public Task<IReadOnlyList<SearchableDataset>> AllAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<SearchableDataset>>([dataset]);
+    }
+
+    private static CompiledArtifact Page(string body, DocumentId document) => new()
+    {
+        Key = "wiki/warranty",
+        Title = "Warranty",
+        Body = body,
+        SourceChunkIds = ["c1"],
+        Fields = new Dictionary<string, string> { [CompiledRecords.SourceDocuments] = document.ToString(), ["contributions"] = "h" },
+    };
+
+    [Fact]
+    public async Task A_page_s_record__cites_its_documents__and_is_replaced_when_the_page_is_written_again__and_goes_with_it()
+    {
+        var workspace = WorkspaceId.New();
+        var dataset = new SearchableDataset(DatasetId.New(), workspace, "Contracts", "English", "hash", 32, 0);
+        var search = new PrismRag.Testing.Plugins.InMemorySearchIndexProvider();
+        using var embeddings = new PrismRag.Testing.Models.HashEmbeddingGenerator(32);
+        var document = DocumentId.New();
+        var catalog = new Catalog(dataset);
+        var cancellation = TestContext.Current.CancellationToken;
+
+        (await EntityRecords.SyncAsync(search, catalog, embeddings, workspace, dataset.Id, [Page("Two years [1].", document)], [], cancellation)).Should().Be(1);
+        await EntityRecords.SyncAsync(search, catalog, embeddings, workspace, dataset.Id, [Page("Three years [1].", document)], [], cancellation);
+        var index = search.GetIndex(PrismRag.Abstractions.Search.CollectionName.Chunks(32));
+        var scope = new PrismRag.Abstractions.Search.IndexScope(workspace, [dataset.Id]);
+        var record = await index.GetAsync(scope, EntityRecords.RecordId(dataset.Id, "wiki/warranty"), PrismRag.Abstractions.Search.FieldSelection.Default, cancellation);
+
+        record!.Fields[PrismRag.Abstractions.Search.IndexFields.Kind].Should().Be(CompiledRecords.Wiki);
+        record.Fields[PrismRag.Abstractions.Search.IndexFields.Text].Should().Be("Three years [1].");
+        ((IEnumerable<string>)record.Fields[PrismRag.Abstractions.Search.IndexFields.SourceDocuments]!).Should().Equal(document.ToString());
+
+        await EntityRecords.SyncAsync(search, catalog, embeddings, workspace, dataset.Id, [], ["wiki/warranty"], cancellation);
+        (await index.GetAsync(scope, EntityRecords.RecordId(dataset.Id, "wiki/warranty"), PrismRag.Abstractions.Search.FieldSelection.Default, cancellation)).Should().BeNull();
+    }
+}

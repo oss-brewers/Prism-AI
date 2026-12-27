@@ -11,8 +11,9 @@ namespace PrismRag.Compilation.Application;
 /// entity a graph compilation wrote, with its name, type, merged description, aliases and the documents it rests on, and
 /// the embedding of name, type and description; the records of entities it removed are deleted. The same for the graph's
 /// communities (C5.6): one record of kind <c>community</c> for each community written, with its level, title, summary and
-/// findings, and the embedding of title and summary. A search leaves both kinds out unless it names them, and retrieval shows
-/// such a record only to a caller who may read every document it rests on.
+/// findings, and the embedding of title and summary; and the wiki's pages (C5.8): one record of kind <c>wiki</c> for each page
+/// written, with its title and text. A search leaves entities and communities out unless it names them, finds wiki pages by
+/// default, and shows any of them only to a caller who may read every document it rests on.
 /// </summary>
 internal static class EntityRecords
 {
@@ -46,7 +47,7 @@ internal static class EntityRecords
         var scope = new IndexScope(workspace, [dataset]);
         if (removed.Count > 0)
         {
-            await index.DeleteAsync(scope, Filter.And(Filter.In(IndexFields.Kind, CompiledRecords.Entity, CompiledRecords.Community), Filter.In(IndexFields.ChunkId, [.. removed.Select(key => (FilterValue)key)])), cancellationToken).ConfigureAwait(false);
+            await index.DeleteAsync(scope, Filter.And(Filter.In(IndexFields.Kind, CompiledRecords.Entity, CompiledRecords.Community, CompiledRecords.Wiki), Filter.In(IndexFields.ChunkId, [.. removed.Select(key => (FilterValue)key)])), cancellationToken).ConfigureAwait(false);
         }
 
         if (entities.Count == 0 || embeddings is null)
@@ -54,9 +55,12 @@ internal static class EntityRecords
             return 0;
         }
 
-        var texts = entities.Select(entity => KindOf(entity.Key) == CompiledRecords.Community
-            ? $"{entity.Title}: {entity.Fields.GetValueOrDefault("summary") ?? entity.Body}"
-            : $"{entity.Title} ({entity.Fields.GetValueOrDefault("type")}): {entity.Body}").ToList();
+        var texts = entities.Select(entity => KindOf(entity.Key) switch
+        {
+            CompiledRecords.Community => $"{entity.Title}: {entity.Fields.GetValueOrDefault("summary") ?? entity.Body}",
+            CompiledRecords.Wiki => $"{entity.Title}\n{(entity.Body.Length > 6000 ? entity.Body[..6000] : entity.Body)}",
+            _ => $"{entity.Title} ({entity.Fields.GetValueOrDefault("type")}): {entity.Body}",
+        }).ToList();
         var vectors = await embeddings.GenerateAsync(texts, cancellationToken: cancellationToken).ConfigureAwait(false);
         var records = entities.Select((entity, position) => new IndexRecord
         {
@@ -65,7 +69,7 @@ internal static class EntityRecords
             Dataset = dataset,
             Document = null,
             Generation = 0,
-            Fields = KindOf(entity.Key) == CompiledRecords.Community ? CommunityFields(entity) : new Dictionary<string, object?>(StringComparer.Ordinal)
+            Fields = KindOf(entity.Key) == CompiledRecords.Community ? CommunityFields(entity) : KindOf(entity.Key) == CompiledRecords.Wiki ? WikiFields(entity) : new Dictionary<string, object?>(StringComparer.Ordinal)
             {
                 [IndexFields.Kind] = CompiledRecords.Entity,
                 [IndexFields.ChunkId] = entity.Key,
@@ -86,9 +90,20 @@ internal static class EntityRecords
     public static string? KindOf(string key) =>
         key.StartsWith("entity/", StringComparison.Ordinal) ? CompiledRecords.Entity
         : key.StartsWith("community/", StringComparison.Ordinal) ? CompiledRecords.Community
+        : key.StartsWith("wiki/", StringComparison.Ordinal) ? CompiledRecords.Wiki
         : null;
 
     private static bool IsRecord(CompiledArtifact artifact) => KindOf(artifact.Key) is not null;
+
+    private static Dictionary<string, object?> WikiFields(CompiledArtifact page) => new(StringComparer.Ordinal)
+    {
+        [IndexFields.Kind] = CompiledRecords.Wiki,
+        [IndexFields.ChunkId] = page.Key,
+        [IndexFields.Title] = page.Title,
+        [IndexFields.Text] = page.Body,
+        [IndexFields.SourceDocuments] = (page.Fields.GetValueOrDefault(CompiledRecords.SourceDocuments) ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries),
+        [IndexFields.Available] = true,
+    };
 
     private static Dictionary<string, object?> CommunityFields(CompiledArtifact community) => new(StringComparer.Ordinal)
     {

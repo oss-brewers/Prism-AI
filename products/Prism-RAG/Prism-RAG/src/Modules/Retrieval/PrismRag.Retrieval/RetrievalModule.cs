@@ -80,6 +80,7 @@ public static class RetrievalModule
         services.TryAddScoped<RetrievalPipeline>();
         services.TryAddScoped<IRetrievalService, RetrievalService>();
         services.AddSingleton<PrismRag.Abstractions.Retrieval.IRetrievalStrategy, HybridStrategy>();
+        services.AddSingleton<PrismRag.Abstractions.Retrieval.IRetrievalStrategy, Sql.SqlStrategy>();
         services.TryAddSingleton<StrategyRegistry>();
         services.AddScoped<PrismRag.Templates.Contracts.ITemplateTrialRunner, RetrievalTrial>();
         services.TryAddSingleton(provider => provider.GetRequiredService<IOptions<RetrievalOptions>>().Value.Reading);

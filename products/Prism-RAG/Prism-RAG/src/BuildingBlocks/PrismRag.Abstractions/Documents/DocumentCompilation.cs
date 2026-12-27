@@ -50,6 +50,9 @@ public static class CompiledRecords
     /// <summary>The kind of a community record of a dataset's graph (C5.6), which a search leaves out unless it names it.</summary>
     public const string Community = "community";
 
+    /// <summary>The kind of a wiki page's record (C5.8), searchable by default, withheld whole from a caller who may not read every document it rests on.</summary>
+    public const string Wiki = "wiki";
+
     /// <summary>The field of an entity artifact that lists the documents it rests on, separated by commas.</summary>
     public const string SourceDocuments = "source_documents";
 

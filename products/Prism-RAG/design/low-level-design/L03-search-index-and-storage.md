@@ -65,7 +65,7 @@ public sealed record IndexRecord(string Id, TenantId Tenant, DatasetId Dataset, 
 | `text`, `table`, `figure`, `qa`, `record`, `slide`, `whole` | The chunkers | Yes | Stays |
 | `child` | The token chunker with child delimiters | Yes; its parent is returned | Stays |
 | `summary`, `tree_node`, `claim` | The tree compiler; claim extraction | Yes | Stays |
-| `wiki` | The wiki compiler | Yes | New: designed by the platform and not written by its code |
+| `wiki` | The wiki compiler, through the record sync after each wiki run (C5.8): title, text, `source_documents`; withheld whole from a caller who may not read every source document | Yes | New: designed by the platform and not written by its code |
 | `entity` | The graph compiler | Only when a request's `kinds` names it | New |
 | `community` | The communities compiler | Only when named | New |
 | A kind an extraction template declares, prefixed `x_` | The extract stage, target `record` | As the template says | New |

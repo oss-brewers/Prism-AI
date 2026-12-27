@@ -311,15 +311,24 @@ public sealed class EntityRecordSearchTests
             new Seed("acme", "Acme is the supplier of steel and annual leave rules.", Kind: "entity") { SourceDocuments = [_open] },
             new Seed("secret", "Acme secret project annual leave codename.", Kind: "entity") { SourceDocuments = [_open, _restricted] },
             new Seed("suppliers", "Acme and the other suppliers of annual leave rules.", Kind: "community") { SourceDocuments = [_open] },
-            new Seed("projects", "Acme secret projects and annual leave.", Kind: "community") { SourceDocuments = [_restricted] });
+            new Seed("projects", "Acme secret projects and annual leave.", Kind: "community") { SourceDocuments = [_restricted] },
+            new Seed("wiki-leave", "Acme annual leave: the wiki page on how leave is taken.", Kind: "wiki") { SourceDocuments = [_open] },
+            new Seed("wiki-secret", "Acme annual leave and the secret project, a wiki page.", Kind: "wiki") { SourceDocuments = [_open, _restricted] });
         var response = (await harness.RetrieveAsync("Acme annual leave", request => request with { Settings = request.Settings with { SimilarityThreshold = 0, Kinds = kinds } })).Value;
         return [.. response.Chunks.Select(chunk => chunk.Id)];
     }
 
     [Fact]
-    public async Task A_search_that_names_no_kind__finds_no_entity_record()
+    public async Task A_search_that_names_no_kind__finds_no_entity_or_community_record()
     {
-        (await FoundAsync(null)).Should().Equal("leave");
+        (await FoundAsync(null)).Should().BeEquivalentTo("leave", "wiki-leave", "wiki-secret");
+    }
+
+    [Fact]
+    public async Task Wiki_records__are_found_by_default__and_one_resting_on_a_document_the_caller_may_not_read_is_withheld_whole()
+    {
+        (await FoundAsync(["wiki"])).Should().BeEquivalentTo("wiki-leave", "wiki-secret");
+        (await FoundAsync(null, _restricted)).Should().BeEquivalentTo("leave", "wiki-leave");
     }
 
     [Fact]

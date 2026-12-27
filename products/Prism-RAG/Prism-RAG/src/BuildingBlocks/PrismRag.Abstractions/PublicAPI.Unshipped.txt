@@ -3247,6 +3247,7 @@ const PrismRag.Abstractions.Documents.CompiledRecords.Entity = "entity" -> strin
 const PrismRag.Abstractions.Documents.CompiledRecords.Field = "record" -> string!
 const PrismRag.Abstractions.Documents.CompiledRecords.SourceDocuments = "source_documents" -> string!
 const PrismRag.Abstractions.Documents.CompiledRecords.SourcesByDocument = "sources_by_document" -> string!
+const PrismRag.Abstractions.Documents.CompiledRecords.Wiki = "wiki" -> string!
 const PrismRag.Abstractions.Documents.ParsedDocument.CurrentSchemaVersion = 1 -> int
 const PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.Failure = "failure" -> string!
 const PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.Success = "success" -> string!

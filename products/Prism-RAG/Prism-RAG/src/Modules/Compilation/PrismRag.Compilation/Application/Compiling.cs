@@ -478,8 +478,8 @@ internal sealed class CompileRunner(
                 await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
                 counters["edges"] = await artifacts.ReplaceEdgesAsync(claim.Workspace, claim.Dataset, claim.Kind, null, compiling.Edges, cancellationToken).ConfigureAwait(false);
 
-                // A graph's entities are found by search as records of kind entity (C5.4).
-                if (claim.Kind == ArtifactKinds.Graph && services.GetService(typeof(ISearchIndexProvider)) is ISearchIndexProvider search)
+                // A graph's entities and communities (C5.4, C5.6) and a wiki's pages (C5.8) are found by search as records.
+                if (claim.Kind is ArtifactKinds.Graph or ArtifactKinds.Wiki && services.GetService(typeof(ISearchIndexProvider)) is ISearchIndexProvider search)
                 {
                     counters["entityRecords"] = await EntityRecords.SyncAsync(search, datasets, embeddings, claim.Workspace, claim.Dataset, compiling.Written, compiling.Deleted, cancellationToken).ConfigureAwait(false);
                 }
