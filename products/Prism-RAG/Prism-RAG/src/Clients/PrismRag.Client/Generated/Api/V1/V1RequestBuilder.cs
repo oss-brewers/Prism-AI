@@ -23,7 +23,13 @@ using PrismRag.Client.Generated.Api.V1.Memories;
 using PrismRag.Client.Generated.Api.V1.Oauth;
 using PrismRag.Client.Generated.Api.V1.Operations;
 using PrismRag.Client.Generated.Api.V1.Retrieval;
+using PrismRag.Client.Generated.Api.V1.Skills;
 using PrismRag.Client.Generated.Api.V1.System;
+using PrismRag.Client.Generated.Api.V1.Templates;
+using PrismRag.Client.Generated.Api.V1.TemplatesExport;
+using PrismRag.Client.Generated.Api.V1.TemplatesImport;
+using PrismRag.Client.Generated.Api.V1.TemplatesTest;
+using PrismRag.Client.Generated.Api.V1.TemplatesValidate;
 using PrismRag.Client.Generated.Api.V1.Uploads;
 using PrismRag.Client.Generated.Api.V1.WebhookSubscriptions;
 using System.Collections.Generic;
@@ -143,10 +149,40 @@ namespace PrismRag.Client.Generated.Api.V1
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Retrieval.RetrievalRequestBuilder(PathParameters, RequestAdapter);
         }
+        /// <summary>The skills property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Skills.SkillsRequestBuilder Skills
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Skills.SkillsRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The system property</summary>
         public global::PrismRag.Client.Generated.Api.V1.System.SystemRequestBuilder System
         {
             get => new global::PrismRag.Client.Generated.Api.V1.System.SystemRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The templates property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Templates.TemplatesRequestBuilder Templates
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Templates.TemplatesRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The templatesExport property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.TemplatesExport.TemplatesExportRequestBuilder TemplatesExport
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.TemplatesExport.TemplatesExportRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The templatesImport property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.TemplatesImport.TemplatesImportRequestBuilder TemplatesImport
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.TemplatesImport.TemplatesImportRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The templatesTest property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.TemplatesTest.TemplatesTestRequestBuilder TemplatesTest
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.TemplatesTest.TemplatesTestRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The templatesValidate property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.TemplatesValidate.TemplatesValidateRequestBuilder TemplatesValidate
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.TemplatesValidate.TemplatesValidateRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The uploads property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Uploads.UploadsRequestBuilder Uploads

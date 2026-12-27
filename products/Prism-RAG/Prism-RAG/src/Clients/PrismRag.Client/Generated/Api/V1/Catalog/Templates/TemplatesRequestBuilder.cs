@@ -33,7 +33,10 @@ namespace PrismRag.Client.Generated.Api.V1.Catalog.Templates
         public TemplatesRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/catalog/templates", rawUrl)
         {
         }
-        /// <returns>A List&lt;global::PrismRag.Client.Generated.Models.TemplateCatalogItem&gt;</returns>
+        /// <summary>
+        /// The template kinds with their JSON Schemas, and the built-in templates.
+        /// </summary>
+        /// <returns>A <see cref="global::PrismRag.Client.Generated.Models.TemplateKindsCatalogue"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
         /// <exception cref="global::PrismRag.Client.Generated.Models.Problem">When receiving a 400 status code</exception>
@@ -43,11 +46,11 @@ namespace PrismRag.Client.Generated.Api.V1.Catalog.Templates
         /// <exception cref="global::PrismRag.Client.Generated.Models.Problem">When receiving a 409 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public async Task<List<global::PrismRag.Client.Generated.Models.TemplateCatalogItem>?> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::PrismRag.Client.Generated.Models.TemplateKindsCatalogue?> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #nullable restore
 #else
-        public async Task<List<global::PrismRag.Client.Generated.Models.TemplateCatalogItem>> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::PrismRag.Client.Generated.Models.TemplateKindsCatalogue> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #endif
             var requestInfo = ToGetRequestInformation(requestConfiguration);
@@ -59,9 +62,11 @@ namespace PrismRag.Client.Generated.Api.V1.Catalog.Templates
                 { "404", global::PrismRag.Client.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "409", global::PrismRag.Client.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
-            var collectionResult = await RequestAdapter.SendCollectionAsync<global::PrismRag.Client.Generated.Models.TemplateCatalogItem>(requestInfo, global::PrismRag.Client.Generated.Models.TemplateCatalogItem.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
-            return collectionResult?.AsList();
+            return await RequestAdapter.SendAsync<global::PrismRag.Client.Generated.Models.TemplateKindsCatalogue>(requestInfo, global::PrismRag.Client.Generated.Models.TemplateKindsCatalogue.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
+        /// <summary>
+        /// The template kinds with their JSON Schemas, and the built-in templates.
+        /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER

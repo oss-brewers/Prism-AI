@@ -5,6 +5,7 @@ using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
+using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Templates.Tests;
 
@@ -76,7 +77,7 @@ public sealed class CatalogueRoutesTests(CatalogueHost fixture) : IClassFixture<
                 schema.GetProperty("type").GetString().Should().Be("object", $"{route}/{item.GetProperty("id")}");
                 if (!schema.TryGetProperty("required", out _))
                 {
-                    JsonSchemaChecker.Check(schema, JsonDocument.Parse("{}").RootElement).Should().BeEmpty($"{route}/{item.GetProperty("id")} declares no required option, so it runs with none");
+                    JsonSchemaChecker.Check(schema, JsonElement.Parse("{}")).Should().BeEmpty($"{route}/{item.GetProperty("id")} declares no required option, so it runs with none");
                 }
             }
         }
@@ -146,7 +147,7 @@ public sealed class CatalogueRoutesTests(CatalogueHost fixture) : IClassFixture<
 
     private PrismRag.Client.PrismRagClient NewClient()
     {
-        var user = fixture.Host.Identities.Register($"reader-{Guid.NewGuid():N}@example.com");
+        var user = fixture.Host.Identities.Register($"reader-{IdFactory.System.NewGuid():N}@example.com");
         var client = PrismRag.Client.PrismRagClient.Create(new PrismRag.Client.PrismRagClientOptions { BaseAddress = fixture.Host.Address, Transport = fixture.Host.Identities.Handler(user, fixture.Host.CreateHandler()), MaxRetries = 0 });
         client.Workspace = user.PersonalTenant;
         return client;

@@ -1,8 +1,8 @@
 using System.Net;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using PrismRag.Templates.Application;
 using PrismRag.Templates.Contracts;
+using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Templates.Tests;
 
@@ -26,7 +26,7 @@ public sealed class BuiltInIdentityTests
             File.WriteAllText(ListPath, "# The built-in templates and their identities (BuiltInIdentityTests). A changed built-in is a new version.\n" + string.Join('\n', actual) + "\n");
         }
 
-        var committed = File.ReadAllLines(ListPath).Where(line => line.Length > 0 && !line.StartsWith('#')).ToList();
+        var committed = File.ReadAllLines(ListPath).Where(line => line.Length > 0 && line[0] != '#').ToList();
 
         actual.Should().Equal(committed);
         actual.Where(line => line.StartsWith("ingestion ", StringComparison.Ordinal)).Should().HaveCount(13);
@@ -40,7 +40,7 @@ public sealed class BuiltInTemplateTests(CatalogueHost fixture) : IClassFixture<
     [Fact]
     public async Task Each_built_in_ingestion_template__validates_without_a_finding()
     {
-        var user = fixture.Host.Identities.Register($"checker-{Guid.NewGuid():N}@example.com");
+        var user = fixture.Host.Identities.Register($"checker-{IdFactory.System.NewGuid():N}@example.com");
         using var client = PrismRag.Client.PrismRagClient.Create(new PrismRag.Client.PrismRagClientOptions { BaseAddress = fixture.Host.Address, Transport = fixture.Host.Identities.Handler(user, fixture.Host.CreateHandler()), MaxRetries = 0 });
         client.Workspace = user.PersonalTenant;
 

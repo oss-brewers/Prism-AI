@@ -18,7 +18,7 @@ namespace PrismRag.Templates.Tests;
 /// </summary>
 internal sealed class ValidatorRig
 {
-    public static readonly JsonElement ChunkerSchema = JsonDocument.Parse("""{"type":"object","properties":{"size":{"type":"integer","minimum":1}},"additionalProperties":false}""").RootElement.Clone();
+    public static readonly JsonElement ChunkerSchema = JsonElement.Parse("""{"type":"object","properties":{"size":{"type":"integer","minimum":1}},"additionalProperties":false}""");
 
     private readonly Dictionary<(TemplateKind, string), JsonObject> _published = new();
 
@@ -118,7 +118,7 @@ internal sealed class ValidatorRig
     {
         public Task<Result<ResolvedTemplate>> ResolveAsync(TemplateKind kind, string reference, bool forNewPin, CancellationToken cancellationToken)
         {
-            TemplateReference.TryParse(reference, out var parsed);
+            _ = TemplateReference.TryParse(reference, out var parsed);
             var prefix = parsed.IsBuiltIn ? TemplateReference.BuiltInPrefix : string.Empty;
             var key = parsed.Identity is { } identity
                 ? published.Keys.FirstOrDefault(entry => entry.Item1 == kind && entry.Item2.StartsWith(prefix + parsed.Name + "@", StringComparison.Ordinal) && TemplateCanonical.Identity(published[entry]) == identity)
@@ -240,7 +240,7 @@ public sealed class TemplateValidatorTests
 
     [Theory]
     [MemberData(nameof(Faults))]
-    public async Task A_template_with_one_fault__has_that_code__as_an_error__at_its_pointer(string code, string valid, string pointer, string patch)
+    public async Task A_template_with_one_fault__has_that_code__as_an_error__at_its_pointer(string code, string valid, string at, string patch)
     {
         var document = Patched(valid, patch);
         var kind = TemplateKinds.TryParse(document["kind"]?.GetValue<string>(), out var parsed) ? parsed : TemplateKind.Retrieval;
@@ -248,7 +248,7 @@ public sealed class TemplateValidatorTests
 
         var report = await new ValidatorRig().Build().ValidateAsync(expectedKind, name: null, document, ValidationStage.Publish, Cancellation);
 
-        report.Findings.Should().Contain(finding => finding.Code == code && finding.Severity == FindingSeverity.Error && finding.Pointer == pointer,
+        report.Findings.Should().Contain(finding => finding.Code == code && finding.Severity == FindingSeverity.Error && finding.Pointer == at,
             string.Join("; ", report.Findings.Select(finding => $"{finding.Code} {finding.Severity} {finding.Pointer}: {finding.Message}")));
         report.Identity.Should().BeNull("a template with an error has no identity");
     }
@@ -263,7 +263,7 @@ public sealed class TemplateValidatorTests
     public async Task The_valid_template_of_each_kind__has_no_finding(string valid)
     {
         var document = (JsonObject)JsonNode.Parse(valid)!;
-        TemplateKinds.TryParse(document["kind"]!.GetValue<string>(), out var kind);
+        TemplateKinds.TryParse(document["kind"]!.GetValue<string>(), out var kind).Should().BeTrue();
 
         var report = await new ValidatorRig().Build().ValidateAsync(kind, name: null, document, ValidationStage.Publish, Cancellation);
 

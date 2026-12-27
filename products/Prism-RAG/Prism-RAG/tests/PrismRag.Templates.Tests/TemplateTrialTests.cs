@@ -1,7 +1,6 @@
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,7 +47,7 @@ public sealed class TrialHost : IAsyncLifetime
 
     public PrismRagClient NewTenant(out string tenant)
     {
-        var user = Host.Identities.Register($"tester-{Guid.NewGuid():N}@example.com");
+        var user = Host.Identities.Register($"tester-{IdFactory.System.NewGuid():N}@example.com");
         tenant = user.PersonalTenant;
         var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.Identities.Handler(user, Host.CreateHandler()), MaxRetries = 0 });
         client.Workspace = tenant;
@@ -149,7 +148,7 @@ public sealed class TemplateTestRunTests(TrialHost fixture) : IClassFixture<Tria
         var refused = new List<HttpStatusCode>();
         for (var attempt = 0; attempt <= 20; attempt++)
         {
-            refused.Add((await Templates.SendAsync(owner, HttpMethod.Post, "api/v1/templates:test", new { template = target, sample = new { document = Guid.NewGuid().ToString() } })).Status);
+            refused.Add((await Templates.SendAsync(owner, HttpMethod.Post, "api/v1/templates:test", new { template = target, sample = new { document = IdFactory.System.NewGuid().ToString() } })).Status);
         }
 
         unknown.Should().Be(HttpStatusCode.BadRequest);
@@ -218,7 +217,7 @@ public sealed class TemplateExportImportTests(TemplatesHost fixture) : IClassFix
         using var buffer = new MemoryStream();
         using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
         {
-            await using (var manifest = zip.CreateEntry("manifest.json").Open())
+            await using (var manifest = await zip.CreateEntry("manifest.json").OpenAsync(Templates.Cancellation))
             {
                 await manifest.WriteAsync(JsonSerializer.SerializeToUtf8Bytes(new
                 {
@@ -228,7 +227,7 @@ public sealed class TemplateExportImportTests(TemplatesHost fixture) : IClassFix
                 }), Templates.Cancellation);
             }
 
-            await using var entry = zip.CreateEntry("templates/extraction/x.json").Open();
+            await using var entry = await zip.CreateEntry("templates/extraction/x.json").OpenAsync(Templates.Cancellation);
             await entry.WriteAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(document)), Templates.Cancellation);
         }
 

@@ -32,7 +32,7 @@ public sealed class FunctionCatalogue : IFunctionCatalogue
     public IKnowledgeFunction? Find(string reference)
     {
         ArgumentNullException.ThrowIfNull(reference);
-        var at = reference.LastIndexOf('@');
+        var at = reference.AsSpan().LastIndexOf('@');
         return at > 0 && int.TryParse(reference.AsSpan(at + 1), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var version)
             ? Find(reference[..at], version)
             : null;
@@ -109,7 +109,7 @@ public sealed class FunctionInvoker(IFunctionCatalogue catalogue)
 
     private static (string Id, int Version)? Parse(string reference)
     {
-        var at = reference.LastIndexOf('@');
+        var at = reference.AsSpan().LastIndexOf('@');
         return at > 0 && int.TryParse(reference.AsSpan(at + 1), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var version) ? (reference[..at], version) : null;
     }
 }

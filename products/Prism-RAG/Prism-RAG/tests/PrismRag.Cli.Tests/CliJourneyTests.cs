@@ -3,7 +3,6 @@ using PrismRag.Plugins.Chunking;
 using PrismRag.Plugins.Parsing.Text;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
-using PrismRag.Testing.Models;
 
 namespace PrismRag.Cli.Tests;
 

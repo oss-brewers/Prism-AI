@@ -2,7 +2,14 @@
 #pragma warning disable CS0618
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
+using PrismRag.Client.Generated.Api.V1.Catalog.Capabilities;
+using PrismRag.Client.Generated.Api.V1.Catalog.Chunkers;
+using PrismRag.Client.Generated.Api.V1.Catalog.Compilers;
+using PrismRag.Client.Generated.Api.V1.Catalog.Enrichers;
+using PrismRag.Client.Generated.Api.V1.Catalog.Functions;
+using PrismRag.Client.Generated.Api.V1.Catalog.Ontologies;
 using PrismRag.Client.Generated.Api.V1.Catalog.Parsers;
+using PrismRag.Client.Generated.Api.V1.Catalog.ParsingModes;
 using PrismRag.Client.Generated.Api.V1.Catalog.Templates;
 using System.Collections.Generic;
 using System.IO;
@@ -16,10 +23,45 @@ namespace PrismRag.Client.Generated.Api.V1.Catalog
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class CatalogRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The capabilities property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Catalog.Capabilities.CapabilitiesRequestBuilder Capabilities
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Catalog.Capabilities.CapabilitiesRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The chunkers property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Catalog.Chunkers.ChunkersRequestBuilder Chunkers
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Catalog.Chunkers.ChunkersRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The compilers property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Catalog.Compilers.CompilersRequestBuilder Compilers
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Catalog.Compilers.CompilersRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The enrichers property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Catalog.Enrichers.EnrichersRequestBuilder Enrichers
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Catalog.Enrichers.EnrichersRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The functions property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Catalog.Functions.FunctionsRequestBuilder Functions
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Catalog.Functions.FunctionsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The ontologies property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Catalog.Ontologies.OntologiesRequestBuilder Ontologies
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Catalog.Ontologies.OntologiesRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The parsers property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Catalog.Parsers.ParsersRequestBuilder Parsers
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Catalog.Parsers.ParsersRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The parsingModes property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Catalog.ParsingModes.ParsingModesRequestBuilder ParsingModes
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Catalog.ParsingModes.ParsingModesRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The templates property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Catalog.Templates.TemplatesRequestBuilder Templates

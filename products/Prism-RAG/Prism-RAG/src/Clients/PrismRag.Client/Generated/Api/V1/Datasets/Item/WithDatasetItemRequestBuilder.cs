@@ -11,6 +11,7 @@ using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsBatch;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsCancel;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsParse;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsReapply;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsRetry;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Edits;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.EmbeddingModelCheck;
@@ -28,6 +29,7 @@ using PrismRag.Client.Generated.Api.V1.Datasets.Item.TagSource;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Tags;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.TagsMerge;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.TagsRename;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.Templates;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Uploads;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
@@ -82,6 +84,11 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsParse.DocumentsParseRequestBuilder DocumentsParse
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsParse.DocumentsParseRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The documentsReapply property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsReapply.DocumentsReapplyRequestBuilder DocumentsReapply
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsReapply.DocumentsReapplyRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The documentsRetry property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsRetry.DocumentsRetryRequestBuilder DocumentsRetry
@@ -167,6 +174,11 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.TagsRename.TagsRenameRequestBuilder TagsRename
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.TagsRename.TagsRenameRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The templates property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Templates.TemplatesRequestBuilder Templates
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Templates.TemplatesRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The uploads property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Uploads.UploadsRequestBuilder Uploads

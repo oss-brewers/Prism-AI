@@ -25,7 +25,7 @@ internal sealed class ScriptedChat(params Func<IReadOnlyList<ChatMessage>, ChatR
     public static ChatResponse Text(string text) => new(new ChatMessage(ChatRole.Assistant, text));
 
     public static ChatResponse Call(string name, object? arguments = null) =>
-        new(new ChatMessage(ChatRole.Assistant, [new FunctionCallContent(Guid.NewGuid().ToString("N"), name, arguments is null ? null : JsonSerializer.Deserialize<Dictionary<string, object?>>(JsonSerializer.Serialize(arguments)))]));
+        new(new ChatMessage(ChatRole.Assistant, [new FunctionCallContent(IdFactory.System.NewGuid().ToString("N"), name, arguments is null ? null : JsonSerializer.Deserialize<Dictionary<string, object?>>(JsonSerializer.Serialize(arguments)))]));
 
     public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
     {

@@ -1218,7 +1218,8 @@
         "type": "Project",
         "dependencies": {
           "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Memory.Contracts": "[0.1.0, )"
+          "PrismRag.Memory.Contracts": "[0.1.0, )",
+          "PrismRag.Templates.Contracts": "[0.1.0, )"
         }
       },
       "prismrag.memory.contracts": {

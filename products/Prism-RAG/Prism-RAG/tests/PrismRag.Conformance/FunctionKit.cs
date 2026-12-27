@@ -23,7 +23,7 @@ public static class FunctionKit
         Now = new DateTimeOffset(2026, 12, 27, 9, 0, 0, TimeSpan.Zero),
         Language = "en",
         Reference = new RecordingReferenceData(),
-        Options = JsonDocument.Parse("{}").RootElement.Clone(),
+        Options = JsonElement.Parse("{}"),
     };
 
     /// <summary>Runs the kit on a function; answers the faults found, none when it conforms.</summary>

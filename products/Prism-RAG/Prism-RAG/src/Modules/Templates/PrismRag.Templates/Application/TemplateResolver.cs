@@ -73,7 +73,11 @@ internal sealed class TemplateResolver(TemplatesDbContext context, ResolvedTempl
         }
 
         var template = await context.Templates.AsNoTracking().SingleAsync(row => row.Id == version.TemplateId, cancellationToken).ConfigureAwait(false);
-        TemplateKinds.TryParse(template.Kind, out var kind);
+        if (!TemplateKinds.TryParse(template.Kind, out var kind))
+        {
+            throw new InvalidOperationException($"The template {template.Id} has the unknown kind '{template.Kind}'.");
+        }
+
         return cache.GetOrAdd(version.Id, () => Resolved(kind, template.Name, version));
     }
 

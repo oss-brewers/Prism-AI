@@ -1,11 +1,11 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Npgsql;
 using PrismRag.Client;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
+using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Templates.Tests;
 
@@ -31,7 +31,7 @@ public sealed class TemplatesHost : IAsyncLifetime
     /// <summary>A client acting as a new user, the owner of a tenant of their own.</summary>
     public PrismRagClient NewTenant(out string tenant)
     {
-        var user = Host.Identities.Register($"author-{Guid.NewGuid():N}@example.com");
+        var user = Host.Identities.Register($"author-{IdFactory.System.NewGuid():N}@example.com");
         tenant = user.PersonalTenant;
         var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.Identities.Handler(user, Host.CreateHandler()), MaxRetries = 0 });
         client.Workspace = tenant;
@@ -81,7 +81,7 @@ internal static class Templates
         return published;
     }
 
-    public static string Name(string stem) => $"{stem}-{Guid.NewGuid():N}"[..Math.Min(stem.Length + 13, 64)];
+    public static string Name(string stem) => $"{stem}-{IdFactory.System.NewGuid():N}"[..Math.Min(stem.Length + 13, 64)];
 }
 
 [Trait("Category", "Component")]

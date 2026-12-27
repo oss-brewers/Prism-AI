@@ -478,6 +478,15 @@ PrismRag.Abstractions.Documents.CompilerDescriptor.OptionsSchema.get -> PrismRag
 PrismRag.Abstractions.Documents.CompilerDescriptor.OptionsSchema.init -> void
 PrismRag.Abstractions.Documents.CompilerDescriptor.Scope.get -> PrismRag.Abstractions.Documents.CompilationScope
 PrismRag.Abstractions.Documents.CompilerDescriptor.Scope.init -> void
+PrismRag.Abstractions.Documents.CompilerExtractionItem
+PrismRag.Abstractions.Documents.CompilerExtractionItem.<Clone>$() -> PrismRag.Abstractions.Documents.CompilerExtractionItem!
+PrismRag.Abstractions.Documents.CompilerExtractionItem.CompilerExtractionItem(System.Text.Json.JsonElement Value, System.Collections.Generic.IReadOnlyList<string!>! Sources) -> void
+PrismRag.Abstractions.Documents.CompilerExtractionItem.Deconstruct(out System.Text.Json.JsonElement Value, out System.Collections.Generic.IReadOnlyList<string!>! Sources) -> void
+PrismRag.Abstractions.Documents.CompilerExtractionItem.Equals(PrismRag.Abstractions.Documents.CompilerExtractionItem? other) -> bool
+PrismRag.Abstractions.Documents.CompilerExtractionItem.Sources.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Documents.CompilerExtractionItem.Sources.init -> void
+PrismRag.Abstractions.Documents.CompilerExtractionItem.Value.get -> System.Text.Json.JsonElement
+PrismRag.Abstractions.Documents.CompilerExtractionItem.Value.init -> void
 PrismRag.Abstractions.Documents.DocumentCompilationOutcome
 PrismRag.Abstractions.Documents.DocumentCompilationOutcome.<Clone>$() -> PrismRag.Abstractions.Documents.DocumentCompilationOutcome!
 PrismRag.Abstractions.Documents.DocumentCompilationOutcome.ArtifactsWritten.get -> int
@@ -614,6 +623,8 @@ PrismRag.Abstractions.Documents.IChunkEnricher.EnrichAsync(PrismRag.Abstractions
 PrismRag.Abstractions.Documents.IChunker
 PrismRag.Abstractions.Documents.IChunker.ChunkAsync(PrismRag.Abstractions.Documents.ParsedDocument! document, PrismRag.Abstractions.Documents.ChunkerOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Abstractions.Documents.Chunk!>!
 PrismRag.Abstractions.Documents.IChunker.Descriptor.get -> PrismRag.Abstractions.Documents.ChunkerDescriptor!
+PrismRag.Abstractions.Documents.ICompilerExtraction
+PrismRag.Abstractions.Documents.ICompilerExtraction.ExtractAsync(string! template, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! chunks, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! placeholders, string? ontology, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.CompilerExtractionItem!>?>!
 PrismRag.Abstractions.Documents.IDocumentCompilation
 PrismRag.Abstractions.Documents.IDocumentCompilation.CompileAsync(PrismRag.Abstractions.Documents.DocumentCompilationRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Abstractions.Documents.DocumentCompilationOutcome!>>!
 PrismRag.Abstractions.Documents.IDocumentParser
@@ -2903,6 +2914,9 @@ override PrismRag.Abstractions.Documents.CompiledEdge.ToString() -> string!
 override PrismRag.Abstractions.Documents.CompilerDescriptor.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.CompilerDescriptor.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.CompilerDescriptor.ToString() -> string!
+override PrismRag.Abstractions.Documents.CompilerExtractionItem.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.CompilerExtractionItem.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.CompilerExtractionItem.ToString() -> string!
 override PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.DocumentCompilationOutcome.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.DocumentCompilationOutcome.ToString() -> string!
@@ -3447,6 +3461,8 @@ static PrismRag.Abstractions.Documents.CompiledEdge.operator !=(PrismRag.Abstrac
 static PrismRag.Abstractions.Documents.CompiledEdge.operator ==(PrismRag.Abstractions.Documents.CompiledEdge? left, PrismRag.Abstractions.Documents.CompiledEdge? right) -> bool
 static PrismRag.Abstractions.Documents.CompilerDescriptor.operator !=(PrismRag.Abstractions.Documents.CompilerDescriptor? left, PrismRag.Abstractions.Documents.CompilerDescriptor? right) -> bool
 static PrismRag.Abstractions.Documents.CompilerDescriptor.operator ==(PrismRag.Abstractions.Documents.CompilerDescriptor? left, PrismRag.Abstractions.Documents.CompilerDescriptor? right) -> bool
+static PrismRag.Abstractions.Documents.CompilerExtractionItem.operator !=(PrismRag.Abstractions.Documents.CompilerExtractionItem? left, PrismRag.Abstractions.Documents.CompilerExtractionItem? right) -> bool
+static PrismRag.Abstractions.Documents.CompilerExtractionItem.operator ==(PrismRag.Abstractions.Documents.CompilerExtractionItem? left, PrismRag.Abstractions.Documents.CompilerExtractionItem? right) -> bool
 static PrismRag.Abstractions.Documents.DocumentCompilationOutcome.operator !=(PrismRag.Abstractions.Documents.DocumentCompilationOutcome? left, PrismRag.Abstractions.Documents.DocumentCompilationOutcome? right) -> bool
 static PrismRag.Abstractions.Documents.DocumentCompilationOutcome.operator ==(PrismRag.Abstractions.Documents.DocumentCompilationOutcome? left, PrismRag.Abstractions.Documents.DocumentCompilationOutcome? right) -> bool
 static PrismRag.Abstractions.Documents.DocumentCompilationRequest.operator !=(PrismRag.Abstractions.Documents.DocumentCompilationRequest? left, PrismRag.Abstractions.Documents.DocumentCompilationRequest? right) -> bool
@@ -3869,6 +3885,7 @@ virtual PrismRag.Abstractions.Documents.Block.Equals(PrismRag.Abstractions.Docum
 virtual PrismRag.Abstractions.Documents.Block.PrintMembers(System.Text.StringBuilder! builder) -> bool
 virtual PrismRag.Abstractions.Documents.CompilationContext.DeleteArtifactAsync(string! key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 virtual PrismRag.Abstractions.Documents.CompilationContext.EmbeddingModel.get -> Microsoft.Extensions.AI.IEmbeddingGenerator<string!, Microsoft.Extensions.AI.Embedding<float>!>?
+virtual PrismRag.Abstractions.Documents.CompilationContext.Extraction.get -> PrismRag.Abstractions.Documents.ICompilerExtraction?
 virtual PrismRag.Abstractions.Documents.CompilationContext.Plan.get -> PrismRag.Abstractions.Documents.CompilationPlan?
 virtual PrismRag.Abstractions.Documents.CompilationContext.ReadArtifactsAsync(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Abstractions.Documents.CompiledArtifact!>!
 virtual PrismRag.Abstractions.Documents.CompilationContext.WriteEdgeAsync(PrismRag.Abstractions.Documents.CompiledEdge! edge, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!

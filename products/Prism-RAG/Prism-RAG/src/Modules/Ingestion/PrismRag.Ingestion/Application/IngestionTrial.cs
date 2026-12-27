@@ -135,7 +135,7 @@ internal sealed class IngestionTrial(StageRunner runner, IIngestionTemplateModes
                 result["chunks"] = new JsonArray([.. read.Take(TemplateTestLimits.Items).Select(chunk => (JsonNode?)new JsonObject
                 {
                     ["id"] = chunk.Id,
-                    ["kind"] = chunk.Kind.ToString().ToLowerInvariant(),
+                    ["kind"] = JsonNamingPolicy.CamelCase.ConvertName(chunk.Kind.ToString()),
                     ["text"] = TemplateTestLimits.Cut(chunk.Text),
                     ["pages"] = new JsonArray([.. chunk.Pages.Select(page => (JsonNode?)JsonValue.Create(page))]),
                     ["headingPath"] = new JsonArray([.. chunk.HeadingPath.Select(heading => (JsonNode?)JsonValue.Create(heading))]),

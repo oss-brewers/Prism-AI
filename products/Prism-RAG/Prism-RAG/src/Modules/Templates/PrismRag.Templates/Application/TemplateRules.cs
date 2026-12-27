@@ -86,7 +86,7 @@ internal static partial class Doc
     {
         foreach (var fault in JsonSchemaChecker.Check(schema, Element(value)))
         {
-            var pointer = fault.Length > 1 && fault[0] == '\'' && fault.IndexOf('\'', 1) is > 1 and var end ? fault[1..end] : string.Empty;
+            var pointer = fault.Length > 1 && fault[0] == '\'' && fault.AsSpan(1).IndexOf('\'') + 1 is > 1 and var end ? fault[1..end] : string.Empty;
             yield return (prefix + pointer, fault);
         }
     }
@@ -626,7 +626,7 @@ internal sealed class FunctionReferencesRule(IFunctionCatalogue functions) : ITe
             return null;
         }
 
-        var at = value.LastIndexOf('@');
+        var at = value.AsSpan().LastIndexOf('@');
         return (value[..at], int.Parse(value.AsSpan(at + 1), System.Globalization.CultureInfo.InvariantCulture));
     }
 

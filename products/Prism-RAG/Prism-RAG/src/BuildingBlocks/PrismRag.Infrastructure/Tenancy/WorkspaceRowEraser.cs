@@ -16,7 +16,9 @@ public sealed class WorkspaceRowEraser(PersistenceOptions options)
 {
     /// <summary>The tables the eraser removes rows from: those with the workspace isolation policy, in the current schema.</summary>
     public const string TablesQuery = $"""
-        SELECT DISTINCT c.relname
+        SELECT DISTINCT c.relname,
+               CASE WHEN EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'workspace_id' AND NOT a.attisdropped)
+                    THEN 'workspace_id' ELSE 'tenant_id' END
         FROM pg_policy p
         JOIN pg_class c ON c.oid = p.polrelid
         JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -37,6 +39,8 @@ public sealed class WorkspaceRowEraser(PersistenceOptions options)
         await using (connection.ConfigureAwait(false))
         {
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            // Each table with the column its rows are a tenant's by: workspace_id, or tenant_id for the tables of C4 on (L02).
+            var columns = new Dictionary<string, string>(StringComparer.Ordinal);
             var tables = new List<string>();
             var list = new NpgsqlCommand(TablesQuery, connection);
             await using (list.ConfigureAwait(false))
@@ -47,6 +51,7 @@ public sealed class WorkspaceRowEraser(PersistenceOptions options)
                     while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                     {
                         tables.Add(reader.GetString(0));
+                        columns[reader.GetString(0)] = reader.GetString(1);
                     }
                 }
             }
@@ -67,7 +72,7 @@ public sealed class WorkspaceRowEraser(PersistenceOptions options)
                 var blocked = new List<string>();
                 foreach (var table in left)
                 {
-                    var delete = new NpgsqlCommand($"DELETE FROM \"{SqlIdentifier.Require(table, nameof(table))}\" WHERE workspace_id = @workspace", connection);
+                    var delete = new NpgsqlCommand($"DELETE FROM \"{SqlIdentifier.Require(table, nameof(table))}\" WHERE \"{SqlIdentifier.Require(columns[table], nameof(columns))}\" = @workspace", connection);
                     await using (delete.ConfigureAwait(false))
                     {
                         delete.Parameters.AddWithValue("workspace", workspace.Value);

@@ -105,15 +105,15 @@ internal sealed class DeletionCompletenessChecker(IEnumerable<IDeletionProbe> pr
         await using (connection.ConfigureAwait(false))
         {
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-            var tables = await ReadAsync(connection, WorkspaceRowEraser.TablesQuery, null, reader => reader.GetString(0), cancellationToken).ConfigureAwait(false);
+            var tables = await ReadAsync(connection, WorkspaceRowEraser.TablesQuery, null, reader => (Table: reader.GetString(0), Column: reader.GetString(1)), cancellationToken).ConfigureAwait(false);
 
             // The session acts in the workspace as the application does, so that the policy confines every read to it.
             await ExecuteAsync(connection, PostgresDialect.Instance.SessionScope(options.ApplicationRole, "workspace", "scope"), cancellationToken, ("workspace", target.Workspace.Value.ToString()), ("scope", string.Empty)).ConfigureAwait(false);
             if (target.Kind == DeletionTargetKind.Workspace)
             {
-                foreach (var table in tables)
+                foreach (var (table, column) in tables)
                 {
-                    var count = await CountAsync(connection, $"SELECT count(*) FROM \"{SqlIdentifier.Require(table, nameof(table))}\" WHERE workspace_id = @value", target.Workspace.Value, cancellationToken).ConfigureAwait(false);
+                    var count = await CountAsync(connection, $"SELECT count(*) FROM \"{SqlIdentifier.Require(table, nameof(table))}\" WHERE \"{SqlIdentifier.Require(column, nameof(column))}\" = @value", target.Workspace.Value, cancellationToken).ConfigureAwait(false);
                     if (count > 0)
                     {
                         remnants.Add(new DeletionRemnant("database", table, count));
@@ -123,7 +123,7 @@ internal sealed class DeletionCompletenessChecker(IEnumerable<IDeletionProbe> pr
                 return remnants;
             }
 
-            var searched = tables.Where(table => !RecordTables.Contains(table)).ToArray();
+            var searched = tables.Select(entry => entry.Table).Where(table => !RecordTables.Contains(table)).ToArray();
             var columns = await ReadAsync(connection, Columns, command => command.Parameters.AddWithValue("tables", searched), reader => (Table: reader.GetString(0), Column: reader.GetString(1), Type: reader.GetString(2)), cancellationToken).ConfigureAwait(false);
             var texts = new[] { target.Id, target.Value.ToString("D"), target.Value.ToString("N") }.Distinct(StringComparer.Ordinal).ToArray();
             foreach (var (table, column, type) in columns)

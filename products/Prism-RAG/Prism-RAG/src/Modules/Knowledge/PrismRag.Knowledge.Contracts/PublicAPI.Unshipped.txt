@@ -636,6 +636,8 @@ PrismRag.Knowledge.Contracts.IFileTree
 PrismRag.Knowledge.Contracts.IFileTree.FilesAsync(System.Guid folder, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.FileTreeEntry!>!>>!
 PrismRag.Knowledge.Contracts.IFileTree.FolderAsync(System.Guid folder, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Knowledge.Contracts.FolderDto!>>!
 PrismRag.Knowledge.Contracts.IFileTree.OpenAsync(System.Guid file, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.IO.Stream!>>!
+PrismRag.Knowledge.Contracts.IIngestionTemplateModes
+PrismRag.Knowledge.Contracts.IIngestionTemplateModes.Of(System.Text.Json.JsonElement resolved) -> (PrismRag.Knowledge.Contracts.ParsingMode! Mode, System.Collections.Generic.IReadOnlyList<string!>! Extractions)
 PrismRag.Knowledge.Contracts.IKnowledgeBrowser
 PrismRag.Knowledge.Contracts.IKnowledgeBrowser.DatasetOfAsync(PrismRag.SharedKernel.Ids.DocumentId document, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Ids.DatasetId?>!
 PrismRag.Knowledge.Contracts.IKnowledgeBrowser.DatasetsAsync(string? search, string? cursor, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Knowledge.Contracts.KnowledgePage<PrismRag.Knowledge.Contracts.DatasetDto!>!>!

@@ -117,7 +117,7 @@ internal sealed class ExtractionTrial(IExtractionService extraction, TimeProvide
         var passages = new List<ExtractionSource>();
         foreach (var paragraph in text.ReplaceLineEndings("\n").Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            if (paragraph.StartsWith('#'))
+            if (paragraph[0] == '#')
             {
                 // A Markdown heading: the passages after it are under it.
                 var level = paragraph.TakeWhile(character => character == '#').Count();

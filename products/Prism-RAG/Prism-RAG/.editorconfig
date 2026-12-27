@@ -291,6 +291,14 @@ dotnet_diagnostic.CA2100.severity = none
 [tests/PrismRag.LoadTests/**.cs]
 dotnet_diagnostic.CA5394.severity = none
 
+# CA2012: NSubstitute configures a member that returns a ValueTask by calling it; that ValueTask only receives Returns(), and is never awaited.
+[tests/PrismRag.Templates.Tests/{ExtractionRunnerTests,TemplateValidatorTests}.cs]
+dotnet_diagnostic.CA2012.severity = none
+
+# CA5394: TCK-FUNCTION draws its inputs from a seeded generator so that a failing case can be run again; nothing here is secret.
+[tests/PrismRag.Conformance/FunctionKit.cs]
+dotnet_diagnostic.CA5394.severity = none
+
 # CA1031: an operation of a load run may fail in any way; each failure is counted as an error of the run, not thrown.
 [tests/PrismRag.LoadTests/Harness/LoadDriver.cs]
 dotnet_diagnostic.CA1031.severity = none

@@ -6,7 +6,6 @@ using PrismRag.Abstractions.Access;
 using PrismRag.Abstractions.Hosting;
 using PrismRag.SharedKernel;
 using PrismRag.Templates.Contracts;
-using PrismRag.Templates.Engine;
 
 namespace PrismRag.Templates.Application;
 

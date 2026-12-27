@@ -52,7 +52,7 @@ public sealed class DatesNormalise : IKnowledgeFunction
             {
                 ["from"] = date.Start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 ["to"] = date.End.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                ["granularity"] = date.Granularity.ToString().ToLowerInvariant(),
+                ["granularity"] = System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(date.Granularity.ToString()),
             },
         });
     }
@@ -265,7 +265,7 @@ public sealed class JsonValidate : IKnowledgeFunction
         var value = JsonSerializer.SerializeToElement(input?["value"]);
         var findings = JsonSchemaChecker.Check(schema, value).Select(fault =>
         {
-            var pointer = fault.Length > 1 && fault[0] == '\'' && fault.IndexOf('\'', 1) is > 1 and var end ? fault[1..end] : string.Empty;
+            var pointer = fault.Length > 1 && fault[0] == '\'' && fault.AsSpan(1).IndexOf('\'') + 1 is > 1 and var end ? fault[1..end] : string.Empty;
             return (JsonNode?)new JsonObject { ["pointer"] = pointer, ["message"] = fault };
         });
         return ValueTask.FromResult<JsonNode?>(new JsonObject { ["findings"] = new JsonArray([.. findings]) });

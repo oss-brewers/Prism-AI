@@ -138,7 +138,7 @@ public sealed class ExtractionTemplateTests
                 var date = DateNormalizer.Normalise(pair.First[0])!;
                 return new
                 {
-                    date = new { from = date.Start.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), to = date.End.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), granularity = date.Granularity.ToString().ToLowerInvariant() },
+                    date = new { from = date.Start.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), to = date.End.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), granularity = JsonNamingPolicy.CamelCase.ConvertName(date.Granularity.ToString()) },
                     title = pair.First[1],
                     chunk = pair.Second.Id,
                 };

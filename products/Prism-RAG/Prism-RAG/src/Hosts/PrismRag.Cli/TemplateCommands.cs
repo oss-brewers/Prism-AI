@@ -2,7 +2,6 @@ using System.CommandLine;
 using System.Globalization;
 using System.IO.Compression;
 using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using YamlDotNet.RepresentationModel;
@@ -216,7 +215,7 @@ internal static class TemplateCommands
                     throw new CliException($"'{entry}' is not kind/name or kind/name@version.");
                 }
 
-                var at = parts[1].LastIndexOf('@');
+                var at = parts[1].AsSpan().LastIndexOf('@');
                 return at < 0
                     ? new { kind = parts[0], name = parts[1], version = (int?)null }
                     : new { kind = parts[0], name = parts[1][..at], version = (int?)int.Parse(parts[1][(at + 1)..], CultureInfo.InvariantCulture) };
@@ -317,7 +316,7 @@ internal static class TemplateCommands
                 foreach (var file in source.EnumerateFiles("*", SearchOption.AllDirectories).OrderBy(file => file.FullName, StringComparer.Ordinal))
                 {
                     var entry = zip.CreateEntry(Path.GetRelativePath(source.FullName, file.FullName).Replace('\\', '/'));
-                    await using var target = entry.Open();
+                    await using var target = await entry.OpenAsync(cancellationToken);
                     await using var read = file.OpenRead();
                     await read.CopyToAsync(target, cancellationToken);
                 }
@@ -517,12 +516,17 @@ internal static class TemplateCommands
     internal static List<string> LineDiff(IReadOnlyList<string> older, IReadOnlyList<string> newer)
     {
         // The longest common subsequence, then a walk that writes what is not in it.
-        var lengths = new int[older.Count + 1, newer.Count + 1];
+        var lengths = new int[older.Count + 1][];
+        for (var row = 0; row <= older.Count; row++)
+        {
+            lengths[row] = new int[newer.Count + 1];
+        }
+
         for (var i = older.Count - 1; i >= 0; i--)
         {
             for (var j = newer.Count - 1; j >= 0; j--)
             {
-                lengths[i, j] = older[i] == newer[j] ? lengths[i + 1, j + 1] + 1 : Math.Max(lengths[i + 1, j], lengths[i, j + 1]);
+                lengths[i][j] = older[i] == newer[j] ? lengths[i + 1][j + 1] + 1 : Math.Max(lengths[i + 1][j], lengths[i][j + 1]);
             }
         }
 
@@ -535,7 +539,7 @@ internal static class TemplateCommands
                 a++;
                 b++;
             }
-            else if (b < newer.Count && (a == older.Count || lengths[a, b + 1] >= lengths[a + 1, b]))
+            else if (b < newer.Count && (a == older.Count || lengths[a][b + 1] >= lengths[a + 1][b]))
             {
                 lines.Add("+ " + newer[b++]);
             }
@@ -551,20 +555,20 @@ internal static class TemplateCommands
     private static List<string> Lines(JsonElement document) =>
         [.. JsonSerializer.Serialize(document, _indented).Split('\n').Select(line => line.TrimEnd('\r'))];
 
-    private static string MediaTypeOf(string fileName) => Path.GetExtension(fileName).ToLowerInvariant() switch
+    private static string MediaTypeOf(string fileName) => Path.GetExtension(fileName).ToUpperInvariant() switch
     {
-        ".txt" => "text/plain",
-        ".md" => "text/markdown",
-        ".html" or ".htm" => "text/html",
-        ".csv" => "text/csv",
-        ".json" => "application/json",
-        ".pdf" => "application/pdf",
-        ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        ".xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        ".pptx" => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-        ".eml" => "message/rfc822",
-        ".png" => "image/png",
-        ".jpg" or ".jpeg" => "image/jpeg",
+        ".TXT" => "text/plain",
+        ".MD" => "text/markdown",
+        ".HTML" or ".HTM" => "text/html",
+        ".CSV" => "text/csv",
+        ".JSON" => "application/json",
+        ".PDF" => "application/pdf",
+        ".DOCX" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ".XLSX" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ".PPTX" => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        ".EML" => "message/rfc822",
+        ".PNG" => "image/png",
+        ".JPG" or ".JPEG" => "image/jpeg",
         _ => "application/octet-stream",
     };
 

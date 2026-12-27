@@ -10,7 +10,6 @@ using PrismRag.Abstractions.Models;
 using PrismRag.Infrastructure.Functions;
 using PrismRag.SharedKernel;
 using PrismRag.Templates.Contracts;
-using PrismRag.Templates.Engine;
 
 namespace PrismRag.Templates.Extraction;
 
@@ -131,7 +130,7 @@ internal sealed class ExtractionRunner(ITemplateResolver templates, ISkillLibrar
         var kinds = input?["kinds"] is JsonArray list ? list.Select(Text).OfType<string>().ToHashSet(StringComparer.Ordinal) : ["text", "table", "qa", "whole", "message", "record"];
         var candidates = unit.Where(source => kinds.Contains(source.Kind)).ToList();
         ExtractionWarning? warning = null;
-        IReadOnlyList<ExtractionSource> selected;
+        List<ExtractionSource> selected;
         switch (select)
         {
             case "first":
@@ -250,7 +249,7 @@ internal sealed class ExtractionRunner(ITemplateResolver templates, ISkillLibrar
         }
 
         var start = text.IndexOf('{', StringComparison.Ordinal);
-        var end = text.LastIndexOf('}');
+        var end = text.AsSpan().LastIndexOf('}');
         if (start < 0 || end <= start)
         {
             return null;
@@ -285,7 +284,7 @@ internal sealed class ExtractionRunner(ITemplateResolver templates, ISkillLibrar
             Tenant = caller.Tenant,
             Now = request.Now,
             Language = request.Language,
-            Options = JsonDocument.Parse("{}").RootElement.Clone(),
+            Options = JsonElement.Parse("{}"),
         };
         var toolList = template.Tools.Select(reference => FunctionReference(reference)).OfType<IKnowledgeFunction>().ToList();
         var key = CacheKey(template, selected, request);
@@ -339,7 +338,7 @@ internal sealed class ExtractionRunner(ITemplateResolver templates, ISkillLibrar
 
     // The call (L06, section 1.4): structured output, and rounds of function calls up to the template's bound, then once more
     // without tools so that the model answers. A function the template does not list is answered with an error result.
-    private async Task<string?> CallAsync(IChatClient client, ExtractionTemplate template, JsonObject schema, List<ChatMessage> messages, IReadOnlyList<IKnowledgeFunction> tools, FunctionContext context, Tally tally, List<ExtractionWarning> warnings, CancellationToken cancellationToken)
+    private async Task<string?> CallAsync(IChatClient client, ExtractionTemplate template, JsonObject schema, List<ChatMessage> messages, List<IKnowledgeFunction> tools, FunctionContext context, Tally tally, List<ExtractionWarning> warnings, CancellationToken cancellationToken)
     {
         var format = ChatResponseFormat.ForJsonSchema(JsonSerializer.SerializeToElement(schema), Slug(template.Name), template.Description);
         var conversation = new List<ChatMessage>(messages);
@@ -552,7 +551,7 @@ internal sealed class ExtractionRunner(ITemplateResolver templates, ISkillLibrar
 
     private IKnowledgeFunction? FunctionReference(string reference)
     {
-        var at = reference.LastIndexOf('@');
+        var at = reference.AsSpan().LastIndexOf('@');
         return at > 0 && int.TryParse(reference.AsSpan(at + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var version) ? functions.Find(reference[..at], version) : null;
     }
 

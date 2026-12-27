@@ -81,11 +81,11 @@ internal static class TemplateChecks
     {
         if (fault.Length > 1 && fault[0] == '\'')
         {
-            var end = fault.IndexOf('\'', 1);
+            var end = fault.AsSpan(1).IndexOf('\'') + 1;
             if (end > 1)
             {
                 var path = fault[1..end];
-                return path.StartsWith('/') ? path : "/" + path.Replace('.', '/');
+                return path[0] == '/' ? path : "/" + path.Replace('.', '/');
             }
         }
 

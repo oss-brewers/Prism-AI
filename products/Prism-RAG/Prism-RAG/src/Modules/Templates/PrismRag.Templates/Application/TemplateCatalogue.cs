@@ -14,7 +14,7 @@ namespace PrismRag.Templates.Application;
 /// </summary>
 internal sealed class DefaultStrategyCatalogue : IStrategyCatalogue
 {
-    private static readonly JsonElement _anySection = JsonDocument.Parse("""{"type":"object"}""").RootElement.Clone();
+    private static readonly JsonElement _anySection = JsonElement.Parse("""{"type":"object"}""");
 
     public IReadOnlyList<StrategyInfo> Strategies { get; } =
     [
@@ -55,7 +55,7 @@ internal sealed class TemplateCatalogue(PluginDescriptors plugins, IFunctionCata
     public CapabilitiesCatalogue Capabilities() => new(strategies.Strategies, Functions(), host);
 
     public IReadOnlyList<FunctionCatalogueItem> Functions() =>
-        [.. functions.Functions.Select(function => function.Descriptor).Select(d => new FunctionCatalogueItem(d.Id, d.Version, d.Summary, d.InputSchema.Root, d.OutputSchema.Root, d.Callable, d.ReadsReferenceData, d.Cost.ToString().ToLowerInvariant()))];
+        [.. functions.Functions.Select(function => function.Descriptor).Select(d => new FunctionCatalogueItem(d.Id, d.Version, d.Summary, d.InputSchema.Root, d.OutputSchema.Root, d.Callable, d.ReadsReferenceData, JsonNamingPolicy.CamelCase.ConvertName(d.Cost.ToString())))];
 
     /// <summary>
     /// An entity tag over what is loaded: the plugins with their schemas, the functions, the strategies, the host's

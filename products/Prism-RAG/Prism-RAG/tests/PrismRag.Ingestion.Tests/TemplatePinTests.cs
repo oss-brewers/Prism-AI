@@ -13,7 +13,6 @@ namespace PrismRag.Ingestion.Tests;
 [Trait("Category", "Component")]
 public sealed class TemplatePinTests
 {
-    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task Pinning_a_template__changes_the_configuration__reapply_counts_and_then_ingests_with_it()

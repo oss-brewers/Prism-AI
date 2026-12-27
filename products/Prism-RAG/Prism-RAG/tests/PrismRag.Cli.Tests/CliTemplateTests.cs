@@ -147,7 +147,7 @@ public sealed class CliTemplateTests(PostgresFixture server)
 
             var archive = Path.Combine(folder.FullName, "answers.zip");
             (await cli.RunAsync($"template export retrieval/answers@2 --out {archive}")).ExitCode.Should().Be(0);
-            using (var zip = ZipFile.OpenRead(archive))
+            using (var zip = await ZipFile.OpenReadAsync(archive, TestContext.Current.CancellationToken))
             {
                 zip.Entries.Select(entry => entry.FullName).Should().Contain("manifest.json");
             }

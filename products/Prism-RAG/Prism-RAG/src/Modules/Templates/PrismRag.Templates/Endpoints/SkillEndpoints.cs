@@ -23,7 +23,7 @@ internal sealed class SkillEndpointModule : IEndpointModule
         skills.MapGet("/", ListAsync).WithName("ListSkills").WithSummary("Lists the tenant's skills and the built-in ones, by a full-text match of name and description.")
             .Produces<SkillListResponse>().RequirePermission(Permission.Read, TemplateEndpointModule.ReadScope);
         skills.MapPut("/{name}/versions", PutAsync).WithName("PutSkillVersion").WithSummary("Puts a version of a skill from its files; the same files give the same version.")
-            .Accepts<IFormFileCollection>("multipart/form-data", "application/zip").Produces<SkillVersionResponse>().DisableAntiforgery()
+            .Accepts<byte[]>("application/zip", "multipart/form-data").Produces<SkillVersionResponse>().DisableAntiforgery()
             .RequirePermission(Permission.Edit, TemplateEndpointModule.WriteScope).Audited("skill.version_added");
         foreach (var (prefix, builtIn) in new[] { ("/{name}", false), ("/builtin/{name}", true) })
         {
@@ -57,7 +57,7 @@ internal sealed class SkillEndpointModule : IEndpointModule
             try
             {
                 using var archive = new ZipArchive(buffer, ZipArchiveMode.Read);
-                foreach (var entry in archive.Entries.Where(entry => entry.FullName.Length > 0 && !entry.FullName.EndsWith('/')))
+                foreach (var entry in archive.Entries.Where(entry => entry.FullName.Length > 0 && entry.FullName[^1] != '/'))
                 {
                     if (entry.Length > SkillPackage.MaximumBytes)
                     {

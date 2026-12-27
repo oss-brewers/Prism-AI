@@ -117,7 +117,7 @@ internal sealed partial class SkillPackage
             return Invalid(problem);
         }
 
-        var last = name[(name.LastIndexOf('/') + 1)..];
+        var last = name[(name.AsSpan().LastIndexOf('/') + 1)..];
         if (!frontMatter.TryGetValue("name", out var declared) || declared != last)
         {
             return Invalid($"SKILL.md names the skill '{declared}', not '{last}'.");
@@ -185,7 +185,7 @@ internal sealed partial class SkillPackage
     public static string? Normalise(string path)
     {
         var forward = path.Replace('\\', '/');
-        if (forward.Length is 0 or > MaximumPathLength || forward.StartsWith('/') || forward.Split('/').Any(part => part is ".." or "." or ""))
+        if (forward.Length is 0 or > MaximumPathLength || forward[0] == '/' || forward.Split('/').Any(part => part is ".." or "." or ""))
         {
             return null;
         }
@@ -230,21 +230,21 @@ internal sealed partial class SkillPackage
         return (front, text[match.Length..], null);
     }
 
-    private static string MediaTypeOf(string path) => Path.GetExtension(path).ToLowerInvariant() switch
+    private static string MediaTypeOf(string path) => Path.GetExtension(path).ToUpperInvariant() switch
     {
-        ".md" => "text/markdown",
-        ".txt" => "text/plain",
-        ".json" => "application/json",
-        ".yaml" or ".yml" => "application/yaml",
-        ".csv" => "text/csv",
-        ".py" => "text/x-python",
-        ".js" => "text/javascript",
-        ".sh" => "text/x-shellscript",
-        ".html" or ".htm" => "text/html",
-        ".xml" => "application/xml",
-        ".png" => "image/png",
-        ".jpg" or ".jpeg" => "image/jpeg",
-        ".pdf" => "application/pdf",
+        ".MD" => "text/markdown",
+        ".TXT" => "text/plain",
+        ".JSON" => "application/json",
+        ".YAML" or ".YML" => "application/yaml",
+        ".CSV" => "text/csv",
+        ".PY" => "text/x-python",
+        ".JS" => "text/javascript",
+        ".SH" => "text/x-shellscript",
+        ".HTML" or ".HTM" => "text/html",
+        ".XML" => "application/xml",
+        ".PNG" => "image/png",
+        ".JPG" or ".JPEG" => "image/jpeg",
+        ".PDF" => "application/pdf",
         _ => "application/octet-stream",
     };
 

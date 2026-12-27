@@ -138,9 +138,9 @@ internal static class IngestionTemplateMapping
         mode.Enrichment is { } enrichment && Enrich(enrichment).Count == 0 ? mode with { Enrichment = null } : mode;
 
     /// <summary>A mode as canonical JSON, for comparing two configurations.</summary>
-    public static string Canonical(ParsingMode mode) => TemplateCanonical.Text(JsonSerializer.SerializeToNode(Normalise(mode), Json));
+    public static string Canonical(ParsingMode mode) => TemplateCanonical.Text(JsonSerializer.SerializeToNode(Normalise(mode), _json));
 
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
 
     // A delimiter of one character is written as itself; a longer one between back-quotes, as the chunkers read them.
     private static string WriteDelimiters(IEnumerable<string> delimiters) =>
@@ -151,7 +151,7 @@ internal static class IngestionTemplateMapping
         var result = new List<string>();
         for (var index = 0; index < text.Length; index++)
         {
-            if (text[index] == '`' && text.IndexOf('`', index + 1) is var end and > 0)
+            if (text[index] == '`' && text.AsSpan(index + 1).IndexOf('`') is var offset and >= 0 && index + 1 + offset is var end)
             {
                 result.Add(text[(index + 1)..end]);
                 index = end;

@@ -119,59 +119,62 @@ internal sealed class TemplateArchive(TemplatesDbContext context, TemplateServic
             return Error.PayloadTooLarge(TemplateErrorCodes.Invalid, "An archive is at most 50 MiB.");
         }
 
-        ZipArchive zip;
-        try
-        {
-            zip = new ZipArchive(new MemoryStream(archive), ZipArchiveMode.Read);
-        }
-        catch (InvalidDataException)
+        using var content = new MemoryStream(archive);
+        if (!IsZip(archive))
         {
             return Error.Validation(TemplateErrorCodes.Invalid, "The archive is not a zip file.");
         }
 
-        using (zip)
+        try
         {
-            Manifest? manifest;
-            try
+            using (var zip = new ZipArchive(content, ZipArchiveMode.Read))
             {
-                manifest = zip.GetEntry(TemplateArchiveFormat.Manifest) is { } entry ? JsonSerializer.Deserialize<Manifest>(await ReadAsync(entry, cancellationToken).ConfigureAwait(false), _json) : null;
-            }
-            catch (JsonException)
-            {
-                manifest = null;
-            }
-
-            if (manifest is not { Format: TemplateArchiveFormat.Format } || manifest.Templates is null || manifest.Skills is null)
-            {
-                return Error.Validation(TemplateErrorCodes.Invalid, $"The archive has no manifest of the format {TemplateArchiveFormat.Format}.");
-            }
-
-            var skillReport = new List<ImportEntry>();
-            foreach (var skill in manifest.Skills)
-            {
-                var files = new List<SkillFileContent>();
-                foreach (var entry in zip.Entries.Where(entry => entry.FullName.StartsWith(skill.Path, StringComparison.Ordinal) && entry.Length > 0))
+                Manifest? manifest;
+                try
                 {
-                    files.Add(new SkillFileContent(entry.FullName[skill.Path.Length..], await ReadAsync(entry, cancellationToken).ConfigureAwait(false)));
+                    manifest = zip.GetEntry(TemplateArchiveFormat.Manifest) is { } entry ? JsonSerializer.Deserialize<Manifest>(await ReadAsync(entry, cancellationToken).ConfigureAwait(false), _json) : null;
+                }
+                catch (JsonException)
+                {
+                    manifest = null;
                 }
 
-                var put = await skills.PutVersionAsync(skill.Name, files, null, cancellationToken).ConfigureAwait(false);
-                skillReport.Add(put.IsFailure
-                    ? new ImportEntry(skill.Name, TemplateArchiveFormat.Unresolved) { Version = skill.Version, Message = put.Error.Message }
-                    : new ImportEntry(skill.Name, put.Value.Created ? TemplateArchiveFormat.Created : TemplateArchiveFormat.Existed)
+                if (manifest is not { Format: TemplateArchiveFormat.Format } || manifest.Templates is null || manifest.Skills is null)
+                {
+                    return Error.Validation(TemplateErrorCodes.Invalid, $"The archive has no manifest of the format {TemplateArchiveFormat.Format}.");
+                }
+
+                var skillReport = new List<ImportEntry>();
+                foreach (var skill in manifest.Skills)
+                {
+                    var files = new List<SkillFileContent>();
+                    foreach (var entry in zip.Entries.Where(entry => entry.FullName.StartsWith(skill.Path, StringComparison.Ordinal) && entry.Length > 0))
                     {
-                        Version = put.Value.Version,
-                        Message = Split(put.Value.Version).Version == Split(skill.Version).Version ? null : "The skill's files give another version here than in the archive.",
-                    });
-            }
+                        files.Add(new SkillFileContent(entry.FullName[skill.Path.Length..], await ReadAsync(entry, cancellationToken).ConfigureAwait(false)));
+                    }
 
-            var templateReport = new List<ImportEntry>();
-            foreach (var item in manifest.Templates)
-            {
-                templateReport.Add(await ImportTemplateAsync(zip, item, cancellationToken).ConfigureAwait(false));
-            }
+                    var put = await skills.PutVersionAsync(skill.Name, files, null, cancellationToken).ConfigureAwait(false);
+                    skillReport.Add(put.IsFailure
+                        ? new ImportEntry(skill.Name, TemplateArchiveFormat.Unresolved) { Version = skill.Version, Message = put.Error.Message }
+                        : new ImportEntry(skill.Name, put.Value.Created ? TemplateArchiveFormat.Created : TemplateArchiveFormat.Existed)
+                        {
+                            Version = put.Value.Version,
+                            Message = Split(put.Value.Version).Version == Split(skill.Version).Version ? null : "The skill's files give another version here than in the archive.",
+                        });
+                }
 
-            return new ImportReport(skillReport, templateReport);
+                var templateReport = new List<ImportEntry>();
+                foreach (var item in manifest.Templates)
+                {
+                    templateReport.Add(await ImportTemplateAsync(zip, item, cancellationToken).ConfigureAwait(false));
+                }
+
+                return new ImportReport(skillReport, templateReport);
+            }
+        }
+        catch (InvalidDataException)
+        {
+            return Error.Validation(TemplateErrorCodes.Invalid, "The archive is not a zip file that can be read.");
         }
     }
 
@@ -265,7 +268,11 @@ internal sealed class TemplateArchive(TemplatesDbContext context, TemplateServic
 
         var source = JsonNode.Parse(version.Source) as JsonObject ?? [];
         Pin(source, pins);
-        TemplateKinds.TryParse(template.Kind, out var kind);
+        if (!TemplateKinds.TryParse(template.Kind, out var kind))
+        {
+            return;
+        }
+
         exported.Add(new Exported(kind, template.Name, version.Number, version.Identity, source));
     }
 
@@ -317,23 +324,27 @@ internal sealed class TemplateArchive(TemplatesDbContext context, TemplateServic
     // "name@sha256:hex" as the name and the hex.
     private static (string Name, string Version) Split(string pin)
     {
-        var at = pin.LastIndexOf('@');
+        var at = pin.AsSpan().LastIndexOf('@');
         var name = at < 0 ? pin : pin[..at];
         var version = at < 0 ? string.Empty : pin[(at + 1)..];
         return (name, version.StartsWith("sha256:", StringComparison.Ordinal) ? version["sha256:".Length..] : version);
     }
 
+    // A zip file starts with a local file header, or with the end of the central directory when it is empty.
+    private static bool IsZip(byte[] archive) =>
+        archive.Length >= 4 && archive[0] == 0x50 && archive[1] == 0x4B && (archive[2], archive[3]) is (0x03, 0x04) or (0x05, 0x06);
+
     private static async Task WriteAsync(ZipArchive zip, string path, byte[] content, CancellationToken cancellationToken)
     {
         var entry = zip.CreateEntry(path, CompressionLevel.Optimal);
         entry.LastWriteTime = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        await using var stream = entry.Open();
+        await using var stream = await entry.OpenAsync(cancellationToken).ConfigureAwait(false);
         await stream.WriteAsync(content, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<byte[]> ReadAsync(ZipArchiveEntry entry, CancellationToken cancellationToken)
     {
-        await using var stream = entry.Open();
+        await using var stream = await entry.OpenAsync(cancellationToken).ConfigureAwait(false);
         using var copy = new MemoryStream();
         await stream.CopyToAsync(copy, cancellationToken).ConfigureAwait(false);
         return copy.ToArray();

@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Functions;
-using PrismRag.Conformance;
 using PrismRag.Plugins.Functions;
 
 namespace PrismRag.Conformance.Tests;

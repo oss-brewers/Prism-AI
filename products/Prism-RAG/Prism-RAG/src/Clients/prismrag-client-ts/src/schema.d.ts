@@ -947,6 +947,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{datasetId}/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The dataset's ingestion template pins, in the order they are tried. */
+        get: operations["GetDatasetTemplates"];
+        /** Pins the dataset's ingestion templates, and says how many documents' configuration that changes. */
+        put: operations["SetDatasetTemplates"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets/{datasetId}/documents/{documentId}/content": {
         parameters: {
             query?: never;
@@ -995,14 +1013,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/catalog/templates": {
+    "/api/v1/catalog/parsing-modes": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["ListTemplates"];
+        get: operations["ListParsingModes"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1197,6 +1215,23 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["ParseDocuments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/documents:reapply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ingests again the documents whose configuration changed since their last run; with dryRun, only counts them. */
+        post: operations["ReapplyDocuments"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1690,7 +1725,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["ListSkills"];
+        get: operations["ListDatasetSkills"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1851,6 +1886,516 @@ export interface paths {
             cookie?: never;
         };
         get: operations["GetMemoryItemSource"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the tenant's templates and the built-in ones. */
+        get: operations["ListTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/{kind}/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A template with its draft and its versions. */
+        get: operations["GetTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/{kind}/builtin/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A built-in template and its versions. */
+        get: operations["GetBuiltInTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/{kind}/{name}/versions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A published version, resolved, or as written with ?form=source. */
+        get: operations["GetTemplateVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/{kind}/builtin/{name}/versions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A version of a built-in template. */
+        get: operations["GetBuiltInTemplateVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/{kind}/{name}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What pins the template's versions. */
+        get: operations["GetTemplateUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/{kind}/{name}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Saves the draft, if it is still the one the change started from. */
+        put: operations["SaveTemplateDraft"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/{kind}/{name}:publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publishes the draft as a new version, or returns the latest one when nothing changed. */
+        post: operations["PublishTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/{kind}/{name}:retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retires a version: what pins it keeps it; nothing new may. */
+        post: operations["RetireTemplateVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/{kind}/{name}:restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restores a retired version. */
+        post: operations["RestoreTemplateVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/{kind}/{name}:set-current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Makes a version the one a reference without a version resolves to. */
+        post: operations["SetCurrentTemplateVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates:validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validates a document without saving it, and gives its findings, identity and resolved form. */
+        post: operations["ValidateTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates:export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** An archive of templates with the tenant templates and skills they name, each pinned by identity. */
+        post: operations["ExportTemplates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates:import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Imports an archive: its skills, then its templates; reports what was created, what existed by identity and what could not be resolved. */
+        post: operations["ImportTemplates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates:test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Runs a template on a sample without touching a dataset, and gives each stage's status, counters, warnings and the results asked for. */
+        post: operations["TestTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/chunkers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The loaded chunkers, with the schema of their options. */
+        get: operations["ListChunkers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/enrichers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The loaded enrichers, with the schema of their options. */
+        get: operations["ListEnrichers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/compilers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The loaded compilers, with the schema of their options. */
+        get: operations["ListCompilers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The template kinds with their JSON Schemas, and the built-in templates. */
+        get: operations["ListTemplateKinds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/functions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The supporting functions templates may name, with their schemas. */
+        get: operations["ListFunctions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/ontologies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The ontologies templates may name: the built-in ones and the current version of each of the tenant's, with their types. */
+        get: operations["ListOntologies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The strategies, functions and host capabilities templates may name. */
+        get: operations["ListCapabilities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the tenant's skills and the built-in ones, by a full-text match of name and description. */
+        get: operations["ListSkills"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/skills/{name}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Puts a version of a skill from its files; the same files give the same version. */
+        put: operations["PutSkillVersion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/skills/{name}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A skill version: its front matter, files and the tokens of its instructions. */
+        get: operations["GetSkillVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/skills/{name}/versions/{version}/files/{path}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A file of a skill version. */
+        get: operations["GetSkillFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/skills/{name}/versions/{version}/prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The prompt a template would get from the skill within a token budget. */
+        get: operations["GetSkillPrompt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/skills/builtin/{name}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A skill version: its front matter, files and the tokens of its instructions. */
+        get: operations["GetBuiltInSkillVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/skills/builtin/{name}/versions/{version}/files/{path}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A file of a skill version. */
+        get: operations["GetBuiltInSkillFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/skills/builtin/{name}/versions/{version}/prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The prompt a template would get from the skill within a token budget. */
+        get: operations["GetBuiltInSkillPrompt"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2316,6 +2861,15 @@ export interface components {
             /** @description The JSON schema of its settings. */
             optionsSchema: unknown;
         };
+        /** @description What a template may name in this deployment beyond plugins: strategies, functions, and the host's capabilities. */
+        CapabilitiesCatalogue: {
+            /** @description The registered strategies. */
+            strategies: components["schemas"]["StrategyInfo"][];
+            /** @description The supporting functions. */
+            functions: components["schemas"]["FunctionCatalogueItem"][];
+            /** @description What the host supplies. */
+            host: components["schemas"]["HostCapabilities"];
+        };
         /** @description How one case ranked in two runs. */
         CaseRankDelta: {
             /**
@@ -2366,6 +2920,17 @@ export interface components {
             affected: number | string;
             /** @description The chunks it could not change, each with why. */
             failures: components["schemas"]["ChunkBatchFailure"][];
+        };
+        /** @description A chunker as the catalogue lists it. */
+        ChunkerCatalogItem: {
+            /** @description Its identifier, which a template's `stages.chunk.chunker` names. */
+            id: string;
+            /** @description Its name for people. */
+            displayName: string;
+            /** @description The JSON Schema of its options. */
+            optionsSchema: unknown;
+            /** @description The block types it reads; empty for all. */
+            acceptedBlockTypes: string[];
         };
         /** @description How the chunker of the dataset's template splits a document (FR-CHUNK-001…005, FR-CHUNK-010). */
         ChunkerSettings: {
@@ -2496,6 +3061,19 @@ export interface components {
             dataset: string;
             /** @description Each kind of artifact compiled or waiting, by kind. */
             kinds: components["schemas"]["CompilationKindStatus"][];
+        };
+        /** @description A compiler as the catalogue lists it. */
+        CompilerCatalogItem: {
+            /** @description Its identifier. */
+            id: string;
+            /** @description Its name for people. */
+            displayName: string;
+            /** @description The JSON Schema of its options. */
+            optionsSchema: unknown;
+            /** @description What it makes. */
+            artifactKind: string;
+            /** @description `document` or `dataset`. */
+            scope: string;
         };
         /** @description Completes an upload: its parts, in order, become the file. */
         CompleteUploadRequest: {
@@ -2677,6 +3255,35 @@ export interface components {
              * @description The size of the documents' files.
              */
             bytes: number | string;
+        };
+        /** @description A pin of a dataset. */
+        DatasetTemplatePinDto: {
+            /**
+             * Format: int32
+             * @description Its place, from 0.
+             */
+            position: number | string;
+            /** @description The template's name. */
+            name: string;
+            /**
+             * Format: int32
+             * @description The version's number.
+             */
+            version: number | string;
+            /** @description The version's identity, `sha256:…`. */
+            identity: string;
+            /** @description The template's `match`, or null for the pin that takes every document. */
+            match: unknown;
+        };
+        /** @description A dataset's pins, and how many of its documents' configuration a change of them changes. */
+        DatasetTemplatesResponse: {
+            /** @description The pins, in order; empty when the dataset ingests with its parsing mode. */
+            pins: components["schemas"]["DatasetTemplatePinDto"][];
+            /**
+             * Format: int32
+             * @description How many documents' effective configuration the change made differs; 0 when only read.
+             */
+            affectedDocuments: number | string;
         };
         /** @description What a data source signs in with; kept in the secret store and never shown. */
         DataSourceCredentialRequest: {
@@ -2930,6 +3537,22 @@ export interface components {
             /** @description Its sections, in reading order. */
             sections: components["schemas"]["StructureSectionDto"][];
         };
+        /** @description A saved draft and what was found in it. */
+        DraftResponse: {
+            /** @description The template's name. */
+            name: string;
+            /** @description Its kind. */
+            kind: string;
+            /** @description The saved draft's hash. */
+            draftHash: string;
+            /**
+             * Format: date-time
+             * @description When it was saved.
+             */
+            updatedAt: string;
+            /** @description What the draft-stage validation found. */
+            findings: components["schemas"]["TemplateFinding"][];
+        };
         /**
          * @description Whether a dataset may change to an embedding model (FR-DS-003): free while it has no chunks; otherwise the model must
          *     give vectors of the same width, whose mean cosine similarity with the stored vectors of a sample of chunks is at least 0.90.
@@ -2966,6 +3589,19 @@ export interface components {
         EmbeddingModelCheckRequest: {
             /** @description The embedding model, as `model@instance@provider`. */
             model: string;
+        };
+        /** @description An enricher as the catalogue lists it. */
+        EnricherCatalogItem: {
+            /** @description Its identifier. */
+            id: string;
+            /** @description Its name for people. */
+            displayName: string;
+            /** @description The JSON Schema of its options. */
+            optionsSchema: unknown;
+            /** @description The chunk fields it writes. */
+            producesFields: string[];
+            /** @description What its model must be able to do. */
+            requiredCapabilities: string;
         };
         /**
          * @description How a dataset's chunks are enriched by a model before they are indexed (FR-ENR-001, 002, 004…007, FR-DS-012; design
@@ -3123,6 +3759,23 @@ export interface components {
             /** @description Its questions, 1 to 200, each with at least one expected document or passage. */
             cases: components["schemas"]["EvaluationCase"][];
         };
+        /** @description A template to export: a version, or the current one when none is named. */
+        ExportTemplateItem: {
+            /** @description Its kind. */
+            kind: string;
+            /** @description Its name. */
+            name: string;
+            /**
+             * Format: int32
+             * @description The version's number.
+             */
+            version?: null | number | string;
+        };
+        /** @description What to export (`POST /templates:export`): templates, with the tenant templates and skills they name. */
+        ExportTemplatesRequest: {
+            /** @description The templates. */
+            templates: components["schemas"]["ExportTemplateItem"][];
+        };
         /** @description A file of the workspace's file manager (FR-FILE-001). */
         FileDto: {
             /**
@@ -3171,6 +3824,11 @@ export interface components {
             /** @description The document. */
             documentId: string;
         };
+        /**
+         * @description How much a finding matters; `error`, `warning` or `info` on the wire.
+         * @enum {unknown}
+         */
+        FindingSeverity: "error" | "warning" | "info";
         /** @description A folder's contents, or the items whose names hold a search (FR-FILE-005). */
         FolderContents: {
             folder: null | components["schemas"]["FolderDto"];
@@ -3200,6 +3858,28 @@ export interface components {
              * @description When it was made.
              */
             createdAt: string;
+        };
+        /** @description A supporting function as the catalogue lists it (GET /catalog/functions). */
+        FunctionCatalogueItem: {
+            /** @description Its identifier, such as `dates.normalise`. */
+            id: string;
+            /**
+             * Format: int32
+             * @description Its version; a reference names it, as `id@version`.
+             */
+            version: number | string;
+            /** @description What it does. */
+            summary: string;
+            /** @description The JSON Schema of its input. */
+            inputSchema: unknown;
+            /** @description The JSON Schema of its output. */
+            outputSchema: unknown;
+            /** @description Whether a model may call it as a tool. */
+            callable: boolean;
+            /** @description Whether it reads the tenant's reference data. */
+            readsReferenceData: boolean;
+            /** @description `constant`, `linear` or `heavy`. */
+            cost: string;
         };
         /** @description A relation between two entities of a dataset's graph. */
         GraphEdgeDto: {
@@ -3240,6 +3920,15 @@ export interface components {
              */
             sources: number | string;
         };
+        /** @description What the host supplies that some templates need (L04, section 5, TPL-405 and TPL-633). */
+        HostCapabilities: {
+            /** @description Whether a skill script runner is supplied. */
+            skillScripts: boolean;
+            /** @description Whether an agentic retriever is supplied. */
+            agenticRetriever: boolean;
+            /** @description Whether a web search provider is loaded. */
+            webSearch: boolean;
+        };
         HostStatus: {
             hostId: string;
             kind: string;
@@ -3253,6 +3942,28 @@ export interface components {
             queues: {
                 [key: string]: number | string;
             };
+        };
+        /** @description What importing one template or skill of an archive did. */
+        ImportEntry: {
+            /** @description The template's or skill's name. */
+            name: string;
+            /** @description `created`, `existed` (a version with its identity was there) or `unresolved`. */
+            outcome: string;
+            /** @description The template's kind; null for a skill. */
+            kind?: null | string;
+            /** @description The template version's number, or the skill version's hash. */
+            version?: null | string;
+            /** @description The identity, `sha256:…`. */
+            identity?: null | string;
+            /** @description Why it could not be imported, or what differs. */
+            message?: null | string;
+        };
+        /** @description What importing an archive did (`POST /templates:import`). */
+        ImportReport: {
+            /** @description The skills, in the archive's order. */
+            skills: components["schemas"]["ImportEntry"][];
+            /** @description The templates, dependencies first. */
+            templates: components["schemas"]["ImportEntry"][];
         };
         /** @description A URL to import as a file (FR-ING-001), and the datasets to link it to. */
         ImportUrlRequest: {
@@ -3996,6 +4707,43 @@ export interface components {
              */
             authorizationUrl: string;
         };
+        /** @description An ontology a template may name (`GET /catalog/ontologies`, C4.10): a built-in one or the tenant's current version. */
+        OntologyCatalogueItem: {
+            /** @description Its reference, such as `builtin/legal@1` or `contracts@3`. */
+            reference: string;
+            /** @description Its identity, `sha256:…`. */
+            identity: string;
+            /** @description What it is for. */
+            description: null | string;
+            /** @description Whether it is built in. */
+            builtIn: boolean;
+            /** @description Its entity types. */
+            entityTypes: components["schemas"]["OntologyEntityItem"][];
+            /** @description Its relation types. */
+            relationTypes: components["schemas"]["OntologyRelationItem"][];
+        };
+        /** @description An entity type of an ontology, as the catalogue lists it. */
+        OntologyEntityItem: {
+            /** @description Its name. */
+            name: string;
+            /** @description What it is. */
+            description: null | string;
+            /** @description The other names it is found by. */
+            aliases: string[];
+            /** @description Its attributes' names. */
+            attributes: string[];
+        };
+        /** @description A relation type of an ontology, as the catalogue lists it. */
+        OntologyRelationItem: {
+            /** @description Its name. */
+            name: string;
+            /** @description The entity types it starts at; any when empty. */
+            from: string[];
+            /** @description The entity types it ends at; any when empty. */
+            to: string[];
+            /** @description Whether it holds both ways. */
+            symmetric: boolean;
+        };
         /** @description An operation as a client follows it. */
         OperationResponse: {
             /**
@@ -4259,6 +5007,40 @@ export interface components {
             /** Format: date-time */
             since: string;
         };
+        /** @description A request to publish the draft. */
+        PublishRequest: {
+            /** @description The hash of the draft the caller means to publish. */
+            draftHash: string;
+            /** @description Notes for the version. */
+            notes?: null | string;
+        };
+        /** @description What publishing gave. */
+        PublishResponse: {
+            /** @description The template's name. */
+            name: string;
+            /** @description Its kind. */
+            kind: string;
+            /**
+             * Format: int32
+             * @description The version's number.
+             */
+            version: number | string;
+            /** @description Its identity, `sha256:…`. */
+            identity: string;
+            /** @description True when the draft had the latest version's identity, which is returned. */
+            unchanged: boolean;
+            /** @description What it pinned. */
+            refs: unknown;
+            /**
+             * Format: date-time
+             * @description When.
+             */
+            publishedAt: string;
+            /** @description Who. */
+            publishedBy: string;
+            /** @description Warnings the publication found. */
+            findings: components["schemas"]["TemplateFinding"][];
+        };
         /**
          * @description An upload a content scanner flagged (FR-FILE-008): kept apart, never parsed or served, and listed for the workspace's
          *     owners and admins until the retention removes it.
@@ -4390,6 +5172,28 @@ export interface components {
             featureBoost: number | string;
             /** @description How the result came beyond the search: `graph` for a chunk the graph expansion added, `structure` for one widened to its section; null otherwise. */
             via?: null | string;
+        };
+        /** @description A request to ingest again the documents whose configuration changed (L05, section 6). */
+        ReapplyRequest: {
+            /**
+             * @description Only count them.
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The documents to consider; all the dataset's ingested documents when absent. */
+            documentIds?: null | unknown[];
+        };
+        /** @description Which documents' effective configuration differs from the one they were last ingested with. */
+        ReapplyResponse: {
+            /** @description Those documents. */
+            changed: unknown[];
+            /**
+             * Format: int32
+             * @description How many considered documents need nothing.
+             */
+            unchanged: number | string;
+            /** @description The runs started; empty for a dry run. */
+            runs: components["schemas"]["IngestionRunDto"][];
         };
         /** @description Embeds every chunk of a dataset again with another model (FR-DS-004). */
         ReembedRequest: {
@@ -4637,6 +5441,13 @@ export interface components {
             question: string;
             settings?: null | components["schemas"]["RetrievalSettings"];
         };
+        /** @description A draft to save (L10, section 2). */
+        SaveDraftRequest: {
+            /** @description The hash of the draft the change starts from; null for a template's first draft. */
+            baseHash: null | string;
+            /** @description The document, as JSON. */
+            document: unknown;
+        };
         /** @description Copies every record of the search store the hosts use into another (design document 03, section 13.1). */
         SearchMigrationRequest: {
             /** @description The provider key of the store to copy into, such as `qdrant`; its plugin must be enabled. */
@@ -4665,6 +5476,19 @@ export interface components {
              * @default 3
              */
             samples: number | string;
+        };
+        /** @description A request to make a version the current one. */
+        SetCurrentRequest: {
+            /**
+             * Format: int32
+             * @description The version's number.
+             */
+            version: number | string;
+        };
+        /** @description A dataset's ordered ingestion template pins to set (L10, section 2). */
+        SetDatasetTemplatesRequest: {
+            /** @description Template references, in the order they are tried; the last must have no `match`. */
+            templates: string[];
         };
         /** @description The limits of one quota of a workspace; both null to go back to the platform's defaults. */
         SetQuotaRequest: {
@@ -4711,6 +5535,80 @@ export interface components {
             /** @description The values a text setting may take, when it is one of a few. */
             choices: null | string[];
         };
+        /** @description A file of a skill version. */
+        SkillFileDto: {
+            /** @description Its path in the skill. */
+            path: string;
+            /** @description `skill` for `SKILL.md`, `script` under `scripts/`, `resource` otherwise. */
+            role: string;
+            /**
+             * Format: int64
+             * @description Its size.
+             */
+            sizeBytes: number | string;
+            /**
+             * Format: int32
+             * @description Its tokens, for a text file.
+             */
+            tokens: null | number | string;
+        };
+        /** @description The list of skills. */
+        SkillListResponse: {
+            /** @description The skills. */
+            items: components["schemas"]["SkillSummaryResponse"][];
+        };
+        /** @description The prompt a skill version gives (L06, section 5.3): its instructions, then the text resources they name that fit. */
+        SkillPrompt: {
+            /** @description The prompt. */
+            prompt: string;
+            /** @description The skill's name. */
+            name: string;
+            /** @description The version. */
+            version: string;
+            /** @description The resources included, in order of first mention. */
+            included: string[];
+            /** @description The resources named but left out, each with why. */
+            omitted: string[];
+            /** @description Whether the instructions alone exceed the budget. */
+            overBudget: boolean;
+        };
+        /** @description A skill as a list shows it (L10, section 3). */
+        SkillSummaryResponse: {
+            /** @description Its name; a built-in skill's starts with `builtin/`. */
+            name: string;
+            /** @description Its description. */
+            description: string;
+            /** @description Its latest version, `sha256:…`. */
+            latestVersion: string;
+            /** @description The latest version's label, if it has one. */
+            label: null | string;
+            /** @description Whether the latest version has scripts. */
+            hasScripts: boolean;
+            /** @description Whether it ships with Prism-RAG. */
+            builtin: boolean;
+        };
+        /** @description A skill version: what putting it gave, or what reading it gives. */
+        SkillVersionResponse: {
+            /** @description The skill's name. */
+            name: string;
+            /** @description The version, `sha256:…`. */
+            version: string;
+            /** @description Whether putting it made a new version; false when the same files were there already. */
+            created: boolean;
+            /** @description Its label. */
+            label: null | string;
+            /** @description The front matter of its `SKILL.md`. */
+            frontMatter: {
+                [key: string]: string;
+            };
+            /**
+             * Format: int32
+             * @description The tokens of its instructions.
+             */
+            instructionsTokens: number | string;
+            /** @description Its files. */
+            files: components["schemas"]["SkillFileDto"][];
+        };
         /**
          * @description Copies every blob of the store the hosts use into another (WP-9.6, `prism-rag admin storage migrate`), each read back
          *     and verified by its hash; a migration started again skips what the target holds already.
@@ -4720,6 +5618,17 @@ export interface components {
             target: string;
             /** @description Only the blobs of this workspace; every blob of the store when none is given. */
             workspaceId?: string;
+        };
+        /** @description A retrieval strategy as templates see it (L08, section 2). */
+        StrategyInfo: {
+            /** @description Its identifier, such as `hybrid`. */
+            id: string;
+            /** @description The JSON Schema of its own section of a retrieval template, under its identifier. */
+            sectionSchema: unknown;
+            /** @description What the datasets must have: `compiled-graph`, `communities`, `row-projection`. */
+            requires: string[];
+            /** @description Why it cannot run on this host, or null when it can. */
+            unavailable: null | string;
         };
         /** @description A section of a document's compiled outline. */
         StructureSectionDto: {
@@ -4882,6 +5791,19 @@ export interface components {
             /** @description The compiler's settings. */
             settings: unknown;
         };
+        /** @description A fault in a template (L04, section 5). */
+        TemplateFinding: {
+            /** @description The rule's code, `TPL-nnn`. */
+            code: string;
+            /** @description A JSON Pointer into the document as the author wrote it. */
+            pointer: string;
+            /** @description What is wrong, for a person. */
+            message: string;
+            /** @description How much it matters; an error unless said otherwise. */
+            severity?: components["schemas"]["FindingSeverity"];
+            /** @description How to fix it, when there is one way. */
+            fix?: null | string;
+        };
         /** @description A template group (FR-KC-001), which a pipeline's Compiler stage names. */
         TemplateGroupDto: {
             /**
@@ -4921,6 +5843,22 @@ export interface components {
             /** @description Its templates, at most one of each kind. */
             templates?: null | components["schemas"]["TemplateRequest"][];
         };
+        /** @description The template kinds with their JSON Schemas, and the built-in templates (GET /catalog/templates). */
+        TemplateKindsCatalogue: {
+            /** @description The format version this engine writes. */
+            formatVersion: string;
+            /** @description Each kind and its schema. */
+            kinds: components["schemas"]["TemplateKindSchema"][];
+            /** @description The built-in templates. */
+            builtIn: components["schemas"]["TemplateSummaryResponse"][];
+        };
+        /** @description A template kind and its JSON Schema. */
+        TemplateKindSchema: {
+            /** @description The kind's wire name. */
+            kind: string;
+            /** @description Its schema. */
+            schema: unknown;
+        };
         /** @description One template of a group: an artifact kind, the rules every extraction call is given, and the compiler's settings. */
         TemplateRequest: {
             /** @description The kind of artifact, one of ArtifactKinds. */
@@ -4929,6 +5867,240 @@ export interface components {
             globalRules?: null | string;
             /** @description The compiler's settings, as its schema describes them. */
             settings?: unknown;
+        };
+        /** @description A template with its draft and its versions. */
+        TemplateResponse: {
+            /** @description The template's id. */
+            id: string;
+            /** @description Its kind's wire name. */
+            kind: string;
+            /** @description Its name. */
+            name: string;
+            /** @description Its description. */
+            description: null | string;
+            /** @description Its owner's subject. */
+            owner: string;
+            /** @description The draft, as the author wrote it. */
+            draft: unknown;
+            /** @description The draft's hash, to send back with the next save. */
+            draftHash: null | string;
+            /**
+             * Format: date-time
+             * @description When the draft was last saved.
+             */
+            draftUpdatedAt: null | string;
+            /**
+             * Format: int32
+             * @description The latest version's number.
+             */
+            latestVersion: null | number | string;
+            /**
+             * Format: int32
+             * @description The current version's number.
+             */
+            currentVersion: null | number | string;
+            /** @description Its versions, newest first. */
+            versions: components["schemas"]["TemplateVersionSummary"][];
+        };
+        /** @description A template as a list shows it. */
+        TemplateSummaryResponse: {
+            /** @description The template's id. */
+            id: string;
+            /** @description Its kind's wire name. */
+            kind: string;
+            /** @description Its name; a built-in template's starts with `builtin/`. */
+            name: string;
+            /** @description Its description. */
+            description: null | string;
+            /**
+             * Format: int32
+             * @description The number of its latest published version.
+             */
+            latestVersion: null | number | string;
+            /**
+             * Format: int32
+             * @description The number a reference without a version resolves to.
+             */
+            currentVersion: null | number | string;
+            /** @description Whether it has a draft. */
+            hasDraft: boolean;
+            /** @description Its owner's subject. */
+            owner: string;
+            /**
+             * Format: date-time
+             * @description When it last changed.
+             */
+            updatedAt: string;
+        };
+        /** @description A test of a template (`POST /templates:test`). */
+        TemplateTestRequest: {
+            /** @description The template. */
+            template: components["schemas"]["TemplateTestTarget"];
+            /** @description What it runs on. */
+            sample: components["schemas"]["TemplateTestSample"];
+            /** @description The last stage to run, such as `chunk` or `extract`; all of them when left out. */
+            stopAfter?: null | string;
+            /** @description The results to return: `blocks`, `chunks`, `items`, `prompts`. */
+            include?: string[];
+        };
+        /** @description What a test gave (L10, section 2). */
+        TemplateTestResponse: {
+            /** @description The template's name. */
+            template: string;
+            /** @description Its identity, `sha256:…`. */
+            identity: string;
+            /** @description Its stages, in order. */
+            stages: components["schemas"]["TemplateTestStage"][];
+            /** @description Its model use. */
+            usage: components["schemas"]["TemplateTestUsage"];
+        };
+        /**
+         * @description What a test runs on: a text, or a file's content in base64 with its name and media type. A stored document or an
+         *     uploaded blob is refused for now (C4.9; the samples of L04, section 8, that read the dataset come with C5.1).
+         */
+        TemplateTestSample: {
+            /** @description A text, tested as a plain-text file. */
+            text?: null | string;
+            /** @description A file's content, in base64. */
+            content?: null | string;
+            /** @description The file's name. */
+            fileName?: null | string;
+            /** @description The file's media type. */
+            mediaType?: null | string;
+            /** @description A stored document's identifier (not yet supported). */
+            document?: null | string;
+            /** @description An uploaded blob's hash (not yet supported). */
+            blob?: null | string;
+        };
+        /** @description A stage of a test: how it ended, how long it took, what it counted and warned of, and its result. */
+        TemplateTestStage: {
+            /** @description The stage's name. */
+            stage: string;
+            /** @description `succeeded`, `failed` or `skipped`. */
+            status: string;
+            /**
+             * Format: int64
+             * @description How long it took.
+             */
+            durationMs: number | string;
+            /** @description What it counted. */
+            counters?: {
+                [key: string]: number | string;
+            };
+            /** @description What it warned of. */
+            warnings?: components["schemas"]["TemplateTestWarning"][];
+            /** @description The results the request included, each list cut to int TemplateTestLimits.Items. */
+            result?: unknown;
+            /** @description Whether a list of the result was cut. */
+            truncated?: boolean;
+            /** @description Why it failed. */
+            message?: null | string;
+        };
+        /** @description The template a test runs (L04, section 8): a stored one by reference, or an unsaved document. */
+        TemplateTestTarget: {
+            /** @description A reference, such as `supplier-contracts`, `supplier-contracts@3` or `builtin/general@1`. */
+            reference?: null | string;
+            /** @description The kind of the referenced template; a document names its own. */
+            kind?: null | string;
+            /** @description An unsaved document, which is validated and resolved as publishing would. */
+            document?: unknown;
+            /** @description The name an unsaved document will be published under, which its model use is recorded under. */
+            name?: null | string;
+        };
+        /** @description The model use of a test. */
+        TemplateTestUsage: {
+            /**
+             * Format: int64
+             * @description The tokens the model read.
+             */
+            inputTokens: number | string;
+            /**
+             * Format: int64
+             * @description The tokens it wrote.
+             */
+            outputTokens: number | string;
+        };
+        /** @description Something a stage of a test met that did not stop it. */
+        TemplateTestWarning: {
+            /** @description Its code. */
+            code: string;
+            /** @description What happened. */
+            message: string;
+        };
+        /** @description What pins a template's versions (L04, section 6). */
+        TemplateUsageResponse: {
+            /** @description For each version that something pins, what does. */
+            versions: components["schemas"]["TemplateVersionUsage"][];
+        };
+        /** @description A published version. */
+        TemplateVersionResponse: {
+            /** @description The version's id, which a pin stores. */
+            id: string;
+            /** @description The template's kind. */
+            kind: string;
+            /** @description The template's name. */
+            name: string;
+            /**
+             * Format: int32
+             * @description Its number.
+             */
+            version: number | string;
+            /** @description Its identity, `sha256:…`. */
+            identity: string;
+            /** @description `published` or `retired`. */
+            state: string;
+            /** @description The resolved document, or the author's form with `?form=source`. */
+            document: unknown;
+            /** @description What it pinned. */
+            refs: unknown;
+            /** @description The publisher's notes. */
+            notes: null | string;
+            /** @description Who published it. */
+            publishedBy: string;
+            /**
+             * Format: date-time
+             * @description When.
+             */
+            publishedAt: string;
+            /**
+             * Format: date-time
+             * @description When it was retired, if it was.
+             */
+            retiredAt: null | string;
+        };
+        /** @description A version as the template's page lists it. */
+        TemplateVersionSummary: {
+            /**
+             * Format: int32
+             * @description Its number.
+             */
+            number: number | string;
+            /** @description Its identity, `sha256:…`. */
+            identity: string;
+            /** @description `published` or `retired`. */
+            state: string;
+            /**
+             * Format: date-time
+             * @description When it was published.
+             */
+            publishedAt: string;
+        };
+        /** @description What pins one version. */
+        TemplateVersionUsage: {
+            /**
+             * Format: int32
+             * @description The version's number.
+             */
+            version: number | string;
+            /** @description Other templates' versions whose references pinned it, as `kind/name@n`. */
+            templates: string[];
+            /** @description Datasets that pin it. */
+            datasets: string[];
+            /**
+             * Format: int64
+             * @description How many documents were ingested with it.
+             */
+            documents: number | string;
         };
         /** @description A tenant as an operator sees it. */
         TenantResponse: {
@@ -5046,6 +6218,30 @@ export interface components {
              * @description When the session and its parts are removed unless it is completed.
              */
             expiresAt: string;
+        };
+        /** @description A document to validate without saving it (L10, section 2). */
+        ValidateTemplateRequest: {
+            /** @description The document. */
+            document: unknown;
+            /** @description `draft` or `publish`; publish when absent. */
+            stage?: null | string;
+        };
+        /** @description What validating a document found. */
+        ValidateTemplateResponse: {
+            /** @description The findings. */
+            findings: components["schemas"]["TemplateFinding"][];
+            /** @description Its identity, `sha256:…`, when it has no error. */
+            identity: null | string;
+            /** @description The resolved document, when it could be resolved. */
+            resolved: unknown;
+        };
+        /** @description A request to retire or restore a version. */
+        VersionStateRequest: {
+            /**
+             * Format: int32
+             * @description The version's number.
+             */
+            version: number | string;
         };
         /** @description Vision enhancement (FR-PARSE-030): a vision model describes each figure, and each table when asked, and the description joins the chunk's text. */
         VisionSettings: {
@@ -10486,6 +11682,144 @@ export interface operations {
             };
         };
     };
+    GetDatasetTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetTemplatesResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    SetDatasetTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetDatasetTemplatesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetTemplatesResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     DownloadDocument: {
         parameters: {
             query?: never;
@@ -10820,7 +12154,7 @@ export interface operations {
             };
         };
     };
-    ListTemplates: {
+    ListParsingModes: {
         parameters: {
             query?: never;
             header?: never;
@@ -11925,6 +13259,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IngestionRunDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ReapplyDocuments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReapplyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReapplyResponse"];
                 };
             };
             /** @description Bad Request */
@@ -14741,7 +16146,7 @@ export interface operations {
             };
         };
     };
-    ListSkills: {
+    ListDatasetSkills: {
         parameters: {
             query?: never;
             header?: never;
@@ -15804,6 +17209,2064 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemoryItemSourceDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListTemplates: {
+        parameters: {
+            query?: {
+                kind?: string;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateSummaryResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetBuiltInTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetTemplateVersion: {
+        parameters: {
+            query?: {
+                form?: string;
+            };
+            header?: never;
+            path: {
+                kind: string;
+                name: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/yaml": string;
+                    "application/json": components["schemas"]["TemplateVersionResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetBuiltInTemplateVersion: {
+        parameters: {
+            query?: {
+                form?: string;
+            };
+            header?: never;
+            path: {
+                kind: string;
+                name: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/yaml": string;
+                    "application/json": components["schemas"]["TemplateVersionResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetTemplateUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateUsageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    SaveTemplateDraft: {
+        parameters: {
+            query?: {
+                baseHash?: string;
+            };
+            header?: never;
+            path: {
+                kind: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveDraftRequest"];
+                "application/yaml": components["schemas"]["SaveDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    PublishTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    RetireTemplateVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionStateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    RestoreTemplateVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionStateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    SetCurrentTemplateVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetCurrentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ValidateTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidateTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidateTemplateResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ExportTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportTemplatesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ImportTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/zip": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportReport"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    TestTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateTestRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateTestResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListChunkers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChunkerCatalogItem"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListEnrichers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnricherCatalogItem"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListCompilers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompilerCatalogItem"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListTemplateKinds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateKindsCatalogue"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListFunctions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunctionCatalogueItem"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListOntologies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OntologyCatalogueItem"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListCapabilities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapabilitiesCatalogue"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListSkills: {
+        parameters: {
+            query?: {
+                q?: string;
+                limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillListResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    PutSkillVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/zip": string;
+                "multipart/form-data": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillVersionResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetSkillVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillVersionResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetSkillFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                version: string;
+                path: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetSkillPrompt: {
+        parameters: {
+            query?: {
+                budget?: number | string;
+            };
+            header?: never;
+            path: {
+                name: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillPrompt"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetBuiltInSkillVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillVersionResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetBuiltInSkillFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                version: string;
+                path: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetBuiltInSkillPrompt: {
+        parameters: {
+            query?: {
+                budget?: number | string;
+            };
+            header?: never;
+            path: {
+                name: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillPrompt"];
                 };
             };
             /** @description Bad Request */
