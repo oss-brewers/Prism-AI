@@ -11,6 +11,7 @@ The checks follow the levels the owner approved on 2026-12-26: at a phase's end,
 | `dotnet build PrismRag.slnx` with analysers, warnings as errors | Builds: 0 warnings, 0 errors |
 | `dotnet restore --locked-mode` | The lock files hold |
 | `./build.ps1 notices` | Regenerated for Prism Gateway's packages |
+| `./build.ps1 scan` | No known vulnerability; the shipped npm packages' licences pass; no secret in `products/Prism-RAG`. The target fails because its secret scan reads every tracked file of the monorepo from its root and reports test fixtures of Prism-Agents, Prism Gateway and Prism AI Studio: its scope is narrowed to the product with C7.3's gates (open item) |
 | `./build.ps1 openapi-check -Update` | The description and both clients regenerated without the Models module's routes |
 
 ## Tests

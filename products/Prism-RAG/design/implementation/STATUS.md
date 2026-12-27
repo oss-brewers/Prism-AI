@@ -197,6 +197,7 @@ The lists of known violations of `TargetRules` ([document 00](00-baseline-and-bo
 | Two role-gate tests of the Prism AI Workflow host plugin find a `ModelNodeStartupCheck` hosted service that Prism AI Workflow's source added after the plugin was written | End of C1 | C3.6 | Open: goes with the plugin |
 | The guides under `Prism-RAG/docs` name the environment variables `PRISMRAG_*` that C0.7 renamed to `PRISM_RAG_*` | End of C1 | C7.5 | Open |
 | The security suites' tests of provider-instance secrets and routes (`StolenDatabaseTests`, `SurfaceIsolationTests`) and the end-to-end, UI, load and migration tests still create provider instances through the deleted API; they run at the milestone and are reworked for Prism Gateway there | C2.3 | C7.4 | Open |
+| `./build.ps1 scan` reads every tracked file of the monorepo for secrets and fails on other products' test fixtures; its scope should be `products/Prism-RAG` | End of C2 | C7.3 | Open |
 | Whether a Leiden implementation with a permissive licence is used, or one is written in the plugin | C5.6 | C5.6 | Open |
 | Whether the unused sparse-vector field is declared or its constant removed | C7.2 | C7.2 | Open |
 
