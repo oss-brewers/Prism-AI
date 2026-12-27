@@ -12,3 +12,7 @@ A project that is already live when code arrives takes the code into `Received/`
 adapting package moves it into place.
 
 This folder holds no project yet: each moved plugin keeps its own project, renamed on arrival.
+
+## Received (Prism-RAG C3.3, 2026-12-27)
+
+Moved by `git mv` from `products/Prism-RAG/Prism-RAG`. `Received/PrismRag.Plugins.Channels`: the channel plugin (Slack, Microsoft Teams, Telegram, Discord and WhatsApp, in one project as it was), and `Received/PrismRag.Plugins.Channels.Tests`, its tests. Their project, lock and public-API files were not moved: a moved project file would fail this tree's rule that every project is in `Prism.Studio.slnx`, and the adapting package writes its own. Namespaces are as they were. Nothing here is compiled (`Received/**`).

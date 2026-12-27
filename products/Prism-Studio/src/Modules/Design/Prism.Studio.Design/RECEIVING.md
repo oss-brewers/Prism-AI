@@ -10,3 +10,7 @@ How a move is received: document 00, section 6, of Studio's plan. Until the adap
 build: `<PrismStudioReceiving>true</PrismStudioReceiving>` compiles nothing in it, and the architecture rules and the gates skip it.
 A project that is already live when code arrives takes the code into `Received/` beside its own, which is never compiled, and the
 adapting package moves it into place.
+
+## Received (Prism-RAG C3.3, 2026-12-27)
+
+Moved by `git mv` from `products/Prism-RAG/Prism-RAG`. `Received/PrismRag.Agents`: the authoring half of the Agents module: the module's registration and options, agents with their canvas, versions, publishing, templates (with the twelve embedded agent templates), import and export, and the data lifecycle; the domain of agents; the agent and publishing routes; and the module's persistence (`AgentsInfrastructure.cs`, the one context of the whole module, which the Apps and Catalogue parts used too). Their project, lock and public-API files were not moved: a moved project file would fail this tree's rule that every project is in `Prism.Studio.slnx`, and the adapting package writes its own. Namespaces are as they were. Nothing here is compiled (`Received/**`).
