@@ -42,22 +42,6 @@ public sealed class CliCommandCoverageTests
         "chunk update Handbook doc_1 chunk_1 --text Edited",
         "chunk delete Handbook doc_1 chunk_1 --yes",
         "retrieve What-is-leave --dataset Handbook --top-n 4 --keyword-weight 0.3 --threshold 0.1 --fusion rrf --trace",
-        "assistant list",
-        "assistant get Helper",
-        "assistant create --name Helper --dataset Handbook",
-        "assistant delete Helper --yes",
-        "assistant ask Helper How long is annual leave?",
-        "agent list",
-        "agent get Support",
-        "agent create --name Support --template customer-support",
-        "agent delete Support --yes",
-        "agent export Support --out support.json",
-        "agent import support.json",
-        "agent publish Support --notes first",
-        "agent run Support Where is my order?",
-        "agent runs list Support",
-        "agent runs get Support run_1",
-        "agent runs cancel Support run_1",
         "key list",
         "key create --name ci --scope datasets:read",
         "key revoke 0198c8f5-1b2c-7000-8000-000000000001 --yes",
@@ -116,9 +100,6 @@ public sealed class CliCommandCoverageTests
     [InlineData("dataset", "list get create delete")]
     [InlineData("document", "list status upload delete")]
     [InlineData("chunk", "list get update delete")]
-    [InlineData("assistant", "list get create delete")]
-    [InlineData("agent", "list get create delete")]
-    [InlineData("agent runs", "list get cancel")]
     [InlineData("key", "list create revoke")]
     [InlineData("source", "list add remove")]
     [InlineData("workspace", "list use")]
@@ -157,7 +138,7 @@ public sealed class CliCommandCoverageTests
 
         foreach (var commandLine in new[]
         {
-            "assistant list", "assistant get Helper", "agent list", "agent runs list Support", "workspace members list",
+            "workspace members list",
             "admin users list", "admin workspaces list", "admin settings list", "admin settings get logging.level", "admin plugins list",
             "admin jobs list", "admin jobs redrive dl_1", "admin secrets rotate --yes", "admin status", "completion zsh",
         })
@@ -172,16 +153,12 @@ public sealed class CliCommandCoverageTests
     }
 
     [Fact]
-    public async Task A_name__resolves_to_its_id_and_an_unknown_one_says_where_to_look()
+    public async Task A_destructive_command__asks_for_yes()
     {
         using var deployment = new StubDeployment();
         using var cli = new CliRunner(() => deployment);
         (await cli.RunAsync("auth login --server https://rag.example.com --api-key-stdin", "prismrag_placeholder")).ExitCode.Should().Be(0);
 
-        (await cli.RunAsync("assistant get helper")).Output.Should().Contain("asst_1");
-        var unknown = await cli.RunAsync("agent get Nobody");
-        unknown.ExitCode.Should().Be(1);
-        unknown.Error.Should().Contain("There is no agent 'Nobody'").And.Contain("prism-rag agent list");
         (await cli.RunAsync("admin secrets rotate")).ExitCode.Should().Be(2, "rotating without a person asks for --yes");
         (await cli.RunAsync("admin users delete ops@example.com")).ExitCode.Should().Be(2, "deleting without a person asks for --yes");
     }
@@ -241,10 +218,6 @@ public sealed class CliCommandCoverageTests
         private static readonly Dictionary<string, string> _answers = new(StringComparer.Ordinal)
         {
             ["GET /api/v1/me"] = """{"id":"usr_1","email":"ops@example.com","displayName":"Ops","isPlatformAdmin":true}""",
-            ["GET /api/v1/assistants"] = """{"items":[{"id":"asst_1","name":"Helper","chatModel":"c@main@openai","datasets":["ds_1"]}],"nextCursor":null}""",
-            ["GET /api/v1/assistants/asst_1"] = """{"id":"asst_1","name":"Helper","chatModel":"c@main@openai","datasets":["ds_1"]}""",
-            ["GET /api/v1/agents"] = """{"items":[{"id":"agt_1","name":"Support","publishedVersion":2,"sharingScope":"private","tags":["help"]}],"nextCursor":null}""",
-            ["GET /api/v1/agents/agt_1/runs"] = """{"items":[{"id":"run_1","status":"completed","mode":"published","steps":3,"createdAt":"2026-12-06T10:00:00Z"}],"nextCursor":null}""",
             ["GET /api/v1/workspaces"] = """[{"id":"ws_1","name":"Personal","role":"owner","isPersonal":true}]""",
             ["GET /api/v1/workspaces/ws_1/members"] = """[{"userId":"usr_1","email":"ops@example.com","displayName":"Ops","role":"owner","joinedAt":"2026-12-06T10:00:00Z"}]""",
             ["GET /api/v1/admin/users"] = """{"items":[{"id":"usr_1","email":"ops@example.com","displayName":"Ops","status":"active","isPlatformAdmin":true}],"nextCursor":null}""",

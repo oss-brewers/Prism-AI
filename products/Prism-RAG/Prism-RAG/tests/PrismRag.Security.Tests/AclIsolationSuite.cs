@@ -7,12 +7,10 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
 using PrismRag.Abstractions.Search;
-using PrismRag.AI.Agents;
 using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Plugins.Tools.Retrieval;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
@@ -188,19 +186,17 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_agentic_tools__and_the_retrieval_service__in_the_callers_scope__leave_the_secret_out()
+    public async Task The_retrieval_toolset__and_the_retrieval_service__in_the_callers_scope__leave_the_secret_out()
     {
         await using var scope = _host.App.Services.CreateAsyncScope();
         using var acting = WorkspaceScope.Begin(_team, _bob.User, WorkspaceRole.Editor);
-        var tools = new AgenticTools(scope.ServiceProvider.GetRequiredService<IChunkReader>(), [DatasetId.Parse(_dataset)], null, new RunSourceCollector(), new AgenticHandles()).Create();
+        var toolset = scope.ServiceProvider.GetRequiredService<IRetrievalToolset>();
         var answers = new List<string>();
-
-        foreach (var tool in tools)
+        foreach (var chunkScope in new[] { new ChunkScope([DatasetId.Parse(_dataset)]), new ChunkScope([DatasetId.Parse(_dataset)]) { Documents = [_secret, _open] } })
         {
-            foreach (var nameDocument in new[] { true, false })
-            {
-                answers.Add(JsonSerializer.Serialize(await tool.InvokeAsync(new AIFunctionArguments(Arguments(tool.JsonSchema, nameDocument)), Cancellation)));
-            }
+            answers.Add(JsonSerializer.Serialize((await toolset.GrepAsync(chunkScope, "(?i)quokka", Cancellation)).Value));
+            answers.Add(JsonSerializer.Serialize((await toolset.SearchKeywordAsync(chunkScope, ["quokka"], Cancellation)).Value));
+            answers.Add(JsonSerializer.Serialize((await toolset.SearchSemanticAsync(chunkScope, ["quokka"], Cancellation)).Value));
         }
 
         var retrieved = await scope.ServiceProvider.GetRequiredService<IRetrievalService>().RetrieveAsync(new RetrievalRequest("quokka", [DatasetId.Parse(_dataset)]), Cancellation);

@@ -8,7 +8,6 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using System.Text.Json;
 using Npgsql;
-using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Jobs;
@@ -42,7 +41,7 @@ internal static class IngestionServer
             await infrastructure.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        foreach (var module in new Func<string, DbContext>[] { ModuleContexts.AiRuntime, ModuleContexts.Ingestion })
+        foreach (var module in new Func<string, DbContext>[] { ModuleContexts.Ingestion })
         {
             await using var context = module(database);
             await context.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
@@ -374,7 +373,7 @@ internal sealed class TestPipelines : IPipelineCatalog
         return
         [
             new PlannedStage("begin", IngestionStageTypes.Begin, none),
-            new PlannedStage("parse", IngestionStageTypes.Parser, JsonDocument.Parse(parser).RootElement.Clone()),
+            new PlannedStage("parse", IngestionStageTypes.Parser, JsonElement.Parse(parser)),
             new PlannedStage("chunk", IngestionStageTypes.TokenChunker, none),
             new PlannedStage("index", IngestionStageTypes.Indexer, none),
         ];

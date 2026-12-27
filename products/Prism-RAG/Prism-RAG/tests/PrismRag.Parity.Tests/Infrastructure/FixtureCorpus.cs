@@ -13,7 +13,6 @@ using PrismRag.Abstractions.Search;
 using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Text;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.Parity.Tests.Pipelines;
 using PrismRag.Plugins.Analysis.Standard;
 using PrismRag.Retrieval;
@@ -62,8 +61,7 @@ internal sealed class FixtureCorpus : IDisposable
         services.AddSingleton<ISearchIndexProvider>(Store);
         services.AddSingleton<IDatasetCatalog>(Catalog);
         services.AddSingleton<ITransitionSetProvider>(new NoTransitions());
-        services.AddSingleton<IPlatformModelResolver>(Models);
-        services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IPlatformModelResolver>());
+        services.AddSingleton<IModelResolver>(Models);
         services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(Models);
         var workspace = new CorpusWorkspace();
         services.AddSingleton<IWorkspaceContext>(workspace);
@@ -216,33 +214,25 @@ internal sealed class CorpusCatalog : IDatasetCatalog
         Task.FromResult<IReadOnlyList<SearchableDataset>>([.. Datasets.Values.Where(dataset => names.Contains(dataset.Name, StringComparer.OrdinalIgnoreCase))]);
 }
 
-/// <summary>Every embedding model is the hash generator; the chat and rerank models are those a test sets, none otherwise.</summary>
-internal sealed class CorpusModels(int dimensions) : IPlatformModelResolver
+/// <summary>Every embedding model is the hash generator; the chat model is the one a test sets, none otherwise; there is no reranker.</summary>
+internal sealed class CorpusModels(int dimensions) : IModelResolver
 {
     public HashEmbeddingGenerator Generator { get; } = new(dimensions);
 
     public IChatClient? Chat { get; set; }
 
-    public ValueTask<IEmbeddingGenerator<string, Embedding<float>>> GetEmbeddingGeneratorAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
+    public ValueTask<IChatClient> ChatAsync(ModelUse use, string? target, CancellationToken cancellationToken = default) =>
+        Chat is { } chat ? ValueTask.FromResult(chat) : throw Unavailable("No chat model is configured.");
+
+    public ValueTask<IEmbeddingGenerator<string, Embedding<float>>> EmbeddingAsync(ModelUse use, string? target, CancellationToken cancellationToken = default) =>
         ValueTask.FromResult<IEmbeddingGenerator<string, Embedding<float>>>(Generator);
 
-    public ValueTask<ModelDescriptor> DescribeAsync(ModelRef model, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public ValueTask<IReranker> RerankerAsync(ModelUse use, string? target, CancellationToken cancellationToken = default) =>
+        throw Unavailable("No rerank model is configured.");
 
-    public ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
-        Chat is { } chat ? ValueTask.FromResult(chat) : throw new ModelResolutionException("No chat model is configured.");
+    public ValueTask<ModelFacts> DescribeAsync(string? target, ModelKind kind, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-    public ValueTask<IReranker> GetRerankerAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
-        throw new ModelResolutionException("No rerank model is configured.");
-
-    public ValueTask<ISpeechToText> GetSpeechToTextAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-    public ValueTask<ITextToSpeech> GetTextToSpeechAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-    public ValueTask<IDocumentOcr> GetDocumentOcrAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-    public ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-    public IPlatformModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
+    private static ModelUnavailableException Unavailable(string message) => new(SharedKernel.Error.Unexpected(ModelErrorCodes.NotConfigured, message));
 }
 
 internal sealed class NoTransitions : ITransitionSetProvider

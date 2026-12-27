@@ -2,36 +2,6 @@
   "version": 2,
   "dependencies": {
     "net11.0": {
-      "Aspire.Hosting.Testing": {
-        "type": "Direct",
-        "requested": "[17.0.0, )",
-        "resolved": "17.0.0",
-        "contentHash": "Eb/fLli2AboFOg5rRLkx9GnMQFlMRocYDyc0c3T8mBD+IS54yXTlVKY9KEZiFuaBrfBjXkV1XNxoNZoC/vid1A==",
-        "dependencies": {
-          "AspNetCore.HealthChecks.Uris": "9.0.0",
-          "Aspire.Hosting": "17.0.0",
-          "Aspire.Hosting.AppHost": "17.0.0",
-          "Google.Protobuf": "3.36.1",
-          "Grpc.AspNetCore": "2.83.0",
-          "Grpc.Net.ClientFactory": "2.83.0",
-          "Grpc.Tools": "2.83.0",
-          "Hex1b": "0.173.0",
-          "KubernetesClient": "19.0.2",
-          "MessagePack": "2.5.307",
-          "Microsoft.Extensions.DependencyInjection.AutoActivation": "10.10.0",
-          "Microsoft.Extensions.Http.Resilience": "10.10.0",
-          "ModelContextProtocol": "1.4.1",
-          "Newtonsoft.Json": "13.0.4",
-          "OpenTelemetry.Exporter.OpenTelemetryProtocol": "1.18.0",
-          "OpenTelemetry.Extensions.Hosting": "1.18.0",
-          "Polly.Core": "8.7.0",
-          "Polly.Extensions": "8.7.0",
-          "Semver": "3.0.0",
-          "StreamJsonRpc": "2.25.29",
-          "System.IO.Hashing": "11.0.0",
-          "YamlDotNet": "18.1.0"
-        }
-      },
       "AwesomeAssertions": {
         "type": "Direct",
         "requested": "[9.6.0, )",
@@ -92,52 +62,18 @@
         "resolved": "18.1.2",
         "contentHash": "tICOyA2dfHxfaz1zYUQuos988sMUk/EMjmZ+BR97Y0I6vdjwSdAsIiZM5ev8abxYc+8Sbej1mYCYT2J3sjJ98w=="
       },
-      "Acornima": {
+      "Anthropic": {
         "type": "Transitive",
-        "resolved": "1.9.1",
-        "contentHash": "8dzVWz1AMyCaHq1DRU+qjNGd6jZyc4BgUBhl0qqdG0y+C02f2JASQaobF+O6A9vrW2QZL5Kx2q6V/KP3Q2LU+A=="
+        "resolved": "13.13.0",
+        "contentHash": "KWCBDIQYfbDICd+2IO9dulLLvXTPqgFkJCRBoB2ITsEIGNODwsF16J6PFUm7lBXRyWBICe8lEDwcgj/fPw4r7A==",
+        "dependencies": {
+          "Microsoft.Extensions.AI.Abstractions": "10.5.1"
+        }
       },
       "Apache.Arrow": {
         "type": "Transitive",
         "resolved": "22.1.0",
         "contentHash": "mTdHWGsNCWpKyQxqyNcSS+q4BtBTSOUfhdG+Lwo6eAOznCLSwrZQ5VKtDG2G8VrUp1ul4DwWHefoBS1umjO/VQ=="
-      },
-      "Aspire.Hosting": {
-        "type": "Transitive",
-        "resolved": "17.0.0",
-        "contentHash": "Yk+rWXPLZ195FQFs2OWrGLBdvtzKiG6Y6HYlE2pxppLaoKdbv+GZe18Ez/1L0YbSRzAcuYI5342+CG5mYFirPg==",
-        "dependencies": {
-          "AspNetCore.HealthChecks.Uris": "9.0.0",
-          "Google.Protobuf": "3.36.1",
-          "Grpc.AspNetCore": "2.83.0",
-          "Grpc.Net.ClientFactory": "2.83.0",
-          "Grpc.Tools": "2.83.0",
-          "Hex1b": "0.173.0",
-          "KubernetesClient": "19.0.2",
-          "MessagePack": "2.5.307",
-          "ModelContextProtocol": "1.4.1",
-          "Newtonsoft.Json": "13.0.4",
-          "OpenTelemetry.Exporter.OpenTelemetryProtocol": "1.18.0",
-          "OpenTelemetry.Extensions.Hosting": "1.18.0",
-          "Polly.Core": "8.7.0",
-          "Semver": "3.0.0",
-          "StreamJsonRpc": "2.25.29",
-          "System.IO.Hashing": "10.0.15",
-          "YamlDotNet": "18.1.0"
-        }
-      },
-      "AspNetCore.HealthChecks.NpgSql": {
-        "type": "Transitive",
-        "resolved": "9.0.0",
-        "contentHash": "npc58/AD5zuVxERdhCl2Kb7WnL37mwX42SJcXIwvmEig0/dugOLg3SIwtfvvh3TnvTwR/sk5LYNkkPaBdks61A==",
-        "dependencies": {
-          "Npgsql": "8.0.3"
-        }
-      },
-      "AspNetCore.HealthChecks.Uris": {
-        "type": "Transitive",
-        "resolved": "9.0.0",
-        "contentHash": "XYdNlA437KeF8p9qOpZFyNqAN+c0FXt/JjTvzH/Qans0q0O3pPE8KPnn39ucQQjR/Roum1vLTP3kXiUs8VHyuA=="
       },
       "AWSSDK.Core": {
         "type": "Transitive",
@@ -198,6 +134,18 @@
         "resolved": "152.0.7961",
         "contentHash": "E6m7Y/OZ/eySQBy4drjDCF6pspBdp2PaF6vC04K1BgGbS8UtXOdL0SnReg3zE309hBZ6U/ZDMys9QE5VhBzDDQ=="
       },
+      "Docker.DotNet.Enhanced": {
+        "type": "Transitive",
+        "resolved": "4.3.3",
+        "contentHash": "nGicLwvd42FhRk+khY5uS6cx49ErNdwYKnYBg0F4m4BDKLp/R77AVmmN9xAiqI3W/wN5ZCHkdUhgxf5ORkZuFQ==",
+        "dependencies": {
+          "Docker.DotNet.Enhanced.Handler.Abstractions": "4.3.3",
+          "Docker.DotNet.Enhanced.LegacyHttp": "4.3.3",
+          "Docker.DotNet.Enhanced.NPipe": "4.3.3",
+          "Docker.DotNet.Enhanced.NativeHttp": "4.3.3",
+          "Docker.DotNet.Enhanced.Unix": "4.3.3"
+        }
+      },
       "Docker.DotNet.Enhanced.Handler.Abstractions": {
         "type": "Transitive",
         "resolved": "4.3.3",
@@ -250,11 +198,6 @@
         "dependencies": {
           "System.IO.Packaging": "10.0.2"
         }
-      },
-      "Fractions": {
-        "type": "Transitive",
-        "resolved": "7.3.0",
-        "contentHash": "2bETFWLBc8b7Ut2SVi+bxhGVwiSpknHYGBh2PADyGWONLkTxT7bKyDRhF8ao+XUv90tq8Fl7GTPxSI5bacIRJw=="
       },
       "Google.Api.Gax": {
         "type": "Transitive",
@@ -311,127 +254,29 @@
       },
       "Google.Protobuf": {
         "type": "Transitive",
-        "resolved": "3.36.1",
-        "contentHash": "77AqPEoaY1ODE+syYBHti0jXiwQq0J/fUr/fRyYhNlc9oKtH5dZZEr/OLKtdKNVG83PRnCYB2r8B80ZrObzOGQ=="
-      },
-      "Grpc.AspNetCore": {
-        "type": "Transitive",
-        "resolved": "2.83.0",
-        "contentHash": "PMoR+paO24EgBjBvfCqrmkurBH+RmfOIYThsUv6sGx6LUH0kxhzQkjtZ44mJxU0IwEw64dCzHhIjAM+CmORp3g==",
-        "dependencies": {
-          "Google.Protobuf": "3.31.1",
-          "Grpc.AspNetCore.Server.ClientFactory": "2.83.0",
-          "Grpc.Tools": "2.83.0"
-        }
-      },
-      "Grpc.AspNetCore.Server": {
-        "type": "Transitive",
-        "resolved": "2.83.0",
-        "contentHash": "rWeSaXaSPIIerc82lhHKqmzlp/sgLnG+Zw1c3YEEVp/un+hJKPxJOXWuGUOS2cs3EvcZBZ2tliXsnAg5Mdk2Ew==",
-        "dependencies": {
-          "Grpc.Net.Common": "2.83.0"
-        }
-      },
-      "Grpc.AspNetCore.Server.ClientFactory": {
-        "type": "Transitive",
-        "resolved": "2.83.0",
-        "contentHash": "DrX1dE9WJNOsaKDQpD1gQaVE567jMNfhpBuG6P2NvGhirf2HZczfIJtd2d1L+steYh0YZ1q57Sa1ZHuufMPYBw==",
-        "dependencies": {
-          "Grpc.AspNetCore.Server": "2.83.0",
-          "Grpc.Net.ClientFactory": "2.83.0"
-        }
+        "resolved": "3.31.0",
+        "contentHash": "OZXSf6igaJBeo+kAzMhYF0R5zp0nRgf4G0Uis/IsGKACc4RGP9bQPLpHLengIFuASl0lY92utMB8rRpTx4TaOg=="
       },
       "Grpc.Core.Api": {
         "type": "Transitive",
-        "resolved": "2.83.0",
-        "contentHash": "xU8BT2bCw4Ct+/qIFJhhjkDEilKUbBOfp4US7l3Xa3hnlkN9l2LgISCbOw4PFYpW5jJFcK7FUAyWOFIQ94Hiqg=="
+        "resolved": "2.71.0",
+        "contentHash": "QquqUC37yxsDzd1QaDRsH2+uuznWPTS8CVE2Yzwl3CvU4geTNkolQXoVN812M2IwT6zpv3jsZRc9ExJFNFslTg=="
       },
       "Grpc.Net.Client": {
         "type": "Transitive",
-        "resolved": "2.83.0",
-        "contentHash": "dHYtx7hW4muttsCrWNG4/Ysb1iAIhNPEq28eo7vF166CdXn/RXOr3SGvSreIGIjvmdrADrBNJ2cUeJBto/T0XA==",
+        "resolved": "2.71.0",
+        "contentHash": "U1vr20r5ngoT9nlb7wejF28EKN+taMhJsV9XtK9MkiepTZwnKxxiarriiMfCHuDAfPUm9XUjFMn/RIuJ4YY61w==",
         "dependencies": {
-          "Grpc.Net.Common": "2.83.0"
-        }
-      },
-      "Grpc.Net.ClientFactory": {
-        "type": "Transitive",
-        "resolved": "2.83.0",
-        "contentHash": "j07orG5YnET3n5+TnczHCQsyWL3a4n/lJlIS88B3Zffylpp0RkcPzLv4ILAwKmOWOBvbBHiytPzAwJ8p7JomEQ==",
-        "dependencies": {
-          "Grpc.Net.Client": "2.83.0"
+          "Grpc.Net.Common": "2.71.0"
         }
       },
       "Grpc.Net.Common": {
         "type": "Transitive",
-        "resolved": "2.83.0",
-        "contentHash": "9w52xxORdIGu4Mm8lff3psMIlarenu+7TC4uIfiiW9AyaHZ6iPE/18gIkG1DD9byGDuhjuhnN9hiviBUAmCuZw==",
+        "resolved": "2.71.0",
+        "contentHash": "v0c8R97TwRYwNXlC8GyRXwYTCNufpDfUtj9la+wUrZFzVWkFJuNAltU+c0yI3zu0jl54k7en6u2WKgZgd57r2Q==",
         "dependencies": {
-          "Grpc.Core.Api": "2.83.0"
+          "Grpc.Core.Api": "2.71.0"
         }
-      },
-      "Grpc.Tools": {
-        "type": "Transitive",
-        "resolved": "2.83.0",
-        "contentHash": "vK2Go/83W0v2Nn7tTP9fGrX4IjmOa93s3M0SZeFimU1vIIr2wL9yNJlIyK21y85SGm3++JncB8IF751cjoLHuQ=="
-      },
-      "Hex1b": {
-        "type": "Transitive",
-        "resolved": "0.173.0",
-        "contentHash": "OFt0LpfwHb4ZTNuDQ7Sez9kHvcWk9R9TSo6/yQ7T86CfVYdlndw6HZAzHxXj099jXK5t0ukPDp+EGKazfRLFVg==",
-        "dependencies": {
-          "QRCoder": "1.8.0"
-        }
-      },
-      "Humanizer.Core": {
-        "type": "Transitive",
-        "resolved": "2.14.1",
-        "contentHash": "lQKvtaTDOXnoVJ20ibTuSIOf2i0uO0MPbDhd1jm238I+U/2ZnRENj0cktKZhtchBMtCUSRQ5v4xBCUbKNmyVMw=="
-      },
-      "Json.More.Net": {
-        "type": "Transitive",
-        "resolved": "2.1.1",
-        "contentHash": "ZXAKl2VsdnIZeUo1PFII3Oi1m1L4YQjEyDjygHfHln5vgsjgIo749X6xWkv7qFYp8RROES+vOEfDcvvoVgs8kA=="
-      },
-      "JsonPointer.Net": {
-        "type": "Transitive",
-        "resolved": "5.3.1",
-        "contentHash": "3e2OJjU0OaE26XC/klgxbJuXvteFWTDJIJv0ITYWcJEoskq7jzUwPSC1s0iz4wPPQnfN7vwwFmg2gJfwRAPwgw==",
-        "dependencies": {
-          "Humanizer.Core": "2.14.1",
-          "Json.More.Net": "2.1.1"
-        }
-      },
-      "JsonSchema.Net": {
-        "type": "Transitive",
-        "resolved": "7.3.4",
-        "contentHash": "7GggWrdzKrtGWETRn3dcMnmuLSyWaDkBK94TK80LEHQEVz4bmsQc7FYO7qL40RDdZU2YPz5d98aT9lW5OYExuA==",
-        "dependencies": {
-          "JsonPointer.Net": "5.3.1"
-        }
-      },
-      "KubernetesClient": {
-        "type": "Transitive",
-        "resolved": "19.0.2",
-        "contentHash": "0m8FuzCDBygaXMbsb7qVapNZzTm4ftM7ECp/waTRh/XOUQziRF2rKJCRmsvYbBXgJkQvU+FBbkoa40hexzDC+g==",
-        "dependencies": {
-          "Fractions": "7.3.0",
-          "YamlDotNet": "16.3.0"
-        }
-      },
-      "MessagePack": {
-        "type": "Transitive",
-        "resolved": "2.5.307",
-        "contentHash": "P9LNJ2bz/wx8J5W0EQW4Bh7G5BiEikXiiDqGvw/WOMRyRI0QcxVvRM4XkqhidGJG6uzMT7iF89o0uYGLwmGifQ==",
-        "dependencies": {
-          "MessagePack.Annotations": "2.5.307",
-          "Microsoft.NET.StringTools": "17.6.3"
-        }
-      },
-      "MessagePack.Annotations": {
-        "type": "Transitive",
-        "resolved": "2.5.307",
-        "contentHash": "kIGiwydfCKWRim1ZoFbZ1qVHDHrQfXdJ+FEFVPEqse/XzvPT7lVUjIb1LOuocP3Tx1+PtFEdEandRhxB64Xd4A=="
       },
       "Microsoft.ApplicationInsights": {
         "type": "Transitive",
@@ -467,6 +312,15 @@
         "type": "Transitive",
         "resolved": "11.0.1",
         "contentHash": "JffDZoavcwcIl5y4iCO48wCiko8ZHwSITVL5R5iWHgxB0ltO5udC73zDOur7Cz7f8sWg951FUqqC1lR6PrTOyA=="
+      },
+      "Microsoft.Extensions.AI.OpenAI": {
+        "type": "Transitive",
+        "resolved": "11.1.0",
+        "contentHash": "t7U4HjjX1obcJFbNqjc2NIsXd3OuT64KS/5LRrTx+JqtGlab5BtVwwFKyMJGdAvNiV96YvVbZsIgZTVeAdaHJQ==",
+        "dependencies": {
+          "Microsoft.Extensions.AI.Abstractions": "11.1.0",
+          "OpenAI": "2.15.0"
+        }
       },
       "Microsoft.Extensions.AmbientMetadata.Application": {
         "type": "Transitive",
@@ -631,11 +485,6 @@
           "System.Numerics.Tensors": "9.0.0"
         }
       },
-      "Microsoft.NET.StringTools": {
-        "type": "Transitive",
-        "resolved": "18.4.0",
-        "contentHash": "iQWOKi3L5QStmWqDjDubcr1KlTDy88qBTe88I0etlUUo1l0zSNebGJXl1Xetyl+ACA+ujP3YUtxo3Nz54JPriw=="
-      },
       "Microsoft.OpenApi": {
         "type": "Transitive",
         "resolved": "3.11.0",
@@ -671,28 +520,10 @@
           "Microsoft.Testing.Platform": "[2.5.2, 3.0.0)"
         }
       },
-      "Microsoft.VisualStudio.Threading.Only": {
-        "type": "Transitive",
-        "resolved": "17.14.15",
-        "contentHash": "NqONyw1RXyj9P3k5e1uU2k9kc1ptwuU5NJQzG+MPq7vQVHUzBY8HLuJf/N2Rw5H/myD96CVxziDxmjawPuzntw==",
-        "dependencies": {
-          "Microsoft.VisualStudio.Validation": "17.8.8"
-        }
-      },
-      "Microsoft.VisualStudio.Validation": {
-        "type": "Transitive",
-        "resolved": "17.13.22",
-        "contentHash": "fC20ITOxlUpGQ0ltAxITQbeFxwuB6OjLT3lByC4+/Gm46o/Mwv9hlIVrBhiUhnqdQzUUvr4EHkdiYe7WOSMLmw=="
-      },
       "Microsoft.Win32.Registry": {
         "type": "Transitive",
         "resolved": "5.0.0",
         "contentHash": "dDoKi0PnDz31yAyETfRntsLArTlVAVzUzCIvvEDsDsucrl33Dl8pIJG06ePTJTI3tGpeyHS9Cq7Foc/s4EeKcg=="
-      },
-      "Microsoft.Win32.SystemEvents": {
-        "type": "Transitive",
-        "resolved": "6.0.0",
-        "contentHash": "hqTM5628jSsQiv+HGpiq3WKBl2c8v1KZfby2J6Pr7pEPlK9waPdgEO6b8A/+/xn/yZ9ulv8HuqK71ONy2tg67A=="
       },
       "MimeKit.Core": {
         "type": "Transitive",
@@ -805,29 +636,19 @@
         "resolved": "1.0.1",
         "contentHash": "xtURX0fexmMd10noG3Uc8gFgwaH7QLQxxgdaVoQKFo0+8a4blwe8vPGgY2S5pzeVYcRXyjlIoA4AR4JgtThyjQ=="
       },
-      "Nerdbank.MessagePack": {
-        "type": "Transitive",
-        "resolved": "1.2.4",
-        "contentHash": "9NKlDsKkOV5zQFkZZnQmssdV6npFNs0Of1Nz5mvAJA4uANxCge2TfXQ9nCYUet58bEWQ00a/aNHdjmcXEI7iuQ==",
-        "dependencies": {
-          "Microsoft.NET.StringTools": "18.4.0",
-          "Microsoft.VisualStudio.Validation": "17.13.22",
-          "PolyType": "1.3.1"
-        }
-      },
-      "Nerdbank.Streams": {
-        "type": "Transitive",
-        "resolved": "2.13.16",
-        "contentHash": "GjifQ5M4IpQWjGNNbIrsj8M/M7ESb2328OeoGeqxk5rOJiuaAJ5zFc6CyqB+5UWKr1KEGK23hKoxA+z1gooAKA==",
-        "dependencies": {
-          "Microsoft.VisualStudio.Threading.Only": "17.13.61",
-          "Microsoft.VisualStudio.Validation": "17.8.8"
-        }
-      },
       "Newtonsoft.Json": {
         "type": "Transitive",
         "resolved": "13.0.4",
         "contentHash": "pdgNNMai3zv51W5aq268sujXUyx7SNdE2bj1wZcWjAQrKMFZV260lbqYop1d2GM67JI1huLRwxo9ZqnfF/lC6A=="
+      },
+      "OllamaSharp": {
+        "type": "Transitive",
+        "resolved": "5.5.2",
+        "contentHash": "oI/dJ5xk9X2eAUSv0kvN26LtN900muLdmyFAIQLUkzOJZi4blIfQzPdkHWH8i5/Tf9SQVoc2pxTz3Tjfrp7qlQ==",
+        "dependencies": {
+          "Microsoft.Extensions.AI": "10.8.0",
+          "Microsoft.Extensions.AI.Abstractions": "10.8.0"
+        }
       },
       "OpenTelemetry.Api": {
         "type": "Transitive",
@@ -841,11 +662,6 @@
         "dependencies": {
           "OpenTelemetry.Api": "1.21.0"
         }
-      },
-      "Parlot": {
-        "type": "Transitive",
-        "resolved": "2.3.1",
-        "contentHash": "wCNWERk46ATkXor8SK43dgpO8GCuH5BQnvwuVogEVWrYilDKA7QituNhq17iYyL0RAHTuIIyczfuV0AWSe8ZLw=="
       },
       "Pgvector": {
         "type": "Transitive",
@@ -876,28 +692,10 @@
           "Polly.Core": "8.7.0"
         }
       },
-      "PolyType": {
-        "type": "Transitive",
-        "resolved": "1.3.1",
-        "contentHash": "GFdJvsN/VczpP0GfdPIi0jDudGH2Emk3rcIJHdqwU2SL2zQm1xSl6OTYvQSUxvzHu3ClWo096ICdWXVkpifQUA=="
-      },
-      "QRCoder": {
-        "type": "Transitive",
-        "resolved": "1.8.0",
-        "contentHash": "RuvX3PEXU6pbY/I5ItAk800jm62r+YnoPLgyS2WTgwxkOnGkOfU9ORiipHUF0LkLyqM8rlroUCA319JjRYfRFQ==",
-        "dependencies": {
-          "System.Drawing.Common": "6.0.0"
-        }
-      },
       "RESPite": {
         "type": "Transitive",
         "resolved": "3.4.35",
         "contentHash": "zTr+o8+ypJW/ywwbCmkP7UQvfacgK0QndLIE5YAay9XGa6mYn7X+fkd9JBle3ADVmwlMjGqCmX/RWi0EBX23yg=="
-      },
-      "Semver": {
-        "type": "Transitive",
-        "resolved": "3.0.0",
-        "contentHash": "9jZCicsVgTebqkAujRWtC9J1A5EQVlu0TVKHcgoCuv345ve5DYf4D1MjhKEnQjdRZo6x/vdv6QQrYFs7ilGzLA=="
       },
       "SharpZipLib": {
         "type": "Transitive",
@@ -927,19 +725,6 @@
         "resolved": "2.0.13",
         "contentHash": "nEqle0VabSdmxlxQzyAYwqAs4hwGVdIu2G6xk1fA77QcqsTBlXV/2K8IwH+nPfx0ePmv8yQre05ObUdT/kGhIA=="
       },
-      "StreamJsonRpc": {
-        "type": "Transitive",
-        "resolved": "2.25.29",
-        "contentHash": "ebP0ScWRtbd1EWayLRJ6bjM7aPwYZoJIIU1DApmn/cYl2dydR9f4p6Mj3eY77qzAywy6IbZWB9sJPSWeO5hmrg==",
-        "dependencies": {
-          "MessagePack": "2.5.302",
-          "Microsoft.VisualStudio.Threading.Only": "17.14.15",
-          "Microsoft.VisualStudio.Validation": "17.13.22",
-          "Nerdbank.MessagePack": "1.2.4",
-          "Nerdbank.Streams": "2.13.16",
-          "Newtonsoft.Json": "13.0.3"
-        }
-      },
       "System.ClientModel": {
         "type": "Transitive",
         "resolved": "1.16.0",
@@ -952,14 +737,6 @@
         "type": "Transitive",
         "resolved": "7.0.0",
         "contentHash": "GLltyqEsE5/3IE+zYRP5sNa1l44qKl9v+bfdMcwg+M9qnQf47wK3H0SUR/T+3N4JEQXF3vV4CSuuo0rsg+nq2A=="
-      },
-      "System.Drawing.Common": {
-        "type": "Transitive",
-        "resolved": "6.0.0",
-        "contentHash": "NfuoKUiP2nUWwKZN6twGqXioIe1zVD0RIj2t976A+czLHr2nY454RwwXs6JU9Htc6mwqL6Dn/nEL3dpVf2jOhg==",
-        "dependencies": {
-          "Microsoft.Win32.SystemEvents": "6.0.0"
-        }
       },
       "System.IO.Hashing": {
         "type": "Transitive",
@@ -1051,14 +828,6 @@
           "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
       },
-      "PrismAI.RAG.Abstractions.Agents": {
-        "type": "Project",
-        "dependencies": {
-          "Microsoft.Agents.AI.Abstractions": "[1.29.0, )",
-          "Microsoft.Agents.AI.Workflows": "[1.29.0, )",
-          "PrismAI.RAG.Abstractions": "[0.1.0, )"
-        }
-      },
       "PrismAI.RAG.Client": {
         "type": "Project",
         "dependencies": {
@@ -1069,8 +838,7 @@
       "PrismAI.RAG.Plugins.Sdk": {
         "type": "Project",
         "dependencies": {
-          "PrismAI.RAG.Abstractions": "[0.1.0, )",
-          "PrismAI.RAG.Abstractions.Agents": "[0.1.0, )"
+          "PrismAI.RAG.Abstractions": "[0.1.0, )"
         }
       },
       "PrismAI.RAG.SharedKernel": {
@@ -1081,50 +849,9 @@
         "dependencies": {
           "PrismAI.Gateway.Abstractions": "[1.0.0-alpha.1, )",
           "PrismAI.RAG.Abstractions": "[0.1.0, )",
-          "PrismAI.RAG.Abstractions.Agents": "[0.1.0, )",
+          "PrismRag.Models.Contracts": "[0.1.0, )",
           "Testcontainers.PostgreSql": "[4.17.0, )",
           "xunit.v3.extensibility.core": "[4.0.3, )"
-        }
-      },
-      "PrismAI.Workflow": {
-        "type": "Project",
-        "dependencies": {
-          "JsonSchema.Net": "[7.3.4, )",
-          "Microsoft.Agents.AI.Workflows": "[1.29.0, )",
-          "Microsoft.Extensions.AI.Abstractions": "[11.1.0, )",
-          "PrismAI.Gateway.Abstractions": "[1.0.0-alpha.1, )"
-        }
-      },
-      "prismrag.agents": {
-        "type": "Project",
-        "dependencies": {
-          "Cronos": "[0.11.1, )",
-          "PrismRag.AI": "[0.1.0, )",
-          "PrismRag.Agents.Contracts": "[0.1.0, )",
-          "PrismRag.Identity.Contracts": "[0.1.0, )",
-          "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Knowledge.Contracts": "[0.1.0, )",
-          "PrismRag.Models.Contracts": "[0.1.0, )",
-          "PrismRag.Platform.Contracts": "[0.1.0, )",
-          "PrismRag.Retrieval.Contracts": "[0.1.0, )"
-        }
-      },
-      "prismrag.agents.contracts": {
-        "type": "Project",
-        "dependencies": {
-          "PrismAI.RAG.Abstractions": "[0.1.0, )",
-          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
-        }
-      },
-      "prismrag.ai": {
-        "type": "Project",
-        "dependencies": {
-          "Fluid.Core": "[3.0.0, )",
-          "PrismAI.RAG.Abstractions": "[0.1.0, )",
-          "PrismAI.RAG.Abstractions.Agents": "[0.1.0, )",
-          "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Memory.Contracts": "[0.1.0, )",
-          "PrismRag.Retrieval.Contracts": "[0.1.0, )"
         }
       },
       "prismrag.api": {
@@ -1133,12 +860,8 @@
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
           "ModelContextProtocol.AspNetCore": "[2.4.0, )",
           "PrismAI.RAG.Testing": "[0.1.0, )",
-          "PrismRag.AI": "[0.1.0, )",
-          "PrismRag.Agents": "[0.1.0, )",
-          "PrismRag.Channels": "[0.1.0, )",
           "PrismRag.Compilation": "[0.1.0, )",
           "PrismRag.Connectors": "[0.1.0, )",
-          "PrismRag.Conversations": "[0.1.0, )",
           "PrismRag.Identity": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Ingestion": "[0.1.0, )",
@@ -1149,14 +872,12 @@
           "PrismRag.Plugins.Analysis.Cjk": "[0.1.0, )",
           "PrismRag.Plugins.Analysis.Standard": "[0.1.0, )",
           "PrismRag.Plugins.Cache.Redis": "[0.1.0, )",
-          "PrismRag.Plugins.Channels": "[0.1.0, )",
           "PrismRag.Plugins.Chunking": "[0.1.0, )",
           "PrismRag.Plugins.Compilation": "[0.1.0, )",
           "PrismRag.Plugins.Connectors.Productivity": "[0.1.0, )",
           "PrismRag.Plugins.Connectors.Storage": "[0.1.0, )",
           "PrismRag.Plugins.Connectors.Web": "[0.1.0, )",
           "PrismRag.Plugins.Enrichment": "[0.1.0, )",
-          "PrismRag.Plugins.Nodes": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Docling": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.DocumentIntelligence": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Email": "[0.1.0, )",
@@ -1172,8 +893,6 @@
           "PrismRag.Plugins.Queue.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Queue.RabbitMq": "[0.1.0, )",
           "PrismRag.Plugins.Rerank.Http": "[0.1.0, )",
-          "PrismRag.Plugins.Sandbox.Container": "[0.1.0, )",
-          "PrismRag.Plugins.Sandbox.Remote": "[0.1.0, )",
           "PrismRag.Plugins.Scanning.Clamd": "[0.1.0, )",
           "PrismRag.Plugins.Search.AzureAISearch": "[0.1.0, )",
           "PrismRag.Plugins.Search.Elasticsearch": "[0.1.0, )",
@@ -1189,49 +908,11 @@
           "PrismRag.Plugins.Storage.FileSystem": "[0.1.0, )",
           "PrismRag.Plugins.Storage.Gcs": "[0.1.0, )",
           "PrismRag.Plugins.Storage.S3": "[0.1.0, )",
-          "PrismRag.Plugins.Tools.Code": "[0.1.0, )",
-          "PrismRag.Plugins.Tools.Email": "[0.1.0, )",
-          "PrismRag.Plugins.Tools.Http": "[0.1.0, )",
-          "PrismRag.Plugins.Tools.Mcp": "[0.1.0, )",
-          "PrismRag.Plugins.Tools.Retrieval": "[0.1.0, )",
-          "PrismRag.Plugins.Tools.Scholar": "[0.1.0, )",
-          "PrismRag.Plugins.Tools.Sql": "[0.1.0, )",
-          "PrismRag.Plugins.Tools.Web": "[0.1.0, )",
           "PrismRag.Plugins.WebSearch.Brave": "[0.1.0, )",
           "PrismRag.Plugins.WebSearch.SearXng": "[0.1.0, )",
-          "PrismRag.Plugins.WorkflowHost.PrismWorkflow": "[0.1.0, )",
           "PrismRag.Retrieval": "[0.1.0, )",
           "PrismRag.ServiceDefaults": "[0.1.0, )",
           "PrismRag.Templates": "[0.1.0, )"
-        }
-      },
-      "prismrag.apphost": {
-        "type": "Project",
-        "dependencies": {
-          "Aspire.Hosting.AppHost": "[17.0.0, )",
-          "Aspire.Hosting.Dotnet": "[17.0.0, )",
-          "Aspire.Hosting.PostgreSQL": "[17.0.0, )",
-          "PrismRag.Api": "[0.1.0, )",
-          "PrismRag.Migrator": "[0.1.0, )",
-          "PrismRag.Worker": "[0.1.0, )",
-          "YamlDotNet": "[18.1.2, )"
-        }
-      },
-      "prismrag.channels": {
-        "type": "Project",
-        "dependencies": {
-          "PrismAI.RAG.Abstractions.Agents": "[0.1.0, )",
-          "PrismRag.Agents.Contracts": "[0.1.0, )",
-          "PrismRag.Channels.Contracts": "[0.1.0, )",
-          "PrismRag.Conversations.Contracts": "[0.1.0, )",
-          "PrismRag.Identity.Contracts": "[0.1.0, )",
-          "PrismRag.Infrastructure": "[0.1.0, )"
-        }
-      },
-      "prismrag.channels.contracts": {
-        "type": "Project",
-        "dependencies": {
-          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
       },
       "prismrag.compilation": {
@@ -1263,26 +944,6 @@
         "dependencies": {
           "PrismAI.RAG.Abstractions": "[0.1.0, )",
           "PrismAI.RAG.SharedKernel": "[0.1.0, )"
-        }
-      },
-      "prismrag.conversations": {
-        "type": "Project",
-        "dependencies": {
-          "PrismRag.AI": "[0.1.0, )",
-          "PrismRag.Conversations.Contracts": "[0.1.0, )",
-          "PrismRag.Identity.Contracts": "[0.1.0, )",
-          "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Models.Contracts": "[0.1.0, )",
-          "PrismRag.Platform.Contracts": "[0.1.0, )",
-          "PrismRag.Retrieval.Contracts": "[0.1.0, )"
-        }
-      },
-      "prismrag.conversations.contracts": {
-        "type": "Project",
-        "dependencies": {
-          "PrismAI.RAG.Abstractions": "[0.1.0, )",
-          "PrismAI.RAG.SharedKernel": "[0.1.0, )",
-          "PrismRag.Retrieval.Contracts": "[0.1.0, )"
         }
       },
       "prismrag.evaluation": {
@@ -1343,12 +1004,8 @@
       "prismrag.infrastructure.migrations.postgres": {
         "type": "Project",
         "dependencies": {
-          "PrismRag.AI": "[0.1.0, )",
-          "PrismRag.Agents": "[0.1.0, )",
-          "PrismRag.Channels": "[0.1.0, )",
           "PrismRag.Compilation": "[0.1.0, )",
           "PrismRag.Connectors": "[0.1.0, )",
-          "PrismRag.Conversations": "[0.1.0, )",
           "PrismRag.Identity": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Ingestion": "[0.1.0, )",
@@ -1361,7 +1018,6 @@
       "prismrag.ingestion": {
         "type": "Project",
         "dependencies": {
-          "PrismRag.AI": "[0.1.0, )",
           "PrismRag.Identity.Contracts": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Ingestion.Contracts": "[0.1.0, )",
@@ -1403,17 +1059,6 @@
         "type": "Project",
         "dependencies": {
           "PrismAI.RAG.SharedKernel": "[0.1.0, )"
-        }
-      },
-      "prismrag.migrator": {
-        "type": "Project",
-        "dependencies": {
-          "PrismRag.Infrastructure.Migrations.Postgres": "[0.1.0, )",
-          "PrismRag.Plugins.Queue.Postgres": "[0.1.0, )",
-          "PrismRag.Plugins.Search.Postgres": "[0.1.0, )",
-          "PrismRag.Plugins.Secrets.DataProtection": "[0.1.0, )",
-          "PrismRag.Plugins.WorkflowHost.PrismWorkflow": "[0.1.0, )",
-          "PrismRag.ServiceDefaults": "[0.1.0, )"
         }
       },
       "prismrag.models.contracts": {
@@ -1473,13 +1118,6 @@
           "StackExchange.Redis": "[3.4.35, )"
         }
       },
-      "prismrag.plugins.channels": {
-        "type": "Project",
-        "dependencies": {
-          "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )",
-          "PrismRag.Infrastructure": "[0.1.0, )"
-        }
-      },
       "prismrag.plugins.chunking": {
         "type": "Project",
         "dependencies": {
@@ -1517,16 +1155,6 @@
         "type": "Project",
         "dependencies": {
           "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )"
-        }
-      },
-      "prismrag.plugins.nodes": {
-        "type": "Project",
-        "dependencies": {
-          "DocumentFormat.OpenXml": "[3.5.1, )",
-          "Markdig": "[1.6.0, )",
-          "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )",
-          "PrismRag.AI": "[0.1.0, )",
-          "PrismRag.Models.Contracts": "[0.1.0, )"
         }
       },
       "prismrag.plugins.parsing.docling": {
@@ -1647,20 +1275,6 @@
           "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )"
         }
       },
-      "prismrag.plugins.sandbox.container": {
-        "type": "Project",
-        "dependencies": {
-          "Docker.DotNet.Enhanced": "[4.3.3, )",
-          "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )"
-        }
-      },
-      "prismrag.plugins.sandbox.remote": {
-        "type": "Project",
-        "dependencies": {
-          "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
-          "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )"
-        }
-      },
       "prismrag.plugins.scanning.clamd": {
         "type": "Project",
         "dependencies": {
@@ -1772,63 +1386,6 @@
           "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )"
         }
       },
-      "prismrag.plugins.tools.code": {
-        "type": "Project",
-        "dependencies": {
-          "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )",
-          "PrismRag.AI": "[0.1.0, )"
-        }
-      },
-      "prismrag.plugins.tools.email": {
-        "type": "Project",
-        "dependencies": {
-          "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )"
-        }
-      },
-      "prismrag.plugins.tools.http": {
-        "type": "Project",
-        "dependencies": {
-          "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )",
-          "PrismRag.AI": "[0.1.0, )"
-        }
-      },
-      "prismrag.plugins.tools.mcp": {
-        "type": "Project",
-        "dependencies": {
-          "ModelContextProtocol": "[2.4.0, )",
-          "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )",
-          "PrismRag.AI": "[0.1.0, )"
-        }
-      },
-      "prismrag.plugins.tools.retrieval": {
-        "type": "Project",
-        "dependencies": {
-          "Jint": "[4.18.1, )",
-          "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )",
-          "PrismRag.AI": "[0.1.0, )"
-        }
-      },
-      "prismrag.plugins.tools.scholar": {
-        "type": "Project",
-        "dependencies": {
-          "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )"
-        }
-      },
-      "prismrag.plugins.tools.sql": {
-        "type": "Project",
-        "dependencies": {
-          "MySqlConnector": "[3.0.0, )",
-          "Npgsql": "[11.0.0, )",
-          "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )"
-        }
-      },
-      "prismrag.plugins.tools.web": {
-        "type": "Project",
-        "dependencies": {
-          "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )",
-          "PrismRag.Plugins.Parsing.Web": "[0.1.0, )"
-        }
-      },
       "prismrag.plugins.websearch.brave": {
         "type": "Project",
         "dependencies": {
@@ -1841,15 +1398,6 @@
         "dependencies": {
           "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
           "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )"
-        }
-      },
-      "prismrag.plugins.workflowhost.prismworkflow": {
-        "type": "Project",
-        "dependencies": {
-          "Npgsql": "[11.0.0, )",
-          "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )",
-          "PrismAI.Workflow": "[1.0.0, )",
-          "PrismRag.AI": "[0.1.0, )"
         }
       },
       "prismrag.retrieval": {
@@ -1906,175 +1454,11 @@
           "PrismRag.Plugins.Analysis.Standard": "[0.1.0, )"
         }
       },
-      "prismrag.worker": {
-        "type": "Project",
-        "dependencies": {
-          "PrismAI.RAG.Testing": "[0.1.0, )",
-          "PrismRag.AI": "[0.1.0, )",
-          "PrismRag.Agents": "[0.1.0, )",
-          "PrismRag.Channels": "[0.1.0, )",
-          "PrismRag.Compilation": "[0.1.0, )",
-          "PrismRag.Connectors": "[0.1.0, )",
-          "PrismRag.Conversations": "[0.1.0, )",
-          "PrismRag.Identity": "[0.1.0, )",
-          "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Ingestion": "[0.1.0, )",
-          "PrismRag.Knowledge": "[0.1.0, )",
-          "PrismRag.Memory": "[0.1.0, )",
-          "PrismRag.ParserHost": "[0.1.0, )",
-          "PrismRag.Platform": "[0.1.0, )",
-          "PrismRag.Plugins.Analysis.Cjk": "[0.1.0, )",
-          "PrismRag.Plugins.Analysis.Standard": "[0.1.0, )",
-          "PrismRag.Plugins.Cache.Redis": "[0.1.0, )",
-          "PrismRag.Plugins.Channels": "[0.1.0, )",
-          "PrismRag.Plugins.Chunking": "[0.1.0, )",
-          "PrismRag.Plugins.Compilation": "[0.1.0, )",
-          "PrismRag.Plugins.Connectors.Productivity": "[0.1.0, )",
-          "PrismRag.Plugins.Connectors.Storage": "[0.1.0, )",
-          "PrismRag.Plugins.Connectors.Web": "[0.1.0, )",
-          "PrismRag.Plugins.Enrichment": "[0.1.0, )",
-          "PrismRag.Plugins.Nodes": "[0.1.0, )",
-          "PrismRag.Plugins.Parsing.Docling": "[0.1.0, )",
-          "PrismRag.Plugins.Parsing.DocumentIntelligence": "[0.1.0, )",
-          "PrismRag.Plugins.Parsing.Email": "[0.1.0, )",
-          "PrismRag.Plugins.Parsing.Layout.Onnx": "[0.1.0, )",
-          "PrismRag.Plugins.Parsing.Media": "[0.1.0, )",
-          "PrismRag.Plugins.Parsing.Office": "[0.1.0, )",
-          "PrismRag.Plugins.Parsing.Pdf": "[0.1.0, )",
-          "PrismRag.Plugins.Parsing.Text": "[0.1.0, )",
-          "PrismRag.Plugins.Parsing.Vision": "[0.1.0, )",
-          "PrismRag.Plugins.Parsing.Web": "[0.1.0, )",
-          "PrismRag.Plugins.Queue.AzureServiceBus": "[0.1.0, )",
-          "PrismRag.Plugins.Queue.Nats": "[0.1.0, )",
-          "PrismRag.Plugins.Queue.Postgres": "[0.1.0, )",
-          "PrismRag.Plugins.Queue.RabbitMq": "[0.1.0, )",
-          "PrismRag.Plugins.Rerank.Http": "[0.1.0, )",
-          "PrismRag.Plugins.Sandbox.Container": "[0.1.0, )",
-          "PrismRag.Plugins.Sandbox.Remote": "[0.1.0, )",
-          "PrismRag.Plugins.Scanning.Clamd": "[0.1.0, )",
-          "PrismRag.Plugins.Search.AzureAISearch": "[0.1.0, )",
-          "PrismRag.Plugins.Search.Elasticsearch": "[0.1.0, )",
-          "PrismRag.Plugins.Search.OpenSearch": "[0.1.0, )",
-          "PrismRag.Plugins.Search.Postgres": "[0.1.0, )",
-          "PrismRag.Plugins.Search.Qdrant": "[0.1.0, )",
-          "PrismRag.Plugins.Search.VectorData": "[0.1.0, )",
-          "PrismRag.Plugins.Secrets.Aws": "[0.1.0, )",
-          "PrismRag.Plugins.Secrets.AzureKeyVault": "[0.1.0, )",
-          "PrismRag.Plugins.Secrets.DataProtection": "[0.1.0, )",
-          "PrismRag.Plugins.Secrets.Vault": "[0.1.0, )",
-          "PrismRag.Plugins.Storage.AzureBlob": "[0.1.0, )",
-          "PrismRag.Plugins.Storage.FileSystem": "[0.1.0, )",
-          "PrismRag.Plugins.Storage.Gcs": "[0.1.0, )",
-          "PrismRag.Plugins.Storage.S3": "[0.1.0, )",
-          "PrismRag.Plugins.Tools.Code": "[0.1.0, )",
-          "PrismRag.Plugins.Tools.Email": "[0.1.0, )",
-          "PrismRag.Plugins.Tools.Http": "[0.1.0, )",
-          "PrismRag.Plugins.Tools.Mcp": "[0.1.0, )",
-          "PrismRag.Plugins.Tools.Retrieval": "[0.1.0, )",
-          "PrismRag.Plugins.Tools.Scholar": "[0.1.0, )",
-          "PrismRag.Plugins.Tools.Sql": "[0.1.0, )",
-          "PrismRag.Plugins.Tools.Web": "[0.1.0, )",
-          "PrismRag.Plugins.WebSearch.Brave": "[0.1.0, )",
-          "PrismRag.Plugins.WebSearch.SearXng": "[0.1.0, )",
-          "PrismRag.Plugins.WorkflowHost.PrismWorkflow": "[0.1.0, )",
-          "PrismRag.Retrieval": "[0.1.0, )",
-          "PrismRag.ServiceDefaults": "[0.1.0, )",
-          "PrismRag.Templates": "[0.1.0, )"
-        }
-      },
       "AngleSharp": {
         "type": "CentralTransitive",
         "requested": "[1.10.5, )",
         "resolved": "1.10.5",
         "contentHash": "+XcQgYnOCjizDLpBImAscxgyje0ypUdWXvP+TDEVowygb50J6frELXN3YD2SjOR/BuJInWUr6tFUwl9WN1l31w=="
-      },
-      "Anthropic": {
-        "type": "CentralTransitive",
-        "requested": "[13.13.0, )",
-        "resolved": "13.13.0",
-        "contentHash": "KWCBDIQYfbDICd+2IO9dulLLvXTPqgFkJCRBoB2ITsEIGNODwsF16J6PFUm7lBXRyWBICe8lEDwcgj/fPw4r7A==",
-        "dependencies": {
-          "Microsoft.Extensions.AI.Abstractions": "10.5.1"
-        }
-      },
-      "Aspire.Hosting.AppHost": {
-        "type": "CentralTransitive",
-        "requested": "[17.0.0, )",
-        "resolved": "17.0.0",
-        "contentHash": "LbLxTi7CLuF5QSDQqQqdZpkqhB1EpxPf+VMpHKOPYJBeFiIBX3opriAuJZsmjiaY3gXGMk4sJwXiNLRAUXZr3w==",
-        "dependencies": {
-          "AspNetCore.HealthChecks.Uris": "9.0.0",
-          "Aspire.Hosting": "17.0.0",
-          "Google.Protobuf": "3.36.1",
-          "Grpc.AspNetCore": "2.83.0",
-          "Grpc.Net.ClientFactory": "2.83.0",
-          "Grpc.Tools": "2.83.0",
-          "Hex1b": "0.173.0",
-          "KubernetesClient": "19.0.2",
-          "MessagePack": "2.5.307",
-          "ModelContextProtocol": "1.4.1",
-          "Newtonsoft.Json": "13.0.4",
-          "OpenTelemetry.Exporter.OpenTelemetryProtocol": "1.18.0",
-          "OpenTelemetry.Extensions.Hosting": "1.18.0",
-          "Polly.Core": "8.7.0",
-          "Semver": "3.0.0",
-          "StreamJsonRpc": "2.25.29",
-          "System.IO.Hashing": "11.0.0",
-          "YamlDotNet": "18.1.0"
-        }
-      },
-      "Aspire.Hosting.Dotnet": {
-        "type": "CentralTransitive",
-        "requested": "[17.0.0, )",
-        "resolved": "17.0.0",
-        "contentHash": "pMjDDdJ2VscLxlvfUTSVpP5Dx9qTwPDF3+f4qePTY7ExYlemlAqDwwJwSPL4t+errtBrq7Mlz6gwPEsMpaQ7IA==",
-        "dependencies": {
-          "AspNetCore.HealthChecks.Uris": "9.0.0",
-          "Aspire.Hosting": "17.0.0",
-          "Google.Protobuf": "3.36.1",
-          "Grpc.AspNetCore": "2.83.0",
-          "Grpc.Net.ClientFactory": "2.83.0",
-          "Grpc.Tools": "2.83.0",
-          "Hex1b": "0.173.0",
-          "KubernetesClient": "19.0.2",
-          "MessagePack": "2.5.307",
-          "ModelContextProtocol": "1.4.1",
-          "Newtonsoft.Json": "13.0.4",
-          "OpenTelemetry.Exporter.OpenTelemetryProtocol": "1.18.0",
-          "OpenTelemetry.Extensions.Hosting": "1.18.0",
-          "Polly.Core": "8.7.0",
-          "Semver": "3.0.0",
-          "StreamJsonRpc": "2.25.29",
-          "System.IO.Hashing": "10.0.15",
-          "YamlDotNet": "18.1.0"
-        }
-      },
-      "Aspire.Hosting.PostgreSQL": {
-        "type": "CentralTransitive",
-        "requested": "[17.0.0, )",
-        "resolved": "17.0.0",
-        "contentHash": "wlzR7WC/s4ALXKWYgAnEsRPS6lSVEzqLAvIdEWxDb79tSKz9X6N2XPU/eNtclw0a5ms/OBwdRgK+HmOTI7xDCg==",
-        "dependencies": {
-          "AspNetCore.HealthChecks.NpgSql": "9.0.0",
-          "AspNetCore.HealthChecks.Uris": "9.0.0",
-          "Aspire.Hosting": "17.0.0",
-          "Google.Protobuf": "3.36.1",
-          "Grpc.AspNetCore": "2.83.0",
-          "Grpc.Net.ClientFactory": "2.83.0",
-          "Grpc.Tools": "2.83.0",
-          "Hex1b": "0.173.0",
-          "KubernetesClient": "19.0.2",
-          "MessagePack": "2.5.307",
-          "ModelContextProtocol": "1.4.1",
-          "Newtonsoft.Json": "13.0.4",
-          "OpenTelemetry.Exporter.OpenTelemetryProtocol": "1.18.0",
-          "OpenTelemetry.Extensions.Hosting": "1.18.0",
-          "Polly.Core": "8.7.0",
-          "Semver": "3.0.0",
-          "StreamJsonRpc": "2.25.29",
-          "System.IO.Hashing": "10.0.15",
-          "YamlDotNet": "18.1.0"
-        }
       },
       "AWSSDK.KeyManagementService": {
         "type": "CentralTransitive",
@@ -2193,19 +1577,6 @@
         "resolved": "34.1.0",
         "contentHash": "h5nMzKDFkOE/rJs4HBa1Tlj+fFvJlO+XXJd8gvguaK3Gzm7rO14C0ljyZ8tMBHsfg0szoL5RIIpEMGnaslR1uA=="
       },
-      "Docker.DotNet.Enhanced": {
-        "type": "CentralTransitive",
-        "requested": "[4.3.3, )",
-        "resolved": "4.3.3",
-        "contentHash": "nGicLwvd42FhRk+khY5uS6cx49ErNdwYKnYBg0F4m4BDKLp/R77AVmmN9xAiqI3W/wN5ZCHkdUhgxf5ORkZuFQ==",
-        "dependencies": {
-          "Docker.DotNet.Enhanced.Handler.Abstractions": "4.3.3",
-          "Docker.DotNet.Enhanced.LegacyHttp": "4.3.3",
-          "Docker.DotNet.Enhanced.NPipe": "4.3.3",
-          "Docker.DotNet.Enhanced.NativeHttp": "4.3.3",
-          "Docker.DotNet.Enhanced.Unix": "4.3.3"
-        }
-      },
       "DocumentFormat.OpenXml": {
         "type": "CentralTransitive",
         "requested": "[3.5.1, )",
@@ -2237,15 +1608,6 @@
         "resolved": "12.2.0",
         "contentHash": "DR3lFbdnKucaaj1/8zMNOACMz/64igzox1yVZSFVsLxYB5mxAB+wFP1WZ8fjwrZnbU1KA1DoMzHKYKxUfuZ4wQ=="
       },
-      "Fluid.Core": {
-        "type": "CentralTransitive",
-        "requested": "[3.0.0, )",
-        "resolved": "3.0.0",
-        "contentHash": "6upSUbyz4K7WyDBpZbXYud7Ck4cvUog8XE0I5AObzJHPN0ZEtl3foR5PXt3DqimTa/3xf3uMqw4f+gPalDVWZA==",
-        "dependencies": {
-          "Parlot": "2.3.1"
-        }
-      },
       "Google.Cloud.Storage.V1": {
         "type": "CentralTransitive",
         "requested": "[5.1.0, )",
@@ -2256,61 +1618,11 @@
           "Google.Apis.Storage.v1": "[1.76.0.4250, 2.0.0)"
         }
       },
-      "Jint": {
-        "type": "CentralTransitive",
-        "requested": "[4.18.1, )",
-        "resolved": "4.18.1",
-        "contentHash": "fNUiVAyVQnCZYfa6rbesGHSRViwO3dG62LwUjqE/OqDX3GnSC1z64WHttZQ9CII/vB2W/xVQkZ7yz+p95okysg==",
-        "dependencies": {
-          "Acornima": "1.9.1"
-        }
-      },
       "Markdig": {
         "type": "CentralTransitive",
         "requested": "[1.6.0, )",
         "resolved": "1.6.0",
         "contentHash": "rJEpDfPM8wrfXUgkNejjg2bJN9bciy44uVyRwKUI+92CnSmbaLeJTLPYcCdvgM4RFsKrhs8d2H2hO78yZpMl3g=="
-      },
-      "Microsoft.Agents.AI": {
-        "type": "CentralTransitive",
-        "requested": "[1.29.0, )",
-        "resolved": "1.29.0",
-        "contentHash": "yjw9Xf126GoETTt8203tPx3CP7H+/Xra7Q02NzWGXRdFF4xtx3RXwlsFE8bZ11ZJyA+pkEXPPnVQVKhFDmdWRw==",
-        "dependencies": {
-          "Microsoft.Agents.AI.Abstractions": "1.29.0",
-          "Microsoft.Extensions.AI": "11.0.1",
-          "Microsoft.Extensions.AI.Abstractions": "11.0.1",
-          "Microsoft.Extensions.AI.Evaluation": "11.0.1",
-          "Microsoft.Extensions.Compliance.Abstractions": "11.0.1",
-          "Microsoft.Extensions.VectorData.Abstractions": "11.0.1",
-          "Microsoft.ML.Tokenizers": "2.0.0"
-        }
-      },
-      "Microsoft.Agents.AI.Abstractions": {
-        "type": "CentralTransitive",
-        "requested": "[1.29.0, )",
-        "resolved": "1.29.0",
-        "contentHash": "HClPxhauCjHe9tJFUjtuEmnSIu3Y0aMiYJS4vJGh/6AuvP/yDqsFYhdQO/RjV1Gcz0w9rBoo7xvgD88eBJbXlg==",
-        "dependencies": {
-          "Microsoft.Extensions.AI.Abstractions": "11.0.1"
-        }
-      },
-      "Microsoft.Agents.AI.Workflows": {
-        "type": "CentralTransitive",
-        "requested": "[1.29.0, )",
-        "resolved": "1.29.0",
-        "contentHash": "deS78YNrWroMeQrqo8+VfM9+y0z7Ep1Oje5fhsRO7WnqS0do4tQCJTgXyaXnpjtUCIRTDGZuNQN4u6F9q4apUg==",
-        "dependencies": {
-          "Microsoft.Agents.AI": "1.29.0",
-          "Microsoft.Agents.AI.Abstractions": "1.29.0",
-          "Microsoft.Extensions.AI": "11.0.1",
-          "Microsoft.Extensions.AI.Abstractions": "11.0.1",
-          "Microsoft.Extensions.AI.Evaluation": "11.0.1",
-          "Microsoft.Extensions.Compliance.Abstractions": "11.0.1",
-          "Microsoft.Extensions.VectorData.Abstractions": "11.0.1",
-          "Microsoft.ML.Tokenizers": "2.0.0",
-          "OpenTelemetry.Api": "1.21.0"
-        }
       },
       "Microsoft.AspNetCore.Mvc.Testing": {
         "type": "CentralTransitive",
@@ -2373,16 +1685,6 @@
         "contentHash": "kvW+2dqxkZS6kgFTSTCB/wU+2i0WJLeqqYtl2sIfMnPsyXaXMpov4oTygtMmN3UBb189+EY2/KlQWKl1viiuUA==",
         "dependencies": {
           "Microsoft.Extensions.AI.Abstractions": "11.1.0"
-        }
-      },
-      "Microsoft.Extensions.AI.OpenAI": {
-        "type": "CentralTransitive",
-        "requested": "[11.1.0, )",
-        "resolved": "11.1.0",
-        "contentHash": "t7U4HjjX1obcJFbNqjc2NIsXd3OuT64KS/5LRrTx+JqtGlab5BtVwwFKyMJGdAvNiV96YvVbZsIgZTVeAdaHJQ==",
-        "dependencies": {
-          "Microsoft.Extensions.AI.Abstractions": "11.1.0",
-          "OpenAI": "2.15.0"
         }
       },
       "Microsoft.Extensions.Http.Resilience": {
@@ -2488,12 +1790,6 @@
           "ModelContextProtocol": "[2.4.0]"
         }
       },
-      "MySqlConnector": {
-        "type": "CentralTransitive",
-        "requested": "[3.0.0, )",
-        "resolved": "3.0.0",
-        "contentHash": "ioYpdWl4xa9iVNsnWzIsYUuSr5MJ3KRZJ69QvzQdfDd1ax6s6GDXs65gCTt/eY/fzG4IiYxCgiu5urWUfk3AwQ=="
-      },
       "NATS.Net": {
         "type": "CentralTransitive",
         "requested": "[3.4.1, )",
@@ -2526,16 +1822,6 @@
           "Microsoft.EntityFrameworkCore": "[11.0.0, 12.0.0)",
           "Microsoft.EntityFrameworkCore.Relational": "[11.0.0, 12.0.0)",
           "Npgsql": "11.0.0"
-        }
-      },
-      "OllamaSharp": {
-        "type": "CentralTransitive",
-        "requested": "[5.5.2, )",
-        "resolved": "5.5.2",
-        "contentHash": "oI/dJ5xk9X2eAUSv0kvN26LtN900muLdmyFAIQLUkzOJZi4blIfQzPdkHWH8i5/Tf9SQVoc2pxTz3Tjfrp7qlQ==",
-        "dependencies": {
-          "Microsoft.Extensions.AI": "10.8.0",
-          "Microsoft.Extensions.AI.Abstractions": "10.8.0"
         }
       },
       "OpenTelemetry": {

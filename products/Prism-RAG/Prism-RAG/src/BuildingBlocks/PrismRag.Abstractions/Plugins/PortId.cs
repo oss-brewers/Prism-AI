@@ -27,14 +27,10 @@ public readonly record struct PortId(string Value)
     /// <summary>The secret store.</summary>
     public static PortId SecretStore { get; } = new("SecretStore");
 
-    /// <summary>The code sandbox.</summary>
-    public static PortId Sandbox { get; } = new("Sandbox");
 
     /// <summary>The usage sink.</summary>
     public static PortId UsageSink { get; } = new("UsageSink");
 
-    /// <summary>The workflow host, which executes runs and keeps them durable (ADR-028).</summary>
-    public static PortId WorkflowHost { get; } = new("WorkflowHost");
 
     /// <summary>
     /// The distributed cache, the second level of the platform's caches shared by its hosts. Optional: without a
@@ -65,8 +61,6 @@ public readonly record struct PortId(string Value)
     /// <summary>Data-source connectors.</summary>
     public static PortId Connector { get; } = new("Connector");
 
-    /// <summary>Chat channels.</summary>
-    public static PortId Channel { get; } = new("Channel");
 
     /// <summary>Web search providers.</summary>
     public static PortId WebSearch { get; } = new("WebSearch");
@@ -80,27 +74,32 @@ public readonly record struct PortId(string Value)
     /// <summary>Fusion strategies.</summary>
     public static PortId FusionStrategy { get; } = new("FusionStrategy");
 
-    /// <summary>Agent tool providers.</summary>
-    public static PortId AgentTool { get; } = new("AgentTool");
 
-    /// <summary>Workflow node factories.</summary>
-    public static PortId WorkflowNode { get; } = new("WorkflowNode");
 
-    /// <summary>Context provider factories.</summary>
-    public static PortId ContextProvider { get; } = new("ContextProvider");
 
     /// <summary>Scanners of uploaded content (FR-FILE-008): every one the deployment enables scans each upload before it is kept.</summary>
     public static PortId ContentScanner { get; } = new("ContentScanner");
 
-    /// <summary>
-    /// Protocol adapters (FR-API-021, WP-10.6): optional surfaces of the API host that expose published agents through
-    /// another protocol, such as Agent-to-Agent or AG-UI. Each maps its routes through an endpoint module of its own.
-    /// </summary>
-    public static PortId ProtocolAdapter { get; } = new("ProtocolAdapter");
 
     /// <summary>The infrastructure ports, in the order the host checks them at start-up.</summary>
     public static IReadOnlyList<PortId> Infrastructure { get; } =
-        [SearchIndex, BlobStore, JobQueue, EventBus, Leases, SecretStore, Sandbox, UsageSink, WorkflowHost, Cache];
+        [SearchIndex, BlobStore, JobQueue, EventBus, Leases, SecretStore, UsageSink, Cache];
+
+    /// <summary>
+    /// The ports contract version 2.0 removed (C3.6, L01 section 7), each with where it went: a plugin that implements one
+    /// is refused with that message.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> Removed { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["Sandbox"] = "code sandboxes are Prism-Agents' (its sandbox providers)",
+        ["WorkflowHost"] = "runs are hosted by Prism-Agents and Prism AI Workflow; ingestion runs on the stage runner",
+        ["ModelProvider"] = "model providers are Prism Gateway's (register an IModelProvider under GatewayProvider)",
+        ["Channel"] = "chat channels are Prism AI Studio's",
+        ["AgentTool"] = "agent tools are Prism AI Studio's and Prism-Agents'",
+        ["WorkflowNode"] = "canvas nodes are Prism AI Studio's",
+        ["ContextProvider"] = "context providers are Prism-Agents' (its Prism-RAG connection)",
+        ["ProtocolAdapter"] = "protocol adapters are Prism-Agents'",
+    };
 
     /// <summary>True for a port that one named provider serves; false for a catalogue port.</summary>
     public bool IsInfrastructure => Infrastructure.Contains(this);

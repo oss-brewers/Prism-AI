@@ -11,7 +11,7 @@ public enum HostRoles
     /// <summary>Nothing.</summary>
     None = 0,
 
-    /// <summary>Serves the public HTTP API and the web client.</summary>
+    /// <summary>Serves the public HTTP API.</summary>
     Api = 1 << 0,
 
     /// <summary>Runs ingestion jobs.</summary>
@@ -23,17 +23,13 @@ public enum HostRoles
     /// <summary>Runs connector synchronisation.</summary>
     Sync = 1 << 3,
 
-    /// <summary>Runs detached and resumed agent runs.</summary>
-    Runs = 1 << 4,
-
-    /// <summary>Holds the connections of chat channels.</summary>
-    Channels = 1 << 5,
+    // 1 << 4 and 1 << 5 were the runs and channels roles, which left with the agents and channels (C3.3).
 
     /// <summary>Runs the schedules and the housekeeping that one instance at a time may do.</summary>
     Scheduler = 1 << 6,
 
     /// <summary>Every background role: all but <see cref="Api"/>.</summary>
-    Background = Ingestion | Compilation | Sync | Runs | Channels | Scheduler,
+    Background = Ingestion | Compilation | Sync | Scheduler,
 }
 
 /// <summary>The kind of host executable. It decides which roles the host may and must have.</summary>
@@ -82,8 +78,6 @@ public sealed class HostRoleOptions
         ("ingestion", HostRoles.Ingestion),
         ("compilation", HostRoles.Compilation),
         ("sync", HostRoles.Sync),
-        ("runs", HostRoles.Runs),
-        ("channels", HostRoles.Channels),
         ("scheduler", HostRoles.Scheduler),
     ];
 

@@ -11,7 +11,6 @@ using PrismRag.Client.Generated.Models;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Telemetry;
 using PrismRag.Plugins.Chunking;
-using PrismRag.Plugins.Nodes;
 using PrismRag.Plugins.Parsing.Text;
 using PrismRag.Plugins.Queue.Postgres;
 using PrismRag.Plugins.Secrets.DataProtection;
@@ -343,7 +342,7 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
         // otherwise share one pool of a hundred connections.
         var suffix = $"{deployment}-{_generation}";
         var database = $"{_database};Application Name=prismrag-{suffix}";
-        string[] plugins = ["parsing.text", "chunking.builtin", "analysis.standard", NodesPlugin.PluginId, "queue.postgres", "storage.filesystem", "secrets.dataprotection", PrismRag.AI.Runs.InProcess.InProcessWorkflowHostPlugin.PluginId];
+        string[] plugins = ["parsing.text", "chunking.builtin", "analysis.standard", "queue.postgres", "storage.filesystem", "secrets.dataprotection"];
         var settings = new Dictionary<string, string?>(_deployments[deployment], StringComparer.Ordinal)
         {
             ["Prism:Rag:Plugins:JobQueue:Provider"] = "postgres",
@@ -359,7 +358,6 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
             ["Prism:Rag:Plugins:SecretStore:Options:ConnectionString"] = database,
             ["Prism:Rag:Plugins:SecretStore:Options:KeyEncryption"] = "Key",
             ["Prism:Rag:Plugins:SecretStore:Options:Key"] = _secretKey,
-            ["Prism:Rag:Plugins:WorkflowHost:Provider"] = PrismRag.AI.Runs.InProcess.InProcessWorkflowHostPlugin.ProviderKey,
             ["Prism:Rag:Jobs:StatisticsInterval"] = "00:00:01",
             ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
             ["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
@@ -381,11 +379,9 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
                     .. ScriptedCompletions.Plugins,
                     typeof(ParsingTextPlugin).Assembly,
                     typeof(ChunkingPlugin).Assembly,
-                    typeof(NodesPlugin).Assembly,
                     typeof(QueuePostgresPlugin).Assembly,
                     typeof(StorageFileSystemPlugin).Assembly,
                     typeof(SecretsDataProtectionPlugin).Assembly,
-                    typeof(PrismRag.AI.Runs.InProcess.InProcessWorkflowHostPlugin).Assembly,
                 ],
                 Configure = builder =>
                 {

@@ -2,13 +2,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
-using PrismRag.Abstractions.Channels;
 using PrismRag.Abstractions.Connectors;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Retrieval;
-using PrismRag.Abstractions.Sandbox;
 using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Security;
 using PrismRag.Abstractions.Storage;
@@ -67,17 +65,13 @@ public interface IPluginBuilder
     IPluginBuilder AddSecretStore<T>(string key)
         where T : class, ISecretStore;
 
-    /// <summary>Registers a code sandbox under a provider key.</summary>
-    IPluginBuilder AddCodeSandbox<T>(string key)
-        where T : class, ICodeSandbox;
-
     /// <summary>Registers a usage sink under a provider key.</summary>
     IPluginBuilder AddUsageSink<T>(string key)
         where T : class, IUsageSink;
 
     /// <summary>
     /// Registers a provider of an infrastructure port whose interface lives in another contract assembly, such as the
-    /// workflow host, under a provider key. The typed methods of those assemblies call it; a plugin calls them.
+    /// Prism Gateway's model providers, under a provider key. The typed methods of those assemblies call it; a plugin calls them.
     /// </summary>
     /// <typeparam name="TPort">The port interface.</typeparam>
     /// <typeparam name="TImplementation">The implementation.</typeparam>
@@ -109,10 +103,6 @@ public interface IPluginBuilder
     /// <summary>Adds a data-source connector to the catalogue.</summary>
     IPluginBuilder AddConnector<T>()
         where T : class, IDataSourceConnector;
-
-    /// <summary>Adds a chat channel to the catalogue.</summary>
-    IPluginBuilder AddChannel<T>()
-        where T : class, IChatChannel;
 
     /// <summary>Adds a web search provider to the catalogue.</summary>
     IPluginBuilder AddWebSearch<T>()

@@ -7,7 +7,6 @@
 #   s3             an S3-compatible object store for the blobs (PRISM_RAG_BLOB_PROVIDER=s3; its settings in objectstore.env)
 #   valkey         Valkey as the distributed cache and, if asked, the leases (PRISM_RAG_CACHE_PROVIDER=redis)
 #   nats           NATS JetStream as the job queue's transport and the event bus (PRISM_RAG_QUEUE_PROVIDER=nats)
-#   sandbox        the remote sandbox executor, on a network with no route out (PRISM_RAG_SANDBOX_PROVIDER=remote)
 #   observability  an OpenTelemetry collector and the dashboard (OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317)
 #   ollama         a local model server; name it in a Prism Gateway connection: Prism__Gateway__Connections__ollama__Provider=ollama, ..._Endpoint=http://ollama:11434
 #
@@ -24,8 +23,7 @@ x-prismrag-common: &prismrag-common
   tmpfs: [/tmp]
   cap_drop: [ALL]
   security_opt: ['no-new-privileges:true']
-  # The hosts also join the sandbox network, which has no route out, to reach the executor of the sandbox profile.
-  networks: [backend, sandbox]
+  networks: [backend]
   secrets: [postgres_password, key_encryption_key, bootstrap_token, s3_secret_key]
 
 x-prismrag-db: &prismrag-db
@@ -53,41 +51,22 @@ x-prismrag-env: &prismrag-env
   Prism__Rag__Plugins__Load__Enabled__11: layout.onnx
   Prism__Rag__Plugins__Load__Enabled__12: chunking.builtin
   Prism__Rag__Plugins__Load__Enabled__13: rerank.http
-  Prism__Rag__Plugins__Load__Enabled__14: workflowhost.inprocess
-  Prism__Rag__Plugins__Load__Enabled__15: nodes.builtin
-  Prism__Rag__Plugins__Load__Enabled__16: tools.retrieval
-  Prism__Rag__Plugins__Load__Enabled__17: tools.http
-  Prism__Rag__Plugins__Load__Enabled__18: tools.web
-  Prism__Rag__Plugins__Load__Enabled__19: tools.scholar
-  Prism__Rag__Plugins__Load__Enabled__20: tools.email
-  Prism__Rag__Plugins__Load__Enabled__21: tools.mcp
-  Prism__Rag__Plugins__Load__Enabled__22: tools.code
-  Prism__Rag__Plugins__Load__Enabled__23: sandbox.container
-  Prism__Rag__Plugins__Load__Enabled__24: sandbox.remote
-  Prism__Rag__Plugins__Load__Enabled__25: connector.s3
-  Prism__Rag__Plugins__Load__Enabled__26: connector.azure-blob
-  Prism__Rag__Plugins__Load__Enabled__27: connector.gcs
-  Prism__Rag__Plugins__Load__Enabled__28: connector.webdav
-  Prism__Rag__Plugins__Load__Enabled__29: connector.sitemap
-  Prism__Rag__Plugins__Load__Enabled__30: connector.rss
-  Prism__Rag__Plugins__Load__Enabled__31: connector.rest
-  Prism__Rag__Plugins__Load__Enabled__32: connector.sharepoint
-  Prism__Rag__Plugins__Load__Enabled__33: connector.onedrive
-  Prism__Rag__Plugins__Load__Enabled__34: connector.google-drive
-  Prism__Rag__Plugins__Load__Enabled__35: connector.confluence
-  Prism__Rag__Plugins__Load__Enabled__36: connector.notion
-  Prism__Rag__Plugins__Load__Enabled__37: connector.github
-  Prism__Rag__Plugins__Load__Enabled__38: channel.teams
-  Prism__Rag__Plugins__Load__Enabled__39: channel.slack
-  Prism__Rag__Plugins__Load__Enabled__40: channel.slack-socket
-  Prism__Rag__Plugins__Load__Enabled__41: channel.discord
-  Prism__Rag__Plugins__Load__Enabled__42: channel.telegram
-  Prism__Rag__Plugins__Load__Enabled__43: channel.telegram-polling
-  Prism__Rag__Plugins__Load__Enabled__44: channel.whatsapp
-  Prism__Rag__Plugins__Load__Enabled__45: tools.sql
+  Prism__Rag__Plugins__Load__Enabled__14: connector.s3
+  Prism__Rag__Plugins__Load__Enabled__15: connector.azure-blob
+  Prism__Rag__Plugins__Load__Enabled__16: connector.gcs
+  Prism__Rag__Plugins__Load__Enabled__17: connector.webdav
+  Prism__Rag__Plugins__Load__Enabled__18: connector.sitemap
+  Prism__Rag__Plugins__Load__Enabled__19: connector.rss
+  Prism__Rag__Plugins__Load__Enabled__20: connector.rest
+  Prism__Rag__Plugins__Load__Enabled__21: connector.sharepoint
+  Prism__Rag__Plugins__Load__Enabled__22: connector.onedrive
+  Prism__Rag__Plugins__Load__Enabled__23: connector.google-drive
+  Prism__Rag__Plugins__Load__Enabled__24: connector.confluence
+  Prism__Rag__Plugins__Load__Enabled__25: connector.notion
+  Prism__Rag__Plugins__Load__Enabled__26: connector.github
   # A broker and a cache are enabled only when they are selected; empty for PostgreSQL and for the in-process caches.
-  Prism__Rag__Plugins__Load__Enabled__46: ${PRISM_RAG_QUEUE_PROVIDER:+queue.${PRISM_RAG_QUEUE_PROVIDER}}
-  Prism__Rag__Plugins__Load__Enabled__47: ${PRISM_RAG_CACHE_PROVIDER:+cache.${PRISM_RAG_CACHE_PROVIDER}}
+  Prism__Rag__Plugins__Load__Enabled__27: ${PRISM_RAG_QUEUE_PROVIDER:+queue.${PRISM_RAG_QUEUE_PROVIDER}}
+  Prism__Rag__Plugins__Load__Enabled__28: ${PRISM_RAG_CACHE_PROVIDER:+cache.${PRISM_RAG_CACHE_PROVIDER}}
   Prism__Rag__Plugins__SearchIndex__Provider: ${PRISM_RAG_SEARCH_PROVIDER:-postgres}
   Prism__Rag__Plugins__SearchIndex__Options__Endpoint: ${PRISM_RAG_SEARCH_ENDPOINT:-http://qdrant:6334}
   Prism__Rag__Plugins__JobQueue__Provider: ${PRISM_RAG_QUEUE_PROVIDER:-postgres}
@@ -104,10 +83,7 @@ x-prismrag-env: &prismrag-env
   Prism__Rag__Plugins__Catalogue__storage.s3__AccessKeyId: ${PRISM_RAG_S3_ACCESS_KEY_ID:-prismrag}
   Prism__Rag__Plugins__Catalogue__storage.s3__SecretAccessKeyFile: /run/secrets/s3_secret_key
   Prism__Rag__Plugins__Catalogue__storage.s3__CreateBucket: ${PRISM_RAG_S3_CREATE_BUCKET:-true}
-  Prism__Rag__Plugins__Sandbox__Provider: ${PRISM_RAG_SANDBOX_PROVIDER:-none}
-  Prism__Rag__Plugins__Catalogue__sandbox.remote__Url: ${PRISM_RAG_SANDBOX_ENDPOINT:-http://sandbox-executor:8080/}
   Prism__Rag__Plugins__SecretStore__Provider: dataprotection
-  Prism__Rag__Plugins__WorkflowHost__Provider: inprocess
   # Encrypts both key rings in the database: the secret store's and the hosts' own (cookies, anti-forgery, embed tokens).
   Prism__Rag__Security__KeyEncryptionKeyFile: /run/secrets/key_encryption_key
   Prism__Rag__Security__BootstrapTokenFile: /run/secrets/bootstrap_token
@@ -213,13 +189,11 @@ services:
     environment:
       <<: *prismrag-env
       ASPNETCORE_HTTP_PORTS: '8080'
-      Prism__Rag__Host__Roles: ${PRISM_RAG_WORKER_ROLES:-ingestion,compilation,sync,runs,channels,scheduler}
+      Prism__Rag__Host__Roles: ${PRISM_RAG_WORKER_ROLES:-ingestion,compilation,sync,scheduler}
       # The job queues the worker serves, and how many jobs of each it runs at once.
       Prism__Rag__Jobs__Queues__ingestion__Concurrency: ${PRISM_RAG_INGESTION_CONCURRENCY:-1}
-      Prism__Rag__Jobs__Queues__conversations__Concurrency: '2'
       Prism__Rag__Jobs__Queues__memory__Concurrency: '2'
       Prism__Rag__Jobs__Queues__connectors__Concurrency: '5'
-      Prism__Rag__Jobs__Queues__channels__Concurrency: '4'
       Prism__Rag__Jobs__Queues__webhooks__Concurrency: '4'
       # The parser host processes of the worker: how many pages and documents are parsed in isolation at once.
       Prism__Rag__ParserHost__PoolSize: ${PRISM_RAG_PARSER_PROCESSES:-2}
@@ -332,33 +306,6 @@ services:
       retries: 20
     networks: [backend]
 
-  # The remote sandbox executor: the code tools' programs run here, on the sandbox network, which has no route to the
-  # backend services or the internet. It keeps nothing: its programs' folders are in a tmpfs.
-  sandbox-executor:
-    profiles: [sandbox]
-    image: ${PRISM_RAG_IMAGE_PREFIX:-prismrag}/sandbox-executor:${PRISM_RAG_VERSION:?set PRISM_RAG_VERSION}
-    restart: unless-stopped
-    environment:
-      Sandbox__MaxConcurrent: ${SANDBOX_MAX_CONCURRENT:-4}
-      Sandbox__DefaultTimeoutSeconds: '30'
-      Sandbox__MemoryLimitMb: '512'
-    read_only: true
-    tmpfs: ['/tmp', '/work:size=512m']
-    cap_drop: [ALL]
-    security_opt: ['no-new-privileges:true']
-    pids_limit: 256
-    healthcheck:
-      test:
-        [
-          'CMD',
-          'python3',
-          '-c',
-          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)",
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-    networks: [sandbox]
 
   # The observability profile: an OpenTelemetry collector, which the hosts send to, and the dashboard, on this machine only.
   otel-collector:
@@ -407,9 +354,6 @@ networks:
   backend:
   # The model pack's downloads only.
   egress:
-  # The sandbox executor's network: the hosts reach it, and it reaches nothing.
-  sandbox:
-    internal: true
 
 secrets:
   postgres_password: { file: ../secrets/postgres_password }

@@ -60,7 +60,6 @@ if (arguments.Wait is { } wait)
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ISeed, SearchCollectionsSeed>();
 builder.Services.AddSingleton<ISeed>(services => new GatewaySchemaSeed(builder.Configuration, connectionString, services.GetRequiredService<TimeProvider>()));
-builder.Services.AddSingleton<ISeed>(new AgentTemplatesSeed(connectionString));
 builder.Services.AddSingleton(services => new MigrationRunner(
     connectionString,
     MigrationTargets.For(provider, connectionString),

@@ -64,10 +64,8 @@ services:
       Prism__Rag__Host__Roles: all
       # The job queues the host serves: none unless named.
       Prism__Rag__Jobs__Queues__ingestion__Concurrency: ${PRISM_RAG_INGESTION_CONCURRENCY:-1}
-      Prism__Rag__Jobs__Queues__conversations__Concurrency: '2'
       Prism__Rag__Jobs__Queues__memory__Concurrency: '2'
       Prism__Rag__Jobs__Queues__connectors__Concurrency: '5'
-      Prism__Rag__Jobs__Queues__channels__Concurrency: '4'
       Prism__Rag__Jobs__Queues__webhooks__Concurrency: '4'
       Prism__Rag__PublicUrl: ${PRISM_RAG_PUBLIC_URL:-http://localhost:8080}
       # The plugins of the profile; a production host loads only those it is told to.
@@ -82,45 +80,25 @@ services:
       Prism__Rag__Plugins__Load__Enabled__8: parsing.pdf
       Prism__Rag__Plugins__Load__Enabled__9: chunking.builtin
       Prism__Rag__Plugins__Load__Enabled__10: rerank.http
-      Prism__Rag__Plugins__Load__Enabled__11: workflowhost.inprocess
-      Prism__Rag__Plugins__Load__Enabled__12: nodes.builtin
-      Prism__Rag__Plugins__Load__Enabled__13: tools.retrieval
-      Prism__Rag__Plugins__Load__Enabled__14: tools.http
-      Prism__Rag__Plugins__Load__Enabled__15: tools.web
-      Prism__Rag__Plugins__Load__Enabled__16: tools.scholar
-      Prism__Rag__Plugins__Load__Enabled__17: tools.email
-      Prism__Rag__Plugins__Load__Enabled__18: tools.mcp
-      Prism__Rag__Plugins__Load__Enabled__19: tools.code
-      Prism__Rag__Plugins__Load__Enabled__20: sandbox.container
-      Prism__Rag__Plugins__Load__Enabled__21: sandbox.remote
-      Prism__Rag__Plugins__Load__Enabled__22: connector.s3
-      Prism__Rag__Plugins__Load__Enabled__23: connector.azure-blob
-      Prism__Rag__Plugins__Load__Enabled__24: connector.gcs
-      Prism__Rag__Plugins__Load__Enabled__25: connector.webdav
-      Prism__Rag__Plugins__Load__Enabled__26: connector.sitemap
-      Prism__Rag__Plugins__Load__Enabled__27: connector.rss
-      Prism__Rag__Plugins__Load__Enabled__28: connector.rest
-      Prism__Rag__Plugins__Load__Enabled__29: connector.sharepoint
-      Prism__Rag__Plugins__Load__Enabled__30: connector.onedrive
-      Prism__Rag__Plugins__Load__Enabled__31: connector.google-drive
-      Prism__Rag__Plugins__Load__Enabled__32: connector.confluence
-      Prism__Rag__Plugins__Load__Enabled__33: connector.notion
-      Prism__Rag__Plugins__Load__Enabled__34: connector.github
-      Prism__Rag__Plugins__Load__Enabled__35: channel.teams
-      Prism__Rag__Plugins__Load__Enabled__36: channel.slack
-      Prism__Rag__Plugins__Load__Enabled__37: channel.slack-socket
-      Prism__Rag__Plugins__Load__Enabled__38: channel.discord
-      Prism__Rag__Plugins__Load__Enabled__39: channel.telegram
-      Prism__Rag__Plugins__Load__Enabled__40: channel.telegram-polling
-      Prism__Rag__Plugins__Load__Enabled__41: channel.whatsapp
-      Prism__Rag__Plugins__Load__Enabled__42: tools.sql
+      Prism__Rag__Plugins__Load__Enabled__11: connector.s3
+      Prism__Rag__Plugins__Load__Enabled__12: connector.azure-blob
+      Prism__Rag__Plugins__Load__Enabled__13: connector.gcs
+      Prism__Rag__Plugins__Load__Enabled__14: connector.webdav
+      Prism__Rag__Plugins__Load__Enabled__15: connector.sitemap
+      Prism__Rag__Plugins__Load__Enabled__16: connector.rss
+      Prism__Rag__Plugins__Load__Enabled__17: connector.rest
+      Prism__Rag__Plugins__Load__Enabled__18: connector.sharepoint
+      Prism__Rag__Plugins__Load__Enabled__19: connector.onedrive
+      Prism__Rag__Plugins__Load__Enabled__20: connector.google-drive
+      Prism__Rag__Plugins__Load__Enabled__21: connector.confluence
+      Prism__Rag__Plugins__Load__Enabled__22: connector.notion
+      Prism__Rag__Plugins__Load__Enabled__23: connector.github
       Prism__Rag__Plugins__JobQueue__Provider: postgres
       Prism__Rag__Plugins__EventBus__Provider: postgres
       Prism__Rag__Plugins__Leases__Provider: postgres
       Prism__Rag__Plugins__BlobStore__Provider: filesystem
       Prism__Rag__Plugins__BlobStore__Options__Root: /var/lib/prismrag/blobs
       Prism__Rag__Plugins__SecretStore__Provider: dataprotection
-      Prism__Rag__Plugins__WorkflowHost__Provider: inprocess
       # Encrypts both key rings in the database: the secret store's and the hosts' own (cookies, anti-forgery, embed tokens).
       Prism__Rag__Security__KeyEncryptionKeyFile: /run/secrets/key_encryption_key
       Prism__Rag__Security__BootstrapTokenFile: /run/secrets/bootstrap_token

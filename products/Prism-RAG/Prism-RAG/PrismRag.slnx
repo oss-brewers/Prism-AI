@@ -11,11 +11,8 @@
     <File Path="build/analyzers/BannedSymbols.txt" />
     <File Path="build/analyzers/BannedSymbols.Console.txt" />
   </Folder>
-  <Folder Name="/src/" />
   <Folder Name="/src/BuildingBlocks/">
-    <Project Path="src/BuildingBlocks/PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj" />
     <Project Path="src/BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
-    <Project Path="src/BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
     <Project Path="src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/PrismRag.Infrastructure.Migrations.Postgres.csproj" />
     <Project Path="src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
     <Project Path="src/BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
@@ -27,32 +24,15 @@
   </Folder>
   <Folder Name="/src/Hosts/">
     <Project Path="src/Hosts/PrismRag.Api/PrismRag.Api.csproj" />
-    <Project Path="src/Hosts/PrismRag.AppHost/PrismRag.AppHost.csproj" />
     <Project Path="src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj" />
     <Project Path="src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj" />
-    <Project Path="src/Hosts/PrismRag.SandboxExecutor/PrismRag.SandboxExecutor.csproj" />
     <Project Path="src/Hosts/PrismRag.ParserHost/PrismRag.ParserHost.csproj" />
     <Project Path="src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj" />
-  </Folder>
-  <Folder Name="/src/Modules/Agents/">
-    <Project Path="src/Modules/Agents/PrismRag.Agents.Contracts/PrismRag.Agents.Contracts.csproj" />
-    <Project Path="src/Modules/Agents/PrismRag.Agents/PrismRag.Agents.csproj" />
-    <Project Path="tests/PrismRag.Agents.Tests/PrismRag.Agents.Tests.csproj" />
-  </Folder>
-  <Folder Name="/src/Modules/Channels/">
-    <Project Path="src/Modules/Channels/PrismRag.Channels.Contracts/PrismRag.Channels.Contracts.csproj" />
-    <Project Path="src/Modules/Channels/PrismRag.Channels/PrismRag.Channels.csproj" />
-    <Project Path="tests/PrismRag.Channels.Tests/PrismRag.Channels.Tests.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Compilation/">
     <Project Path="src/Modules/Compilation/PrismRag.Compilation.Contracts/PrismRag.Compilation.Contracts.csproj" />
     <Project Path="src/Modules/Compilation/PrismRag.Compilation/PrismRag.Compilation.csproj" />
     <Project Path="tests/PrismRag.Compilation.Tests/PrismRag.Compilation.Tests.csproj" />
-  </Folder>
-  <Folder Name="/src/Modules/Conversations/">
-    <Project Path="src/Modules/Conversations/PrismRag.Conversations/PrismRag.Conversations.csproj" />
-    <Project Path="src/Modules/Conversations/PrismRag.Conversations.Contracts/PrismRag.Conversations.Contracts.csproj" />
-    <Project Path="tests/PrismRag.Conversations.Tests/PrismRag.Conversations.Tests.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Retrieval/">
     <Project Path="src/Modules/Retrieval/PrismRag.Retrieval/PrismRag.Retrieval.csproj" />
@@ -87,7 +67,6 @@
   <Folder Name="/src/Modules/Models/">
     <Project Path="src/Modules/Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />
   </Folder>
-  <Folder Name="/src/Plugins/" />
   <Folder Name="/src/Plugins/Rerank/">
     <Project Path="src/Plugins/Rerank/PrismRag.Plugins.Rerank.Http/PrismRag.Plugins.Rerank.Http.csproj" />
   </Folder>
@@ -100,26 +79,6 @@
   <Folder Name="/src/Plugins/Analysis/">
     <Project Path="src/Plugins/Analysis/PrismRag.Plugins.Analysis.Cjk/PrismRag.Plugins.Analysis.Cjk.csproj" />
     <Project Path="src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
-  </Folder>
-  <Folder Name="/src/Plugins/Nodes/">
-    <Project Path="src/Plugins/Nodes/PrismRag.Plugins.Nodes/PrismRag.Plugins.Nodes.csproj" />
-    <Project Path="tests/PrismRag.Plugins.Nodes.Tests/PrismRag.Plugins.Nodes.Tests.csproj" />
-  </Folder>
-  <Folder Name="/src/Plugins/Tools/">
-    <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Email/PrismRag.Plugins.Tools.Email.csproj" />
-    <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Code/PrismRag.Plugins.Tools.Code.csproj" />
-    <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Sql/PrismRag.Plugins.Tools.Sql.csproj" />
-    <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Http/PrismRag.Plugins.Tools.Http.csproj" />
-    <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Mcp/PrismRag.Plugins.Tools.Mcp.csproj" />
-    <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Retrieval/PrismRag.Plugins.Tools.Retrieval.csproj" />
-    <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Scholar/PrismRag.Plugins.Tools.Scholar.csproj" />
-    <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Web/PrismRag.Plugins.Tools.Web.csproj" />
-    <Project Path="tests/PrismRag.Plugins.Tools.Tests/PrismRag.Plugins.Tools.Tests.csproj" />
-  </Folder>
-  <Folder Name="/src/Plugins/Sandbox/">
-    <Project Path="src/Plugins/Sandbox/PrismRag.Plugins.Sandbox.Container/PrismRag.Plugins.Sandbox.Container.csproj" />
-    <Project Path="src/Plugins/Sandbox/PrismRag.Plugins.Sandbox.Remote/PrismRag.Plugins.Sandbox.Remote.csproj" />
-    <Project Path="tests/PrismRag.Plugins.Sandbox.Tests/PrismRag.Plugins.Sandbox.Tests.csproj" />
   </Folder>
   <Folder Name="/src/Plugins/Scanning/">
     <Project Path="src/Plugins/Scanning/PrismRag.Plugins.Scanning.Clamd/PrismRag.Plugins.Scanning.Clamd.csproj" />
@@ -172,19 +131,11 @@
     <Project Path="tests/PrismRag.Plugins.Connectors.Storage.Tests/PrismRag.Plugins.Connectors.Storage.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Connectors.Web.Tests/PrismRag.Plugins.Connectors.Web.Tests.csproj" />
   </Folder>
-  <Folder Name="/src/Plugins/Channels/">
-    <Project Path="src/Plugins/Channels/PrismRag.Plugins.Channels/PrismRag.Plugins.Channels.csproj" />
-    <Project Path="tests/PrismRag.Plugins.Channels.Tests/PrismRag.Plugins.Channels.Tests.csproj" />
-  </Folder>
   <Folder Name="/src/Plugins/Messaging/">
     <Project Path="src/Plugins/Messaging/PrismRag.Plugins.Queue.AzureServiceBus/PrismRag.Plugins.Queue.AzureServiceBus.csproj" />
     <Project Path="src/Plugins/Messaging/PrismRag.Plugins.Queue.Nats/PrismRag.Plugins.Queue.Nats.csproj" />
     <Project Path="src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
     <Project Path="src/Plugins/Messaging/PrismRag.Plugins.Queue.RabbitMq/PrismRag.Plugins.Queue.RabbitMq.csproj" />
-  </Folder>
-  <Folder Name="/src/Plugins/WorkflowHost/">
-    <Project Path="src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.PrismWorkflow/PrismRag.Plugins.WorkflowHost.PrismWorkflow.csproj" />
-    <Project Path="tests/PrismRag.Plugins.WorkflowHost.PrismWorkflow.Tests/PrismRag.Plugins.WorkflowHost.PrismWorkflow.Tests.csproj" />
   </Folder>
   <Folder Name="/src/Modules/">
     <Project Path="src/Modules/Identity/PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />
@@ -204,7 +155,6 @@
     <Project Path="tests/PrismRag.E2E.Tests/PrismRag.E2E.Tests.csproj" />
     <Project Path="tests/PrismRag.Evaluation/PrismRag.Evaluation.csproj" />
     <Project Path="tests/PrismRag.Evaluation.Tests/PrismRag.Evaluation.Tests.csproj" />
-    <Project Path="tests/PrismRag.FrameworkProbe/PrismRag.FrameworkProbe.csproj" />
     <Project Path="tests/PrismRag.Identity.Tests/PrismRag.Identity.Tests.csproj" />
     <Project Path="tests/PrismRag.Infrastructure.Tests/PrismRag.Infrastructure.Tests.csproj" />
     <Project Path="tests/PrismRag.Migration.Tests/PrismRag.Migration.Tests.csproj" />
@@ -218,7 +168,6 @@
     <Project Path="tests/PrismRag.Plugins.Messaging.Tests/PrismRag.Plugins.Messaging.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Queue.Postgres.Tests/PrismRag.Plugins.Queue.Postgres.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Storage.Tests/PrismRag.Plugins.Storage.Tests.csproj" />
-    <Project Path="tests/PrismRag.SandboxExecutor.Tests/PrismRag.SandboxExecutor.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Search.Postgres.Tests/PrismRag.Plugins.Search.Postgres.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Search.Elasticsearch.Tests/PrismRag.Plugins.Search.Elasticsearch.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Search.OpenSearch.Tests/PrismRag.Plugins.Search.OpenSearch.Tests.csproj" />
@@ -227,7 +176,6 @@
     <Project Path="tests/PrismRag.Plugins.Search.VectorData.Tests/PrismRag.Plugins.Search.VectorData.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Analysis.Cjk.Tests/PrismRag.Plugins.Analysis.Cjk.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Analysis.Standard.Tests/PrismRag.Plugins.Analysis.Standard.Tests.csproj" />
-    <Project Path="tests/PrismRag.AI.Tests/PrismRag.AI.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Parsing.Text.Tests/PrismRag.Plugins.Parsing.Text.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Parsing.Web.Tests/PrismRag.Plugins.Parsing.Web.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Parsing.Layout.Onnx.Tests/PrismRag.Plugins.Parsing.Layout.Onnx.Tests.csproj" />

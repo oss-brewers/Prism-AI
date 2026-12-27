@@ -82,14 +82,9 @@ public static class PlatformModule
         services.AddIntegrationEventHandler<FailedDocument, DocumentFailedWebhooks, PlatformDbContext>(DocumentFailedWebhooks.Consumer);
         services.AddIntegrationEventHandler<DeletedDataset, DatasetDeletedWebhooks, PlatformDbContext>(DatasetDeletedWebhooks.Consumer);
         services.AddIntegrationEventHandler<EndedSync, SyncWebhooks, PlatformDbContext>(SyncWebhooks.Consumer);
-        services.AddIntegrationEventHandler<EndedRun, RunWebhooks, PlatformDbContext>(RunWebhooks.Consumer);
-        services.AddIntegrationEventHandler<SuspendedRun, RunSuspendedWebhooks, PlatformDbContext>(RunSuspendedWebhooks.Consumer);
-        services.AddIntegrationEventHandler<GivenFeedback, FeedbackWebhooks, PlatformDbContext>(FeedbackWebhooks.Consumer);
         services.AddEndpointModule<WebhookEndpointModule>();
 
         // The code sandbox's configuration (WP-6.10).
-        services.AddSingleton<SandboxAdministration>();
-        services.AddEndpointModule<SandboxEndpointModule>();
 
         // Usage, quotas and data retention (WP-9.3).
         services.AddDataLifecycle();

@@ -4,7 +4,6 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Client;
 using PrismRag.Infrastructure.Tenancy;
-using PrismRag.Plugins.Nodes;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Models;
@@ -41,10 +40,9 @@ public sealed class MemoryApiHost : IAsyncLifetime
         var server = await MemoryServer.ServerAsync();
         _host = await ApiTestHost.StartAsync(server, new ApiTestHostOptions
         {
-            Plugins = [.. ScriptedCompletions.Plugins, typeof(NodesPlugin).Assembly],
+            Plugins = ScriptedCompletions.Plugins,
             Settings = new Dictionary<string, string?>(ScriptedCompletions.Settings)
             {
-                ["Prism:Rag:Plugins:Load:Enabled:6"] = NodesPlugin.PluginId,
                 ["Prism:Rag:Jobs:Queues:memory:Concurrency"] = "1",
             },
             Configure = Script.Configure,

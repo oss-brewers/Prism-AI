@@ -27,7 +27,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
-    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj" />
+    <!-- The platform resolver's shape, which the test fakes of the knowledge side still implement; C3.7 moves them to IModelResolver. -->
+    <ProjectReference Include="../../src/Modules/Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

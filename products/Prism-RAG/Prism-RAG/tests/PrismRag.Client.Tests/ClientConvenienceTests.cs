@@ -2,7 +2,6 @@ using System.Net;
 using System.Text;
 using PrismRag.Client.Generated.Models;
 using PrismRag.Plugins.Chunking;
-using PrismRag.Plugins.Nodes;
 using PrismRag.Plugins.Parsing.Text;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
@@ -45,11 +44,10 @@ public sealed class IngestingHostFixture(PostgresFixture server) : IAsyncLifetim
                 ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2",
                 ["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text",
                 ["Prism:Rag:Plugins:Load:Enabled:2"] = "chunking.builtin",
-                ["Prism:Rag:Plugins:Load:Enabled:6"] = NodesPlugin.PluginId,
                 ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
                 ["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
             },
-            Plugins = [.. ScriptedCompletions.Plugins, typeof(ParsingTextPlugin).Assembly, typeof(ChunkingPlugin).Assembly, typeof(NodesPlugin).Assembly],
+            Plugins = [.. ScriptedCompletions.Plugins, typeof(ParsingTextPlugin).Assembly, typeof(ChunkingPlugin).Assembly],
             Configure = Script.Configure,
         }, TestContext.Current.CancellationToken);
 

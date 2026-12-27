@@ -1,8 +1,6 @@
 # The container images of the deployments (implementation document 13, section 2; WP-4.12, WP-5.14, WP-8.11, WP-9.7):
-# prismrag/api, with the web client, prismrag/migrator, prismrag/worker and prismrag/cli, built with the SDK's container
-# support (no Dockerfile) on the chiselled ASP.NET runtime that Directory.Build.props pins by digest, and
-# prismrag/sandbox-executor, which needs the Python and Node.js interpreters beside the runtime, from
-# deploy/images/sandbox-executor/Dockerfile over the executor published portable. All run as the non-root user 1654 and
+# prismrag/api, prismrag/migrator, prismrag/worker and prismrag/cli, built with the SDK's container support (no
+# Dockerfile) on the chiselled ASP.NET runtime that Directory.Build.props pins by digest. All run as the non-root user 1654 and
 # are loaded into the local Docker; nothing is pushed anywhere. The apps are published portable, so the image's platform
 # takes no runtime-specific restore and the lock files stay as they are.
 #
@@ -40,7 +38,6 @@ $images = [ordered]@{
     migrator           = 'src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj'
     worker             = 'src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj'
     cli                = 'src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj'
-    'sandbox-executor' = 'src/Hosts/PrismRag.SandboxExecutor/PrismRag.SandboxExecutor.csproj'
 }
 $pins = Get-ToolPins $Context.SolutionRoot
 $artifacts = Join-Path $Context.ArtifactsRoot 'images'
@@ -70,30 +67,17 @@ foreach ($platform in $platforms) {
     foreach ($name in $images.Keys) {
         if ($Context.Project -and $Context.Project -ne $name) { continue }
         Write-Step "Building prismrag/${name}:$($tags -join ', ') ($platform)"
-        if ($name -eq 'sandbox-executor') {
-            $build = Join-Path $artifacts 'sandbox-executor'
-            if (Test-Path -LiteralPath $build) { Remove-Item -LiteralPath $build -Recurse -Force }
-            Invoke-Tool dotnet publish (Join-Path $Context.SolutionRoot $images[$name]) --configuration Release '-p:UseAppHost=false' --output (Join-Path $build 'app')
-            Copy-Item -LiteralPath (Join-Path $Context.SolutionRoot 'deploy/images/sandbox-executor/Dockerfile') -Destination $build
-            $docker = if ($platform -eq 'linux-arm64') { 'linux/arm64' } else { 'linux/amd64' }
-            $tagArguments = @($tags | ForEach-Object { '--tag'; "prismrag/${name}:$_" })
-            Invoke-ToolPatiently -Command (@('docker', 'build', '--platform', $docker) + $tagArguments + $build)
-        }
-        else {
-            $arguments = @(
-                'publish', (Join-Path $Context.SolutionRoot $images[$name]),
-                '--configuration', 'Release',
-                '-t:PublishContainer',
-                "-p:ContainerRuntimeIdentifier=$platform",
-                '-p:UseAppHost=false',
-                "-p:ContainerImageTags=$($tags[0])"
-            )
-            # A machine that installed the web packages already skips the clean install of the API's web client.
-            if ($name -eq 'api' -and (Test-Path -LiteralPath (Join-Path $Context.SolutionRoot 'node_modules'))) { $arguments += '-p:WebClientSkipInstall=true' }
-            Invoke-Tool dotnet @arguments
-            # The SDK takes one tag here (a list would need a semicolon the command line cannot carry); the others are added.
-            foreach ($tag in $tags | Select-Object -Skip 1) { Invoke-Tool docker image tag "prismrag/${name}:$($tags[0])" "prismrag/${name}:$tag" }
-        }
+        $arguments = @(
+            'publish', (Join-Path $Context.SolutionRoot $images[$name]),
+            '--configuration', 'Release',
+            '-t:PublishContainer',
+            "-p:ContainerRuntimeIdentifier=$platform",
+            '-p:UseAppHost=false',
+            "-p:ContainerImageTags=$($tags[0])"
+        )
+        Invoke-Tool dotnet @arguments
+        # The SDK takes one tag here (a list would need a semicolon the command line cannot carry); the others are added.
+        foreach ($tag in $tags | Select-Object -Skip 1) { Invoke-Tool docker image tag "prismrag/${name}:$($tags[0])" "prismrag/${name}:$tag" }
 
         Write-BillOfMaterials -Name $name -Platform $platform | Out-Host
         $built.Add("$name-$(Get-ArchitectureTag $platform)")

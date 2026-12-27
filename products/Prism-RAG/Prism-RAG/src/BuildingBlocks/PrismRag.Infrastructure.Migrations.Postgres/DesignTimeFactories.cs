@@ -61,24 +61,6 @@ internal sealed class IngestionDesignTimeFactory : IDesignTimeDbContextFactory<I
         (Ingestion.Infrastructure.IngestionDbContext)ModuleContexts.Ingestion(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
 }
 
-/// <summary>Builds the conversations module's context for the <c>dotnet ef</c> tool.</summary>
-[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
-internal sealed class ConversationsDesignTimeFactory : IDesignTimeDbContextFactory<Conversations.Infrastructure.ConversationsDbContext>
-{
-    /// <inheritdoc />
-    public Conversations.Infrastructure.ConversationsDbContext CreateDbContext(string[] args) =>
-        (Conversations.Infrastructure.ConversationsDbContext)ModuleContexts.Conversations(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
-}
-
-/// <summary>Builds the agents module's context for the <c>dotnet ef</c> tool.</summary>
-[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
-internal sealed class AgentsDesignTimeFactory : IDesignTimeDbContextFactory<Agents.Infrastructure.AgentsDbContext>
-{
-    /// <inheritdoc />
-    public Agents.Infrastructure.AgentsDbContext CreateDbContext(string[] args) =>
-        (Agents.Infrastructure.AgentsDbContext)ModuleContexts.Agents(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
-}
-
 /// <summary>Builds the compilation module's context for the <c>dotnet ef</c> tool.</summary>
 [ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
 internal sealed class CompilationDesignTimeFactory : IDesignTimeDbContextFactory<Compilation.Infrastructure.CompilationDbContext>
@@ -106,15 +88,6 @@ internal sealed class RetrievalDesignTimeFactory : IDesignTimeDbContextFactory<R
         (Retrieval.Evaluation.RetrievalDbContext)ModuleContexts.Retrieval(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
 }
 
-/// <summary>Builds the channels module's context for the <c>dotnet ef</c> tool.</summary>
-[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
-internal sealed class ChannelsDesignTimeFactory : IDesignTimeDbContextFactory<Channels.Infrastructure.ChannelsDbContext>
-{
-    /// <inheritdoc />
-    public Channels.Infrastructure.ChannelsDbContext CreateDbContext(string[] args) =>
-        (Channels.Infrastructure.ChannelsDbContext)ModuleContexts.Channels(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
-}
-
 /// <summary>Builds the connectors module's context for the <c>dotnet ef</c> tool.</summary>
 [ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
 internal sealed class ConnectorsDesignTimeFactory : IDesignTimeDbContextFactory<Connectors.Infrastructure.ConnectorsDbContext>
@@ -122,14 +95,6 @@ internal sealed class ConnectorsDesignTimeFactory : IDesignTimeDbContextFactory<
     /// <inheritdoc />
     public Connectors.Infrastructure.ConnectorsDbContext CreateDbContext(string[] args) =>
         (Connectors.Infrastructure.ConnectorsDbContext)ModuleContexts.Connectors(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
-}
-
-/// <summary>Builds the AI runtime's context for the <c>dotnet ef</c> tool.</summary>[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
-internal sealed class AiRuntimeDesignTimeFactory : IDesignTimeDbContextFactory<AI.Runs.AiRuntimeDbContext>
-{
-    /// <inheritdoc />
-    public AI.Runs.AiRuntimeDbContext CreateDbContext(string[] args) =>
-        (AI.Runs.AiRuntimeDbContext)ModuleContexts.AiRuntime(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
 }
 
 /// <summary>
@@ -174,35 +139,11 @@ public static class ModuleContexts
                 .UsePrismRagPostgres<Ingestion.Infrastructure.IngestionDbContext>(connectionString, MigrationsAssembly.Name)
                 .Options);
 
-    /// <summary>The name the conversations module's migrations are recorded under.</summary>
+    /// <summary>The name the conversations module's migrations were recorded under, until C3.3 moved the module to Prism AI Studio.</summary>
     public const string ConversationsModule = "conversations";
 
-    /// <summary>The conversations module's context on the database, with this assembly's migrations.</summary>
-    public static DbContext Conversations(string connectionString) =>
-        new Conversations.Infrastructure.ConversationsDbContext(
-            (DbContextOptions<Conversations.Infrastructure.ConversationsDbContext>)new DbContextOptionsBuilder<Conversations.Infrastructure.ConversationsDbContext>()
-                .UsePrismRagPostgres<Conversations.Infrastructure.ConversationsDbContext>(connectionString, MigrationsAssembly.Name)
-                .Options);
-
-    /// <summary>The name the agents module's migrations are recorded under.</summary>
+    /// <summary>The name the agents module's migrations were recorded under, until C3.3 moved the module to Prism AI Studio.</summary>
     public const string AgentsModule = "agents";
-
-    /// <summary>The agents module's context on the database, with this assembly's migrations.</summary>
-    public static DbContext Agents(string connectionString) =>
-        new Agents.Infrastructure.AgentsDbContext(
-            (DbContextOptions<Agents.Infrastructure.AgentsDbContext>)new DbContextOptionsBuilder<Agents.Infrastructure.AgentsDbContext>()
-                .UsePrismRagPostgres<Agents.Infrastructure.AgentsDbContext>(connectionString, MigrationsAssembly.Name)
-                .Options);
-
-    /// <summary>
-    /// Seeds the agent templates the build ships (FR-AGT-002) into <c>agent_templates</c>: the missing ones added, the
-    /// others refreshed. Applying it again changes nothing. Returns how many rows it wrote.
-    /// </summary>
-    public static async Task<int> SeedAgentTemplatesAsync(string connectionString, CancellationToken cancellationToken)
-    {
-        await using var context = (Agents.Infrastructure.AgentsDbContext)Agents(connectionString);
-        return await global::PrismRag.Agents.Application.AgentTemplates.SeedAsync(context, cancellationToken).ConfigureAwait(false);
-    }
 
     /// <summary>The name the compilation module's migrations are recorded under.</summary>
     public const string CompilationModule = "compilation";
@@ -234,15 +175,8 @@ public static class ModuleContexts
                 .UsePrismRagPostgres<Retrieval.Evaluation.RetrievalDbContext>(connectionString, MigrationsAssembly.Name)
                 .Options);
 
-    /// <summary>The name the channels module's migrations are recorded under.</summary>
+    /// <summary>The name the channels module's migrations were recorded under, until C3.3 moved the module to Prism AI Studio.</summary>
     public const string ChannelsModule = "channels";
-
-    /// <summary>The channels module's context on the database, with this assembly's migrations: channels and their conversations.</summary>
-    public static DbContext Channels(string connectionString) =>
-        new Channels.Infrastructure.ChannelsDbContext(
-            (DbContextOptions<Channels.Infrastructure.ChannelsDbContext>)new DbContextOptionsBuilder<Channels.Infrastructure.ChannelsDbContext>()
-                .UsePrismRagPostgres<Channels.Infrastructure.ChannelsDbContext>(connectionString, MigrationsAssembly.Name)
-                .Options);
 
     /// <summary>The name the connectors module's migrations are recorded under.</summary>
     public const string ConnectorsModule = "connectors";
@@ -254,15 +188,8 @@ public static class ModuleContexts
                 .UsePrismRagPostgres<Connectors.Infrastructure.ConnectorsDbContext>(connectionString, MigrationsAssembly.Name)
                 .Options);
 
-    /// <summary>The name the AI runtime's migrations are recorded under.</summary>
+    /// <summary>The name the AI runtime's migrations were recorded under, until C3.6 deleted the run host.</summary>
     public const string AiRuntimeModule = "ai";
-
-    /// <summary>The AI runtime's context on the database, with this assembly's migrations: the run tables.</summary>
-    public static DbContext AiRuntime(string connectionString) =>
-        new AI.Runs.AiRuntimeDbContext(
-            (DbContextOptions<AI.Runs.AiRuntimeDbContext>)new DbContextOptionsBuilder<AI.Runs.AiRuntimeDbContext>()
-                .UsePrismRagPostgres<AI.Runs.AiRuntimeDbContext>(connectionString, MigrationsAssembly.Name)
-                .Options);
 
     /// <summary>The knowledge module's context on the database, with this assembly's migrations.</summary>
     public static DbContext Knowledge(string connectionString) =>

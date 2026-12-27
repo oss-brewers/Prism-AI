@@ -1,6 +1,5 @@
 using System.Text.Json;
 using PrismRag.Plugins.Chunking;
-using PrismRag.Plugins.Nodes;
 using PrismRag.Plugins.Parsing.Text;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
@@ -37,11 +36,10 @@ public sealed class CliJourneyTests : IAsyncLifetime
                     ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2",
                     ["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text",
                     ["Prism:Rag:Plugins:Load:Enabled:2"] = "chunking.builtin",
-                    ["Prism:Rag:Plugins:Load:Enabled:6"] = NodesPlugin.PluginId,
                     ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
                     ["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
                 },
-                Plugins = [.. ScriptedCompletions.Plugins, typeof(ParsingTextPlugin).Assembly, typeof(ChunkingPlugin).Assembly, typeof(NodesPlugin).Assembly],
+                Plugins = [.. ScriptedCompletions.Plugins, typeof(ParsingTextPlugin).Assembly, typeof(ChunkingPlugin).Assembly],
                 Configure = _script.Configure,
             },
             TestContext.Current.CancellationToken);
@@ -142,7 +140,7 @@ public sealed class CliJourneyTests : IAsyncLifetime
             Json(await cli.RunAsync($"agent delete {agent} --yes -o json --profile default")).GetProperty("deleted").GetBoolean().Should().BeTrue();
 
             // Step 4's catalogue and the deployment's state, from the administrator's profile.
-            Json(await cli.RunAsync("admin plugins list -o json --profile default")).EnumerateArray().Select(plugin => plugin.GetProperty("id").GetString()).Should().Contain(["parsing.text", NodesPlugin.PluginId]);
+            Json(await cli.RunAsync("admin plugins list -o json --profile default")).EnumerateArray().Select(plugin => plugin.GetProperty("id").GetString()).Should().Contain(["parsing.text"]);
             Json(await cli.RunAsync("admin status -o json --profile default")).GetProperty("status").GetProperty("state").GetString().Should().NotBeNullOrEmpty();
             (await cli.RunAsync("admin users list --profile integration")).ExitCode.Should().Be(1, "an API key without the admin scope does not administer the deployment");
             Json(await cli.RunAsync("admin users list -o json --profile default")).EnumerateArray().Should().ContainSingle(user => user.GetProperty("email").GetString() == Email);

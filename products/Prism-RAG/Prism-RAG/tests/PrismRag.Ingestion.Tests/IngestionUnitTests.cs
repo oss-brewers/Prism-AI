@@ -1,9 +1,4 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
-using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Abstractions.Agents;
-using PrismRag.AI.Runs;
-using PrismRag.Ingestion.Application;
 using PrismRag.Ingestion.Domain;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel.Ids;
@@ -53,7 +48,7 @@ public sealed class IngestionRunTests
     public void Stages__progress_in_order__and_the_progress_never_goes_back()
     {
         var run = Queued();
-        run.Begin(RunId.New(), "builtin:general", "hash", _now).IsSuccess.Should().BeTrue();
+        run.Begin("job-1", "builtin:general", "hash", _now).IsSuccess.Should().BeTrue();
 
         run.StageStarted("parse", _now);
         run.StageStarted("parse", _now);
@@ -76,7 +71,7 @@ public sealed class IngestionRunTests
     public void A_retry__counts_an_attempt__and_returns_to_the_queue_at_the_stage_that_failed()
     {
         var run = Queued();
-        run.Begin(RunId.New(), "builtin:general", "hash", _now);
+        run.Begin("job-1", "builtin:general", "hash", _now);
         run.StageCompleted("parse", 1, 4, _now);
         run.StageStarted("chunk", _now);
         run.StageFailed("chunk", "The chunker gave up.", 5, _now);
@@ -84,7 +79,7 @@ public sealed class IngestionRunTests
 
         run.Requeue().IsSuccess.Should().BeTrue();
         var queued = (run.Status, run.Stage, run.FinishedAt);
-        run.Begin(RunId.New(), "builtin:general", "hash", _now.AddMinutes(1));
+        run.Begin("job-1", "builtin:general", "hash", _now.AddMinutes(1));
 
         queued.Should().Be((IngestionRunStatus.Queued, "chunk", (DateTimeOffset?)null));
         run.Attempt.Should().Be(2);
@@ -97,7 +92,7 @@ public sealed class IngestionRunTests
     {
         var queued = Queued();
         var running = Queued();
-        running.Begin(RunId.New(), "r", "h", _now);
+        running.Begin("job-1", "r", "h", _now);
 
         queued.RequestCancel(_now).IsSuccess.Should().BeTrue();
         running.RequestCancel(_now).IsSuccess.Should().BeTrue();

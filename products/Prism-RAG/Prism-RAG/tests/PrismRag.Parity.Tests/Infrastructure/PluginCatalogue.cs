@@ -6,7 +6,6 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
-using PrismRag.Abstractions.Channels;
 using PrismRag.Abstractions.Connectors;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Messaging;
@@ -14,7 +13,6 @@ using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Plugins;
 using PrismRag.Abstractions.Retrieval;
-using PrismRag.Abstractions.Sandbox;
 using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Security;
 using PrismRag.Abstractions.Storage;
@@ -96,9 +94,6 @@ internal sealed class PluginCatalogue : IDisposable
         public IPluginBuilder AddSecretStore<T>(string key)
             where T : class, ISecretStore => throw Unwanted();
 
-        public IPluginBuilder AddCodeSandbox<T>(string key)
-            where T : class, ICodeSandbox => throw Unwanted();
-
         public IPluginBuilder AddUsageSink<T>(string key)
             where T : class, IUsageSink => throw Unwanted();
 
@@ -123,9 +118,6 @@ internal sealed class PluginCatalogue : IDisposable
 
         public IPluginBuilder AddConnector<T>()
             where T : class, IDataSourceConnector => Add<IDataSourceConnector, T>();
-
-        public IPluginBuilder AddChannel<T>()
-            where T : class, IChatChannel => Add<IChatChannel, T>();
 
         public IPluginBuilder AddWebSearch<T>()
             where T : class, IWebSearchProvider => Add<IWebSearchProvider, T>();

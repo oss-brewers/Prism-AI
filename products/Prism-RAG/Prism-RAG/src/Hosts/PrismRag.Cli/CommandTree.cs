@@ -88,8 +88,6 @@ internal static class CommandTree
             root.Add(command);
         }
 
-        root.Add(AssistantCommands.Build(environment));
-        root.Add(AgentCommands.Build(environment));
         root.Add(AdminCommands.Build(environment));
         root.Add(CompletionCommands.Build(environment));
         return root;

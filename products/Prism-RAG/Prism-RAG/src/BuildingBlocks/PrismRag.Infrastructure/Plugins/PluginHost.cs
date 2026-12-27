@@ -18,25 +18,14 @@ public static class PluginHost
 
     private const string EnabledSetting = $"{PluginLoadOptions.SectionPath}:{nameof(PluginLoadOptions.Enabled)}";
 
-    // The ports that mention Agent Framework types are registered through extension methods of the agent
-    // contract assembly, which this assembly does not reference. They are recognised by the service type.
+    // The ports whose service type this assembly does not reference: recognised by the service type's name.
     private static readonly Dictionary<string, PortId> _agentPorts = new(StringComparer.Ordinal)
     {
-        ["PrismRag.Abstractions.Agents.IAgentToolProvider"] = PortId.AgentTool,
-
         // A provider of Prism Gateway (C2.3), for a kind of model the gateway does not ship, such as the HTTP reranking client.
         ["Prism.Gateway.Providers.IModelProvider"] = PortId.GatewayProvider,
 
-        // The tools of MCP servers (WP-6.9) are made per server the workspace registered, not by a provider of its own.
-        ["PrismRag.AI.Agents.IMcpToolSource"] = PortId.AgentTool,
-        ["PrismRag.Abstractions.Agents.IWorkflowNodeFactory"] = PortId.WorkflowNode,
-        ["PrismRag.Abstractions.Agents.IContextProviderFactory"] = PortId.ContextProvider,
-
         // A content scanner (FR-FILE-008, WP-9.10) is a service of the plugin's; every one enabled scans each upload.
         ["PrismRag.Abstractions.Security.IContentScanner"] = PortId.ContentScanner,
-
-        // A protocol adapter (WP-10.6) maps the routes of its surface through an endpoint module of its own.
-        ["PrismRag.Infrastructure.Api.IEndpointModule"] = PortId.ProtocolAdapter,
     };
 
     /// <summary>Loads the enabled plugins into the service collection and returns the registry that describes them.</summary>
@@ -147,11 +136,22 @@ public static class PluginHost
 
     private static void CheckContractVersion(PluginManifest manifest, string hostContractVersion)
     {
+        // A port that contract version 2.0 removed (C3.6): the plugin is refused with where the port went.
+        if (manifest.Implements.Select(port => port.Value).FirstOrDefault(name => name is not null && PortId.Removed.ContainsKey(name)) is { } removed)
+        {
+            throw new PluginLoadException(
+                $"The plugin '{manifest.Id}' implements the port {removed}, which contract version {ContractVersion.Current} removed: {PortId.Removed[removed]}. " +
+                "Remove it from the plugin and rebuild it against this contract.")
+            {
+                PluginId = manifest.Id,
+            };
+        }
+
         if (!ContractVersion.IsCompatible(manifest.ContractVersion, hostContractVersion))
         {
             throw new PluginLoadException(
                 $"The plugin '{manifest.Id}' was built against contract version {manifest.ContractVersion}, and this host implements {hostContractVersion}. " +
-                "A plugin loads when it has the same major version and a minor version the host already has.")
+                "A plugin loads when it has the same major version and a minor version the host already has, or is of 1.x on a 2.x host.")
             {
                 PluginId = manifest.Id,
             };

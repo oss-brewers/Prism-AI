@@ -106,7 +106,8 @@ internal sealed class IngestionRun : AggregateRoot<Guid>, IWorkspaceOwned
 
     public bool CancelRequested { get; private set; }
 
-    public RunId? WorkflowRunId { get; private set; }
+    /// <summary>The job that ran the run last (C3.6: was the id of its workflow run).</summary>
+    public string? JobId { get; private set; }
 
     public string? Error { get; private set; }
 
@@ -144,7 +145,7 @@ internal sealed class IngestionRun : AggregateRoot<Guid>, IWorkspaceOwned
     }
 
     /// <summary>A worker begins the run, or begins it again after it lost the previous worker or failed for a passing reason.</summary>
-    public Result Begin(RunId workflowRun, string pipelineRef, string configHash, DateTimeOffset now)
+    public Result Begin(string? job, string pipelineRef, string configHash, DateTimeOffset now)
     {
         var moved = Move(IngestionRunStatus.Running);
         if (moved.IsFailure)
@@ -152,7 +153,7 @@ internal sealed class IngestionRun : AggregateRoot<Guid>, IWorkspaceOwned
             return moved;
         }
 
-        WorkflowRunId = workflowRun;
+        JobId = job;
         PipelineRef = pipelineRef;
         ConfigHash = configHash;
         Attempt++;

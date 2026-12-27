@@ -1,14 +1,10 @@
 using System.Diagnostics;
 using System.Globalization;
 using Microsoft.AspNetCore.OpenApi;
-using PrismRag.Agents;
 using PrismRag.Api.ExternalRetrieval;
 using PrismRag.Api.Mcp;
-using PrismRag.Api.OpenAICompat;
-using PrismRag.Channels;
 using PrismRag.Compilation;
 using PrismRag.Connectors;
-using PrismRag.Conversations;
 using PrismRag.Identity;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Hosting;
@@ -60,13 +56,10 @@ internal static partial class ApiHost
         builder.Services.AddKnowledgeModule(builder.Configuration);
         builder.Services.AddIngestionModule(builder.Configuration);
         builder.Services.AddRetrievalModule(builder.Configuration);
-        builder.Services.AddConversationsModule();
-        builder.Services.AddAgentsModule(builder.Configuration);
         builder.Services.AddCompilationModule(builder.Configuration);
         builder.Services.AddMemoryModule(builder.Configuration);
         builder.Services.AddTemplatesModule(builder.Configuration);
         builder.Services.AddConnectorsModule(builder.Configuration);
-        builder.Services.AddChannelsModule(builder.Configuration);
         builder.Services.AddPrismRagMcpServer(builder.Configuration);
         builder.Services.AddPrismRagApiConventions();
         builder.Services.AddPrismRagWebSecurity(builder.Configuration);
@@ -163,7 +156,6 @@ internal static partial class ApiHost
         app.MapDefaultEndpoints();
         app.MapOpenApi("/openapi/{documentName}.json");
         app.MapPrismRagEndpoints();
-        app.MapOpenAICompat();
         app.MapPrismRagMcp(app.Configuration);
         app.MapExternalRetrieval();
 

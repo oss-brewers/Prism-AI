@@ -18,7 +18,6 @@
     <!-- The default parsing mode of a template. -->
     <ProjectReference Include="../../src/Modules/Knowledge/PrismRag.Knowledge/PrismRag.Knowledge.csproj" />
     <!-- The completion service's projection of the model's output. -->
-    <ProjectReference Include="../../src/Modules/Conversations/PrismRag.Conversations/PrismRag.Conversations.csproj" />
     <!-- The retrieval pipeline, the chunk reader and the citation service. -->
     <ProjectReference Include="../../src/Modules/Retrieval/PrismRag.Retrieval/PrismRag.Retrieval.csproj" />
     <ProjectReference Include="../../src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
@@ -33,7 +32,6 @@
     <!-- The metadata enricher. -->
     <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Enrichment/PrismRag.Plugins.Enrichment.csproj" />
     <!-- The agentic retrieval tools and the dataset search tool. -->
-    <ProjectReference Include="../../src/Plugins/Tools/PrismRag.Plugins.Tools.Retrieval/PrismRag.Plugins.Tools.Retrieval.csproj" />
     <!-- Scripted models, the hash embedding model, the in-memory search and blob stores. -->
     <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
   </ItemGroup>

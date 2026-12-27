@@ -3,13 +3,11 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
-using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Plugins;
 using PrismRag.Abstractions.Retrieval;
-using PrismRag.Abstractions.Sandbox;
 using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Security;
 using PrismRag.Abstractions.Storage;
@@ -85,39 +83,14 @@ public sealed class PortResolverTests
     }
 
     [Fact]
-    public void Resolve__a_port_of_another_contract_assembly__the_workflow_host__resolves_to_the_selected_provider()
+    public async Task Validate__a_host_without_a_secret_store_provider__fails_to_start_naming_the_setting()
     {
-        using var provider = TestHost.Build([TestPlugins.WorkflowHost(), TestPlugins.WorkflowHost("test.workflow-two", "other")], ("Prism:Rag:Plugins:WorkflowHost:Provider", "fake"));
-
-        provider.GetRequiredService<PortResolver<IWorkflowHost>>().Port.Should().Be(PortId.WorkflowHost);
-        provider.GetRequiredService<IWorkflowHost>().Should().BeOfType<FakeWorkflowHost>();
-        provider.GetRequiredService<PluginRegistry>().PortOf(typeof(IWorkflowHost)).Should().Be(PortId.WorkflowHost);
-        provider.GetRequiredService<PluginRegistry>().PortOf(typeof(string)).Should().BeNull();
-    }
-
-    [Theory]
-    [InlineData(null, "is not set")]
-    [InlineData("missing", "is 'missing', but no enabled plugin registers a WorkflowHost provider under that key")]
-    public void Resolve__a_workflow_host_not_selected_or_unknown__fails_naming_the_setting(string? key, string message)
-    {
-        using var provider = TestHost.Build([TestPlugins.WorkflowHost()], ("Prism:Rag:Plugins:WorkflowHost:Provider", key));
-
-        var act = () => provider.GetRequiredService<IWorkflowHost>();
-
-        var exception = act.Should().Throw<PluginLoadException>().Which;
-        exception.Setting.Should().Be("Prism:Rag:Plugins:WorkflowHost:Provider");
-        exception.Message.Should().Contain(message).And.Contain("The available keys are: fake.");
-    }
-
-    [Fact]
-    public async Task Validate__a_host_without_a_workflow_host_provider__fails_to_start_naming_the_setting()
-    {
-        using var provider = TestHost.Build(TestPlugins.AllRequired(), TestPlugins.SelectAllRequired(("Prism:Rag:Plugins:WorkflowHost:Provider", null)));
+        using var provider = TestHost.Build(TestPlugins.AllRequired(), TestPlugins.SelectAllRequired(("Prism:Rag:Plugins:SecretStore:Provider", null)));
         var validator = provider.GetRequiredService<PluginStartupValidator>();
 
         var act = () => validator.StartingAsync(CancellationToken.None);
 
-        (await act.Should().ThrowAsync<PluginLoadException>()).Which.Setting.Should().Be("Prism:Rag:Plugins:WorkflowHost:Provider");
+        (await act.Should().ThrowAsync<PluginLoadException>()).Which.Setting.Should().Be("Prism:Rag:Plugins:SecretStore:Provider");
     }
 
     [Fact]
@@ -173,9 +146,9 @@ public sealed class PortResolverTests
     public void TryResolve__a_port_that_is_set_to_no_provider__has_none(string value)
     {
         using var provider = TestHost.Build(
-            [TestPlugins.Candidate(TestPlugins.Manifest("test.sandbox", PortId.Sandbox), builder => builder.AddCodeSandbox<FakeSandbox>("fake"))],
-            ("Prism:Rag:Plugins:Sandbox:Provider", value));
-        var resolver = provider.GetRequiredService<PortResolver<ICodeSandbox>>();
+            [TestPlugins.Candidate(TestPlugins.Manifest("test.usage", PortId.UsageSink), builder => builder.AddUsageSink<FakeUsageSink>("fake"))],
+            ("Prism:Rag:Plugins:UsageSink:Provider", value));
+        var resolver = provider.GetRequiredService<PortResolver<IUsageSink>>();
 
         resolver.ProviderKey.Should().BeNull();
         resolver.TryResolve(out _).Should().BeFalse();
@@ -196,9 +169,8 @@ public sealed class PortResolverTests
     {
         PortSelectionOptions.SettingPath(PortId.Leases).Should().Be("Prism:Rag:Plugins:Leases:Provider");
         PortSelectionOptions.IsRequired(PortId.SearchIndex).Should().BeTrue();
-        PortSelectionOptions.IsRequired(PortId.Sandbox).Should().BeFalse();
         PortSelectionOptions.IsRequired(PortId.UsageSink).Should().BeFalse();
-        PortSelectionOptions.RequiredPorts.Should().HaveCount(7).And.Contain(PortId.WorkflowHost);
+        PortSelectionOptions.RequiredPorts.Should().HaveCount(6).And.Contain(PortId.SecretStore);
     }
 }
 
@@ -354,12 +326,12 @@ public sealed class PluginStartupValidatorTests
     [Fact]
     public async Task Validate__an_optional_port_with_a_provider__is_resolved_too()
     {
-        var sandbox = TestPlugins.Candidate(TestPlugins.Manifest("test.sandbox", PortId.Sandbox), builder => builder.AddCodeSandbox<FakeSandbox>("fake"));
-        using var provider = TestHost.Build([.. TestPlugins.AllRequired(), sandbox], TestPlugins.SelectAllRequired(("Prism:Rag:Plugins:Sandbox:Provider", "missing")));
+        var usage = TestPlugins.Candidate(TestPlugins.Manifest("test.usage", PortId.UsageSink), builder => builder.AddUsageSink<FakeUsageSink>("fake"));
+        using var provider = TestHost.Build([.. TestPlugins.AllRequired(), usage], TestPlugins.SelectAllRequired(("Prism:Rag:Plugins:UsageSink:Provider", "missing")));
 
         var act = () => provider.GetRequiredService<PluginStartupValidator>().StartingAsync(CancellationToken.None);
 
-        (await act.Should().ThrowAsync<PluginLoadException>()).Which.Setting.Should().Be("Prism:Rag:Plugins:Sandbox:Provider");
+        (await act.Should().ThrowAsync<PluginLoadException>()).Which.Setting.Should().Be("Prism:Rag:Plugins:UsageSink:Provider");
     }
 
     [Fact]
@@ -428,9 +400,6 @@ public sealed class InMemoryHostTests
         provider.GetRequiredService<IEventBus>().Should().BeOfType<PrismRag.Testing.Plugins.InMemoryEventBus>();
         provider.GetRequiredService<ILeaseProvider>().Should().BeOfType<PrismRag.Testing.Plugins.InMemoryLeaseProvider>();
         provider.GetRequiredService<ISecretStore>().Should().BeOfType<PrismRag.Testing.Plugins.InMemorySecretStore>();
-        provider.GetRequiredService<PortResolver<ICodeSandbox>>().TryResolve(out var sandbox).Should().BeTrue();
-        sandbox.Should().BeOfType<PrismRag.Testing.Plugins.FakeSandbox>();
-        provider.GetRequiredService<PrismRag.Abstractions.Agents.IWorkflowHost>().Should().BeOfType<PrismRag.Testing.Plugins.InMemoryWorkflowHost>();
 
         // The port works end to end, not only resolves.
         var blobs = provider.GetRequiredService<IBlobStore>();

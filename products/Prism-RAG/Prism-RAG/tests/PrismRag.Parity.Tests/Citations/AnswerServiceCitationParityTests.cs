@@ -88,7 +88,7 @@ public sealed class AnswerServiceCitationParityTests : IDisposable
             var dataset = DatasetId.New();
             IReadOnlyList<RankedChunk> chunks = [.. turn.Sources.Select(source => new RankedChunk(
                 $"chunk-{source.Id}", "chunk", source.Text, null, DocumentId.New(), $"source-{source.Id}.md", dataset, [], null, null, [], null, null, 1, 0, 0, 0))];
-            Result<RetrievalResponse> result = new RetrievalResponse(chunks, [], chunks.Count, null) { EmbeddingModel = PlatformCompletionCitationPath.EmbeddingModel };
+            Result<RetrievalResponse> result = new RetrievalResponse(chunks, [], chunks.Count, null) { EmbeddingModel = "hash@main@scripted" };
             return Task.FromResult(result);
         }
 

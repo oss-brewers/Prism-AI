@@ -56,7 +56,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: ./.github/actions/checkout-prism-workflow
 
       - name: The version
         # A tag names the version the source declares, so the assemblies, packages and images all carry it.
@@ -121,7 +120,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: ./.github/actions/checkout-prism-workflow
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -169,7 +167,7 @@ jobs:
         # The images of this version, also under the registry's name, beside which the previous release's are pulled.
         run: |
           ./build.ps1 images -Configuration Release
-          foreach ($image in 'api', 'migrator', 'worker', 'cli', 'sandbox-executor') {
+          foreach ($image in 'api', 'migrator', 'worker', 'cli') {
             docker image tag "prismrag/${image}:$env:PRISMRAG_VERSION" "$env:REGISTRY/${image}:$env:PRISMRAG_VERSION"
           }
 
@@ -204,7 +202,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: ./.github/actions/checkout-prism-workflow
 
       - name: The version
         run: '"PRISMRAG_VERSION=$($env:PRISMRAG_VERSION -replace ''^v'', '''')" | Out-File -Append $env:GITHUB_ENV'
@@ -277,7 +274,7 @@ jobs:
         if: github.ref_type == 'tag'
         run: |
           $digests = [ordered]@{}
-          foreach ($image in 'api', 'migrator', 'worker', 'cli', 'sandbox-executor') {
+          foreach ($image in 'api', 'migrator', 'worker', 'cli') {
             $target = "$env:REGISTRY/$image"
             foreach ($arch in 'amd64', 'arm64') {
               docker image tag "prismrag/${image}:$env:PRISMRAG_VERSION-$arch" "${target}:$env:PRISMRAG_VERSION-$arch"
@@ -408,7 +405,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: ./.github/actions/checkout-prism-workflow
 
       - name: docs-build
         env:

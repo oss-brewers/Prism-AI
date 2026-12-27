@@ -21,11 +21,7 @@
         { "choice": "queue", "description": "A job queue (IJobQueue)." },
         { "choice": "parser", "description": "A document parser (IDocumentParser)." },
         { "choice": "chunker", "description": "A chunker (IChunker)." },
-        { "choice": "connector", "description": "A data-source connector (IDataSourceConnector)." },
-        { "choice": "channel", "description": "A chat channel (IChatChannel)." },
-        { "choice": "tool", "description": "A tool provider for agents (IAgentToolProvider)." },
-        { "choice": "node", "description": "A canvas node (IWorkflowNodeFactory)." },
-        { "choice": "sandbox", "description": "A code sandbox (ICodeSandbox)." }
+        { "choice": "connector", "description": "A data-source connector (IDataSourceConnector)." }
       ]
     },
     "key": {

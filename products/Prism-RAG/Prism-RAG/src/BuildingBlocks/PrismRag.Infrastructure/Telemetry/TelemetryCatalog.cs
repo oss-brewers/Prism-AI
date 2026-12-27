@@ -98,7 +98,7 @@ public static class TelemetryCatalog
         new("Prism.Rag.Dispatching", "Each command and query a request or a job sends, with its kind and the code of a failure."),
         new("Prism.Rag.Messaging", "Each integration event a consumer handles, continuing the trace of the change that raised it."),
         new("Prism.Rag.Jobs", "Each job a worker runs, continuing the trace of the request that queued it."),
-        new(RunsMeter, "Each segment of a workflow run (an ingestion pipeline, an agent, a canvas workflow), continuing the trace of what started the run on whichever replica executes it."),
+        new(RunsMeter, "Each stage of an ingestion run, continuing the trace of what started the run on whichever replica executes it."),
         new("Prism.Rag.Retrieval", "Each retrieval, with the datasets searched and the number of results."),
         new("Prism.Rag.Conversations", "Each chat turn of an assistant."),
         new("Prism.Rag.Agents", "Each agent invocation, after the generative-AI conventions."),

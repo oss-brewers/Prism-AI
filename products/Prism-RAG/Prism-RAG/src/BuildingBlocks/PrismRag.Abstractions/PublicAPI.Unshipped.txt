@@ -92,107 +92,6 @@ PrismRag.Abstractions.Access.ResourceRef.Uploader.init -> void
 PrismRag.Abstractions.Access.ResourceRef.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
 PrismRag.Abstractions.Access.ResourceRef.Workspace.init -> void
 PrismRag.Abstractions.Access.WorkspaceHeaders
-PrismRag.Abstractions.Channels.ChannelConfig
-PrismRag.Abstractions.Channels.ChannelConfig.<Clone>$() -> PrismRag.Abstractions.Channels.ChannelConfig!
-PrismRag.Abstractions.Channels.ChannelConfig.ChannelConfig(string! ChannelId, System.Text.Json.JsonElement Settings) -> void
-PrismRag.Abstractions.Channels.ChannelConfig.ChannelId.get -> string!
-PrismRag.Abstractions.Channels.ChannelConfig.ChannelId.init -> void
-PrismRag.Abstractions.Channels.ChannelConfig.Credential.get -> PrismRag.Abstractions.Security.SecretRef?
-PrismRag.Abstractions.Channels.ChannelConfig.Credential.init -> void
-PrismRag.Abstractions.Channels.ChannelConfig.Deconstruct(out string! ChannelId, out System.Text.Json.JsonElement Settings) -> void
-PrismRag.Abstractions.Channels.ChannelConfig.Equals(PrismRag.Abstractions.Channels.ChannelConfig? other) -> bool
-PrismRag.Abstractions.Channels.ChannelConfig.Settings.get -> System.Text.Json.JsonElement
-PrismRag.Abstractions.Channels.ChannelConfig.Settings.init -> void
-PrismRag.Abstractions.Channels.ChannelDescriptor
-PrismRag.Abstractions.Channels.ChannelDescriptor.<Clone>$() -> PrismRag.Abstractions.Channels.ChannelDescriptor!
-PrismRag.Abstractions.Channels.ChannelDescriptor.ChannelDescriptor() -> void
-PrismRag.Abstractions.Channels.ChannelDescriptor.ConfigSchema.get -> PrismRag.Abstractions.Common.JsonSchemaDocument!
-PrismRag.Abstractions.Channels.ChannelDescriptor.ConfigSchema.init -> void
-PrismRag.Abstractions.Channels.ChannelDescriptor.DisplayName.get -> string!
-PrismRag.Abstractions.Channels.ChannelDescriptor.DisplayName.init -> void
-PrismRag.Abstractions.Channels.ChannelDescriptor.Equals(PrismRag.Abstractions.Channels.ChannelDescriptor? other) -> bool
-PrismRag.Abstractions.Channels.ChannelDescriptor.Id.get -> string!
-PrismRag.Abstractions.Channels.ChannelDescriptor.Id.init -> void
-PrismRag.Abstractions.Channels.ChannelDescriptor.MaximumMessageLength.get -> int
-PrismRag.Abstractions.Channels.ChannelDescriptor.MaximumMessageLength.init -> void
-PrismRag.Abstractions.Channels.ChannelDescriptor.SupportsMarkdown.get -> bool
-PrismRag.Abstractions.Channels.ChannelDescriptor.SupportsMarkdown.init -> void
-PrismRag.Abstractions.Channels.ChannelDescriptor.SupportsMessageEdit.get -> bool
-PrismRag.Abstractions.Channels.ChannelDescriptor.SupportsMessageEdit.init -> void
-PrismRag.Abstractions.Channels.ChannelDescriptor.Transport.get -> PrismRag.Abstractions.Channels.ChannelTransport
-PrismRag.Abstractions.Channels.ChannelDescriptor.Transport.init -> void
-PrismRag.Abstractions.Channels.ChannelTransport
-PrismRag.Abstractions.Channels.ChannelTransport.LongLived = 1 -> PrismRag.Abstractions.Channels.ChannelTransport
-PrismRag.Abstractions.Channels.ChannelTransport.Webhook = 0 -> PrismRag.Abstractions.Channels.ChannelTransport
-PrismRag.Abstractions.Channels.IChannelConnection
-PrismRag.Abstractions.Channels.IChannelConnection.Completion.get -> System.Threading.Tasks.Task!
-PrismRag.Abstractions.Channels.IChannelInbox
-PrismRag.Abstractions.Channels.IChannelInbox.DeliverAsync(PrismRag.Abstractions.Channels.InboundMessage! message, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-PrismRag.Abstractions.Channels.IChatChannel
-PrismRag.Abstractions.Channels.IChatChannel.ConnectAsync(PrismRag.Abstractions.Channels.ChannelConfig! config, PrismRag.Abstractions.Channels.IChannelInbox! inbox, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.IAsyncDisposable!>!
-PrismRag.Abstractions.Channels.IChatChannel.Descriptor.get -> PrismRag.Abstractions.Channels.ChannelDescriptor!
-PrismRag.Abstractions.Channels.IChatChannel.HandleWebhookAsync(PrismRag.Abstractions.Channels.ChannelConfig! config, PrismRag.Abstractions.Channels.InboundHttpRequest! request, PrismRag.Abstractions.Channels.IChannelInbox! inbox, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Channels.WebhookReply!>!
-PrismRag.Abstractions.Channels.IChatChannel.SendAsync(PrismRag.Abstractions.Channels.ChannelConfig! config, PrismRag.Abstractions.Channels.OutboundMessage! message, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-PrismRag.Abstractions.Channels.IChatChannel.ValidateAsync(PrismRag.Abstractions.Channels.ChannelConfig! config, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Common.ValidationOutcome!>!
-PrismRag.Abstractions.Channels.InboundHttpRequest
-PrismRag.Abstractions.Channels.InboundHttpRequest.<Clone>$() -> PrismRag.Abstractions.Channels.InboundHttpRequest!
-PrismRag.Abstractions.Channels.InboundHttpRequest.Body.get -> System.ReadOnlyMemory<byte>
-PrismRag.Abstractions.Channels.InboundHttpRequest.Body.init -> void
-PrismRag.Abstractions.Channels.InboundHttpRequest.Deconstruct(out string! Method, out string! Path, out System.ReadOnlyMemory<byte> Body) -> void
-PrismRag.Abstractions.Channels.InboundHttpRequest.Equals(PrismRag.Abstractions.Channels.InboundHttpRequest? other) -> bool
-PrismRag.Abstractions.Channels.InboundHttpRequest.Headers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
-PrismRag.Abstractions.Channels.InboundHttpRequest.Headers.init -> void
-PrismRag.Abstractions.Channels.InboundHttpRequest.InboundHttpRequest(string! Method, string! Path, System.ReadOnlyMemory<byte> Body) -> void
-PrismRag.Abstractions.Channels.InboundHttpRequest.Method.get -> string!
-PrismRag.Abstractions.Channels.InboundHttpRequest.Method.init -> void
-PrismRag.Abstractions.Channels.InboundHttpRequest.Path.get -> string!
-PrismRag.Abstractions.Channels.InboundHttpRequest.Path.init -> void
-PrismRag.Abstractions.Channels.InboundHttpRequest.Query.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
-PrismRag.Abstractions.Channels.InboundHttpRequest.Query.init -> void
-PrismRag.Abstractions.Channels.InboundMessage
-PrismRag.Abstractions.Channels.InboundMessage.<Clone>$() -> PrismRag.Abstractions.Channels.InboundMessage!
-PrismRag.Abstractions.Channels.InboundMessage.Attachments.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Storage.BlobRef!>!
-PrismRag.Abstractions.Channels.InboundMessage.Attachments.init -> void
-PrismRag.Abstractions.Channels.InboundMessage.ConversationKey.get -> string!
-PrismRag.Abstractions.Channels.InboundMessage.ConversationKey.init -> void
-PrismRag.Abstractions.Channels.InboundMessage.Equals(PrismRag.Abstractions.Channels.InboundMessage? other) -> bool
-PrismRag.Abstractions.Channels.InboundMessage.InboundMessage() -> void
-PrismRag.Abstractions.Channels.InboundMessage.IsAddressedToAssistant.get -> bool
-PrismRag.Abstractions.Channels.InboundMessage.IsAddressedToAssistant.init -> void
-PrismRag.Abstractions.Channels.InboundMessage.MessageId.get -> string!
-PrismRag.Abstractions.Channels.InboundMessage.MessageId.init -> void
-PrismRag.Abstractions.Channels.InboundMessage.ReceivedAt.get -> System.DateTimeOffset
-PrismRag.Abstractions.Channels.InboundMessage.ReceivedAt.init -> void
-PrismRag.Abstractions.Channels.InboundMessage.SenderId.get -> string!
-PrismRag.Abstractions.Channels.InboundMessage.SenderId.init -> void
-PrismRag.Abstractions.Channels.InboundMessage.SenderName.get -> string?
-PrismRag.Abstractions.Channels.InboundMessage.SenderName.init -> void
-PrismRag.Abstractions.Channels.InboundMessage.Text.get -> string!
-PrismRag.Abstractions.Channels.InboundMessage.Text.init -> void
-PrismRag.Abstractions.Channels.OutboundMessage
-PrismRag.Abstractions.Channels.OutboundMessage.<Clone>$() -> PrismRag.Abstractions.Channels.OutboundMessage!
-PrismRag.Abstractions.Channels.OutboundMessage.Attachments.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Storage.BlobRef!>!
-PrismRag.Abstractions.Channels.OutboundMessage.Attachments.init -> void
-PrismRag.Abstractions.Channels.OutboundMessage.ConversationKey.get -> string!
-PrismRag.Abstractions.Channels.OutboundMessage.ConversationKey.init -> void
-PrismRag.Abstractions.Channels.OutboundMessage.Deconstruct(out string! ConversationKey, out string! Text) -> void
-PrismRag.Abstractions.Channels.OutboundMessage.Equals(PrismRag.Abstractions.Channels.OutboundMessage? other) -> bool
-PrismRag.Abstractions.Channels.OutboundMessage.OutboundMessage(string! ConversationKey, string! Text) -> void
-PrismRag.Abstractions.Channels.OutboundMessage.ReplyToMessageId.get -> string?
-PrismRag.Abstractions.Channels.OutboundMessage.ReplyToMessageId.init -> void
-PrismRag.Abstractions.Channels.OutboundMessage.Text.get -> string!
-PrismRag.Abstractions.Channels.OutboundMessage.Text.init -> void
-PrismRag.Abstractions.Channels.WebhookReply
-PrismRag.Abstractions.Channels.WebhookReply.<Clone>$() -> PrismRag.Abstractions.Channels.WebhookReply!
-PrismRag.Abstractions.Channels.WebhookReply.Body.get -> string?
-PrismRag.Abstractions.Channels.WebhookReply.Body.init -> void
-PrismRag.Abstractions.Channels.WebhookReply.ContentType.get -> string?
-PrismRag.Abstractions.Channels.WebhookReply.ContentType.init -> void
-PrismRag.Abstractions.Channels.WebhookReply.Deconstruct(out int StatusCode, out string? Body, out string? ContentType) -> void
-PrismRag.Abstractions.Channels.WebhookReply.Equals(PrismRag.Abstractions.Channels.WebhookReply? other) -> bool
-PrismRag.Abstractions.Channels.WebhookReply.StatusCode.get -> int
-PrismRag.Abstractions.Channels.WebhookReply.StatusCode.init -> void
-PrismRag.Abstractions.Channels.WebhookReply.WebhookReply(int StatusCode, string? Body = null, string? ContentType = null) -> void
 PrismRag.Abstractions.Common.JsonSchemaChecker
 PrismRag.Abstractions.Common.JsonSchemaDocument
 PrismRag.Abstractions.Common.JsonSchemaDocument.Root.get -> System.Text.Json.JsonElement
@@ -1983,9 +1882,7 @@ PrismRag.Abstractions.Operations.WorkspaceQuotasResponse.WorkspaceQuotasResponse
 PrismRag.Abstractions.Plugins.ContractVersion
 PrismRag.Abstractions.Plugins.IPluginBuilder
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddBlobStore<T>(string! key) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
-PrismRag.Abstractions.Plugins.IPluginBuilder.AddChannel<T>() -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddChunker<T>() -> PrismRag.Abstractions.Plugins.IPluginBuilder!
-PrismRag.Abstractions.Plugins.IPluginBuilder.AddCodeSandbox<T>(string! key) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddConnector<T>() -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddDocumentParser<T>() -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddEnricher<T>() -> PrismRag.Abstractions.Plugins.IPluginBuilder!
@@ -2144,86 +2041,6 @@ PrismRag.Abstractions.Retrieval.WebSearchRequest.Query.init -> void
 PrismRag.Abstractions.Retrieval.WebSearchRequest.Region.get -> string?
 PrismRag.Abstractions.Retrieval.WebSearchRequest.Region.init -> void
 PrismRag.Abstractions.Retrieval.WebSearchRequest.WebSearchRequest(string! Query) -> void
-PrismRag.Abstractions.Sandbox.ICodeSandbox
-PrismRag.Abstractions.Sandbox.ICodeSandbox.CheckHealthAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Operations.HealthReport!>!
-PrismRag.Abstractions.Sandbox.ICodeSandbox.Descriptor.get -> PrismRag.Abstractions.Sandbox.SandboxDescriptor!
-PrismRag.Abstractions.Sandbox.ICodeSandbox.ExecuteAsync(PrismRag.Abstractions.Sandbox.SandboxRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Sandbox.SandboxResult!>!
-PrismRag.Abstractions.Sandbox.ISandboxAccess
-PrismRag.Abstractions.Sandbox.ISandboxAccess.GetAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Sandbox.ICodeSandbox?>!
-PrismRag.Abstractions.Sandbox.SandboxCapabilities
-PrismRag.Abstractions.Sandbox.SandboxCapabilities.FileInput = 1 -> PrismRag.Abstractions.Sandbox.SandboxCapabilities
-PrismRag.Abstractions.Sandbox.SandboxCapabilities.FileOutput = 2 -> PrismRag.Abstractions.Sandbox.SandboxCapabilities
-PrismRag.Abstractions.Sandbox.SandboxCapabilities.NetworkAccess = 4 -> PrismRag.Abstractions.Sandbox.SandboxCapabilities
-PrismRag.Abstractions.Sandbox.SandboxCapabilities.None = 0 -> PrismRag.Abstractions.Sandbox.SandboxCapabilities
-PrismRag.Abstractions.Sandbox.SandboxCapabilities.PackageInstall = 8 -> PrismRag.Abstractions.Sandbox.SandboxCapabilities
-PrismRag.Abstractions.Sandbox.SandboxDescriptor
-PrismRag.Abstractions.Sandbox.SandboxDescriptor.<Clone>$() -> PrismRag.Abstractions.Sandbox.SandboxDescriptor!
-PrismRag.Abstractions.Sandbox.SandboxDescriptor.Capabilities.get -> PrismRag.Abstractions.Sandbox.SandboxCapabilities
-PrismRag.Abstractions.Sandbox.SandboxDescriptor.Capabilities.init -> void
-PrismRag.Abstractions.Sandbox.SandboxDescriptor.DisplayName.get -> string!
-PrismRag.Abstractions.Sandbox.SandboxDescriptor.DisplayName.init -> void
-PrismRag.Abstractions.Sandbox.SandboxDescriptor.Equals(PrismRag.Abstractions.Sandbox.SandboxDescriptor? other) -> bool
-PrismRag.Abstractions.Sandbox.SandboxDescriptor.Id.get -> string!
-PrismRag.Abstractions.Sandbox.SandboxDescriptor.Id.init -> void
-PrismRag.Abstractions.Sandbox.SandboxDescriptor.Languages.get -> System.Collections.Generic.IReadOnlyList<string!>!
-PrismRag.Abstractions.Sandbox.SandboxDescriptor.Languages.init -> void
-PrismRag.Abstractions.Sandbox.SandboxDescriptor.MaximumMemoryBytes.get -> long
-PrismRag.Abstractions.Sandbox.SandboxDescriptor.MaximumMemoryBytes.init -> void
-PrismRag.Abstractions.Sandbox.SandboxDescriptor.MaximumTimeout.get -> System.TimeSpan
-PrismRag.Abstractions.Sandbox.SandboxDescriptor.MaximumTimeout.init -> void
-PrismRag.Abstractions.Sandbox.SandboxDescriptor.SandboxDescriptor() -> void
-PrismRag.Abstractions.Sandbox.SandboxDescriptor.SettingsSchema.get -> PrismRag.Abstractions.Common.JsonSchemaDocument!
-PrismRag.Abstractions.Sandbox.SandboxDescriptor.SettingsSchema.init -> void
-PrismRag.Abstractions.Sandbox.SandboxFile
-PrismRag.Abstractions.Sandbox.SandboxFile.<Clone>$() -> PrismRag.Abstractions.Sandbox.SandboxFile!
-PrismRag.Abstractions.Sandbox.SandboxFile.Content.get -> System.ReadOnlyMemory<byte>
-PrismRag.Abstractions.Sandbox.SandboxFile.Content.init -> void
-PrismRag.Abstractions.Sandbox.SandboxFile.Deconstruct(out string! Name, out System.ReadOnlyMemory<byte> Content) -> void
-PrismRag.Abstractions.Sandbox.SandboxFile.Equals(PrismRag.Abstractions.Sandbox.SandboxFile? other) -> bool
-PrismRag.Abstractions.Sandbox.SandboxFile.Name.get -> string!
-PrismRag.Abstractions.Sandbox.SandboxFile.Name.init -> void
-PrismRag.Abstractions.Sandbox.SandboxFile.SandboxFile(string! Name, System.ReadOnlyMemory<byte> Content) -> void
-PrismRag.Abstractions.Sandbox.SandboxRequest
-PrismRag.Abstractions.Sandbox.SandboxRequest.<Clone>$() -> PrismRag.Abstractions.Sandbox.SandboxRequest!
-PrismRag.Abstractions.Sandbox.SandboxRequest.AllowNetwork.get -> bool
-PrismRag.Abstractions.Sandbox.SandboxRequest.AllowNetwork.init -> void
-PrismRag.Abstractions.Sandbox.SandboxRequest.Code.get -> string!
-PrismRag.Abstractions.Sandbox.SandboxRequest.Code.init -> void
-PrismRag.Abstractions.Sandbox.SandboxRequest.Deconstruct(out string! Language, out string! Code) -> void
-PrismRag.Abstractions.Sandbox.SandboxRequest.Equals(PrismRag.Abstractions.Sandbox.SandboxRequest? other) -> bool
-PrismRag.Abstractions.Sandbox.SandboxRequest.Files.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Sandbox.SandboxFile!>!
-PrismRag.Abstractions.Sandbox.SandboxRequest.Files.init -> void
-PrismRag.Abstractions.Sandbox.SandboxRequest.Inputs.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
-PrismRag.Abstractions.Sandbox.SandboxRequest.Inputs.init -> void
-PrismRag.Abstractions.Sandbox.SandboxRequest.Language.get -> string!
-PrismRag.Abstractions.Sandbox.SandboxRequest.Language.init -> void
-PrismRag.Abstractions.Sandbox.SandboxRequest.MemoryLimitBytes.get -> long?
-PrismRag.Abstractions.Sandbox.SandboxRequest.MemoryLimitBytes.init -> void
-PrismRag.Abstractions.Sandbox.SandboxRequest.SandboxRequest(string! Language, string! Code) -> void
-PrismRag.Abstractions.Sandbox.SandboxRequest.Settings.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
-PrismRag.Abstractions.Sandbox.SandboxRequest.Settings.init -> void
-PrismRag.Abstractions.Sandbox.SandboxRequest.Timeout.get -> System.TimeSpan?
-PrismRag.Abstractions.Sandbox.SandboxRequest.Timeout.init -> void
-PrismRag.Abstractions.Sandbox.SandboxResult
-PrismRag.Abstractions.Sandbox.SandboxResult.<Clone>$() -> PrismRag.Abstractions.Sandbox.SandboxResult!
-PrismRag.Abstractions.Sandbox.SandboxResult.Deconstruct(out int ExitCode, out string! StandardOutput, out string! StandardError) -> void
-PrismRag.Abstractions.Sandbox.SandboxResult.Duration.get -> System.TimeSpan
-PrismRag.Abstractions.Sandbox.SandboxResult.Duration.init -> void
-PrismRag.Abstractions.Sandbox.SandboxResult.Equals(PrismRag.Abstractions.Sandbox.SandboxResult? other) -> bool
-PrismRag.Abstractions.Sandbox.SandboxResult.ExitCode.get -> int
-PrismRag.Abstractions.Sandbox.SandboxResult.ExitCode.init -> void
-PrismRag.Abstractions.Sandbox.SandboxResult.Files.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Sandbox.SandboxFile!>!
-PrismRag.Abstractions.Sandbox.SandboxResult.Files.init -> void
-PrismRag.Abstractions.Sandbox.SandboxResult.Result.get -> string?
-PrismRag.Abstractions.Sandbox.SandboxResult.Result.init -> void
-PrismRag.Abstractions.Sandbox.SandboxResult.SandboxResult(int ExitCode, string! StandardOutput, string! StandardError) -> void
-PrismRag.Abstractions.Sandbox.SandboxResult.StandardError.get -> string!
-PrismRag.Abstractions.Sandbox.SandboxResult.StandardError.init -> void
-PrismRag.Abstractions.Sandbox.SandboxResult.StandardOutput.get -> string!
-PrismRag.Abstractions.Sandbox.SandboxResult.StandardOutput.init -> void
-PrismRag.Abstractions.Sandbox.SandboxResult.Succeeded.get -> bool
-PrismRag.Abstractions.Sandbox.SandboxResult.TimedOut.get -> bool
-PrismRag.Abstractions.Sandbox.SandboxResult.TimedOut.init -> void
 PrismRag.Abstractions.Search.AndFilter
 PrismRag.Abstractions.Search.AndFilter.AndFilter(System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Search.Filter!>! operands) -> void
 PrismRag.Abstractions.Search.AndFilter.Equals(PrismRag.Abstractions.Search.AndFilter? other) -> bool
@@ -2868,7 +2685,7 @@ const PrismRag.Abstractions.Operations.QuotaErrorCodes.UnknownKind = "quota.unkn
 const PrismRag.Abstractions.Operations.SettingErrorCodes.Invalid = "setting.invalid" -> string!
 const PrismRag.Abstractions.Operations.SettingErrorCodes.Unknown = "setting.unknown" -> string!
 const PrismRag.Abstractions.Operations.SettingErrorCodes.WrongScope = "setting.wrong_scope" -> string!
-const PrismRag.Abstractions.Plugins.ContractVersion.Current = "1.0" -> string!
+const PrismRag.Abstractions.Plugins.ContractVersion.Current = "2.0" -> string!
 const PrismRag.Abstractions.Retrieval.RankedList.Dense = "dense" -> string!
 const PrismRag.Abstractions.Retrieval.RankedList.Lexical = "lexical" -> string!
 const PrismRag.Abstractions.Retrieval.RankedList.Sparse = "sparse" -> string!
@@ -2924,24 +2741,6 @@ override PrismRag.Abstractions.Access.ResourceKey.GetHashCode() -> int
 override PrismRag.Abstractions.Access.ResourceRef.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Access.ResourceRef.GetHashCode() -> int
 override PrismRag.Abstractions.Access.ResourceRef.ToString() -> string!
-override PrismRag.Abstractions.Channels.ChannelConfig.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Channels.ChannelConfig.GetHashCode() -> int
-override PrismRag.Abstractions.Channels.ChannelConfig.ToString() -> string!
-override PrismRag.Abstractions.Channels.ChannelDescriptor.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Channels.ChannelDescriptor.GetHashCode() -> int
-override PrismRag.Abstractions.Channels.ChannelDescriptor.ToString() -> string!
-override PrismRag.Abstractions.Channels.InboundHttpRequest.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Channels.InboundHttpRequest.GetHashCode() -> int
-override PrismRag.Abstractions.Channels.InboundHttpRequest.ToString() -> string!
-override PrismRag.Abstractions.Channels.InboundMessage.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Channels.InboundMessage.GetHashCode() -> int
-override PrismRag.Abstractions.Channels.InboundMessage.ToString() -> string!
-override PrismRag.Abstractions.Channels.OutboundMessage.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Channels.OutboundMessage.GetHashCode() -> int
-override PrismRag.Abstractions.Channels.OutboundMessage.ToString() -> string!
-override PrismRag.Abstractions.Channels.WebhookReply.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Channels.WebhookReply.GetHashCode() -> int
-override PrismRag.Abstractions.Channels.WebhookReply.ToString() -> string!
 override PrismRag.Abstractions.Common.JsonSchemaDocument.ToString() -> string!
 override PrismRag.Abstractions.Common.ValidationIssue.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Common.ValidationIssue.GetHashCode() -> int
@@ -3292,18 +3091,6 @@ override PrismRag.Abstractions.Retrieval.WebSearchDescriptor.ToString() -> strin
 override PrismRag.Abstractions.Retrieval.WebSearchRequest.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Retrieval.WebSearchRequest.GetHashCode() -> int
 override PrismRag.Abstractions.Retrieval.WebSearchRequest.ToString() -> string!
-override PrismRag.Abstractions.Sandbox.SandboxDescriptor.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Sandbox.SandboxDescriptor.GetHashCode() -> int
-override PrismRag.Abstractions.Sandbox.SandboxDescriptor.ToString() -> string!
-override PrismRag.Abstractions.Sandbox.SandboxFile.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Sandbox.SandboxFile.GetHashCode() -> int
-override PrismRag.Abstractions.Sandbox.SandboxFile.ToString() -> string!
-override PrismRag.Abstractions.Sandbox.SandboxRequest.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Sandbox.SandboxRequest.GetHashCode() -> int
-override PrismRag.Abstractions.Sandbox.SandboxRequest.ToString() -> string!
-override PrismRag.Abstractions.Sandbox.SandboxResult.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Sandbox.SandboxResult.GetHashCode() -> int
-override PrismRag.Abstractions.Sandbox.SandboxResult.ToString() -> string!
 override PrismRag.Abstractions.Search.AndFilter.<Clone>$() -> PrismRag.Abstractions.Search.AndFilter!
 override PrismRag.Abstractions.Search.AndFilter.Accept<TResult>(PrismRag.Abstractions.Search.IFilterVisitor<TResult>! visitor) -> TResult
 override PrismRag.Abstractions.Search.AndFilter.Equals(object? obj) -> bool
@@ -3501,21 +3288,6 @@ static PrismRag.Abstractions.Access.ResourceKey.operator ==(PrismRag.Abstraction
 static PrismRag.Abstractions.Access.ResourceRef.ForWorkspace(PrismRag.SharedKernel.Ids.WorkspaceId workspace) -> PrismRag.Abstractions.Access.ResourceRef!
 static PrismRag.Abstractions.Access.ResourceRef.operator !=(PrismRag.Abstractions.Access.ResourceRef? left, PrismRag.Abstractions.Access.ResourceRef? right) -> bool
 static PrismRag.Abstractions.Access.ResourceRef.operator ==(PrismRag.Abstractions.Access.ResourceRef? left, PrismRag.Abstractions.Access.ResourceRef? right) -> bool
-static PrismRag.Abstractions.Channels.ChannelConfig.operator !=(PrismRag.Abstractions.Channels.ChannelConfig? left, PrismRag.Abstractions.Channels.ChannelConfig? right) -> bool
-static PrismRag.Abstractions.Channels.ChannelConfig.operator ==(PrismRag.Abstractions.Channels.ChannelConfig? left, PrismRag.Abstractions.Channels.ChannelConfig? right) -> bool
-static PrismRag.Abstractions.Channels.ChannelDescriptor.operator !=(PrismRag.Abstractions.Channels.ChannelDescriptor? left, PrismRag.Abstractions.Channels.ChannelDescriptor? right) -> bool
-static PrismRag.Abstractions.Channels.ChannelDescriptor.operator ==(PrismRag.Abstractions.Channels.ChannelDescriptor? left, PrismRag.Abstractions.Channels.ChannelDescriptor? right) -> bool
-static PrismRag.Abstractions.Channels.InboundHttpRequest.operator !=(PrismRag.Abstractions.Channels.InboundHttpRequest? left, PrismRag.Abstractions.Channels.InboundHttpRequest? right) -> bool
-static PrismRag.Abstractions.Channels.InboundHttpRequest.operator ==(PrismRag.Abstractions.Channels.InboundHttpRequest? left, PrismRag.Abstractions.Channels.InboundHttpRequest? right) -> bool
-static PrismRag.Abstractions.Channels.InboundMessage.operator !=(PrismRag.Abstractions.Channels.InboundMessage? left, PrismRag.Abstractions.Channels.InboundMessage? right) -> bool
-static PrismRag.Abstractions.Channels.InboundMessage.operator ==(PrismRag.Abstractions.Channels.InboundMessage? left, PrismRag.Abstractions.Channels.InboundMessage? right) -> bool
-static PrismRag.Abstractions.Channels.OutboundMessage.operator !=(PrismRag.Abstractions.Channels.OutboundMessage? left, PrismRag.Abstractions.Channels.OutboundMessage? right) -> bool
-static PrismRag.Abstractions.Channels.OutboundMessage.operator ==(PrismRag.Abstractions.Channels.OutboundMessage? left, PrismRag.Abstractions.Channels.OutboundMessage? right) -> bool
-static PrismRag.Abstractions.Channels.WebhookReply.Accepted.get -> PrismRag.Abstractions.Channels.WebhookReply!
-static PrismRag.Abstractions.Channels.WebhookReply.Text(string! body, string! contentType = "text/plain") -> PrismRag.Abstractions.Channels.WebhookReply!
-static PrismRag.Abstractions.Channels.WebhookReply.Unauthorized.get -> PrismRag.Abstractions.Channels.WebhookReply!
-static PrismRag.Abstractions.Channels.WebhookReply.operator !=(PrismRag.Abstractions.Channels.WebhookReply? left, PrismRag.Abstractions.Channels.WebhookReply? right) -> bool
-static PrismRag.Abstractions.Channels.WebhookReply.operator ==(PrismRag.Abstractions.Channels.WebhookReply? left, PrismRag.Abstractions.Channels.WebhookReply? right) -> bool
 static PrismRag.Abstractions.Common.JsonSchemaChecker.Check(System.Text.Json.JsonElement schema, System.Text.Json.JsonElement value) -> System.Collections.Generic.IReadOnlyList<string!>!
 static PrismRag.Abstractions.Common.JsonSchemaChecker.Check(System.Text.Json.JsonElement schema, System.Text.Json.JsonElement value, System.Func<System.Text.Json.JsonElement, bool>? deferred) -> System.Collections.Generic.IReadOnlyList<string!>!
 static PrismRag.Abstractions.Common.JsonSchemaDocument.Empty.get -> PrismRag.Abstractions.Common.JsonSchemaDocument!
@@ -3780,19 +3552,16 @@ static PrismRag.Abstractions.Operations.WorkspaceExportResponse.operator !=(Pris
 static PrismRag.Abstractions.Operations.WorkspaceExportResponse.operator ==(PrismRag.Abstractions.Operations.WorkspaceExportResponse? left, PrismRag.Abstractions.Operations.WorkspaceExportResponse? right) -> bool
 static PrismRag.Abstractions.Operations.WorkspaceQuotasResponse.operator !=(PrismRag.Abstractions.Operations.WorkspaceQuotasResponse? left, PrismRag.Abstractions.Operations.WorkspaceQuotasResponse? right) -> bool
 static PrismRag.Abstractions.Operations.WorkspaceQuotasResponse.operator ==(PrismRag.Abstractions.Operations.WorkspaceQuotasResponse? left, PrismRag.Abstractions.Operations.WorkspaceQuotasResponse? right) -> bool
-static PrismRag.Abstractions.Plugins.ContractVersion.IsCompatible(string? pluginContractVersion, string! hostContractVersion = "1.0") -> bool
+static PrismRag.Abstractions.Plugins.ContractVersion.IsCompatible(string? pluginContractVersion, string! hostContractVersion = "2.0") -> bool
 static PrismRag.Abstractions.Plugins.ContractVersion.TryParse(string? text, out System.Version! version) -> bool
 static PrismRag.Abstractions.Plugins.PluginManifest.IsValidId(string? id) -> bool
 static PrismRag.Abstractions.Plugins.PluginManifest.operator !=(PrismRag.Abstractions.Plugins.PluginManifest? left, PrismRag.Abstractions.Plugins.PluginManifest? right) -> bool
 static PrismRag.Abstractions.Plugins.PluginManifest.operator ==(PrismRag.Abstractions.Plugins.PluginManifest? left, PrismRag.Abstractions.Plugins.PluginManifest? right) -> bool
-static PrismRag.Abstractions.Plugins.PortId.AgentTool.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.BlobStore.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Cache.get -> PrismRag.Abstractions.Plugins.PortId
-static PrismRag.Abstractions.Plugins.PortId.Channel.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Chunker.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Connector.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.ContentScanner.get -> PrismRag.Abstractions.Plugins.PortId
-static PrismRag.Abstractions.Plugins.PortId.ContextProvider.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.DocumentParser.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Enricher.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.EventBus.get -> PrismRag.Abstractions.Plugins.PortId
@@ -3803,16 +3572,13 @@ static PrismRag.Abstractions.Plugins.PortId.JobQueue.get -> PrismRag.Abstraction
 static PrismRag.Abstractions.Plugins.PortId.KnowledgeCompiler.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.LayoutAnalyzer.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Leases.get -> PrismRag.Abstractions.Plugins.PortId
-static PrismRag.Abstractions.Plugins.PortId.ProtocolAdapter.get -> PrismRag.Abstractions.Plugins.PortId
+static PrismRag.Abstractions.Plugins.PortId.Removed.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 static PrismRag.Abstractions.Plugins.PortId.RetrievalStep.get -> PrismRag.Abstractions.Plugins.PortId
-static PrismRag.Abstractions.Plugins.PortId.Sandbox.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.SearchIndex.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.SecretStore.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.TextAnalyzer.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.UsageSink.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.WebSearch.get -> PrismRag.Abstractions.Plugins.PortId
-static PrismRag.Abstractions.Plugins.PortId.WorkflowHost.get -> PrismRag.Abstractions.Plugins.PortId
-static PrismRag.Abstractions.Plugins.PortId.WorkflowNode.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.operator !=(PrismRag.Abstractions.Plugins.PortId left, PrismRag.Abstractions.Plugins.PortId right) -> bool
 static PrismRag.Abstractions.Plugins.PortId.operator ==(PrismRag.Abstractions.Plugins.PortId left, PrismRag.Abstractions.Plugins.PortId right) -> bool
 static PrismRag.Abstractions.Retrieval.FusedHit.operator !=(PrismRag.Abstractions.Retrieval.FusedHit? left, PrismRag.Abstractions.Retrieval.FusedHit? right) -> bool
@@ -3825,14 +3591,6 @@ static PrismRag.Abstractions.Retrieval.WebSearchDescriptor.operator !=(PrismRag.
 static PrismRag.Abstractions.Retrieval.WebSearchDescriptor.operator ==(PrismRag.Abstractions.Retrieval.WebSearchDescriptor? left, PrismRag.Abstractions.Retrieval.WebSearchDescriptor? right) -> bool
 static PrismRag.Abstractions.Retrieval.WebSearchRequest.operator !=(PrismRag.Abstractions.Retrieval.WebSearchRequest? left, PrismRag.Abstractions.Retrieval.WebSearchRequest? right) -> bool
 static PrismRag.Abstractions.Retrieval.WebSearchRequest.operator ==(PrismRag.Abstractions.Retrieval.WebSearchRequest? left, PrismRag.Abstractions.Retrieval.WebSearchRequest? right) -> bool
-static PrismRag.Abstractions.Sandbox.SandboxDescriptor.operator !=(PrismRag.Abstractions.Sandbox.SandboxDescriptor? left, PrismRag.Abstractions.Sandbox.SandboxDescriptor? right) -> bool
-static PrismRag.Abstractions.Sandbox.SandboxDescriptor.operator ==(PrismRag.Abstractions.Sandbox.SandboxDescriptor? left, PrismRag.Abstractions.Sandbox.SandboxDescriptor? right) -> bool
-static PrismRag.Abstractions.Sandbox.SandboxFile.operator !=(PrismRag.Abstractions.Sandbox.SandboxFile? left, PrismRag.Abstractions.Sandbox.SandboxFile? right) -> bool
-static PrismRag.Abstractions.Sandbox.SandboxFile.operator ==(PrismRag.Abstractions.Sandbox.SandboxFile? left, PrismRag.Abstractions.Sandbox.SandboxFile? right) -> bool
-static PrismRag.Abstractions.Sandbox.SandboxRequest.operator !=(PrismRag.Abstractions.Sandbox.SandboxRequest? left, PrismRag.Abstractions.Sandbox.SandboxRequest? right) -> bool
-static PrismRag.Abstractions.Sandbox.SandboxRequest.operator ==(PrismRag.Abstractions.Sandbox.SandboxRequest? left, PrismRag.Abstractions.Sandbox.SandboxRequest? right) -> bool
-static PrismRag.Abstractions.Sandbox.SandboxResult.operator !=(PrismRag.Abstractions.Sandbox.SandboxResult? left, PrismRag.Abstractions.Sandbox.SandboxResult? right) -> bool
-static PrismRag.Abstractions.Sandbox.SandboxResult.operator ==(PrismRag.Abstractions.Sandbox.SandboxResult? left, PrismRag.Abstractions.Sandbox.SandboxResult? right) -> bool
 static PrismRag.Abstractions.Search.AndFilter.operator !=(PrismRag.Abstractions.Search.AndFilter? left, PrismRag.Abstractions.Search.AndFilter? right) -> bool
 static PrismRag.Abstractions.Search.AndFilter.operator ==(PrismRag.Abstractions.Search.AndFilter? left, PrismRag.Abstractions.Search.AndFilter? right) -> bool
 static PrismRag.Abstractions.Search.ChunkCollection.Spec(int dimensions) -> PrismRag.Abstractions.Search.CollectionSpec!

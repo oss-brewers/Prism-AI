@@ -170,6 +170,11 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Ingestion
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("finished_at");
 
+                    b.Property<string>("JobId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("job_id");
+
                     b.Property<string>("PipelineRef")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -208,10 +213,6 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Ingestion
                     b.Property<long>("Version")
                         .HasColumnType("bigint")
                         .HasColumnName("version");
-
-                    b.Property<Guid?>("WorkflowRunId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("workflow_run_id");
 
                     b.Property<Guid>("WorkspaceId")
                         .HasColumnType("uuid")

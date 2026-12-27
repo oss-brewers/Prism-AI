@@ -345,11 +345,6 @@ public sealed class ApiTestHost : IAsyncDisposable
             await knowledge.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        var ai = ModuleContexts.AiRuntime(database);
-        await using (ai.ConfigureAwait(false))
-        {
-            await ai.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
-        }
 
         var ingestion = ModuleContexts.Ingestion(database);
         await using (ingestion.ConfigureAwait(false))
@@ -357,17 +352,7 @@ public sealed class ApiTestHost : IAsyncDisposable
             await ingestion.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        var conversations = ModuleContexts.Conversations(database);
-        await using (conversations.ConfigureAwait(false))
-        {
-            await conversations.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
-        }
 
-        var agents = ModuleContexts.Agents(database);
-        await using (agents.ConfigureAwait(false))
-        {
-            await agents.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
-        }
 
         var compilation = ModuleContexts.Compilation(database);
         await using (compilation.ConfigureAwait(false))
@@ -393,13 +378,6 @@ public sealed class ApiTestHost : IAsyncDisposable
             await connectors.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        var channels = ModuleContexts.Channels(database);
-        await using (channels.ConfigureAwait(false))
-        {
-            await channels.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
-        }
-
-        await ModuleContexts.SeedAgentTemplatesAsync(database, cancellationToken).ConfigureAwait(false);
 
         var connection = new NpgsqlConnection(database);
         await using (connection.ConfigureAwait(false))

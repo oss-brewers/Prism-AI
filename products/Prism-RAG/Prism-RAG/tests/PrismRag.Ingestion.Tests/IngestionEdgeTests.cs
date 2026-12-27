@@ -102,10 +102,10 @@ public sealed class IngestionPartsTests
         var run = IngestionRun.Queue(Guid.CreateVersion7(), WorkspaceId.New(), DatasetId.New(), DocumentId.New(), "manual", "builtin:general", "hash", 1, _now);
         run.RequestCancel(_now);
 
-        run.Begin(RunId.New(), "r", "h", _now).IsFailure.Should().BeTrue();
+        run.Begin("job-1", "r", "h", _now).IsFailure.Should().BeTrue();
 
         var other = IngestionRun.Queue(Guid.CreateVersion7(), WorkspaceId.New(), DatasetId.New(), DocumentId.New(), "manual", "builtin:general", "hash", 1, _now);
-        other.Begin(RunId.New(), "r", "h", _now);
+        other.Begin("job-1", "r", "h", _now);
         other.StageFailed("parse", "gone", 3, _now);
         other.StageCompleted("chunk", 2, 0, _now);
         other.Stages.Select(stage => (stage.Stage, stage.Status)).Should().Equal(("parse", StageRunStatus.Failed), ("chunk", StageRunStatus.Succeeded));
@@ -156,7 +156,7 @@ public sealed class IngestionServiceEdgeTests
             var recorder = services.GetRequiredService<IngestionRecorder>();
             var held = await recorder.Context.Runs.Include(candidate => candidate.Stages).SingleAsync(candidate => candidate.Id == run, Cancellation);
             await harness.InAsync(other => other.GetRequiredService<IIngestionService>().CancelAsync(harness.Dataset, new IngestionDocumentsRequest([document]), Cancellation));
-            held.Begin(RunId.New(), "builtin:general", "hash", TimeProvider.System.GetUtcNow());
+            held.Begin("job-1", "builtin:general", "hash", TimeProvider.System.GetUtcNow());
             await recorder.SaveAsync(held, null, Cancellation);
             return held.Status;
         });
@@ -341,7 +341,7 @@ public sealed class IngestionRequestTests
         {
             var recorder = services.GetRequiredService<IngestionRecorder>();
             var held = await recorder.Context.Runs.Include(candidate => candidate.Stages).SingleAsync(candidate => candidate.Id == run, Cancellation);
-            held.Begin(RunId.New(), "builtin:general", "hash", TimeProvider.System.GetUtcNow());
+            held.Begin("job-1", "builtin:general", "hash", TimeProvider.System.GetUtcNow());
             held.StageStarted("parse", TimeProvider.System.GetUtcNow());
             recorder.Log(held, "info", "parse", new string('x', 5_000), TimeProvider.System.GetUtcNow());
             await recorder.SaveAsync(held, null, Cancellation);

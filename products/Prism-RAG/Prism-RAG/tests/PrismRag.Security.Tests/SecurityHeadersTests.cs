@@ -3,12 +3,8 @@ using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Api;
 using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
-using PrismRag.Infrastructure.Tenancy;
-using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
 

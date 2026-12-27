@@ -21,7 +21,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
-    <ProjectReference Include="../PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj" />
   </ItemGroup>
 
 </Project>

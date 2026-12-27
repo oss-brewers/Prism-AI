@@ -71,14 +71,12 @@ spec:
             - name: ASPNETCORE_HTTP_PORTS
               value: '8080'
             - name: Prism__Rag__Host__Roles
-              value: compilation,sync,runs,channels,scheduler
-            - name: Prism__Rag__Jobs__Queues__conversations__Concurrency
+              value: compilation,sync,scheduler
               value: '4'
             - name: Prism__Rag__Jobs__Queues__memory__Concurrency
               value: '2'
             - name: Prism__Rag__Jobs__Queues__connectors__Concurrency
               value: '5'
-            - name: Prism__Rag__Jobs__Queues__channels__Concurrency
               value: '4'
             - name: Prism__Rag__Jobs__Queues__webhooks__Concurrency
               value: '4'

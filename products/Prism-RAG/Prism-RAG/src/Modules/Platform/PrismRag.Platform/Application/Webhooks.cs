@@ -306,20 +306,8 @@ internal abstract class WebhookEvents<TEvent>(WebhookPublisher publisher) : IInt
 /// The payloads of the integration events the webhooks deliver, as the Platform module reads them. Platform is shared
 /// by every module and references none, so it reads each event by its type name into its own record of the fields it
 /// needs; the tests hold each record to the publishing module's contract by a round trip through the outbox's JSON.
+/// The run and feedback events left with the agent runtime and the Conversations module (C3.3, C3.6).
 /// </summary>
-internal static class WatchedEvents
-{
-    /// <summary>The values of the runtime's run status that end a run as succeeded and failed.</summary>
-    public const int RunSucceeded = 3;
-
-    public const int RunFailed = 4;
-
-    /// <summary>The names of the runtime's run kinds, by their values.</summary>
-    public static IReadOnlyList<string> RunKinds { get; } = ["agent", "pipeline", "compile", "iterationChild"];
-
-    public static string KindOf(int kind) => kind >= 0 && kind < RunKinds.Count ? RunKinds[kind] : "unknown";
-}
-
 /// <summary><c>ingestion.document_ingested</c>.</summary>
 internal sealed record IngestedDocument(WorkspaceId WorkspaceId, DatasetId DatasetId, DocumentId DocumentId, Guid RunId, int Generation) : IIntegrationEventPayload
 {
@@ -342,24 +330,6 @@ internal sealed record DeletedDataset(DatasetId DatasetId, WorkspaceId Workspace
 internal sealed record EndedSync(WorkspaceId Workspace, Guid DataSource, Guid Link, DatasetId Dataset, Guid Run, string Kind, string Status, JsonElement Counters, string? Error) : IIntegrationEventPayload
 {
     public static string EventType => "connectors.sync_completed";
-}
-
-/// <summary><c>ai.run_completed</c>.</summary>
-internal sealed record EndedRun(RunId Run, WorkspaceId Workspace, int Kind, string DefinitionId, int Status) : IIntegrationEventPayload
-{
-    public static string EventType => "ai.run_completed";
-}
-
-/// <summary><c>ai.run_suspended</c>.</summary>
-internal sealed record SuspendedRun(RunId Run, WorkspaceId Workspace, int Kind, string DefinitionId) : IIntegrationEventPayload
-{
-    public static string EventType => "ai.run_suspended";
-}
-
-/// <summary><c>conversations.message_feedback</c>.</summary>
-internal sealed record GivenFeedback(WorkspaceId Workspace, AssistantId Assistant, ConversationId Conversation, Guid Message, UserId User, int Rating, string? Comment) : IIntegrationEventPayload
-{
-    public static string EventType => "conversations.message_feedback";
 }
 
 internal sealed class DocumentIngestedWebhooks(WebhookPublisher publisher) : WebhookEvents<IngestedDocument>(publisher)
@@ -399,43 +369,4 @@ internal sealed class SyncWebhooks(WebhookPublisher publisher) : WebhookEvents<E
 
     private static object Data(EndedSync sync) =>
         new { dataSourceId = sync.DataSource, linkId = sync.Link, datasetId = sync.Dataset.ToString(), runId = sync.Run, kind = sync.Kind, counters = sync.Counters, error = sync.Error };
-}
-
-internal sealed class RunWebhooks(WebhookPublisher publisher) : WebhookEvents<EndedRun>(publisher)
-{
-    public const string Consumer = "platform.webhooks.run_completed";
-
-    protected override (WorkspaceId, string, object)? Describe(EndedRun run) => run.Status switch
-    {
-        WatchedEvents.RunSucceeded => (run.Workspace, WebhookEventTypes.RunCompleted, Data(run.Run, run.Kind, run.DefinitionId, "succeeded")),
-        WatchedEvents.RunFailed => (run.Workspace, WebhookEventTypes.RunFailed, Data(run.Run, run.Kind, run.DefinitionId, "failed")),
-        _ => null,
-    };
-
-    public static object Data(RunId run, int kind, string definition, string status) =>
-        new { runId = run.ToString(), kind = WatchedEvents.KindOf(kind), definitionId = definition, status };
-}
-
-internal sealed class RunSuspendedWebhooks(WebhookPublisher publisher) : WebhookEvents<SuspendedRun>(publisher)
-{
-    public const string Consumer = "platform.webhooks.run_suspended";
-
-    protected override (WorkspaceId, string, object)? Describe(SuspendedRun run) =>
-        (run.Workspace, WebhookEventTypes.RunSuspended, RunWebhooks.Data(run.Run, run.Kind, run.DefinitionId, "suspended"));
-}
-
-internal sealed class FeedbackWebhooks(WebhookPublisher publisher) : WebhookEvents<GivenFeedback>(publisher)
-{
-    public const string Consumer = "platform.webhooks.message_feedback";
-
-    protected override (WorkspaceId, string, object)? Describe(GivenFeedback feedback) =>
-        (feedback.Workspace, WebhookEventTypes.MessageFeedback, new
-        {
-            assistantId = feedback.Assistant.ToString(),
-            conversationId = feedback.Conversation.ToString(),
-            messageId = feedback.Message,
-            userId = feedback.User.ToString(),
-            rating = feedback.Rating,
-            comment = feedback.Comment,
-        });
 }

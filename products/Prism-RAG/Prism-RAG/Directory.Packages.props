@@ -12,7 +12,6 @@
   -->
 
   <PropertyGroup Label="Family versions">
-    <AgentFrameworkVersion>1.29.0</AgentFrameworkVersion>
     <!-- Microsoft.Extensions.* packages that version independently of the runtime: 11.1.0, which Prism Gateway needs (C0.6). -->
     <ExtensionsVersion>11.1.0</ExtensionsVersion>
     <!-- Packages that ship with the runtime follow the 11.0.x servicing line to match net11.0 (C0.6). -->
@@ -37,35 +36,15 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="$(RoslynAnalyzersVersion)" />
   </ItemGroup>
 
-  <ItemGroup Label="Agent Framework (stable)">
-    <PackageVersion Include="Microsoft.Agents.AI" Version="$(AgentFrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Agents.AI.Abstractions" Version="$(AgentFrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Agents.AI.Workflows" Version="$(AgentFrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Agents.AI.Workflows.Generators" Version="$(AgentFrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Agents.AI.Workflows.Declarative" Version="$(AgentFrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Agents.AI.OpenAI" Version="$(AgentFrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Agents.AI.Anthropic" Version="$(AgentFrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Agents.AI.Harness" Version="$(AgentFrameworkVersion)" />
-  </ItemGroup>
-
-  <ItemGroup Label="Agent Framework (preview)">
-    <!-- The hosting of the protocol adapters (WP-10.6): previews, confined to PrismRag.Adapters.A2A and .AgUi (build/PreviewAdapters.txt). -->
-    <PackageVersion Include="Microsoft.Agents.AI.Hosting.A2A.AspNetCore" Version="1.29.0-preview.261207.1" />
-    <PackageVersion Include="Microsoft.Agents.AI.Hosting.AGUI.AspNetCore" Version="1.29.0-preview.261207.1" />
-  </ItemGroup>
-
   <ItemGroup Label="AI abstractions">
     <PackageVersion Include="Microsoft.Extensions.AI" Version="$(ExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="$(ExtensionsVersion)" />
-    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="$(ExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.AI.Evaluation" Version="$(ExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.AI.Evaluation.Quality" Version="$(ExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.AI.Evaluation.Reporting" Version="$(ExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.VectorData.Abstractions" Version="$(ExtensionsVersion)" />
     <PackageVersion Include="ModelContextProtocol" Version="$(McpVersion)" />
     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="$(McpVersion)" />
-    <!-- The container sandbox's client of the Docker Engine API (WP-6.10); the version Testcontainers resolves. -->
-    <PackageVersion Include="Docker.DotNet.Enhanced" Version="4.3.3" />
     <PackageVersion Include="Microsoft.ML.Tokenizers" Version="$(TokenizersVersion)" />
     <PackageVersion Include="Microsoft.ML.Tokenizers.Data.Cl100kBase" Version="$(TokenizersVersion)" />
     <PackageVersion Include="Microsoft.ML.Tokenizers.Data.O200kBase" Version="$(TokenizersVersion)" />
@@ -74,17 +53,6 @@
 
   <ItemGroup Label="Model provider SDKs (model plugins only)">
     <PackageVersion Include="OpenAI" Version="2.15.0" />
-    <PackageVersion Include="Azure.AI.OpenAI" Version="2.1.0" />
-    <PackageVersion Include="Anthropic" Version="13.13.0" />
-    <PackageVersion Include="OllamaSharp" Version="5.5.2" />
-    <PackageVersion Include="Google.GenAI" Version="2.2.0" />
-    <PackageVersion Include="AWSSDK.Extensions.Bedrock.MEAI" Version="4.0.101.8" />
-  </ItemGroup>
-
-  <ItemGroup Label="Workflow hosts">
-    <!-- Prism Workflow as a workflow host (WP-6.18, ADR-028) is referenced from source until PrismAI.Workflow
-         and .Testing are on nuget.org: the plugin and its tests reference the projects under PrismWorkflowRoot
-         (Directory.Build.props). Pin both packages here again when they are published. -->
   </ItemGroup>
 
   <ItemGroup Label="Prism Gateway (C0.6, C2.1)">
@@ -115,10 +83,6 @@
   </ItemGroup>
 
   <ItemGroup Label="Platform">
-    <PackageVersion Include="Aspire.Hosting.AppHost" Version="$(AspireVersion)" />
-    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="$(AspireVersion)" />
-    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="$(AspireVersion)" />
-    <PackageVersion Include="Aspire.Hosting.Testing" Version="$(AspireVersion)" />
     <!-- The abstractions the plugin contract exposes, on the 11.0.x line of ASP.NET Core 11 (C0.6). -->
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
@@ -168,8 +132,6 @@
     <PackageVersion Include="NATS.Net" Version="3.4.1" />
     <PackageVersion Include="RabbitMQ.Client" Version="7.3.0" />
     <PackageVersion Include="StackExchange.Redis" Version="3.4.35" />
-      <!-- The SQL tool's MySQL driver (WP-8.10), for databases a tool queries, not Prism-RAG's own store; it leaves with the tool in C3.3. -->
-    <PackageVersion Include="MySqlConnector" Version="3.0.0" />
   </ItemGroup>
 
   <ItemGroup Label="Document processing (plugins only)">
@@ -188,9 +150,6 @@
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.157.0" />
     <PackageVersion Include="CsvHelper" Version="34.1.0" />
     <PackageVersion Include="UTF.Unknown" Version="2.8.0" />
-    <PackageVersion Include="Jint" Version="4.18.1" />
-    <!-- The Liquid-compatible templates of canvas prompts and messages (WP-6.1; design 04 section 4). -->
-    <PackageVersion Include="Fluid.Core" Version="3.0.0" />
   </ItemGroup>
 
   <ItemGroup Label=".NET client generation">
@@ -211,8 +170,6 @@
     <PackageVersion Include="Testcontainers" Version="$(TestcontainersVersion)" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="$(TestcontainersVersion)" />
     <PackageVersion Include="Testcontainers.Azurite" Version="$(TestcontainersVersion)" />
-    <!-- The SQL tool's tests against MySQL (WP-8.10); the tool leaves for Prism AI Studio in C3.3, and this pin with it. -->
-    <PackageVersion Include="Testcontainers.MySql" Version="$(TestcontainersVersion)" />
     <PackageVersion Include="Testcontainers.Nats" Version="$(TestcontainersVersion)" />
     <PackageVersion Include="Testcontainers.RabbitMq" Version="$(TestcontainersVersion)" />
     <PackageVersion Include="Testcontainers.ServiceBus" Version="$(TestcontainersVersion)" />

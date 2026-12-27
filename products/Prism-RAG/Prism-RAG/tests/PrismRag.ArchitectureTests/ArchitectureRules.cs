@@ -19,11 +19,14 @@ internal sealed record AssemblyNode(string Name, IReadOnlyList<string> Reference
 /// </summary>
 internal static class ArchitectureRules
 {
-    /// <summary>The modules: the platform's twelve and the Templates module of the context layer (C1.7).</summary>
+    /// <summary>
+    /// The modules: the platform's that stay after the carve-out (C3.3 moved Conversations, Agents and Channels to Prism AI
+    /// Studio) and the Templates module of the context layer (C1.7). Models is its contracts alone until C3.7.
+    /// </summary>
     public static readonly string[] Modules =
     [
         "Identity", "Models", "Knowledge", "Ingestion", "Compilation", "Retrieval",
-        "Conversations", "Agents", "Memory", "Connectors", "Channels", "Platform", "Templates",
+        "Memory", "Connectors", "Platform", "Templates",
     ];
 
     /// <summary>The modules every module may depend on.</summary>
@@ -32,13 +35,10 @@ internal static class ArchitectureRules
     /// <summary>Which module may depend on the contracts of which, from the module graph of the design.</summary>
     public static readonly IReadOnlyDictionary<string, string[]> AllowedModuleDependencies = new Dictionary<string, string[]>(StringComparer.Ordinal)
     {
-        ["Conversations"] = ["Retrieval", "Models"],
-        ["Agents"] = ["Retrieval", "Models", "Memory", "Knowledge"],
         ["Retrieval"] = ["Knowledge", "Models"],
         ["Ingestion"] = ["Knowledge", "Models"],
         ["Compilation"] = ["Knowledge", "Models"],
         ["Connectors"] = ["Knowledge", "Ingestion"],
-        ["Channels"] = ["Conversations", "Agents"],
         ["Memory"] = ["Models"],
         ["Knowledge"] = ["Models"],
     };
@@ -167,31 +167,6 @@ internal static class ArchitectureRules
             .GetResult();
 
         return [.. (result.FailingTypes ?? []).Select(type => $"{type.FullName} is a domain type and depends on a framework ({string.Join(", ", FrameworkNamespaces)}).")];
-    }
-
-    /// <summary>The namespace of the built-in workflow host, whose types nothing outside it may use (ADR-028).</summary>
-    public const string BuiltInHostNamespace = "PrismRag.AI.Runs.InProcess";
-
-    /// <summary>
-    /// The types outside a workflow host's namespace that use one of its types: the run service and everything else reach
-    /// execution only through <c>IWorkflowHost</c> (WP-3.6).
-    /// </summary>
-    public static IReadOnlyList<string> HostTypesUsedOutsideTheHost(Assembly assembly, string hostNamespace)
-    {
-        var hostTypes = Types.InAssembly(assembly).That().ResideInNamespace(hostNamespace).GetTypes()
-            .Where(type => !type.FullName.Contains('/', StringComparison.Ordinal) && !type.FullName.Contains('+', StringComparison.Ordinal))
-            .Select(type => type.FullName!)
-            .ToArray();
-        if (hostTypes.Length == 0)
-        {
-            return [];
-        }
-
-        var result = Types.InAssembly(assembly)
-            .That().DoNotResideInNamespace(hostNamespace)
-            .ShouldNot().HaveDependencyOnAny(hostTypes)
-            .GetResult();
-        return [.. (result.FailingTypes ?? []).Select(type => $"{type.FullName} is outside {hostNamespace} and uses one of its types.")];
     }
 
     /// <summary>The types of the given name that depend on a type they must not: the run service on the framework's runner.</summary>

@@ -181,9 +181,6 @@ public sealed class TelemetryHost : IAsyncDisposable
             ["Prism:Rag:Plugins:Load:Enabled:5"] = "chunking.builtin",
             ["Prism:Rag:Plugins:Load:Enabled:6"] = "analysis.standard",
 
-            // The built-in workflow host, as a deployment runs, rather than the test toolkit's.
-            ["Prism:Rag:Plugins:Load:Enabled:8"] = PrismRag.AI.Runs.InProcess.InProcessWorkflowHostPlugin.PluginId,
-            ["Prism:Rag:Plugins:WorkflowHost:Provider"] = PrismRag.AI.Runs.InProcess.InProcessWorkflowHostPlugin.ProviderKey,
             ["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.200",
             ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.400",
         };
@@ -200,7 +197,6 @@ public sealed class TelemetryHost : IAsyncDisposable
                 typeof(PrismRag.Plugins.Parsing.Text.ParsingTextPlugin).Assembly,
                 typeof(PrismRag.Plugins.Chunking.ChunkingPlugin).Assembly,
                 typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly,
-                typeof(PrismRag.AI.Runs.InProcess.InProcessWorkflowHostPlugin).Assembly,
             ],
             Configure = builder =>
             {

@@ -2,8 +2,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
-using PrismRag.Abstractions.Agents;
-using PrismRag.Abstractions.Channels;
 using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Connectors;
 using PrismRag.Abstractions.Documents;
@@ -11,13 +9,10 @@ using PrismRag.Abstractions.Messaging;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Plugins;
 using PrismRag.Abstractions.Retrieval;
-using PrismRag.Abstractions.Sandbox;
 using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Security;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Infrastructure.Plugins;
-using PrismRag.SharedKernel.Ids;
-using HealthReport = PrismRag.Abstractions.Operations.HealthReport;
 
 namespace PrismRag.Infrastructure.Tests.Plugins;
 
@@ -87,11 +82,7 @@ internal static class TestPlugins
             .AddEventBus<FakeEventBus>("fake")
             .AddLeaseProvider<FakeLeaseProvider>("fake")),
         Candidate(Manifest("test.secrets", PortId.SecretStore), builder => builder.AddSecretStore<FakeSecretStore>("fake")),
-        WorkflowHost(),
     ];
-
-    public static PluginCandidate WorkflowHost(string id = "test.workflow", string key = "fake") =>
-        Candidate(Manifest(id, PortId.WorkflowHost), builder => builder.AddWorkflowHost<FakeWorkflowHost>(key));
 
     public static (string Key, string? Value)[] SelectAllRequired(params (string Key, string? Value)[] more) =>
     [
@@ -101,25 +92,6 @@ internal static class TestPlugins
 
     public static (string Key, string? Value)[] Enable(params string[] ids) =>
         [.. ids.Select((id, index) => ($"{PluginLoadOptions.SectionPath}:Enabled:{index}", (string?)id))];
-}
-
-internal sealed class FakeWorkflowHost : IWorkflowHost
-{
-    public WorkflowHostDescriptor Descriptor { get; } = new("workflowhost.fake");
-
-    public Task StartAsync(HostStartRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-    public Task ReplyAsync(RunId run, WorkspaceId workspace, HostReply reply, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-    public Task CancelAsync(RunId run, WorkspaceId workspace, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-    public Task ExpireAsync(RunId run, WorkspaceId workspace, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-    public IAsyncEnumerable<HostEvent> ObserveAsync(RunId run, WorkspaceId workspace, long afterSequence, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-    public Task<HostRunState?> GetStateAsync(RunId run, WorkspaceId workspace, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-    public Task<HealthReport> CheckHealthAsync(CancellationToken cancellationToken) => Task.FromResult(new HealthReport(HealthState.Healthy));
 }
 
 internal sealed class FakeSearchIndexProvider : ISearchIndexProvider
@@ -223,15 +195,6 @@ internal sealed class FakeSecretStore : ISecretStore
     public Task RotateKeysAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 }
 
-internal sealed class FakeSandbox : ICodeSandbox
-{
-    public SandboxDescriptor Descriptor => throw new NotSupportedException();
-
-    public Task<SandboxResult> ExecuteAsync(SandboxRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-    public Task<HealthReport> CheckHealthAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
-}
-
 internal sealed class FakeUsageSink : IUsageSink
 {
     public Task WriteAsync(IReadOnlyList<UsageRecord> batch, CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -285,20 +248,6 @@ internal sealed class FakeConnector : IDataSourceConnector
     public IAsyncEnumerable<SourceItemRef> EnumerateAsync(SnapshotRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public Task<Stream> FetchAsync(ConnectorConfig config, SourceItemRef item, CancellationToken cancellationToken) => throw new NotSupportedException();
-}
-
-internal sealed class FakeChannel : IChatChannel
-{
-    public ChannelDescriptor Descriptor => throw new NotSupportedException();
-
-    public Task<ValidationOutcome> ValidateAsync(ChannelConfig config, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-    public Task<IAsyncDisposable> ConnectAsync(ChannelConfig config, IChannelInbox inbox, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-    public Task<WebhookReply> HandleWebhookAsync(ChannelConfig config, InboundHttpRequest request, IChannelInbox inbox, CancellationToken cancellationToken) =>
-        throw new NotSupportedException();
-
-    public Task SendAsync(ChannelConfig config, OutboundMessage message, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
 
 internal sealed class FakeWebSearch : IWebSearchProvider

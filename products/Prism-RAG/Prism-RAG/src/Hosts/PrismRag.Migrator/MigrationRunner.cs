@@ -10,7 +10,6 @@ using PrismRag.Plugins.Queue.Postgres;
 using PrismRag.Plugins.Sdk;
 using PrismRag.Plugins.Search.Postgres;
 using PrismRag.Plugins.Secrets.DataProtection;
-using PrismRag.Plugins.WorkflowHost.PrismWorkflow.Stores;
 
 namespace PrismRag.Migrator;
 
@@ -374,19 +373,14 @@ internal static class MigrationTargets
         new(ModuleContexts.IdentityModule, 10, () => ModuleContexts.Identity(connectionString)),
         new(ModuleContexts.PlatformModule, 20, () => ModuleContexts.Platform(connectionString)),
         new(ModuleContexts.KnowledgeModule, 40, () => ModuleContexts.Knowledge(connectionString)),
-        new(ModuleContexts.AiRuntimeModule, 50, () => ModuleContexts.AiRuntime(connectionString)),
         new(ModuleContexts.IngestionModule, 60, () => ModuleContexts.Ingestion(connectionString)),
-        new(ModuleContexts.ConversationsModule, 70, () => ModuleContexts.Conversations(connectionString)),
-        new(ModuleContexts.AgentsModule, 80, () => ModuleContexts.Agents(connectionString)),
         new(ModuleContexts.CompilationModule, 90, () => ModuleContexts.Compilation(connectionString)),
         new(ModuleContexts.MemoryModule, 95, () => ModuleContexts.Memory(connectionString)),
         new(ModuleContexts.RetrievalModule, 97, () => ModuleContexts.Retrieval(connectionString)),
         new(ModuleContexts.ConnectorsModule, 98, () => ModuleContexts.Connectors(connectionString)),
-        new(ModuleContexts.ChannelsModule, 99, () => ModuleContexts.Channels(connectionString)),
         MigrationTarget.ForPlugin(QueuePostgresSchema.Schema, 100),
         MigrationTarget.ForPlugin(SecretsSchema.Schema, 110),
         MigrationTarget.ForPlugin(SearchPostgresSchema.Schema, 120),
-        MigrationTarget.ForPlugin(PrismWorkflowSchema.Schema, 130),
     ];
 
     /// <summary>The targets of a provider: PostgreSQL's, the only one.</summary>

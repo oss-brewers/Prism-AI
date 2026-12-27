@@ -16,12 +16,12 @@ public sealed class SchemaVersionPinTests
     /// </summary>
     private static readonly (string Version, string NewestMigration)[] _raised =
     [
-        ("1.16", "20261206174738_RunTraceParent"),
         ("1.17", "20261207125525_DocumentAccess"),
         ("1.18", "20261211160206_HostKeyRing"),
         ("1.19", "20261226182857_StageKeys"),
         ("1.20", "20261226230000_DropModelsTables"),
         ("1.21", "20261227090000_DropPipelines"),
+        ("1.22", "20261227100000_JobIds"),
     ];
 
     [Fact]

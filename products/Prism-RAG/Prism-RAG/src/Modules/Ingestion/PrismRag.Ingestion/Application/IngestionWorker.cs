@@ -87,7 +87,6 @@ internal sealed class IngestionJobHandler(
     /// <summary>The longest a handler waits, once its host is stopping, for its worker to stop too.</summary>
     internal static readonly TimeSpan ShutdownWindow = TimeSpan.FromSeconds(30);
 
-    private readonly IdFactory _ids = new(clock);
 
     private IngestionDbContext Context => recorder.Context;
 
@@ -117,7 +116,7 @@ internal sealed class IngestionJobHandler(
         if (pipelines.Plan(configuration) is not { } plan || !stageRegistry.Covers(plan))
         {
             var reason = $"There are no stages for the template '{configuration.Mode.Template}'.";
-            run.Begin(RunId.New(_ids), pipelineRef, configuration.ConfigHash, now);
+            run.Begin(context.Envelope.JobId, pipelineRef, configuration.ConfigHash, now);
             run.Fail(reason, now);
             recorder.Log(run, "error", run.Stage, reason, now);
             await recorder.SaveAsync(run, DocumentIngestionStatus.Failed, cancellationToken).ConfigureAwait(false);
@@ -136,8 +135,7 @@ internal sealed class IngestionJobHandler(
             run.Requeue();
         }
 
-        // The run keeps an id in workflow_run_id until C3.6 drops the column; no workflow run has it.
-        run.Begin(RunId.New(_ids), pipelineRef, configuration.ConfigHash, clock.GetUtcNow());
+        run.Begin(context.Envelope.JobId, pipelineRef, configuration.ConfigHash, clock.GetUtcNow());
         recorder.Log(run, "info", null, $"Started, attempt {run.Attempt}.", clock.GetUtcNow());
         await recorder.SaveAsync(run, DocumentIngestionStatus.Running, cancellationToken).ConfigureAwait(false);
         var input = JsonSerializer.SerializeToElement(new { ingestionRun = run.Id, document = run.DocumentId, dataset = run.DatasetId, generation = run.TargetGeneration, configHash = run.ConfigHash, trigger = run.Trigger });

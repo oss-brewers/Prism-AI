@@ -76,6 +76,7 @@ internal sealed class IngestionRunConfiguration : IEntityTypeConfiguration<Inges
         builder.Ignore(run => run.IsTerminal);
         builder.Property(run => run.Trigger).HasMaxLength(20);
         builder.Property(run => run.PipelineRef).HasMaxLength(200);
+        builder.Property(run => run.JobId).HasMaxLength(64);
         builder.Property(run => run.ConfigHash).HasMaxLength(64);
         builder.Property(run => run.Status).HasConversion(status => IngestionTransitions.Name(status), text => Parse(text)).HasMaxLength(20);
         builder.Property(run => run.Stage).HasMaxLength(50);

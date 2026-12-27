@@ -14,3 +14,7 @@ adapting package moves it into place.
 ## Received (Prism-RAG C3.2, 2026-12-27)
 
 Moved by `git mv` from `products/Prism-RAG/Prism-RAG`. `Received/PrismRag.Plugins.Nodes.Tests`: the node pack's tests, with their cassettes and golden graphs, namespaces as they were. Their project, lock and public-API files were not moved: a moved project file would fail this tree's rule that every project is in `Prism.Studio.slnx`, and the adapting package writes its own. Nothing here is compiled (`Received/**`).
+
+## Received (Prism-RAG C3.3, 2026-12-27)
+
+`Received/PrismRag.Api.Tests/NodeReferenceDocTests.cs`: the API host's test of the node reference documentation, which the node pack serves. Moved by `git mv` from `products/Prism-RAG/Prism-RAG`, source files only; namespaces as they were; nothing here is compiled (`Received/**`).

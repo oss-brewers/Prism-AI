@@ -3,14 +3,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
-using PrismRag.Abstractions.Channels;
 using PrismRag.Abstractions.Connectors;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Plugins;
 using PrismRag.Abstractions.Retrieval;
-using PrismRag.Abstractions.Sandbox;
 using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Security;
 using PrismRag.Abstractions.Storage;
@@ -28,7 +26,6 @@ internal static class InfrastructurePorts
         [typeof(IEventBus)] = PortId.EventBus,
         [typeof(ILeaseProvider)] = PortId.Leases,
         [typeof(ISecretStore)] = PortId.SecretStore,
-        [typeof(ICodeSandbox)] = PortId.Sandbox,
         [typeof(IUsageSink)] = PortId.UsageSink,
         [typeof(Microsoft.Extensions.Caching.Distributed.IDistributedCache)] = PortId.Cache,
     };
@@ -74,9 +71,6 @@ internal sealed class PluginBuilder(
     public IPluginBuilder AddSecretStore<T>(string key)
         where T : class, ISecretStore => AddKeyed<ISecretStore, T>(PortId.SecretStore, key);
 
-    public IPluginBuilder AddCodeSandbox<T>(string key)
-        where T : class, ICodeSandbox => AddKeyed<ICodeSandbox, T>(PortId.Sandbox, key);
-
     public IPluginBuilder AddUsageSink<T>(string key)
         where T : class, IUsageSink => AddKeyed<IUsageSink, T>(PortId.UsageSink, key);
 
@@ -110,9 +104,6 @@ internal sealed class PluginBuilder(
 
     public IPluginBuilder AddConnector<T>()
         where T : class, IDataSourceConnector => AddToCatalogue<IDataSourceConnector, T>(PortId.Connector);
-
-    public IPluginBuilder AddChannel<T>()
-        where T : class, IChatChannel => AddToCatalogue<IChatChannel, T>(PortId.Channel);
 
     public IPluginBuilder AddWebSearch<T>()
         where T : class, IWebSearchProvider => AddToCatalogue<IWebSearchProvider, T>(PortId.WebSearch);

@@ -1,9 +1,7 @@
-using PrismRag.Abstractions.Channels;
 using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Retrieval;
-using PrismRag.Abstractions.Sandbox;
 using PrismRag.Abstractions.Security;
 using PrismRag.SharedKernel.Ids;
 
@@ -123,25 +121,6 @@ public sealed class SmallContractTests
         HealthReport.Healthy.IsUsable.Should().BeTrue();
         HealthReport.Degraded("slow").Should().Match<HealthReport>(report => report.IsUsable && report.State == HealthState.Degraded && report.Description == "slow");
         HealthReport.Unhealthy("down").Should().Match<HealthReport>(report => !report.IsUsable && report.State == HealthState.Unhealthy);
-    }
-
-    [Fact]
-    public void WebhookReply__has_the_usual_answers_ready()
-    {
-        WebhookReply.Accepted.StatusCode.Should().Be(200);
-        WebhookReply.Unauthorized.StatusCode.Should().Be(401);
-        WebhookReply.Text("challenge-token").Should().Be(new WebhookReply(200, "challenge-token", "text/plain"));
-    }
-
-    [Theory]
-    [InlineData(0, false, true)]
-    [InlineData(1, false, false)]
-    [InlineData(0, true, false)]
-    public void SandboxResult__succeeds_only_with_exit_code_zero_and_no_timeout(int exitCode, bool timedOut, bool expected)
-    {
-        var result = new SandboxResult(exitCode, "out", "err") { TimedOut = timedOut };
-
-        result.Succeeded.Should().Be(expected);
     }
 
     [Fact]

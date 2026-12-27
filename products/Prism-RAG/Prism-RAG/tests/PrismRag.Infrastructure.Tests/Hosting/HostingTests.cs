@@ -21,7 +21,7 @@ public sealed class HostRolesTests
 
         api.Roles.Should().Be(HostRoles.Api | HostRoles.Background);
         worker.Roles.Should().Be(HostRoles.Background);
-        worker.RoleNames.Should().Equal("ingestion", "compilation", "sync", "runs", "channels", "scheduler");
+        worker.RoleNames.Should().Equal("ingestion", "compilation", "sync", "scheduler");
     }
 
     [Fact]
@@ -50,9 +50,9 @@ public sealed class HostRolesTests
     [Theory]
     [InlineData(null, HostRoles.Api)]
     [InlineData("", HostRoles.Api)]
-    [InlineData("runs", HostRoles.Api | HostRoles.Runs)]
+    [InlineData("sync", HostRoles.Api | HostRoles.Sync)]
     [InlineData("api", HostRoles.Api)]
-    [InlineData("api,channels", HostRoles.Api | HostRoles.Channels)]
+    [InlineData("api,compilation", HostRoles.Api | HostRoles.Compilation)]
     public void Parse__the_api_host__always_has_the_api_role(string? value, HostRoles expected)
     {
         var options = HostRoleOptions.FromConfiguration(Config.From((HostRoleOptions.Setting, value)), HostKind.Api);
@@ -78,7 +78,7 @@ public sealed class HostRolesTests
 
         gate.IsEnabled(HostRoles.Ingestion).Should().BeTrue();
         gate.IsEnabled(HostRoles.Ingestion | HostRoles.Sync).Should().BeTrue();
-        gate.IsEnabled(HostRoles.Ingestion | HostRoles.Runs).Should().BeFalse("the host must run every role that is asked about");
+        gate.IsEnabled(HostRoles.Ingestion | HostRoles.Compilation).Should().BeFalse("the host must run every role that is asked about");
         gate.IsEnabled(HostRoles.Api).Should().BeFalse();
         gate.IsEnabled(HostRoles.None).Should().BeFalse();
         FluentActions.Invoking(() => new RoleGate(null!)).Should().Throw<ArgumentNullException>();

@@ -22,8 +22,12 @@ public enum PluginStability
 /// </summary>
 public static class ContractVersion
 {
-    /// <summary>The contract version this host implements, as major.minor.</summary>
-    public const string Current = "1.0";
+    /// <summary>
+    /// The contract version this host implements, as major.minor: 2.0 since the ports of the carve-out were removed (C3.6).
+    /// A plugin built for 1.x that implements only ports that stay still loads; one that implements a removed port is
+    /// refused with where the port went (<see cref="PortId.Removed"/>).
+    /// </summary>
+    public const string Current = "2.0";
 
     /// <summary>Reads a contract version of the form major.minor. Nothing else is accepted.</summary>
     public static bool TryParse(string? text, out Version version)
@@ -40,14 +44,13 @@ public static class ContractVersion
 
     /// <summary>
     /// True when a plugin built against <paramref name="pluginContractVersion"/> can run on a host that
-    /// implements <paramref name="hostContractVersion"/>: the same major version, and a minor version the
-    /// host already has.
+    /// implements <paramref name="hostContractVersion"/>: the same major version and a minor version the host already
+    /// has, or, on a 2.x host, any 1.x version, whose ports that stay are unchanged.
     /// </summary>
     public static bool IsCompatible(string? pluginContractVersion, string hostContractVersion = Current) =>
         TryParse(pluginContractVersion, out var plugin)
         && TryParse(hostContractVersion, out var host)
-        && plugin.Major == host.Major
-        && plugin.Minor <= host.Minor;
+        && ((plugin.Major == host.Major && plugin.Minor <= host.Minor) || (host.Major == 2 && plugin.Major == 1));
 }
 
 /// <summary>What a plugin says about itself. The host reads it before it lets the plugin register anything.</summary>

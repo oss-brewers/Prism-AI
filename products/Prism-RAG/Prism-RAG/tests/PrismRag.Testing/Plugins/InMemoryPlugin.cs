@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Plugins;
 using PrismRag.Testing.Plugins;
 
@@ -28,7 +27,7 @@ public sealed class InMemoryPlugin : IPrismRagPlugin
         DisplayName = "In-memory providers (testing)",
         Version = new Version(1, 0, 0),
         ContractVersion = ContractVersion.Current,
-        Implements = [PortId.SearchIndex, PortId.BlobStore, PortId.JobQueue, PortId.EventBus, PortId.Leases, PortId.SecretStore, PortId.Sandbox, PortId.WorkflowHost, PortId.GatewayProvider],
+        Implements = [PortId.SearchIndex, PortId.BlobStore, PortId.JobQueue, PortId.EventBus, PortId.Leases, PortId.SecretStore, PortId.GatewayProvider],
         Stability = PluginStability.Preview,
         License = "Apache-2.0",
     };
@@ -43,8 +42,6 @@ public sealed class InMemoryPlugin : IPrismRagPlugin
         ["Prism:Rag:Plugins:EventBus:Provider"] = ProviderKey,
         ["Prism:Rag:Plugins:Leases:Provider"] = ProviderKey,
         ["Prism:Rag:Plugins:SecretStore:Provider"] = ProviderKey,
-        ["Prism:Rag:Plugins:Sandbox:Provider"] = ProviderKey,
-        ["Prism:Rag:Plugins:WorkflowHost:Provider"] = ProviderKey,
 
         // Prism Gateway in memory, its connections served by the scripted providers (C2.3).
         ["Prism:Rag:Models:Store"] = "memory",
@@ -64,16 +61,13 @@ public sealed class InMemoryPlugin : IPrismRagPlugin
 
         // The implementations take their time from the host, so a test that registers a fake clock controls them all.
         builder.Services.TryAddSingleton(TimeProvider.System);
-        builder.Services.TryAddSingleton<InMemoryWorkflowHostState>();
         builder
             .AddSearchIndexProvider<InMemorySearchIndexProvider>(ProviderKey)
             .AddBlobStore<InMemoryBlobStore>(ProviderKey)
             .AddJobQueue<InMemoryJobQueue>(ProviderKey)
             .AddEventBus<InMemoryEventBus>(ProviderKey)
             .AddLeaseProvider<InMemoryLeaseProvider>(ProviderKey)
-            .AddSecretStore<InMemorySecretStore>(ProviderKey)
-            .AddCodeSandbox<FakeSandbox>(ProviderKey)
-            .AddWorkflowHost<InMemoryWorkflowHost>(ProviderKey);
+            .AddSecretStore<InMemorySecretStore>(ProviderKey);
         builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<Prism.Gateway.Providers.IModelProvider, Models.ScriptedModelProvider>());
         builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<Prism.Gateway.Providers.IModelProvider, Models.UnreachableModelProvider>());
     }

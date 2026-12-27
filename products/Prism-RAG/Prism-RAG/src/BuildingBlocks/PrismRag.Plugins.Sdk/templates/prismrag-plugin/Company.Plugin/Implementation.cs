@@ -9,19 +9,6 @@ using PrismRag.Abstractions.Documents;
 #elif (kind == "connector")
 using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Connectors;
-#elif (kind == "channel")
-using PrismRag.Abstractions.Channels;
-using PrismRag.Abstractions.Common;
-#elif (kind == "tool")
-using Microsoft.Extensions.AI;
-using PrismRag.Abstractions.Agents;
-#elif (kind == "node")
-using Microsoft.Agents.AI.Workflows;
-using PrismRag.Abstractions.Agents;
-using PrismRag.Abstractions.Common;
-#else
-using PrismRag.Abstractions.Operations;
-using PrismRag.Abstractions.Sandbox;
 #endif
 
 namespace Company.Plugin;
@@ -168,86 +155,5 @@ public sealed class Implementation : IDataSourceConnector
 
     /// <inheritdoc />
     public Task<Stream> FetchAsync(ConnectorConfig config, SourceItemRef item, CancellationToken cancellationToken) => throw new NotImplementedException();
-}
-#elif (kind == "channel")
-
-/// <summary>The chat channel.</summary>
-public sealed class Implementation : IChatChannel
-{
-    /// <inheritdoc />
-    public ChannelDescriptor Descriptor { get; } = new()
-    {
-        Id = "company.channel",
-        DisplayName = "Company.Plugin",
-        Transport = ChannelTransport.Webhook,
-    };
-
-    /// <inheritdoc />
-    public Task<ValidationOutcome> ValidateAsync(ChannelConfig config, CancellationToken cancellationToken) => throw new NotImplementedException();
-
-    /// <inheritdoc />
-    public Task<IAsyncDisposable> ConnectAsync(ChannelConfig config, IChannelInbox inbox, CancellationToken cancellationToken) => throw new NotImplementedException();
-
-    /// <inheritdoc />
-    public Task<WebhookReply> HandleWebhookAsync(ChannelConfig config, InboundHttpRequest request, IChannelInbox inbox, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
-
-    /// <inheritdoc />
-    public Task SendAsync(ChannelConfig config, OutboundMessage message, CancellationToken cancellationToken) => throw new NotImplementedException();
-}
-#elif (kind == "tool")
-
-/// <summary>The tool provider. The tools are ordinary <see cref="AITool"/> instances.</summary>
-public sealed class Implementation : IAgentToolProvider
-{
-    /// <inheritdoc />
-    public IReadOnlyList<ToolDescriptor> Describe() =>
-    [
-        new ToolDescriptor { Name = "echo", Description = "Returns the text it is given." },
-    ];
-
-    /// <inheritdoc />
-    public ValueTask<IReadOnlyList<AITool>> CreateToolsAsync(ToolActivationContext context, CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<AITool>>([AIFunctionFactory.Create((string text) => text, "echo", "Returns the text it is given.")]);
-}
-#elif (kind == "node")
-
-/// <summary>The factory of one type of canvas node.</summary>
-public sealed class Implementation : IWorkflowNodeFactory
-{
-    /// <inheritdoc />
-    public NodeDescriptor Descriptor { get; } = new()
-    {
-        TypeId = "company.node",
-        DisplayName = "Company.Plugin",
-        Category = NodeCategory.Shared,
-        Inputs = [new NodePort("in", "text")],
-        Outputs = [new NodePort("out", "text")],
-    };
-
-    /// <inheritdoc />
-    public ValidationOutcome Validate(NodeDefinition node, GraphValidationContext graph) => ValidationOutcome.Valid;
-
-    /// <inheritdoc />
-    public ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context) => throw new NotImplementedException();
-}
-#else
-
-/// <summary>The code sandbox.</summary>
-public sealed class Implementation : ICodeSandbox
-{
-    /// <inheritdoc />
-    public SandboxDescriptor Descriptor { get; } = new()
-    {
-        Id = PluginEntry.ProviderKey,
-        DisplayName = "Company.Plugin",
-        Languages = ["python"],
-    };
-
-    /// <inheritdoc />
-    public Task<SandboxResult> ExecuteAsync(SandboxRequest request, CancellationToken cancellationToken) => throw new NotImplementedException();
-
-    /// <inheritdoc />
-    public Task<HealthReport> CheckHealthAsync(CancellationToken cancellationToken) => throw new NotImplementedException();
 }
 #endif

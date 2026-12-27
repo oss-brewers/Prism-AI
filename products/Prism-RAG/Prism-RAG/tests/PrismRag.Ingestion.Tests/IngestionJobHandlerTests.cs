@@ -4,7 +4,6 @@ using PrismRag.Infrastructure.Jobs;
 using PrismRag.Ingestion.Application;
 using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Domain;
-using PrismRag.Ingestion.Stages;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Testing.Infrastructure;
 
@@ -29,7 +28,7 @@ public sealed class IngestionJobHandlerTests
         done.Status.Should().Be(IngestionRunStatus.Succeeded);
         done.Progress.Should().Be(100);
         done.Attempt.Should().Be(1);
-        done.WorkflowRunId.Should().NotBeNull();
+        done.JobId.Should().NotBeNullOrEmpty("the run records the job that ran it");
         done.Stages.Select(stage => (stage.Stage, stage.Status)).Should().Equal(("begin", StageRunStatus.Succeeded), ("parse", StageRunStatus.Succeeded), ("chunk", StageRunStatus.Succeeded), ("index", StageRunStatus.Succeeded));
         harness.Documents.Changes.Select(change => change.Status).Should().Equal(DocumentIngestionStatus.Queued, DocumentIngestionStatus.Running, DocumentIngestionStatus.Succeeded);
         (await harness.OutboxAsync(DocumentIngested.EventType)).Should().Be(1);
@@ -130,7 +129,7 @@ public sealed class IngestionJobHandlerTests
         await act.Should().ThrowAsync<OperationCanceledException>("the worker gives the job back when its host stops (WP-9.12)");
         var left = await harness.RunAsync(run);
         left.Status.Should().Be(IngestionRunStatus.Running, "the run is neither failed nor cancelled by a host that stops");
-        left.WorkflowRunId.Should().NotBeNull("the next worker carries the workflow run on");
+        left.JobId.Should().NotBeNullOrEmpty("the run records the job that ran it");
         harness.Documents.StatusOf(left.DocumentId).Should().Be(DocumentIngestionStatus.Running);
     }
 

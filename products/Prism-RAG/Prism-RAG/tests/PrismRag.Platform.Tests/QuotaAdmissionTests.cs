@@ -2,10 +2,7 @@ using PrismRag.Abstractions.Operations;
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Abstractions.Agents;
-using PrismRag.AI.Runs;
 using PrismRag.Platform.Application;
-using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 
@@ -73,67 +70,9 @@ public sealed class QuotaAdmissionTests(PostgresFixture server) : IAsyncLifetime
         admitted.StatusCode.Should().Be(HttpStatusCode.Accepted);
     }
 
-    [Fact]
-    public async Task Run_start__is_refused_at_the_concurrent_runs_limit_and_once_the_tokens_are_used_up__a_child_run_is_not()
-    {
-        var owner = await _api.SignUpAsync("Owner");
-        var workspace = owner.Personal;
-        var admission = _api.Services.GetRequiredService<IRunAdmission>();
-        var request = new RunRequest(workspace, new WorkflowRef("agent-1", "version-1", RunKind.Agent), JsonSerializer.SerializeToElement(new { query = "q" }));
-
-        await admission.AdmitAsync(request, Cancellation);
-        await Quotas.SetAsync(workspace, QuotaKind.ConcurrentRuns, new SetQuotaRequest(null, 0), Cancellation);
-        var concurrency = await Refusal(() => admission.AdmitAsync(request, Cancellation));
-        await Quotas.SetAsync(workspace, QuotaKind.ConcurrentRuns, new SetQuotaRequest(null, null), Cancellation);
-        await Quotas.SetAsync(workspace, QuotaKind.TokensPerMonth, new SetQuotaRequest(null, 5), Cancellation);
-        await Quotas.RecordAsync(workspace, QuotaKind.TokensPerMonth, 5, Cancellation);
-        var tokens = await Refusal(() => admission.AdmitAsync(request, Cancellation));
-        await admission.AdmitAsync(request with { ParentRun = RunId.New() }, Cancellation);
-
-        concurrency.Code.Should().Be(QuotaErrorCodes.Exceeded);
-        tokens.Code.Should().Be(QuotaErrorCodes.Exceeded);
-        tokens.Message.Should().Contain("tokens this month");
-    }
-
-    [Fact]
-    public async Task Completion_start__is_refused_once_the_tokens_are_used_up__before_the_model_is_asked()
-    {
-        var owner = await _api.SignUpAsync("Owner");
-        var workspace = owner.Personal;
-        await DataLifecycleApi.ModelsAsync(owner, workspace);
-        var assistant = await DataLifecycleApi.AssistantAsync(owner, workspace, "Helper");
-        await Quotas.SetAsync(workspace, QuotaKind.TokensPerMonth, new SetQuotaRequest(null, 5), Cancellation);
-        await Quotas.RecordAsync(workspace, QuotaKind.TokensPerMonth, 5, Cancellation);
-        var asked = _script.ChatRequests;
-
-        var refused = await ProblemAsync(await owner.Browser.PostAsync($"/api/v1/assistants/{assistant}/completions", new { question = "Hello?", stream = false }));
-        var askedWhenRefused = _script.ChatRequests;
-        await Quotas.SetAsync(workspace, QuotaKind.TokensPerMonth, new SetQuotaRequest(null, null), Cancellation);
-        _script.Answer("Hello!");
-        var answered = await owner.Browser.PostAsync($"/api/v1/assistants/{assistant}/completions", new { question = "Hello?", stream = false });
-
-        refused.Should().Be((HttpStatusCode.TooManyRequests, QuotaErrorCodes.Exceeded));
-        askedWhenRefused.Should().Be(asked);
-        answered.StatusCode.Should().Be(HttpStatusCode.OK, await answered.Content.ReadAsStringAsync(Cancellation));
-    }
-
     private static async Task<(HttpStatusCode Status, string? Code)> ProblemAsync(HttpResponseMessage response)
     {
         var (status, code, _) = await DataLifecycleApi.ProblemAsync(response);
         return (status, code);
-    }
-
-    private static async Task<RunAdmissionException> Refusal(Func<ValueTask> admit)
-    {
-        try
-        {
-            await admit();
-        }
-        catch (RunAdmissionException refused)
-        {
-            return refused;
-        }
-
-        throw new InvalidOperationException("The run was admitted.");
     }
 }

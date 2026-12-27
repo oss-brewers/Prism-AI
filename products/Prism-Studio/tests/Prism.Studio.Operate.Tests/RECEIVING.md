@@ -10,3 +10,7 @@ How a move is received: document 00, section 6, of Studio's plan. Until the adap
 build: `<PrismStudioReceiving>true</PrismStudioReceiving>` compiles nothing in it, and the architecture rules and the gates skip it.
 A project that is already live when code arrives takes the code into `Received/` beside its own, which is never compiled, and the
 adapting package moves it into place.
+
+## Received (Prism-RAG C3.6, 2026-12-27)
+
+`Received/PrismRag.Platform.Tests`: the tests of the sandbox administration and of `SettingsSchemaCheck` (`SandboxAdministrationTests.cs`, `SettingsSchemaCheckTests.cs`, `UnboundedSettingTests.cs`). Moved by `git mv` from `products/Prism-RAG/Prism-RAG`, source files only; namespaces as they were; nothing here is compiled (`Received/**`).
