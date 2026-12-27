@@ -90,6 +90,13 @@ internal sealed class RetrievalDesignTimeFactory : IDesignTimeDbContextFactory<R
 
 /// <summary>Builds the connectors module's context for the <c>dotnet ef</c> tool.</summary>
 [ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
+internal sealed class TemplatesDesignTimeFactory : IDesignTimeDbContextFactory<Templates.Infrastructure.TemplatesDbContext>
+{
+    public Templates.Infrastructure.TemplatesDbContext CreateDbContext(string[] args) =>
+        (Templates.Infrastructure.TemplatesDbContext)ModuleContexts.Templates(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
+}
+
+[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
 internal sealed class ConnectorsDesignTimeFactory : IDesignTimeDbContextFactory<Connectors.Infrastructure.ConnectorsDbContext>
 {
     /// <inheritdoc />
@@ -119,10 +126,10 @@ public static class ModuleContexts
     public const string PlatformModule = "platform";
 
     /// <summary>
-    /// The platform's tables whose tenant column isolates nothing: none since the audit log left (C3.5). The tenants
-    /// table is keyed by <c>tenant_id</c> and is the operator's, outside every tenant's scope.
+    /// The platform's tables whose tenant column isolates nothing: the tenants table, keyed by <c>tenant_id</c>, is the
+    /// operator's directory of tenants, outside every tenant's scope (C3.5).
     /// </summary>
-    public static IReadOnlyList<string> PlatformUnisolatedTables { get; } = [];
+    public static IReadOnlyList<string> PlatformUnisolatedTables { get; } = ["tenants"];
 
     /// <summary>The name the models module's migrations were recorded under, until C2.3 removed the module and dropped its tables.</summary>
     public const string ModelsModule = "models";
@@ -164,6 +171,16 @@ public static class ModuleContexts
         new Memory.Infrastructure.MemoryDbContext(
             (DbContextOptions<Memory.Infrastructure.MemoryDbContext>)new DbContextOptionsBuilder<Memory.Infrastructure.MemoryDbContext>()
                 .UsePrismRagPostgres<Memory.Infrastructure.MemoryDbContext>(connectionString, MigrationsAssembly.Name)
+                .Options);
+
+    /// <summary>The name the templates module's migrations are recorded under.</summary>
+    public const string TemplatesModule = "templates";
+
+    /// <summary>The templates module's context on the database, with this assembly's migrations: templates and their versions.</summary>
+    public static DbContext Templates(string connectionString) =>
+        new Templates.Infrastructure.TemplatesDbContext(
+            (DbContextOptions<Templates.Infrastructure.TemplatesDbContext>)new DbContextOptionsBuilder<Templates.Infrastructure.TemplatesDbContext>()
+                .UsePrismRagPostgres<Templates.Infrastructure.TemplatesDbContext>(connectionString, MigrationsAssembly.Name)
                 .Options);
 
     /// <summary>The name the retrieval module's migrations are recorded under.</summary>

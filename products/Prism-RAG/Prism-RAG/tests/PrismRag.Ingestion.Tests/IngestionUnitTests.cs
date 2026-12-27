@@ -160,6 +160,25 @@ public sealed class EffectiveConfigurationTests
         EffectiveConfiguration.From(Modes.General()).ConfigHash.Should().Be(EffectiveConfiguration.From(Modes.General()).ConfigHash);
     }
 
+    // ConfigHashStabilityTests (C4.1): the hashes stored on every document stay what they were. A changed writer would make
+    // every document of every dataset look reconfigured, and re-ingest it. The template engine's canonical form (RFC 8785,
+    // nulls removed) differs, so the switch waits for C4.4, which moves the configuration onto templates.
+    [Theory]
+    [InlineData("general", "12823d4ba0d05e611491519f072151fd5bca5175688f6faa5446c705d6b08a2c")]
+    [InlineData("one", "6c4ce470ec9dd26952b792278a3447b6f66e104d89f54607176059630d1fc3ff")]
+    [InlineData("delimiters", "0bb7ef57a6c32ad3b832d4910638f12dcd1b8deb53cca50ae3e0ca538973783e")]
+    public void The_hash__of_a_stored_configuration__does_not_change(string shape, string expected)
+    {
+        var mode = shape switch
+        {
+            "one" => Modes.General() with { Template = "one" },
+            "delimiters" => Modes.General() with { Chunker = new ChunkerSettings(512, 11, ["\n", "。", "<br>"]) },
+            _ => Modes.General(),
+        };
+
+        EffectiveConfiguration.Hash(mode).Should().Be(expected);
+    }
+
     [Fact]
     public void The_hash__changes_with_any_effective_value()
     {

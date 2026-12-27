@@ -29,7 +29,9 @@ public interface IRelationalDialect
     string SessionScope(string? role, string workspaceParameter, string scopeParameter);
 
     /// <summary>The statements that enable row-level security on a workspace-owned table with the policy of design document 02, section 7.</summary>
-    IReadOnlyList<string> EnableWorkspaceRowLevelSecurity(string table);
+    /// <param name="table">The table.</param>
+    /// <param name="column">The tenant's column: <c>workspace_id</c>, or <c>tenant_id</c> on a table made with its baseline name (C4.2).</param>
+    IReadOnlyList<string> EnableWorkspaceRowLevelSecurity(string table, string column = "workspace_id");
 
     /// <summary>The statement that creates the monthly partitions of a table partitioned by month, starting with the current month.</summary>
     string CreateMonthlyPartitions(string table, int months);
@@ -75,18 +77,19 @@ public sealed class PostgresDialect : IRelationalDialect
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<string> EnableWorkspaceRowLevelSecurity(string table)
+    public IReadOnlyList<string> EnableWorkspaceRowLevelSecurity(string table, string column = "workspace_id")
     {
         SqlIdentifier.Require(table, nameof(table));
+        SqlIdentifier.Require(column, nameof(column));
         // current_setting(..., true) is null when nothing was set, and empty once a pooled connection has had it set
         // and reset; either way the comparison admits no row: a connection that forgot to say its workspace sees
         // nothing rather than everything. A system scope, opened in code and audited, admits every row.
-        const string Predicate = $"(workspace_id = NULLIF(current_setting('{WorkspaceSetting}', true), '')::uuid OR current_setting('{ScopeSetting}', true) = '{SystemScopeValue}')";
+        var predicate = $"({column} = NULLIF(current_setting('{WorkspaceSetting}', true), '')::uuid OR current_setting('{ScopeSetting}', true) = '{SystemScopeValue}')";
         return
         [
             $"ALTER TABLE \"{table}\" ENABLE ROW LEVEL SECURITY",
             $"DROP POLICY IF EXISTS {WorkspacePolicy} ON \"{table}\"",
-            $"CREATE POLICY {WorkspacePolicy} ON \"{table}\" USING ({Predicate}) WITH CHECK ({Predicate})",
+            $"CREATE POLICY {WorkspacePolicy} ON \"{table}\" USING ({predicate}) WITH CHECK ({predicate})",
         ];
     }
 

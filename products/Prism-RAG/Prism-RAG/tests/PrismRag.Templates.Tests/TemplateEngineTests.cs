@@ -7,6 +7,7 @@ using PrismRag.Templates.Engine;
 namespace PrismRag.Templates.Tests;
 
 /// <summary>The canonical form of RFC 8785 and the identity of a template (C4.1).</summary>
+[Trait("Category", "Unit")]
 public sealed class TemplateCanonicalTests
 {
     [Theory]
@@ -87,6 +88,7 @@ public sealed class TemplateCanonicalTests
 }
 
 /// <summary>Inheritance (L04, section 3).</summary>
+[Trait("Category", "Unit")]
 public sealed class TemplateMergeTests
 {
     [Fact]
@@ -125,6 +127,7 @@ public sealed class TemplateMergeTests
 }
 
 /// <summary>References to templates (L04, section 4).</summary>
+[Trait("Category", "Unit")]
 public sealed class TemplateReferenceTests
 {
     [Theory]
@@ -154,6 +157,7 @@ public sealed class TemplateReferenceTests
 }
 
 /// <summary>Templates written in YAML (C4.1).</summary>
+[Trait("Category", "Unit")]
 public sealed class TemplateYamlTests
 {
     [Fact]
@@ -220,6 +224,7 @@ public sealed class TemplateYamlTests
 }
 
 /// <summary>The kinds' schemas are embedded (L04, section 1).</summary>
+[Trait("Category", "Unit")]
 public sealed class TemplateSchemaTests
 {
     [Fact]

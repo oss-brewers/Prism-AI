@@ -3,19 +3,6 @@ using System.Text.Json.Nodes;
 
 namespace PrismRag.Templates.Contracts;
 
-/// <summary>A finding about a template, with its code, where it is (a JSON Pointer) and what to do (L04, section 5).</summary>
-/// <param name="Code">The rule's code, such as <c>TPL-641</c>.</param>
-/// <param name="Pointer">Where in the document, as a JSON Pointer.</param>
-/// <param name="Message">What is wrong.</param>
-public sealed record TemplateFinding(string Code, string Pointer, string Message)
-{
-    /// <summary>How to fix it, when that is not obvious from the message.</summary>
-    public string? Fix { get; init; }
-
-    /// <summary>Whether it stops publication (an error) or only informs (a warning).</summary>
-    public bool IsError { get; init; } = true;
-}
-
 /// <summary>What an ontology does with a type that it does not declare (L04, section 1.5).</summary>
 public enum UnknownEntityRule
 {

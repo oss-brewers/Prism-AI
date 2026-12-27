@@ -97,6 +97,16 @@ public static class ProblemMapping
             problem.Extensions[ErrorsExtension] = validation.Errors;
         }
 
+        // What an error carries for the client (L10, section 7): a quota's kind, limit and use, a template's findings, the
+        // current draft, whether a model failure is retryable. An unexpected error says nothing beyond its code.
+        if (!unexpected)
+        {
+            foreach (var (key, value) in error.Metadata)
+            {
+                problem.Extensions.TryAdd(key, value);
+            }
+        }
+
         return problem;
     }
 

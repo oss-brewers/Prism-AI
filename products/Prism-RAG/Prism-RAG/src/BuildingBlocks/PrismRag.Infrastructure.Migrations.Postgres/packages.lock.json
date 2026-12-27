@@ -621,6 +621,21 @@
           "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
       },
+      "prismrag.templates": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Templates.Contracts": "[0.1.0, )",
+          "YamlDotNet": "[18.1.2, )"
+        }
+      },
+      "prismrag.templates.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "PrismAI.RAG.Abstractions": "[0.1.0, )",
+          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
+        }
+      },
       "Cronos": {
         "type": "CentralTransitive",
         "requested": "[0.11.1, )",
@@ -894,6 +909,12 @@
           "Npgsql": "10.0.4",
           "PrismAI.Gateway.Abstractions": "1.0.0-alpha.1"
         }
+      },
+      "YamlDotNet": {
+        "type": "CentralTransitive",
+        "requested": "[18.1.2, )",
+        "resolved": "18.1.2",
+        "contentHash": "tICOyA2dfHxfaz1zYUQuos988sMUk/EMjmZ+BR97Y0I6vdjwSdAsIiZM5ev8abxYc+8Sbej1mYCYT2J3sjJ98w=="
       }
     }
   }

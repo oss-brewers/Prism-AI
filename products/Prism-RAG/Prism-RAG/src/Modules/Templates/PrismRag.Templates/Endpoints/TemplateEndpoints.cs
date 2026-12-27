@@ -1,0 +1,169 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using PrismRag.Abstractions.Access;
+using PrismRag.Infrastructure.Api;
+using PrismRag.SharedKernel;
+using PrismRag.Templates.Application;
+using PrismRag.Templates.Contracts;
+using PrismRag.Templates.Engine;
+
+namespace PrismRag.Templates.Endpoints;
+
+/// <summary>
+/// The template routes (L10, section 2; work package C4.2). Every member reads the tenant's templates and the built-in
+/// ones; editors and above draft, publish, retire, restore and set the current version. A key reads with
+/// <c>datasets:read</c> and writes with <c>datasets:write</c>. A built-in template is read under
+/// <c>/templates/{kind}/builtin/{name}</c>. A draft may be sent, and a version fetched, as <c>application/yaml</c>.
+/// </summary>
+internal sealed class TemplateEndpointModule : IEndpointModule
+{
+    public const string ReadScope = "datasets:read";
+
+    public const string WriteScope = "datasets:write";
+
+    public const string Yaml = "application/yaml";
+
+    public void MapEndpoints(IEndpointRouteBuilder endpoints)
+    {
+        var templates = endpoints.MapApiGroup("templates", "Templates").Protected();
+        templates.MapGet("/", ListAsync).WithName("ListTemplates").WithSummary("Lists the tenant's templates and the built-in ones.")
+            .Produces<IReadOnlyList<TemplateSummaryResponse>>().RequirePermission(Permission.Read, ReadScope);
+        templates.MapGet("/{kind}/{name}", GetAsync).WithName("GetTemplate").WithSummary("A template with its draft and its versions.")
+            .Produces<TemplateResponse>().RequirePermission(Permission.Read, ReadScope);
+        templates.MapGet("/{kind}/builtin/{name}", GetBuiltInAsync).WithName("GetBuiltInTemplate").WithSummary("A built-in template and its versions.")
+            .Produces<TemplateResponse>().RequirePermission(Permission.Read, ReadScope);
+        templates.MapGet("/{kind}/{name}/versions/{number:int}", GetVersionAsync).WithName("GetTemplateVersion").WithSummary("A published version, resolved, or as written with ?form=source.")
+            .Produces<TemplateVersionResponse>().Produces<string>(StatusCodes.Status200OK, Yaml).RequirePermission(Permission.Read, ReadScope);
+        templates.MapGet("/{kind}/builtin/{name}/versions/{number:int}", GetBuiltInVersionAsync).WithName("GetBuiltInTemplateVersion").WithSummary("A version of a built-in template.")
+            .Produces<TemplateVersionResponse>().Produces<string>(StatusCodes.Status200OK, Yaml).RequirePermission(Permission.Read, ReadScope);
+        templates.MapGet("/{kind}/{name}/usage", UsageAsync).WithName("GetTemplateUsage").WithSummary("What pins the template's versions.")
+            .Produces<TemplateUsageResponse>().RequirePermission(Permission.Read, ReadScope);
+
+        templates.MapPut("/{kind}/{name}/draft", SaveDraftAsync).WithName("SaveTemplateDraft").WithSummary("Saves the draft, if it is still the one the change started from.")
+            .Accepts<SaveDraftRequest>("application/json", Yaml).Produces<DraftResponse>()
+            .RequirePermission(Permission.Edit, WriteScope).Audited("template.draft");
+        templates.MapPost("/{kind}/{name}:publish", PublishAsync).WithName("PublishTemplate").WithSummary("Publishes the draft as a new version, or returns the latest one when nothing changed.")
+            .Produces<PublishResponse>().RequirePermission(Permission.Edit, WriteScope).Audited("template.publish");
+        templates.MapPost("/{kind}/{name}:retire", RetireAsync).WithName("RetireTemplateVersion").WithSummary("Retires a version: what pins it keeps it; nothing new may.")
+            .Produces<TemplateResponse>().RequirePermission(Permission.Edit, WriteScope).Audited("template.retire");
+        templates.MapPost("/{kind}/{name}:restore", RestoreAsync).WithName("RestoreTemplateVersion").WithSummary("Restores a retired version.")
+            .Produces<TemplateResponse>().RequirePermission(Permission.Edit, WriteScope).Audited("template.restore");
+        templates.MapPost("/{kind}/{name}:set-current", SetCurrentAsync).WithName("SetCurrentTemplateVersion").WithSummary("Makes a version the one a reference without a version resolves to.")
+            .Produces<TemplateResponse>().RequirePermission(Permission.Edit, WriteScope).Audited("template.set_current");
+    }
+
+    private static async Task<IResult> ListAsync(string? kind, string? search, TemplateService templates, HttpContext context)
+    {
+        TemplateKind? only = null;
+        if (kind is not null)
+        {
+            if (!TemplateKinds.TryParse(kind, out var parsed))
+            {
+                return Error.Validation("validation.invalid", $"'{kind}' is not a template kind.").ToProblem();
+            }
+
+            only = parsed;
+        }
+
+        return Results.Ok(await templates.ListAsync(only, search, context.RequestAborted).ConfigureAwait(false));
+    }
+
+    private static async Task<IResult> GetAsync(string kind, string name, TemplateService templates, HttpContext context) =>
+        TemplateKinds.TryParse(kind, out var parsed)
+            ? (await templates.GetAsync(parsed, name, context.RequestAborted).ConfigureAwait(false)).ToHttpResult()
+            : TemplateService.NotFound.ToProblem();
+
+    private static Task<IResult> GetBuiltInAsync(string kind, string name, TemplateService templates, HttpContext context) =>
+        GetAsync(kind, TemplateReference.BuiltInPrefix + name, templates, context);
+
+    private static async Task<IResult> GetVersionAsync(string kind, string name, int number, string? form, TemplateService templates, HttpContext context)
+    {
+        if (!TemplateKinds.TryParse(kind, out var parsed))
+        {
+            return TemplateService.NotFound.ToProblem();
+        }
+
+        var version = await templates.GetVersionAsync(parsed, name, number, string.Equals(form, "source", StringComparison.Ordinal), context.RequestAborted).ConfigureAwait(false);
+        if (version.IsFailure)
+        {
+            return version.Error.ToProblem();
+        }
+
+        return WantsYaml(context)
+            ? Results.Text(TemplateYaml.Write(JsonNode.Parse(version.Value.Document.GetRawText())), Yaml)
+            : Results.Ok(version.Value);
+    }
+
+    private static Task<IResult> GetBuiltInVersionAsync(string kind, string name, int number, string? form, TemplateService templates, HttpContext context) =>
+        GetVersionAsync(kind, TemplateReference.BuiltInPrefix + name, number, form, templates, context);
+
+    private static async Task<IResult> UsageAsync(string kind, string name, TemplateService templates, HttpContext context) =>
+        TemplateKinds.TryParse(kind, out var parsed)
+            ? (await templates.UsageAsync(parsed, name, context.RequestAborted).ConfigureAwait(false)).ToHttpResult()
+            : TemplateService.NotFound.ToProblem();
+
+    // A JSON body is { baseHash, document }. A YAML body is the document itself, with the base hash in If-Match or ?baseHash.
+    private static async Task<IResult> SaveDraftAsync(string kind, string name, string? baseHash, TemplateService templates, HttpContext context)
+    {
+        if (!TemplateKinds.TryParse(kind, out var parsed))
+        {
+            return TemplateService.NotFound.ToProblem();
+        }
+
+        SaveDraftRequest? request;
+        try
+        {
+            if (context.Request.ContentType is { } type && type.StartsWith(Yaml, StringComparison.OrdinalIgnoreCase))
+            {
+                using var reader = new StreamReader(context.Request.Body);
+                var text = await reader.ReadToEndAsync(context.RequestAborted).ConfigureAwait(false);
+                var document = TemplateReader.Read(text, TemplateFormat.Yaml);
+                var ifMatch = context.Request.Headers.IfMatch.ToString().Trim('"');
+                var hash = baseHash ?? (ifMatch.Length > 0 ? ifMatch : null);
+                request = new SaveDraftRequest(hash, JsonSerializer.SerializeToElement(document.Root));
+            }
+            else
+            {
+                request = await context.Request.ReadFromJsonAsync<SaveDraftRequest>(context.RequestAborted).ConfigureAwait(false);
+            }
+        }
+        catch (Exception exception) when (exception is FormatException or JsonException)
+        {
+            return Error.Unprocessable(TemplateErrorCodes.Invalid, exception.Message)
+                .WithMetadata("findings", new[] { TemplateChecks.Error("TPL-101", string.Empty, exception.Message) }).ToProblem();
+        }
+
+        if (request is null)
+        {
+            return Error.Validation("validation.invalid", "The body is a draft: { \"baseHash\": …, \"document\": { … } }.").ToProblem();
+        }
+
+        return (await templates.SaveDraftAsync(parsed, name, request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+    }
+
+    private static async Task<IResult> PublishAsync(string kind, string name, PublishRequest request, TemplateService templates, HttpContext context) =>
+        TemplateKinds.TryParse(kind, out var parsed)
+            ? (await templates.PublishAsync(parsed, name, request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult()
+            : TemplateService.NotFound.ToProblem();
+
+    private static async Task<IResult> RetireAsync(string kind, string name, VersionStateRequest request, TemplateService templates, HttpContext context) =>
+        TemplateKinds.TryParse(kind, out var parsed)
+            ? (await templates.RetireAsync(parsed, name, request.Version, context.RequestAborted).ConfigureAwait(false)).ToHttpResult()
+            : TemplateService.NotFound.ToProblem();
+
+    private static async Task<IResult> RestoreAsync(string kind, string name, VersionStateRequest request, TemplateService templates, HttpContext context) =>
+        TemplateKinds.TryParse(kind, out var parsed)
+            ? (await templates.RestoreAsync(parsed, name, request.Version, context.RequestAborted).ConfigureAwait(false)).ToHttpResult()
+            : TemplateService.NotFound.ToProblem();
+
+    private static async Task<IResult> SetCurrentAsync(string kind, string name, SetCurrentRequest request, TemplateService templates, HttpContext context) =>
+        TemplateKinds.TryParse(kind, out var parsed)
+            ? (await templates.SetCurrentAsync(parsed, name, request.Version, context.RequestAborted).ConfigureAwait(false)).ToHttpResult()
+            : TemplateService.NotFound.ToProblem();
+
+    private static bool WantsYaml(HttpContext context) =>
+        context.Request.Headers.Accept.Any(value => value is not null && value.Contains(Yaml, StringComparison.OrdinalIgnoreCase));
+}

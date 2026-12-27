@@ -36,6 +36,31 @@ internal static class TemplateYaml
         };
     }
 
+    /// <summary>
+    /// Writes a JSON document as YAML, for a client that asks for <c>application/yaml</c>. Strings are double-quoted, so
+    /// that reading the YAML back gives the same JSON and the same identity.
+    /// </summary>
+    public static string Write(JsonNode? node)
+    {
+        var stream = new YamlStream(new YamlDocument(ToYaml(node)));
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        stream.Save(writer, assignAnchors: false);
+        var text = writer.ToString();
+
+        // YamlStream ends a document with "...", which a reader does not need.
+        return text.EndsWith("...\n", StringComparison.Ordinal) ? text[..^4] : text.EndsWith("...\r\n", StringComparison.Ordinal) ? text[..^5] : text;
+    }
+
+    private static YamlNode ToYaml(JsonNode? node) => node switch
+    {
+        null => new YamlScalarNode("null") { Style = YamlDotNet.Core.ScalarStyle.Plain },
+        JsonObject obj => new YamlMappingNode(obj.Select(pair => new KeyValuePair<YamlNode, YamlNode>(new YamlScalarNode(pair.Key), ToYaml(pair.Value)))),
+        JsonArray array => new YamlSequenceNode(array.Select(ToYaml)),
+        JsonValue value when value.GetValueKind() == System.Text.Json.JsonValueKind.String => new YamlScalarNode(value.GetValue<string>()) { Style = YamlDotNet.Core.ScalarStyle.DoubleQuoted },
+        JsonValue value => new YamlScalarNode(value.ToJsonString()) { Style = YamlDotNet.Core.ScalarStyle.Plain },
+        _ => throw new InvalidOperationException("Not a JSON node."),
+    };
+
     private static JsonNode? Convert(YamlNode node) => node switch
     {
         YamlMappingNode mapping => Mapping(mapping),

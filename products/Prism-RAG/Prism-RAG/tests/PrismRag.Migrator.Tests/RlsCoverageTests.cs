@@ -27,7 +27,7 @@ public sealed class RlsCoverageTests(PostgresFixture server)
         SELECT c.relname
         FROM pg_class c
         JOIN pg_namespace n ON n.oid = c.relnamespace
-        JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'workspace_id' AND NOT a.attisdropped
+        JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname IN ('workspace_id', 'tenant_id') AND NOT a.attisdropped
         WHERE n.nspname = 'public'
           AND c.relkind IN ('r', 'p')
           AND NOT c.relispartition

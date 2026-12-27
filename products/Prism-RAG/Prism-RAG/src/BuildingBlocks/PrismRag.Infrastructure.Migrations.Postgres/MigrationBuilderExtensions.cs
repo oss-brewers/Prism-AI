@@ -31,6 +31,23 @@ public static class MigrationBuilderExtensions
         return migrationBuilder;
     }
 
+    /// <summary>
+    /// Enables row-level security on a tenant-owned table whose tenant column has the baseline's name, <c>tenant_id</c>
+    /// (L02, section 1): the tables new since C4.2. The column holds the workspace's id until C6.1 makes the tenant a string.
+    /// </summary>
+    /// <param name="migrationBuilder">The migration.</param>
+    /// <param name="table">The table: a plain lower-case identifier.</param>
+    public static MigrationBuilder EnableTenantRls(this MigrationBuilder migrationBuilder, string table)
+    {
+        ArgumentNullException.ThrowIfNull(migrationBuilder);
+        foreach (var statement in PostgresDialect.Instance.EnableWorkspaceRowLevelSecurity(table, "tenant_id"))
+        {
+            Statement(migrationBuilder, statement);
+        }
+
+        return migrationBuilder;
+    }
+
     /// <summary>Creates the monthly partitions of a table partitioned by month, from the month the migration runs in.</summary>
     /// <param name="migrationBuilder">The migration.</param>
     /// <param name="table">The partitioned table: a plain lower-case identifier.</param>

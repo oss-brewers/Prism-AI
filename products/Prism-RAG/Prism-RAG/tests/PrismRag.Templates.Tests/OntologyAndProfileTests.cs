@@ -5,6 +5,7 @@ using PrismRag.Templates.Engine;
 namespace PrismRag.Templates.Tests;
 
 /// <summary>Domain ontologies (RAG-ONT-1 to RAG-ONT-5; C4.10's model).</summary>
+[Trait("Category", "Unit")]
 public sealed class OntologyModelTests
 {
     private const string SupplierOntology = """
@@ -123,6 +124,7 @@ public sealed class OntologyModelTests
 }
 
 /// <summary>RAG profiles (RAG-PRF-1 to RAG-PRF-5; C5.10's model).</summary>
+[Trait("Category", "Unit")]
 public sealed class ProfileModelTests
 {
     private const string GraphProfile = """
@@ -246,6 +248,7 @@ public sealed class ProfileModelTests
 }
 
 /// <summary>The built-in ontologies, profiles and retrieval templates (C4.10, C5.10).</summary>
+[Trait("Category", "Unit")]
 public sealed class BuiltInTemplateCatalogueTests
 {
     [Fact]
