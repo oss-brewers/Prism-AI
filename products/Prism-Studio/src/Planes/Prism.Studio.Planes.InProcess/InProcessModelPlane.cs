@@ -1,5 +1,7 @@
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Options;
 using Prism.Gateway;
+using Prism.Gateway.Configuration;
 using Prism.Gateway.Hosting;
 using Prism.Gateway.Management;
 using Prism.Gateway.Usage;
@@ -8,9 +10,10 @@ using GatewayUsageFilter = Prism.Gateway.Usage.UsageFilter;
 
 namespace Prism.Studio.Planes.InProcess;
 
-/// <summary>The model plane bound to Prism Gateway in this process (L06, section 3.1).</summary>
+/// <summary>The model plane bound to Prism Gateway in this process (L06, section 3.1). A model's price comes from the gateway's price table and
+/// whether the deployment corrects its descriptor from the gateway's configuration, both read only (STU-DEP-12).</summary>
 public sealed class InProcessModelPlane(IGatewayAdministration administration, IModelCatalogue catalogue, IUsageReader usage, IModelGateway gateway,
-    ComponentHealth? health = null) : IModelPlane
+    ComponentHealth? health = null, PriceTable? prices = null, IOptionsMonitor<PrismGatewayOptions>? options = null) : IModelPlane
 {
     private const string Name = ComponentPermissions.Gateway;
 
@@ -35,7 +38,7 @@ public sealed class InProcessModelPlane(IGatewayAdministration administration, I
     public ValueTask<Versioned<ModelSettings>> UpdateSettingsAsync(Principal by, ModelSettings settings, int expectedVersion, CancellationToken ct) => PlaneErrors.Call(Name, async () =>
     {
         ArgumentNullException.ThrowIfNull(settings);
-        // The document is written whole: fields Studio does not edit (the quotas) are kept from the current one.
+        // The document is written whole, from the current one, so that a field Studio does not mirror is kept.
         var current = await administration.GetSettingsAsync(Caller(by), by.Workspace.Value, ct);
         var merged = ToGateway(settings, current?.Settings ?? TenantModelSettings.Empty);
         var written = await administration.UpdateSettingsAsync(Caller(by), by.Workspace.Value, merged, expectedVersion, ct);
@@ -66,6 +69,7 @@ public sealed class InProcessModelPlane(IGatewayAdministration administration, I
             CostPerDay = snapshot.Limits.CostPerDay,
             CostPerMonth = snapshot.Limits.CostPerMonth,
             Used = snapshot.Counters.Select(c => new QuotaUsage(c.Kind.ToString(), c.PeriodStart, c.Used)).ToList(),
+            Currency = prices?.Current.Currency ?? options?.CurrentValue.Currency,
         };
     });
 
@@ -84,7 +88,7 @@ public sealed class InProcessModelPlane(IGatewayAdministration administration, I
 
     /// <inheritdoc />
     public ValueTask<IReadOnlyList<ModelInfo>> ListModelsAsync(Principal by, string connection, CancellationToken ct) => PlaneErrors.Call(Name, async () =>
-        (IReadOnlyList<ModelInfo>)(await catalogue.ListModelsAsync(by.Workspace.Value, connection, ct)).Select(ToStudio).ToList());
+        (IReadOnlyList<ModelInfo>)(await catalogue.ListModelsAsync(by.Workspace.Value, connection, ct)).Select(Describe).ToList());
 
     /// <inheritdoc />
     public ValueTask<ModelInfo?> DescribeAsync(Principal by, string modelRef, CancellationToken ct) => PlaneErrors.Call(Name, async () =>
@@ -96,7 +100,7 @@ public sealed class InProcessModelPlane(IGatewayAdministration administration, I
 
         try
         {
-            return ToStudio(await catalogue.DescribeAsync(by.Workspace.Value, reference, ct));
+            return Describe(await catalogue.DescribeAsync(by.Workspace.Value, reference, ct));
         }
         catch (ModelUnknownException)
         {
@@ -111,7 +115,7 @@ public sealed class InProcessModelPlane(IGatewayAdministration administration, I
         try
         {
             var route = await catalogue.ResolveAsync(by.Workspace.Value, parsed, [], ct);
-            return new RouteInfo(route.Models.Select(ToStudio).ToList());
+            return new RouteInfo(route.Models.Select(Describe).ToList());
         }
         catch (ModelUnknownException)
         {
@@ -240,6 +244,9 @@ public sealed class InProcessModelPlane(IGatewayAdministration administration, I
         Routes = settings.Routes.ToDictionary(r => r.Key, r => (IReadOnlyList<string>)r.Value.Select(m => m.ToString()).ToList()),
         Defaults = settings.Defaults.ToDictionary(d => d.Key.ToString().ToLowerInvariant(), d => d.Value.ToString()),
         RateLimits = settings.RateLimits.ToDictionary(r => r.Key, r => new ModelRateLimit(r.Value.RequestsPerMinute, r.Value.TokensPerMinute)),
+        Quotas = settings.Quotas is { } cap
+            ? new ModelQuotaLimits { TokensPerDay = cap.TokensPerDay, TokensPerMonth = cap.TokensPerMonth, CostPerDay = cap.CostPerDay, CostPerMonth = cap.CostPerMonth }
+            : null,
         CaptureContent = settings.CaptureContent,
         RetentionDays = settings.RetentionDays,
     };
@@ -259,9 +266,25 @@ public sealed class InProcessModelPlane(IGatewayAdministration administration, I
         Routes = settings.Routes.ToDictionary(r => r.Key, r => (IReadOnlyList<ModelRef>)r.Value.Select(ModelRef.Parse).ToList()),
         Defaults = settings.Defaults.ToDictionary(d => Enum.Parse<ModelKind>(d.Key, ignoreCase: true), d => ModelRef.Parse(d.Value)),
         RateLimits = settings.RateLimits.ToDictionary(r => r.Key, r => new ConnectionRateLimit(r.Value.RequestsPerMinute, r.Value.TokensPerMinute)),
+        Quotas = settings.Quotas is { } cap
+            ? new TenantQuotas { TokensPerDay = cap.TokensPerDay, TokensPerMonth = cap.TokensPerMonth, CostPerDay = cap.CostPerDay, CostPerMonth = cap.CostPerMonth }
+            : null,
         CaptureContent = settings.CaptureContent,
         RetentionDays = settings.RetentionDays,
     };
+
+    // The descriptor with what the deployment's configuration says of it: its price and whether it is corrected (STU-DEP-12).
+    private ModelInfo Describe(ModelDescriptor descriptor)
+    {
+        var info = ToStudio(descriptor);
+        var reference = descriptor.Reference.ToString();
+        if (prices?.Current is { } table && table.Find(descriptor.Reference) is { } price)
+        {
+            info = info with { Price = new ModelPrice(price.InputPerMillion, price.OutputPerMillion, table.Currency) };
+        }
+
+        return options?.CurrentValue.Catalogue.ContainsKey(reference) == true ? info with { Corrected = true } : info;
+    }
 
     private static ModelInfo ToStudio(ModelDescriptor descriptor) => new(descriptor.Reference.ToString(), descriptor.Kind.ToString())
     {

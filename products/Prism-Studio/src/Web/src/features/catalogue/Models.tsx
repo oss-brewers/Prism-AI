@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { api, buildRequest } from '@/api/client';
 import { key } from '@/api/keys';
 import { useModels } from '@/api/hooks/solutions';
+import { asModelSettings } from '@/api/models';
 import type { ModelEntry, ModelSettings } from '@/api/pending';
 import { formatCurrency, formatDuration, formatNumber } from '@/lib/format';
 import { isActive } from '@/lib/runState';
@@ -46,7 +47,7 @@ export function ModelSettingsPage() {
   const canChange = atLeast(workspace.role, 'admin');
   const settings = useQuery({
     queryKey: key(ws, 'models', 'settings'),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/models/settings', { signal, params: { path: { workspace: ws } } })).data!,
+    queryFn: async ({ signal }) => asModelSettings((await api.GET('/api/v1/workspaces/{workspace}/models/settings', { signal, params: { path: { workspace: ws } } })).data!),
   });
   const models = useModels(ws);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -62,9 +63,9 @@ export function ModelSettingsPage() {
         const typed = credentialFields.current[c.name]?.value ?? '';
         return { name: c.name, provider: c.provider, endpoint: c.endpoint, ...(typed ? { credential: typed } : {}) };
       });
-      return (await api.PUT('/api/v1/workspaces/{workspace}/models/settings', {
+      return asModelSettings((await api.PUT('/api/v1/workspaces/{workspace}/models/settings', {
         params: { path: { workspace: ws } }, body: { version: settings.data!.version, connections, defaults: current!.defaults, routes: current!.routes },
-      })).data!;
+      })).data!);
     },
     onSuccess: (saved) => {
       for (const field of Object.values(credentialFields.current)) if (field) field.value = '';
@@ -74,7 +75,7 @@ export function ModelSettingsPage() {
     },
   });
   const check = async (name: string) => {
-    const r = (await api.POST('/api/v1/workspaces/{workspace}/models/connections/{name}:check', { params: { path: { workspace: ws, name } }, body: {} })).data!;
+    const r = (await api.POST('/api/v1/workspaces/{workspace}/models/connections/{name}:check', { params: { path: { workspace: ws, name } } })).data!;
     setChecks((c) => ({ ...c, [name]: { ok: r.ok, text: r.ok ? t('catalogue.models.checkOk', { ms: r.latencyMs ?? 0 }) : (r.message ?? t('catalogue.models.checkFailed')) } }));
   };
 

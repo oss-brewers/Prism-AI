@@ -60,6 +60,18 @@ public abstract class ModelPlaneContract
     }
 
     [Fact]
+    public async Task A_workspace_cap_is_kept_with_the_settings_and_cannot_be_above_the_operators_assignment()
+    {
+        var ana = Member(NewWorkspace(), WorkspaceRole.Admin);
+        await Binding.Models.UpdateQuotasAsync(ana, new ModelQuotas { TokensPerDay = 1_000 }, Ct);
+        var above = async () => await Binding.Models.UpdateSettingsAsync(ana, new ModelSettings { Quotas = new ModelQuotaLimits { TokensPerDay = 2_000 } }, 0, Ct);
+        (await above.Should().ThrowAsync<PlaneException>()).Which.Error.Code.Should().Be(StudioErrors.PolicyExceedsDeployment);
+        await Binding.Models.UpdateSettingsAsync(ana, new ModelSettings { Quotas = new ModelQuotaLimits { TokensPerDay = 400 } }, 0, Ct);
+        (await Binding.Models.GetSettingsAsync(ana, Ct))!.Value.Quotas!.TokensPerDay.Should().Be(400);
+        (await Binding.Models.GetQuotasAsync(ana, Ct)).TokensPerDay.Should().Be(1_000, "the operator's assignment is apart from the cap");
+    }
+
+    [Fact]
     public async Task An_unknown_model_is_null_and_a_malformed_target_is_refused()
     {
         var ana = Member(NewWorkspace(), WorkspaceRole.Admin);

@@ -5,7 +5,8 @@ using Prism.Studio.Planes;
 namespace Prism.Studio.Testing;
 
 /// <summary>A model plane in memory: settings and quotas by workspace, with versions; a catalogue the test declares; usage the test records; and
-/// chat clients the test supplies. Its permissions are Prism Gateway's.</summary>
+/// chat clients the test supplies. Its permissions are Prism Gateway's, and so is its narrowing rule: a workspace's own cap above the operator's
+/// assignment is refused.</summary>
 public sealed class FakeModelPlane : FakePlane, IModelPlane
 {
     private readonly Dictionary<WorkspaceId, Versioned<ModelSettings>> _settings = [];
@@ -20,6 +21,9 @@ public sealed class FakeModelPlane : FakePlane, IModelPlane
 
     /// <summary>The chat client a target is given; when null, asking for one is <c>studio.plane.unsupported</c>.</summary>
     public Func<string, IChatClient>? ChatClients { get; set; }
+
+    /// <summary>What checking a connection answers, as the provider would; when null, a connection the settings or the catalogue know is reachable.</summary>
+    public Func<string, ConnectionCheckResult>? ConnectionChecks { get; set; }
 
     /// <summary>The chat clients asked for: by whom, for which target and feature, with which tags.</summary>
     public IReadOnlyList<(Principal By, string Target, string Feature, ModelTags Tags)> ChatRequests
@@ -43,6 +47,7 @@ public sealed class FakeModelPlane : FakePlane, IModelPlane
             if (pricePerThousandTokens is { } price)
             {
                 _prices[model.Reference] = price;
+                _models[model.Reference] = model with { Price = model.Price ?? new ModelPrice(price * 1000m, price * 1000m, "GBP") };
             }
         }
 
@@ -83,16 +88,36 @@ public sealed class FakeModelPlane : FakePlane, IModelPlane
                 throw Conflict(Component);
             }
 
+            if (settings.Quotas is { } cap && _quotas.GetValueOrDefault(by.Workspace) is { } assigned && Widens(cap, assigned) is { } field)
+            {
+                throw new PlaneException(StudioErrors.Create(StudioErrors.PolicyExceedsDeployment, $"Quotas:{field} is above the operator's assignment.") with
+                {
+                    Details = new Dictionary<string, string> { ["component"] = Component },
+                });
+            }
+
             var written = new Versioned<ModelSettings>(settings, current + 1);
             _settings[by.Workspace] = written;
             return ValueTask.FromResult(written);
         }
     }
 
+    private static string? Widens(ModelQuotaLimits cap, ModelQuotas assigned) =>
+        cap.TokensPerDay > assigned.TokensPerDay ? "TokensPerDay"
+        : cap.TokensPerMonth > assigned.TokensPerMonth ? "TokensPerMonth"
+        : cap.CostPerDay > assigned.CostPerDay ? "CostPerDay"
+        : cap.CostPerMonth > assigned.CostPerMonth ? "CostPerMonth"
+        : null;
+
     /// <inheritdoc />
     public ValueTask<ConnectionCheckResult> CheckConnectionAsync(Principal by, string connection, CancellationToken ct)
     {
         Enter(by, "gateway.connections.check");
+        if (ConnectionChecks is { } checks)
+        {
+            return ValueTask.FromResult(checks(connection));
+        }
+
         lock (Gate)
         {
             var known = _settings.GetValueOrDefault(by.Workspace)?.Value.Connections.ContainsKey(connection) == true

@@ -1,7 +1,10 @@
 using System.Security.Claims;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using Prism.Gateway;
+using Prism.Gateway.Configuration;
 using Prism.Gateway.Management;
 using Prism.Gateway.Storage;
 using Prism.Gateway.Usage;
@@ -48,17 +51,38 @@ public sealed class ModelPlaneTests
     }
 
     [Fact]
-    public async Task An_update_keeps_the_quotas_of_the_current_document()
+    public async Task An_update_writes_the_workspace_cap_with_the_document()
     {
-        var quotas = new TenantQuotas { TokensPerDay = 100 };
         _administration.GetSettingsAsync(Arg.Any<ClaimsPrincipal>(), "acme", Ct)
-            .Returns(new TenantSettingsVersion("acme", 1, TenantModelSettings.Empty with { Quotas = quotas }, "x", DateTimeOffset.UnixEpoch));
+            .Returns(new TenantSettingsVersion("acme", 1, TenantModelSettings.Empty with { Quotas = new TenantQuotas { TokensPerDay = 100 } }, "x", DateTimeOffset.UnixEpoch));
         _administration.UpdateSettingsAsync(Arg.Any<ClaimsPrincipal>(), "acme", Arg.Any<TenantModelSettings>(), 1, Ct)
             .Returns(c => new TenantSettingsVersion("acme", 2, c.ArgAt<TenantModelSettings>(2), "ana", DateTimeOffset.UnixEpoch));
-        var written = await Plane.UpdateSettingsAsync(Ana, new ModelSettings { CaptureContent = true }, 1, Ct);
+        var written = await Plane.UpdateSettingsAsync(Ana, new ModelSettings { CaptureContent = true, Quotas = new ModelQuotaLimits { TokensPerDay = 50 } }, 1, Ct);
         written.Version.Should().Be(2);
+        written.Value.Quotas!.TokensPerDay.Should().Be(50);
         await _administration.Received().UpdateSettingsAsync(Arg.Any<ClaimsPrincipal>(), "acme",
-            Arg.Is<TenantModelSettings>(s => s.Quotas == quotas && s.CaptureContent), 1, Ct);
+            Arg.Is<TenantModelSettings>(s => s.Quotas!.TokensPerDay == 50 && s.CaptureContent), 1, Ct);
+    }
+
+    [Fact]
+    public async Task A_model_carries_its_price_and_whether_the_deployment_corrects_it()
+    {
+        var options = new PrismGatewayOptions { Currency = "EUR" };
+        options.Prices["openai/gpt"] = new ModelPriceOptions { InputPerMillion = 3m, OutputPerMillion = 15m };
+        options.Catalogue["openai/gpt"] = new CatalogueEntryOptions { ContextWindow = 200_000 };
+        var monitor = Substitute.For<IOptionsMonitor<PrismGatewayOptions>>();
+        monitor.CurrentValue.Returns(options);
+        using var prices = new PriceTable(monitor, Substitute.For<Prism.Gateway.Hosting.IGatewayAuditSink>(), TimeProvider.System, NullLogger<PriceTable>.Instance);
+        var other = Gpt with { Reference = new ModelRef("openai", "mini") };
+        _catalogue.ListModelsAsync("acme", "openai", Ct).Returns([Gpt, other]);
+
+        var models = await new InProcessModelPlane(_administration, _catalogue, _usage, _gateway, prices: prices, options: monitor).ListModelsAsync(Ana, "openai", Ct);
+        models[0].Price.Should().Be(new Planes.ModelPrice(3m, 15m, "EUR"));
+        models[0].Corrected.Should().BeTrue();
+        models[1].Price.Should().BeNull("a model without a price has none, never a price of zero");
+        models[1].Corrected.Should().BeFalse();
+        _administration.GetQuotasAsync(Arg.Any<ClaimsPrincipal>(), "acme", Ct).Returns(new QuotaSnapshot(TenantQuotas.None, [], DateTimeOffset.UnixEpoch));
+        (await new InProcessModelPlane(_administration, _catalogue, _usage, _gateway, prices: prices, options: monitor).GetQuotasAsync(Ana, Ct)).Currency.Should().Be("EUR");
     }
 
     [Fact]

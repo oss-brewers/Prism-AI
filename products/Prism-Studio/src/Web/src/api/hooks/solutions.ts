@@ -4,6 +4,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { api } from '@/api/client';
 import { areaKey, key } from '@/api/keys';
 import { asDesign, asSolution } from '@/api/designs';
+import { asModelEntry } from '@/api/models';
 import type { Design, DesignKind, Solution } from '@/api/pending';
 
 export function useSolutions(workspace: string) {
@@ -68,7 +69,10 @@ export function useApps(workspace: string) {
 export function useModels(workspace: string) {
   return useQuery({
     queryKey: key(workspace, 'models', 'catalogue'),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/models/catalogue', { signal, params: { path: { workspace } } })).data!,
+    queryFn: async ({ signal }) => {
+      const page = (await api.GET('/api/v1/workspaces/{workspace}/models/catalogue', { signal, params: { path: { workspace } } })).data!;
+      return { items: page.items.map(asModelEntry) };
+    },
   });
 }
 

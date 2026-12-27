@@ -162,6 +162,8 @@ export interface ModelEntry {
   id: string;
   name: string;
   connection: string;
+  /** Chat, Embedding or Rerank. */
+  kind?: string;
   /** The price of a typical call (design 12, section 6.9): for the model picker and the estimates on nodes. */
   typicalCall?: { cost: number; currency: string };
 }
@@ -613,21 +615,6 @@ export interface pendingPaths {
   };
 
   // Catalogue (design 08, section 2.3)
-  '/api/v1/workspaces/{workspace}/models/settings': {
-    parameters: Params<Ws>;
-    get: Read<Params<Ws>, ModelSettings>;
-    put: Write<Params<Ws>, ModelSettingsChange, ModelSettings>;
-  };
-  '/api/v1/workspaces/{workspace}/models/catalogue': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<ModelEntry>> };
-  '/api/v1/workspaces/{workspace}/models/routes': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<Item>> };
-  '/api/v1/workspaces/{workspace}/models/connections/{name}:check': {
-    parameters: Params<Ws & { name: string }>;
-    post: Write<Params<Ws & { name: string }>, Record<string, never>, { ok: boolean; latencyMs?: number; message?: string }>;
-  };
-  '/api/v1/workspaces/{workspace}/playground/completions': {
-    parameters: Params<Ws>;
-    post: Stream<Params<Ws>, { model: string; messages: { role: string; content: string }[]; settings?: Record<string, unknown> }>;
-  };
   '/api/v1/workspaces/{workspace}/tools': {
     parameters: Params<Ws>;
     get: Read<Params<Ws, PageQuery>, Page<ToolEntry>>;
@@ -816,12 +803,6 @@ export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}:export', servedBy: 'T12.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions:import', servedBy: 'T12.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate', servedBy: 'T10.4' },
-  { method: 'PUT', path: '/api/v1/workspaces/{workspace}/models/settings', servedBy: 'T8.1' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/models/settings', servedBy: 'T8.1' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/models/catalogue', servedBy: 'T8.1' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/models/routes', servedBy: 'T8.1' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/models/connections/{name}:check', servedBy: 'T8.1' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/playground/completions', servedBy: 'T8.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/tools', servedBy: 'T8.2' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/tools', servedBy: 'T8.2' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/tools:from-openapi', servedBy: 'T8.2' },

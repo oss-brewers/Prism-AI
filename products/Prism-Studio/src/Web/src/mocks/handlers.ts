@@ -1167,6 +1167,22 @@ for (const served of servedByT5_3) {
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
+// T8.1 serves the models and the playground; the mock keeps answering them in mock mode (the routes' list by its path's shape).
+const servedByT8_1 = [
+  'GET /api/v1/workspaces/{workspace}/models/settings',
+  'PUT /api/v1/workspaces/{workspace}/models/settings',
+  'GET /api/v1/workspaces/{workspace}/models/catalogue',
+  'GET /api/v1/workspaces/{workspace}/models/routes',
+  'POST /api/v1/workspaces/{workspace}/models/connections/{name}:check',
+  'POST /api/v1/workspaces/{workspace}/playground/completions',
+] as const;
+for (const served of servedByT8_1) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy: 'T8.1' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
 /** The identity routes T4.1 serves: their behaviours stay in `identity` as doubles for the tests and dev:mock, for every key that is no
  *  longer a pending route. */
 const pendingKeys = new Set(pendingRoutes.map((r) => `${r.method} ${r.path}`));

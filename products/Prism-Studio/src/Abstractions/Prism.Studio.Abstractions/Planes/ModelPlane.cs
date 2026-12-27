@@ -67,6 +67,9 @@ public sealed record ModelSettings
     /// <summary>Rate limits, by connection.</summary>
     public IReadOnlyDictionary<string, ModelRateLimit> RateLimits { get; init; } = new Dictionary<string, ModelRateLimit>();
 
+    /// <summary>The workspace's own cap on tokens and cost, which can only lower the operator's assignment; null for none.</summary>
+    public ModelQuotaLimits? Quotas { get; init; }
+
     /// <summary>Whether the content of calls is kept.</summary>
     public bool CaptureContent { get; init; }
 
@@ -129,6 +132,25 @@ public sealed record ModelQuotas
 
     /// <summary>What has been used; read only.</summary>
     public IReadOnlyList<QuotaUsage> Used { get; init; } = [];
+
+    /// <summary>The currency of the cost quotas and of every price; read only.</summary>
+    public string? Currency { get; init; }
+}
+
+/// <summary>Limits on tokens and cost; a null limit is no limit.</summary>
+public sealed record ModelQuotaLimits
+{
+    /// <summary>Tokens a day.</summary>
+    public long? TokensPerDay { get; init; }
+
+    /// <summary>Tokens a month.</summary>
+    public long? TokensPerMonth { get; init; }
+
+    /// <summary>Cost a day.</summary>
+    public decimal? CostPerDay { get; init; }
+
+    /// <summary>Cost a month.</summary>
+    public decimal? CostPerMonth { get; init; }
 }
 
 /// <summary>What has been used of one quota in its period.</summary>
@@ -153,7 +175,16 @@ public sealed record ModelInfo(string Reference, string Kind)
 
     /// <summary>The dimensions of an embedding model.</summary>
     public int? EmbeddingDimensions { get; init; }
+
+    /// <summary>Its price, from the deployment's price table; null when it has none, which is never shown as zero.</summary>
+    public ModelPrice? Price { get; init; }
+
+    /// <summary>Whether the deployment's configuration corrects or adds to what the provider says of it (read only in Studio).</summary>
+    public bool Corrected { get; init; }
 }
+
+/// <summary>A model's price per million tokens, in the deployment's currency.</summary>
+public sealed record ModelPrice(decimal InputPerMillion, decimal OutputPerMillion, string Currency);
 
 /// <summary>What a target resolves to: the models in order, the target first.</summary>
 public sealed record RouteInfo(IReadOnlyList<ModelInfo> Models);

@@ -1028,6 +1028,8 @@ Prism.Studio.Planes.ModelInfo.Capabilities.get -> System.Collections.Generic.IRe
 Prism.Studio.Planes.ModelInfo.Capabilities.init -> void
 Prism.Studio.Planes.ModelInfo.ContextWindow.get -> int?
 Prism.Studio.Planes.ModelInfo.ContextWindow.init -> void
+Prism.Studio.Planes.ModelInfo.Corrected.get -> bool
+Prism.Studio.Planes.ModelInfo.Corrected.init -> void
 Prism.Studio.Planes.ModelInfo.Deconstruct(out string! Reference, out string! Kind) -> void
 Prism.Studio.Planes.ModelInfo.EmbeddingDimensions.get -> int?
 Prism.Studio.Planes.ModelInfo.EmbeddingDimensions.init -> void
@@ -1037,14 +1039,41 @@ Prism.Studio.Planes.ModelInfo.Kind.init -> void
 Prism.Studio.Planes.ModelInfo.MaxOutputTokens.get -> int?
 Prism.Studio.Planes.ModelInfo.MaxOutputTokens.init -> void
 Prism.Studio.Planes.ModelInfo.ModelInfo(string! Reference, string! Kind) -> void
+Prism.Studio.Planes.ModelInfo.Price.get -> Prism.Studio.Planes.ModelPrice?
+Prism.Studio.Planes.ModelInfo.Price.init -> void
 Prism.Studio.Planes.ModelInfo.Reference.get -> string!
 Prism.Studio.Planes.ModelInfo.Reference.init -> void
+Prism.Studio.Planes.ModelPrice
+Prism.Studio.Planes.ModelPrice.<Clone>$() -> Prism.Studio.Planes.ModelPrice!
+Prism.Studio.Planes.ModelPrice.Currency.get -> string!
+Prism.Studio.Planes.ModelPrice.Currency.init -> void
+Prism.Studio.Planes.ModelPrice.Deconstruct(out decimal InputPerMillion, out decimal OutputPerMillion, out string! Currency) -> void
+Prism.Studio.Planes.ModelPrice.Equals(Prism.Studio.Planes.ModelPrice? other) -> bool
+Prism.Studio.Planes.ModelPrice.InputPerMillion.get -> decimal
+Prism.Studio.Planes.ModelPrice.InputPerMillion.init -> void
+Prism.Studio.Planes.ModelPrice.ModelPrice(decimal InputPerMillion, decimal OutputPerMillion, string! Currency) -> void
+Prism.Studio.Planes.ModelPrice.OutputPerMillion.get -> decimal
+Prism.Studio.Planes.ModelPrice.OutputPerMillion.init -> void
+Prism.Studio.Planes.ModelQuotaLimits
+Prism.Studio.Planes.ModelQuotaLimits.<Clone>$() -> Prism.Studio.Planes.ModelQuotaLimits!
+Prism.Studio.Planes.ModelQuotaLimits.CostPerDay.get -> decimal?
+Prism.Studio.Planes.ModelQuotaLimits.CostPerDay.init -> void
+Prism.Studio.Planes.ModelQuotaLimits.CostPerMonth.get -> decimal?
+Prism.Studio.Planes.ModelQuotaLimits.CostPerMonth.init -> void
+Prism.Studio.Planes.ModelQuotaLimits.Equals(Prism.Studio.Planes.ModelQuotaLimits? other) -> bool
+Prism.Studio.Planes.ModelQuotaLimits.ModelQuotaLimits() -> void
+Prism.Studio.Planes.ModelQuotaLimits.TokensPerDay.get -> long?
+Prism.Studio.Planes.ModelQuotaLimits.TokensPerDay.init -> void
+Prism.Studio.Planes.ModelQuotaLimits.TokensPerMonth.get -> long?
+Prism.Studio.Planes.ModelQuotaLimits.TokensPerMonth.init -> void
 Prism.Studio.Planes.ModelQuotas
 Prism.Studio.Planes.ModelQuotas.<Clone>$() -> Prism.Studio.Planes.ModelQuotas!
 Prism.Studio.Planes.ModelQuotas.CostPerDay.get -> decimal?
 Prism.Studio.Planes.ModelQuotas.CostPerDay.init -> void
 Prism.Studio.Planes.ModelQuotas.CostPerMonth.get -> decimal?
 Prism.Studio.Planes.ModelQuotas.CostPerMonth.init -> void
+Prism.Studio.Planes.ModelQuotas.Currency.get -> string?
+Prism.Studio.Planes.ModelQuotas.Currency.init -> void
 Prism.Studio.Planes.ModelQuotas.Equals(Prism.Studio.Planes.ModelQuotas? other) -> bool
 Prism.Studio.Planes.ModelQuotas.ModelQuotas() -> void
 Prism.Studio.Planes.ModelQuotas.TokensPerDay.get -> long?
@@ -1076,6 +1105,8 @@ Prism.Studio.Planes.ModelSettings.PermittedConnections.get -> System.Collections
 Prism.Studio.Planes.ModelSettings.PermittedConnections.init -> void
 Prism.Studio.Planes.ModelSettings.PermittedModels.get -> System.Collections.Generic.IReadOnlyList<string!>?
 Prism.Studio.Planes.ModelSettings.PermittedModels.init -> void
+Prism.Studio.Planes.ModelSettings.Quotas.get -> Prism.Studio.Planes.ModelQuotaLimits?
+Prism.Studio.Planes.ModelSettings.Quotas.init -> void
 Prism.Studio.Planes.ModelSettings.RateLimits.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Prism.Studio.Planes.ModelRateLimit!>!
 Prism.Studio.Planes.ModelSettings.RateLimits.init -> void
 Prism.Studio.Planes.ModelSettings.RetentionDays.get -> int?
@@ -2130,6 +2161,12 @@ override Prism.Studio.Planes.ModelConnection.ToString() -> string!
 override Prism.Studio.Planes.ModelInfo.Equals(object? obj) -> bool
 override Prism.Studio.Planes.ModelInfo.GetHashCode() -> int
 override Prism.Studio.Planes.ModelInfo.ToString() -> string!
+override Prism.Studio.Planes.ModelPrice.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ModelPrice.GetHashCode() -> int
+override Prism.Studio.Planes.ModelPrice.ToString() -> string!
+override Prism.Studio.Planes.ModelQuotaLimits.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ModelQuotaLimits.GetHashCode() -> int
+override Prism.Studio.Planes.ModelQuotaLimits.ToString() -> string!
 override Prism.Studio.Planes.ModelQuotas.Equals(object? obj) -> bool
 override Prism.Studio.Planes.ModelQuotas.GetHashCode() -> int
 override Prism.Studio.Planes.ModelQuotas.ToString() -> string!
@@ -2442,6 +2479,10 @@ static Prism.Studio.Planes.ModelConnection.operator !=(Prism.Studio.Planes.Model
 static Prism.Studio.Planes.ModelConnection.operator ==(Prism.Studio.Planes.ModelConnection? left, Prism.Studio.Planes.ModelConnection? right) -> bool
 static Prism.Studio.Planes.ModelInfo.operator !=(Prism.Studio.Planes.ModelInfo? left, Prism.Studio.Planes.ModelInfo? right) -> bool
 static Prism.Studio.Planes.ModelInfo.operator ==(Prism.Studio.Planes.ModelInfo? left, Prism.Studio.Planes.ModelInfo? right) -> bool
+static Prism.Studio.Planes.ModelPrice.operator !=(Prism.Studio.Planes.ModelPrice? left, Prism.Studio.Planes.ModelPrice? right) -> bool
+static Prism.Studio.Planes.ModelPrice.operator ==(Prism.Studio.Planes.ModelPrice? left, Prism.Studio.Planes.ModelPrice? right) -> bool
+static Prism.Studio.Planes.ModelQuotaLimits.operator !=(Prism.Studio.Planes.ModelQuotaLimits? left, Prism.Studio.Planes.ModelQuotaLimits? right) -> bool
+static Prism.Studio.Planes.ModelQuotaLimits.operator ==(Prism.Studio.Planes.ModelQuotaLimits? left, Prism.Studio.Planes.ModelQuotaLimits? right) -> bool
 static Prism.Studio.Planes.ModelQuotas.operator !=(Prism.Studio.Planes.ModelQuotas? left, Prism.Studio.Planes.ModelQuotas? right) -> bool
 static Prism.Studio.Planes.ModelQuotas.operator ==(Prism.Studio.Planes.ModelQuotas? left, Prism.Studio.Planes.ModelQuotas? right) -> bool
 static Prism.Studio.Planes.ModelRateLimit.operator !=(Prism.Studio.Planes.ModelRateLimit? left, Prism.Studio.Planes.ModelRateLimit? right) -> bool

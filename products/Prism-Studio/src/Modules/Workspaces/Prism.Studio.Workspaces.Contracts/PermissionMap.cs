@@ -67,6 +67,15 @@ public static class PermissionMap
             [Workflow] = Set([]),
             [Rag] = Set([]),
         }.ToFrozenDictionary(),
+        // The names a builder picks a model by (T8.1): the connections, routes and defaults of the gateway's settings, which only an
+        // administrator may read whole. The catalogue's routes answer the names alone, never a connection's endpoint or secret.
+        ["catalogue"] = new Dictionary<string, FrozenSet<string>>
+        {
+            [Agents] = Set([]),
+            [Gateway] = Set(["gateway.settings.read"]),
+            [Workflow] = Set([]),
+            [Rag] = Set([]),
+        }.ToFrozenDictionary(),
         ["retention"] = new Dictionary<string, FrozenSet<string>>
         {
             [Agents] = Set(["data.delete"]),
@@ -96,7 +105,8 @@ public static class PermissionMap
         _ => throw new ArgumentException($"'{component}' is not a component of the suite.", nameof(component)),
     };
 
-    /// <summary>A system call's permissions in one component, by its reason: <c>provisioning</c>, <c>offboarding</c>, <c>scheduler</c>, <c>retention</c>.</summary>
+    /// <summary>A system call's permissions in one component, by its reason: <c>provisioning</c>, <c>offboarding</c>, <c>scheduler</c>, <c>retention</c>,
+    /// <c>catalogue</c>.</summary>
     public static IReadOnlySet<string> ForSystem(string reason, string component) =>
         Systems.TryGetValue(reason, out var byComponent) && byComponent.TryGetValue(component, out var set)
             ? set

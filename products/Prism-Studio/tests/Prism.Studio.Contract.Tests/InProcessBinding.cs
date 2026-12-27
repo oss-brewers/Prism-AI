@@ -33,6 +33,9 @@ public sealed class InProcessBinding : IPlaneBinding, IAsyncLifetime
 
     public IServiceProvider Services => _host?.Services ?? throw new InvalidOperationException("The binding has not started.");
 
+    /// <summary>The owner's connection to the binding's database, for a test that makes Studio's own rows (a workspace) first.</summary>
+    public string OwnerConnection { get; private set; } = string.Empty;
+
     private T Service<T>()
         where T : notnull => Services.GetRequiredService<T>();
 
@@ -45,10 +48,15 @@ public sealed class InProcessBinding : IPlaneBinding, IAsyncLifetime
         }
 
         await _postgres.InitializeAsync();
-        var (_, app) = await _postgres.CreateMigratedDatabaseAsync();
+        var (owner, app) = await _postgres.CreateMigratedDatabaseAsync();
+        OwnerConnection = owner;
         var provider = new ScriptedModelProvider();
         provider.AddChatModel("chat");
         provider.SetChatClient("chat", new ToolThenAnswer());
+
+        // The playground's models (T8.1): two that answer in words, one with a price and one without.
+        provider.SetChatClient("echo", new Echo(), ModelCapabilities.Streaming);
+        provider.SetChatClient("unpriced", new Echo(), ModelCapabilities.Streaming);
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
         builder.WebHost.UseTestServer();
@@ -56,6 +64,8 @@ public sealed class InProcessBinding : IPlaneBinding, IAsyncLifetime
         builder.Configuration["Prism:Studio:Stores:PostgreSql:ConnectionString"] = app;
         builder.Configuration["Prism:Gateway:Stores:PostgreSql:AllowInsecureTransport"] = "true";
         builder.Configuration["Prism:Agents:Stores:PostgreSql:AllowInsecureTransport"] = "true";
+        builder.Configuration["Prism:Gateway:Prices:scripted/echo:InputPerMillion"] = "1";
+        builder.Configuration["Prism:Gateway:Prices:scripted/echo:OutputPerMillion"] = "2";
         builder.AddPrismStudioHost();
         new PrismGatewayBuilder(builder.Services).AddModelProvider(provider).AddDefaultConnection(new DefaultConnectionRegistration("scripted", provider.Id));
         builder.Services.AddSingleton<IAgentDefinitionSource>(new OneAgent(new AgentBuilder(Contract.Agent)
@@ -85,6 +95,34 @@ public sealed class InProcessBinding : IPlaneBinding, IAsyncLifetime
     {
         public ValueTask<AgentDefinition?> FindAsync(string name, string? version, TenantId tenant, CancellationToken ct) =>
             ValueTask.FromResult(name == definition.Name && (version is null || version == definition.Version) ? definition : null);
+    }
+
+    /// <summary>A model that repeats the last message of the user word by word, then says what it used.</summary>
+    private sealed class Echo : IChatClient
+    {
+        public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "Echo: " + messages.Last(m => m.Role == ChatRole.User).Text))
+            {
+                Usage = new UsageDetails { InputTokenCount = 10, OutputTokenCount = 20 },
+            });
+
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null,
+            [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            await Task.Yield();
+            foreach (var word in ("Echo: " + messages.Last(m => m.Role == ChatRole.User).Text).Split(' ').Select((w, i) => i == 0 ? w : " " + w))
+            {
+                yield return new ChatResponseUpdate(ChatRole.Assistant, word);
+            }
+
+            yield return new ChatResponseUpdate { Contents = [new UsageContent(new UsageDetails { InputTokenCount = 10, OutputTokenCount = 20 })], FinishReason = ChatFinishReason.Stop };
+        }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose()
+        {
+        }
     }
 
     /// <summary>A model that calls the tool first and answers once the tool's result is in the conversation, for any number of runs.</summary>

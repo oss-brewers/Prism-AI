@@ -166,16 +166,17 @@ public sealed class SettingsMappingTests
         Routes = new Dictionary<string, IReadOnlyList<string>> { ["fast"] = ["openai/mini", "openai/gpt"] },
         Defaults = new Dictionary<string, string> { ["chat"] = "openai/gpt" },
         RateLimits = new Dictionary<string, ModelRateLimit> { ["openai"] = new(60, 100_000) },
+        Quotas = new ModelQuotaLimits { TokensPerDay = 4, CostPerMonth = 20m },
         CaptureContent = true,
         RetentionDays = 30,
     };
 
     [Fact]
-    public void Model_settings_round_trip_and_keep_the_quotas()
+    public void Model_settings_round_trip_with_the_workspace_cap()
     {
         var current = TenantModelSettings.Empty with { Quotas = new TenantQuotas { TokensPerDay = 5 } };
         var written = InProcessModelPlane.ToGateway(Model, current);
-        written.Quotas.Should().Be(current.Quotas);
+        written.Quotas.Should().Be(new TenantQuotas { TokensPerDay = 4, CostPerMonth = 20m }, "the cap is the workspace's, edited in Studio (T8.1)");
         written.Connections["openai"].Credential.Should().Be(new SecretReference("openai-key"));
         written.Defaults[ModelKind.Chat].Should().Be(new ModelRef("openai", "gpt"));
 
