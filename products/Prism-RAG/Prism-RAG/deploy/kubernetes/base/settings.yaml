@@ -22,6 +22,12 @@ metadata:
   name: prismrag-settings
 data:
   Prism__Rag__PublicUrl: https://prismrag.example.com
+  # The issuer of the access tokens the API accepts: Prism AI Studio, or the organisation's identity provider. An overlay
+  # names the real one; without one, only API keys are accepted, and a key is made with a token.
+  Prism__Rag__Access__Issuers__0__Name: token
+  Prism__Rag__Access__Issuers__0__Authority: https://studio.example.com
+  Prism__Rag__Access__Issuers__0__Issuer: https://studio.example.com
+  Prism__Rag__Access__Issuers__0__Audience: prism-rag
   # The plugins the hosts load; a production host loads only those it is told to.
   Prism__Rag__Plugins__Load__Enabled__0: queue.postgres
   Prism__Rag__Plugins__Load__Enabled__1: search.postgres

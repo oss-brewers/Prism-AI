@@ -230,7 +230,7 @@ internal sealed class ApiKeyAuthenticator(AccessDbContext context, TimeProvider 
 }
 
 /// <summary>The API key scheme: no result without a bearer value, so that a route open to anyone stays open.</summary>
-internal sealed class ApiKeyAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder, ApiKeyAuthenticator authenticator) :
+internal sealed class ApiKeyAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder) :
     AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -240,6 +240,9 @@ internal sealed class ApiKeyAuthenticationHandler(IOptionsMonitor<Authentication
             return AuthenticateResult.NoResult();
         }
 
+        // The authenticator, and the store it reads, are made only for a request that presents a credential, so that a
+        // request without one, such as for the API description, needs no database.
+        var authenticator = Context.RequestServices.GetRequiredService<ApiKeyAuthenticator>();
         var result = await authenticator.AuthenticateAsync(presented, Context.RequestAborted).ConfigureAwait(false);
         if (result.IsFailure)
         {

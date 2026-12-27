@@ -77,8 +77,6 @@ namespace PrismRag.Client.Generated.Models
 #else
         public global::PrismRag.Client.Generated.Models.ParserSettings Parser { get; set; }
 #endif
-        /// <summary>A published version of a custom pipeline to parse with from now on; the empty id goes back to the template&apos;s built-in pipeline.</summary>
-        public Guid? PipelineVersionId { get; set; }
         /// <summary>A new retrieval priority.</summary>
         public int? Priority { get; set; }
         /// <summary>A new sharing scope, which only its owner, or the workspace&apos;s owners and admins, may set.</summary>
@@ -123,7 +121,6 @@ namespace PrismRag.Client.Generated.Models
                 { "language", n => { Language = n.GetStringValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
                 { "parser", n => { Parser = n.GetObjectValue<global::PrismRag.Client.Generated.Models.ParserSettings>(global::PrismRag.Client.Generated.Models.ParserSettings.CreateFromDiscriminatorValue); } },
-                { "pipelineVersionId", n => { PipelineVersionId = n.GetGuidValue(); } },
                 { "priority", n => { Priority = n.GetIntValue(); } },
                 { "sharingScope", n => { SharingScope = n.GetStringValue(); } },
                 { "template", n => { Template = n.GetStringValue(); } },
@@ -144,7 +141,6 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteStringValue("language", Language);
             writer.WriteStringValue("name", Name);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.ParserSettings>("parser", Parser);
-            writer.WriteGuidValue("pipelineVersionId", PipelineVersionId);
             writer.WriteIntValue("priority", Priority);
             writer.WriteStringValue("sharingScope", SharingScope);
             writer.WriteStringValue("template", Template);

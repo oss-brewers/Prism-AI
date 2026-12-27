@@ -16,9 +16,8 @@ public sealed class OptionsCatalogueTests
     [InlineData("Prism__Rag__Plugins__SearchIndex__Options__Endpoint", "Prism:Rag:Plugins:SearchIndex:Options:Endpoint")]
     [InlineData("Prism__Rag__Database__PasswordFile", "Prism:Rag:Database:PasswordFile")]
     [InlineData("Prism__Rag__Security__KeyEncryptionKeyFile", "Prism:Rag:Security:KeyEncryptionKeyFile")]
-    [InlineData("Prism__Rag__Identity__Registration", "Prism:Rag:Identity:Registration")]
+    [InlineData("Prism__Rag__Access__Claims__Tenant", "Prism:Rag:Access:Claims:Tenant")]
     [InlineData("Prism__Rag__ForwardedHeaders__KnownNetworks__0", "Prism:Rag:ForwardedHeaders:KnownNetworks:*")]
-    [InlineData("Sandbox__MaxConcurrent", "Sandbox:MaxConcurrent")]
     public void A_key_the_hosts_read__is_in_the_catalogue(string variable, string key)
     {
         var entry = OptionsCatalogue.Current.Find(variable);
@@ -42,7 +41,7 @@ public sealed class OptionsCatalogueTests
     {
         var keys = OptionsCatalogue.Current.Entries.Select(entry => entry.Key).ToArray();
 
-        keys.Should().Contain(["Prism:Rag:Plugins:Cache:Provider", "Prism:Rag:Plugins:WorkflowHost:Provider", "Prism:Rag:Plugins:Catalogue:queue.nats:Url", "Prism:Rag:Plugins:Catalogue:layout.onnx:ModelsDirectory"]);
+        keys.Should().Contain(["Prism:Rag:Plugins:Cache:Provider", "Prism:Rag:Plugins:Catalogue:queue.nats:Url", "Prism:Rag:Plugins:Catalogue:layout.onnx:ModelsDirectory"]);
         keys.Should().OnlyHaveUniqueItems();
     }
 

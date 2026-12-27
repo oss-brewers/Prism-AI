@@ -7,7 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Search;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
@@ -74,7 +73,7 @@ internal sealed class FakeWorkspace(WorkspaceId workspace) : IWorkspaceContext, 
 }
 
 /// <summary>Every embedding model is the hash generator of the width given; it can be made unavailable.</summary>
-internal sealed class QueryModels(int dimensions) : IPlatformModelResolver
+internal sealed class QueryModels(int dimensions) : IScriptedModelResolver
 {
     public HashEmbeddingGenerator Generator { get; } = new(dimensions);
 
@@ -121,7 +120,6 @@ internal sealed class QueryModels(int dimensions) : IPlatformModelResolver
 
     public ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-    public IPlatformModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
 }
 
 /// <summary>A search store that records the searches made of it.</summary>
@@ -200,8 +198,8 @@ internal sealed class RetrievalHarness : IDisposable
         services.AddSingleton<ISearchIndexProvider>(Search);
         services.AddSingleton<IDatasetCatalog>(Catalog);
         services.AddSingleton<ITransitionSetProvider>(Transitions);
-        services.AddSingleton<IPlatformModelResolver>(Models);
-        services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IPlatformModelResolver>());
+        services.AddSingleton<IScriptedModelResolver>(Models);
+        services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IScriptedModelResolver>());
         services.AddSingleton<IWorkspaceContext>(new FakeWorkspace(Workspace));
         services.AddSingleton<PrismRag.Abstractions.Access.IKnowledgeContext>(provider => new PrismRag.Testing.Infrastructure.WorkspaceKnowledgeContext(provider.GetRequiredService<IWorkspaceContext>()));
         services.AddSingleton<IAccessPrincipals>(Access);

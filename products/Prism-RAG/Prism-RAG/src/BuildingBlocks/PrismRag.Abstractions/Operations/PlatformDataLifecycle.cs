@@ -2,50 +2,25 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Abstractions.Operations;
 
-/// <summary>What a retention period applies to (FR-ADM-012; design document 02, section 11).</summary>
+/// <summary>
+/// What a retention period applies to (FR-ADM-012; design document 02, section 11): the knowledge side's, since the
+/// conversations, runs, deleted experience resources and the audit log left (C3.3, C3.5, C3.7).
+/// </summary>
 public enum RetentionCategory
 {
-    /// <summary>Conversations with assistants and sessions with agents, by their last activity.</summary>
-    Conversations = 0,
-
-    /// <summary>Finished agent runs with their events, by when they finished.</summary>
-    RunHistory = 1,
-
     /// <summary>The messages of ingestion runs.</summary>
-    Logs = 2,
-
-    /// <summary>The audit log, by month; platform-wide only, as its partitions hold every workspace.</summary>
-    Audit = 3,
+    Logs = 0,
 
     /// <summary>Temporary blobs: upload parts, staging copies and stage hand-offs.</summary>
-    TemporaryBlobs = 4,
-
-    /// <summary>Deleted assistants, agents and sessions, kept for a while before they are removed for good.</summary>
-    SoftDeleted = 5,
+    TemporaryBlobs = 1,
 }
 
 /// <summary>
 /// The retention policy (FR-ADM-012): one runtime setting per category, set for the platform and overridden by a
-/// workspace where the category allows it. A period of 0 keeps the data for ever where the setting allows 0.
+/// tenant.
 /// </summary>
 public static class RetentionPolicy
 {
-    /// <summary>Days a conversation or agent session is kept after its last activity; 0 keeps them for ever.</summary>
-    public static readonly SettingKey<int> ConversationsDays = new(
-        "retention.conversations_days",
-        0,
-        SettingScope.Both,
-        "How many days a conversation or an agent session is kept after its last message; 0 keeps them for ever.",
-        value => value is >= 0 and <= 36500 ? null : "Keep conversations for between 1 and 36500 days, or 0 for ever.");
-
-    /// <summary>Days a finished agent run is kept, with its events and trace.</summary>
-    public static readonly SettingKey<int> RunHistoryDays = new(
-        "retention.run_history_days",
-        90,
-        SettingScope.Both,
-        "How many days a finished agent run is kept, with its events and trace; 0 keeps them for ever.",
-        value => value is >= 0 and <= 36500 ? null : "Keep runs for between 1 and 36500 days, or 0 for ever.");
-
     /// <summary>Days the messages of ingestion runs are kept (FR-DS-014), under the name the ingestion log's setting always had.</summary>
     public static readonly SettingKey<int> LogsDays = new(
         "ingestion.log_retention_days",
@@ -53,14 +28,6 @@ public static class RetentionPolicy
         SettingScope.Both,
         "How many days the messages of ingestion runs are kept.",
         value => value is >= 1 and <= 3650 ? null : "Keep the messages for between 1 and 3650 days.");
-
-    /// <summary>Months of the audit log kept, the current one included; 0 keeps it whole.</summary>
-    public static readonly SettingKey<int> AuditMonths = new(
-        "retention.audit_months",
-        24,
-        SettingScope.Platform,
-        "How many months of the audit log are kept, the current one included; older months are dropped whole. 0 keeps the log whole.",
-        value => value is 0 or (>= 1 and <= 1200) ? null : "Keep between 1 and 1200 months, or 0 for the whole log.");
 
     /// <summary>Hours a temporary blob is kept after it was last written.</summary>
     public static readonly SettingKey<int> TemporaryBlobHours = new(
@@ -70,50 +37,20 @@ public static class RetentionPolicy
         "How many hours a temporary file (an upload part, a staging copy) is kept after it was written.",
         value => value is >= 1 and <= 8760 ? null : "Keep temporary files for between 1 and 8760 hours.");
 
-    /// <summary>Days a deleted assistant, agent or session is kept before it is removed for good.</summary>
-    public static readonly SettingKey<int> SoftDeletedDays = new(
-        "retention.soft_deleted_days",
-        7,
-        SettingScope.Both,
-        "How many days a deleted assistant, agent or agent session is kept before it is removed for good, with its conversations.",
-        value => value is >= 0 and <= 3650 ? null : "Keep deleted resources for between 0 and 3650 days.");
-
     /// <summary>Every category, in order.</summary>
-    public static IReadOnlyList<RetentionCategory> Categories { get; } =
-        [RetentionCategory.Conversations, RetentionCategory.RunHistory, RetentionCategory.Logs, RetentionCategory.Audit, RetentionCategory.TemporaryBlobs, RetentionCategory.SoftDeleted];
+    public static IReadOnlyList<RetentionCategory> Categories { get; } = [RetentionCategory.Logs, RetentionCategory.TemporaryBlobs];
 
     /// <summary>Every retention setting.</summary>
-    public static IReadOnlyList<ISettingKey> All { get; } = [ConversationsDays, RunHistoryDays, LogsDays, AuditMonths, TemporaryBlobHours, SoftDeletedDays];
+    public static IReadOnlyList<ISettingKey> All { get; } = [LogsDays, TemporaryBlobHours];
 
     /// <summary>The setting of a category.</summary>
-    public static SettingKey<int> SettingOf(RetentionCategory category) => category switch
-    {
-        RetentionCategory.Conversations => ConversationsDays,
-        RetentionCategory.RunHistory => RunHistoryDays,
-        RetentionCategory.Logs => LogsDays,
-        RetentionCategory.Audit => AuditMonths,
-        RetentionCategory.TemporaryBlobs => TemporaryBlobHours,
-        _ => SoftDeletedDays,
-    };
+    public static SettingKey<int> SettingOf(RetentionCategory category) => category == RetentionCategory.TemporaryBlobs ? TemporaryBlobHours : LogsDays;
 
-    /// <summary>The unit of a category's value: <c>days</c>, <c>hours</c> or <c>months</c>.</summary>
-    public static string UnitOf(RetentionCategory category) => category switch
-    {
-        RetentionCategory.Audit => "months",
-        RetentionCategory.TemporaryBlobs => "hours",
-        _ => "days",
-    };
+    /// <summary>The unit of a category's value: <c>days</c> or <c>hours</c>.</summary>
+    public static string UnitOf(RetentionCategory category) => category == RetentionCategory.TemporaryBlobs ? "hours" : "days";
 
     /// <summary>The wire name of a category.</summary>
-    public static string NameOf(RetentionCategory category) => category switch
-    {
-        RetentionCategory.Conversations => "conversations",
-        RetentionCategory.RunHistory => "runHistory",
-        RetentionCategory.Logs => "logs",
-        RetentionCategory.Audit => "audit",
-        RetentionCategory.TemporaryBlobs => "temporaryBlobs",
-        _ => "softDeleted",
-    };
+    public static string NameOf(RetentionCategory category) => category == RetentionCategory.TemporaryBlobs ? "temporaryBlobs" : "logs";
 
     /// <summary>The category of a wire name, case ignored.</summary>
     public static bool TryParse(string? name, out RetentionCategory category)
@@ -137,10 +74,8 @@ public static class RetentionPolicy
     /// </summary>
     public static DateTimeOffset? CutoffOf(RetentionCategory category, int value, DateTimeOffset now) => category switch
     {
-        RetentionCategory.SoftDeleted => now.AddDays(-value),
-        RetentionCategory.TemporaryBlobs => now.AddHours(-value),
-        RetentionCategory.Audit when value > 0 => new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero).AddMonths(-(value - 1)),
         _ when value <= 0 => null,
+        RetentionCategory.TemporaryBlobs => now.AddHours(-value),
         _ => now.AddDays(-value),
     };
 }

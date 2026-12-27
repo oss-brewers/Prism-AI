@@ -119,20 +119,6 @@ public sealed class MigrationAcceptanceTests : IAsyncLifetime
             best.ToJsonString().Should().Contain(document, question).And.Contain(passage, question);
         }
 
-        // The imported assistant answers from the imported dataset, and cites its document.
-        _script.AnswerStreaming("The warranty lasts two years ", "from delivery [ID:1].");
-        operatorClient.Workspace = alice;
-        var events = new List<AssistantEvent>();
-        await foreach (var item in operatorClient.Assistants.AskAsync(ledger.Find("assistant:dlg-support")!.Target, _questions[0].Question, cancellationToken))
-        {
-            events.Add(item);
-        }
-
-        operatorClient.Workspace = null;
-        events.Should().Contain(item => item.Kind == AssistantEventKind.Completed, string.Join(", ", events.Select(item => item.Name)));
-        string.Concat(events.Where(item => item.Kind == AssistantEventKind.Content).Select(item => item.Text)).Should().StartWith("The warranty lasts two years");
-        events.Where(item => item.Kind is AssistantEventKind.Citations or AssistantEventKind.Retrieval or AssistantEventKind.Completed).Select(item => item.Data.GetRawText()).Should().Contain(data => data.Contains("warranty.txt", StringComparison.Ordinal));
-
         // The converted agent validates in Prism-RAG's checklist.
         var agent = ledger.Find("agent:cv-qa")!.Target;
         var validation = await ApiAsync(operatorClient, HttpMethod.Post, $"api/v1/agents/{agent}:validate", new JsonObject(), alice);

@@ -39,7 +39,7 @@ services:
     ports: !reset []
     environment:
       Prism__Rag__ForwardedHeaders__KnownNetworks__0: ${PRISM_RAG_EDGE_SUBNET:-172.31.250.0/24}
-    networks: [backend, sandbox, edge]
+    networks: [backend, edge]
 
 volumes:
   caddy-data:

@@ -76,7 +76,7 @@ namespace PrismRag.Client.Generated.Api.V1.ApiKeys
             return collectionResult?.AsList();
         }
         /// <returns>A <see cref="global::PrismRag.Client.Generated.Models.CreatedApiKeyResponse"/></returns>
-        /// <param name="body">A request to create an API key in the current workspace.</param>
+        /// <param name="body">A key to make.</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
         /// <exception cref="global::PrismRag.Client.Generated.Models.Problem">When receiving a 400 status code</exception>
@@ -122,7 +122,7 @@ namespace PrismRag.Client.Generated.Api.V1.ApiKeys
             return requestInfo;
         }
         /// <returns>A <see cref="RequestInformation"/></returns>
-        /// <param name="body">A request to create an API key in the current workspace.</param>
+        /// <param name="body">A key to make.</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable

@@ -8,7 +8,7 @@ using System;
 namespace PrismRag.Client.Generated.Models
 {
     /// <summary>
-    /// How a dataset turns its documents into chunks (FR-DS-006): a built-in template with its settings, or a publishedversion of a custom ingestion pipeline.
+    /// How a dataset turns its documents into chunks (FR-DS-006): a built-in template with its settings.
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class ParsingMode : IParsable
@@ -45,8 +45,6 @@ namespace PrismRag.Client.Generated.Models
 #else
         public global::PrismRag.Client.Generated.Models.ParserSettings Parser { get; set; }
 #endif
-        /// <summary>The pinned version of a custom pipeline, instead of a template&apos;s built-in one.</summary>
-        public Guid? PipelineVersionId { get; set; }
         /// <summary>The built-in template, such as `general` or `one`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -77,7 +75,6 @@ namespace PrismRag.Client.Generated.Models
                 { "enrichment", n => { Enrichment = n.GetObjectValue<global::PrismRag.Client.Generated.Models.EnrichmentSettings>(global::PrismRag.Client.Generated.Models.EnrichmentSettings.CreateFromDiscriminatorValue); } },
                 { "indexer", n => { Indexer = n.GetObjectValue<global::PrismRag.Client.Generated.Models.IndexerSettings>(global::PrismRag.Client.Generated.Models.IndexerSettings.CreateFromDiscriminatorValue); } },
                 { "parser", n => { Parser = n.GetObjectValue<global::PrismRag.Client.Generated.Models.ParserSettings>(global::PrismRag.Client.Generated.Models.ParserSettings.CreateFromDiscriminatorValue); } },
-                { "pipelineVersionId", n => { PipelineVersionId = n.GetGuidValue(); } },
                 { "template", n => { Template = n.GetStringValue(); } },
             };
         }
@@ -92,7 +89,6 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.EnrichmentSettings>("enrichment", Enrichment);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.IndexerSettings>("indexer", Indexer);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.ParserSettings>("parser", Parser);
-            writer.WriteGuidValue("pipelineVersionId", PipelineVersionId);
             writer.WriteStringValue("template", Template);
         }
     }

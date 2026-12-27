@@ -103,6 +103,11 @@ services:
       Prism__Rag__Security__KeyEncryptionKeyFile: /run/secrets/key_encryption_key
       # Credentials over plain HTTP, for a deployment reached on this machine only; .env.example sets it for the quick start.
       Prism__Rag__Security__AllowPlainHttp: ${PRISM_RAG_ALLOW_PLAIN_HTTP:-false}
+      # The issuer of the access tokens (.env.example): Prism AI Studio or the organisation's identity provider.
+      Prism__Rag__Access__Issuers__0__Name: token
+      Prism__Rag__Access__Issuers__0__Authority: ${PRISM_RAG_ISSUER_AUTHORITY:-}
+      Prism__Rag__Access__Issuers__0__Issuer: ${PRISM_RAG_ISSUER:-}
+      Prism__Rag__Access__Issuers__0__Audience: ${PRISM_RAG_ISSUER_AUDIENCE:-prism-rag}
       Prism__Rag__Telemetry__OtlpEndpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     secrets: [postgres_password, key_encryption_key]
     volumes:

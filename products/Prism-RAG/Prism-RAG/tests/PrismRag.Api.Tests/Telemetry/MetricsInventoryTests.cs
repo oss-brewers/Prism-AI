@@ -6,7 +6,7 @@ namespace PrismRag.Api.Tests.Telemetry;
 
 /// <summary>
 /// The metrics inventory (NFR-OBS-004; WP-9.8): the end-to-end path of the product (an upload ingested by the real
-/// pipeline, retrievals with and without hits, chat turns through the gateway, a request that fails) makes every
+/// pipeline, retrievals with and without hits, whose keyword analysis calls a chat model through the gateway, a request that fails) makes every
 /// instrument of the catalogue measure something, but those the catalogue marks as conditional, which only a
 /// condition the path does not create measures.
 /// </summary>

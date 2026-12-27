@@ -64,9 +64,6 @@
     <Project Path="tests/PrismRag.Templates.Tests/PrismRag.Templates.Tests.csproj" />
     <Project Path="tests/PrismRag.Parity.Tests/PrismRag.Parity.Tests.csproj" />
   </Folder>
-  <Folder Name="/src/Modules/Models/">
-    <Project Path="src/Modules/Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />
-  </Folder>
   <Folder Name="/src/Plugins/Rerank/">
     <Project Path="src/Plugins/Rerank/PrismRag.Plugins.Rerank.Http/PrismRag.Plugins.Rerank.Http.csproj" />
   </Folder>

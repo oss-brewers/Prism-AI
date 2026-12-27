@@ -4,7 +4,7 @@ using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Search;
 using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Maintenance;
-using PrismRag.Models.Contracts;
+using PrismRag.Testing.Models;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -71,7 +71,7 @@ public sealed class SearchMaintenanceUnitTests
     }
 
     // Models by name: an embedding model of 32 dimensions, one without a width, a chat model, one whose gateway is away, and one that cannot be resolved.
-    internal sealed class Models : IPlatformModelResolver
+    internal sealed class Models : IScriptedModelResolver
     {
         public ValueTask<ModelDescriptor> DescribeAsync(ModelRef model, CancellationToken cancellationToken = default) => model.Model switch
         {
@@ -96,6 +96,5 @@ public sealed class SearchMaintenanceUnitTests
 
         public ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public IPlatformModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
     }
 }

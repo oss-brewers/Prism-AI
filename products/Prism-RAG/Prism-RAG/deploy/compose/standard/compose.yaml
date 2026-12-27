@@ -36,6 +36,11 @@ x-prismrag-db: &prismrag-db
 x-prismrag-env: &prismrag-env
   <<: *prismrag-db
   Prism__Rag__PublicUrl: ${PRISM_RAG_PUBLIC_URL:?set PRISM_RAG_PUBLIC_URL}
+  # The issuer of the access tokens (.env.example): Prism AI Studio or the organisation's identity provider.
+  Prism__Rag__Access__Issuers__0__Name: token
+  Prism__Rag__Access__Issuers__0__Authority: ${PRISM_RAG_ISSUER_AUTHORITY:-}
+  Prism__Rag__Access__Issuers__0__Issuer: ${PRISM_RAG_ISSUER:-}
+  Prism__Rag__Access__Issuers__0__Audience: ${PRISM_RAG_ISSUER_AUDIENCE:-prism-rag}
   Prism__Rag__Plugins__Load__Enabled__0: queue.postgres
   Prism__Rag__Plugins__Load__Enabled__1: search.postgres
   Prism__Rag__Plugins__Load__Enabled__2: search.qdrant

@@ -132,22 +132,12 @@ public sealed class RetentionAndQuotaSettingsTests
 
     public static TheoryData<string, int, bool> Values => new()
     {
-        { RetentionPolicy.ConversationsDays.Name, 0, true },
-        { RetentionPolicy.ConversationsDays.Name, 36501, false },
-        { RetentionPolicy.ConversationsDays.Name, -1, false },
-        { RetentionPolicy.RunHistoryDays.Name, 30, true },
-        { RetentionPolicy.RunHistoryDays.Name, 36501, false },
-        { RetentionPolicy.RunHistoryDays.Name, -1, false },
         { RetentionPolicy.LogsDays.Name, 0, false },
+        { RetentionPolicy.LogsDays.Name, 30, true },
         { RetentionPolicy.LogsDays.Name, 3651, false },
-        { RetentionPolicy.AuditMonths.Name, 0, true },
-        { RetentionPolicy.AuditMonths.Name, 1201, false },
-        { RetentionPolicy.AuditMonths.Name, -1, false },
         { RetentionPolicy.TemporaryBlobHours.Name, 0, false },
+        { RetentionPolicy.TemporaryBlobHours.Name, 24, true },
         { RetentionPolicy.TemporaryBlobHours.Name, 8761, false },
-        { RetentionPolicy.SoftDeletedDays.Name, 0, true },
-        { RetentionPolicy.SoftDeletedDays.Name, 3651, false },
-        { RetentionPolicy.SoftDeletedDays.Name, -1, false },
         { QuotaSettings.SoftWarningPercent.Name, 0, false },
         { QuotaSettings.SoftWarningPercent.Name, 101, false },
         { QuotaSettings.SoftWarningPercent.Name, 80, true },
@@ -175,8 +165,9 @@ public sealed class RetentionAndQuotaSettingsTests
     [Fact]
     public void Names__that_are_no_category_or_kind__are_not_parsed()
     {
-        RetentionPolicy.TryParse("SOFTDELETED", out var category).Should().BeTrue();
-        category.Should().Be(RetentionCategory.SoftDeleted);
+        RetentionPolicy.TryParse("TEMPORARYBLOBS", out var category).Should().BeTrue();
+        category.Should().Be(RetentionCategory.TemporaryBlobs);
+        RetentionPolicy.TryParse("conversations", out _).Should().BeFalse("the conversations left with the assistants (C3.3)");
         RetentionPolicy.TryParse("backups", out _).Should().BeFalse();
         RetentionPolicy.TryParse(null, out _).Should().BeFalse();
         QuotaKinds.TryParse("CONCURRENTINGESTION", out var kind).Should().BeTrue();
@@ -188,12 +179,9 @@ public sealed class RetentionAndQuotaSettingsTests
     [Fact]
     public void Cutoff__counts_back_from_now_in_the_category_s_unit__and_keeps_for_ever_at_zero()
     {
-        RetentionPolicy.CutoffOf(RetentionCategory.Conversations, 30, _now).Should().Be(_now.AddDays(-30));
-        RetentionPolicy.CutoffOf(RetentionCategory.Conversations, 0, _now).Should().BeNull();
+        RetentionPolicy.CutoffOf(RetentionCategory.Logs, 30, _now).Should().Be(_now.AddDays(-30));
+        RetentionPolicy.CutoffOf(RetentionCategory.Logs, 0, _now).Should().BeNull();
         RetentionPolicy.CutoffOf(RetentionCategory.TemporaryBlobs, 24, _now).Should().Be(_now.AddHours(-24));
-        RetentionPolicy.CutoffOf(RetentionCategory.SoftDeleted, 0, _now).Should().Be(_now, "a period of 0 removes deleted resources at once");
-        RetentionPolicy.CutoffOf(RetentionCategory.Audit, 3, _now).Should().Be(new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero));
-        RetentionPolicy.CutoffOf(RetentionCategory.Audit, 0, _now).Should().BeNull("0 keeps the whole log");
     }
 }
 

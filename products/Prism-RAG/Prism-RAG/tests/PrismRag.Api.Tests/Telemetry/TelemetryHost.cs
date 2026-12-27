@@ -141,9 +141,9 @@ public sealed class MetricCapture : IDisposable
 }
 
 /// <summary>
-/// The API host with the ingestion role, the real pipeline (text parser, chunker, standard analyser) and the built-in workflow host, the scripted
-/// provider's embedding model and an echoing chat model through the real gateway, an owner, a team, a dataset and an
-/// assistant over it; its spans and logs captured.
+/// The API host with the ingestion role, the real stages (text parser, chunker, standard analyser), the scripted
+/// provider's embedding model and an echoing chat model through the real gateway, an owner, a team and a dataset; its
+/// spans and logs captured.
 /// </summary>
 public sealed class TelemetryHost : IAsyncDisposable
 {
@@ -162,8 +162,6 @@ public sealed class TelemetryHost : IAsyncDisposable
     public string Team { get; private set; } = string.Empty;
 
     public string Dataset { get; private set; } = string.Empty;
-
-    public string Assistant { get; private set; } = string.Empty;
 
     /// <summary>The chat model that answers every prompt with itself.</summary>
     public static string EchoModel => $"{ScriptedModelProvider.ChatModel}@echo@{ScriptedModelProvider.ProviderId}";
@@ -226,7 +224,6 @@ public sealed class TelemetryHost : IAsyncDisposable
         using var owner = await OwnerAsync();
         var team = Host.Identities.CreateTenant(Host.Identities[Email]);
         owner.Workspace = team;
-        await InstancesAsync(owner);
         return team;
     }
 
@@ -283,39 +280,21 @@ public sealed class TelemetryHost : IAsyncDisposable
         return statuses;
     }
 
-    /// <summary>Asks the assistant a question under a trace of its own; answers the event stream and the trace.</summary>
-    public async Task<(string Body, ActivityTraceId Trace)> AskAsync(PrismRagClient client, string question, string? assistant = null)
+    /// <summary>
+    /// Retrieves for a question under a trace of its own; answers the response and the trace. The question's keywords are
+    /// asked of the echoing model, so the retrieval makes a chat call through the gateway beside the question's embedding
+    /// (the assistants' turns left with C3.3; answers return with C5).
+    /// </summary>
+    public async Task<(string Body, ActivityTraceId Trace)> AskAsync(PrismRagClient client, string question)
     {
         ArgumentNullException.ThrowIfNull(client);
-        var (request, trace) = Traced(HttpMethod.Post, $"api/v1/assistants/{assistant ?? Assistant}/completions", JsonContent.Create(new { question }));
+        var (request, trace) = Traced(HttpMethod.Post, "api/v1/retrieval", JsonContent.Create(new { question, datasets = new[] { Dataset }, settings = new { keywordAnalysis = true, queryModel = EchoModel } }));
         var (status, body) = await SendAsync(client, request);
         status.Should().Be(HttpStatusCode.OK, body);
         return (body, trace);
     }
 
-    /// <summary>A test prompt of the playground, under a trace of its own.</summary>
-    public static async Task<(HttpStatusCode Status, string Body, ActivityTraceId Trace)> PlaygroundAsync(PrismRagClient client, string prompt)
-    {
-        // The playground left with the Models module (C2.3): the model call is made through an assistant of the caller's
-        // workspace on the echoing model, whose turn calls the model once.
-        ArgumentNullException.ThrowIfNull(client);
-        var (made, assistant) = await SendAsync(client, HttpMethod.Post, "api/v1/assistants", new { name = $"Echo {PrismRag.SharedKernel.Ids.IdFactory.System.NewGuid():N}"[..13], chatModel = EchoModel });
-        if (made != HttpStatusCode.Created)
-        {
-            return (made, assistant, default);
-        }
-
-        var id = JsonElement.Parse(assistant).GetProperty("id").GetString()!;
-        var (request, trace) = Traced(HttpMethod.Post, $"api/v1/assistants/{id}/completions", JsonContent.Create(new { question = prompt }));
-        var (status, body) = await SendAsync(client, request);
-        return (status, body, trace);
-    }
-
     public ValueTask DisposeAsync() => Host.DisposeAsync();
-
-    private static async Task InstancesAsync(PrismRagClient owner)
-    {
-    }
 
     private async Task SetUpAsync()
     {
@@ -325,12 +304,8 @@ public sealed class TelemetryHost : IAsyncDisposable
         using var owner = Connect(Email);
         Team = Host.Identities.CreateTenant(Host.Identities[Email]);
         owner.Workspace = Team;
-        await InstancesAsync(owner);
         var (status, dataset) = await SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = "Handbook", embeddingModel = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
         status.Should().Be(HttpStatusCode.Created, dataset);
         Dataset = JsonElement.Parse(dataset).GetProperty("id").GetString()!;
-        var (created, assistant) = await SendAsync(owner, HttpMethod.Post, "api/v1/assistants", new { name = "Handbook", chatModel = EchoModel, datasets = new[] { Dataset } });
-        created.Should().Be(HttpStatusCode.Created, assistant);
-        Assistant = JsonElement.Parse(assistant).GetProperty("id").GetString()!;
     }
 }

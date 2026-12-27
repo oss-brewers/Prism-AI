@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using PrismRag.Client;
-using PrismRag.Client.Generated.Models;
 
 namespace PrismRag.E2E.Tests;
 
@@ -34,20 +33,15 @@ internal static class Journey
             return signedIn;
         }
 
-        using (var anonymous = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = fixture.Address, MaxRetries = 0, Transport = fixture.CreateTransport() }))
+        // Prism-RAG keeps no accounts (C3.4): the administrator calls with a token of an issuer the deployment trusts, and
+        // the deployment files configure none yet (C7.4).
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_E2E_ADMIN_TOKEN") is not { Length: > 0 } token)
         {
-            try
-            {
-                await anonymous.V1.Auth.Bootstrap.PostAsync(new BootstrapRequest { Code = fixture.BootstrapCode, Email = Email, Password = Password, DisplayName = "Administrator" }, cancellationToken: Cancellation);
-            }
-            catch (Microsoft.Kiota.Abstractions.ApiException failure) when (failure.ResponseStatusCode is (int)HttpStatusCode.Conflict or (int)HttpStatusCode.Gone)
-            {
-                // The administrator exists already.
-            }
+            Assert.Skip("The compose deployment trusts no token issuer yet; set PRISM_RAG_E2E_ADMIN_TOKEN to an administrator's token of one it trusts.");
+            return null!;
         }
 
-        var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = fixture.Address, MaxRetries = 0, Transport = fixture.CreateTransport() });
-        await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = Password }, cancellationToken: Cancellation);
+        var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = fixture.Address, MaxRetries = 0, Transport = fixture.CreateTransport(), ApiKey = token });
         await SendAsync(client, HttpMethod.Put, "api/v1/admin/settings/ratelimit.authentication_per_minute", new { value = 1000 });
         fixture.Administrator = client;
         return client;

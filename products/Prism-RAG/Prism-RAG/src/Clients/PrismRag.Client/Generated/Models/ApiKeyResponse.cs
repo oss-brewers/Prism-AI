@@ -8,16 +8,16 @@ using System;
 namespace PrismRag.Client.Generated.Models
 {
     /// <summary>
-    /// An API key as its owner sees it, without its secret.
+    /// An API key, without its secret.
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class ApiKeyResponse : IParsable
     {
-        /// <summary>When it was created.</summary>
+        /// <summary>When it was made.</summary>
         public DateTimeOffset? CreatedAt { get; set; }
-        /// <summary>When it stops working, if ever.</summary>
+        /// <summary>When it expires, if it does.</summary>
         public DateTimeOffset? ExpiresAt { get; set; }
-        /// <summary>The key&apos;s id.</summary>
+        /// <summary>Its id.</summary>
         public Guid? Id { get; set; }
         /// <summary>When it was last used, to the minute.</summary>
         public DateTimeOffset? LastUsedAt { get; set; }
@@ -29,7 +29,7 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Name { get; set; }
 #endif
-        /// <summary>The first part of the key, by which it is recognised.</summary>
+        /// <summary>The part of the key that is shown, to tell keys apart.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? Prefix { get; set; }
@@ -37,7 +37,7 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Prefix { get; set; }
 #endif
-        /// <summary>The resources it is limited to, if any.</summary>
+        /// <summary>The resources it is limited to, as `kind:id`; null for every resource its scopes reach.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public List<string>? ResourceScope { get; set; }
@@ -47,6 +47,14 @@ namespace PrismRag.Client.Generated.Models
 #endif
         /// <summary>When it was revoked, if it was.</summary>
         public DateTimeOffset? RevokedAt { get; set; }
+        /// <summary>The role it acts with in its tenant: its creator&apos;s when it was made.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Role { get; set; }
+#nullable restore
+#else
+        public string Role { get; set; }
+#endif
         /// <summary>What it may do.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -81,6 +89,7 @@ namespace PrismRag.Client.Generated.Models
                 { "prefix", n => { Prefix = n.GetStringValue(); } },
                 { "resourceScope", n => { ResourceScope = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "revokedAt", n => { RevokedAt = n.GetDateTimeOffsetValue(); } },
+                { "role", n => { Role = n.GetStringValue(); } },
                 { "scopes", n => { Scopes = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
             };
         }
@@ -99,6 +108,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteStringValue("prefix", Prefix);
             writer.WriteCollectionOfPrimitiveValues<string>("resourceScope", ResourceScope);
             writer.WriteDateTimeOffsetValue("revokedAt", RevokedAt);
+            writer.WriteStringValue("role", Role);
             writer.WriteCollectionOfPrimitiveValues<string>("scopes", Scopes);
         }
     }

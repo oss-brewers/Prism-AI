@@ -15,7 +15,6 @@ using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Memory.Application;
 using PrismRag.Memory.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
@@ -157,8 +156,8 @@ internal sealed class MemoryHarness : IAsyncDisposable
         services.AddPrismRagTenancy();
         services.AddPrismRagPersistence(configuration, checkSchemaVersion: false);
         services.AddSingleton<Abstractions.Search.ISearchIndexProvider>(harness.Search);
-        services.AddSingleton<IPlatformModelResolver>(new Models(harness));
-        services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IPlatformModelResolver>());
+        services.AddSingleton<IScriptedModelResolver>(new Models(harness));
+        services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IScriptedModelResolver>());
         services.AddSingleton(Substitute.For<PrismRag.Abstractions.Hosting.IKnowledgeAuthorizer>());
         services.AddMemoryModule(configuration);
         harness.Provider = services.BuildServiceProvider();
@@ -231,7 +230,7 @@ internal sealed class MemoryHarness : IAsyncDisposable
     }
 
     /// <summary>The models of the harness: two embedding models (64 and 32 dimensions), the extracting chat model as the default.</summary>
-    private sealed class Models(MemoryHarness harness) : IPlatformModelResolver
+    private sealed class Models(MemoryHarness harness) : IScriptedModelResolver
     {
         public ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => ValueTask.FromResult<IChatClient>(harness.Chat);
 
@@ -256,8 +255,6 @@ internal sealed class MemoryHarness : IAsyncDisposable
 
         public ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default) =>
             ValueTask.FromResult(ModelRef.Parse(capability == ModelCapabilities.Embedding ? EmbeddingModel : "chat@main@scripted"));
-
-        public IPlatformModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
 
         private static ModelResolutionException None() => new("No such model in the harness.");
     }

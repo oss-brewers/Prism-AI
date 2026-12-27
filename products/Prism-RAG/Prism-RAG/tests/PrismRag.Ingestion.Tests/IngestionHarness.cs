@@ -433,7 +433,7 @@ internal sealed class IngestionHarness : IAsyncDisposable
         services.AddPrismRagPersistence(configuration, checkSchemaVersion: false);
         services.AddSingleton<IDocumentLifecycle>(documents);
         var models = new FakeModels(documents.EmbeddingDimensions);
-        services.AddSingleton<PrismRag.Models.Contracts.IPlatformModelResolver>(models);
+        services.AddSingleton<PrismRag.Testing.Models.IScriptedModelResolver>(models);
         services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(models);
         services.AddSingleton<PrismRag.Abstractions.Models.IDocumentModels>(models);
         if (!realStages)

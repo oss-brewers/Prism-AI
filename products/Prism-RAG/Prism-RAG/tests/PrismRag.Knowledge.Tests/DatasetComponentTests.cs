@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.Json;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.Testing.Models;
 using static PrismRag.Knowledge.Tests.KnowledgeHost;
 
@@ -69,7 +68,6 @@ public sealed class CreateDatasetTests(KnowledgeHost fixture) : IClassFixture<Kn
         (await badTemplate.Content.ReadAsStringAsync(Cancellation)).Should().Contain(KnowledgeErrors.TemplateUnknown);
         badScope.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
-
 
     [Fact]
     public async Task A_viewer__cannot_create_a_dataset()

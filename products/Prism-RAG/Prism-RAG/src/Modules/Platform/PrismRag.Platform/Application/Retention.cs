@@ -28,8 +28,7 @@ internal sealed record RetentionOptions
 /// The retention job (FR-ADM-012; design document 02, section 11), on hosts with the <c>scheduler</c> role: each pass
 /// asks every <see cref="IRetentionPurger"/> for the workspaces that may have data older than the shortest period a
 /// workspace may set, and has it purge each of them, in the workspace's own scope, of what is older than that
-/// workspace's period. A period of 0 keeps a
-/// workspace's data for ever where the category allows it. A purger that fails is logged and the others go on.
+/// workspace's period. A purger that fails is logged and the others go on.
 /// </summary>
 internal sealed partial class RetentionJobs(
     IEnumerable<IRetentionPurger> purgers,
@@ -92,8 +91,7 @@ internal sealed partial class RetentionJobs(
     {
         // The shortest period a workspace may set: no workspace's data newer than that goes, so only workspaces with older data are looked at.
         var key = RetentionPolicy.SettingOf(purger.Category);
-        var shortest = purger.Category == RetentionCategory.SoftDeleted ? 0 : 1;
-        if (RetentionPolicy.CutoffOf(purger.Category, shortest, now) is not { } earliest)
+        if (RetentionPolicy.CutoffOf(purger.Category, 1, now) is not { } earliest)
         {
             return 0;
         }

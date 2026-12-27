@@ -21,12 +21,12 @@ internal static class ArchitectureRules
 {
     /// <summary>
     /// The modules: the platform's that stay after the carve-out (C3.3 moved Conversations, Agents and Channels to Prism AI
-    /// Studio), the Templates module of the context layer (C1.7) and the Access module that replaced Identity (C3.4). Models
-    /// is its contracts alone until C3.7.
+    /// Studio), the Templates module of the context layer (C1.7) and the Access module that replaced Identity (C3.4). The
+    /// Models module's contracts went in C3.7: Prism Gateway serves the models.
     /// </summary>
     public static readonly string[] Modules =
     [
-        "Access", "Models", "Knowledge", "Ingestion", "Compilation", "Retrieval",
+        "Access", "Knowledge", "Ingestion", "Compilation", "Retrieval",
         "Memory", "Connectors", "Platform", "Templates",
     ];
 
@@ -36,12 +36,10 @@ internal static class ArchitectureRules
     /// <summary>Which module may depend on the contracts of which, from the module graph of the design.</summary>
     public static readonly IReadOnlyDictionary<string, string[]> AllowedModuleDependencies = new Dictionary<string, string[]>(StringComparer.Ordinal)
     {
-        ["Retrieval"] = ["Knowledge", "Models"],
-        ["Ingestion"] = ["Knowledge", "Models"],
-        ["Compilation"] = ["Knowledge", "Models"],
+        ["Retrieval"] = ["Knowledge"],
+        ["Ingestion"] = ["Knowledge"],
+        ["Compilation"] = ["Knowledge"],
         ["Connectors"] = ["Knowledge", "Ingestion"],
-        ["Memory"] = ["Models"],
-        ["Knowledge"] = ["Models"],
     };
 
     /// <summary>The namespaces the domain model and the contracts must stay free of.</summary>
@@ -226,7 +224,7 @@ internal static class ArchitectureRules
         var result = Types.InAssembly(assembly).ShouldNot().HaveDependencyOnAny(ProviderFactoryTypes).GetResult();
         return [.. (result.FailingTypes ?? [])
             .Where(type => !ProviderFactoryTypes.Contains(type.FullName) && !type.ReflectionType.GetInterfaces().Any(contract => ProviderFactoryTypes.Contains(contract.FullName)))
-            .Select(type => $"{type.FullName} uses a model provider's client factory. Obtain model clients from IPlatformModelResolver.")];
+            .Select(type => $"{type.FullName} uses a model provider's client factory. Obtain model clients from IScriptedModelResolver.")];
     }
 
     /// <summary>The search of the port contracts, which only the Retrieval module calls.</summary>

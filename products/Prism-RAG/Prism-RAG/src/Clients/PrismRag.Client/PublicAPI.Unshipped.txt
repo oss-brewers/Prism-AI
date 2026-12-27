@@ -1,59 +1,4 @@
 #nullable enable
-PrismRag.Client.AgentOperations
-PrismRag.Client.AgentOperations.RunAsync(string! agentId, string! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Client.AgentRunEvent!>!
-PrismRag.Client.AgentOperations.StartRunAsync(string! agentId, PrismRag.Client.Generated.Models.StartRunRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Client.AgentRunEvent!>!
-PrismRag.Client.AgentRunEvent
-PrismRag.Client.AgentRunEvent.Data.get -> System.Text.Json.JsonElement
-PrismRag.Client.AgentRunEvent.Envelope.get -> System.Text.Json.JsonElement
-PrismRag.Client.AgentRunEvent.Id.get -> string?
-PrismRag.Client.AgentRunEvent.IsFinal.get -> bool
-PrismRag.Client.AgentRunEvent.Kind.get -> PrismRag.Client.AgentRunEventKind
-PrismRag.Client.AgentRunEvent.Name.get -> string!
-PrismRag.Client.AgentRunEvent.NodeId.get -> string?
-PrismRag.Client.AgentRunEvent.RunId.get -> string?
-PrismRag.Client.AgentRunEvent.Text.get -> string?
-PrismRag.Client.AgentRunEventKind
-PrismRag.Client.AgentRunEventKind.ApprovalRequested = 10 -> PrismRag.Client.AgentRunEventKind
-PrismRag.Client.AgentRunEventKind.Attachment = 11 -> PrismRag.Client.AgentRunEventKind
-PrismRag.Client.AgentRunEventKind.Cancelled = 15 -> PrismRag.Client.AgentRunEventKind
-PrismRag.Client.AgentRunEventKind.Completed = 13 -> PrismRag.Client.AgentRunEventKind
-PrismRag.Client.AgentRunEventKind.Content = 5 -> PrismRag.Client.AgentRunEventKind
-PrismRag.Client.AgentRunEventKind.Failed = 14 -> PrismRag.Client.AgentRunEventKind
-PrismRag.Client.AgentRunEventKind.InputRequested = 9 -> PrismRag.Client.AgentRunEventKind
-PrismRag.Client.AgentRunEventKind.NodeCompleted = 3 -> PrismRag.Client.AgentRunEventKind
-PrismRag.Client.AgentRunEventKind.NodeFailed = 4 -> PrismRag.Client.AgentRunEventKind
-PrismRag.Client.AgentRunEventKind.NodeStarted = 2 -> PrismRag.Client.AgentRunEventKind
-PrismRag.Client.AgentRunEventKind.Other = 0 -> PrismRag.Client.AgentRunEventKind
-PrismRag.Client.AgentRunEventKind.Reasoning = 6 -> PrismRag.Client.AgentRunEventKind
-PrismRag.Client.AgentRunEventKind.RunStarted = 1 -> PrismRag.Client.AgentRunEventKind
-PrismRag.Client.AgentRunEventKind.Suspended = 12 -> PrismRag.Client.AgentRunEventKind
-PrismRag.Client.AgentRunEventKind.ToolCompleted = 8 -> PrismRag.Client.AgentRunEventKind
-PrismRag.Client.AgentRunEventKind.ToolStarted = 7 -> PrismRag.Client.AgentRunEventKind
-PrismRag.Client.AssistantEvent
-PrismRag.Client.AssistantEvent.Code.get -> string?
-PrismRag.Client.AssistantEvent.Conversation.get -> string?
-PrismRag.Client.AssistantEvent.Data.get -> System.Text.Json.JsonElement
-PrismRag.Client.AssistantEvent.Detail.get -> string?
-PrismRag.Client.AssistantEvent.FinishReason.get -> string?
-PrismRag.Client.AssistantEvent.Id.get -> string?
-PrismRag.Client.AssistantEvent.Kind.get -> PrismRag.Client.AssistantEventKind
-PrismRag.Client.AssistantEvent.Message.get -> string?
-PrismRag.Client.AssistantEvent.Name.get -> string!
-PrismRag.Client.AssistantEvent.Text.get -> string?
-PrismRag.Client.AssistantEventKind
-PrismRag.Client.AssistantEventKind.Citations = 6 -> PrismRag.Client.AssistantEventKind
-PrismRag.Client.AssistantEventKind.Completed = 8 -> PrismRag.Client.AssistantEventKind
-PrismRag.Client.AssistantEventKind.Content = 5 -> PrismRag.Client.AssistantEventKind
-PrismRag.Client.AssistantEventKind.Error = 9 -> PrismRag.Client.AssistantEventKind
-PrismRag.Client.AssistantEventKind.Other = 0 -> PrismRag.Client.AssistantEventKind
-PrismRag.Client.AssistantEventKind.Progress = 3 -> PrismRag.Client.AssistantEventKind
-PrismRag.Client.AssistantEventKind.Reasoning = 4 -> PrismRag.Client.AssistantEventKind
-PrismRag.Client.AssistantEventKind.Retrieval = 2 -> PrismRag.Client.AssistantEventKind
-PrismRag.Client.AssistantEventKind.Started = 1 -> PrismRag.Client.AssistantEventKind
-PrismRag.Client.AssistantEventKind.Usage = 7 -> PrismRag.Client.AssistantEventKind
-PrismRag.Client.AssistantOperations
-PrismRag.Client.AssistantOperations.AskAsync(string! assistantId, string! question, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Client.AssistantEvent!>!
-PrismRag.Client.AssistantOperations.CompleteAsync(string! assistantId, PrismRag.Client.Generated.Models.CompletionRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Client.AssistantEvent!>!
 PrismRag.Client.DatasetOperations
 PrismRag.Client.DatasetOperations.UploadAsync(string! datasetId, System.IO.Stream! content, string! fileName, PrismRag.Client.UploadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<PrismRag.Client.Generated.Models.DocumentDto!>!
 PrismRag.Client.DatasetOperations.UploadFileAsync(string! datasetId, string! path, PrismRag.Client.UploadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<PrismRag.Client.Generated.Models.DocumentDto!>!
@@ -76,9 +21,7 @@ PrismRag.Client.IngestionWaitOptions.TimeProvider.init -> void
 PrismRag.Client.IngestionWaitOptions.Timeout.get -> System.TimeSpan?
 PrismRag.Client.IngestionWaitOptions.Timeout.init -> void
 PrismRag.Client.PrismRagClient
-PrismRag.Client.PrismRagClient.Agents.get -> PrismRag.Client.AgentOperations!
 PrismRag.Client.PrismRagClient.Api.get -> PrismRag.Client.Generated.PrismRagApiClient!
-PrismRag.Client.PrismRagClient.Assistants.get -> PrismRag.Client.AssistantOperations!
 PrismRag.Client.PrismRagClient.Datasets.get -> PrismRag.Client.DatasetOperations!
 PrismRag.Client.PrismRagClient.Dispose() -> void
 PrismRag.Client.PrismRagClient.Documents.get -> PrismRag.Client.DocumentOperations!
@@ -93,8 +36,6 @@ PrismRag.Client.PrismRagClientOptions.ApiKey.get -> string?
 PrismRag.Client.PrismRagClientOptions.ApiKey.init -> void
 PrismRag.Client.PrismRagClientOptions.BaseAddress.get -> System.Uri!
 PrismRag.Client.PrismRagClientOptions.BaseAddress.init -> void
-PrismRag.Client.PrismRagClientOptions.Cookies.get -> System.Net.CookieContainer?
-PrismRag.Client.PrismRagClientOptions.Cookies.init -> void
 PrismRag.Client.PrismRagClientOptions.MaxRetries.get -> int
 PrismRag.Client.PrismRagClientOptions.MaxRetries.init -> void
 PrismRag.Client.PrismRagClientOptions.PrismRagClientOptions() -> void
@@ -152,8 +93,6 @@ const PrismRag.Client.PrismRagClient.WorkspaceHeader = "X-Workspace-Id" -> strin
 override PrismRag.Client.ServerEvent.Equals(object? obj) -> bool
 override PrismRag.Client.ServerEvent.GetHashCode() -> int
 override PrismRag.Client.ServerEvent.ToString() -> string!
-static PrismRag.Client.AgentRunEvent.From(PrismRag.Client.ServerEvent! item) -> PrismRag.Client.AgentRunEvent!
-static PrismRag.Client.AssistantEvent.From(PrismRag.Client.ServerEvent! item) -> PrismRag.Client.AssistantEvent!
 static PrismRag.Client.PrismRagClient.Create(PrismRag.Client.PrismRagClientOptions! options) -> PrismRag.Client.PrismRagClient!
 static PrismRag.Client.PrismRagClient.CreateHttpClient(PrismRag.Client.PrismRagClientOptions! options) -> System.Net.Http.HttpClient!
 static PrismRag.Client.Problems.Describe(this PrismRag.Client.Generated.Models.Problem! problem) -> string!

@@ -33,14 +33,6 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string PrincipalKind { get; set; }
 #endif
-        /// <summary>The user&apos;s display name and address, or the group&apos;s name.</summary>
-#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
-#nullable enable
-        public string? PrincipalName { get; set; }
-#nullable restore
-#else
-        public string PrincipalName { get; set; }
-#endif
         /// <summary>The resource&apos;s id.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -87,7 +79,6 @@ namespace PrismRag.Client.Generated.Models
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "principalId", n => { PrincipalId = n.GetStringValue(); } },
                 { "principalKind", n => { PrincipalKind = n.GetStringValue(); } },
-                { "principalName", n => { PrincipalName = n.GetStringValue(); } },
                 { "resourceId", n => { ResourceId = n.GetStringValue(); } },
                 { "resourceKind", n => { ResourceKind = n.GetStringValue(); } },
                 { "role", n => { Role = n.GetStringValue(); } },
@@ -104,7 +95,6 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteGuidValue("id", Id);
             writer.WriteStringValue("principalId", PrincipalId);
             writer.WriteStringValue("principalKind", PrincipalKind);
-            writer.WriteStringValue("principalName", PrincipalName);
             writer.WriteStringValue("resourceId", ResourceId);
             writer.WriteStringValue("resourceKind", ResourceKind);
             writer.WriteStringValue("role", Role);

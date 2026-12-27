@@ -3,14 +3,8 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Admin;
-using PrismRag.Client.Generated.Api.V1.Agents;
-using PrismRag.Client.Generated.Api.V1.AgentsImport;
 using PrismRag.Client.Generated.Api.V1.ApiKeys;
-using PrismRag.Client.Generated.Api.V1.Assistants;
-using PrismRag.Client.Generated.Api.V1.Auth;
 using PrismRag.Client.Generated.Api.V1.Catalog;
-using PrismRag.Client.Generated.Api.V1.ChannelPlugins;
-using PrismRag.Client.Generated.Api.V1.Channels;
 using PrismRag.Client.Generated.Api.V1.CompilationTemplateGroups;
 using PrismRag.Client.Generated.Api.V1.CompilationTemplates;
 using PrismRag.Client.Generated.Api.V1.Connectors;
@@ -24,29 +18,14 @@ using PrismRag.Client.Generated.Api.V1.FilesImport;
 using PrismRag.Client.Generated.Api.V1.FilesLink;
 using PrismRag.Client.Generated.Api.V1.FilesMove;
 using PrismRag.Client.Generated.Api.V1.Folders;
-using PrismRag.Client.Generated.Api.V1.Groups;
-using PrismRag.Client.Generated.Api.V1.Hooks;
 using PrismRag.Client.Generated.Api.V1.IngestionRuns;
-using PrismRag.Client.Generated.Api.V1.Invitations;
-using PrismRag.Client.Generated.Api.V1.McpServers;
-using PrismRag.Client.Generated.Api.V1.McpServersExport;
-using PrismRag.Client.Generated.Api.V1.McpServersImport;
-using PrismRag.Client.Generated.Api.V1.Me;
 using PrismRag.Client.Generated.Api.V1.Memories;
 using PrismRag.Client.Generated.Api.V1.Oauth;
 using PrismRag.Client.Generated.Api.V1.Operations;
-using PrismRag.Client.Generated.Api.V1.Pipelines;
-using PrismRag.Client.Generated.Api.V1.Public;
 using PrismRag.Client.Generated.Api.V1.Retrieval;
-using PrismRag.Client.Generated.Api.V1.SearchApps;
-using PrismRag.Client.Generated.Api.V1.SkillSpaces;
-using PrismRag.Client.Generated.Api.V1.Skills;
 using PrismRag.Client.Generated.Api.V1.System;
-using PrismRag.Client.Generated.Api.V1.ToolCredentials;
 using PrismRag.Client.Generated.Api.V1.Uploads;
-using PrismRag.Client.Generated.Api.V1.WebSearchProviders;
 using PrismRag.Client.Generated.Api.V1.WebhookSubscriptions;
-using PrismRag.Client.Generated.Api.V1.Workspaces;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -64,45 +43,15 @@ namespace PrismRag.Client.Generated.Api.V1
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Admin.AdminRequestBuilder(PathParameters, RequestAdapter);
         }
-        /// <summary>The agents property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.Agents.AgentsRequestBuilder Agents
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.Agents.AgentsRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The agentsImport property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.AgentsImport.AgentsImportRequestBuilder AgentsImport
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.AgentsImport.AgentsImportRequestBuilder(PathParameters, RequestAdapter);
-        }
         /// <summary>The apiKeys property</summary>
         public global::PrismRag.Client.Generated.Api.V1.ApiKeys.ApiKeysRequestBuilder ApiKeys
         {
             get => new global::PrismRag.Client.Generated.Api.V1.ApiKeys.ApiKeysRequestBuilder(PathParameters, RequestAdapter);
         }
-        /// <summary>The assistants property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.Assistants.AssistantsRequestBuilder Assistants
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.Assistants.AssistantsRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The auth property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.Auth.AuthRequestBuilder Auth
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.Auth.AuthRequestBuilder(PathParameters, RequestAdapter);
-        }
         /// <summary>The catalog property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Catalog.CatalogRequestBuilder Catalog
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Catalog.CatalogRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The channelPlugins property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.ChannelPlugins.ChannelPluginsRequestBuilder ChannelPlugins
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.ChannelPlugins.ChannelPluginsRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The channels property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.Channels.ChannelsRequestBuilder Channels
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.Channels.ChannelsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The compilationTemplateGroups property</summary>
         public global::PrismRag.Client.Generated.Api.V1.CompilationTemplateGroups.CompilationTemplateGroupsRequestBuilder CompilationTemplateGroups
@@ -169,45 +118,10 @@ namespace PrismRag.Client.Generated.Api.V1
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Folders.FoldersRequestBuilder(PathParameters, RequestAdapter);
         }
-        /// <summary>The groups property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.Groups.GroupsRequestBuilder Groups
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.Groups.GroupsRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The hooks property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.Hooks.HooksRequestBuilder Hooks
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.Hooks.HooksRequestBuilder(PathParameters, RequestAdapter);
-        }
         /// <summary>The ingestionRuns property</summary>
         public global::PrismRag.Client.Generated.Api.V1.IngestionRuns.IngestionRunsRequestBuilder IngestionRuns
         {
             get => new global::PrismRag.Client.Generated.Api.V1.IngestionRuns.IngestionRunsRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The invitations property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.Invitations.InvitationsRequestBuilder Invitations
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.Invitations.InvitationsRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The mcpServers property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.McpServers.McpServersRequestBuilder McpServers
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.McpServers.McpServersRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The mcpServersExport property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.McpServersExport.McpServersExportRequestBuilder McpServersExport
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.McpServersExport.McpServersExportRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The mcpServersImport property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.McpServersImport.McpServersImportRequestBuilder McpServersImport
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.McpServersImport.McpServersImportRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The me property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.Me.MeRequestBuilder Me
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.Me.MeRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The memories property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Memories.MemoriesRequestBuilder Memories
@@ -224,45 +138,15 @@ namespace PrismRag.Client.Generated.Api.V1
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Operations.OperationsRequestBuilder(PathParameters, RequestAdapter);
         }
-        /// <summary>The pipelines property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.Pipelines.PipelinesRequestBuilder Pipelines
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.Pipelines.PipelinesRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The public property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.Public.PublicRequestBuilder Public
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.Public.PublicRequestBuilder(PathParameters, RequestAdapter);
-        }
         /// <summary>The retrieval property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Retrieval.RetrievalRequestBuilder Retrieval
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Retrieval.RetrievalRequestBuilder(PathParameters, RequestAdapter);
         }
-        /// <summary>The searchApps property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.SearchApps.SearchAppsRequestBuilder SearchApps
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.SearchApps.SearchAppsRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The skills property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.Skills.SkillsRequestBuilder Skills
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.Skills.SkillsRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The skillSpaces property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.SkillSpaces.SkillSpacesRequestBuilder SkillSpaces
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.SkillSpaces.SkillSpacesRequestBuilder(PathParameters, RequestAdapter);
-        }
         /// <summary>The system property</summary>
         public global::PrismRag.Client.Generated.Api.V1.System.SystemRequestBuilder System
         {
             get => new global::PrismRag.Client.Generated.Api.V1.System.SystemRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The toolCredentials property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.ToolCredentials.ToolCredentialsRequestBuilder ToolCredentials
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.ToolCredentials.ToolCredentialsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The uploads property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Uploads.UploadsRequestBuilder Uploads
@@ -273,16 +157,6 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.WebhookSubscriptions.WebhookSubscriptionsRequestBuilder WebhookSubscriptions
         {
             get => new global::PrismRag.Client.Generated.Api.V1.WebhookSubscriptions.WebhookSubscriptionsRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The webSearchProviders property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.WebSearchProviders.WebSearchProvidersRequestBuilder WebSearchProviders
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.WebSearchProviders.WebSearchProvidersRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The workspaces property</summary>
-        public global::PrismRag.Client.Generated.Api.V1.Workspaces.WorkspacesRequestBuilder Workspaces
-        {
-            get => new global::PrismRag.Client.Generated.Api.V1.Workspaces.WorkspacesRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Api.V1.V1RequestBuilder"/> and sets the default values.

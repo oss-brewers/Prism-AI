@@ -123,7 +123,6 @@ public sealed class GatewayModelResolverTests
         refused.Error.Metadata["retryable"].Should().Be(true);
     }
 
-
     [Fact]
     public void A_description_of_the_gateway__keeps_the_window_the_dimensions_and_the_capabilities()
     {
@@ -158,7 +157,6 @@ public sealed class GatewayModelResolverTests
         before.Reference.Should().Be("openai/text-embedding-3");
         after.Reference.Should().Be("openai/text-embedding-4");
     }
-
 
     private static GatewayModelResolver Resolver(FakeGateway gateway, Dictionary<string, string>? features = null) =>
         new(gateway, gateway, new Context(_tenant, system: false), new GatewayModelOptions { Features = features ?? [] }, NullLogger<GatewayModelResolver>.Instance);

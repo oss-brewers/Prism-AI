@@ -75,11 +75,11 @@ public sealed class PluginManifestTests
     }
 
     [Fact]
-    public void ContractVersion__the_current_version_is_1_0()
+    public void ContractVersion__the_current_version_is_2_0()
     {
-        ContractVersion.Current.Should().Be("1.0");
+        ContractVersion.Current.Should().Be("2.0", "C3.6 removed ports, which is a major change");
         ContractVersion.TryParse(ContractVersion.Current, out var version).Should().BeTrue();
-        version.Should().Be(new Version(1, 0));
+        version.Should().Be(new Version(2, 0));
     }
 
     [Theory]
@@ -101,7 +101,8 @@ public sealed class PluginManifestTests
     [InlineData("1.3", "1.3", true)]
     [InlineData("1.4", "1.3", false)]
     [InlineData("2.0", "1.3", false)]
-    [InlineData("1.0", "2.0", false)]
+    [InlineData("1.0", "2.0", true)]
+    [InlineData("1.0", "3.0", false)]
     [InlineData("junk", "1.0", false)]
     [InlineData("1.0", "junk", false)]
     public void ContractVersion__a_plugin_is_compatible_with_the_same_major_and_a_minor_the_host_has(string plugin, string host, bool expected)
@@ -137,7 +138,7 @@ public sealed class PluginManifestTests
             .Select(property => (Name: property.Name, Port: (PortId)property.GetValue(null)!))
             .ToArray();
 
-        ports.Should().HaveCount(27, "the protocol adapters joined the catalogue ports with WP-10.6");
+        ports.Should().HaveCount(20, "C2.3 added the gateway provider and C3.6 removed the eight ports of PortId.Removed");
         ports.Should().OnlyContain(entry => entry.Port.Value == entry.Name);
     }
 

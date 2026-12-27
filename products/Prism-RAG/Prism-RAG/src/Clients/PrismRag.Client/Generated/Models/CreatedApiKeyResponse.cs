@@ -8,7 +8,7 @@ using System;
 namespace PrismRag.Client.Generated.Models
 {
     /// <summary>
-    /// A key just created: the only time its secret is shown.
+    /// A key just made: the one time its secret is shown.
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class CreatedApiKeyResponse : IParsable
@@ -21,7 +21,7 @@ namespace PrismRag.Client.Generated.Models
 #else
         public global::PrismRag.Client.Generated.Models.ApiKeyResponse Key { get; set; }
 #endif
-        /// <summary>The whole key, `prismrag_&amp;lt;prefix&amp;gt;_&amp;lt;secret&amp;gt;`, to send as `Authorization: Bearer`. It cannot be shown again.</summary>
+        /// <summary>The whole key, which the caller sends as `Authorization: Bearer`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? Secret { get; set; }

@@ -6,7 +6,7 @@
 
 Every key the API host, the worker, the migrator and the sandbox executor read at start-up, with the values it takes, its default and what it does. A key is set in `appsettings.json`, as an environment variable with `__` for each colon (`Prism__Rag__Jobs__Queues__ingestion__Concurrency`), or on the command line. A `*` stands for a segment the deployment names: a list's index or a dictionary's key. The settings an administrator changes while the platform runs are not here: see [Configuration](../operate/configuration.md). A plugin's options are given under `Prism:Rag:Plugins:Catalogue:<plugin id>`, or, for the plugin that provides an infrastructure port, under `Prism:Rag:Plugins:<port>:Options`. A dash in the default column marks a key whose default is not a value of an options object: the code that reads it decides, as its description says.
 
-693 keys.
+566 keys.
 
 ## Environment variables
 
@@ -32,42 +32,26 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 |---|---|---|---|
 | `Logging:LogLevel:*` | `Trace`, `Debug`, `Information`, `Warning`, `Error`, `Critical` or `None` | `Information` | The least level logged, by category; the runtime setting `logging.level` overrides it while the hosts run. |
 
-## `Prism:Rag:Adapters`
+## `Prism:Rag:Access`
 
 | Key | Values | Default | Description |
 |---|---|---|---|
-| `Prism:Rag:Adapters:Responses:Enabled` | `true` or `false` | `false` | Whether `POST /openai/v1/responses` is served; off by default (WP-10.6). |
-
-## `Prism:Rag:Agents`
-
-| Key | Values | Default | Description |
-|---|---|---|---|
-| `Prism:Rag:Agents:AttachmentLifetime` | a duration, `[d.]hh:mm:ss` | `1.00:00:00` | How long an attachment no run took is kept. |
-| `Prism:Rag:Agents:HistoryTokenBudget` | a whole number | `4000` | The most tokens of a session's history a run is given as `sys.history`, counted roughly, four characters a token. |
-| `Prism:Rag:Agents:MaximumAttachmentBytes` | a whole number | `26214400` | The largest attachment. |
-| `Prism:Rag:Agents:Mcp:AllowStdio` | `true` or `false` | `false` | Whether a workspace may register a server the host starts as a process; off by default. |
-| `Prism:Rag:Agents:Mcp:IdleTimeout` | a duration, `[d.]hh:mm:ss` | `00:05:00` | How long an unused connection is kept. |
-| `Prism:Rag:Agents:Mcp:StdioCommands:*` | a list of text | none | The commands such a server may be started with, when stdio is allowed. |
-| `Prism:Rag:Agents:Mcp:ToolListRefresh` | a duration, `[d.]hh:mm:ss` | `00:01:00` | How long a server's tool list is used before it is listed again. A server with sessions also announces a change, which clears the list at once; a stateless one cannot, so this bounds how stale its list gets. |
-| `Prism:Rag:Agents:Mcp:ToolTimeout` | a duration, `[d.]hh:mm:ss` | `00:01:00` | How long a tool call may take unless the server's settings say otherwise. |
-| `Prism:Rag:Agents:RetentionInterval` | a duration, `[d.]hh:mm:ss` | `01:00:00` | How often the retention job looks for expired attachments to remove; runs go by the retention policy (WP-9.3). |
-| `Prism:Rag:Agents:Schedules:Batch` | a whole number | `100` | The most schedules started in one look. |
-| `Prism:Rag:Agents:Schedules:Grace` | a duration, `[d.]hh:mm:ss` | `00:02:00` | How late a run may start and still be the run that was due; a later one was missed. |
-| `Prism:Rag:Agents:Schedules:Lease` | a duration, `[d.]hh:mm:ss` | `00:01:00` | How long the runner's lease lasts. |
-| `Prism:Rag:Agents:Schedules:PollInterval` | a duration, `[d.]hh:mm:ss` | `00:00:15` | How often the runner looks for due schedules; a run starts within this of its time. |
-| `Prism:Rag:Agents:Webhooks:TrustedProxies:*` | a list of text | none | The proxies (addresses or CIDR ranges) whose `X-Forwarded-For` is believed; a call from any other address is from that address, whatever its headers say. |
-
-## `Prism:Rag:Channels`
-
-| Key | Values | Default | Description |
-|---|---|---|---|
-| `Prism:Rag:Channels:Dispatch:Attempts` | a whole number | `4` | How many times a message is tried. |
-| `Prism:Rag:Channels:Dispatch:Backoff` | a duration, `[d.]hh:mm:ss` | `00:00:01` | The wait after the first failed attempt; it doubles with each. |
-| `Prism:Rag:Channels:Dispatch:MinimumInterval` | a duration, `[d.]hh:mm:ss` | `00:00:00.2500000` | The shortest time between two messages of one channel. |
-| `Prism:Rag:Channels:Runtime:Backoff` | a duration, `[d.]hh:mm:ss` | `00:00:02` | The wait after the first failed connection; it doubles with each, to the maximum. |
-| `Prism:Rag:Channels:Runtime:Lease` | a duration, `[d.]hh:mm:ss` | `00:01:00` | How long a connection's lease lasts; it is renewed at each look. |
-| `Prism:Rag:Channels:Runtime:MaximumBackoff` | a duration, `[d.]hh:mm:ss` | `00:05:00` | The longest wait between two attempts to connect. |
-| `Prism:Rag:Channels:Runtime:PollInterval` | a duration, `[d.]hh:mm:ss` | `00:00:10` | How often the enabled channels are reconciled with the connections held. |
+| `Prism:Rag:Access:Claims:Groups` | text | `groups` | The groups; one claim per group, or an array. |
+| `Prism:Rag:Access:Claims:PlatformAdmin` | text | `prism_platform_admin` | Present, with the value `true`, for an administrator of the deployment. |
+| `Prism:Rag:Access:Claims:Role` | text | `prism_role` | The caller's role in the tenant: owner, admin, editor or viewer, until permissions replace roles (C6.2). |
+| `Prism:Rag:Access:Claims:Subject` | text | `sub` | The subject: the user. |
+| `Prism:Rag:Access:Claims:Tenant` | text | `tenant_id` | The tenant; a workspace's id until the tenant becomes a string (C6.1). |
+| `Prism:Rag:Access:DataProtection:CertificatePassword` | text | none | The password of the certificate file, if it has one. |
+| `Prism:Rag:Access:DataProtection:CertificatePath` | text | none | The certificate file (PKCS #12) for `Certificate`. |
+| `Prism:Rag:Access:DataProtection:Key` | text | none | The key-encryption key for `Key`: 32 bytes, base64-encoded. Supplied from outside the database. |
+| `Prism:Rag:Access:DataProtection:KeyEncryption` | one of `None`, `Key`, `Certificate` | `None` | What protects the key ring. Production refuses `None`. |
+| `Prism:Rag:Access:DataProtection:KeyLifetime` | a duration, `[d.]hh:mm:ss` | `90.00:00:00` | How long a key of the ring is used to protect before a new one takes over. Old keys stay to read what they protected. |
+| `Prism:Rag:Access:Issuers:*:Audience` | text | `prism-rag` | The value the tokens' `aud` claim must hold. |
+| `Prism:Rag:Access:Issuers:*:Authority` | text | none | The issuer's URL, whose discovery document gives its signing keys; none when `SigningKey` is given. |
+| `Prism:Rag:Access:Issuers:*:Issuer` | text | empty | The value the tokens' `iss` claim must hold. |
+| `Prism:Rag:Access:Issuers:*:Name` | text | empty | A name for the issuer, unique among them: it names its authentication scheme. |
+| `Prism:Rag:Access:Issuers:*:RequireHttpsMetadata` | `true` or `false` | `true` | Whether the authority's discovery document must be fetched over HTTPS. |
+| `Prism:Rag:Access:Issuers:*:SigningKey` | text | none | A symmetric signing key, base64, for a development issuer and the tests; never in production. |
 
 ## `Prism:Rag:Compilation`
 
@@ -87,16 +71,6 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `Prism:Rag:Connectors:Scheduler:Batch` | a whole number | `500` | The most links one look schedules; the rest wait for the next. |
 | `Prism:Rag:Connectors:Scheduler:Lease` | a duration, `[d.]hh:mm:ss` | `00:02:00` | How long the scheduler's lease lasts; one scheduler at a time looks. |
 | `Prism:Rag:Connectors:Scheduler:PollInterval` | a duration, `[d.]hh:mm:ss` | `00:00:30` | How often the scheduler looks for links whose sync or prune is due. |
-
-## `Prism:Rag:Conversations`
-
-| Key | Values | Default | Description |
-|---|---|---|---|
-| `Prism:Rag:Conversations:Completions:DefaultContextWindow` | a whole number | `8192` | The context window of a model that does not state one. |
-| `Prism:Rag:Conversations:Completions:DisconnectGrace` | a duration, `[d.]hh:mm:ss` | `00:00:10` | How long an answer goes on with no client reading it before it is cancelled, so that a client may reconnect. |
-| `Prism:Rag:Conversations:Completions:Heartbeat` | a duration, `[d.]hh:mm:ss` | `00:00:15` | How long a stream may be quiet before a heartbeat is written. |
-| `Prism:Rag:Conversations:Completions:MaximumAttachmentBytes` | a whole number | `20971520` | The largest file attached to a conversation (FR-CHAT-013). |
-| `Prism:Rag:Conversations:Completions:Retention` | a duration, `[d.]hh:mm:ss` | `00:02:00` | How long the events of a finished answer are kept for a client that reconnects. |
 
 ## `Prism:Rag:Database`
 
@@ -136,45 +110,6 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `Prism:Rag:Http:Outbound:MaxResponseBytes` | a whole number | `10485760` | The most bytes of an answer read. |
 | `Prism:Rag:Http:Outbound:Timeout` | a duration, `[d.]hh:mm:ss` | `00:00:30` | How long a call may take, its redirects included. |
 
-## `Prism:Rag:Identity`
-
-| Key | Values | Default | Description |
-|---|---|---|---|
-| `Prism:Rag:Identity:BootstrapCode` | text | none | A fixed bootstrap code instead of a generated one, for automated installs. Generated when empty. |
-| `Prism:Rag:Identity:DataProtection:CertificatePassword` | text | none | The password of the certificate file, if it has one. |
-| `Prism:Rag:Identity:DataProtection:CertificatePath` | text | none | The certificate file (PKCS #12) for `Certificate`. |
-| `Prism:Rag:Identity:DataProtection:Key` | text | none | The key-encryption key for `Key`: 32 bytes, base64-encoded. Supplied from outside the database. |
-| `Prism:Rag:Identity:DataProtection:KeyEncryption` | one of `None`, `Key`, `Certificate` | `None` | What protects the key ring. Production refuses `None`. |
-| `Prism:Rag:Identity:DataProtection:KeyLifetime` | a duration, `[d.]hh:mm:ss` | `90.00:00:00` | How long a key of the ring is used to protect before a new one takes over. Old keys stay to read what they protected. |
-| `Prism:Rag:Identity:EmailConfirmationLifetime` | a duration, `[d.]hh:mm:ss` | `1.00:00:00` | How long an email confirmation link stays valid. |
-| `Prism:Rag:Identity:ExternalProviders:*:AllowRegistration` | `true` or `false` | `true` | Create an account for a verified address that has none; when false, the provider only signs existing accounts in. |
-| `Prism:Rag:Identity:ExternalProviders:*:ApiUrl` | text | none | The address of GitHub's API (`https://api.github.com` by default). |
-| `Prism:Rag:Identity:ExternalProviders:*:AssumeEmailVerified` | `true` or `false` | `false` | Trust the address the provider gives when it does not say whether it verified it, as a single-tenant Entra ID directory, whose addresses its administrators set, may be trusted. Off by default: an address without `email_verified` creates and links nothing. |
-| `Prism:Rag:Identity:ExternalProviders:*:Authority` | text | none | The issuer, for OpenID Connect: its discovery document is at `{Authority}/.well-known/openid-configuration`. For GitHub, the address of the server (`https://github.com` by default, or a GitHub Enterprise server). |
-| `Prism:Rag:Identity:ExternalProviders:*:ClientId` | text | none | The client id the provider registered for this installation. |
-| `Prism:Rag:Identity:ExternalProviders:*:ClientSecret` | text | none | The client secret, for a confidential client; none for a public client. |
-| `Prism:Rag:Identity:ExternalProviders:*:DisplayName` | text | none | The name on the sign-in button; the kind's name by default. |
-| `Prism:Rag:Identity:ExternalProviders:*:Enabled` | `true` or `false` | `true` | False to keep the provider configured but not offered: its sign-ins are refused. |
-| `Prism:Rag:Identity:ExternalProviders:*:Kind` | one of `Oidc`, `Microsoft`, `Google`, `GitHub` | `Oidc` | What the provider is. |
-| `Prism:Rag:Identity:ExternalProviders:*:RequireHttps` | `true` or `false` | `true` | Whether the metadata and endpoints must be HTTPS; turned off only for a provider on a development machine. |
-| `Prism:Rag:Identity:ExternalProviders:*:Scopes:*` | a list of text | none | The scopes to ask for; the kind's by default (`openid email profile`, or `read:user user:email` for GitHub). |
-| `Prism:Rag:Identity:ExternalProviders:*:TenantId` | text | none | The Entra ID tenant, for Microsoft: a tenant id or domain, or `organizations` or `common` (the default). |
-| `Prism:Rag:Identity:InvitationLifetime` | a duration, `[d.]hh:mm:ss` | `7.00:00:00` | How long an invitation to a workspace stays valid. |
-| `Prism:Rag:Identity:LockoutDuration` | a duration, `[d.]hh:mm:ss` | `00:15:00` | How long a locked account stays locked. |
-| `Prism:Rag:Identity:MaximumFailedSignIns` | a whole number | `5` | How many failed sign-ins in a row lock an account. |
-| `Prism:Rag:Identity:MinimumPasswordLength` | a whole number | `12` | The fewest characters a password may have. |
-| `Prism:Rag:Identity:PasswordResetLifetime` | a duration, `[d.]hh:mm:ss` | `01:00:00` | How long a password reset link stays valid. |
-| `Prism:Rag:Identity:PublicBaseUrl` | text | none | The address of the web client, for the links in emails, such as `https://rag.example.com`. |
-| `Prism:Rag:Identity:Registration` | one of `Closed`, `Open`, `InvitationOnly` | `Closed` | Who may register at start-up; the runtime setting `identity.registration` overrides it. |
-| `Prism:Rag:Identity:SessionAbsoluteExpiration` | a duration, `[d.]hh:mm:ss` | `7.00:00:00` | The longest a session lasts, however active it is. |
-| `Prism:Rag:Identity:SessionSlidingExpiration` | a duration, `[d.]hh:mm:ss` | `08:00:00` | How long a session lasts without a request; each request extends it. |
-| `Prism:Rag:Identity:Smtp:EnableSsl` | `true` or `false` | `true` | Whether the connection to the SMTP server is encrypted with TLS. |
-| `Prism:Rag:Identity:Smtp:From` | text | none | The sender address of the emails, such as `Prism-RAG <no-reply@example.com>`. |
-| `Prism:Rag:Identity:Smtp:Host` | text | none | The SMTP server; without it, no email is sent and email addresses need no confirmation. |
-| `Prism:Rag:Identity:Smtp:Password` | text | none | The password of the SMTP login; give it through the secret store or the environment, never in a file. |
-| `Prism:Rag:Identity:Smtp:Port` | a whole number | `587` | The port of the SMTP server. |
-| `Prism:Rag:Identity:Smtp:UserName` | text | none | The login of the SMTP server, when it asks for one. |
-
 ## `Prism:Rag:Ingestion`
 
 | Key | Values | Default | Description |
@@ -182,7 +117,6 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `Prism:Rag:Ingestion:Cancellation:CheckInterval` | a duration, `[d.]hh:mm:ss` | `00:00:05` | How often a worker running an ingestion run looks whether a cancel was asked for. |
 | `Prism:Rag:Ingestion:EmbeddingCache:Interval` | a duration, `[d.]hh:mm:ss` | `06:00:00` | How often the old vectors are removed. |
 | `Prism:Rag:Ingestion:EmbeddingCache:MaxAge` | a duration, `[d.]hh:mm:ss` | `90.00:00:00` | How long a cached vector is kept after it was made. |
-| `Prism:Rag:Ingestion:Engine` | text | — | The engine that runs the built-in pipelines: `stages` (the default), the stage runner; `workflow`, the workflow engine, until it is removed. |
 | `Prism:Rag:Ingestion:Images:MaximumImageBytes` | a whole number | `33554432` | The largest image a run keeps, in bytes. |
 | `Prism:Rag:Ingestion:Images:MaximumImages` | a whole number | `1024` | The images a run keeps. |
 | `Prism:Rag:Ingestion:Images:MaximumRunBytes` | a whole number | `1073741824` | The bytes of all the images a run keeps. |
@@ -457,31 +391,6 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `Prism:Rag:Plugins:Catalogue:queue.rabbitmq:SubscriptionInactivity` | a duration, `[d.]hh:mm:ss` | `1.00:00:00` | How long a subscription that no host reads from is kept before the broker removes its queue. |
 | `Prism:Rag:Plugins:Catalogue:queue.rabbitmq:Url` | a URI, required | `amqp://localhost:5672/` | The broker, such as `amqp://prismrag@rabbitmq:5672/`, with the virtual host as its path. |
 
-## `Prism:Rag:Plugins:Catalogue:sandbox.container`
-
-| Key | Values | Default | Description |
-|---|---|---|---|
-| `Prism:Rag:Plugins:Catalogue:sandbox.container:Cpus` | a number | `1` | How many CPUs a run may use. |
-| `Prism:Rag:Plugins:Catalogue:sandbox.container:Endpoint` | a URI | none | The Docker Engine API's address, or null for the platform's default socket or pipe. |
-| `Prism:Rag:Plugins:Catalogue:sandbox.container:JavaScriptImage` | text | `node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb` | The image JavaScript runs in, pinned by digest. |
-| `Prism:Rag:Plugins:Catalogue:sandbox.container:MaxFilesMb` | a whole number | `10` | The most bytes of files a run may leave, in MiB. |
-| `Prism:Rag:Plugins:Catalogue:sandbox.container:MaxOutputKb` | a whole number | `1024` | The most standard output and standard error kept, each, in KiB. |
-| `Prism:Rag:Plugins:Catalogue:sandbox.container:MemoryMb` | a whole number | `256` | How much memory a run may use, in MiB. |
-| `Prism:Rag:Plugins:Catalogue:sandbox.container:Network` | text | empty | A Docker network a run that asks for the network joins; empty for none, so no run reaches the network. |
-| `Prism:Rag:Plugins:Catalogue:sandbox.container:Processes` | a whole number | `64` | How many processes a run may have. |
-| `Prism:Rag:Plugins:Catalogue:sandbox.container:PythonImage` | text | `python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7` | The image Python runs in, pinned by digest. |
-| `Prism:Rag:Plugins:Catalogue:sandbox.container:TimeoutSeconds` | a whole number | `30` | How long a run may take unless its request says less. |
-| `Prism:Rag:Plugins:Catalogue:sandbox.container:WarmPool` | a whole number | `1` | How many containers of each language are made ahead, ready to run. |
-
-## `Prism:Rag:Plugins:Catalogue:sandbox.remote`
-
-| Key | Values | Default | Description |
-|---|---|---|---|
-| `Prism:Rag:Plugins:Catalogue:sandbox.remote:Languages:*` | a list of text | `python`, `javascript` | The languages the executor runs. |
-| `Prism:Rag:Plugins:Catalogue:sandbox.remote:TimeoutSeconds` | a whole number | `30` | How long a run may take unless its request says less. |
-| `Prism:Rag:Plugins:Catalogue:sandbox.remote:Token` | text | none | The bearer token the executor expects, if any. |
-| `Prism:Rag:Plugins:Catalogue:sandbox.remote:Url` | a URI | none | The executor's address; `POST {address}/execute` runs code. |
-
 ## `Prism:Rag:Plugins:Catalogue:scanning.clamd`
 
 | Key | Values | Default | Description |
@@ -701,30 +610,6 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `Prism:Rag:Plugins:Catalogue:websearch.searxng:Endpoint` | a URI | none | The address of the SearXNG instance; searches fail until it is set. |
 | `Prism:Rag:Plugins:Catalogue:websearch.searxng:Timeout` | a duration, `[d.]hh:mm:ss` | `00:00:15` | How long a search may take. |
 
-## `Prism:Rag:Plugins:Catalogue:workflowhost.inprocess`
-
-| Key | Values | Default | Description |
-|---|---|---|---|
-| `Prism:Rag:Plugins:Catalogue:workflowhost.inprocess:LeaseDuration` | a duration, `[d.]hh:mm:ss` | `00:00:30` | How long a lease lasts without renewal; a replica renews it at a third of that, and looks for runs to take at half of it. |
-| `Prism:Rag:Plugins:Catalogue:workflowhost.inprocess:PollInterval` | a duration, `[d.]hh:mm:ss` | `00:00:01` | How often an observer reads again when no notification woke it. Real time, not the host's clock. |
-| `Prism:Rag:Plugins:Catalogue:workflowhost.inprocess:Replica` | text | none | The name of the replica, unique among the replicas; the machine and the process unless set. |
-| `Prism:Rag:Plugins:Catalogue:workflowhost.inprocess:SegmentTimeLimit` | a duration, `[d.]hh:mm:ss` | `00:30:00` | The longest one execution segment may run, on the host's clock (design document 04, section 6.6): a run still executing then fails with `TimeLimitCode`. A suspension ends a segment, and a reply starts another. |
-| `Prism:Rag:Plugins:Catalogue:workflowhost.inprocess:SweepBatch` | a whole number | `20` | How many runs one look takes at most. |
-
-## `Prism:Rag:Plugins:Catalogue:workflowhost.prismworkflow`
-
-| Key | Values | Default | Description |
-|---|---|---|---|
-| `Prism:Rag:Plugins:Catalogue:workflowhost.prismworkflow:ApplicationRole` | text | none | The role the stores' sessions take, so that the row-level policies apply; empty for the platform's. |
-| `Prism:Rag:Plugins:Catalogue:workflowhost.prismworkflow:ApprovalSweepInterval` | a duration, `[d.]hh:mm:ss`, 00:00:01 to 01:00:00 | `00:00:30` | How often Prism Workflow's sweeper applies the expiry of approvals set by policy. |
-| `Prism:Rag:Plugins:Catalogue:workflowhost.prismworkflow:ClaimBatchSize` | a whole number, 1 to 1000 | `10` | How many instances one claim of the dispatcher takes at most. |
-| `Prism:Rag:Plugins:Catalogue:workflowhost.prismworkflow:ConnectionString` | text | none | The database of Prism Workflow's stores: the platform's own, whose migrator created the schema `prism_workflow`. Empty, the default, for the platform's connection string. |
-| `Prism:Rag:Plugins:Catalogue:workflowhost.prismworkflow:InstanceInterface` | `true` or `false` | `false` | Whether Prism Workflow's own instance interface is mapped under `/internal/prism-workflow` (FR-EXT-010): read only, for platform administrators, so that a run is found by its run id (the instance's correlation id) beside the instances of Prism Workflow's other hosts. Off by default. |
-| `Prism:Rag:Plugins:Catalogue:workflowhost.prismworkflow:LeaseDuration` | a duration, `[d.]hh:mm:ss`, 00:00:01 to 01:00:00 | `00:01:00` | How long a lease lasts; it is renewed at a third of that. A replica that died is taken over after it. |
-| `Prism:Rag:Plugins:Catalogue:workflowhost.prismworkflow:MaximumConcurrentRuns` | a whole number, 1 to 10000 | `100` | How many runs one replica executes at once. |
-| `Prism:Rag:Plugins:Catalogue:workflowhost.prismworkflow:ObserveInterval` | a duration, `[d.]hh:mm:ss`, 00:00:00.010 to 00:01:00 | `00:00:00.2500000` | How often an observer reads a run's events that another replica stores; this replica's wake it at once. |
-| `Prism:Rag:Plugins:Catalogue:workflowhost.prismworkflow:Replica` | text | none | The replica's name, as its leases carry it; the machine and process when empty. |
-
 ## `Prism:Rag:Plugins:EventBus`
 
 | Key | Values | Default | Description |
@@ -811,26 +696,6 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `Prism:Rag:Plugins:Load:Enabled` | a list of text | none | The ids of the plugins to load. A plugin that is present but not listed stays disabled. |
 | `Prism:Rag:Plugins:Load:Enabled:*` | a list of text | none | The ids of the plugins to load. A plugin that is present but not listed stays disabled. |
 
-## `Prism:Rag:Plugins:Sandbox`
-
-| Key | Values | Default | Description |
-|---|---|---|---|
-| `Prism:Rag:Plugins:Sandbox:Options:Cpus` | a number | `1` | How many CPUs a run may use. |
-| `Prism:Rag:Plugins:Sandbox:Options:Endpoint` | a URI | none | The Docker Engine API's address, or null for the platform's default socket or pipe. |
-| `Prism:Rag:Plugins:Sandbox:Options:JavaScriptImage` | text | `node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb` | The image JavaScript runs in, pinned by digest. |
-| `Prism:Rag:Plugins:Sandbox:Options:Languages:*` | a list of text | `python`, `javascript` | The languages the executor runs. |
-| `Prism:Rag:Plugins:Sandbox:Options:MaxFilesMb` | a whole number | `10` | The most bytes of files a run may leave, in MiB. |
-| `Prism:Rag:Plugins:Sandbox:Options:MaxOutputKb` | a whole number | `1024` | The most standard output and standard error kept, each, in KiB. |
-| `Prism:Rag:Plugins:Sandbox:Options:MemoryMb` | a whole number | `256` | How much memory a run may use, in MiB. |
-| `Prism:Rag:Plugins:Sandbox:Options:Network` | text | empty | A Docker network a run that asks for the network joins; empty for none, so no run reaches the network. |
-| `Prism:Rag:Plugins:Sandbox:Options:Processes` | a whole number | `64` | How many processes a run may have. |
-| `Prism:Rag:Plugins:Sandbox:Options:PythonImage` | text | `python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7` | The image Python runs in, pinned by digest. |
-| `Prism:Rag:Plugins:Sandbox:Options:TimeoutSeconds` | a whole number | `30` | How long a run may take unless its request says less. |
-| `Prism:Rag:Plugins:Sandbox:Options:Token` | text | none | The bearer token the executor expects, if any. |
-| `Prism:Rag:Plugins:Sandbox:Options:Url` | a URI | none | The executor's address; `POST {address}/execute` runs code. |
-| `Prism:Rag:Plugins:Sandbox:Options:WarmPool` | a whole number | `1` | How many containers of each language are made ahead, ready to run. |
-| `Prism:Rag:Plugins:Sandbox:Provider` | the provider name of an enabled plugin | the one enabled plugin that implements it | The plugin that provides the `Sandbox` port, by the provider name of its manifest. |
-
 ## `Prism:Rag:Plugins:SearchIndex`
 
 | Key | Values | Default | Description |
@@ -916,29 +781,11 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 |---|---|---|---|
 | `Prism:Rag:Plugins:UsageSink:Provider` | the provider name of an enabled plugin | the one enabled plugin that implements it | The plugin that provides the `UsageSink` port, by the provider name of its manifest. |
 
-## `Prism:Rag:Plugins:WorkflowHost`
-
-| Key | Values | Default | Description |
-|---|---|---|---|
-| `Prism:Rag:Plugins:WorkflowHost:Options:ApplicationRole` | text | none | The role the stores' sessions take, so that the row-level policies apply; empty for the platform's. |
-| `Prism:Rag:Plugins:WorkflowHost:Options:ApprovalSweepInterval` | a duration, `[d.]hh:mm:ss`, 00:00:01 to 01:00:00 | `00:00:30` | How often Prism Workflow's sweeper applies the expiry of approvals set by policy. |
-| `Prism:Rag:Plugins:WorkflowHost:Options:ClaimBatchSize` | a whole number, 1 to 1000 | `10` | How many instances one claim of the dispatcher takes at most. |
-| `Prism:Rag:Plugins:WorkflowHost:Options:ConnectionString` | text | none | The database of Prism Workflow's stores: the platform's own, whose migrator created the schema `prism_workflow`. Empty, the default, for the platform's connection string. |
-| `Prism:Rag:Plugins:WorkflowHost:Options:InstanceInterface` | `true` or `false` | `false` | Whether Prism Workflow's own instance interface is mapped under `/internal/prism-workflow` (FR-EXT-010): read only, for platform administrators, so that a run is found by its run id (the instance's correlation id) beside the instances of Prism Workflow's other hosts. Off by default. |
-| `Prism:Rag:Plugins:WorkflowHost:Options:LeaseDuration` | a duration, `[d.]hh:mm:ss` | `00:00:30` | How long a lease lasts without renewal; a replica renews it at a third of that, and looks for runs to take at half of it. |
-| `Prism:Rag:Plugins:WorkflowHost:Options:MaximumConcurrentRuns` | a whole number, 1 to 10000 | `100` | How many runs one replica executes at once. |
-| `Prism:Rag:Plugins:WorkflowHost:Options:ObserveInterval` | a duration, `[d.]hh:mm:ss`, 00:00:00.010 to 00:01:00 | `00:00:00.2500000` | How often an observer reads a run's events that another replica stores; this replica's wake it at once. |
-| `Prism:Rag:Plugins:WorkflowHost:Options:PollInterval` | a duration, `[d.]hh:mm:ss` | `00:00:01` | How often an observer reads again when no notification woke it. Real time, not the host's clock. |
-| `Prism:Rag:Plugins:WorkflowHost:Options:Replica` | text | none | The name of the replica, unique among the replicas; the machine and the process unless set. |
-| `Prism:Rag:Plugins:WorkflowHost:Options:SegmentTimeLimit` | a duration, `[d.]hh:mm:ss` | `00:30:00` | The longest one execution segment may run, on the host's clock (design document 04, section 6.6): a run still executing then fails with `TimeLimitCode`. A suspension ends a segment, and a reply starts another. |
-| `Prism:Rag:Plugins:WorkflowHost:Options:SweepBatch` | a whole number | `20` | How many runs one look takes at most. |
-| `Prism:Rag:Plugins:WorkflowHost:Provider` | the provider name of an enabled plugin | the one enabled plugin that implements it | The plugin that provides the `WorkflowHost` port, by the provider name of its manifest. |
-
 ## `Prism:Rag`
 
 | Key | Values | Default | Description |
 |---|---|---|---|
-| `Prism:Rag:PublicUrl` | text | — | The address users reach the deployment at. |
+| `Prism:Rag:PublicUrl` | text | — | The address callers reach the deployment at, which the deployment files set; nothing derives from it since C3.4. |
 
 ## `Prism:Rag:Redaction`
 
@@ -1001,26 +848,11 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `Prism:Rag:Retrieval:Reading:ScanBudget` | a whole number | `5000` | The most records a regular-expression search reads when the store cannot match a pattern itself. |
 | `Prism:Rag:Retrieval:Reading:SnippetRadius` | a whole number | `120` | How many characters a snippet keeps on each side of what matched. |
 
-## `Prism:Rag:Runs`
-
-| Key | Values | Default | Description |
-|---|---|---|---|
-| `Prism:Rag:Runs:CheckpointRetention:Interval` | a duration, `[d.]hh:mm:ss` | `01:00:00` | The time between two passes. |
-| `Prism:Rag:Runs:Checkpoints:Compress` | `true` or `false` | `true` | Whether payloads are compressed. |
-| `Prism:Rag:Runs:Checkpoints:MaximumPayloadBytes` | a whole number | `4194304` | The largest payload stored, after compression. |
-| `Prism:Rag:Runs:ExpiryInterval` | a duration, `[d.]hh:mm:ss` | `00:01:00` | How often the hosts with the `runs` role look for suspended runs past their limit. |
-| `Prism:Rag:Runs:Limits:MaximumDepth` | a whole number | — | The most levels of child runs below a run, such as sub-agents of sub-agents. |
-| `Prism:Rag:Runs:Limits:MaximumSteps` | a whole number | — | The most nodes one run may execute. |
-| `Prism:Rag:Runs:Limits:MaximumTokens` | a whole number | — | The most model tokens one run may use; none unless set. |
-| `Prism:Rag:Runs:MaximumConcurrentRunsPerWorkspace` | a whole number | none | The most runs of one workspace that may be queued or running at once; none unless set. Child runs are not counted. |
-| `Prism:Rag:Runs:SuspensionLimit` | a duration, `[d.]hh:mm:ss` | none | How long a run may wait suspended before it expires; for ever unless set (design document 04, section 6.1). |
-
 ## `Prism:Rag:Security`
 
 | Key | Values | Default | Description |
 |---|---|---|---|
 | `Prism:Rag:Security:AllowPlainHttp` | text | — | The setting that lets credentials travel over plain HTTP outside development: for a deployment reached on this machine only, such as the Minimal profile's quick start at `http://localhost:8080`. Never for one reached over a network: put TLS in front of it instead. |
-| `Prism:Rag:Security:BootstrapTokenFile` | text | — | The file of the bootstrap code, which creates the first administrator. |
 | `Prism:Rag:Security:ContentScanning:FailureMode` | one of `Closed`, `Open` | `Closed` | What an upload meets when a scanner cannot be reached, times out or fails: `Closed` refuses it, `Open` keeps it unscanned. |
 | `Prism:Rag:Security:ContentScanning:QuarantineRetention` | a duration, `[d.]hh:mm:ss` | `30.00:00:00` | How long a quarantined upload and its record are kept before the blob collector removes them. |
 | `Prism:Rag:Security:ContentScanning:Timeout` | a duration, `[d.]hh:mm:ss` | `00:02:00` | How long one scanner may take over one upload before it counts as failed. |
@@ -1036,22 +868,3 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | Key | Values | Default | Description |
 |---|---|---|---|
 | `Prism:Rag:Telemetry:OtlpEndpoint` | text | — | Where traces, metrics and logs are exported to, over OTLP. |
-| `Prism:Rag:Telemetry:TraceExport:ExportInterval` | a duration, `[d.]hh:mm:ss` | `00:00:05` | How long a span waits for its batch before the batch is sent. |
-| `Prism:Rag:Telemetry:TraceExport:MaxQueueSize` | a whole number | `2048` | How many spans of one workspace wait to be sent before new ones are dropped. |
-| `Prism:Rag:Telemetry:TraceExport:Timeout` | a duration, `[d.]hh:mm:ss` | `00:00:10` | How long one send, or the test of an endpoint, may take. |
-
-## `Sandbox`
-
-| Key | Values | Default | Description |
-|---|---|---|---|
-| `Sandbox:DefaultTimeoutSeconds` | a whole number, 1 to 3600 | `30` | The longest a program runs when its request names no time, in seconds. |
-| `Sandbox:MaxConcurrent` | a whole number, 1 to 64 | `4` | How many programs run at once; a request beyond them waits its turn. |
-| `Sandbox:MaxFileBytes` | a whole number, 0 to 268435456 | `16777216` | The most bytes of files a program may leave in its output folder to be returned. |
-| `Sandbox:MaximumTimeoutSeconds` | a whole number, 1 to 3600 | `300` | The longest a program may run whatever its request asks, in seconds. |
-| `Sandbox:MaxOutputBytes` | a whole number, 1024 to 16777216 | `1048576` | The most bytes kept of each of a program's standard output and error. |
-| `Sandbox:MemoryLimitMb` | a whole number, 16 to 65536 | `512` | The address space a program may use when its request names none, in MiB (Linux only). |
-| `Sandbox:Node` | text, required | `node` | The JavaScript runtime. |
-| `Sandbox:Python` | text, required | `python3` | The Python interpreter. |
-| `Sandbox:Token` | text | none | The bearer token every request must carry, read from `TokenFile` when that is set; none when empty. |
-| `Sandbox:TokenFile` | text | none | A file that holds the token, such as a mounted secret. |
-| `Sandbox:WorkRoot` | text, required | `/work` | The folder each run's own folder is made in. |

@@ -18,7 +18,7 @@ using PrismRag.Infrastructure.Migrations.Postgres;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
+using PrismRag.Testing.Models;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
@@ -125,8 +125,8 @@ internal sealed class CompilationHarness : IAsyncDisposable
         services.AddSingleton(harness.Catalog());
         services.AddSingleton(harness.Documents());
         services.AddSingleton(harness.ChunkStore());
-        services.AddSingleton<IPlatformModelResolver>(harness.Models);
-        services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IPlatformModelResolver>());
+        services.AddSingleton<IScriptedModelResolver>(harness.Models);
+        services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IScriptedModelResolver>());
         services.AddSingleton(Substitute.For<PrismRag.Abstractions.Hosting.IKnowledgeAuthorizer>());
         services.AddCompilationModule(configuration);
         harness.Provider = services.BuildServiceProvider();
@@ -244,7 +244,7 @@ internal sealed class CompilationHarness : IAsyncDisposable
     }
 
     /// <summary>The models of the harness: no chat model unless a test gives one, and nothing else.</summary>
-    internal sealed class ChatModels : IPlatformModelResolver
+    internal sealed class ChatModels : IScriptedModelResolver
     {
         /// <summary>The chat model handed out; none when null.</summary>
         public Func<Microsoft.Extensions.AI.IChatClient>? Chat { get; set; }
@@ -275,8 +275,6 @@ internal sealed class CompilationHarness : IAsyncDisposable
         public ValueTask<ModelDescriptor> DescribeAsync(ModelRef model, CancellationToken cancellationToken = default) => throw None();
 
         public ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default) => throw None();
-
-        public IPlatformModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
 
         private static ModelResolutionException None() => new("No chat model in the harness.");
     }

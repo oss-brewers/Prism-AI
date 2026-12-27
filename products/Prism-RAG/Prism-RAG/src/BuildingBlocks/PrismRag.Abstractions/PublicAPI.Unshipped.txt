@@ -1708,12 +1708,8 @@ PrismRag.Abstractions.Operations.QuotaResponse.Used.get -> long
 PrismRag.Abstractions.Operations.QuotaResponse.Used.init -> void
 PrismRag.Abstractions.Operations.QuotaSettings
 PrismRag.Abstractions.Operations.RetentionCategory
-PrismRag.Abstractions.Operations.RetentionCategory.Audit = 3 -> PrismRag.Abstractions.Operations.RetentionCategory
-PrismRag.Abstractions.Operations.RetentionCategory.Conversations = 0 -> PrismRag.Abstractions.Operations.RetentionCategory
-PrismRag.Abstractions.Operations.RetentionCategory.Logs = 2 -> PrismRag.Abstractions.Operations.RetentionCategory
-PrismRag.Abstractions.Operations.RetentionCategory.RunHistory = 1 -> PrismRag.Abstractions.Operations.RetentionCategory
-PrismRag.Abstractions.Operations.RetentionCategory.SoftDeleted = 5 -> PrismRag.Abstractions.Operations.RetentionCategory
-PrismRag.Abstractions.Operations.RetentionCategory.TemporaryBlobs = 4 -> PrismRag.Abstractions.Operations.RetentionCategory
+PrismRag.Abstractions.Operations.RetentionCategory.Logs = 0 -> PrismRag.Abstractions.Operations.RetentionCategory
+PrismRag.Abstractions.Operations.RetentionCategory.TemporaryBlobs = 1 -> PrismRag.Abstractions.Operations.RetentionCategory
 PrismRag.Abstractions.Operations.RetentionPassLine
 PrismRag.Abstractions.Operations.RetentionPassLine.<Clone>$() -> PrismRag.Abstractions.Operations.RetentionPassLine!
 PrismRag.Abstractions.Operations.RetentionPassLine.Category.get -> string!
@@ -3780,11 +3776,7 @@ static readonly PrismRag.Abstractions.Operations.QuotaSettings.Documents -> Pris
 static readonly PrismRag.Abstractions.Operations.QuotaSettings.Memories -> PrismRag.Abstractions.Operations.SettingKey<long>!
 static readonly PrismRag.Abstractions.Operations.QuotaSettings.SoftWarningPercent -> PrismRag.Abstractions.Operations.SettingKey<int>!
 static readonly PrismRag.Abstractions.Operations.QuotaSettings.StorageBytes -> PrismRag.Abstractions.Operations.SettingKey<long>!
-static readonly PrismRag.Abstractions.Operations.RetentionPolicy.AuditMonths -> PrismRag.Abstractions.Operations.SettingKey<int>!
-static readonly PrismRag.Abstractions.Operations.RetentionPolicy.ConversationsDays -> PrismRag.Abstractions.Operations.SettingKey<int>!
 static readonly PrismRag.Abstractions.Operations.RetentionPolicy.LogsDays -> PrismRag.Abstractions.Operations.SettingKey<int>!
-static readonly PrismRag.Abstractions.Operations.RetentionPolicy.RunHistoryDays -> PrismRag.Abstractions.Operations.SettingKey<int>!
-static readonly PrismRag.Abstractions.Operations.RetentionPolicy.SoftDeletedDays -> PrismRag.Abstractions.Operations.SettingKey<int>!
 static readonly PrismRag.Abstractions.Operations.RetentionPolicy.TemporaryBlobHours -> PrismRag.Abstractions.Operations.SettingKey<int>!
 virtual PrismRag.Abstractions.Documents.Block.EqualityContract.get -> System.Type!
 virtual PrismRag.Abstractions.Documents.Block.Equals(PrismRag.Abstractions.Documents.Block? other) -> bool

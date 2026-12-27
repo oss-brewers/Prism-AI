@@ -256,13 +256,6 @@
       "PrismAI.RAG.SharedKernel": {
         "type": "Project"
       },
-      "prismrag.identity.contracts": {
-        "type": "Project",
-        "dependencies": {
-          "PrismAI.RAG.Abstractions": "[0.1.0, )",
-          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
-        }
-      },
       "prismrag.infrastructure": {
         "type": "Project",
         "dependencies": {

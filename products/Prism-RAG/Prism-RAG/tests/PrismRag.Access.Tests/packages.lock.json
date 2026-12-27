@@ -826,7 +826,6 @@
         "dependencies": {
           "PrismAI.Gateway.Abstractions": "[1.0.0-alpha.1, )",
           "PrismAI.RAG.Abstractions": "[0.1.0, )",
-          "PrismRag.Models.Contracts": "[0.1.0, )",
           "Testcontainers.PostgreSql": "[4.17.0, )",
           "xunit.v3.extensibility.core": "[4.0.3, )"
         }
@@ -1014,13 +1013,6 @@
       "prismrag.memory.contracts": {
         "type": "Project",
         "dependencies": {
-          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
-        }
-      },
-      "prismrag.models.contracts": {
-        "type": "Project",
-        "dependencies": {
-          "PrismAI.RAG.Abstractions": "[0.1.0, )",
           "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
       },

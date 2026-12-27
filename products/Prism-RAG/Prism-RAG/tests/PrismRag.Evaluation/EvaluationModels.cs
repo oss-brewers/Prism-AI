@@ -4,8 +4,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Models;
-using PrismRag.Models.Contracts;
-using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Models;
 
 namespace PrismRag.Evaluation;
@@ -184,13 +182,13 @@ public sealed class EvaluationModels
     {
         ArgumentNullException.ThrowIfNull(builder);
         var services = builder.Services;
-        var resolver = services.Last(descriptor => descriptor.ServiceType == typeof(IPlatformModelResolver));
+        var resolver = services.Last(descriptor => descriptor.ServiceType == typeof(IScriptedModelResolver));
         services.Remove(resolver);
-        services.AddScoped<IPlatformModelResolver>(provider => new Resolver((IPlatformModelResolver)ActivatorUtilities.CreateInstance(provider, resolver.ImplementationType!), this));
-        services.AddScoped<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IPlatformModelResolver>());
+        services.AddScoped<IScriptedModelResolver>(provider => new Resolver((IScriptedModelResolver)ActivatorUtilities.CreateInstance(provider, resolver.ImplementationType!), this));
+        services.AddScoped<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IScriptedModelResolver>());
     }
 
-    private sealed class Resolver(IPlatformModelResolver inner, EvaluationModels models) : IPlatformModelResolver
+    private sealed class Resolver(IScriptedModelResolver inner, EvaluationModels models) : IScriptedModelResolver
     {
         public async ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default)
         {
@@ -204,8 +202,6 @@ public sealed class EvaluationModels
 
         public async ValueTask<ModelDescriptor> DescribeAsync(ModelRef model, CancellationToken cancellationToken = default) =>
             models.Describe(await inner.DescribeAsync(model, cancellationToken).ConfigureAwait(false));
-
-        public IPlatformModelResolver InWorkspace(WorkspaceId owningWorkspace) => new Resolver(inner.InWorkspace(owningWorkspace), models);
 
         public ValueTask<IReranker> GetRerankerAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => inner.GetRerankerAsync(model, use, cancellationToken);
 

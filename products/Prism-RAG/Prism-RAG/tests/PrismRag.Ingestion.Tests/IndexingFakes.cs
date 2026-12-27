@@ -4,14 +4,12 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Models;
 using PrismRag.Ingestion.Indexing;
-using PrismRag.Models.Contracts;
-using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Models;
 
 namespace PrismRag.Ingestion.Tests;
 
 /// <summary>Models of a test: every embedding model is the hash generator of the width given, and says it reads the tokens given.</summary>
-internal sealed class FakeModels(int dimensions = 16, int? contextWindow = null) : IPlatformModelResolver
+internal sealed class FakeModels(int dimensions = 16, int? contextWindow = null) : IScriptedModelResolver
 {
     public HashEmbeddingGenerator Generator { get; } = new(dimensions);
 
@@ -72,8 +70,6 @@ internal sealed class FakeModels(int dimensions = 16, int? contextWindow = null)
 
     public ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-    public IPlatformModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
-
     private sealed class Recording(HashEmbeddingGenerator inner, ConcurrentQueue<IReadOnlyList<string>> calls, StrongBox<int> failuresLeft, Func<bool> dropsOne) : IEmbeddingGenerator<string, Embedding<float>>
     {
         public Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(IEnumerable<string> values, EmbeddingGenerationOptions? options = null, CancellationToken cancellationToken = default)
@@ -120,13 +116,13 @@ internal sealed class MemoryEmbeddingCache : IEmbeddingCache
 internal static class IndexingServices
 {
     /// <summary>What the Indexer needs besides the documents, the blob store and the search index: the models, a cache and the switch, with no guard delay.</summary>
-    public static IServiceCollection AddIndexing(this IServiceCollection services, IPlatformModelResolver models, IEmbeddingCache? cache = null)
+    public static IServiceCollection AddIndexing(this IServiceCollection services, IScriptedModelResolver models, IEmbeddingCache? cache = null)
     {
         // Scoped, as the Models module registers the gateway, so that a node that reads it from the root provider fails here as it does in a host.
         services.AddScoped(_ => models);
         services.AddSingleton(cache ?? new MemoryEmbeddingCache());
         services.AddSingleton(new IndexingOptions { GuardDelay = TimeSpan.Zero });
-        services.AddScoped(provider => new ChunkEmbedder(provider.GetRequiredService<IPlatformModelResolver>(), provider.GetRequiredService<IEmbeddingCache>()));
+        services.AddScoped(provider => new ChunkEmbedder(provider.GetRequiredService<IScriptedModelResolver>(), provider.GetRequiredService<IEmbeddingCache>()));
         services.AddScoped<GenerationSwitcher>();
         services.AddSingleton(TimeProvider.System);
         return services;

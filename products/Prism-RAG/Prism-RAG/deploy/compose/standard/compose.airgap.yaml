@@ -13,7 +13,7 @@ services:
     networks: !override [edge, front]
 
   api:
-    networks: !override [backend, sandbox, front]
+    networks: !override [backend, front]
     environment:
       Prism__Rag__ForwardedHeaders__KnownNetworks__0: ${PRISM_RAG_FRONT_SUBNET:-172.31.251.0/24}
 

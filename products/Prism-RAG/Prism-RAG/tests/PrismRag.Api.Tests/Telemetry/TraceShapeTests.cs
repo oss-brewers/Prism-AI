@@ -20,7 +20,7 @@ public sealed class TraceShapeTests(PostgresFixture server) : IAsyncLifetime
     public async ValueTask DisposeAsync() => await _host.DisposeAsync();
 
     [Fact]
-    public async Task A_chat_turn__is_one_trace_spanning_retrieval_and_the_model_call()
+    public async Task A_retrieval__is_one_trace_spanning_the_search_and_its_model_calls()
     {
         using var owner = await _host.OwnerAsync();
         await _host.UploadAsync(owner, "leave.txt", "Parental leave lasts twenty weeks and may be shared between parents.");
@@ -28,7 +28,7 @@ public sealed class TraceShapeTests(PostgresFixture server) : IAsyncLifetime
 
         var (_, trace) = await _host.AskAsync(owner, "How long is parental leave?");
 
-        await Eventually.BecomesTrueAsync(() => _host.Capture.Trace(trace).Any(IsChat), "the chat span of the turn", TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        await Eventually.BecomesTrueAsync(() => _host.Capture.Trace(trace).Any(IsChat), "the chat span of the keyword analysis", TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         var spans = _host.Capture.Trace(trace);
         spans.Should().Contain(span => span.Kind == ActivityKind.Server, "the request starts the trace");
         spans.Should().Contain(span => span.Source.Name == "Prism.Rag.Retrieval" && span.DisplayName == "retrieve");
@@ -41,7 +41,7 @@ public sealed class TraceShapeTests(PostgresFixture server) : IAsyncLifetime
         chat.GetTagItem("gen_ai.usage.output_tokens").Should().NotBeNull();
         chat.GetTagItem(TelemetryAttributes.Workspace).Should().Be(_host.Team);
 
-        // Every span of the turn belongs to the one trace: the retrieval and the model call are the request's descendants.
+        // Every span of the request belongs to the one trace: the retrieval and the model call are its descendants.
         var ids = spans.Select(span => span.SpanId).ToHashSet();
         var retrieval = spans.First(span => span.DisplayName == "retrieve");
         ids.Should().Contain(retrieval.ParentSpanId);

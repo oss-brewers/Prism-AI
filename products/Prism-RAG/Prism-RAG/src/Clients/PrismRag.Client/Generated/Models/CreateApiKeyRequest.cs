@@ -8,14 +8,14 @@ using System;
 namespace PrismRag.Client.Generated.Models
 {
     /// <summary>
-    /// A request to create an API key in the current workspace.
+    /// A key to make.
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class CreateApiKeyRequest : IParsable
     {
-        /// <summary>When the key stops working; never when null.</summary>
+        /// <summary>When it expires; never when not given.</summary>
         public DateTimeOffset? ExpiresAt { get; set; }
-        /// <summary>A name to tell the key by.</summary>
+        /// <summary>Its name, at most 100 characters.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? Name { get; set; }
@@ -23,7 +23,7 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Name { get; set; }
 #endif
-        /// <summary>The resources the key is limited to, as `kind:id`; every resource its scopes reach when null.</summary>
+        /// <summary>The resources it is limited to, as `kind:id`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public List<string>? ResourceScope { get; set; }
@@ -31,7 +31,7 @@ namespace PrismRag.Client.Generated.Models
 #else
         public List<string> ResourceScope { get; set; }
 #endif
-        /// <summary>What the key may do: `datasets:read`, `datasets:write`, `chat:use`, `agents:run`, `admin`.</summary>
+        /// <summary>What it may do: `datasets:read`, `datasets:write` or `admin`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public List<string>? Scopes { get; set; }

@@ -5,9 +5,7 @@
   "infrastructure-alone": [],
   "no-provider-client": [],
   "no-agent-framework": [],
-  "solution-equals-design": [
-    "src/Modules/Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj"
-  ],
+  "solution-equals-design": [],
   "tenant-column": [
     "api_keys",
     "artifact_edges",
