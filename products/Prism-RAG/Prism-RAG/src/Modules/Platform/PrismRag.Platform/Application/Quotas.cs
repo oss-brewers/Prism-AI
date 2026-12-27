@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using PrismRag.Abstractions.Messaging;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;

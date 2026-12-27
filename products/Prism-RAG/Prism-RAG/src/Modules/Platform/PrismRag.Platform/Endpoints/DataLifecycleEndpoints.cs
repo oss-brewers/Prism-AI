@@ -3,7 +3,6 @@ using PrismRag.Abstractions.Access;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Platform.Application;
 using PrismRag.SharedKernel;
@@ -82,13 +81,13 @@ internal sealed class DataLifecycleEndpointModule : IEndpointModule
     private static async Task<IResult> AdminQuotasAsync(string workspace, QuotaAdministration quotas, HttpContext context) =>
         WorkspaceId.TryParse(workspace, out var target)
             ? Results.Ok(await quotas.GetAsync(target, context.RequestAborted).ConfigureAwait(false))
-            : Error.NotFound(WorkspaceErrorCodes.NotFound, $"There is no workspace {workspace}.").ToProblem();
+            : Error.NotFound("workspace.not_found", $"There is no workspace {workspace}.").ToProblem();
 
     private static async Task<IResult> SetQuotaAsync(string workspace, string kind, SetQuotaRequest request, QuotaAdministration quotas, HttpContext context)
     {
         if (!WorkspaceId.TryParse(workspace, out var target))
         {
-            return Error.NotFound(WorkspaceErrorCodes.NotFound, $"There is no workspace {workspace}.").ToProblem();
+            return Error.NotFound("workspace.not_found", $"There is no workspace {workspace}.").ToProblem();
         }
 
         if (!QuotaKinds.TryParse(kind, out var parsed))

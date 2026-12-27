@@ -1,6 +1,6 @@
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
 using PrismRag.Knowledge.Contracts;
 
 namespace PrismRag.Retrieval.Pipeline;

@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Search;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Connectors;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Knowledge.Domain;
 using PrismRag.Knowledge.Infrastructure;
@@ -63,7 +64,7 @@ internal sealed class DocumentReadAccess(KnowledgeDbContext context, IAccessPrin
 /// directory, keeps the list on the document, and writes the platform principals onto every index record of the document
 /// when who may read it changed, so that a permission change at the source takes effect without ingesting it again.
 /// </summary>
-internal sealed class DocumentAccessWriter(KnowledgeDbContext context, IPrincipalDirectory directory, ISearchIndexProvider search, TimeProvider clock)
+internal sealed class DocumentAccessWriter(KnowledgeDbContext context, PrismRag.Abstractions.Hosting.IPrincipalDirectory directory, ISearchIndexProvider search, TimeProvider clock)
 {
     public async Task<Result<bool>> SetAsync(Dataset dataset, DocumentId documentId, IReadOnlyCollection<string> principals, CancellationToken cancellationToken)
     {
@@ -91,8 +92,35 @@ internal sealed class DocumentAccessWriter(KnowledgeDbContext context, IPrincipa
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(principals);
         var (emails, groups) = DocumentAcl.Names(principals);
-        var found = emails.Count + groups.Count == 0 ? DirectoryMatches.None : await directory.FindAsync(emails, groups, cancellationToken).ConfigureAwait(false);
+        var found = emails.Count + groups.Count == 0 ? DirectoryMatches.None : await ResolveAsync(document.WorkspaceId, emails, groups, cancellationToken).ConfigureAwait(false);
         return document.SetAccess(DocumentAcl.Map(principals, found), clock.GetUtcNow());
+    }
+
+    // The tenant's directory resolves each source principal to an access principal; one that resolves to a user id or a
+    // group id is found, any other (the default directory returns what it is given) maps to no one.
+    private async Task<DirectoryMatches> ResolveAsync(WorkspaceId tenant, IReadOnlyList<string> emails, IReadOnlyList<string> groups, CancellationToken cancellationToken)
+    {
+        var users = new Dictionary<string, UserId>(StringComparer.Ordinal);
+        foreach (var email in emails)
+        {
+            var resolved = await directory.ResolveAsync(tenant, [SourcePrincipals.UserPrefix + email], cancellationToken).ConfigureAwait(false);
+            if (resolved.Select(principal => principal.StartsWith("user:", StringComparison.Ordinal) ? principal[5..] : principal).FirstOrDefault(value => UserId.TryParse(value, out _)) is { } user)
+            {
+                users[email] = UserId.Parse(user);
+            }
+        }
+
+        var found = new Dictionary<string, Guid>(StringComparer.Ordinal);
+        foreach (var group in groups)
+        {
+            var resolved = await directory.ResolveAsync(tenant, [SourcePrincipals.GroupPrefix + group], cancellationToken).ConfigureAwait(false);
+            if (resolved.Select(principal => principal.StartsWith("group:", StringComparison.Ordinal) ? principal[6..] : principal).FirstOrDefault(value => Guid.TryParse(value, out _)) is { } id)
+            {
+                found[group] = Guid.Parse(id);
+            }
+        }
+
+        return new DirectoryMatches(users, found);
     }
 
     /// <summary>Every record of the document, of every generation, takes its principals; an open document's lose them.</summary>

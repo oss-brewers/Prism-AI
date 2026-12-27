@@ -8,7 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using PrismRag.Abstractions.Storage;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Knowledge.Application;
@@ -138,9 +137,6 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
         var catalog = endpoints.MapApiGroup("catalog", "Knowledge").Protected();
         catalog.MapGet("/parsers", ParsersAsync).WithName("ListParsers").Produces<IReadOnlyList<ParserCatalogItem>>().RequirePermission(Permission.Read, ReadScope);
         catalog.MapGet("/templates", () => Results.Ok(Domain.ParsingModeDefaults.Catalog)).WithName("ListTemplates").Produces<IReadOnlyList<TemplateCatalogItem>>().RequirePermission(Permission.Read, ReadScope);
-        var embedded = endpoints.MapApiGroup("public", "Knowledge").Protected();
-        embedded.MapGet("/documents/{documentId}/images/{imageId}", EmbeddedImageAsync).WithName("GetEmbeddedDocumentImage").Produces(StatusCodes.Status200OK, contentType: "image/png")
-            .AllowAnonymousBecause("An embed token opens it; the handler serves only the images of the datasets of the resource the token opens.");
         datasets.MapGet("/{datasetId}/documents/{documentId}/content", DownloadAsync).WithName("DownloadDocument").Produces(StatusCodes.Status200OK, contentType: "application/octet-stream")
             .RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
 
@@ -320,29 +316,6 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
     private static async Task<IResult> ImageAsync(string datasetId, string documentId, string imageId, IDispatcher dispatcher, IBlobStore blobs, HttpContext context)
     {
         var image = await dispatcher.QueryAsync(new GetDocumentImageQuery(Dataset(datasetId), Document(documentId), imageId), context.RequestAborted).ConfigureAwait(false);
-        return image.IsFailure ? image.Error.ToProblem() : await StreamImageAsync(image.Value, blobs, context).ConfigureAwait(false);
-    }
-
-    private static async Task<IResult> EmbeddedImageAsync(string documentId, string imageId, IDispatcher dispatcher, IBlobStore blobs, IEnumerable<IEmbedResourceDatasets> resources, HttpContext context)
-    {
-        // Only an embed token reads here, and only the images of the documents its resource answers from.
-        if (EmbedGrant.Of(context.User) is not { } grant || !DocumentId.TryParse(documentId, out var document))
-        {
-            return Documents.NotFound.ToProblem();
-        }
-
-        var datasets = new List<DatasetId>();
-        foreach (var resource in resources.Where(resource => string.Equals(resource.ResourceKind, grant.ResourceKind, StringComparison.Ordinal)))
-        {
-            datasets.AddRange(await resource.DatasetsAsync(grant.ResourceId, context.RequestAborted).ConfigureAwait(false));
-        }
-
-        if (datasets.Count == 0)
-        {
-            return Documents.NotFound.ToProblem();
-        }
-
-        var image = await dispatcher.QueryAsync(new GetDocumentImageQuery(null, document, imageId, datasets), context.RequestAborted).ConfigureAwait(false);
         return image.IsFailure ? image.Error.ToProblem() : await StreamImageAsync(image.Value, blobs, context).ConfigureAwait(false);
     }
 

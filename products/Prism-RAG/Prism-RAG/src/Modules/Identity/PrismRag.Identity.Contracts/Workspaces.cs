@@ -114,22 +114,6 @@ public sealed record MemberRoleChanged(WorkspaceId WorkspaceId, UserId UserId, s
 }
 
 
-/// <summary>
-/// The workspaces of the platform, for work of the scheduler that goes through each of them, such as the purge of
-/// temporary blobs past their retention (WP-9.3).
-/// </summary>
-public interface IWorkspaceDirectory
-{
-    /// <summary>The ids of every workspace that is not deleted.</summary>
-    Task<IReadOnlyList<WorkspaceId>> ListAsync(CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Whether the workspace exists and is not deleted: false from the moment its deletion is requested, before its data
-    /// is removed, so that work arriving late for it writes nothing more (NFR-PRIV-003).
-    /// </summary>
-    Task<bool> IsActiveAsync(WorkspaceId workspace, CancellationToken cancellationToken);
-}
-
 /// <summary>The stable codes of the workspace errors.</summary>
 public static class WorkspaceErrorCodes
 {

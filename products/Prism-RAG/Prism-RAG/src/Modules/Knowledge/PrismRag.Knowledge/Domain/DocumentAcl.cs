@@ -1,6 +1,6 @@
 using PrismRag.Abstractions.Connectors;
 using PrismRag.Abstractions.Search;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
 
 namespace PrismRag.Knowledge.Domain;
 
@@ -89,4 +89,16 @@ internal sealed record DocumentAcl(IReadOnlyList<string> Source, IReadOnlyList<s
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)
             .Take(MaximumPrincipals)];
+}
+
+/// <summary>
+/// The users and groups that a source's principals name, as the tenant's directory resolved them (C3.4: from the host's
+/// <see cref="PrismRag.Abstractions.Hosting.IPrincipalDirectory"/>; C6.3 maps source principals to subjects).
+/// </summary>
+/// <param name="Users">The users, by lower-case address.</param>
+/// <param name="Groups">The groups, by the name or provider id asked for.</param>
+internal sealed record DirectoryMatches(IReadOnlyDictionary<string, PrismRag.SharedKernel.Ids.UserId> Users, IReadOnlyDictionary<string, Guid> Groups)
+{
+    /// <summary>Nothing found.</summary>
+    public static DirectoryMatches None { get; } = new(new Dictionary<string, PrismRag.SharedKernel.Ids.UserId>(), new Dictionary<string, Guid>());
 }

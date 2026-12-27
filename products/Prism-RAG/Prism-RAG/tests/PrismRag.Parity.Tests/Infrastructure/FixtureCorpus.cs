@@ -10,7 +10,6 @@ using Microsoft.Extensions.Time.Testing;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Search;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Text;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Parity.Tests.Pipelines;

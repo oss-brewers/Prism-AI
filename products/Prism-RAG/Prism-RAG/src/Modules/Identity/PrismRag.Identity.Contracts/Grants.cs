@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using PrismRag.Abstractions.Access;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -30,16 +31,6 @@ public static class GrantableResources
 
     /// <summary>Whether a kind takes grants.</summary>
     public static bool Takes(string kind) => All.Contains(kind, StringComparer.Ordinal);
-}
-
-/// <summary>The wire names of the principals a grant names.</summary>
-public static class GrantPrincipalKinds
-{
-    /// <summary>A user, a member of the resource's workspace.</summary>
-    public const string User = "user";
-
-    /// <summary>A group of the platform (FR-ID-007), whose members who belong to the workspace hold the grant.</summary>
-    public const string Group = "group";
 }
 
 /// <summary>A grant of a role on a resource, as the API shows it.</summary>
@@ -78,34 +69,6 @@ public static class GrantErrorCodes
 
     /// <summary>The grant does not exist.</summary>
     public const string NotFound = "grant.not_found";
-}
-
-/// <summary>
-/// Who the caller is for document-level access (FR-CON-011; design document 07, section 3.3): their principals, the user
-/// and the groups they belong to, and their role in the workspace. A caller who is no user, such as a public embed's
-/// visitor, has no principal and no role.
-/// </summary>
-/// <param name="User">The user who acts, if one does.</param>
-/// <param name="Role">Their role in the current workspace.</param>
-/// <param name="Principals">Their principals, as the index writes them.</param>
-[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record CallerAccess(UserId? User, WorkspaceRole? Role, IReadOnlyList<string> Principals)
-{
-    /// <summary>No one: no principal, no role.</summary>
-    public static CallerAccess Nobody { get; } = new(null, null, []);
-
-    /// <summary>The workspace's owners and admins see every document of the datasets they may read.</summary>
-    public bool SeesEveryDocument => Role is { } role && role.IsAtLeast(WorkspaceRole.Admin);
-}
-
-/// <summary>
-/// The caller's principals for document-level access: their user, and the platform groups they belong to (WP-10.1's
-/// group memberships). The Identity module implements it.
-/// </summary>
-public interface IAccessPrincipals
-{
-    /// <summary>The caller's access in the current workspace.</summary>
-    Task<CallerAccess> CurrentAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>The users and groups that source principals name, as far as the platform knows them.</summary>

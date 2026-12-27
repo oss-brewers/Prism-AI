@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Search;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.Retrieval.Pipeline;

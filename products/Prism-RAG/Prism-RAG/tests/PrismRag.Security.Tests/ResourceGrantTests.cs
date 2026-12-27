@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using PrismRag.Abstractions.Access;
 using PrismRag.Identity.Contracts;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;

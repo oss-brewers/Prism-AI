@@ -1,6 +1,6 @@
 using PrismRag.Abstractions.Connectors;
 using PrismRag.Abstractions.Search;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
 using PrismRag.Knowledge.Domain;
 using PrismRag.SharedKernel.Ids;
 
