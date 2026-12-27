@@ -15,6 +15,9 @@ public sealed record FakeWorkflow(string Name, string Version)
 
     /// <summary>Who may approve its step; null for a workflow without one.</summary>
     public IReadOnlyList<string>? ApprovalAssignees { get; init; }
+
+    /// <summary>Events it records before it ends, as an instance's own events: a node's, a conversation variable's.</summary>
+    public IReadOnlyList<(string Type, object Payload)> Events { get; init; } = [];
 }
 
 /// <summary>A run plane in memory: instances of the workflows a test declares, started once by their run identifier, their events in order,
@@ -129,9 +132,15 @@ public sealed class FakeRunPlane(TimeProvider? time = null) : FakePlane, IRunPla
 
     private void Complete(FakeInstance instance)
     {
-        Emit(instance, "workflow.output", new { result = instance.Workflow.Result });
+        foreach (var (type, payload) in instance.Workflow.Events)
+        {
+            Emit(instance, type, payload);
+        }
+
+        Emit(instance, "workflow.output", new { result = instance.Workflow.Result?.GetRawText() });
         instance.Status = "Completed";
         instance.CompletedAt = _time.GetUtcNow();
+        Emit(instance, "workflow.terminated", new { status = "Completed" });
     }
 
     private FakeInstance? Find(Principal by, string instanceId) =>
@@ -243,6 +252,7 @@ public sealed class FakeRunPlane(TimeProvider? time = null) : FakePlane, IRunPla
             {
                 instance.Status = "DeadStopped";
                 instance.CompletedAt = _time.GetUtcNow();
+                Emit(instance, "workflow.terminated", new { status = "DeadStopped", reason = "The approval was rejected." });
             }
             else
             {
@@ -279,6 +289,7 @@ public sealed class FakeRunPlane(TimeProvider? time = null) : FakePlane, IRunPla
             {
                 instance.Approvals.Clear();
                 instance.CompletedAt = _time.GetUtcNow();
+                Emit(instance, "workflow.terminated", new { status = "Cancelled", reason });
             }
         }
 

@@ -252,7 +252,7 @@ public sealed class FakeRunPlaneTests
         var info = await plane.GetAsync(Ana, started.InstanceId, Ct);
         info!.Status.Should().Be("Completed");
         info.Result!.Value.GetProperty("ok").GetBoolean().Should().BeTrue();
-        (await plane.ReadEventsAsync(Ana, started.InstanceId, 1, false, Ct).ToListAsync(Ct)).Select(e => e.Type).Should().Equal("workflow.output");
+        (await plane.ReadEventsAsync(Ana, started.InstanceId, 1, false, Ct).ToListAsync(Ct)).Select(e => e.Type).Should().Equal("workflow.output", "workflow.terminated");
         await FluentActions.Awaiting(async () => await plane.CancelAsync(Ana, started.InstanceId, null, Ct)).Should().ThrowAsync<PlaneException>()
             .Where(e => e.Error.Code == "workflow.already_terminal");
         await FluentActions.Awaiting(async () => await plane.RespondAsync(Ana, started.InstanceId, "r1", JsonElement.Parse("{}"), Ct)).Should().ThrowAsync<PlaneException>();

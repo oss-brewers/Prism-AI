@@ -41,6 +41,9 @@ public interface ISessionStore
     /// <summary>Records the session identifier given to Prism-Agents, once.</summary>
     ValueTask SetComponentSessionAsync(WorkspaceId workspace, Guid session, string componentSession, CancellationToken ct);
 
+    /// <summary>Writes the session's conversation variables, as a flow's run left them (T7.6).</summary>
+    ValueTask SetVariablesAsync(WorkspaceId workspace, Guid session, JsonElement variables, CancellationToken ct);
+
     /// <summary>The transcript, in order.</summary>
     ValueTask<IReadOnlyList<Message>> ReadMessagesAsync(WorkspaceId workspace, Guid session, CancellationToken ct);
 
@@ -61,6 +64,9 @@ public interface IRunLinkStore
 
     /// <summary>Records how a run ended, once.</summary>
     ValueTask FinishAsync(WorkspaceId workspace, RunId run, string status, DateTimeOffset at, decimal? cost, CancellationToken ct);
+
+    /// <summary>Records the component's own reference of a run once it has started: a flow's instance (T7.6).</summary>
+    ValueTask SetComponentRefAsync(WorkspaceId workspace, RunId run, string componentRef, CancellationToken ct);
 
     /// <summary>The runs of an app, newest first.</summary>
     ValueTask<IReadOnlyList<RunLink>> ListByAppAsync(WorkspaceId workspace, Guid app, int limit, CancellationToken ct);
@@ -206,6 +212,18 @@ public sealed class PostgreSqlSessionStore(StudioDataSource source, TimeProvider
             CreatedAt = reader.GetFieldValue<DateTimeOffset>(8),
             LastActivityAt = reader.GetFieldValue<DateTimeOffset>(9),
         };
+    }
+
+    /// <inheritdoc />
+    public async ValueTask SetVariablesAsync(WorkspaceId workspace, Guid session, JsonElement variables, CancellationToken ct)
+    {
+        await using var tx = await source.BeginForAsync(workspace, ct);
+        await using var command = tx.Command("UPDATE prism_studio.sessions SET variables = @variables WHERE workspace_id = @w AND id = @id");
+        command.Parameters.AddWithValue("w", workspace.Value);
+        command.Parameters.AddWithValue("id", session);
+        command.Parameters.Add(new NpgsqlParameter("variables", NpgsqlDbType.Jsonb) { Value = variables.GetRawText() });
+        await command.ExecuteNonQueryAsync(ct);
+        await tx.CommitAsync(ct);
     }
 
     /// <inheritdoc />
@@ -372,6 +390,19 @@ public sealed class PostgreSqlRunLinkStore(StudioDataSource source, TimeProvider
         await command.ExecuteNonQueryAsync(ct);
         await tx.CommitAsync(ct);
         return true;
+    }
+
+    /// <inheritdoc />
+    public async ValueTask SetComponentRefAsync(WorkspaceId workspace, RunId run, string componentRef, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(componentRef);
+        await using var tx = await source.BeginForAsync(workspace, ct);
+        await using var command = tx.Command("UPDATE prism_studio.run_links SET component_ref = @ref WHERE workspace_id = @w AND run_id = @run");
+        command.Parameters.AddWithValue("w", workspace.Value);
+        command.Parameters.AddWithValue("run", run.Value);
+        command.Parameters.AddWithValue("ref", componentRef);
+        await command.ExecuteNonQueryAsync(ct);
+        await tx.CommitAsync(ct);
     }
 
     /// <inheritdoc />

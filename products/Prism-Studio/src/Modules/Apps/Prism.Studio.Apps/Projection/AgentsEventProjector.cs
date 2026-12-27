@@ -19,6 +19,9 @@ public sealed record ProjectionContext
 
     /// <summary>The run's outcome, read when the run completes.</summary>
     public Func<CancellationToken, ValueTask<RunOutcome?>>? Outcome { get; init; }
+
+    /// <summary>Whether events meant for the follower alone are given, such as a flow's conversation variables (T7.6); never to a client.</summary>
+    public bool IncludeInternal { get; init; }
 }
 
 /// <summary>Projects a run's component events into Studio events.</summary>

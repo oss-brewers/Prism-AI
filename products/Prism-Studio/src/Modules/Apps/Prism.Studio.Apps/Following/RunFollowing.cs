@@ -87,6 +87,10 @@ public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, T
             case "approval.requested":
                 await NoticeAsync(run, item, $"Waiting for approval{(Text(item.Data, "tool") is { } tool ? " of " + tool : string.Empty)}.", ct);
                 return false;
+            case WorkflowEventProjector.VariablesEvent when run.Session is { } holder && item.Data.TryGetProperty("variables", out var variables):
+                // A flow's conversation variables go back to the session when the run parks for input or ends (T7.6), on top of those it had.
+                await sessions.SetVariablesAsync(run.Workspace, holder, Merge(await sessions.GetAsync(run.Workspace, holder, ct), variables), ct);
+                return false;
             case "message.completed" when Text(item.Data, "text") is { Length: > 0 } text && run.Session is { } session:
                 await sessions.AppendOnceAsync(run.Workspace, new Message(IdOf(run, item.Id), session, "assistant", text) { Run = run.Run }, ct);
                 return false;
@@ -130,6 +134,26 @@ public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, T
         return new Guid(hash.AsSpan(0, 16));
     }
 
+    // The session's variables with a run's on top.
+    private static JsonElement Merge(Session? session, JsonElement variables)
+    {
+        var merged = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        if (session?.Variables is { ValueKind: JsonValueKind.Object } earlier)
+        {
+            foreach (var variable in earlier.EnumerateObject())
+            {
+                merged[variable.Name] = variable.Value;
+            }
+        }
+
+        foreach (var variable in variables.EnumerateObject())
+        {
+            merged[variable.Name] = variable.Value;
+        }
+
+        return JsonSerializer.SerializeToElement(merged);
+    }
+
     private static string? Text(JsonElement data, string name) =>
         data.ValueKind == JsonValueKind.Object && data.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 }
@@ -142,7 +166,7 @@ public sealed class TurnState
 }
 
 /// <summary>Follows one run: projects its events with content, and writes its turn.</summary>
-public sealed class RunFollower(IAppStore apps, IAgentPlane agents, RunTurnWriter writer, IEventProjector projector)
+public sealed class RunFollower(IAppStore apps, RunComponents components, RunTurnWriter writer)
 {
     /// <summary>Follows a run until it ends, or until the component's stream closes.</summary>
     public async ValueTask<FollowOutcome> FollowAsync(FollowedRun run, CancellationToken ct)
@@ -152,12 +176,9 @@ public sealed class RunFollower(IAppStore apps, IAgentPlane agents, RunTurnWrite
         var principal = app is null
             ? new Principal(run.Workspace, "system:follower", PrincipalKind.System).WithPermissions(["runs.read", "runs.read_content"])
             : AppRunner.AppPrincipal(app).WithPermissions(["runs.read", "runs.read_content"]);
-        var context = new ProjectionContext
-        {
-            Outcome = async c => await agents.GetRunAsync(principal, run.Run, c) is { } info ? new RunOutcome(info.Output, info.StructuredOutput, info.Cost) : null,
-        };
+        var context = new ProjectionContext { IncludeInternal = true };
         var state = new TurnState();
-        await foreach (var item in projector.Project(agents.ReadEventsAsync(principal, run.Run, 0, follow: true, includeTree: false, ct), context, ct))
+        await foreach (var item in components.ProjectAsync(principal, run.Run, context, ct))
         {
             if (!item.IsTransient && await writer.ApplyAsync(run, item, state, ct))
             {

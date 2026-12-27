@@ -131,7 +131,7 @@ public sealed class RunFollowerTests(PostgreSqlFixture postgres)
     private static (RunFollowerService Service, RunFollower Follower) Follower(RunnerRig rig, TimeSpan? lease = null)
     {
         var writer = new RunTurnWriter(rig.Sessions, rig.Links, TimeProvider.System);
-        var follower = new RunFollower(rig.Apps, rig.Agents, writer, new AgentsEventProjector());
+        var follower = new RunFollower(rig.Apps, new RunComponents(rig.Agents, rig.Links, new AgentsEventProjector()), writer);
         return (new RunFollowerService(rig.Jobs, follower, new FollowerOptions { Lease = lease ?? TimeSpan.FromSeconds(30), Renew = TimeSpan.FromMilliseconds(200), Retry = TimeSpan.Zero },
             TimeProvider.System, NullLogger<RunFollowerService>.Instance), follower);
     }
@@ -284,7 +284,7 @@ public sealed class LeaveTests(PostgreSqlFixture postgres)
     }
 
     private static LeaveCanceller Canceller(RunnerRig rig, TimeSpan grace) =>
-        new(new PostgreSqlRunWatch(rig.Source, TimeProvider.System), rig.Apps, rig.Agents,
+        new(new PostgreSqlRunWatch(rig.Source, TimeProvider.System), rig.Apps, new RunComponents(rig.Agents, rig.Links, new AgentsEventProjector()),
             new SystemScope(new LoggingSystemScopeAuditor(NullLogger<LoggingSystemScopeAuditor>.Instance), TimeProvider.System), TimeProvider.System,
             NullLogger<LeaveCanceller>.Instance)
         { Grace = grace };

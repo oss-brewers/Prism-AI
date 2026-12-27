@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Prism.Studio.Apps.Stores;
+using Prism.Studio.Planes;
 
 namespace Prism.Studio.Apps;
 
@@ -22,6 +23,8 @@ public static class AppsServiceCollectionExtensions
         services.TryAddSingleton<Projection.IEventProjector, Projection.AgentsEventProjector>();
         services.TryAddSingleton<Following.IRunFollowing, Following.RunFollowQueue>();
         services.TryAddSingleton<Following.RunTurnWriter>();
+        services.TryAddSingleton(sp => new Running.RunComponents(sp.GetRequiredService<IAgentPlane>(), sp.GetRequiredService<Stores.IRunLinkStore>(),
+            sp.GetRequiredService<Projection.IEventProjector>(), sp.GetService<IRunPlane>()));
         services.TryAddSingleton<Streams.RunStreams>();
         services.TryAddSingleton(new Streams.StreamLimits());
         services.TryAddSingleton<Following.IRunWatch, Following.PostgreSqlRunWatch>();

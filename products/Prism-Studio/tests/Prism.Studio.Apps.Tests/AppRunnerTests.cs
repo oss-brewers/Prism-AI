@@ -24,7 +24,7 @@ public sealed class RunnerRig : IAsyncDisposable
         Links = new PostgreSqlRunLinkStore(Source, TimeProvider.System);
         Jobs = new PostgreSqlJobQueue(Source, TimeProvider.System);
         Runner = new AppRunner(Apps, Sessions, Links, new PostgreSqlRunIdempotency(Source, TimeProvider.System), new PostgreSqlWorkspaceStates(Source), Agents, TimeProvider.System,
-            follow ? new Following.RunFollowQueue(Jobs) : null);
+            follow ? new Following.RunFollowQueue(Jobs) : null, runs: Runs);
     }
 
     public StudioDataSource Source { get; }
@@ -42,6 +42,13 @@ public sealed class RunnerRig : IAsyncDisposable
     public PostgreSqlRunLinkStore Links { get; }
 
     public FakeAgentPlane Agents { get; } = new FakeAgentPlane().AddAgent(new FakeAgent("support--triage", "v1") { Question = "Which order?" });
+
+    /// <summary>The flows the rig's runner starts (T7.6).</summary>
+    public FakeRunPlane Runs { get; } = new FakeRunPlane().AddWorkflow(new FakeWorkflow("support--flow", "1.0.0")
+    {
+        Result = System.Text.Json.JsonSerializer.SerializeToElement(new { node = "say", text = "Order A-7 shipped.", output = new { text = "Order A-7 shipped." } }),
+        Events = [("custom.conversation-variable-set", new { properties = new { Key = "order", Value = "A-7" } })],
+    });
 
     public AppRunner Runner { get; }
 
@@ -184,7 +191,7 @@ public sealed class AppRunnerTests(PostgreSqlFixture postgres)
         var flow = Make.App(slug: "flow", design: DesignKind.Flow);
         flow.PublishEntry(new AppEntry(ArtefactKind.Workflow, "support--flow", "v1"), DateTimeOffset.UtcNow);
         await rig.Apps.AddAsync(flow, Ct);
-        (await rig.Runner.StartAsync(Request(flow), Ct)).Error!.Code.Should().Be(StudioErrors.PlaneUnsupported);
+        (await rig.Runner.StartAsync(Request(flow), Ct)).Error!.Code.Should().Be("workflow.unknown", "a flow's app starts through the run plane, which knows no such version");
 
         await rig.WorkspaceAsync(Make.Acme, "suspended");
         (await rig.Runner.StartAsync(Request(live), Ct)).Error!.Code.Should().Be(StudioErrors.WorkspaceNotActive);

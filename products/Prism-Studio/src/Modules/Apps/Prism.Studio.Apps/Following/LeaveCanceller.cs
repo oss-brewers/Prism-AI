@@ -100,7 +100,7 @@ public sealed class PostgreSqlRunWatch(StudioDataSource source, TimeProvider tim
 /// <summary><c>cancelOnLeave</c> (L07, section 6): a chat app with the setting cancels its run a grace period after the run's only stream closes,
 /// unless one reopens, on this instance or another. The instance whose stream closed checks when the grace ends; the apps role's sweep catches the
 /// runs of an instance that stopped before it could.</summary>
-public sealed partial class LeaveCanceller(IRunWatch watch, IAppStore apps, IAgentPlane agents, SystemScope system, TimeProvider time,
+public sealed partial class LeaveCanceller(IRunWatch watch, IAppStore apps, RunComponents agents, SystemScope system, TimeProvider time,
     ILogger<LeaveCanceller> logger)
 {
     /// <summary>How long a run waits for a stream to reopen.</summary>

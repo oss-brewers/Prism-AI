@@ -133,6 +133,8 @@ Two projectors, one for each component, write one vocabulary.
 
 An `agent` node inside a flow produces the events of section 4.1 through the instance's own stream, since Prism-Agents' node forwards them as updates. They are projected with the node's id as their `nodeId`, so the overlay can open that node.
 
+As built (T7.6): Prism AI Workflow names the node pack's events `custom.node-started`, `custom.node-completed`, `custom.node-failed` and `custom.node-attachment` (the event's type, without `Event`, in kebab case), with the event's properties under `properties`; a conversation variable's `custom.conversation-variable-set`. A flow logs its agents' updates (`NotificationPolicy.LogAgentUpdates`), so their `content.delta` events have identifiers and a reconnection resumes after the last one it had; only an update the instance did not store is transient, with `message.snapshot`. Prism-Agents' agent node does not forward its run's events into the instance: the projection gives `agent.delegated` with the node and the child run's identifier when the node's port asks, and a client opens that run's own stream for its deltas and tool calls. The follower also receives `conversation.variables` when the run parks or ends, which no client stream carries, and writes them back over the session's. `RunComponents` reaches a run's component from its link: the stream, the follower and the run routes read and control an agent's run and a flow's alike.
+
 ### 4.3 Sequence and resumption
 
 | Rule | Detail |

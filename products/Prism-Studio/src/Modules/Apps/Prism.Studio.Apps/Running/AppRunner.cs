@@ -111,11 +111,13 @@ public interface IWorkspaceStates
     ValueTask<bool> IsActiveAsync(WorkspaceId workspace, CancellationToken ct);
 }
 
-/// <summary>The app runner for agents (T3.2; L07, sections 1, 2 and 8): load, authorise, admit, choose the entry, take the session, write the link
-/// and the user's message, start through the agent plane, and on a failed start mark the link and release the session. Flows arrive with T7.</summary>
+/// <summary>The app runner (T3.2, T7.6; L07, sections 1, 2 and 8): load, authorise, admit, choose the entry, take the session, write the link and the
+/// user's message, start through the agent plane for an agent or the run plane for a flow, and on a failed start mark the link and release the
+/// session. A flow's instance has the run's identifier as its idempotency key and the run's input as its context: the text, the form's fields, the
+/// session's conversation variables and its recent turns, and who asked.</summary>
 public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkStore links, IRunIdempotency idempotency, IWorkspaceStates workspaces,
     IAgentPlane agents, TimeProvider time, Following.IRunFollowing? following = null, Infrastructure.Limits.IRateLimiter? limiter = null,
-    IPermissionService? permissions = null, Design.IDesignVersions? versions = null) : IAppRunner
+    IPermissionService? permissions = null, Design.IDesignVersions? versions = null, IRunPlane? runs = null) : IAppRunner
 {
     /// <summary>The status of a link whose run did not start.</summary>
     public const string FailedToStart = "failed_to_start";
@@ -225,9 +227,10 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             }
         }
 
-        if (entry.Value.Kind != ArtefactKind.Agent)
+        var component = entry.Value.Kind == ArtefactKind.Workflow ? RunComponent.Workflow : RunComponent.Agents;
+        if (component == RunComponent.Workflow && runs is null)
         {
-            return StudioErrors.Create(StudioErrors.PlaneUnsupported, "A flow's app runs from T7.");
+            return StudioErrors.Create(StudioErrors.PlaneUnsupported, "This host does not run flows.");
         }
 
         // 3. Admit: a seen key returns the run it started.
@@ -238,7 +241,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             if (claim.Existing is { } existing)
             {
                 return claim.SameRequest
-                    ? new StartedRun(existing.Run, existing.Session, RunComponent.Agents) { Duplicate = true, Principal = principal.Value }
+                    ? new StartedRun(existing.Run, existing.Session, component) { Duplicate = true, Principal = principal.Value }
                     : new Error("studio.idempotency.mismatch", "The idempotency key was used for a different request.", ErrorKind.Conflict);
             }
         }
@@ -265,12 +268,12 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         }
 
         // 6. The link and the user's message, with the session taken, in one transaction.
-        var link = new RunLink(run, workspace, RunComponent.Agents, run.Value)
+        var link = new RunLink(run, workspace, component, run.Value)
         {
             App = app.Id,
             Design = app.DesignId,
             DesignVersion = designVersion,
-            Artefact = new ArtefactRef(ArtefactKind.Agent, entry.Value.Name, entry.Value.Version),
+            Artefact = new ArtefactRef(entry.Value.Kind, entry.Value.Name, entry.Value.Version),
             Session = session.Id,
             Mode = request.Mode,
             Trigger = request.Trigger,
@@ -291,6 +294,11 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         span?.SetTag(StudioTelemetry.DesignAttribute, app.DesignId.ToString());
         span?.SetTag(StudioTelemetry.VersionAttribute, app.LiveVersion ?? 0);
         StudioInstruments.AppOverhead.Record(time.GetElapsedTime(measure.Began).TotalSeconds, new KeyValuePair<string, object?>(StudioInstruments.AppKindAttribute, measure.Kind));
+        if (component == RunComponent.Workflow)
+        {
+            return await StartFlowAsync(request, app, entry.Value, run, session, principal.Value, ct);
+        }
+
         var componentSession = session.ComponentSession ?? ("ses_" + Guid.CreateVersion7(time.GetUtcNow()).ToString("N"));
         AgentRunStarted started;
         try
@@ -335,6 +343,62 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         return new StartedRun(run, session.Id, RunComponent.Agents) { Principal = principal.Value };
     }
 
+    // A flow's run (T7.6): an instance of the flow's artefact with the run's identifier as its key and the run's input as its context; the link
+    // records the instance, and the follower writes the turn.
+    private async Task<Result<StartedRun>> StartFlowAsync(AppRunRequest request, App app, AppEntry entry, RunId run, Session session, Principal principal, CancellationToken ct)
+    {
+        var workspace = app.Workspace;
+        FlowRunStarted started;
+        try
+        {
+            started = await runs!.StartAsync(principal, new FlowRunStart(entry.Name, entry.Version, run)
+            {
+                Context = await FlowContextAsync(request, session, principal, ct, run),
+                CorrelationId = session.Id.ToString(),
+                Initiator = principal.Subject,
+            }, ct);
+        }
+        catch (PlaneException failure)
+        {
+            await links.FinishAsync(workspace, run, FailedToStart, time.GetUtcNow(), null, ct);
+            await sessions.ReleaseAsync(workspace, session.Id, run, ct);
+            await ForgetAsync(request, app, ct);
+            return failure.Error;
+        }
+
+        await links.SetComponentRefAsync(workspace, run, started.InstanceId, ct);
+        if (following is not null)
+        {
+            await following.EnqueueAsync(new Following.FollowedRun(workspace, run, app.Id, session.Id), ct);
+        }
+
+        return new StartedRun(run, session.Id, RunComponent.Workflow) { Principal = principal };
+    }
+
+    /// <summary>The input of a flow's run (L07, section 1; the shape the node pack's Begin reads): the text, the form's fields, the session's
+    /// conversation variables and its recent turns, and who asked.</summary>
+    public async ValueTask<JsonElement> FlowContextAsync(AppRunRequest request, Session session, Principal principal, CancellationToken ct, RunId? run = null)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(principal);
+        var messages = await sessions.ReadMessagesAsync(session.Workspace, session.Id, ct);
+        // The earlier turns: the session's messages of runs other than this one, which has written its user's message already.
+        var history = messages.Where(m => m.Role is "user" or "assistant" && m.Run != null && m.Run != run).TakeLast(20).Select(m => new { role = m.Role, content = m.Text }).ToList();
+        return JsonSerializer.SerializeToElement(new
+        {
+            query = request.Input.Text,
+            inputs = request.Input.Fields,
+            history,
+            conversationTurns = history.Count(m => m.role == "user"),
+            variables = session.Variables,
+            userId = principal.Kind == PrincipalKind.User ? principal.Subject : null,
+            session = session.Id,
+        }, ContextJson);
+    }
+
+    private static readonly JsonSerializerOptions ContextJson = new(JsonSerializerDefaults.Web);
+
     /// <summary>A test run from the canvas (T6.6; L07, section 8): a builder runs a design's test publication as themselves, with the mode
     /// <c>test</c> and the trigger <c>editor</c>, which the link, the run's metadata and the component's record carry. No app and no session.</summary>
     public async Task<Result<StartedRun>> StartTestAsync(DesignTestRun request, CancellationToken ct)
@@ -346,12 +410,12 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             return StudioErrors.Create(StudioErrors.WorkspaceNotActive, $"The workspace '{workspace.Value}' is not active.");
         }
 
-        if (request.Entry.Kind != ArtefactKind.Agent)
+        var run = RunId.New(time);
+        if (request.Entry.Kind == ArtefactKind.Workflow)
         {
-            return StudioErrors.Create(StudioErrors.PlaneUnsupported, "A flow runs from T7.");
+            return await StartFlowTestAsync(request, run, ct);
         }
 
-        var run = RunId.New(time);
         var link = new RunLink(run, workspace, RunComponent.Agents, run.Value)
         {
             Design = request.Design,
@@ -386,6 +450,44 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         }
 
         return new StartedRun(run, null, RunComponent.Agents) { Principal = request.Principal };
+    }
+
+    // A test run of a flow (T7.6): an instance of the test publication's flow, with the message as its query, recorded in a link of its own.
+    private async Task<Result<StartedRun>> StartFlowTestAsync(DesignTestRun request, RunId run, CancellationToken ct)
+    {
+        if (runs is null)
+        {
+            return StudioErrors.Create(StudioErrors.PlaneUnsupported, "This host does not run flows.");
+        }
+
+        var workspace = request.Principal.Workspace;
+        var link = new RunLink(run, workspace, RunComponent.Workflow, run.Value)
+        {
+            Design = request.Design,
+            Artefact = request.Entry,
+            Mode = RunMode.Test,
+            Trigger = RunTrigger.Editor,
+            StartedByKind = request.Principal.Kind.ToString().ToLowerInvariant(),
+            StartedBy = request.Principal.Subject,
+            StartedAt = time.GetUtcNow(),
+        };
+        await links.BeginAsync(link, null, null, ct);
+        try
+        {
+            var started = await runs.StartAsync(request.Principal, new FlowRunStart(request.Entry.Name, request.Entry.Version, run)
+            {
+                Context = JsonSerializer.SerializeToElement(new { query = request.Text, userId = request.Principal.Kind == PrincipalKind.User ? request.Principal.Subject : null }, ContextJson),
+                Initiator = request.Principal.Subject,
+            }, ct);
+            await links.SetComponentRefAsync(workspace, run, started.InstanceId, ct);
+        }
+        catch (PlaneException failure)
+        {
+            await links.FinishAsync(workspace, run, FailedToStart, time.GetUtcNow(), null, ct);
+            return failure.Error;
+        }
+
+        return new StartedRun(run, null, RunComponent.Workflow) { Principal = request.Principal };
     }
 
     private async ValueTask ForgetAsync(AppRunRequest request, App app, CancellationToken ct)

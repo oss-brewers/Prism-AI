@@ -173,9 +173,9 @@ public sealed class StreamLimits(int perUser = StreamLimits.DefaultPerUser, int 
 }
 
 /// <summary>A client's stream of a run: a second, read-only projection, which emits and writes nothing else (L07, section 5).</summary>
-public sealed class RunStreams(IAgentPlane agents, IEventProjector projector)
+public sealed class RunStreams(Running.RunComponents components)
 {
-    /// <summary>The Studio events of a run for a principal, from after the event the client last had.</summary>
+    /// <summary>The Studio events of a run for a principal, from after the event the client last had: an agent's or a flow's alike (T7.6).</summary>
     public IAsyncEnumerable<StudioEvent> Open(Principal principal, RunId run, string? lastEventId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(principal);
@@ -183,8 +183,7 @@ public sealed class RunStreams(IAgentPlane agents, IEventProjector projector)
         {
             LastEventId = lastEventId,
             CanReadContent = principal.Kind != PrincipalKind.User || principal.Permissions.Contains("runs.read_content") || principal.Permissions.Contains("runs.start"),
-            Outcome = async c => await agents.GetRunAsync(principal, run, c) is { } info ? new RunOutcome(info.Output, info.StructuredOutput, info.Cost) : null,
         };
-        return projector.Project(agents.ReadEventsAsync(principal, run, 0, follow: true, includeTree: false, ct), context, ct);
+        return components.ProjectAsync(principal, run, context, ct);
     }
 }

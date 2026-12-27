@@ -18,7 +18,7 @@ namespace Prism.Studio.Server.Runs;
 
 /// <summary>The handlers of the run routes (L09, sections 3.2 and 3.3; L07, section 5): each resolves the run's link and app in the request's
 /// workspace, authorises the caller for the app as the runner does, and acts as the principal that the run carries.</summary>
-public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IAppStore apps, IRunLinkStore links, IAgentPlane agents, RunStreams streams,
+public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IAppStore apps, IRunLinkStore links, RunComponents agents, RunStreams streams,
     StreamLimits limits, LeaveCanceller leaving, IHostApplicationLifetime lifetime, TimeProvider time, IPermissionService permissions)
 {
     /// <summary>The longest wait a start may ask for.</summary>
