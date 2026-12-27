@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Prism.Agents;
 using Prism.Studio.Artefacts;
 using Prism.Studio.Extensions;
+using Prism.Studio.Nodes;
 using Prism.Studio.Stores.PostgreSql;
 
 namespace Prism.Studio.Runtime;
@@ -93,6 +94,14 @@ public static class StudioRuntimeServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Infrastructure.Health.ISystemHealthContributor, ArtefactReadHealth>());
         services.TryAddSingleton<StudioAgentSource>();
         services.AddSingleton<IAgentDefinitionSource>(sp => sp.GetRequiredService<StudioAgentSource>());
+
+        // Flows (T7.2): the node pack, the builders of flow plans, and the source Prism AI Workflow asks for published flows.
+        services.AddStudioNodes();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Flows.IFlowPlanBuilder, Flows.FlowPlanBuilderV1>());
+        services.TryAddSingleton<Flows.FlowPlanBuilders>();
+        services.TryAddSingleton<Flows.FlowPlanCache>();
+        services.TryAddSingleton<Flows.StudioWorkflowSource>();
+        services.AddSingleton<Prism.Workflows.Abstractions.IWorkflowDefinitionSource>(sp => sp.GetRequiredService<Flows.StudioWorkflowSource>());
         services.AddSingleton(new StudioRuntimeComposition(builder.HasReader));
         services.AddHostedService<StudioRuntimeValidation>();
         return services;

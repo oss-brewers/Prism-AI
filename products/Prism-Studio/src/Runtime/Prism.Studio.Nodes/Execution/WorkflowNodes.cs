@@ -35,8 +35,8 @@ public interface IWorkflowNodeFactory
     /// <summary>The node type it makes.</summary>
     string TypeId { get; }
 
-    /// <summary>Creates the executor that runs the node.</summary>
-    ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context);
+    /// <summary>Creates the executor that runs the node; the wiring attaches it to the host.</summary>
+    Executor CreateExecutor(NodeDefinition node, NodeBuildContext context);
 }
 
 /// <summary>A factory of a type whose descriptor is not built in, such as an extension's: it carries its descriptor itself.</summary>

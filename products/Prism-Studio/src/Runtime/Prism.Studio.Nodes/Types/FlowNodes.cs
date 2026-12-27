@@ -19,7 +19,7 @@ public abstract class FlowNodeFactory(string typeId) : IWorkflowNodeFactory
     public string TypeId { get; } = typeId ?? throw new ArgumentNullException(nameof(typeId));
 
     /// <inheritdoc />
-    public ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context)
+    public Executor CreateExecutor(NodeDefinition node, NodeBuildContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
         return Create(context.ExecutorId, node, context.Services);

@@ -141,7 +141,7 @@ public sealed class LoopContainerCompiler : IContainerNodeCompiler
     {
         ArgumentNullException.ThrowIfNull(compilation);
         var body = compilation.BindBody();
-        ExecutorBinding tail = new Tail(compilation.ExecutorIdFor("tail"), compilation.Node, compilation.Services, Containers.Inside(compilation.Services, compilation.Node, VariableScopes.Loop));
+        var tail = compilation.Attach(new Tail(compilation.ExecutorIdFor("tail"), compilation.Node, compilation.Services, Containers.Inside(compilation.Services, compilation.Node, VariableScopes.Loop)));
         compilation.Builder.BindExecutor(tail);
         compilation.Builder.AddEdge<NodeActivation>(compilation.Executor, body.Entry, activation => activation?.Port == LoopNodeFactory.BodyPort);
         foreach (var last in body.Exits)
@@ -410,7 +410,7 @@ public sealed class ParallelContainerCompiler : IContainerNodeCompiler
             exit => exit,
             exit => (IReadOnlyList<int>)[.. entries.Select((entry, index) => (entry, index)).Where(branch => Reaches(branch.entry, exit, graph)).Select(branch => branch.index)],
             StringComparer.Ordinal);
-        ExecutorBinding join = new Join(compilation.ExecutorIdFor("join"), compilation.Node, entries.Count, branchesOf, compilation.Services, Containers.Inside(compilation.Services, compilation.Node, scope: null));
+        var join = compilation.Attach(new Join(compilation.ExecutorIdFor("join"), compilation.Node, entries.Count, branchesOf, compilation.Services, Containers.Inside(compilation.Services, compilation.Node, scope: null)));
         compilation.Builder.BindExecutor(join);
         foreach (var entry in body.Entries)
         {

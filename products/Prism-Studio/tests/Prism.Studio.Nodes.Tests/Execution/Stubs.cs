@@ -54,7 +54,7 @@ internal sealed class StubNodeFactory(
         BodyValues = bodyValues ?? [],
     };
 
-    public ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context) =>
+    public Executor CreateExecutor(NodeDefinition node, NodeBuildContext context) =>
         new StubExecutor(idOverride ?? context.ExecutorId, node, new StubServices(context.Services, time, limits), log, time as Microsoft.Extensions.Time.Testing.FakeTimeProvider);
 
     private sealed class StubExecutor(string executorId, NodeDefinition node, IServiceProvider services, StubLog log, Microsoft.Extensions.Time.Testing.FakeTimeProvider? fake)

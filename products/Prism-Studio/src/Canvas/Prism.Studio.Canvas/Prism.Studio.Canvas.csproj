@@ -14,12 +14,6 @@
     <EmbeddedResource Include="Validation/Messages/*.json" LogicalName="Prism.Studio.Canvas.Messages.%(Filename)%(Extension)" WithCulture="false" />
   </ItemGroup>
   <ItemGroup>
-    <!-- The moved compiler, which built an Agent Framework workflow straight from a canvas: set aside, referenced by nothing and never
-         compiled. T6 writes the compilers to plans; T7.2 takes its builder half into the runtime. -->
-    <Compile Remove="Legacy/**" />
-    <None Include="Legacy/**/*.cs" />
-  </ItemGroup>
-  <ItemGroup>
     <ProjectReference Include="..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
   </ItemGroup>
   <ItemGroup>

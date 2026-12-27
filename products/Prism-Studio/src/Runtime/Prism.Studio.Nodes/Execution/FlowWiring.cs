@@ -1,11 +1,11 @@
 using System.Collections.Frozen;
 using System.Text.Json;
 using Microsoft.Agents.AI.Workflows;
-
 using Prism.Studio.Canvas;
 using Prism.Studio.Canvas.Nodes;
 using Prism.Studio.Canvas.References;
 using Prism.Studio.Nodes;
+using Prism.Studio.Plans;
 
 namespace Prism.Studio.Nodes.Execution;
 
@@ -69,8 +69,12 @@ public sealed class ContainerCompilation
     private readonly Func<BodyBinding> _bindBody;
     private readonly Func<CompiledWorkflow> _compileBody;
 
-    internal ContainerCompilation(CanvasNode node, WorkflowBuilder builder, ExecutorBinding executor, IServiceProvider services, Func<BodyBinding> bindBody, Func<CompiledWorkflow> compileBody)
+    private readonly IExecutorAttacher _attacher = PlainAttacher.Instance;
+
+    internal ContainerCompilation(CanvasNode node, WorkflowBuilder builder, ExecutorBinding executor, IServiceProvider services, Func<BodyBinding> bindBody, Func<CompiledWorkflow> compileBody,
+        IExecutorAttacher? attacher = null)
     {
+        _attacher = attacher ?? PlainAttacher.Instance;
         Node = node;
         Builder = builder;
         Executor = executor;
@@ -93,6 +97,9 @@ public sealed class ContainerCompilation
 
     /// <summary>The id an executor the compiler adds for the container should have, from a role such as <c>exit</c>.</summary>
     public string ExecutorIdFor(string role) => $"{FlowWiring.ExecutorId(Node)}:{role}";
+
+    /// <summary>Attaches an executor the compiler adds for the container, such as a loop's tail: plumbing, which no tenant may gate.</summary>
+    public ExecutorBinding Attach(Executor executor) => _attacher.Attach(executor, NodeAttachment.Plumbing);
 
     /// <summary>Binds the body's nodes and edges into the same workflow (Loop, Parallel); the compiler connects its entry and exits.</summary>
     public BodyBinding BindBody() => _bindBody();
@@ -190,15 +197,16 @@ public sealed class FlowWiring(NodeFactories factories)
     /// input as JSON, keeps it in the workflow state and activates Begin; otherwise it starts at Begin.</summary>
     /// <exception cref="InvalidOperationException">A node's type is not run by this host.</exception>
     public CompiledWorkflow Wire(CanvasDocument document, string definitionHash, WorkspaceId workspace, IServiceProvider services, RunActivationContext? run = null,
-        bool forRun = true)
+        bool forRun = true, IExecutorAttacher? attacher = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(services);
-        var compilation = new Compilation(factories, document, workspace, services, run);
+        var attach = attacher ?? PlainAttacher.Instance;
+        var compilation = new Compilation(factories, document, workspace, services, run, attach);
         var root = new Placement(null, null);
         var bindings = compilation.CreateBindings(document.Graph, root);
         var begin = document.Nodes.First(node => node.Type == "begin");
-        ExecutorBinding input = new RunInputExecutor();
+        var input = attach.Attach(new RunInputExecutor(), NodeAttachment.Plumbing);
         var builder = new WorkflowBuilder(forRun ? input : bindings[begin.Id]);
         compilation.Wire(builder, document.Graph, bindings, root, definitionHash, entries =>
         {
@@ -217,12 +225,24 @@ public sealed class FlowWiring(NodeFactories factories)
     /// container's outputs once the body has come to an end.</summary>
     /// <exception cref="KeyNotFoundException">No container of the flow has the id.</exception>
     public CompiledWorkflow WireItemBody(CanvasDocument document, string definitionHash, string containerId, WorkspaceId workspace, IServiceProvider services,
-        RunActivationContext? run = null)
+        RunActivationContext? run = null, IExecutorAttacher? attacher = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentException.ThrowIfNullOrWhiteSpace(containerId);
         ArgumentNullException.ThrowIfNull(services);
-        return new Compilation(factories, document, workspace, services, run).CompileItem(containerId, definitionHash);
+        return new Compilation(factories, document, workspace, services, run, attacher ?? PlainAttacher.Instance).CompileItem(containerId, definitionHash);
+    }
+
+    /// <summary>Wires a published flow plan for an instance (L05, section 4.1): its graph and variables as a document; the version names the
+    /// workflow, and a version <c>&lt;version&gt;:&lt;container&gt;</c> is an item's body of that container.</summary>
+    public CompiledWorkflow Wire(FlowPlan plan, string version, WorkspaceId workspace, IServiceProvider services, RunActivationContext? run, IExecutorAttacher? attacher = null)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        var document = FlowPlanDocuments.ToDocument(plan);
+        var (_, container) = ItemBodies.Parse(version);
+        return container is null
+            ? Wire(document, version, workspace, services, run, forRun: true, attacher)
+            : WireItemBody(document, version, container, workspace, services, run, attacher);
     }
 
     // Where the nodes of a graph stand: the innermost loop and iteration whose bodies hold them, and the counter of the
@@ -234,7 +254,8 @@ public sealed class FlowWiring(NodeFactories factories)
 
     private sealed record WiredGraph(IReadOnlyDictionary<string, ExecutorBinding> Entries, IReadOnlyDictionary<string, ExecutorBinding> Exits);
 
-    private sealed class Compilation(NodeFactories factories, CanvasDocument document, WorkspaceId workspace, IServiceProvider services, RunActivationContext? run)
+    private sealed class Compilation(NodeFactories factories, CanvasDocument document, WorkspaceId workspace, IServiceProvider services, RunActivationContext? run,
+        IExecutorAttacher attacher)
     {
         public Dictionary<string, string> NodeMap { get; } = new(StringComparer.Ordinal);
 
@@ -249,7 +270,8 @@ public sealed class FlowWiring(NodeFactories factories)
                 var executorId = ExecutorId(node);
                 var nodeServices = new NodeServices(services, run, new CanvasNodePlacement(document, node.Id, placement.Loop, placement.Item),
                     new NodeRequestPorts(RequestKinds(factories.Descriptor(node.Type))), placement.Steps);
-                var binding = factory.CreateExecutor(new NodeDefinition(node.Id, node.Type, node.Config) { DisplayName = node.Name }, new BuildContext(workspace, executorId, nodeServices));
+                var executor = factory.CreateExecutor(new NodeDefinition(node.Id, node.Type, node.Config) { DisplayName = node.Name }, new BuildContext(workspace, executorId, nodeServices));
+                var binding = attacher.Attach(executor, NodeAttachments.Of(node.Type));
                 if (binding.Id != executorId)
                 {
                     throw new InvalidOperationException($"The factory of '{node.Type}' made an executor with the id '{binding.Id}'; it must be '{executorId}', so that checkpoints can be traced back to the node.");
@@ -271,10 +293,11 @@ public sealed class FlowWiring(NodeFactories factories)
                 builder.BindExecutor(bindings[node.Id]);
 
                 // A request port of each kind the node may ask with: the node sends its question there, addressed to it, and the port hands
-                // the reply back.
-                foreach (var kind in RequestKinds(factories.Descriptor(node.Type)).Order(StringComparer.Ordinal))
+                // the reply back. A gate of the host asks through the host, not a port of its own.
+                IEnumerable<string> kinds = NodeAttachments.Of(node.Type) == NodeAttachment.Gate ? [] : RequestKinds(factories.Descriptor(node.Type));
+                foreach (var kind in kinds.Order(StringComparer.Ordinal))
                 {
-                    var port = RequestPort.Create<JsonElement, JsonElement>(NodeRequestKinds.PortId(kind, node.Id)).BindAsExecutor();
+                    var port = attacher.Raw(RequestPort.Create<JsonElement, JsonElement>(NodeRequestKinds.PortId(kind, node.Id)).BindAsExecutor());
                     builder.AddEdge<JsonElement>(bindings[node.Id], port, question => question.ValueKind == JsonValueKind.Object);
                     builder.AddEdge<JsonElement>(port, bindings[node.Id], reply => reply.ValueKind != JsonValueKind.Undefined);
                 }
@@ -300,7 +323,8 @@ public sealed class FlowWiring(NodeFactories factories)
                     bindings[node.Id],
                     containerServices,
                     () => BindBody(builder, node.Body!, inner, definitionHash),
-                    () => CompileBody(node, inner with { Steps = new RunStepCounter() }, definitionHash)));
+                    () => CompileBody(node, inner with { Steps = new RunStepCounter() }, definitionHash),
+                    attacher));
                 entries[node.Id] = container.Entry;
                 exits[node.Id] = container.Exit;
             }
@@ -346,7 +370,7 @@ public sealed class FlowWiring(NodeFactories factories)
         {
             var body = container.Body!;
             var bindings = CreateBindings(body, placement);
-            ExecutorBinding input = new RunInputExecutor();
+            var input = attacher.Attach(new RunInputExecutor(), NodeAttachment.Plumbing);
             var builder = new WorkflowBuilder(input);
             Wire(builder, body, bindings, placement, definitionHash, entries => builder.AddEdge(input, entries[Entries(body)[0]]));
             var map = body.Nodes.ToFrozenDictionary(node => node.Id, ExecutorId, StringComparer.Ordinal);
@@ -361,11 +385,11 @@ public sealed class FlowWiring(NodeFactories factories)
             var inner = outer with { Item = container.Id };
             var body = container.Body!;
             var bindings = CreateBindings(body, inner);
-            ExecutorBinding input = new ItemInputExecutor(container.Id, services.GetService(typeof(IRunBlobStore)) as IRunBlobStore, run);
+            var input = attacher.Attach(new ItemInputExecutor(container.Id, services.GetService(typeof(IRunBlobStore)) as IRunBlobStore, run), NodeAttachment.Plumbing);
             var builder = new WorkflowBuilder(input);
             var wired = Wire(builder, body, bindings, inner, definitionHash, entries => builder.AddEdge(input, entries[Entries(body)[0]]));
             var placement = new CanvasNodePlacement(document, container.Id, inner.Loop, inner.Item);
-            ExecutorBinding output = new ItemOutputExecutor(container, new NodeServices(services, run, placement, new NodeRequestPorts(new HashSet<string>(StringComparer.Ordinal)), inner.Steps));
+            var output = attacher.Attach(new ItemOutputExecutor(container, new NodeServices(services, run, placement, new NodeRequestPorts(new HashSet<string>(StringComparer.Ordinal)), inner.Steps)), NodeAttachment.Plumbing);
             builder.BindExecutor(output);
             foreach (var last in body.Nodes.Where(node => body.Edges.All(edge => edge.From != node.Id)))
             {
