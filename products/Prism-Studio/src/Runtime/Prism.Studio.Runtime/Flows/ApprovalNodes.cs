@@ -145,14 +145,12 @@ public sealed class ApprovalNodeCompiler : IContainerNodeCompiler
     /// <summary>The id of the decision executor of a node of a type that waits for approval: <c>&lt;type&gt;:&lt;node&gt;:decision</c>.</summary>
     public static string DecisionId(string nodeId, string typeId = ApprovalNodeFactory.TypeIdValue) => $"{typeId}:{nodeId}:decision";
 
-    /// <summary>An assignee of the node as Prism AI Workflow names it: <c>user:&lt;subject&gt;</c> as the subject; <c>group:</c> and <c>role:</c>
-    /// as groups.</summary>
+    /// <summary>An assignee of the node as Prism AI Workflow names it: a person, <c>user:&lt;id&gt;</c>, is already the subject Studio gives the
+    /// component (the decider's <c>sub</c>), and stays as it is; <c>role:</c> is a group; <c>group:</c> and anything else are as written.</summary>
     public static string Assignee(string assignee)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(assignee);
-        return assignee.StartsWith("user:", StringComparison.Ordinal) ? assignee["user:".Length..]
-            : assignee.StartsWith("role:", StringComparison.Ordinal) ? "group:" + assignee
-            : assignee;
+        return assignee.StartsWith("role:", StringComparison.Ordinal) ? "group:" + assignee : assignee;
     }
 
     /// <summary>The gate of an approval node's configuration.</summary>

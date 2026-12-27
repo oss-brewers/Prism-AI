@@ -21,16 +21,16 @@ public sealed class CompositeNodeEdgeTests
         using (TenantScope.Begin(Plans.Acme.Value))
         {
             var approval = (await rig.Approvals.ListForInstanceAsync(instance, FlowRig.Ct)).Single();
-            approval.Assignees.Should().Equal("dana");
+            approval.Assignees.Should().Equal("user:dana");
             approval.ProposedInputJson.Should().Contain("\"\"", "the question is empty");
-            var dana = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "dana")], "test", "sub", "groups"));
+            var dana = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "user:dana")], "test", "sub", "groups"));
             (await rig.Services.GetRequiredService<IApprovalService>().ApplyDecisionAsync(approval.ApprovalId, new ApprovalDecisionInput { Decision = ApprovalOutcomeKind.Approve },
                 dana, Plans.Acme.Value, FlowRig.Ct)).Kind.Should().Be(DecisionResultKind.Accepted);
         }
 
         var ended = await rig.EndedAsync(instance);
         ended.Status.Should().Be(InstanceStatus.Completed, ended.TerminalReason);
-        FlowRig.Result(ended).GetProperty("text").GetString().Should().Be("approved by dana");
+        FlowRig.Result(ended).GetProperty("text").GetString().Should().Be("approved by user:dana");
     }
 
     [Fact]

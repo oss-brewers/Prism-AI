@@ -90,13 +90,13 @@ public sealed class ApprovalNodeTests
         await using var _ = rig;
         var approval = await PendingAsync(rig, instance);
         approval.ExecutorId.Should().Be(ApprovalNodeCompiler.DecisionId("ok"));
-        approval.Assignees.Should().Equal("dana");
+        approval.Assignees.Should().Equal("user:dana");
         JsonElement.Parse(approval.ProposedInputJson!).EnumerateObject().Single(p => p.NameEquals("title") || p.NameEquals("Title")).Value.GetString()
             .Should().Be("Refund order 7?", "the approvers see the rendered question");
 
-        (await DecideAsync(rig, approval.ApprovalId, Person("dana"), ApprovalOutcomeKind.Approve)).Kind.Should().Be(DecisionResultKind.Accepted);
+        (await DecideAsync(rig, approval.ApprovalId, Person("user:dana"), ApprovalOutcomeKind.Approve)).Kind.Should().Be(DecisionResultKind.Accepted);
 
-        (await TextAsync(rig, instance)).Should().Be("approved by dana");
+        (await TextAsync(rig, instance)).Should().Be("approved by user:dana");
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public sealed class ApprovalNodeTests
         await using var _ = rig;
         var approval = await PendingAsync(rig, instance);
 
-        (await DecideAsync(rig, approval.ApprovalId, Person("ann"), ApprovalOutcomeKind.Approve)).Kind.Should().Be(DecisionResultKind.QuorumPending);
+        (await DecideAsync(rig, approval.ApprovalId, Person("user:ann"), ApprovalOutcomeKind.Approve)).Kind.Should().Be(DecisionResultKind.QuorumPending);
         (await rig.UntilAsync(instance, _ => true)).Status.Should().Be(InstanceStatus.AwaitingApproval, "one approval of two does not move the instance");
         (await DecideAsync(rig, approval.ApprovalId, Person("cy", "finance"), ApprovalOutcomeKind.Approve)).Kind.Should().Be(DecisionResultKind.Accepted);
 
@@ -119,14 +119,14 @@ public sealed class ApprovalNodeTests
         var (branch, branching) = await StartAsync(PersonFlows.Config(), "run_reject_1");
         await using (branch)
         {
-            await DecideAsync(branch, (await PendingAsync(branch, branching)).ApprovalId, Person("dana"), ApprovalOutcomeKind.Reject, "No budget.");
+            await DecideAsync(branch, (await PendingAsync(branch, branching)).ApprovalId, Person("user:dana"), ApprovalOutcomeKind.Reject, "No budget.");
             (await TextAsync(branch, branching)).Should().Be("rejected: No budget.");
         }
 
         var (end, ending) = await StartAsync(PersonFlows.Config(onRejection: "end"), "run_reject_2");
         await using (end)
         {
-            await DecideAsync(end, (await PendingAsync(end, ending)).ApprovalId, Person("dana"), ApprovalOutcomeKind.Reject, "No budget.");
+            await DecideAsync(end, (await PendingAsync(end, ending)).ApprovalId, Person("user:dana"), ApprovalOutcomeKind.Reject, "No budget.");
             (await end.EndedAsync(ending)).Status.Should().Be(InstanceStatus.DeadStopped);
         }
     }
@@ -160,16 +160,16 @@ public sealed class ApprovalNodeTests
         await using (allowed)
         {
             var approval = await PendingAsync(allowed, allowing);
-            (await DecideAsync(allowed, approval.ApprovalId, Person("dana"), ApprovalOutcomeKind.ApproveWithModification, modified: new { title = "Refund order 7?", details = " (Amount 10)" }))
+            (await DecideAsync(allowed, approval.ApprovalId, Person("user:dana"), ApprovalOutcomeKind.ApproveWithModification, modified: new { title = "Refund order 7?", details = " (Amount 10)" }))
                 .Kind.Should().Be(DecisionResultKind.Accepted);
-            (await TextAsync(allowed, allowing)).Should().Be("approved by dana (Amount 10)");
+            (await TextAsync(allowed, allowing)).Should().Be("approved by user:dana (Amount 10)");
         }
 
         var (refused, refusing) = await StartAsync(PersonFlows.Config(), "run_modify_2");
         await using (refused)
         {
             var approval = await PendingAsync(refused, refusing);
-            (await DecideAsync(refused, approval.ApprovalId, Person("dana"), ApprovalOutcomeKind.ApproveWithModification, modified: new { title = "x", details = "y" }))
+            (await DecideAsync(refused, approval.ApprovalId, Person("user:dana"), ApprovalOutcomeKind.ApproveWithModification, modified: new { title = "x", details = "y" }))
                 .Kind.Should().NotBe(DecisionResultKind.Accepted);
         }
     }
@@ -264,7 +264,7 @@ public sealed class ApprovalNodeUnitTests
 
         var built = gate.Build();
         built.Mode.Should().Be(ExecutionMode.RequireApproval);
-        built.Assignees.Should().Equal("dana", "group:finance", "group:role:admin", "plain");
+        built.Assignees.Should().Equal("user:dana", "group:finance", "group:role:admin", "plain");
         (built.RequiredApprovers, built.Expiry, built.OnExpiry, built.OnRejection, built.AllowModification, built.Locked)
             .Should().Be((2, TimeSpan.FromHours(1), ExpiryAction.AutoApprove, RejectionAction.DeadStop, true, true));
 
