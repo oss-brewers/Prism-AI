@@ -17,9 +17,9 @@ using PrismRag.SharedKernel.Ids;
 namespace PrismRag.Ingestion.Stages;
 
 /// <summary>What an enricher answered for some content (table <c>enrichment_cache</c>), keyed by the enricher, the model and the enricher's key.</summary>
-internal sealed class EnrichmentCacheEntry : IWorkspaceOwned
+internal sealed class EnrichmentCacheEntry : ITenantOwned
 {
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     /// <summary>The SHA-256 of the enricher, the model and the enricher's own key, in lower-case hexadecimal.</summary>
     public string Key { get; set; } = string.Empty;
@@ -41,11 +41,11 @@ internal sealed class EnrichmentCacheEntryConfiguration : IEntityTypeConfigurati
     public void Configure(EntityTypeBuilder<EnrichmentCacheEntry> builder)
     {
         builder.ToTable("enrichment_cache");
-        builder.HasKey(entry => new { entry.WorkspaceId, entry.Key });
+        builder.HasKey(entry => new { entry.TenantId, entry.Key });
         builder.Property(entry => entry.Key).HasMaxLength(64);
         builder.HasIndex(entry => entry.CreatedAt);
-        builder.HasIndex(entry => new { entry.WorkspaceId, entry.DocumentId });
-        builder.HasIndex(entry => new { entry.WorkspaceId, entry.DatasetId });
+        builder.HasIndex(entry => new { entry.TenantId, entry.DocumentId });
+        builder.HasIndex(entry => new { entry.TenantId, entry.DatasetId });
     }
 }
 
@@ -79,7 +79,7 @@ internal sealed class EnrichmentCache(Infrastructure.IngestionDbContext context,
         var dataset = owner?.Dataset.Value;
         var document = owner?.Document?.Value;
         await context.Database.ExecuteSqlAsync(
-            $"INSERT INTO enrichment_cache (workspace_id, key, value, created_at, dataset_id, document_id) VALUES ({workspace}, {key}, {value}, {now}, CAST({dataset} AS uuid), CAST({document} AS uuid)) ON CONFLICT DO NOTHING",
+            $"INSERT INTO enrichment_cache (tenant_id, key, value, created_at, dataset_id, document_id) VALUES ({workspace}, {key}, {value}, {now}, CAST({dataset} AS uuid), CAST({document} AS uuid)) ON CONFLICT DO NOTHING",
             cancellationToken).ConfigureAwait(false);
     }
 }
@@ -91,7 +91,7 @@ internal sealed class EnrichmentCache(Infrastructure.IngestionDbContext context,
 /// batches that run at once, so it is used one call at a time.
 /// </summary>
 internal sealed class IngestionEnrichmentContext(
-    WorkspaceId workspace,
+    TenantId workspace,
     DatasetId dataset,
     DocumentId document,
     string documentName,
@@ -109,7 +109,7 @@ internal sealed class IngestionEnrichmentContext(
 
     public ConcurrentQueue<StageWarning> Warnings { get; } = new();
 
-    public override WorkspaceId Workspace => workspace;
+    public override TenantId Workspace => workspace;
 
     public override DatasetId Dataset => dataset;
 

@@ -10,7 +10,7 @@ namespace PrismRag.Templates.Domain;
 /// A tenant's template (L02, section 4; L04, section 6): its draft, and the numbers of its latest and current published
 /// versions. Built-in templates are not rows: they ship in the module and are read from it.
 /// </summary>
-internal sealed partial class Template : AggregateRoot<Guid>, IWorkspaceOwned
+internal sealed partial class Template : AggregateRoot<Guid>, ITenantOwned
 {
     public const int MaximumNameLength = 64;
 
@@ -27,7 +27,7 @@ internal sealed partial class Template : AggregateRoot<Guid>, IWorkspaceOwned
         Sharing = TenantSharing;
     }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     /// <summary>The kind's wire name.</summary>
     public string Kind { get; private set; }
@@ -61,9 +61,9 @@ internal sealed partial class Template : AggregateRoot<Guid>, IWorkspaceOwned
     /// <summary>Whether a name is one a tenant's template may have: lower case words joined by hyphens, at most 64 characters.</summary>
     public static bool IsTenantName(string? name) => name is { Length: > 0 and <= MaximumNameLength } && NamePattern().IsMatch(name);
 
-    public static Template Create(Guid id, WorkspaceId workspace, TemplateKind kind, string name, string owner, DateTimeOffset now) => new(id)
+    public static Template Create(Guid id, TenantId workspace, TemplateKind kind, string name, string owner, DateTimeOffset now) => new(id)
     {
-        WorkspaceId = workspace,
+        TenantId = workspace,
         Kind = kind.ToWire(),
         Name = name,
         OwnerSubject = owner,
@@ -93,11 +93,11 @@ internal sealed partial class Template : AggregateRoot<Guid>, IWorkspaceOwned
     public TemplateVersion Publish(Guid versionId, string identity, string document, string source, string refs, string? notes, string by, DateTimeOffset now)
     {
         var number = (LatestVersion ?? 0) + 1;
-        var version = TemplateVersion.Create(versionId, WorkspaceId, Id, number, identity, document, source, refs, notes, by, now);
+        var version = TemplateVersion.Create(versionId, TenantId, Id, number, identity, document, source, refs, notes, by, now);
         LatestVersion = number;
         CurrentVersion = number;
         UpdatedAt = now;
-        AddDomainEvent(new TemplateVersionPublished(WorkspaceId, Id, Kind, Name, number, versionId, identity, now));
+        AddDomainEvent(new TemplateVersionPublished(TenantId, Id, Kind, Name, number, versionId, identity, now));
         return version;
     }
 
@@ -116,7 +116,7 @@ internal sealed partial class Template : AggregateRoot<Guid>, IWorkspaceOwned
 /// A published version: the resolved document, its identity and what it pinned. Immutable but for its state, which the
 /// database's trigger enforces.
 /// </summary>
-internal sealed class TemplateVersion : IWorkspaceOwned
+internal sealed class TemplateVersion : ITenantOwned
 {
     private TemplateVersion()
     {
@@ -130,7 +130,7 @@ internal sealed class TemplateVersion : IWorkspaceOwned
 
     public Guid Id { get; private set; }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public Guid TemplateId { get; private set; }
 
@@ -160,10 +160,10 @@ internal sealed class TemplateVersion : IWorkspaceOwned
 
     public bool IsRetired => State == TemplateWire.Retired;
 
-    public static TemplateVersion Create(Guid id, WorkspaceId workspace, Guid template, int number, string identity, string document, string source, string refs, string? notes, string by, DateTimeOffset now) => new()
+    public static TemplateVersion Create(Guid id, TenantId workspace, Guid template, int number, string identity, string document, string source, string refs, string? notes, string by, DateTimeOffset now) => new()
     {
         Id = id,
-        WorkspaceId = workspace,
+        TenantId = workspace,
         TemplateId = template,
         Number = number,
         Identity = identity,
@@ -189,4 +189,4 @@ internal sealed class TemplateVersion : IWorkspaceOwned
 }
 
 /// <summary>A version was published; it becomes <see cref="TemplatePublished"/> in the outbox.</summary>
-internal sealed record TemplateVersionPublished(WorkspaceId Workspace, Guid Template, string Kind, string Name, int Version, Guid VersionId, string Identity, DateTimeOffset OccurredAt) : IDomainEvent;
+internal sealed record TemplateVersionPublished(TenantId Workspace, Guid Template, string Kind, string Name, int Version, Guid VersionId, string Identity, DateTimeOffset OccurredAt) : IDomainEvent;

@@ -325,7 +325,7 @@ public sealed class ScaleTenancyScenario
             for (var job = 0; job < jobs; job++)
             {
                 await queue.EnqueueAsync(
-                    new JobEnvelope { JobId = $"{workspace}-{job}", Queue = FairnessQueue, JobType = "scale.fairness", Workspace = WorkspaceId.Parse(workspace), FairShareKey = workspace },
+                    new JobEnvelope { JobId = $"{workspace}-{job}", Queue = FairnessQueue, JobType = "scale.fairness", Workspace = TenantId.Parse(workspace), FairShareKey = workspace },
                     null,
                     token);
             }

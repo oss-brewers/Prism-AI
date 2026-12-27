@@ -50,9 +50,9 @@ public sealed class SearchMaintenanceUnitTests
         SearchMaintenance.CheckTarget(services, current, "postgres")!.Code.Should().Be(SearchMaintenanceErrorCodes.SameStore);
         SearchMaintenance.CheckTarget(services, current, "elasticsearch")!.Code.Should().Be(SearchMaintenanceErrorCodes.UnknownTarget);
         SearchMaintenance.CheckTarget(services, current, "qdrant").Should().BeNull();
-        new DatasetVerification(DatasetId.New(), WorkspaceId.New(), 2, 2, 1, 0).Matches.Should().BeTrue();
-        new DatasetVerification(DatasetId.New(), WorkspaceId.New(), 2, 1, 1, 0).Matches.Should().BeFalse();
-        new DatasetVerification(DatasetId.New(), WorkspaceId.New(), 2, 2, 1, 1).Matches.Should().BeFalse();
+        new DatasetVerification(DatasetId.New(), TenantId.New(), 2, 2, 1, 0).Matches.Should().BeTrue();
+        new DatasetVerification(DatasetId.New(), TenantId.New(), 2, 1, 1, 0).Matches.Should().BeFalse();
+        new DatasetVerification(DatasetId.New(), TenantId.New(), 2, 2, 1, 1).Matches.Should().BeFalse();
     }
 
     private sealed class Store(string key) : ISearchIndexProvider

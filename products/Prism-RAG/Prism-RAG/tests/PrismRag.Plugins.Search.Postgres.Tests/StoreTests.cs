@@ -16,7 +16,7 @@ internal static class Store
     public static CollectionSpec Spec(int dimensions = 4) => new(CollectionName.Chunks(dimensions),
         [FieldSpec.Keyword(IndexFields.Kind), FieldSpec.Integer(IndexFields.Ordinal), FieldSpec.Text(IndexFields.Text), FieldSpec.Boolean(IndexFields.Available), FieldSpec.DenseVector(IndexFields.Vector, dimensions)]);
 
-    public static IndexScope Own() => new(WorkspaceId.New(), DatasetId.New());
+    public static IndexScope Own() => new(TenantId.New(), DatasetId.New());
 
     public static IndexRecord Record(IndexScope scope, string id, string text, DocumentId? document = null, int generation = 1, int? ordinal = null, float[]? vector = null)
     {
@@ -44,7 +44,7 @@ internal static class Store
         await using var connection = new NpgsqlConnection(database);
         await connection.OpenAsync(Cancellation);
         await using var transaction = await connection.BeginTransactionAsync(Cancellation);
-        await using (var setup = new NpgsqlCommand("SET LOCAL ROLE prismrag_app; SELECT set_config('prismrag.workspace_id', @workspace, true)", connection, transaction))
+        await using (var setup = new NpgsqlCommand("SET LOCAL ROLE prismrag_app; SELECT set_config('prism.tenant_id', @workspace, true)", connection, transaction))
         {
             setup.Parameters.AddWithValue("workspace", workspace ?? string.Empty);
             await setup.ExecuteNonQueryAsync(Cancellation);
@@ -125,7 +125,7 @@ public sealed class CollectionLifecycleTests
         var database = Store.Database(provider.Store);
         (await Store.ScalarAsync(database, "SELECT count(*) FROM pg_class WHERE relname LIKE 'chunks\\_d4%' AND relkind IN ('r', 'p')")).Should().Be("5");
         (await Store.ScalarAsync(database, "SELECT count(*) FROM pg_class WHERE relname LIKE 'chunks\\_d4%' AND relkind IN ('r', 'p') AND relrowsecurity")).Should().Be("5");
-        (await Store.ScalarAsync(database, "SELECT count(*) FROM pg_policies WHERE tablename LIKE 'chunks\\_d4%' AND policyname = 'workspace_isolation'")).Should().Be("5");
+        (await Store.ScalarAsync(database, "SELECT count(*) FROM pg_policies WHERE tablename LIKE 'chunks\\_d4%' AND policyname = 'tenant_isolation'")).Should().Be("5");
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public sealed class ScopeEnforcementTests
         var mine = Store.Own();
         var theirs = Store.Own();
         await index.UpsertAsync([Store.Record(mine, "m1", "solar mine"), Store.Record(theirs, "t1", "solar theirs")], Store.Cancellation);
-        var reaching = Filter.Or(Filter.Eq(IndexFields.WorkspaceId, theirs.Workspace.ToString()), Filter.In(IndexFields.Id, "t1"), Filter.Eq(IndexFields.DatasetId, theirs.Datasets[0].ToString()));
+        var reaching = Filter.Or(Filter.Eq(IndexFields.TenantId, theirs.Workspace.ToString()), Filter.In(IndexFields.Id, "t1"), Filter.Eq(IndexFields.DatasetId, theirs.Datasets[0].ToString()));
         var crossed = new IndexScope(mine.Workspace, theirs.Datasets[0]);
 
         var searched = await index.SearchAsync(new SearchRequest(mine) { Lexical = new LexicalQuery { Terms = [new WeightedTerm("solar")] }, Dense = new DenseQuery(new float[] { 1, 0, 0, 0 }), Filter = reaching, IncludeUnavailable = true }, Store.Cancellation);
@@ -225,12 +225,12 @@ public sealed class ScopeEnforcementTests
         var mine = Store.Own();
         await store.GetIndex(CollectionName.Chunks(4)).UpsertAsync([Store.Record(mine, "m1", "one"), Store.Record(Store.Own(), "t1", "two")], Store.Cancellation);
         var database = Store.Database(store);
-        var workspace = mine.Workspace.Value.ToString();
+        var workspace = mine.Workspace.Value;
 
         (await Store.AsApplicationAsync(database, "SELECT count(*) FROM chunks_d4")).Should().Be("0");
         (await Store.AsApplicationAsync(database, "SELECT count(*) FROM (SELECT FROM chunks_d4_p0 UNION ALL SELECT FROM chunks_d4_p1 UNION ALL SELECT FROM chunks_d4_p2 UNION ALL SELECT FROM chunks_d4_p3) AS rows")).Should().Be("0");
         (await Store.AsApplicationAsync(database, "SELECT count(*) FROM chunks_d4", workspace)).Should().Be("1");
-        (await Store.AsApplicationAsync(database, "INSERT INTO chunks_d4 (workspace_id, id, dataset_id, generation, fields) VALUES (gen_random_uuid(), 'x', gen_random_uuid(), 1, '{}')", workspace)).Should().Be("error 42501");
+        (await Store.AsApplicationAsync(database, "INSERT INTO chunks_d4 (tenant_id, id, dataset_id, generation, fields) VALUES ('another-tenant', 'x', gen_random_uuid(), 1, '{}')", workspace)).Should().Be("error 42501");
         (await Store.AsApplicationAsync(database, "CREATE TABLE intruder (id integer)")).Should().Be("error 42501");
         (await Store.AsApplicationAsync(database, "DELETE FROM search_collections")).Should().Be("error 42501");
         (await Store.AsApplicationAsync(database, "DROP TABLE chunks_d4")).Should().Be("error 42501");

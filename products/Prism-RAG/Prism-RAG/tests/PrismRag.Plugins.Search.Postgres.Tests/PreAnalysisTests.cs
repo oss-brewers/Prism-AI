@@ -1,5 +1,7 @@
+using Npgsql;
 using PrismRag.Abstractions.Search;
 using PrismRag.Plugins.Analysis.Cjk;
+using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Plugins.Search.Postgres.Tests;
 
@@ -60,23 +62,41 @@ public sealed class PreAnalysisTests
         var store = new PostgresSearchIndexProvider(new SearchDatabase(options), TimeProvider.System, SearchCapabilities.None, [new CjkTextAnalyzer()]);
         await using var _ = store.Database;
         await store.EnsureCollectionAsync(Store.Spec(), Cancellation);
-        var scope = Store.Own();
-        await store.GetIndex(CollectionName.Chunks(4)).UpsertAsync([Chinese(scope, "a", "我们使用太阳能发电")], Cancellation);
-        var before = await store.GetIndex(CollectionName.Chunks(4)).SearchAsync(Term(scope, "太阳能"), Cancellation);
 
-        await using (var connection = new Npgsql.NpgsqlConnection(database))
+        // The store writes a tenant's string, which the first script's table cannot hold (C6.1): the record goes in as
+        // the store wrote it then, keyed by the workspace's uuid, and the third script moves it to the tenant.
+        var workspace = IdFactory.System.NewGuid();
+        var scope = new IndexScope(TenantId.FromGuid(workspace), DatasetId.New());
+        var schema = await store.SchemaAsync(CollectionName.Chunks(4), Cancellation);
+        var fields = FieldCodec.Encode(store.Tokens.With(Chinese(scope, "a", "我们使用太阳能发电").Fields, schema));
+        const string matching = "SELECT count(*) FROM chunks_d4 WHERE tsv_text @@ plainto_tsquery('simple', '太阳能')";
+        string? before;
+        string? after;
+        await using (var connection = new NpgsqlConnection(database))
         {
             await connection.OpenAsync(Cancellation);
+            await using (var insert = new NpgsqlCommand("INSERT INTO chunks_d4 (workspace_id, id, dataset_id, generation, fields) VALUES (@workspace, 'a', @dataset, 1, @fields::jsonb)", connection))
+            {
+                insert.Parameters.AddWithValue("workspace", workspace);
+                insert.Parameters.AddWithValue("dataset", scope.Datasets[0].Value);
+                insert.Parameters.AddWithValue("fields", fields);
+                await insert.ExecuteNonQueryAsync(Cancellation);
+            }
+
+            before = await Store.ScalarAsync(database, matching);
             await SearchServer.ExecuteAsync(connection, SearchPostgresSchema.Schema.Scripts[1].Sql, Cancellation);
+            after = await Store.ScalarAsync(database, matching);
+            await SearchServer.ExecuteAsync(connection, SearchPostgresSchema.Schema.Scripts[2].Sql, Cancellation);
         }
 
-        var after = await store.GetIndex(CollectionName.Chunks(4)).SearchAsync(Term(scope, "太阳能"), Cancellation);
+        var found = await store.GetIndex(CollectionName.Chunks(4)).SearchAsync(Term(scope, "太阳能"), Cancellation);
         await store.EnsureCollectionAsync(new CollectionSpec(CollectionName.Chunks(4), [.. Store.Spec().Fields, FieldSpec.Text(IndexFields.Title)]), Cancellation);
         await store.GetIndex(CollectionName.Chunks(4)).UpsertAsync([Chinese(scope, "t", "无关") with { Fields = new Dictionary<string, object?> { [IndexFields.Title] = "太阳能手册", [IndexFields.Language] = "zh" } }], Cancellation);
         var title = await store.GetIndex(CollectionName.Chunks(4)).SearchAsync(Term(scope, "太阳能") with { Lexical = new LexicalQuery { Terms = [new WeightedTerm("太阳能")], Fields = [new FieldBoost(IndexFields.Title)] } }, Cancellation);
 
-        before.Hits.Should().BeEmpty("the first script's column reads the text as one word");
-        after.Hits.Select(hit => hit.Record.Id).Should().Equal("a");
+        before.Should().Be("0", "the first script's column reads the text as one word");
+        after.Should().Be("1", "the second script makes the column of a collection there again, from the tokens");
+        found.Hits.Select(hit => hit.Record.Id).Should().Equal("a");
         title.Hits.Select(hit => hit.Record.Id).Should().Equal(["t"], "a text field added later reads the tokens too");
     }
 }

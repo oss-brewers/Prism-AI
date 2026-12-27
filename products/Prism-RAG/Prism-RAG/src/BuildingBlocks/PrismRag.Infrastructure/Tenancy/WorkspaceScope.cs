@@ -16,7 +16,7 @@ public static class WorkspaceScope
     private static readonly AsyncLocal<Frame?> _current = new();
 
     /// <summary>The current workspace, or null outside a scope.</summary>
-    public static WorkspaceId? CurrentWorkspace => _current.Value?.Workspace;
+    public static TenantId? CurrentWorkspace => _current.Value?.Workspace;
 
     /// <summary>The current user, or null.</summary>
     public static UserId? CurrentUser => _current.Value?.User;
@@ -36,7 +36,7 @@ public static class WorkspaceScope
     /// narrows the work to the workspace.
     /// </summary>
     /// <exception cref="InvalidOperationException">A scope of another workspace is open.</exception>
-    public static IDisposable Begin(WorkspaceId workspace, UserId? user = null, WorkspaceRole? role = null)
+    public static IDisposable Begin(TenantId workspace, UserId? user = null, WorkspaceRole? role = null)
     {
         if (workspace.IsEmpty)
         {
@@ -67,7 +67,7 @@ public static class WorkspaceScope
         return new Scope(frame);
     }
 
-    private sealed record Frame(WorkspaceId? Workspace, UserId? User, WorkspaceRole? Role, string? SystemReason, Frame? Parent);
+    private sealed record Frame(TenantId? Workspace, UserId? User, WorkspaceRole? Role, string? SystemReason, Frame? Parent);
 
     private sealed class Scope(Frame frame) : IDisposable
     {
@@ -99,7 +99,7 @@ public static class WorkspaceScope
 public sealed class WorkspaceContext : IKnowledgeContext, PrismRag.Abstractions.Access.IWorkspaceContext
 {
     /// <inheritdoc cref="IKnowledgeContext.Current" />
-    public WorkspaceId? Current => WorkspaceScope.CurrentWorkspace ?? KnowledgeScope.Current?.Tenant;
+    public TenantId? Current => WorkspaceScope.CurrentWorkspace ?? KnowledgeScope.Current?.Tenant;
 
     /// <inheritdoc cref="IKnowledgeContext.User" />
     public UserId? User => WorkspaceScope.CurrentUser;
@@ -122,7 +122,7 @@ public sealed class WorkspaceContext : IKnowledgeContext, PrismRag.Abstractions.
 public interface ISystemScopeAuditor
 {
     /// <summary>Records the opening of a system scope and its reason.</summary>
-    void Opened(string reason, WorkspaceId? workspace, UserId? user, DateTimeOffset at);
+    void Opened(string reason, TenantId? workspace, UserId? user, DateTimeOffset at);
 }
 
 /// <summary>Writes the opening of a system scope to the log, until the audit log exists.</summary>
@@ -130,10 +130,10 @@ public interface ISystemScopeAuditor
 public sealed partial class LoggingSystemScopeAuditor(ILogger<LoggingSystemScopeAuditor> logger) : ISystemScopeAuditor
 {
     /// <inheritdoc />
-    public void Opened(string reason, WorkspaceId? workspace, UserId? user, DateTimeOffset at) => LogOpened(logger, reason, workspace, user, at);
+    public void Opened(string reason, TenantId? workspace, UserId? user, DateTimeOffset at) => LogOpened(logger, reason, workspace, user, at);
 
     [LoggerMessage(EventId = 1, Level = LogLevel.Warning, Message = "System scope opened: {Reason} (inside workspace {Workspace}, user {User}, at {At})")]
-    private static partial void LogOpened(ILogger logger, string reason, WorkspaceId? workspace, UserId? user, DateTimeOffset at);
+    private static partial void LogOpened(ILogger logger, string reason, TenantId? workspace, UserId? user, DateTimeOffset at);
 }
 
 /// <summary>

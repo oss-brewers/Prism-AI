@@ -46,7 +46,7 @@ internal sealed class CompilerRegistry(IEnumerable<IKnowledgeCompiler> compilers
 /// stores as one set.
 /// </summary>
 internal sealed class CompileContext(
-    WorkspaceId workspace,
+    TenantId workspace,
     DatasetId dataset,
     DocumentId? document,
     JsonElement? settings,
@@ -66,7 +66,7 @@ internal sealed class CompileContext(
     /// <summary>The kind's stored artifacts, which the compiler may read back.</summary>
     public Func<CancellationToken, Task<IReadOnlyList<CompiledArtifact>>>? Stored { get; init; }
 
-    public override WorkspaceId Workspace => workspace;
+    public override TenantId Workspace => workspace;
 
     public override DatasetId Dataset => dataset;
 
@@ -175,7 +175,7 @@ internal sealed class CompilationCache(CompilationDbContext context, TimeProvide
         try
         {
             await context.Database.ExecuteSqlAsync(
-                $"INSERT INTO compilation_cache (workspace_id, key, value, created_at) VALUES ({workspace}, {key}, {value}, {now}) ON CONFLICT DO NOTHING",
+                $"INSERT INTO compilation_cache (tenant_id, key, value, created_at) VALUES ({workspace}, {key}, {value}, {now}) ON CONFLICT DO NOTHING",
                 cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -274,7 +274,7 @@ internal sealed class DocumentCompilation(
             var run = new CompileRun
             {
                 Id = IdFactory.System.NewGuid(),
-                WorkspaceId = request.Workspace,
+                TenantId = request.Workspace,
                 DatasetId = request.Dataset,
                 Kind = template.Kind,
                 TemplateGroupId = group.Id,
@@ -389,7 +389,7 @@ internal sealed class CompileRunner(
         var run = new CompileRun
         {
             Id = IdFactory.System.NewGuid(),
-            WorkspaceId = claim.Workspace,
+            TenantId = claim.Workspace,
             DatasetId = claim.Dataset,
             Kind = claim.Kind,
             TemplateGroupId = latest.TemplateGroupId,

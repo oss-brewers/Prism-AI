@@ -77,7 +77,7 @@ public sealed class SearchMaintenanceJobHandlerTests
         var row = new SearchOperation
         {
             Id = Guid.CreateVersion7(),
-            WorkspaceId = harness.Workspace,
+            TenantId = harness.Workspace,
             Kind = kind,
             DatasetId = kind == SearchOperationKinds.Reembed ? harness.Dataset : null,
             Request = request,

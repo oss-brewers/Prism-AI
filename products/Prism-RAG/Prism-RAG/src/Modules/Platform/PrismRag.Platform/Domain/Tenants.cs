@@ -12,7 +12,7 @@ internal sealed class Tenant
 {
     public const int MaximumDisplayNameLength = 200;
 
-    public Tenant(WorkspaceId tenantId, DateTimeOffset now)
+    public Tenant(TenantId tenantId, DateTimeOffset now)
     {
         TenantId = tenantId;
         State = TenantStates.Active;
@@ -26,7 +26,7 @@ internal sealed class Tenant
         OwnDomains = [];
     }
 
-    public WorkspaceId TenantId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public string? DisplayName { get; private set; }
 

@@ -90,7 +90,7 @@ internal sealed partial class SyncScheduler(
         try
         {
             var now = clock.GetUtcNow();
-            List<(Guid Link, WorkspaceId Workspace)> due;
+            List<(Guid Link, TenantId Workspace)> due;
             using (system.Begin("The sync scheduler finds the due links of every workspace."))
             {
                 await using var scope = scopes.CreateAsyncScope();
@@ -100,8 +100,8 @@ internal sealed partial class SyncScheduler(
                     .Where(link => active.Contains(link.DataSourceId) && link.Status != LinkStatuses.Paused
                         && ((link.NextSyncAt != null && link.NextSyncAt <= now) || (link.Status == LinkStatuses.Active && link.NextPruneAt != null && link.NextPruneAt <= now)))
                     .OrderBy(link => link.NextSyncAt).Take(options.Value.Batch)
-                    .Select(link => new { link.Id, link.WorkspaceId })
-                    .ToListAsync(cancellationToken).ConfigureAwait(false)).Select(link => (link.Id, link.WorkspaceId))];
+                    .Select(link => new { link.Id, link.TenantId })
+                    .ToListAsync(cancellationToken).ConfigureAwait(false)).Select(link => (link.Id, link.TenantId))];
             }
 
             var scheduled = new List<Guid>();
@@ -127,7 +127,7 @@ internal sealed partial class SyncScheduler(
     }
 
     // The jobs of one link, in its workspace, under its row version.
-    private async Task<bool> ScheduleAsync(Guid id, WorkspaceId workspace, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<bool> ScheduleAsync(Guid id, TenantId workspace, DateTimeOffset now, CancellationToken cancellationToken)
     {
         using (WorkspaceScope.Begin(workspace))
         {

@@ -52,7 +52,7 @@ internal sealed record AnalyzedQuery(
 /// <param name="Language">The datasets' language tag; null to detect it.</param>
 /// <param name="Workspace">The workspace, whose synonyms apply.</param>
 /// <param name="Datasets">The datasets searched, whose statistics apply.</param>
-internal sealed record QueryAnalysisRequest(string Query, string? Language, WorkspaceId? Workspace = null, IReadOnlyList<DatasetId>? Datasets = null);
+internal sealed record QueryAnalysisRequest(string Query, string? Language, TenantId? Workspace = null, IReadOnlyList<DatasetId>? Datasets = null);
 
 /// <summary>Analyses a query (design document 06, section 5, steps 1 to 7).</summary>
 internal interface IQueryAnalyzer
@@ -66,13 +66,13 @@ internal interface IQueryAnalyzer
 /// </summary>
 internal interface ICorpusStatistics
 {
-    Task<IReadOnlyDictionary<string, double>?> InverseFrequenciesAsync(IReadOnlyCollection<string> terms, WorkspaceId? workspace, IReadOnlyList<DatasetId> datasets, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<string, double>?> InverseFrequenciesAsync(IReadOnlyCollection<string> terms, TenantId? workspace, IReadOnlyList<DatasetId> datasets, CancellationToken cancellationToken);
 }
 
 /// <summary>The statistics of a store that keeps none.</summary>
 internal sealed class NoCorpusStatistics : ICorpusStatistics
 {
-    public Task<IReadOnlyDictionary<string, double>?> InverseFrequenciesAsync(IReadOnlyCollection<string> terms, WorkspaceId? workspace, IReadOnlyList<DatasetId> datasets, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyDictionary<string, double>?> InverseFrequenciesAsync(IReadOnlyCollection<string> terms, TenantId? workspace, IReadOnlyList<DatasetId> datasets, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyDictionary<string, double>?>(null);
 }
 
@@ -150,7 +150,7 @@ internal sealed class TermWeighter(QueryAnalysisOptions options) : ITermWeighter
 /// <summary>The synonyms of a term (design document 06, section 5, step 5), analysed as the term is.</summary>
 internal interface ISynonymProvider
 {
-    Task<IReadOnlyList<string>> FindAsync(string term, ITextAnalyzer analyzer, string? language, WorkspaceId? workspace, CancellationToken cancellationToken);
+    Task<IReadOnlyList<string>> FindAsync(string term, ITextAnalyzer analyzer, string? language, TenantId? workspace, CancellationToken cancellationToken);
 }
 
 /// <summary>The bundled synonyms of a language: a seed table of common words, analysed as the query is when first used.</summary>
@@ -158,7 +158,7 @@ internal sealed class BundledSynonymProvider : ISynonymProvider
 {
     private readonly ConcurrentDictionary<(string Language, ITextAnalyzer Analyzer), FrozenDictionary<string, string[]>> _tables = new();
 
-    public Task<IReadOnlyList<string>> FindAsync(string term, ITextAnalyzer analyzer, string? language, WorkspaceId? workspace, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<string>> FindAsync(string term, ITextAnalyzer analyzer, string? language, TenantId? workspace, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(analyzer);
         var primary = QueryNormalizer.Primary(language) ?? "en";
@@ -198,7 +198,7 @@ internal static class RetrievalSettingKeys
 /// <summary>A workspace's own synonyms, from the setting <c>retrieval.synonyms</c>.</summary>
 internal sealed class WorkspaceSynonymProvider(ISettings settings) : ISynonymProvider
 {
-    public async Task<IReadOnlyList<string>> FindAsync(string term, ITextAnalyzer analyzer, string? language, WorkspaceId? workspace, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<string>> FindAsync(string term, ITextAnalyzer analyzer, string? language, TenantId? workspace, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(analyzer);
         if (workspace is null)
@@ -219,7 +219,7 @@ internal sealed class WorkspaceSynonymProvider(ISettings settings) : ISynonymPro
 /// <summary>A workspace's synonyms of a term where it has any, otherwise the bundled ones.</summary>
 internal sealed class CompositeSynonymProvider(WorkspaceSynonymProvider workspace, BundledSynonymProvider bundled) : ISynonymProvider
 {
-    public async Task<IReadOnlyList<string>> FindAsync(string term, ITextAnalyzer analyzer, string? language, WorkspaceId? workspaceId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<string>> FindAsync(string term, ITextAnalyzer analyzer, string? language, TenantId? workspaceId, CancellationToken cancellationToken)
     {
         var own = await workspace.FindAsync(term, analyzer, language, workspaceId, cancellationToken).ConfigureAwait(false);
         return own.Count > 0 ? own : await bundled.FindAsync(term, analyzer, language, workspaceId, cancellationToken).ConfigureAwait(false);

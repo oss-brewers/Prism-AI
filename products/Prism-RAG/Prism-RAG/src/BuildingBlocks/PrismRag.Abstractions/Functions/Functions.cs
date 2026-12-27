@@ -71,7 +71,7 @@ public sealed record FunctionDescriptor(string Id, int Version)
 public sealed class FunctionContext
 {
     /// <summary>The tenant.</summary>
-    public required WorkspaceId Tenant { get; init; }
+    public required TenantId Tenant { get; init; }
 
     /// <summary>The run's start time: the same on a repeat, so that relative dates resolve the same.</summary>
     public required DateTimeOffset Now { get; init; }

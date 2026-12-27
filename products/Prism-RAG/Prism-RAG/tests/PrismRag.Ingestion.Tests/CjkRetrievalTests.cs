@@ -56,7 +56,7 @@ public sealed class CjkRetrievalTests
         var analyzer = host.Host.App.Services.GetRequiredService<AnalyzerRegistry>().For("zh");
         var terms = analyzer.Analyze("太阳能发电", AnalysisMode.Query).Select(token => new WeightedTerm(token.Text)).ToList();
         var found = await search.GetIndex(CollectionName.Chunks(64)).SearchAsync(
-            new SearchRequest(new IndexScope(WorkspaceId.Parse(host.Team), DatasetId.Parse(dataset))) { Lexical = new LexicalQuery { Terms = terms } }, Cancellation);
+            new SearchRequest(new IndexScope(TenantId.Parse(host.Team), DatasetId.Parse(dataset))) { Lexical = new LexicalQuery { Terms = terms } }, Cancellation);
 
         status.Should().Be(HttpStatusCode.OK, answer.ToString());
         search.Key.Should().Be(store);

@@ -71,7 +71,7 @@ internal sealed class RunnerRig
         models.ChatAsync(Arg.Any<ModelUse>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(ValueTask.FromResult<IChatClient>(Chat));
         var catalogue = new FunctionCatalogue([new Upper(), new Broken()]);
         var caller = Substitute.For<IKnowledgeContext>();
-        caller.Current.Returns(new WorkspaceId(Guid.CreateVersion7()));
+        caller.Current.Returns(TenantId.FromGuid(Guid.CreateVersion7()));
         return new ExtractionRunner(resolver, skills, models, new FunctionInvoker(catalogue), catalogue, caller);
     }
 

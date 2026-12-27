@@ -5,11 +5,11 @@ using PrismRag.SharedKernel.Ids;
 namespace PrismRag.Platform.Domain;
 
 /// <summary>The limits a workspace has of its own for one kind of quota (<c>quotas</c>); without a row the platform's defaults apply.</summary>
-internal sealed class QuotaLimit : IWorkspaceOwned
+internal sealed class QuotaLimit : ITenantOwned
 {
-    public QuotaLimit(WorkspaceId workspaceId, QuotaKind kind, long? softLimit, long? hardLimit, DateTimeOffset now)
+    public QuotaLimit(TenantId tenantId, QuotaKind kind, long? softLimit, long? hardLimit, DateTimeOffset now)
     {
-        WorkspaceId = workspaceId;
+        TenantId = tenantId;
         Kind = kind;
         SoftLimit = softLimit;
         HardLimit = hardLimit;
@@ -20,7 +20,7 @@ internal sealed class QuotaLimit : IWorkspaceOwned
     {
     }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public QuotaKind Kind { get; private set; }
 
@@ -42,7 +42,7 @@ internal sealed class QuotaLimit : IWorkspaceOwned
 /// A workspace's counter of one kind of quota for one period (<c>quota_usage</c>): pages and tokens a calendar month, added
 /// to by usage and ingestion; and, for a quota measured as a state, a row of no period that only remembers its warning.
 /// </summary>
-internal sealed class QuotaCounter : IWorkspaceOwned
+internal sealed class QuotaCounter : ITenantOwned
 {
     /// <summary>The period of a quota that is a state rather than a count.</summary>
     public static readonly DateOnly NoPeriod = new(1, 1, 1);
@@ -51,7 +51,7 @@ internal sealed class QuotaCounter : IWorkspaceOwned
     {
     }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public QuotaKind Kind { get; private set; }
 

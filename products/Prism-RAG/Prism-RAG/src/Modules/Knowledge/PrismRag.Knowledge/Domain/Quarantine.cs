@@ -8,7 +8,7 @@ namespace PrismRag.Knowledge.Domain;
 /// document's or a file's, and this record of it. Rows are written by <c>ContentScanning</c> as the upload is refused, and
 /// removed with their content once the retention has passed.
 /// </summary>
-internal sealed class QuarantinedUpload : IWorkspaceOwned
+internal sealed class QuarantinedUpload : ITenantOwned
 {
     /// <summary>The longest name of a threat.</summary>
     public const int MaximumThreatLength = 500;
@@ -19,7 +19,7 @@ internal sealed class QuarantinedUpload : IWorkspaceOwned
 
     public Guid Id { get; private set; }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public string FileName { get; private set; } = string.Empty;
 

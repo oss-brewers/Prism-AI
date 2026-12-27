@@ -251,7 +251,7 @@ internal static class ItemExtractor
 }
 
 /// <summary>The extraction of a memory's waiting messages (FR-MEM-006): queued with every write.</summary>
-internal sealed record MemoryExtractionJob(WorkspaceId Workspace, Guid Memory) : IJobPayload<MemoryExtractionJob>
+internal sealed record MemoryExtractionJob(TenantId Workspace, Guid Memory) : IJobPayload<MemoryExtractionJob>
 {
     /// <summary>The queue the job runs in, which the workers serve.</summary>
     public const string Queue = "memory";
@@ -277,8 +277,8 @@ internal sealed record MemoryExtractionJob(WorkspaceId Workspace, Guid Memory) :
             JobId = ids.NewGuid().ToString("N"),
             Queue = Queue,
             JobType = JobType,
-            Workspace = memory.WorkspaceId,
-            FairShareKey = memory.WorkspaceId.ToString(),
+            Workspace = memory.TenantId,
+            FairShareKey = memory.TenantId.ToString(),
             Routing = new Dictionary<string, string>(StringComparer.Ordinal) { [MemoryKey] = memory.Id.ToString() },
         }, new EnqueueOptions { DeduplicationKey = $"memory.extract:{memory.Id}" });
     }
@@ -456,7 +456,7 @@ internal sealed partial class MemoryExtractionJobHandler(
             var item = new MemoryItem
             {
                 Id = IdFactory.System.NewGuid(),
-                WorkspaceId = memory.WorkspaceId,
+                TenantId = memory.TenantId,
                 MemoryId = memory.Id,
                 Type = type,
                 Content = candidate.Content,

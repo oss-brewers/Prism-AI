@@ -26,7 +26,7 @@ internal sealed class KindStore(IKnowledgeCompiler compiler)
 
     public async Task<(KitCompilationContext Context, CompilationOutcome Outcome)> CompileAsync(IReadOnlyList<Chunk> chunks, CompilationPlan plan, RuleChatClient chat, object? settings = null, bool embeddings = false)
     {
-        var context = new KitCompilationContext(WorkspaceId.New(), DatasetId.New(), null, settings is null ? null : JsonSerializer.SerializeToElement(settings), chat, chunks, plan)
+        var context = new KitCompilationContext(TenantId.New(), DatasetId.New(), null, settings is null ? null : JsonSerializer.SerializeToElement(settings), chat, chunks, plan)
         {
             Stored = [.. Artifacts.Values],
             Embeddings = embeddings ? new HashEmbeddingGenerator() : null,

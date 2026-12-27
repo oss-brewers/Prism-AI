@@ -94,10 +94,10 @@ public interface IRetentionPurger
     string Name { get; }
 
     /// <summary>The workspaces with data of the category older than the moment given; it reads across workspaces.</summary>
-    Task<IReadOnlyList<WorkspaceId>> WorkspacesWithDataBeforeAsync(DateTimeOffset before, CancellationToken cancellationToken);
+    Task<IReadOnlyList<TenantId>> WorkspacesWithDataBeforeAsync(DateTimeOffset before, CancellationToken cancellationToken);
 
     /// <summary>Removes the workspace's data of the category older than the moment given, in the workspace's scope; how many items went.</summary>
-    Task<int> PurgeAsync(WorkspaceId workspace, DateTimeOffset before, CancellationToken cancellationToken);
+    Task<int> PurgeAsync(TenantId workspace, DateTimeOffset before, CancellationToken cancellationToken);
 }
 
 /// <summary>A retention setting as a workspace sees it.</summary>
@@ -140,7 +140,7 @@ public enum DeletionTargetKind
 /// <param name="Id">Its id as the API writes it (<c>doc_…</c>, <c>ds_…</c>), or the workspace's.</param>
 /// <param name="Value">The id's value.</param>
 /// <param name="Dataset">The dataset a document was in, when known: where its index records were.</param>
-public sealed record DeletionTarget(DeletionTargetKind Kind, WorkspaceId Workspace, string Id, Guid Value, Guid? Dataset = null);
+public sealed record DeletionTarget(DeletionTargetKind Kind, TenantId Workspace, string Id, Guid Value, Guid? Dataset = null);
 
 /// <summary>Derived data of a deleted thing that is still there.</summary>
 /// <param name="Store">Where: <c>database</c>, <c>index</c>, <c>blobs</c> or a module's own store.</param>
@@ -169,7 +169,7 @@ public interface IDeletionProbe
 /// <param name="Remnants">What remains.</param>
 /// <param name="Checked">The stores looked in.</param>
 /// <param name="CheckedAt">When.</param>
-public sealed record DeletionReportResponse(string Kind, string Id, WorkspaceId Workspace, bool Complete, IReadOnlyList<DeletionRemnant> Remnants, IReadOnlyList<string> Checked, DateTimeOffset CheckedAt);
+public sealed record DeletionReportResponse(string Kind, string Id, TenantId Workspace, bool Complete, IReadOnlyList<DeletionRemnant> Remnants, IReadOnlyList<string> Checked, DateTimeOffset CheckedAt);
 
 /// <summary>Where a workspace export writes (NFR-PRIV-004): files of the archive by their path.</summary>
 public interface IWorkspaceExportWriter
@@ -194,7 +194,7 @@ public interface IWorkspaceExportContributor
     string Section { get; }
 
     /// <summary>Writes the section; answers how many items it wrote.</summary>
-    Task<int> ExportAsync(WorkspaceId workspace, IWorkspaceExportWriter writer, CancellationToken cancellationToken);
+    Task<int> ExportAsync(TenantId workspace, IWorkspaceExportWriter writer, CancellationToken cancellationToken);
 }
 
 /// <summary>A workspace export as it is followed: its operation and, once done, its download.</summary>
@@ -232,7 +232,7 @@ public static class DataLifecycleErrorCodes
 /// <summary>
 /// Removes what a module keeps of a deleted workspace outside its tables: the index records of its datasets and
 /// memories, by their scope. The workspace's deletion job (WP-9.1) runs every registered eraser before it removes the
-/// workspace's blobs by their prefix and its rows by <c>workspace_id</c> (design document 02, section 11).
+/// workspace's blobs by their prefix and its rows by <c>tenant_id</c> (design document 02, section 11).
 /// </summary>
 public interface IWorkspaceDataEraser
 {
@@ -243,5 +243,5 @@ public interface IWorkspaceDataEraser
     /// Removes what the module keeps of the workspace outside its rows, in a system scope; the rows are still there to
     /// read. It can run again after a failure, so it removes what is left and does not fail on what is gone.
     /// </summary>
-    Task EraseAsync(WorkspaceId workspace, CancellationToken cancellationToken);
+    Task EraseAsync(TenantId workspace, CancellationToken cancellationToken);
 }

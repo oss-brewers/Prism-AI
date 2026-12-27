@@ -23,7 +23,7 @@ public sealed class CompilationStatusTests
         {
             var context = services.GetRequiredService<CompilationDbContext>();
             var at = harness.Clock.GetUtcNow().AddMinutes(-minutesAgo);
-            context.Runs.Add(new CompileRun { Id = IdFactory.System.NewGuid(), WorkspaceId = harness.Workspace, DatasetId = harness.Dataset, Kind = kind, TemplateGroupId = group, Status = status, Error = error, StartedAt = at, FinishedAt = status == CompileRunStates.Running ? null : at });
+            context.Runs.Add(new CompileRun { Id = IdFactory.System.NewGuid(), TenantId = harness.Workspace, DatasetId = harness.Dataset, Kind = kind, TemplateGroupId = group, Status = status, Error = error, StartedAt = at, FinishedAt = status == CompileRunStates.Running ? null : at });
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 

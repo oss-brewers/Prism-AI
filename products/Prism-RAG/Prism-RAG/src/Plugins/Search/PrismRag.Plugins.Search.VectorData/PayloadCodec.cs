@@ -80,7 +80,7 @@ internal static class PayloadCodec
             return new IndexRecord
             {
                 Id = root.GetProperty(IdMember).GetString()!,
-                Workspace = WorkspaceId.Parse(root.GetProperty(WorkspaceMember).GetString()!),
+                Workspace = TenantId.Parse(root.GetProperty(WorkspaceMember).GetString()!),
                 Dataset = DatasetId.Parse(root.GetProperty(DatasetMember).GetString()!),
                 Document = root.TryGetProperty(DocumentMember, out var source) ? DocumentId.Parse(source.GetString()!) : null,
                 Generation = root.GetProperty(GenerationMember).GetInt32(),
@@ -96,7 +96,7 @@ internal static class PayloadCodec
 
     /// <summary>True for the fields the record keeps as its own properties rather than among its fields.</summary>
     public static bool IsScopeField(string field) =>
-        field is IndexFields.Id or IndexFields.WorkspaceId or IndexFields.DatasetId or IndexFields.DocumentId or IndexFields.Generation;
+        field is IndexFields.Id or IndexFields.TenantId or IndexFields.DatasetId or IndexFields.DocumentId or IndexFields.Generation;
 
     private static void Write(Utf8JsonWriter writer, object? value)
     {

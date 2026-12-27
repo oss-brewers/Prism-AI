@@ -62,7 +62,7 @@ public interface IPrincipalDirectory
     /// <param name="tenant">The tenant.</param>
     /// <param name="sourcePrincipals">The principals the source reported.</param>
     /// <param name="cancellationToken">Cancels the lookup.</param>
-    ValueTask<IReadOnlyList<string>> ResolveAsync(WorkspaceId tenant, IReadOnlyCollection<string> sourcePrincipals, CancellationToken cancellationToken);
+    ValueTask<IReadOnlyList<string>> ResolveAsync(TenantId tenant, IReadOnlyCollection<string> sourcePrincipals, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -99,7 +99,7 @@ public interface IAuditRecorder
 /// <param name="TargetId">The thing's identifier.</param>
 /// <param name="Outcome"><see cref="Success"/> or <see cref="Failure"/>.</param>
 /// <param name="At">When.</param>
-public sealed record KnowledgeAuditRecord(WorkspaceId? Tenant, string ActorKind, string? ActorId, string Action, string? TargetKind, string? TargetId, string Outcome, DateTimeOffset At)
+public sealed record KnowledgeAuditRecord(TenantId? Tenant, string ActorKind, string? ActorId, string Action, string? TargetKind, string? TargetId, string Outcome, DateTimeOffset At)
 {
     /// <summary>The outcome of an action that succeeded.</summary>
     public const string Success = "success";
@@ -129,7 +129,7 @@ public sealed record KnowledgeAuditRecord(WorkspaceId? Tenant, string ActorKind,
 /// <param name="Version">The skill version.</param>
 /// <param name="Path">The script's path in the skill, under <c>scripts/</c>.</param>
 /// <param name="Input">The value given on standard input.</param>
-public sealed record SkillScriptRequest(WorkspaceId Tenant, string Skill, string Version, string Path, System.Text.Json.Nodes.JsonNode? Input)
+public sealed record SkillScriptRequest(TenantId Tenant, string Skill, string Version, string Path, System.Text.Json.Nodes.JsonNode? Input)
 {
     /// <summary>Opens a file of the skill version, read-only.</summary>
     public Func<string, CancellationToken, Task<Stream>>? OpenFile { get; init; }

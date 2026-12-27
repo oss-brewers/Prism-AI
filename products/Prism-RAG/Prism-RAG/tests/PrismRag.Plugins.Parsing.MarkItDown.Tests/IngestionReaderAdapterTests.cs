@@ -47,7 +47,7 @@ public sealed class IngestionReaderAdapterTests
     {
         using var content = new MemoryStream([1, 2, 3]);
         return await parser.ParseAsync(
-            new ParseRequest { Workspace = WorkspaceId.New(), Document = DocumentId.New(), File = new SourceFileInfo("handbook.docx", "docx", 3), Content = content, Options = options ?? new ParserOptions() },
+            new ParseRequest { Workspace = TenantId.New(), Document = DocumentId.New(), File = new SourceFileInfo("handbook.docx", "docx", 3), Content = content, Options = options ?? new ParserOptions() },
             new Progress<StageProgress>(),
             TestContext.Current.CancellationToken);
     }

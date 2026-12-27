@@ -11,7 +11,7 @@ namespace PrismRag.Testing.Infrastructure;
 public sealed class WorkspaceKnowledgeContext(IWorkspaceContext workspace) : IKnowledgeContext
 {
     /// <inheritdoc />
-    public WorkspaceId? Current => workspace.Current;
+    public TenantId? Current => workspace.Current;
 
     /// <inheritdoc />
     public UserId? User => workspace.User;

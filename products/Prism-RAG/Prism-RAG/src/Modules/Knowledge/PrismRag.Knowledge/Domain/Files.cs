@@ -32,7 +32,7 @@ internal static class ItemNames
 /// A folder of the workspace's file manager (design document 02, section 4.3; FR-FILE-001). Its path is the ids of the
 /// folders from the root down to it, each between slashes, so that its descendants are the folders whose path starts with its.
 /// </summary>
-internal sealed class Folder : IWorkspaceOwned
+internal sealed class Folder : ITenantOwned
 {
     private Folder()
     {
@@ -40,7 +40,7 @@ internal sealed class Folder : IWorkspaceOwned
 
     public Guid Id { get; private set; }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public Guid? ParentId { get; private set; }
 
@@ -57,7 +57,7 @@ internal sealed class Folder : IWorkspaceOwned
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    public static Result<Folder> Create(Guid id, WorkspaceId workspace, Folder? parent, string name, UserId createdBy, DateTimeOffset now)
+    public static Result<Folder> Create(Guid id, TenantId workspace, Folder? parent, string name, UserId createdBy, DateTimeOffset now)
     {
         var checkedName = ItemNames.Check(name);
         if (checkedName.IsFailure)
@@ -69,7 +69,7 @@ internal sealed class Folder : IWorkspaceOwned
         return new Folder
         {
             Id = id,
-            WorkspaceId = workspace,
+            TenantId = workspace,
             ParentId = parent?.Id,
             Name = checkedName.Value,
             NameKey = ItemNames.KeyOf(checkedName.Value),
@@ -127,7 +127,7 @@ internal sealed class Folder : IWorkspaceOwned
 /// A file of the workspace's file manager (design document 02, section 4.3; FR-FILE-001…006): a name in a folder for a
 /// stored blob, which it holds a reference to. Linking it to a dataset makes a document that shares the blob.
 /// </summary>
-internal sealed class StoredFile : IWorkspaceOwned
+internal sealed class StoredFile : ITenantOwned
 {
     private StoredFile()
     {
@@ -135,7 +135,7 @@ internal sealed class StoredFile : IWorkspaceOwned
 
     public Guid Id { get; private set; }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public Guid? FolderId { get; private set; }
 
@@ -160,7 +160,7 @@ internal sealed class StoredFile : IWorkspaceOwned
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    public static Result<StoredFile> Create(Guid id, WorkspaceId workspace, Guid? folder, Blob blob, string name, string source, string? sourceUrl, UserId createdBy, DateTimeOffset now)
+    public static Result<StoredFile> Create(Guid id, TenantId workspace, Guid? folder, Blob blob, string name, string source, string? sourceUrl, UserId createdBy, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(blob);
         var checkedName = ItemNames.Check(name);
@@ -173,7 +173,7 @@ internal sealed class StoredFile : IWorkspaceOwned
         return new StoredFile
         {
             Id = id,
-            WorkspaceId = workspace,
+            TenantId = workspace,
             FolderId = folder,
             Name = checkedName.Value,
             NameKey = ItemNames.KeyOf(checkedName.Value),

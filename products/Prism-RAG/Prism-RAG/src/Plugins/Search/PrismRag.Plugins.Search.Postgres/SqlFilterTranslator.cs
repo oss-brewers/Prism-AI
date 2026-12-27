@@ -207,9 +207,7 @@ internal sealed class SqlFilterTranslator(SqlParameters parameters, string alias
     /// </summary>
     public static string UuidText(string column) => $"({Prefix(column)} || replace({column}::text, '-', ''))";
 
-    private static string Prefix(string column) => column.EndsWith(".workspace_id", StringComparison.Ordinal)
-        ? $"'{WorkspaceId.Prefix}_'"
-        : column.EndsWith(".dataset_id", StringComparison.Ordinal) ? $"'{DatasetId.Prefix}_'" : $"'{DocumentId.Prefix}_'";
+    private static string Prefix(string column) => column.EndsWith(".dataset_id", StringComparison.Ordinal) ? $"'{DatasetId.Prefix}_'" : $"'{DocumentId.Prefix}_'";
 
     /// <summary>The uuid an id names, written as the platform writes it or as a plain uuid; null for anything else.</summary>
     private static Guid? Uuid(string column, string text)
@@ -217,11 +215,6 @@ internal sealed class SqlFilterTranslator(SqlParameters parameters, string alias
         if (Guid.TryParse(text, out var plain))
         {
             return plain;
-        }
-
-        if (column.EndsWith(".workspace_id", StringComparison.Ordinal))
-        {
-            return WorkspaceId.TryParse(text, out var workspace) ? workspace.Value : null;
         }
 
         if (column.EndsWith(".dataset_id", StringComparison.Ordinal))
@@ -235,7 +228,8 @@ internal sealed class SqlFilterTranslator(SqlParameters parameters, string alias
     private (string Sql, ColumnKind Kind)? Column(string field) => field switch
     {
         IndexFields.Id => ($"{alias}.id", ColumnKind.Text),
-        IndexFields.WorkspaceId => ($"{alias}.workspace_id", ColumnKind.Uuid),
+        // The tenant is an opaque string (C6.1), kept as text in the "C" collation and compared as written.
+        IndexFields.TenantId => ($"{alias}.tenant_id", ColumnKind.Text),
         IndexFields.DatasetId => ($"{alias}.dataset_id", ColumnKind.Uuid),
         IndexFields.DocumentId => ($"{alias}.document_id", ColumnKind.Uuid),
         IndexFields.Generation => ($"{alias}.generation", ColumnKind.Integer),

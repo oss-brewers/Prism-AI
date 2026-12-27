@@ -141,7 +141,7 @@ public sealed class StageRunnerTests
     [Fact]
     public void A_skipped_stage__counts_toward_progress__and_keeps_its_key()
     {
-        var run = IngestionRun.Queue(Guid.CreateVersion7(), WorkspaceId.New(), DatasetId.New(), DocumentId.New(), "manual", "builtin:general", "hash", 1, DateTimeOffset.UnixEpoch);
+        var run = IngestionRun.Queue(Guid.CreateVersion7(), TenantId.New(), DatasetId.New(), DocumentId.New(), "manual", "builtin:general", "hash", 1, DateTimeOffset.UnixEpoch);
         run.StageStarted("parse", DateTimeOffset.UnixEpoch);
         run.StageCompleted("parse", 3, 4, DateTimeOffset.UnixEpoch, "abc", skipped: true);
 

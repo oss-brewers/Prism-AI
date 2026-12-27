@@ -60,9 +60,9 @@ internal sealed class FakeAccess : IAccessPrincipals
     public Task<CallerAccess> CurrentAsync(CancellationToken cancellationToken) => Task.FromResult(Caller);
 }
 
-internal sealed class FakeWorkspace(WorkspaceId workspace) : IWorkspaceContext, IKnowledgeContext
+internal sealed class FakeWorkspace(TenantId workspace) : IWorkspaceContext, IKnowledgeContext
 {
-    public WorkspaceId? Current => workspace;
+    public TenantId? Current => workspace;
 
     public UserId? User => null;
 
@@ -215,7 +215,7 @@ internal sealed class RetrievalHarness : IDisposable
         Store.EnsureCollectionAsync(ChunkCollection.Spec(Dimensions), CancellationToken.None).GetAwaiter().GetResult();
     }
 
-    public WorkspaceId Workspace { get; } = WorkspaceId.New();
+    public TenantId Workspace { get; } = TenantId.New();
 
     public DatasetId Dataset { get; } = DatasetId.New();
 

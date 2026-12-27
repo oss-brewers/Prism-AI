@@ -10,7 +10,7 @@ namespace PrismRag.Access.Tests;
 /// <summary>The callers and stores the authoriser's tests make it decide for.</summary>
 internal static class AccessFakes
 {
-    public static ClaimsPrincipal Token(UserId user, WorkspaceId tenant, WorkspaceRole? role, params Guid[] groups) =>
+    public static ClaimsPrincipal Token(UserId user, TenantId tenant, WorkspaceRole? role, params Guid[] groups) =>
         new(new ClaimsIdentity(
             [
                 new Claim(PrismRagClaimTypes.UserId, user.ToString()),
@@ -21,7 +21,7 @@ internal static class AccessFakes
             ],
             "test"));
 
-    public static ClaimsPrincipal Key(UserId user, WorkspaceId tenant, WorkspaceRole role, string[] scopes, string[]? resources = null) =>
+    public static ClaimsPrincipal Key(UserId user, TenantId tenant, WorkspaceRole role, string[] scopes, string[]? resources = null) =>
         new(new ClaimsIdentity(
             [
                 new Claim(PrismRagClaimTypes.UserId, user.ToString()),
@@ -35,9 +35,9 @@ internal static class AccessFakes
 
     internal sealed record Item(UserId OwnerUserId, SharingScope SharingScope) : IShareable;
 
-    internal sealed class Context(WorkspaceId? current, UserId? user, WorkspaceRole? role) : IWorkspaceContext, IKnowledgeContext
+    internal sealed class Context(TenantId? current, UserId? user, WorkspaceRole? role) : IWorkspaceContext, IKnowledgeContext
     {
-        public WorkspaceId? Current => current;
+        public TenantId? Current => current;
 
         public UserId? User => user;
 
@@ -70,13 +70,13 @@ internal static class AccessFakes
             return this;
         }
 
-        public Task<WorkspaceRole?> RoleOnAsync(UserId user, IReadOnlyCollection<Guid> groups, WorkspaceId workspace, ResourceKey resource, CancellationToken cancellationToken)
+        public Task<WorkspaceRole?> RoleOnAsync(UserId user, IReadOnlyCollection<Guid> groups, TenantId workspace, ResourceKey resource, CancellationToken cancellationToken)
         {
             var roles = Held(user, groups).Where(grant => grant.Resource == resource).Select(grant => (WorkspaceRole?)grant.Role).ToList();
             return Task.FromResult(roles.Count == 0 ? null : roles.Max());
         }
 
-        public Task<IReadOnlyCollection<string>> GrantedIdsAsync(UserId user, IReadOnlyCollection<Guid> groups, WorkspaceId workspace, string kind, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyCollection<string>> GrantedIdsAsync(UserId user, IReadOnlyCollection<Guid> groups, TenantId workspace, string kind, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyCollection<string>>([.. Held(user, groups).Where(grant => grant.Resource.Kind == kind).Select(grant => grant.Resource.Id).Distinct()]);
 
         private IEnumerable<(string Kind, Guid Principal, ResourceKey Resource, WorkspaceRole Role)> Held(UserId user, IReadOnlyCollection<Guid> groups) =>

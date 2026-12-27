@@ -6,7 +6,7 @@ namespace PrismRag.Abstractions.Tests.Access;
 /// <summary>The ambient caller of in-process work (C1.1).</summary>
 public sealed class KnowledgeScopeTests
 {
-    private static readonly WorkspaceId _tenant = WorkspaceId.New();
+    private static readonly TenantId _tenant = TenantId.New();
 
     [Fact]
     public void No_scope__has_no_principal__and_requiring_one_throws()

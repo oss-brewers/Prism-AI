@@ -143,10 +143,10 @@ public sealed class FileItemTests
     public void A_folder__contains_those_below_it__and_takes_a_new_path_when_it_moves()
     {
         var now = DateTimeOffset.UnixEpoch;
-        var root = Folder.Create(Guid.CreateVersion7(), WorkspaceId.New(), null, "Root", UserId.New(), now).Value;
-        var child = Folder.Create(Guid.CreateVersion7(), root.WorkspaceId, root, "Child", UserId.New(), now).Value;
-        var grandchild = Folder.Create(Guid.CreateVersion7(), root.WorkspaceId, child, "Grandchild", UserId.New(), now).Value;
-        var other = Folder.Create(Guid.CreateVersion7(), root.WorkspaceId, null, "Other", UserId.New(), now).Value;
+        var root = Folder.Create(Guid.CreateVersion7(), TenantId.New(), null, "Root", UserId.New(), now).Value;
+        var child = Folder.Create(Guid.CreateVersion7(), root.TenantId, root, "Child", UserId.New(), now).Value;
+        var grandchild = Folder.Create(Guid.CreateVersion7(), root.TenantId, child, "Grandchild", UserId.New(), now).Value;
+        var other = Folder.Create(Guid.CreateVersion7(), root.TenantId, null, "Other", UserId.New(), now).Value;
 
         root.Contains(grandchild).Should().BeTrue();
         root.Contains(root).Should().BeTrue();
@@ -157,7 +157,7 @@ public sealed class FileItemTests
         other.Contains(grandchild).Should().BeTrue();
         grandchild.Path.Should().StartWith(other.Path);
         child.Rename("a/b", now).IsFailure.Should().BeTrue();
-        Folder.Create(Guid.CreateVersion7(), root.WorkspaceId, null, "", UserId.New(), now).IsFailure.Should().BeTrue();
+        Folder.Create(Guid.CreateVersion7(), root.TenantId, null, "", UserId.New(), now).IsFailure.Should().BeTrue();
     }
 
     [Fact]

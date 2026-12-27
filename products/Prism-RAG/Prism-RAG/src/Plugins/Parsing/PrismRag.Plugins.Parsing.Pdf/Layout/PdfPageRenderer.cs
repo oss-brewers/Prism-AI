@@ -33,7 +33,7 @@ internal static class PdfPageRenderer
 internal static class FigureExtractor
 {
     /// <summary>The figure as PNG, stored under the document by its content; answers the image asset, which has the given id.</summary>
-    public static async Task<ImageAsset> ExtractAsync(SKBitmap page, Box figure, int dpi, string id, IBlobStore blobs, WorkspaceId workspace, DocumentId document, CancellationToken cancellationToken)
+    public static async Task<ImageAsset> ExtractAsync(SKBitmap page, Box figure, int dpi, string id, IBlobStore blobs, TenantId workspace, DocumentId document, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(blobs);

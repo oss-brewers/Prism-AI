@@ -75,7 +75,7 @@ internal sealed class CompilationHarness : IAsyncDisposable
 {
     private readonly ConcurrentDictionary<DocumentId, IReadOnlyList<ChunkView>> _chunks = new();
 
-    private readonly ConcurrentDictionary<DatasetId, WorkspaceId> _datasets = new();
+    private readonly ConcurrentDictionary<DatasetId, TenantId> _datasets = new();
 
     private CompilationHarness(string database, FakeTimeProvider clock, StubDocumentCompiler document, StubDatasetCompiler dataset)
     {
@@ -95,7 +95,7 @@ internal sealed class CompilationHarness : IAsyncDisposable
 
     public ServiceProvider Provider { get; private set; } = null!;
 
-    public WorkspaceId Workspace { get; } = WorkspaceId.New();
+    public TenantId Workspace { get; } = TenantId.New();
 
     public DatasetId Dataset { get; } = DatasetId.New();
 
@@ -134,9 +134,9 @@ internal sealed class CompilationHarness : IAsyncDisposable
     }
 
     /// <summary>Another dataset, of another workspace unless one is given, which the catalogue knows.</summary>
-    public (WorkspaceId Workspace, DatasetId Dataset) OtherDataset(WorkspaceId? of = null)
+    public (TenantId Workspace, DatasetId Dataset) OtherDataset(TenantId? of = null)
     {
-        var workspace = of ?? WorkspaceId.New();
+        var workspace = of ?? TenantId.New();
         var dataset = DatasetId.New();
         _datasets[dataset] = workspace;
         return (workspace, dataset);
@@ -164,7 +164,7 @@ internal sealed class CompilationHarness : IAsyncDisposable
         })];
 
     /// <summary>Runs work in a workspace (the harness's unless another is given), in a scope of its own.</summary>
-    public async Task<T> InAsync<T>(Func<IServiceProvider, Task<T>> work, WorkspaceId? workspace = null)
+    public async Task<T> InAsync<T>(Func<IServiceProvider, Task<T>> work, TenantId? workspace = null)
     {
         ArgumentNullException.ThrowIfNull(work);
         using (WorkspaceScope.Begin(workspace ?? Workspace))
@@ -174,7 +174,7 @@ internal sealed class CompilationHarness : IAsyncDisposable
         }
     }
 
-    public Task InAsync(Func<IServiceProvider, Task> work, WorkspaceId? workspace = null) =>
+    public Task InAsync(Func<IServiceProvider, Task> work, TenantId? workspace = null) =>
         InAsync(async services =>
         {
             await work(services);
@@ -182,7 +182,7 @@ internal sealed class CompilationHarness : IAsyncDisposable
         }, workspace);
 
     /// <summary>A template group of the workspace with a template of each kind given, and answers its id.</summary>
-    public Task<Guid> GroupAsync(WorkspaceId? workspace = null, params string[] kinds) =>
+    public Task<Guid> GroupAsync(TenantId? workspace = null, params string[] kinds) =>
         InAsync(async services =>
         {
             var registry = services.GetRequiredService<CompilerRegistry>();
@@ -196,7 +196,7 @@ internal sealed class CompilationHarness : IAsyncDisposable
         }, workspace);
 
     /// <summary>Queues a change as a document's ingestion or deletion would.</summary>
-    public Task EnqueueAsync(Guid group, DocumentId? document, string kind = ArtifactKinds.Wiki, string reason = BacklogReasons.Changed, WorkspaceId? workspace = null, DatasetId? dataset = null) =>
+    public Task EnqueueAsync(Guid group, DocumentId? document, string kind = ArtifactKinds.Wiki, string reason = BacklogReasons.Changed, TenantId? workspace = null, DatasetId? dataset = null) =>
         InAsync(services => services.GetRequiredService<BacklogStore>().EnqueueAsync(workspace ?? Workspace, dataset ?? Dataset, document, kind, group, null, reason, Clock.GetUtcNow(), TestContext.Current.CancellationToken), workspace);
 
     public Task<long> CountAsync(string sql) => CompilationServer.CountAsync(Database, sql);
@@ -297,7 +297,7 @@ internal sealed class StubDocumentCompiler : IKnowledgeCompiler
 
     public ConcurrentQueue<JsonElement?> Settings { get; } = new();
 
-    public ConcurrentQueue<(WorkspaceId Workspace, DatasetId Dataset, DocumentId? Document, bool HasModel, bool HasEmbeddings)> Seen { get; } = new();
+    public ConcurrentQueue<(TenantId Workspace, DatasetId Dataset, DocumentId? Document, bool HasModel, bool HasEmbeddings)> Seen { get; } = new();
 
     public int CacheHits { get; private set; }
 

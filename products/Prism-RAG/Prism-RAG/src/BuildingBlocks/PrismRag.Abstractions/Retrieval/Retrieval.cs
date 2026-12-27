@@ -13,7 +13,7 @@ namespace PrismRag.Abstractions.Retrieval;
 public sealed class RetrievalContext
 {
     /// <summary>Creates the context of one retrieval.</summary>
-    public RetrievalContext(WorkspaceId workspace, string question)
+    public RetrievalContext(TenantId workspace, string question)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(question);
         if (workspace.IsEmpty)
@@ -27,7 +27,7 @@ public sealed class RetrievalContext
     }
 
     /// <summary>The workspace the retrieval runs in.</summary>
-    public WorkspaceId Workspace { get; }
+    public TenantId Workspace { get; }
 
     /// <summary>The question as it was asked.</summary>
     public string Question { get; }

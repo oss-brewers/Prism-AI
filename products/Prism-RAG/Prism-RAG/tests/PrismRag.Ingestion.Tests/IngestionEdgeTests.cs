@@ -59,11 +59,11 @@ public sealed class IngestionPartsTests
     public async Task The_hub__gives_a_change_only_to_the_streams_of_its_workspace_and_dataset()
     {
         var hub = new IngestionProgressHub();
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var dataset = DatasetId.New();
         using var mine = hub.Listen(workspace, dataset);
         using var otherDataset = hub.Listen(workspace, DatasetId.New());
-        using var otherWorkspace = hub.Listen(WorkspaceId.New(), dataset);
+        using var otherWorkspace = hub.Listen(TenantId.New(), dataset);
         var run = IngestionViews.ToDto(IngestionRun.Queue(Guid.CreateVersion7(), workspace, dataset, DocumentId.New(), "manual", "builtin:general", "hash", 1, _now));
 
         hub.Deliver(new IngestionProgress(workspace, run));
@@ -78,7 +78,7 @@ public sealed class IngestionPartsTests
     {
         var bus = new InMemoryEventBus();
         var hub = new IngestionProgressHub();
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var dataset = DatasetId.New();
         using var listener = hub.Listen(workspace, dataset);
         var services = new ServiceCollection().AddSingleton<IEventBus>(bus).BuildServiceProvider();
@@ -99,12 +99,12 @@ public sealed class IngestionPartsTests
     [Fact]
     public void A_run__refuses_to_begin_once_it_ended__and_a_stage_reported_only_by_its_end_is_recorded()
     {
-        var run = IngestionRun.Queue(Guid.CreateVersion7(), WorkspaceId.New(), DatasetId.New(), DocumentId.New(), "manual", "builtin:general", "hash", 1, _now);
+        var run = IngestionRun.Queue(Guid.CreateVersion7(), TenantId.New(), DatasetId.New(), DocumentId.New(), "manual", "builtin:general", "hash", 1, _now);
         run.RequestCancel(_now);
 
         run.Begin("job-1", "r", "h", _now).IsFailure.Should().BeTrue();
 
-        var other = IngestionRun.Queue(Guid.CreateVersion7(), WorkspaceId.New(), DatasetId.New(), DocumentId.New(), "manual", "builtin:general", "hash", 1, _now);
+        var other = IngestionRun.Queue(Guid.CreateVersion7(), TenantId.New(), DatasetId.New(), DocumentId.New(), "manual", "builtin:general", "hash", 1, _now);
         other.Begin("job-1", "r", "h", _now);
         other.StageFailed("parse", "gone", 3, _now);
         other.StageCompleted("chunk", 2, 0, _now);
@@ -115,7 +115,7 @@ public sealed class IngestionPartsTests
     [Fact]
     public void A_failure_without_its_reason__is_published_as_a_failed_run()
     {
-        var ended = new IngestionRunEnded(Guid.CreateVersion7(), WorkspaceId.New(), DatasetId.New(), DocumentId.New(), IngestionRunStatus.Failed, "parse", null, 1, _now);
+        var ended = new IngestionRunEnded(Guid.CreateVersion7(), TenantId.New(), DatasetId.New(), DocumentId.New(), IngestionRunStatus.Failed, "parse", null, 1, _now);
         var cancelled = ended with { Status = IngestionRunStatus.Cancelled };
 
         var published = new IngestionEventMapper().Map(ended).Should().ContainSingle().Subject;
@@ -281,7 +281,7 @@ public sealed class IngestionServiceEdgeTests
     {
         await using var harness = await IngestionHarness.CreateAsync();
         var run = (await harness.StartAsync("ok")).Single();
-        await IngestionServer.ScalarAsync(harness.Database, "INSERT INTO ingestion_messages (run_id, at, workspace_id, level, text) SELECT id, now() - interval '40 days', workspace_id, 'info', 'old' FROM ingestion_runs");
+        await IngestionServer.ScalarAsync(harness.Database, "INSERT INTO ingestion_messages (run_id, at, tenant_id, level, text) SELECT id, now() - interval '40 days', tenant_id, 'info', 'old' FROM ingestion_runs");
         var clock = new FakeTimeProvider(TimeProvider.System.GetUtcNow());
         var options = new IngestionLogRetentionOptions { Interval = TimeSpan.FromMinutes(5) };
         var scheduler = new RoleGate(HostRoleOptions.FromConfiguration(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { [HostRoleOptions.Setting] = "scheduler" }).Build(), HostKind.Worker));

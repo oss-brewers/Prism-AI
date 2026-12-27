@@ -22,7 +22,7 @@ internal interface IIsolationSeeder
     Type EntityType { get; }
 
     /// <summary>Makes one in the workspace, as its owner.</summary>
-    Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace);
+    Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace);
 }
 
 /// <summary>What a seeder made: a text that must never appear in another workspace's answers, and the route value that names it, if a route does.</summary>
@@ -36,7 +36,7 @@ internal sealed class OperationSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Platform.Domain.Operation, PrismRag.Platform", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var kind = $"seeded-{IdFactory.System.NewGuid():N}";
         Guid id;
@@ -55,7 +55,7 @@ internal sealed class WorkspaceSettingSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Platform.Domain.WorkspaceSetting, PrismRag.Platform", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var value = $"seeded-{IdFactory.System.NewGuid():N}";
         (await host.App.Services.GetRequiredService<ISettings>().SetAsync(SecurityHost.WorkspaceNote, value, workspace, TestContext.Current.CancellationToken)).IsSuccess.Should().BeTrue();
@@ -69,7 +69,7 @@ internal sealed class WorkspaceSettingSeeder : IIsolationSeeder
 /// </summary>
 internal static class ModelSeeds
 {
-    public static Task<(Guid Id, string Name)> InstanceAsync(Caller owner, WorkspaceId workspace)
+    public static Task<(Guid Id, string Name)> InstanceAsync(Caller owner, TenantId workspace)
     {
         ArgumentNullException.ThrowIfNull(owner);
         _ = workspace;
@@ -80,7 +80,7 @@ internal static class ModelSeeds
 /// <summary>The conversations module's seeders: they work through the routes, with the scripted provider's chat model.</summary>
 internal static class ConversationSeeds
 {
-    public static async Task<(string Id, string Name)> AssistantAsync(Caller creator, WorkspaceId workspace, Caller? integrations = null)
+    public static async Task<(string Id, string Name)> AssistantAsync(Caller creator, TenantId workspace, Caller? integrations = null)
     {
         // The instance is made by someone who manages the workspace's integrations: the creator, unless told otherwise.
         var (_, instance) = await ModelSeeds.InstanceAsync(integrations ?? creator, workspace);
@@ -90,7 +90,7 @@ internal static class ConversationSeeds
         return ((await SecurityHost.ReadAsync<System.Text.Json.JsonElement>(created)).GetProperty("id").GetString()!, name);
     }
 
-    public static async Task<(string Id, string Title)> ConversationAsync(Caller creator, WorkspaceId workspace)
+    public static async Task<(string Id, string Title)> ConversationAsync(Caller creator, TenantId workspace)
     {
         var (assistant, _) = await AssistantAsync(creator, workspace);
         var title = $"seeded-{IdFactory.System.NewGuid():N}";
@@ -105,7 +105,7 @@ internal sealed class AssistantSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Conversations.Domain.Assistant, PrismRag.Conversations", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (id, name) = await ConversationSeeds.AssistantAsync(owner, workspace);
         return new IsolationSeed(name, "assistantId", id);
@@ -117,7 +117,7 @@ internal sealed class ChatAttachmentSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Conversations.Domain.ChatAttachment, PrismRag.Conversations", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (assistant, _) = await ConversationSeeds.AssistantAsync(owner, workspace);
         var name = $"seeded-{IdFactory.System.NewGuid():N}.png";
@@ -134,7 +134,7 @@ internal sealed class ConversationSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Conversations.Domain.Conversation, PrismRag.Conversations", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (id, title) = await ConversationSeeds.ConversationAsync(owner, workspace);
         return new IsolationSeed(title, "conversationId", id);
@@ -149,13 +149,13 @@ internal sealed class MessageSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Conversations.Domain.Message, PrismRag.Conversations", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (conversation, _) = await ConversationSeeds.ConversationAsync(owner, workspace);
         var secret = $"message-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO messages (id, workspace_id, conversation_id, seq, role, content, citations, \"references\", created_at) "
+            "INSERT INTO messages (id, tenant_id, conversation_id, seq, role, content, citations, \"references\", created_at) "
             + "VALUES (@id, @workspace, @conversation, 1, 'user', @secret, '[]'::jsonb, '[]'::jsonb, now())",
             ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("conversation", ConversationId.Parse(conversation).Value), ("secret", secret));
         return new IsolationSeed(secret);
@@ -164,7 +164,7 @@ internal sealed class MessageSeeder : IIsolationSeeder
 /// <summary>The knowledge module's seeders: they work through the routes, as the workspace's owner, with the scripted provider's embedding model.</summary>
 internal static class KnowledgeSeeds
 {
-    public static async Task<(string Id, string Name)> DatasetAsync(Caller owner, WorkspaceId workspace, string sharingScope = "private", Caller? integrations = null)
+    public static async Task<(string Id, string Name)> DatasetAsync(Caller owner, TenantId workspace, string sharingScope = "private", Caller? integrations = null)
     {
         // The instance is made by someone who manages the workspace's integrations: the dataset's owner, unless told otherwise.
         var (_, instance) = await ModelSeeds.InstanceAsync(integrations ?? owner, workspace);
@@ -180,7 +180,7 @@ internal sealed class DatasetSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Knowledge.Domain.Dataset, PrismRag.Knowledge", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         // Shared with its workspace, so that only the workspace boundary keeps it from another one.
         var (id, name) = await KnowledgeSeeds.DatasetAsync(owner, workspace, "workspace");
@@ -191,7 +191,7 @@ internal sealed class DatasetSeeder : IIsolationSeeder
 /// <summary>The documents of the knowledge seeders: uploaded through the route, to a dataset shared with the workspace.</summary>
 internal static class DocumentSeeds
 {
-    public static async Task<(string Dataset, string Document, string Name)> UploadAsync(Caller owner, WorkspaceId workspace)
+    public static async Task<(string Dataset, string Document, string Name)> UploadAsync(Caller owner, TenantId workspace)
     {
         var (dataset, _) = await KnowledgeSeeds.DatasetAsync(owner, workspace, "workspace");
         var name = $"seeded-{IdFactory.System.NewGuid():N}.txt";
@@ -209,7 +209,7 @@ internal sealed class DocumentSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Knowledge.Domain.Document, PrismRag.Knowledge", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (_, document, name) = await DocumentSeeds.UploadAsync(owner, workspace);
         return new IsolationSeed(name, "documentId", document);
@@ -221,7 +221,7 @@ internal sealed class BlobSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Knowledge.Domain.Blob, PrismRag.Knowledge", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (_, _, name) = await DocumentSeeds.UploadAsync(owner, workspace);
         return new IsolationSeed(ContentHash.OfString($"content {name}").ToHex());
@@ -236,7 +236,7 @@ internal sealed class ResourceGrantSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Identity.Domain.ResourceGrant, PrismRag.Identity", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (dataset, _) = await KnowledgeSeeds.DatasetAsync(owner, workspace, "workspace");
         using var granted = await owner.SendAsync(HttpMethod.Post, $"/api/v1/datasets/{dataset}/grants", new { principalKind = "user", principalId = owner.User.ToString(), role = "admin" }, workspace);
@@ -251,7 +251,7 @@ internal sealed class UploadSessionSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Knowledge.Application.UploadSession, PrismRag.Knowledge", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (dataset, _) = await KnowledgeSeeds.DatasetAsync(owner, workspace, "workspace");
         var name = $"seeded-upload-{IdFactory.System.NewGuid():N}.txt";
@@ -268,14 +268,14 @@ internal sealed class DocumentGenerationSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Knowledge.Domain.DocumentGeneration, PrismRag.Knowledge", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (_, document, _) = await DocumentSeeds.UploadAsync(owner, workspace);
         var secret = $"generation-{IdFactory.System.NewGuid():N}";
         await using var connection = new Npgsql.NpgsqlConnection(host.Database);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         await using var insert = new Npgsql.NpgsqlCommand(
-            "INSERT INTO document_generations (id, workspace_id, document_id, generation, state, config_hash, content_hash, chunk_count) "
+            "INSERT INTO document_generations (id, tenant_id, document_id, generation, state, config_hash, content_hash, chunk_count) "
             + "VALUES (@id, @workspace, @document, 1, 'Building', @secret, @secret, 0)",
             connection);
         insert.Parameters.AddWithValue("id", IdFactory.System.NewGuid());
@@ -292,14 +292,14 @@ internal sealed class DatasetRowSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Knowledge.Domain.DatasetRowRecord, PrismRag.Knowledge", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (dataset, document, _) = await DocumentSeeds.UploadAsync(owner, workspace);
         var secret = $"row-{IdFactory.System.NewGuid():N}";
         await using var connection = new Npgsql.NpgsqlConnection(host.Database);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         await using var insert = new Npgsql.NpgsqlCommand(
-            "INSERT INTO dataset_rows (id, workspace_id, dataset_id, document_id, generation, row_index, fields) "
+            "INSERT INTO dataset_rows (id, tenant_id, dataset_id, document_id, generation, row_index, fields) "
             + "VALUES (@id, @workspace, @dataset, @document, 1, 0, @fields::jsonb)",
             connection);
         insert.Parameters.AddWithValue("id", IdFactory.System.NewGuid());
@@ -317,7 +317,7 @@ internal sealed class FolderSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Knowledge.Domain.Folder, PrismRag.Knowledge", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var name = $"folder-{IdFactory.System.NewGuid():N}";
         using var created = await owner.SendAsync(HttpMethod.Post, "/api/v1/folders", new { name }, workspace);
@@ -332,7 +332,7 @@ internal sealed class StoredFileSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Knowledge.Domain.StoredFile, PrismRag.Knowledge", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var name = $"file-{IdFactory.System.NewGuid():N}.txt";
         using var body = new MultipartFormDataContent();
@@ -349,14 +349,14 @@ internal sealed class ChunkOverrideSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Knowledge.Domain.ChunkOverride, PrismRag.Knowledge", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (dataset, document, _) = await DocumentSeeds.UploadAsync(owner, workspace);
         var secret = $"chunk-{IdFactory.System.NewGuid():N}";
         await using var connection = new Npgsql.NpgsqlConnection(host.Database);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         await using var insert = new Npgsql.NpgsqlCommand(
-            "INSERT INTO chunk_overrides (id, workspace_id, dataset_id, document_id, generation, chunk_id, kind, patch, created_at, updated_at) "
+            "INSERT INTO chunk_overrides (id, tenant_id, dataset_id, document_id, generation, chunk_id, kind, patch, created_at, updated_at) "
             + "VALUES (@id, @workspace, @dataset, @document, 1, 'c1', 'edit', @patch::jsonb, now(), now())",
             connection);
         insert.Parameters.AddWithValue("id", IdFactory.System.NewGuid());
@@ -374,7 +374,7 @@ internal sealed class UsageEventSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Models.Usage.UsageEventRow, PrismRag.Models", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var secret = $"usage-feature-{IdFactory.System.NewGuid():N}";
         await host.App.Services.GetRequiredService<IUsageSink>().WriteAsync(
@@ -389,13 +389,13 @@ internal sealed class UsageDailySeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Models.Usage.UsageDailyRow, PrismRag.Models", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var secret = $"usage-daily-{IdFactory.System.NewGuid():N}";
         await using var connection = new Npgsql.NpgsqlConnection(host.Database);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         await using var insert = new Npgsql.NpgsqlCommand(
-            "INSERT INTO usage_daily (workspace_id, day, kind, feature, provider, instance, model, user_id, calls, failures, input_tokens, output_tokens, cached_tokens, reasoning_tokens, duration_ms, updated_at) "
+            "INSERT INTO usage_daily (tenant_id, day, kind, feature, provider, instance, model, user_id, calls, failures, input_tokens, output_tokens, cached_tokens, reasoning_tokens, duration_ms, updated_at) "
             + "VALUES (@workspace, current_date, 'chat', @feature, 'scripted', 'main', 'scripted-chat', '00000000-0000-0000-0000-000000000000', 1, 0, 1, 1, 0, 0, 1, now())",
             connection);
         insert.Parameters.AddWithValue("workspace", workspace.Value);
@@ -411,13 +411,13 @@ internal sealed class UsageDailySeeder : IIsolationSeeder
 /// </summary>
 internal static class RunSeeds
 {
-    public static async Task<(Guid Run, string Secret)> RunAsync(SecurityHost host, WorkspaceId workspace, string stem)
+    public static async Task<(Guid Run, string Secret)> RunAsync(SecurityHost host, TenantId workspace, string stem)
     {
         var run = IdFactory.System.NewGuid();
         var secret = $"{stem}-{IdFactory.System.NewGuid():N}";
         await ExecuteAsync(
             host,
-            "INSERT INTO runs (id, workspace_id, kind, definition_ref, definition_hash, status, inputs, step_count, cancel_requested, created_at) "
+            "INSERT INTO runs (id, tenant_id, kind, definition_ref, definition_hash, status, inputs, step_count, cancel_requested, created_at) "
             + "VALUES (@run, @workspace, 'pipeline', @secret, 'hash', 'queued', '{}'::jsonb, 0, false, now())",
             ("run", run), ("workspace", workspace.Value), ("secret", secret));
         return (run, secret);
@@ -442,7 +442,7 @@ internal sealed class RunSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.AI.Runs.Run, PrismRag.AI", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace) =>
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace) =>
         new((await RunSeeds.RunAsync(host, workspace, "run")).Secret);
 }
 
@@ -451,13 +451,13 @@ internal sealed class RunEventSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.AI.Runs.RunEventRow, PrismRag.AI", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (run, _) = await RunSeeds.RunAsync(host, workspace, "run-of-event");
         var secret = $"run-event-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO run_events (run_id, seq, at, workspace_id, type, data) VALUES (@run, 1, now(), @workspace, 'custom', jsonb_build_object('secret', @secret::text))",
+            "INSERT INTO run_events (run_id, seq, at, tenant_id, type, data) VALUES (@run, 1, now(), @workspace, 'custom', jsonb_build_object('secret', @secret::text))",
             ("run", run), ("workspace", workspace.Value), ("secret", secret));
         return new IsolationSeed(secret);
     }
@@ -468,13 +468,13 @@ internal sealed class PendingRequestSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.AI.Runs.PendingRequestRow, PrismRag.AI", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (run, _) = await RunSeeds.RunAsync(host, workspace, "run-of-request");
         var secret = $"await:request-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO pending_requests (run_id, request_id, workspace_id, port_id, kind, payload, created_at) VALUES (@run, 'r1', @workspace, @secret, 'input', '{}'::jsonb, now())",
+            "INSERT INTO pending_requests (run_id, request_id, tenant_id, port_id, kind, payload, created_at) VALUES (@run, 'r1', @workspace, @secret, 'input', '{}'::jsonb, now())",
             ("run", run), ("workspace", workspace.Value), ("secret", secret));
         return new IsolationSeed(secret);
     }
@@ -485,13 +485,13 @@ internal sealed class RunEffectSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.AI.Runs.RunEffectRow, PrismRag.AI", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (run, _) = await RunSeeds.RunAsync(host, workspace, "run-of-effect");
         var secret = $"effect-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO run_effects (run_id, effect_key, workspace_id, started_at) VALUES (@run, @secret, @workspace, now())",
+            "INSERT INTO run_effects (run_id, effect_key, tenant_id, started_at) VALUES (@run, @secret, @workspace, now())",
             ("run", run), ("workspace", workspace.Value), ("secret", secret));
         return new IsolationSeed(secret);
     }
@@ -502,13 +502,13 @@ internal sealed class WorkflowCheckpointSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.AI.Runs.WorkflowCheckpointRow, PrismRag.AI", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (run, _) = await RunSeeds.RunAsync(host, workspace, "run-of-checkpoint");
         var secret = $"checkpoint-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO workflow_checkpoints (run_id, checkpoint_id, workspace_id, created_at, envelope, payload) VALUES (@run, @checkpoint, @workspace, now(), jsonb_build_object('definitionHash', @secret::text), '\\x00'::bytea)",
+            "INSERT INTO workflow_checkpoints (run_id, checkpoint_id, tenant_id, created_at, envelope, payload) VALUES (@run, @checkpoint, @workspace, now(), jsonb_build_object('definitionHash', @secret::text), '\\x00'::bytea)",
             ("run", run), ("checkpoint", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("secret", secret));
         return new IsolationSeed(secret);
     }
@@ -517,12 +517,12 @@ internal sealed class WorkflowCheckpointSeeder : IIsolationSeeder
 /// <summary>The ingestion tables (WP-3.10), which the ingestion service and its worker write; seeded as the tables' owner.</summary>
 internal static class IngestionSeeds
 {
-    public static async Task<Guid> RunAsync(SecurityHost host, WorkspaceId workspace, string error)
+    public static async Task<Guid> RunAsync(SecurityHost host, TenantId workspace, string error)
     {
         var run = IdFactory.System.NewGuid();
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO ingestion_runs (id, workspace_id, document_id, dataset_id, trigger, pipeline_ref, config_hash, target_generation, status, progress, attempt, cancel_requested, error, counters, version, created_at) "
+            "INSERT INTO ingestion_runs (id, tenant_id, document_id, dataset_id, trigger, pipeline_ref, config_hash, target_generation, status, progress, attempt, cancel_requested, error, counters, version, created_at) "
             + "VALUES (@run, @workspace, @document, @dataset, 'manual', 'builtin:general', 'hash', 1, 'failed', 0, 1, false, @error, '{}'::jsonb, 1, now())",
             ("run", run), ("workspace", workspace.Value), ("document", IdFactory.System.NewGuid()), ("dataset", IdFactory.System.NewGuid()), ("error", error));
         return run;
@@ -534,7 +534,7 @@ internal sealed class IngestionRunSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Ingestion.Domain.IngestionRun, PrismRag.Ingestion", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var secret = $"ingestion-run-{IdFactory.System.NewGuid():N}";
         var run = await IngestionSeeds.RunAsync(host, workspace, secret);
@@ -547,13 +547,13 @@ internal sealed class StageRunSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Ingestion.Domain.StageRun, PrismRag.Ingestion", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var run = await IngestionSeeds.RunAsync(host, workspace, "stage-owner");
         var secret = $"ingestion-stage-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO ingestion_stage_runs (run_id, position, workspace_id, stage, status, started_at, counters, warnings, error) VALUES (@run, 0, @workspace, 'parse', 'Failed', now(), '{}'::jsonb, '[]'::jsonb, @secret)",
+            "INSERT INTO ingestion_stage_runs (run_id, position, tenant_id, stage, status, started_at, counters, warnings, error) VALUES (@run, 0, @workspace, 'parse', 'Failed', now(), '{}'::jsonb, '[]'::jsonb, @secret)",
             ("run", run), ("workspace", workspace.Value), ("secret", secret));
         return new IsolationSeed(secret);
     }
@@ -564,13 +564,13 @@ internal sealed class IngestionMessageSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Ingestion.Infrastructure.IngestionMessage, PrismRag.Ingestion", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var run = await IngestionSeeds.RunAsync(host, workspace, "message-owner");
         var secret = $"ingestion-message-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO ingestion_messages (run_id, at, workspace_id, level, text) VALUES (@run, now(), @workspace, 'info', @secret)",
+            "INSERT INTO ingestion_messages (run_id, at, tenant_id, level, text) VALUES (@run, now(), @workspace, 'info', @secret)",
             ("run", run), ("workspace", workspace.Value), ("secret", secret));
         return new IsolationSeed(secret);
     }
@@ -581,12 +581,12 @@ internal sealed class EmbeddingCacheEntrySeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Ingestion.Indexing.EmbeddingCacheEntry, PrismRag.Ingestion", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var secret = $"embedding-cache-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO embedding_cache (workspace_id, model_key, text_hash, vector, created_at) VALUES (@workspace, @secret, 'hash', '\\x00000000'::bytea, now())",
+            "INSERT INTO embedding_cache (tenant_id, model_key, text_hash, vector, created_at) VALUES (@workspace, @secret, 'hash', '\\x00000000'::bytea, now())",
             ("workspace", workspace.Value), ("secret", secret));
         return new IsolationSeed(secret);
     }
@@ -597,12 +597,12 @@ internal sealed class EnrichmentCacheEntrySeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Ingestion.Stages.EnrichmentCacheEntry, PrismRag.Ingestion", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var secret = $"enrichment-cache-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO enrichment_cache (workspace_id, key, value, created_at) VALUES (@workspace, @key, @secret, now())",
+            "INSERT INTO enrichment_cache (tenant_id, key, value, created_at) VALUES (@workspace, @key, @secret, now())",
             ("workspace", workspace.Value), ("key", Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(secret)))), ("secret", secret));
         return new IsolationSeed(secret);
     }
@@ -613,12 +613,12 @@ internal sealed class SearchOperationSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Ingestion.Maintenance.SearchOperation, PrismRag.Ingestion", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var secret = $"search-operation-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO search_operations (id, workspace_id, kind, request, created_at) VALUES (@id, @workspace, 'search.verify', jsonb_build_object('target', @secret::text), now())",
+            "INSERT INTO search_operations (id, tenant_id, kind, request, created_at) VALUES (@id, @workspace, 'search.verify', jsonb_build_object('target', @secret::text), now())",
             ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("secret", secret));
         return new IsolationSeed(secret);
     }
@@ -627,7 +627,7 @@ internal sealed class SearchOperationSeeder : IIsolationSeeder
 /// <summary>The agents module's seeders: an agent through the routes, its versions as the table's owner.</summary>
 internal static class AgentSeeds
 {
-    public static async Task<(string Id, string Name)> AgentAsync(Caller creator, WorkspaceId workspace, string sharing = "private")
+    public static async Task<(string Id, string Name)> AgentAsync(Caller creator, TenantId workspace, string sharing = "private")
     {
         var name = $"seeded-{IdFactory.System.NewGuid():N}";
         using var created = await creator.SendAsync(HttpMethod.Post, "/api/v1/agents", new { name, sharingScope = sharing }, workspace);
@@ -641,7 +641,7 @@ internal sealed class AgentSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Agents.Domain.Agent, PrismRag.Agents", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (id, name) = await AgentSeeds.AgentAsync(owner, workspace);
         return new IsolationSeed(name, "agentId", id);
@@ -656,14 +656,14 @@ internal sealed class AgentVersionSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Agents.Domain.AgentVersion, PrismRag.Agents", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (agent, _) = await AgentSeeds.AgentAsync(owner, workspace);
         var secret = $"agent-version-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO agent_versions (id, workspace_id, agent_id, number, notes, definition, definition_hash, published_by, published_at) "
-            + "SELECT @id, workspace_id, id, 1, @secret, draft, draft_hash, owner_user_id, now() FROM agents WHERE id = @agent",
+            "INSERT INTO agent_versions (id, tenant_id, agent_id, number, notes, definition, definition_hash, published_by, published_at) "
+            + "SELECT @id, tenant_id, id, 1, @secret, draft, draft_hash, owner_user_id, now() FROM agents WHERE id = @agent",
             ("id", IdFactory.System.NewGuid()), ("secret", secret), ("agent", AgentId.Parse(agent).Value));
         return new IsolationSeed(secret);
     }
@@ -674,7 +674,7 @@ internal sealed class AgentSessionSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Agents.Domain.AgentSession, PrismRag.Agents", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (agent, _) = await AgentSeeds.AgentAsync(owner, workspace);
         var title = $"session-{IdFactory.System.NewGuid():N}";
@@ -689,7 +689,7 @@ internal sealed class SessionMessageSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Agents.Domain.SessionMessage, PrismRag.Agents", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (agent, _) = await AgentSeeds.AgentAsync(owner, workspace);
         using var created = await owner.SendAsync(HttpMethod.Post, $"/api/v1/agents/{agent}/sessions", new { title = "Seeded" }, workspace);
@@ -697,7 +697,7 @@ internal sealed class SessionMessageSeeder : IIsolationSeeder
         var secret = $"session-message-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO session_messages (id, workspace_id, session_id, seq, role, content, attachments, created_at) VALUES (@id, @workspace, @session, 1, 'user', @secret, '{}'::uuid[], now())",
+            "INSERT INTO session_messages (id, tenant_id, session_id, seq, role, content, attachments, created_at) VALUES (@id, @workspace, @session, 1, 'user', @secret, '{}'::uuid[], now())",
             ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("session", session), ("secret", secret));
         return new IsolationSeed(secret);
     }
@@ -708,7 +708,7 @@ internal sealed class AttachmentSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Agents.Domain.Attachment, PrismRag.Agents", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (agent, _) = await AgentSeeds.AgentAsync(owner, workspace);
         var name = $"attachment-{IdFactory.System.NewGuid():N}.txt";
@@ -724,7 +724,7 @@ internal sealed class ToolCredentialSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Agents.Domain.ToolCredential, PrismRag.Agents", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var name = $"credential-{IdFactory.System.NewGuid():N}"[..40];
         using var created = await owner.SendAsync(HttpMethod.Post, "/api/v1/tool-credentials", new { name, kind = "api-key", value = "seeded-value" }, workspace);
@@ -739,7 +739,7 @@ internal sealed class McpServerSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Agents.Domain.McpServer, PrismRag.Agents", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         // A public address as a literal: registering checks the address without resolving a name or connecting.
         var name = $"mcp-{IdFactory.System.NewGuid():N}"[..36];
@@ -753,7 +753,7 @@ internal sealed class McpServerSeeder : IIsolationSeeder
 /// <summary>Pipelines for the security tests (Ingestion).</summary>
 internal static class PipelineSeeds
 {
-    public static async Task<(string Id, string Name)> PipelineAsync(Caller creator, WorkspaceId workspace, string sharing = "private")
+    public static async Task<(string Id, string Name)> PipelineAsync(Caller creator, TenantId workspace, string sharing = "private")
     {
         var name = $"seeded-{IdFactory.System.NewGuid():N}";
         using var created = await creator.SendAsync(HttpMethod.Post, "/api/v1/pipelines", new { name, sharingScope = sharing }, workspace);
@@ -765,7 +765,7 @@ internal static class PipelineSeeds
 /// <summary>The compilation module's seeders: a template group through the routes, the rest as the tables' owner.</summary>
 internal static class CompilationSeeds
 {
-    public static async Task<(string Id, string Name)> GroupAsync(Caller creator, WorkspaceId workspace)
+    public static async Task<(string Id, string Name)> GroupAsync(Caller creator, TenantId workspace)
     {
         var name = $"seeded-{IdFactory.System.NewGuid():N}";
         using var created = await creator.SendAsync(HttpMethod.Post, "/api/v1/compilation-template-groups", new { name, sharingScope = "workspace" }, workspace);
@@ -774,7 +774,7 @@ internal static class CompilationSeeds
     }
 
     /// <summary>Writes a row of a compilation table in the workspace, as the table's owner, and answers the secret it holds.</summary>
-    public static async Task<string> RowAsync(SecurityHost host, WorkspaceId workspace, string stem, string sql)
+    public static async Task<string> RowAsync(SecurityHost host, TenantId workspace, string stem, string sql)
     {
         var secret = $"{stem}-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(host, sql, ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("other", IdFactory.System.NewGuid()), ("secret", secret));
@@ -787,7 +787,7 @@ internal sealed class TemplateGroupSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Compilation.Domain.TemplateGroup, PrismRag.Compilation", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (id, name) = await CompilationSeeds.GroupAsync(owner, workspace);
         return new IsolationSeed(name, "groupId", id);
@@ -799,13 +799,13 @@ internal sealed class TemplateSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Compilation.Domain.Template, PrismRag.Compilation", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (group, _) = await CompilationSeeds.GroupAsync(owner, workspace);
         var secret = $"template-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO compilation_templates (id, workspace_id, group_id, kind, global_rules) VALUES (@id, @workspace, @group, 'wiki', @secret)",
+            "INSERT INTO compilation_templates (id, tenant_id, group_id, kind, global_rules) VALUES (@id, @workspace, @group, 'wiki', @secret)",
             ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("group", Guid.Parse(group)), ("secret", secret));
         return new IsolationSeed(secret);
     }
@@ -816,9 +816,9 @@ internal sealed class ArtifactSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Compilation.Domain.Artifact, PrismRag.Compilation", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace) =>
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace) =>
         new(await CompilationSeeds.RowAsync(host, workspace, "artifact",
-            "INSERT INTO artifacts (id, workspace_id, dataset_id, kind, slug, title, body, sources, content_hash, is_manual, generation, updated_at) "
+            "INSERT INTO artifacts (id, tenant_id, dataset_id, kind, slug, title, body, sources, content_hash, is_manual, generation, updated_at) "
             + "VALUES (@id, @workspace, @other, 'wiki', 'page', @secret, '{}'::jsonb, '[]'::jsonb, 'hash', false, 1, now())"));
 }
 
@@ -827,9 +827,9 @@ internal sealed class ArtifactEdgeSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Compilation.Domain.ArtifactEdge, PrismRag.Compilation", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace) =>
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace) =>
         new(await CompilationSeeds.RowAsync(host, workspace, "edge",
-            "INSERT INTO artifact_edges (id, workspace_id, dataset_id, from_id, to_id, relation, weight, sources) "
+            "INSERT INTO artifact_edges (id, tenant_id, dataset_id, from_id, to_id, relation, weight, sources) "
             + "VALUES (@id, @workspace, @other, @other, @other, @secret, 1, '[]'::jsonb)"));
 }
 
@@ -838,9 +838,9 @@ internal sealed class CompileBacklogSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Compilation.Domain.CompileBacklogItem, PrismRag.Compilation", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace) =>
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace) =>
         new(await CompilationSeeds.RowAsync(host, workspace, "backlog",
-            "INSERT INTO compile_backlog (id, workspace_id, dataset_id, kind, template_group_id, reason, chat_model, enqueued_at, available_at, attempts, again) "
+            "INSERT INTO compile_backlog (id, tenant_id, dataset_id, kind, template_group_id, reason, chat_model, enqueued_at, available_at, attempts, again) "
             + "VALUES (@id, @workspace, @other, 'wiki', @other, 'manual', @secret, now() + interval '1 day', now() + interval '1 day', 0, false)"));
 }
 
@@ -849,9 +849,9 @@ internal sealed class CompileRunSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Compilation.Domain.CompileRun, PrismRag.Compilation", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace) =>
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace) =>
         new(await CompilationSeeds.RowAsync(host, workspace, "compile-run",
-            "INSERT INTO compile_runs (id, workspace_id, dataset_id, kind, status, template_group_id, counters, error, started_at) "
+            "INSERT INTO compile_runs (id, tenant_id, dataset_id, kind, status, template_group_id, counters, error, started_at) "
             + "VALUES (@id, @workspace, @other, 'wiki', 'failed', @other, '{}'::jsonb, @secret, now())"));
 }
 
@@ -860,9 +860,9 @@ internal sealed class CompilationCacheSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Compilation.Domain.CompilationCacheEntry, PrismRag.Compilation", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace) =>
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace) =>
         new(await CompilationSeeds.RowAsync(host, workspace, "compilation-cache",
-            "INSERT INTO compilation_cache (workspace_id, key, value, created_at) VALUES (@workspace, @other::text, @secret, now())"));
+            "INSERT INTO compilation_cache (tenant_id, key, value, created_at) VALUES (@workspace, @other::text, @secret, now())"));
 }
 
 /// <summary>A search app of the workspace (Conversations), shared with it, reached at <c>/api/v1/search-apps/{searchAppId}</c>; its name is the secret.</summary>
@@ -870,7 +870,7 @@ internal sealed class SearchAppSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Conversations.Domain.SearchApp, PrismRag.Conversations", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (id, name) = await SearchAppSeeds.AppAsync(host, owner, workspace);
         return new IsolationSeed(name, "searchAppId", id.ToString());
@@ -880,13 +880,13 @@ internal sealed class SearchAppSeeder : IIsolationSeeder
 /// <summary>The search apps' seeder: an app shared with the workspace, as the table's owner.</summary>
 internal static class SearchAppSeeds
 {
-    public static async Task<(Guid Id, string Name)> AppAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public static async Task<(Guid Id, string Name)> AppAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var id = IdFactory.System.NewGuid();
         var name = $"search-app-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO search_apps (id, workspace_id, owner_user_id, sharing_scope, name, dataset_ids, retrieval, temperature, features, is_public, created_at, updated_at) "
+            "INSERT INTO search_apps (id, tenant_id, owner_user_id, sharing_scope, name, dataset_ids, retrieval, temperature, features, is_public, created_at, updated_at) "
             + "VALUES (@id, @workspace, @owner, 1, @secret, '[]'::jsonb, '{}'::jsonb, 0.2, '{}'::jsonb, false, now(), now())",
             ("id", id), ("workspace", workspace.Value), ("owner", owner.User.Value), ("secret", name));
         return (id, name);
@@ -896,13 +896,13 @@ internal static class SearchAppSeeds
 /// <summary>The memory module's seeders: a memory shared with the workspace, and its rows, as the tables' owner.</summary>
 internal static class MemorySeeds
 {
-    public static async Task<(Guid Id, string Name)> MemoryAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public static async Task<(Guid Id, string Name)> MemoryAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var id = IdFactory.System.NewGuid();
         var name = $"memory-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO memories (id, workspace_id, owner_user_id, sharing_scope, name, embedding_model, embedding_dimensions, types, size_limit_bytes, size_bytes, forgetting_policy, extraction, isolation, last_seq, locked, created_at, updated_at) "
+            "INSERT INTO memories (id, tenant_id, owner_user_id, sharing_scope, name, embedding_model, embedding_dimensions, types, size_limit_bytes, size_bytes, forgetting_policy, extraction, isolation, last_seq, locked, created_at, updated_at) "
             + "VALUES (@id, @workspace, @owner, 1, @secret, 'embed@main@scripted', 8, ARRAY['raw','semantic'], 5242880, 0, 'fifo', '{}'::jsonb, 'shared', 0, false, now(), now())",
             ("id", id), ("workspace", workspace.Value), ("owner", owner.User.Value), ("secret", name));
         return (id, name);
@@ -914,7 +914,7 @@ internal sealed class MemorySeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Memory.Domain.Memory, PrismRag.Memory", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (id, name) = await MemorySeeds.MemoryAsync(host, owner, workspace);
         return new IsolationSeed(name, "memoryId", id.ToString());
@@ -926,13 +926,13 @@ internal sealed class MemoryMessageSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Memory.Domain.MemoryMessage, PrismRag.Memory", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (memory, _) = await MemorySeeds.MemoryAsync(host, owner, workspace);
         var secret = $"memory-message-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO memory_messages (id, workspace_id, memory_id, seq, role, content, at, size_bytes) VALUES (@id, @workspace, @memory, 1, 'user', @secret, now(), 40)",
+            "INSERT INTO memory_messages (id, tenant_id, memory_id, seq, role, content, at, size_bytes) VALUES (@id, @workspace, @memory, 1, 'user', @secret, now(), 40)",
             ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("memory", memory), ("secret", secret));
         return new IsolationSeed(secret);
     }
@@ -943,13 +943,13 @@ internal sealed class MemoryItemSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Memory.Domain.MemoryItem, PrismRag.Memory", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (memory, _) = await MemorySeeds.MemoryAsync(host, owner, workspace);
         var secret = $"memory-item-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO memory_items (id, workspace_id, memory_id, type, content, source_message_ids, at, size_bytes, created_at, updated_at) VALUES (@id, @workspace, @memory, 'semantic', @secret, '{}', now(), 40, now(), now())",
+            "INSERT INTO memory_items (id, tenant_id, memory_id, type, content, source_message_ids, at, size_bytes, created_at, updated_at) VALUES (@id, @workspace, @memory, 'semantic', @secret, '{}', now(), 40, now(), now())",
             ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("memory", memory), ("secret", secret));
         return new IsolationSeed(secret);
     }
@@ -960,7 +960,7 @@ internal sealed class EvaluationSetSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Retrieval.Evaluation.EvaluationSet, PrismRag.Retrieval", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace) =>
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace) =>
         new((await EvaluationSeeds.SetAsync(host, workspace)).Secret);
 }
 
@@ -969,13 +969,13 @@ internal sealed class EvaluationRunSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Retrieval.Evaluation.EvaluationRun, PrismRag.Retrieval", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (set, _) = await EvaluationSeeds.SetAsync(host, workspace);
         var secret = $"evaluation-run-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO evaluation_runs (id, workspace_id, set_id, settings, metrics, cases, ran_at) VALUES (@id, @workspace, @set, '{}'::jsonb, '{}'::jsonb, jsonb_build_array(jsonb_build_object('question', @secret)), now())",
+            "INSERT INTO evaluation_runs (id, tenant_id, set_id, settings, metrics, cases, ran_at) VALUES (@id, @workspace, @set, '{}'::jsonb, '{}'::jsonb, jsonb_build_array(jsonb_build_object('question', @secret)), now())",
             ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("set", set), ("secret", secret));
         return new IsolationSeed(secret);
     }
@@ -986,12 +986,12 @@ internal sealed class SavedQuerySeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Retrieval.Evaluation.SavedQuery, PrismRag.Retrieval", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var secret = $"saved-query-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO saved_queries (id, workspace_id, dataset_id, name, question, settings, created_at) VALUES (@id, @workspace, @dataset, 'Saved', @secret, '{}'::jsonb, now())",
+            "INSERT INTO saved_queries (id, tenant_id, dataset_id, name, question, settings, created_at) VALUES (@id, @workspace, @dataset, 'Saved', @secret, '{}'::jsonb, now())",
             ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("dataset", IdFactory.System.NewGuid()), ("secret", secret));
         return new IsolationSeed(secret);
     }
@@ -1000,25 +1000,25 @@ internal sealed class SavedQuerySeeder : IIsolationSeeder
 /// <summary>The connectors module's seeders: a data source of the workspace, a link of it, and their rows, as the tables' owner.</summary>
 internal static class ConnectorSeeds
 {
-    public static async Task<(Guid Id, string Name)> DataSourceAsync(SecurityHost host, WorkspaceId workspace)
+    public static async Task<(Guid Id, string Name)> DataSourceAsync(SecurityHost host, TenantId workspace)
     {
         var id = IdFactory.System.NewGuid();
         var name = $"data-source-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO data_sources (id, workspace_id, connector_id, name, settings, status, created_at, updated_at) VALUES (@id, @workspace, 'fake', @secret, '{}'::jsonb, 'active', now(), now())",
+            "INSERT INTO data_sources (id, tenant_id, connector_id, name, settings, status, created_at, updated_at) VALUES (@id, @workspace, 'fake', @secret, '{}'::jsonb, 'active', now(), now())",
             ("id", id), ("workspace", workspace.Value), ("secret", name));
         return (id, name);
     }
 
-    public static async Task<(Guid Id, string Secret)> LinkAsync(SecurityHost host, WorkspaceId workspace)
+    public static async Task<(Guid Id, string Secret)> LinkAsync(SecurityHost host, TenantId workspace)
     {
         var (source, _) = await DataSourceAsync(host, workspace);
         var id = IdFactory.System.NewGuid();
         var secret = $"link-cursor-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO data_source_links (id, workspace_id, data_source_id, dataset_id, schedule, prune_schedule, auto_parse, allow_large_deletions, status, cursor, created_at, updated_at) "
+            "INSERT INTO data_source_links (id, tenant_id, data_source_id, dataset_id, schedule, prune_schedule, auto_parse, allow_large_deletions, status, cursor, created_at, updated_at) "
             + "VALUES (@id, @workspace, @source, @dataset, '1d', '1d', true, false, 'active', @secret, now(), now())",
             ("id", id), ("workspace", workspace.Value), ("source", source), ("dataset", IdFactory.System.NewGuid()), ("secret", secret));
         return (id, secret);
@@ -1030,7 +1030,7 @@ internal sealed class DataSourceSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Connectors.Domain.DataSource, PrismRag.Connectors", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (id, name) = await ConnectorSeeds.DataSourceAsync(host, workspace);
         return new IsolationSeed(name, "dataSourceId", id.ToString());
@@ -1042,7 +1042,7 @@ internal sealed class DataSourceLinkSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Connectors.Domain.Link, PrismRag.Connectors", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace) =>
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace) =>
         new((await ConnectorSeeds.LinkAsync(host, workspace)).Secret);
 }
 
@@ -1051,13 +1051,13 @@ internal sealed class SyncRunSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Connectors.Domain.SyncRun, PrismRag.Connectors", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (link, _) = await ConnectorSeeds.LinkAsync(host, workspace);
         var secret = $"sync-run-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO sync_runs (id, workspace_id, link_id, kind, status, counters, error, started_at) VALUES (@id, @workspace, @link, 'sync', 'failed', '{}'::jsonb, @secret, now())",
+            "INSERT INTO sync_runs (id, tenant_id, link_id, kind, status, counters, error, started_at) VALUES (@id, @workspace, @link, 'sync', 'failed', '{}'::jsonb, @secret, now())",
             ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("link", link), ("secret", secret));
         return new IsolationSeed(secret);
     }
@@ -1068,13 +1068,13 @@ internal sealed class SourceItemSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Connectors.Domain.SourceItemRecord, PrismRag.Connectors", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (link, _) = await ConnectorSeeds.LinkAsync(host, workspace);
         var secret = $"source-item-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO source_items (id, workspace_id, link_id, external_id, document_id, permissions, updated_at) VALUES (@id, @workspace, @link, @secret, @document, '[]'::jsonb, now())",
+            "INSERT INTO source_items (id, tenant_id, link_id, external_id, document_id, permissions, updated_at) VALUES (@id, @workspace, @link, @secret, @document, '[]'::jsonb, now())",
             ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("link", link), ("secret", secret), ("document", IdFactory.System.NewGuid()));
         return new IsolationSeed(secret);
     }
@@ -1083,13 +1083,13 @@ internal sealed class SourceItemSeeder : IIsolationSeeder
 /// <summary>The channels module's seeders: a channel of the workspace and a conversation of it, as the tables' owner.</summary>
 internal static class ChannelSeeds
 {
-    public static async Task<(Guid Id, string Name)> ChannelAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public static async Task<(Guid Id, string Name)> ChannelAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var id = IdFactory.System.NewGuid();
         var name = $"channel-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO channels (id, workspace_id, owner_id, plugin_id, name, target_kind, target_id, settings, enabled, group_mode, runtime, created_at, updated_at) "
+            "INSERT INTO channels (id, tenant_id, owner_id, plugin_id, name, target_kind, target_id, settings, enabled, group_mode, runtime, created_at, updated_at) "
             + "VALUES (@id, @workspace, @owner, 'fake', @secret, 'assistant', 'ast_x', '{}'::jsonb, false, 'mention', '{\"state\":\"idle\",\"updatedAt\":\"2026-12-04T00:00:00Z\"}'::jsonb, now(), now())",
             ("id", id), ("workspace", workspace.Value), ("owner", owner.User.Value), ("secret", name));
         return (id, name);
@@ -1101,7 +1101,7 @@ internal sealed class ChannelSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Channels.Domain.Channel, PrismRag.Channels", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (id, name) = await ChannelSeeds.ChannelAsync(host, owner, workspace);
         return new IsolationSeed(name, "channelId", id.ToString());
@@ -1113,13 +1113,13 @@ internal sealed class ChannelConversationSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Channels.Domain.ChannelConversation, PrismRag.Channels", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (channel, _) = await ChannelSeeds.ChannelAsync(host, owner, workspace);
         var secret = $"channel-conversation-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO channel_conversations (id, workspace_id, channel_id, conversation_key, created_at, last_message_at) VALUES (@id, @workspace, @channel, @secret, now(), now())",
+            "INSERT INTO channel_conversations (id, tenant_id, channel_id, conversation_key, created_at, last_message_at) VALUES (@id, @workspace, @channel, @secret, now(), now())",
             ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("channel", channel), ("secret", secret));
         return new IsolationSeed(secret);
     }
@@ -1127,13 +1127,13 @@ internal sealed class ChannelConversationSeeder : IIsolationSeeder
 
 internal static class EvaluationSeeds
 {
-    public static async Task<(Guid Set, string Secret)> SetAsync(SecurityHost host, WorkspaceId workspace)
+    public static async Task<(Guid Set, string Secret)> SetAsync(SecurityHost host, TenantId workspace)
     {
         var set = IdFactory.System.NewGuid();
         var secret = $"evaluation-set-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO evaluation_sets (id, workspace_id, dataset_id, name, cases, created_at, updated_at) VALUES (@id, @workspace, @dataset, @secret, '[]'::jsonb, now(), now())",
+            "INSERT INTO evaluation_sets (id, tenant_id, dataset_id, name, cases, created_at, updated_at) VALUES (@id, @workspace, @dataset, @secret, '[]'::jsonb, now(), now())",
             ("id", set), ("workspace", workspace.Value), ("dataset", IdFactory.System.NewGuid()), ("secret", secret));
         return (set, secret);
     }
@@ -1144,7 +1144,7 @@ internal sealed class PipelineSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Ingestion.Domain.IngestionPipeline, PrismRag.Ingestion", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (id, name) = await PipelineSeeds.PipelineAsync(owner, workspace);
         return new IsolationSeed(name, "pipelineId", id);
@@ -1156,7 +1156,7 @@ internal sealed class PipelineVersionSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Ingestion.Domain.IngestionPipelineVersion, PrismRag.Ingestion", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (pipeline, _) = await PipelineSeeds.PipelineAsync(owner, workspace);
         var notes = $"notes-{IdFactory.System.NewGuid():N}";
@@ -1171,7 +1171,7 @@ internal sealed class AgentWebhookSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Agents.Domain.AgentWebhook, PrismRag.Agents", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (agent, _) = await AgentSeeds.AgentAsync(owner, workspace);
         var header = $"X-Iso-{IdFactory.System.NewGuid():N}";
@@ -1187,12 +1187,12 @@ internal sealed class WebhookCallSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Agents.Domain.WebhookCall, PrismRag.Agents", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var secret = $"call-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO webhook_calls (at, workspace_id, webhook_id, method, source, status, outcome, latency_ms) VALUES (now(), @workspace, gen_random_uuid(), 'POST', @secret, 202, 'accepted', 1)",
+            "INSERT INTO webhook_calls (at, tenant_id, webhook_id, method, source, status, outcome, latency_ms) VALUES (now(), @workspace, gen_random_uuid(), 'POST', @secret, 202, 'accepted', 1)",
             ("workspace", workspace.Value), ("secret", secret));
         return new IsolationSeed(secret);
     }
@@ -1203,7 +1203,7 @@ internal sealed class SkillSpaceSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Agents.Domain.SkillSpace, PrismRag.Agents", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (id, name, _) = await SkillSeeds.SpaceAsync(owner, workspace);
         return new IsolationSeed(name, "skillSpaceId", id);
@@ -1215,7 +1215,7 @@ internal sealed class IndexedSkillSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Agents.Domain.IndexedSkill, PrismRag.Agents", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (_, _, description) = await SkillSeeds.SpaceAsync(owner, workspace);
         return new IsolationSeed(description);
@@ -1225,7 +1225,7 @@ internal sealed class IndexedSkillSeeder : IIsolationSeeder
 /// <summary>Skill spaces the suites make: a folder of the file manager with one skill, and a space over it.</summary>
 internal static class SkillSeeds
 {
-    public static async Task<(string Id, string Name, string Description)> SpaceAsync(Caller owner, WorkspaceId workspace)
+    public static async Task<(string Id, string Name, string Description)> SpaceAsync(Caller owner, TenantId workspace)
     {
         var marker = IdFactory.System.NewGuid().ToString("N");
         using var folder = await owner.SendAsync(HttpMethod.Post, "/api/v1/folders", new { name = $"skills-{marker}" }, workspace);
@@ -1251,14 +1251,14 @@ internal sealed class AgentScheduleSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Agents.Domain.AgentSchedule, PrismRag.Agents", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var (agent, _) = await AgentSeeds.AgentAsync(owner, workspace);
         var secret = $"schedule-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO agent_schedules (id, workspace_id, agent_id, cron, time_zone, query, missed_run_policy, enabled, created_by, created_at, updated_at) "
-            + "SELECT @id, workspace_id, id, '0 9 * * *', 'UTC', @secret, 'skip', false, owner_user_id, now(), now() FROM agents WHERE id = @agent",
+            "INSERT INTO agent_schedules (id, tenant_id, agent_id, cron, time_zone, query, missed_run_policy, enabled, created_by, created_at, updated_at) "
+            + "SELECT @id, tenant_id, id, '0 9 * * *', 'UTC', @secret, 'skip', false, owner_user_id, now(), now() FROM agents WHERE id = @agent",
             ("id", IdFactory.System.NewGuid()), ("secret", secret), ("agent", AgentId.Parse(agent).Value));
         return new IsolationSeed(secret);
     }
@@ -1269,12 +1269,12 @@ internal sealed class WebhookSubscriptionSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Platform.Domain.WebhookSubscription, PrismRag.Platform", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var secret = $"subscription-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO webhook_subscriptions (id, workspace_id, name, url, events, secret_ref, enabled, created_by, created_at, updated_at) "
+            "INSERT INTO webhook_subscriptions (id, tenant_id, name, url, events, secret_ref, enabled, created_by, created_at, updated_at) "
             + "VALUES (@id, @workspace, @secret, 'https://receiver.example/hook', ARRAY['document.parsed'], 'seeded', false, @owner, now(), now())",
             ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("secret", secret), ("owner", owner.User.Value));
         return new IsolationSeed(secret);
@@ -1286,14 +1286,14 @@ internal sealed class WebhookDeliverySeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Platform.Domain.WebhookDelivery, PrismRag.Platform", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var secret = $"delivery-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "WITH made AS (INSERT INTO webhook_subscriptions (id, workspace_id, name, url, events, secret_ref, enabled, created_by, created_at, updated_at) "
+            "WITH made AS (INSERT INTO webhook_subscriptions (id, tenant_id, name, url, events, secret_ref, enabled, created_by, created_at, updated_at) "
             + "VALUES (gen_random_uuid(), @workspace, 'Seeded', 'https://receiver.example/hook', ARRAY['document.parsed'], 'seeded', false, @owner, now(), now()) RETURNING id) "
-            + "INSERT INTO webhook_deliveries (id, workspace_id, subscription_id, event_id, event_type, body, status, attempts, created_at, retry_until) "
+            + "INSERT INTO webhook_deliveries (id, tenant_id, subscription_id, event_id, event_type, body, status, attempts, created_at, retry_until) "
             + "SELECT gen_random_uuid(), @workspace, id, @secret, 'document.parsed', '{}'::jsonb, 'failed', 1, now(), now() FROM made",
             ("workspace", workspace.Value), ("secret", secret), ("owner", owner.User.Value));
         return new IsolationSeed(secret);
@@ -1305,13 +1305,13 @@ internal sealed class QuotaLimitSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Platform.Domain.QuotaLimit, PrismRag.Platform", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var limit = 7_100_000_000_000 + (IdFactory.System.NewGuid().GetHashCode() & 0x3FFFFFFF);
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO quotas (workspace_id, kind, soft_limit, hard_limit, updated_at) VALUES (@workspace, 'Documents', NULL, @limit, now()) "
-            + "ON CONFLICT (workspace_id, kind) DO UPDATE SET hard_limit = EXCLUDED.hard_limit",
+            "INSERT INTO quotas (tenant_id, kind, soft_limit, hard_limit, updated_at) VALUES (@workspace, 'Documents', NULL, @limit, now()) "
+            + "ON CONFLICT (tenant_id, kind) DO UPDATE SET hard_limit = EXCLUDED.hard_limit",
             ("workspace", workspace.Value), ("limit", limit));
         return new IsolationSeed(limit.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
@@ -1322,14 +1322,14 @@ internal sealed class QuotaCounterSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Platform.Domain.QuotaCounter, PrismRag.Platform", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var used = 7_200_000_000_000 + (IdFactory.System.NewGuid().GetHashCode() & 0x3FFFFFFF);
         // The suite's own completions may have counted tokens this month already: the seeded use replaces them.
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO quota_usage (workspace_id, kind, period_start, used, updated_at) VALUES (@workspace, 'TokensPerMonth', date_trunc('month', now())::date, @used, now()) "
-            + "ON CONFLICT (workspace_id, kind, period_start) DO UPDATE SET used = EXCLUDED.used",
+            "INSERT INTO quota_usage (tenant_id, kind, period_start, used, updated_at) VALUES (@workspace, 'TokensPerMonth', date_trunc('month', now())::date, @used, now()) "
+            + "ON CONFLICT (tenant_id, kind, period_start) DO UPDATE SET used = EXCLUDED.used",
             ("workspace", workspace.Value), ("used", used));
         return new IsolationSeed(used.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
@@ -1340,12 +1340,12 @@ internal sealed class QuarantinedUploadSeeder : IIsolationSeeder
 {
     public Type EntityType { get; } = Type.GetType("PrismRag.Knowledge.Domain.QuarantinedUpload, PrismRag.Knowledge", throwOnError: true)!;
 
-    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, TenantId workspace)
     {
         var secret = $"quarantined-{IdFactory.System.NewGuid():N}.pdf";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO quarantined_uploads (id, workspace_id, file_name, media_type, sha256, size_bytes, threat, scanner, source, uploaded_by, storage_key, quarantined_at) "
+            "INSERT INTO quarantined_uploads (id, tenant_id, file_name, media_type, sha256, size_bytes, threat, scanner, source, uploaded_by, storage_key, quarantined_at) "
             + "VALUES (@id, @workspace, @secret, 'application/pdf', repeat('a', 64), 1, 'Seeded.Threat', 'seeded', 'upload', @owner, 'ws/seeded/quarantine/seeded', now())",
             ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("secret", secret), ("owner", owner.User.Value));
         return new IsolationSeed(secret);
@@ -1373,7 +1373,7 @@ internal static class IsolationSuite
         return
         [
             .. assemblies.SelectMany(Loadable)
-                .Where(type => type is { IsClass: true, IsAbstract: false } && typeof(IWorkspaceOwned).IsAssignableFrom(type) && !seeded.Contains(type))
+                .Where(type => type is { IsClass: true, IsAbstract: false } && typeof(ITenantOwned).IsAssignableFrom(type) && !seeded.Contains(type))
                 .Select(type => $"{type.FullName} is owned by a workspace and has no isolation seeder.")
                 .Order(StringComparer.Ordinal),
         ];
@@ -1484,9 +1484,9 @@ public sealed partial class IsolationSuiteTests(PostgresFixture server) : IAsync
     }
 
     /// <summary>A workspace-owned entity nobody seeds: the rule must find it.</summary>
-    internal sealed class Forgotten : IWorkspaceOwned
+    internal sealed class Forgotten : ITenantOwned
     {
-        public WorkspaceId WorkspaceId { get; init; }
+        public TenantId TenantId { get; init; }
     }
 
     [GeneratedRegex(@"\{\*{0,2}(?<name>\w+)(:[^}]*)?\}")]

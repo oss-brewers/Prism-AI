@@ -49,7 +49,7 @@ public sealed class TelemetryContentTests(PostgresFixture server)
 
         // A record made in a workspace says which (NFR-OBS-005).
         var logger = host.Host.App.Services.GetRequiredService<ILoggerFactory>().CreateLogger("PrismRag.Tests.Probe");
-        using (WorkspaceScope.Begin(WorkspaceId.Parse(host.Team)))
+        using (WorkspaceScope.Begin(TenantId.Parse(host.Team)))
         {
             logger.Log(LogLevel.Information, new EventId(1), "A record made in the workspace", null, static (state, _) => state);
         }

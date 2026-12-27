@@ -214,7 +214,7 @@ public interface ITemplateResolver
 /// <param name="Version">The version's number.</param>
 /// <param name="VersionId">The version's id.</param>
 /// <param name="Identity">Its identity.</param>
-public sealed record TemplatePublished(WorkspaceId Workspace, Guid Template, string Kind, string Name, int Version, Guid VersionId, string Identity) : IIntegrationEventPayload
+public sealed record TemplatePublished(TenantId Workspace, Guid Template, string Kind, string Name, int Version, Guid VersionId, string Identity) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "templates.published";

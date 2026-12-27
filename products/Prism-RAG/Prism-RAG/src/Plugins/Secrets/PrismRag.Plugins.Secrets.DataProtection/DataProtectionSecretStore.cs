@@ -52,12 +52,17 @@ internal sealed partial class DataProtectionSecretStore : ISecretStore, IDisposa
         _reveals = _meter.CreateCounter<long>("prism.rag.secrets.reveals", "{reveal}", "Secrets revealed.");
     }
 
-    /// <summary>The purpose a secret of a scope is encrypted with.</summary>
-    internal static string Purpose(WorkspaceId? workspace) =>
-        workspace is { } id ? $"PrismRag.Secret|{id}|workspace" : "PrismRag.Secret|platform|platform";
+    /// <summary>
+    /// The purpose a secret of a scope is encrypted with. A tenant that was a workspace keeps the purpose its secrets were
+    /// encrypted with before C6.1 (<c>ws_</c> and its Guid's 32 hexadecimal digits), so that they still decrypt.
+    /// </summary>
+    internal static string Purpose(TenantId? workspace) =>
+        workspace is not { } id ? "PrismRag.Secret|platform|platform"
+        : Guid.TryParseExact(id.Value, "D", out var legacy) ? $"PrismRag.Secret|ws_{legacy:N}|workspace"
+        : $"PrismRag.Secret|{id}|tenant";
 
     /// <summary>The protector of a scope's secrets.</summary>
-    internal IDataProtector ProtectorFor(WorkspaceId? workspace) => _protection.Provider.CreateProtector(Purpose(workspace));
+    internal IDataProtector ProtectorFor(TenantId? workspace) => _protection.Provider.CreateProtector(Purpose(workspace));
 
     /// <inheritdoc />
     public async Task<SecretRef> StoreAsync(SecretScope scope, string name, string value, CancellationToken cancellationToken)
@@ -79,7 +84,7 @@ internal sealed partial class DataProtectionSecretStore : ISecretStore, IDisposa
         }
 
         await ExecuteAsync(
-            "INSERT INTO secrets (id, workspace_id, name, ciphertext, created_at) VALUES (@id, @workspace, @name, @ciphertext, @now)",
+            "INSERT INTO secrets (id, tenant_id, name, ciphertext, created_at) VALUES (@id, @workspace, @name, @ciphertext, @now)",
             cancellationToken,
             ("id", id),
             ("workspace", scope.Workspace?.Value),
@@ -96,7 +101,7 @@ internal sealed partial class DataProtectionSecretStore : ISecretStore, IDisposa
         var connection = await _source.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using (connection.ConfigureAwait(false))
         {
-            var command = new NpgsqlCommand("SELECT workspace_id, ciphertext FROM secrets WHERE id = @id", connection);
+            var command = new NpgsqlCommand("SELECT tenant_id, ciphertext FROM secrets WHERE id = @id", connection);
             await using (command.ConfigureAwait(false))
             {
                 command.Parameters.AddWithValue("id", id);
@@ -108,7 +113,7 @@ internal sealed partial class DataProtectionSecretStore : ISecretStore, IDisposa
                         throw new PermanentPortException("There is no secret for this reference: it was deleted, or it was never stored here.");
                     }
 
-                    WorkspaceId? workspace = await reader.IsDBNullAsync(0, cancellationToken).ConfigureAwait(false) ? null : WorkspaceId.FromGuid(reader.GetGuid(0));
+                    TenantId? workspace = await reader.IsDBNullAsync(0, cancellationToken).ConfigureAwait(false) ? null : new TenantId(reader.GetString(0));
                     var ciphertext = await reader.GetFieldValueAsync<byte[]>(1, cancellationToken).ConfigureAwait(false);
                     var value = Unprotect(workspace, ciphertext);
                     var scope = workspace?.ToString() ?? "platform";
@@ -146,8 +151,8 @@ internal sealed partial class DataProtectionSecretStore : ISecretStore, IDisposa
             var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
             await using (transaction.ConfigureAwait(false))
             {
-                var rows = new List<(Guid Id, WorkspaceId? Workspace, byte[] Ciphertext)>();
-                var select = new NpgsqlCommand("SELECT id, workspace_id, ciphertext FROM secrets FOR UPDATE", connection, transaction);
+                var rows = new List<(Guid Id, TenantId? Workspace, byte[] Ciphertext)>();
+                var select = new NpgsqlCommand("SELECT id, tenant_id, ciphertext FROM secrets FOR UPDATE", connection, transaction);
                 await using (select.ConfigureAwait(false))
                 {
                     var reader = await select.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -157,7 +162,7 @@ internal sealed partial class DataProtectionSecretStore : ISecretStore, IDisposa
                         {
                             rows.Add((
                                 reader.GetGuid(0),
-                                await reader.IsDBNullAsync(1, cancellationToken).ConfigureAwait(false) ? null : WorkspaceId.FromGuid(reader.GetGuid(1)),
+                                await reader.IsDBNullAsync(1, cancellationToken).ConfigureAwait(false) ? null : new TenantId(reader.GetString(1)),
                                 await reader.GetFieldValueAsync<byte[]>(2, cancellationToken).ConfigureAwait(false)));
                         }
                     }
@@ -234,7 +239,7 @@ internal sealed partial class DataProtectionSecretStore : ISecretStore, IDisposa
         public void Dispose() => services.Dispose();
     }
 
-    private string Unprotect(WorkspaceId? workspace, byte[] ciphertext)
+    private string Unprotect(TenantId? workspace, byte[] ciphertext)
     {
         byte[] plaintext;
         try

@@ -58,7 +58,7 @@ internal sealed class WorkspaceSettingConfiguration : IEntityTypeConfiguration<W
     public void Configure(EntityTypeBuilder<WorkspaceSetting> builder)
     {
         builder.ToTable("tenant_settings");
-        builder.HasKey(setting => new { setting.WorkspaceId, setting.Key });
+        builder.HasKey(setting => new { setting.TenantId, setting.Key });
         builder.Property(setting => setting.Key).HasMaxLength(100);
         builder.Property(setting => setting.Value).HasColumnType("jsonb");
     }
@@ -93,7 +93,7 @@ internal sealed class OperationConfiguration : IEntityTypeConfiguration<Operatio
         builder.Property(operation => operation.Result).HasColumnType("jsonb");
         builder.Property(operation => operation.ErrorCode).HasMaxLength(100);
         builder.Property(operation => operation.ErrorMessage).HasMaxLength(1000);
-        builder.HasIndex(operation => new { operation.WorkspaceId, operation.CreatedAt });
+        builder.HasIndex(operation => new { operation.TenantId, operation.CreatedAt });
     }
 }
 
@@ -108,7 +108,7 @@ internal sealed class WebhookSubscriptionConfiguration : IEntityTypeConfiguratio
         builder.Property(subscription => subscription.Name).HasMaxLength(WebhookSubscription.MaximumNameLength);
         builder.Property(subscription => subscription.Url).HasMaxLength(WebhookSubscription.MaximumUrlLength);
         builder.Property(subscription => subscription.SecretRef).HasMaxLength(500);
-        builder.HasIndex(subscription => subscription.WorkspaceId);
+        builder.HasIndex(subscription => subscription.TenantId);
     }
 }
 
@@ -139,13 +139,13 @@ internal sealed class SettingsService(IServiceScopeFactory scopes, IEnumerable<I
     public const string Channel = "prismrag_settings";
 
     private static readonly TimeSpan _lifetime = TimeSpan.FromMinutes(5);
-    private readonly ConcurrentDictionary<(string Key, WorkspaceId? Workspace), (string? Json, DateTimeOffset Until)> _cache = new();
+    private readonly ConcurrentDictionary<(string Key, TenantId? Workspace), (string? Json, DateTimeOffset Until)> _cache = new();
     private long _generation;
 
     /// <summary>Every setting the modules registered.</summary>
     public IReadOnlyDictionary<string, ISettingKey> Keys { get; } = keys.ToDictionary(key => key.Name, StringComparer.Ordinal);
 
-    public async Task<T> GetAsync<T>(SettingKey<T> key, WorkspaceId? workspace, CancellationToken cancellationToken)
+    public async Task<T> GetAsync<T>(SettingKey<T> key, TenantId? workspace, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(key);
         if (workspace is { } named && key.Scope.HasFlag(SettingScope.Workspace) && await StoredAsync(key.Name, named, cancellationToken).ConfigureAwait(false) is { } own)
@@ -158,7 +158,7 @@ internal sealed class SettingsService(IServiceScopeFactory scopes, IEnumerable<I
             : key.Default;
     }
 
-    public async Task<Result> SetAsync<T>(SettingKey<T> key, T value, WorkspaceId? workspace, CancellationToken cancellationToken)
+    public async Task<Result> SetAsync<T>(SettingKey<T> key, T value, TenantId? workspace, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(key);
         if (!Keys.ContainsKey(key.Name))
@@ -184,7 +184,7 @@ internal sealed class SettingsService(IServiceScopeFactory scopes, IEnumerable<I
         {
             if (workspace is { } owned)
             {
-                var row = await context.WorkspaceSettings.SingleOrDefaultAsync(setting => setting.Key == key.Name && setting.WorkspaceId == owned, cancellationToken).ConfigureAwait(false);
+                var row = await context.WorkspaceSettings.SingleOrDefaultAsync(setting => setting.Key == key.Name && setting.TenantId == owned, cancellationToken).ConfigureAwait(false);
                 if (row is null)
                 {
                     context.WorkspaceSettings.Add(new WorkspaceSetting(owned, key.Name, json, now));
@@ -254,7 +254,7 @@ internal sealed class SettingsService(IServiceScopeFactory scopes, IEnumerable<I
     /// <summary>The name <see cref="Changed"/> carries when every setting may have changed.</summary>
     public const string AllSettings = "*";
 
-    public void Evict(string key, WorkspaceId? workspace)
+    public void Evict(string key, TenantId? workspace)
     {
         Interlocked.Increment(ref _generation);
         _cache.TryRemove((key, workspace), out _);
@@ -268,15 +268,15 @@ internal sealed class SettingsService(IServiceScopeFactory scopes, IEnumerable<I
         Changed?.Invoke(AllSettings);
     }
 
-    public static string Payload(string key, WorkspaceId? workspace) => workspace is { } named ? $"{key}|{named.Value}" : key;
+    public static string Payload(string key, TenantId? workspace) => workspace is { } named ? $"{key}|{named.Value}" : key;
 
-    public static (string Key, WorkspaceId? Workspace) Parse(string payload)
+    public static (string Key, TenantId? Workspace) Parse(string payload)
     {
         var separator = payload.IndexOf('|', StringComparison.Ordinal);
-        return separator < 0 ? (payload, null) : (payload[..separator], Guid.TryParse(payload[(separator + 1)..], out var id) ? WorkspaceId.FromGuid(id) : null);
+        return separator < 0 ? (payload, null) : (payload[..separator], TenantId.TryParse(payload[(separator + 1)..], out var id) ? id : null);
     }
 
-    private async Task<string?> StoredAsync(string key, WorkspaceId? workspace, CancellationToken cancellationToken)
+    private async Task<string?> StoredAsync(string key, TenantId? workspace, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
         if (_cache.TryGetValue((key, workspace), out var cached) && cached.Until > now)

@@ -33,7 +33,7 @@ public sealed class ReferenceDataTests
         IReadOnlyList<JsonObject> rows;
         IReadOnlyList<JsonObject> none;
         await using (var scope = host.Host.App.Services.CreateAsyncScope())
-        using (WorkspaceScope.Begin(WorkspaceId.Parse(host.Team), host.Host.Identities[IngestionApiHost.Email].Id, WorkspaceRole.Owner))
+        using (WorkspaceScope.Begin(TenantId.Parse(host.Team), host.Host.Identities[IngestionApiHost.Email].Id, WorkspaceRole.Owner))
         {
             var reference = scope.ServiceProvider.GetRequiredService<IReferenceData>();
             rows = await reference.LookupAsync("Suppliers", "name", JsonValue.Create("  Acme   Ltd ")!, 5, Cancellation);
@@ -45,7 +45,7 @@ public sealed class ReferenceDataTests
         await host.SettledAsync(owner, dataset: id);
         string after;
         await using (var scope = host.Host.App.Services.CreateAsyncScope())
-        using (WorkspaceScope.Begin(WorkspaceId.Parse(host.Team), host.Host.Identities[IngestionApiHost.Email].Id, WorkspaceRole.Owner))
+        using (WorkspaceScope.Begin(TenantId.Parse(host.Team), host.Host.Identities[IngestionApiHost.Email].Id, WorkspaceRole.Owner))
         {
             after = scope.ServiceProvider.GetRequiredService<IReferenceData>().GenerationKey("Suppliers");
         }

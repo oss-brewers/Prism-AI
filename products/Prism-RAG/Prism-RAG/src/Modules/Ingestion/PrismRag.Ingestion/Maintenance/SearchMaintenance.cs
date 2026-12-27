@@ -33,11 +33,11 @@ namespace PrismRag.Ingestion.Maintenance;
 /// that runs it reads it here, as a job's envelope carries no data. An unfinished re-embedding of a dataset keeps its
 /// documents from being parsed meanwhile.
 /// </summary>
-internal sealed class SearchOperation : IWorkspaceOwned
+internal sealed class SearchOperation : ITenantOwned
 {
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     /// <summary>What it does, as <see cref="SearchOperationKinds"/> names it.</summary>
     public string Kind { get; set; } = string.Empty;
@@ -105,7 +105,7 @@ internal sealed class SearchMigrationConfiguration : IEntityTypeConfiguration<Se
 /// <summary>The job of a maintenance operation, in the ingestion queue; its request is the operation's row.</summary>
 /// <param name="Workspace">The workspace the operation was started in.</param>
 /// <param name="Operation">The operation.</param>
-internal sealed record SearchMaintenanceJob(WorkspaceId Workspace, Guid Operation) : IJobPayload<SearchMaintenanceJob>
+internal sealed record SearchMaintenanceJob(TenantId Workspace, Guid Operation) : IJobPayload<SearchMaintenanceJob>
 {
     private const string OperationKey = "operation";
 
@@ -117,7 +117,7 @@ internal sealed record SearchMaintenanceJob(WorkspaceId Workspace, Guid Operatio
         return new SearchMaintenanceJob(envelope.Workspace.GetValueOrDefault(), Guid.Parse(envelope.Routing[OperationKey]));
     }
 
-    public static JobEnvelope Envelope(WorkspaceId workspace, Guid operation, IdFactory ids)
+    public static JobEnvelope Envelope(TenantId workspace, Guid operation, IdFactory ids)
     {
         ArgumentNullException.ThrowIfNull(ids);
         return new JobEnvelope
@@ -233,7 +233,7 @@ internal sealed class SearchMaintenanceStarter(IngestionDbContext context, IOper
         context.Set<SearchOperation>().Add(new SearchOperation
         {
             Id = operation,
-            WorkspaceId = current,
+            TenantId = current,
             Kind = kind,
             DatasetId = dataset,
             Request = JsonSerializer.Serialize(request, JsonSerializerOptions.Web),
@@ -339,7 +339,7 @@ internal sealed class SearchMaintenance(
         var target = services.GetKeyedService<IBlobStore>(request.Target)
             ?? throw new PermanentPortException($"No enabled plugin registers a blob store under the key {request.Target}.");
         var source = services.GetRequiredService<PortSelectionOptions>().ProviderFor(PortId.BlobStore) ?? string.Empty;
-        IReadOnlyList<BlobPrefix> prefixes = request.WorkspaceId is { } only ? [BlobPrefix.ForWorkspace(only)] : BlobPrefix.Roots;
+        IReadOnlyList<BlobPrefix> prefixes = request.TenantId is { } only ? [BlobPrefix.ForWorkspace(only)] : BlobPrefix.Roots;
         var copied = await BlobMigrator.CopyAsync(
             blobs,
             target,

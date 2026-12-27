@@ -18,7 +18,7 @@ namespace PrismRag.Conformance;
 /// </summary>
 public static partial class StrategyKit
 {
-    private static readonly WorkspaceId _tenant = new(Guid.Parse("01938b64-0000-7000-8000-000000000002"));
+    private static readonly TenantId _tenant = TenantId.FromGuid(Guid.Parse("01938b64-0000-7000-8000-000000000002"));
 
     private static readonly DatasetId _dataset = new(Guid.Parse("01938b64-0000-7000-8000-000000000003"));
 

@@ -23,7 +23,7 @@ public sealed class GenerationTests(KnowledgeHost fixture) : IClassFixture<Knowl
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    private WorkspaceId Workspace => WorkspaceId.Parse(fixture.Team);
+    private TenantId Workspace => TenantId.Parse(fixture.Team);
 
     private async Task<(DatasetId Dataset, DocumentId Document)> DocumentAsync(string stem)
     {
@@ -50,12 +50,12 @@ public sealed class GenerationTests(KnowledgeHost fixture) : IClassFixture<Knowl
         var (dataset, document) = await DocumentAsync("Activate");
 
         await LifecycleAsync(documents => documents.BeginGenerationAsync(document, 1, "hash-1", Cancellation));
-        (await LifecycleAsync(documents => documents.ActivateGenerationAsync(document, 1, new DocumentStats(2, 10, 300), ["ws/a/parsed", "ws/a/chunks"], Cancellation))).Should().BeTrue();
+        (await LifecycleAsync(documents => documents.ActivateGenerationAsync(document, 1, new DocumentStats(2, 10, 300), ["t/a/parsed", "t/a/chunks"], Cancellation))).Should().BeTrue();
         (await LifecycleAsync(documents => documents.CompleteGenerationAsync(document, Cancellation))).Should().BeEmpty();
         await LifecycleAsync(documents => documents.BeginGenerationAsync(document, 2, "hash-2", Cancellation));
         var inTransition = await Uploads.InWorkspaceAsync(fixture, context => context.Documents.AsNoTracking().SingleAsync(row => row.Id == document, Cancellation));
-        (await LifecycleAsync(documents => documents.ActivateGenerationAsync(document, 2, new DocumentStats(2, 4, 100), ["ws/a/parsed", "ws/b/chunks"], Cancellation))).Should().BeTrue();
-        (await LifecycleAsync(documents => documents.ActivateGenerationAsync(document, 2, new DocumentStats(2, 4, 100), ["ws/a/parsed", "ws/b/chunks"], Cancellation))).Should().BeTrue("activating the active generation again changes nothing");
+        (await LifecycleAsync(documents => documents.ActivateGenerationAsync(document, 2, new DocumentStats(2, 4, 100), ["t/a/parsed", "t/b/chunks"], Cancellation))).Should().BeTrue();
+        (await LifecycleAsync(documents => documents.ActivateGenerationAsync(document, 2, new DocumentStats(2, 4, 100), ["t/a/parsed", "t/b/chunks"], Cancellation))).Should().BeTrue("activating the active generation again changes nothing");
         var switching = await Uploads.InWorkspaceAsync(fixture, context => context.Documents.AsNoTracking().SingleAsync(row => row.Id == document, Cancellation));
         var released = await LifecycleAsync(documents => documents.CompleteGenerationAsync(document, Cancellation));
         var (row, generations, stats) = await Uploads.InWorkspaceAsync(fixture, async context => (
@@ -67,11 +67,11 @@ public sealed class GenerationTests(KnowledgeHost fixture) : IClassFixture<Knowl
         inTransition.ActiveGeneration.Should().Be(1);
         switching.ActiveGeneration.Should().Be(2);
         switching.IndexingGeneration.Should().Be(1, "the document stays in the transition set until the old records are gone");
-        released.Should().Equal(["ws/a/chunks"], "the parsed document is still used by the active generation");
+        released.Should().Equal(["t/a/chunks"], "the parsed document is still used by the active generation");
         row.IndexingGeneration.Should().BeNull();
         row.Stats.Should().Be(new DocumentStats(2, 4, 100));
         generations.Select(found => (found.Generation, found.State, found.ChunkCount)).Should().Equal((1, GenerationState.Removed, 10), (2, GenerationState.Active, 4));
-        generations[1].StageResults.Should().Equal("ws/a/parsed", "ws/b/chunks");
+        generations[1].StageResults.Should().Equal("t/a/parsed", "t/b/chunks");
         (stats.Chunks, stats.Tokens).Should().Be((4L, 100L), "the dataset counts the chunks of its documents' active generations");
     }
 
@@ -128,7 +128,7 @@ public sealed class GenerationTests(KnowledgeHost fixture) : IClassFixture<Knowl
         var replaced = await RowsAsync();
 
         first.Select(row => (row.Generation, row.RowIndex, row.Fields["Name"].GetString())).Should().Equal((1, 0, "Lamp"), (1, 1, "Chair"));
-        first.Should().OnlyContain(row => row.DatasetId == dataset && row.WorkspaceId == Workspace);
+        first.Should().OnlyContain(row => row.DatasetId == dataset && row.TenantId == Workspace);
         first[1].Fields["Price"].GetDouble().Should().Be(1.5);
         both.Should().HaveCount(3, "the rows of a generation being built sit beside the active one's until the switch");
         abandoned.Select(row => row.Generation).Should().Equal(1, 1);
@@ -171,7 +171,7 @@ public sealed class GenerationTests(KnowledgeHost fixture) : IClassFixture<Knowl
         var stats = new DocumentStats(1, 1, 1);
 
         var status = await LifecycleAsync(documents => documents.SetIngestionStatusAsync(nobody, DocumentIngestionStatus.Running, Cancellation));
-        var thumbnail = await LifecycleAsync(documents => documents.SetThumbnailAsync(nobody, "ws/x/thumb.png", Cancellation));
+        var thumbnail = await LifecycleAsync(documents => documents.SetThumbnailAsync(nobody, "t/x/thumb.png", Cancellation));
         var begun = await LifecycleAsync(documents => documents.BeginGenerationAsync(nobody, 1, "hash-1", Cancellation));
         var merged = await LifecycleAsync(documents => documents.MergeMetadataAsync(nobody, new Dictionary<string, JsonElement>(), Cancellation));
         var noDataset = await LifecycleAsync(documents => documents.SwitchEmbeddingModelAsync(DatasetId.New(), EmbeddingModel, 64, [new GenerationSwitch(document, 1, stats, [])], Cancellation));
@@ -275,7 +275,7 @@ public sealed class ListChunksTests(KnowledgeHost fixture) : IClassFixture<Knowl
         var datasetText = await Uploads.DatasetAsync(fixture, "Chunk list");
         using var uploaded = await UploadAsync(owner, datasetText, [("list.txt", Uploads.Text($"list {IdFactory.System.NewGuid():N}"))]);
         var documentText = (await Uploads.JsonAsync(uploaded)).EnumerateArray().Single().GetProperty("id").GetString()!;
-        var workspace = WorkspaceId.Parse(fixture.Team);
+        var workspace = TenantId.Parse(fixture.Team);
         var dataset = DatasetId.Parse(datasetText);
         var document = DocumentId.Parse(documentText);
         var search = fixture.Host.App.Services.GetRequiredService<ISearchIndexProvider>();

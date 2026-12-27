@@ -192,8 +192,15 @@ internal abstract partial class EnvelopeSecretStore : ISecretStore, IDisposable
 
     private const string PlatformScope = "platform";
 
-    /// <summary>The scope as an entry's name holds it: <c>platform</c>, or the workspace's id as 32 hexadecimal digits.</summary>
-    internal static string ScopeKey(SecretScope scope) => scope.Workspace is { } workspace ? workspace.Value.ToString("N") : PlatformScope;
+    /// <summary>
+    /// The scope as an entry's name holds it: <c>platform</c>; a tenant that was a workspace, its Guid as 32 hexadecimal
+    /// digits, as before C6.1; any other tenant, <c>t</c> and 32 hexadecimal digits of a SHA-256 of its name, since the
+    /// stores allow only letters, digits and hyphens in a name, and a hyphen separates its parts.
+    /// </summary>
+    internal static string ScopeKey(SecretScope scope) =>
+        scope.Workspace is not { } tenant ? PlatformScope
+        : Guid.TryParseExact(tenant.Value, "D", out var workspace) ? workspace.ToString("N")
+        : "t" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(tenant.Value)))[..32];
 
     /// <summary>What an entry's encryption and wrapping are bound to: its scope and its id.</summary>
     internal static string Context(string scopeKey, Guid id) => $"prismrag-secret|{scopeKey}|{id:N}";
@@ -246,7 +253,8 @@ internal abstract partial class EnvelopeSecretStore : ISecretStore, IDisposable
         }
 
         scopeKey = parts[0];
-        return scopeKey == PlatformScope || Guid.TryParseExact(scopeKey, "N", out _);
+        return scopeKey == PlatformScope || Guid.TryParseExact(scopeKey, "N", out _)
+            || (scopeKey.Length == 33 && scopeKey[0] == 't' && Guid.TryParseExact(scopeKey[1..], "N", out _));
     }
 
     [LoggerMessage(EventId = 1, Level = LogLevel.Debug, Message = "Secret {Reference} revealed for {Scope}")]

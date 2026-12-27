@@ -179,7 +179,7 @@ internal sealed class IngestionTrial(StageRunner runner, IIngestionTemplateModes
     }
 
     // Removes the sample, the sink's hand-off and every stage result under the test's document.
-    private async Task RemoveAsync(WorkspaceId workspace, DocumentId document, BlobKey sample)
+    private async Task RemoveAsync(TenantId workspace, DocumentId document, BlobKey sample)
     {
         await blobs.DeleteAsync(sample, CancellationToken.None).ConfigureAwait(false);
         await blobs.DeleteAsync(PipelineTestSample.HandoffKey(workspace, document), CancellationToken.None).ConfigureAwait(false);

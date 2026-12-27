@@ -39,7 +39,7 @@ internal sealed class SearchDatabase : IAsyncDisposable, IDisposable
     /// workspace's rows; with none it admits none, unless <paramref name="everyWorkspace"/> asks for the system scope.
     /// </summary>
     public async Task<T> RunAsync<T>(
-        WorkspaceId? workspace,
+        TenantId? workspace,
         Func<NpgsqlConnection, NpgsqlTransaction, Task<T>> work,
         CancellationToken cancellationToken,
         bool everyWorkspace = false,
@@ -57,7 +57,7 @@ internal sealed class SearchDatabase : IAsyncDisposable, IDisposable
                     var setup = new NpgsqlCommand(Setup(efSearch), connection, transaction);
                     await using (setup.ConfigureAwait(false))
                     {
-                        setup.Parameters.Add(new NpgsqlParameter("workspace", NpgsqlDbType.Text) { Value = workspace?.Value.ToString() ?? string.Empty });
+                        setup.Parameters.Add(new NpgsqlParameter("workspace", NpgsqlDbType.Text) { Value = workspace?.Value ?? string.Empty });
                         setup.Parameters.Add(new NpgsqlParameter("scope", NpgsqlDbType.Text) { Value = everyWorkspace ? "system" : string.Empty });
                         await setup.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
                     }
@@ -79,12 +79,12 @@ internal sealed class SearchDatabase : IAsyncDisposable, IDisposable
     }
 
     /// <summary>Changes the workspace whose rows the rest of the transaction works on.</summary>
-    public static async Task SetWorkspaceAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, WorkspaceId workspace, CancellationToken cancellationToken)
+    public static async Task SetWorkspaceAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId workspace, CancellationToken cancellationToken)
     {
-        var command = new NpgsqlCommand("SELECT set_config('prismrag.workspace_id', @workspace, true)", connection, transaction);
+        var command = new NpgsqlCommand($"SELECT set_config('{SearchPostgresSchema.TenantSetting}', @workspace, true)", connection, transaction);
         await using (command.ConfigureAwait(false))
         {
-            command.Parameters.Add(new NpgsqlParameter("workspace", NpgsqlDbType.Text) { Value = workspace.Value.ToString() });
+            command.Parameters.Add(new NpgsqlParameter("workspace", NpgsqlDbType.Text) { Value = workspace.Value });
             await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
     }
@@ -130,6 +130,6 @@ internal sealed class SearchDatabase : IAsyncDisposable, IDisposable
             : string.Empty;
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"{role}SELECT set_config('prismrag.workspace_id', @workspace, true), set_config('prismrag.scope', @scope, true); SET LOCAL statement_timeout = {_timeoutMilliseconds};{search}");
+            $"{role}SELECT set_config('{SearchPostgresSchema.TenantSetting}', @workspace, true), set_config('{SearchPostgresSchema.ScopeSetting}', @scope, true); SET LOCAL statement_timeout = {_timeoutMilliseconds};{search}");
     }
 }

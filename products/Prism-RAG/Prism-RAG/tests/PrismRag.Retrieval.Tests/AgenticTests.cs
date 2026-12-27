@@ -42,7 +42,7 @@ public sealed class AgenticStrategyTests
     private static StrategyContext Context(IAgenticRetriever? retriever, object? settings = null) => new()
     {
         Request = new ResolvedRetrieval(new RetrievalRequest("Who approves leave?", [_dataset]) { History = [new RetrievalTurn("user", "Hello")] }, AgenticStrategy.Id, RetrievalSettings.Default, [_dataset]),
-        Principal = new KnowledgePrincipal(WorkspaceId.New(), "dana", PrincipalKind.User),
+        Principal = new KnowledgePrincipal(TenantId.New(), "dana", PrincipalKind.User),
         Settings = JsonSerializer.SerializeToElement(settings ?? new { }),
         Deadline = _deadline,
         Budget = new StrategyBudget(8, 50_000),

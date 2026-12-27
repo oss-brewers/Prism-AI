@@ -39,13 +39,13 @@ public sealed class DatasetCatalogTests(KnowledgeHost fixture) : IClassFixture<K
         var user = member.Id;
 
         await using var scope = fixture.Host.App.Services.CreateAsyncScope();
-        using var acting = WorkspaceScope.Begin(WorkspaceId.Parse(fixture.Team), user, WorkspaceRole.Editor);
+        using var acting = WorkspaceScope.Begin(TenantId.Parse(fixture.Team), user, WorkspaceRole.Editor);
         var catalog = scope.ServiceProvider.GetRequiredService<IDatasetCatalog>();
         var readable = await catalog.ReadableAsync([shared, hidden, own, DatasetId.New(), shared], Cancellation);
         var names = await catalog.DocumentNamesAsync([document, DocumentId.New()], Cancellation);
 
         readable.Select(dataset => dataset.Id).Should().BeEquivalentTo([shared, own]);
-        readable.Single(dataset => dataset.Id == shared).Should().BeEquivalentTo(new { Workspace = WorkspaceId.Parse(fixture.Team), Language = "en", EmbeddingModel, EmbeddingDimensions = 64, Priority = 7 });
+        readable.Single(dataset => dataset.Id == shared).Should().BeEquivalentTo(new { Workspace = TenantId.Parse(fixture.Team), Language = "en", EmbeddingModel, EmbeddingDimensions = 64, Priority = 7 });
         names.Should().ContainSingle().Which.Should().Be(new KeyValuePair<DocumentId, string>(document, "names.txt"));
         (await catalog.ReadableAsync([], Cancellation)).Should().BeEmpty();
         (await catalog.DocumentNamesAsync([], Cancellation)).Should().BeEmpty();

@@ -111,7 +111,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
-| C6.1 | The tenant becomes a string | L | C3.7 | Not started | |
+| C6.1 | The tenant becomes a string | L | C3.7 | Done | TenantId(string) replaces WorkspaceId (validated, ordinal; FromGuid gives uuid::text); raw SQL, settings prism.tenant_id/prism.system_scope, policy tenant_isolation (forced), blob keys t/{tenant}/; one idempotent routine moves every tenant column to text in place (TenantAsString migrations in all ten contexts, with a Down that moves back; queue and secrets scripts 20261227_tenant; the search plugin rebuilds its tenant-partitioned collections); schema 2.0; search stores keep the tenant as a keyword (one agent); a workspace's secrets keep their names and purposes. Fixed by the tiers: the empty tenant's round trip, the outbox and bus readers, the tenant directory, and the eraser's table query (it looked for the old policy). Tests: TenantIdTests, TenantMigrationTests, the RLS coverage (TenantColumnTests), the tenant-column target rule at zero; unit tier green; component tiers green but the API description (phase end); TCK-SEARCH 481 and 324; migrator 54/55 (the gateway's role check, open). UserId to subjects moved to C6.2; commit follows |
 | C6.2 | Callers: issuers, claims and keys | M | C6.1 | Not started | |
 | C6.3 | Document access with subjects, on every path | M | C6.2 | Not started | |
 | C6.4 | The missing routes | S | C6.2 | Not started | |
@@ -258,3 +258,4 @@ The lists of known violations of `TargetRules` ([document 00](00-baseline-and-bo
 | The CLI commands prismrag eval run, compare and baseline over the evaluation-set routes (C5.9 code list) | C5.9 | C7 (CLI) | Deferred by the owner 2026-12-27 as a secondary item |
 | The template test's stored-document and blob samples (from C5.1, in C5.10's code list) | C5.10 | C7 | Deferred by the owner 2026-12-27 as a secondary item |
 | Tagging the routes a designer uses in the published API description (C5.10) | C5.10 | C7 | Deferred by the owner 2026-12-27 as a secondary item; the routes are in their own groups, which the description tags |
+| SchemaGuardTests.An_old_host__runs_against_a_newer_minor_version fails: the gateway refuses a database role that can bypass row-level security (the test runs the host as the fixture's superuser) | C6.1 | C6.6 | Open: not caused by C6.1; the test needs the application role |

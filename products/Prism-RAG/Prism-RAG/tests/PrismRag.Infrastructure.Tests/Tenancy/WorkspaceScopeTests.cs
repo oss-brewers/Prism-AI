@@ -8,8 +8,8 @@ namespace PrismRag.Infrastructure.Tests.Tenancy;
 [Trait("Category", "Unit")]
 public sealed class WorkspaceScopeTests
 {
-    private readonly WorkspaceId _a = WorkspaceId.New();
-    private readonly WorkspaceId _b = WorkspaceId.New();
+    private readonly TenantId _a = TenantId.New();
+    private readonly TenantId _b = TenantId.New();
     private readonly WorkspaceContext _context = new();
 
     [Fact]
@@ -119,7 +119,7 @@ public sealed class WorkspaceScopeTests
         }
 
         _context.IsSystem.Should().BeFalse();
-        auditor.Records.Should().ContainSingle().Which.Should().Be(("nightly purge", (WorkspaceId?)_a, (UserId?)user, clock.GetUtcNow()));
+        auditor.Records.Should().ContainSingle().Which.Should().Be(("nightly purge", (TenantId?)_a, (UserId?)user, clock.GetUtcNow()));
     }
 
     [Theory]
@@ -142,8 +142,8 @@ public sealed class WorkspaceScopeTests
 
     private sealed class RecordingAuditor : ISystemScopeAuditor
     {
-        public List<(string Reason, WorkspaceId? Workspace, UserId? User, DateTimeOffset At)> Records { get; } = [];
+        public List<(string Reason, TenantId? Workspace, UserId? User, DateTimeOffset At)> Records { get; } = [];
 
-        public void Opened(string reason, WorkspaceId? workspace, UserId? user, DateTimeOffset at) => Records.Add((reason, workspace, user, at));
+        public void Opened(string reason, TenantId? workspace, UserId? user, DateTimeOffset at) => Records.Add((reason, workspace, user, at));
     }
 }

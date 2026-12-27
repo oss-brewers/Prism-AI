@@ -48,7 +48,7 @@ internal sealed class TemplateConfiguration : IEntityTypeConfiguration<Template>
         builder.HasKey(template => template.Id);
         builder.Property(template => template.Id).ValueGeneratedNever();
         builder.Ignore(template => template.DomainEvents);
-        builder.Property(template => template.WorkspaceId).HasColumnName(TemplateTables.TenantColumn);
+        builder.Property(template => template.TenantId).HasColumnName(TemplateTables.TenantColumn);
         builder.Property(template => template.Kind).HasMaxLength(20);
         builder.Property(template => template.Name).HasMaxLength(Template.MaximumNameLength);
         builder.Property(template => template.Description).HasMaxLength(Template.MaximumDescriptionLength);
@@ -57,7 +57,7 @@ internal sealed class TemplateConfiguration : IEntityTypeConfiguration<Template>
         builder.Property(template => template.Draft).HasColumnType("jsonb");
         builder.Property(template => template.DraftHash).HasMaxLength(64).IsFixedLength();
         builder.Property(template => template.DraftUpdatedBy).HasMaxLength(200);
-        builder.HasIndex(template => new { template.WorkspaceId, template.Kind, template.Name }).IsUnique();
+        builder.HasIndex(template => new { template.TenantId, template.Kind, template.Name }).IsUnique();
     }
 }
 
@@ -70,7 +70,7 @@ internal sealed class TemplateVersionConfiguration : IEntityTypeConfiguration<Te
         builder.HasKey(version => version.Id);
         builder.Property(version => version.Id).ValueGeneratedNever();
         builder.Ignore(version => version.IsRetired);
-        builder.Property(version => version.WorkspaceId).HasColumnName(TemplateTables.TenantColumn);
+        builder.Property(version => version.TenantId).HasColumnName(TemplateTables.TenantColumn);
         builder.Property(version => version.Identity).HasMaxLength(64).IsFixedLength();
         builder.Property(version => version.Document).HasColumnType("jsonb");
         builder.Property(version => version.Source).HasColumnType("jsonb");
@@ -80,7 +80,7 @@ internal sealed class TemplateVersionConfiguration : IEntityTypeConfiguration<Te
         builder.Property(version => version.PublishedBy).HasMaxLength(200);
         builder.HasOne<Template>().WithMany().HasForeignKey(version => version.TemplateId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(version => new { version.TemplateId, version.Number }).IsUnique();
-        builder.HasIndex(version => new { version.WorkspaceId, version.Identity });
+        builder.HasIndex(version => new { version.TenantId, version.Identity });
     }
 }
 

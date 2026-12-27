@@ -12,7 +12,7 @@ namespace PrismRag.Infrastructure.Tests.Models;
 [Trait("Category", "Unit")]
 public sealed class GatewayPathTests
 {
-    private static readonly WorkspaceId _tenant = WorkspaceId.New();
+    private static readonly TenantId _tenant = TenantId.New();
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -41,7 +41,7 @@ public sealed class GatewayPathTests
 
     private sealed class Context : IKnowledgeContext
     {
-        public WorkspaceId? Current => _tenant;
+        public TenantId? Current => _tenant;
 
         public UserId? User => null;
 

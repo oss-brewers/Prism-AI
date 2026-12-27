@@ -29,7 +29,7 @@ public sealed class JobScript
 {
     public Func<TestJob, JobContext, CancellationToken, Task<JobOutcome>> Run { get; set; } = (_, _, _) => Task.FromResult(JobOutcome.Completed);
 
-    public ConcurrentQueue<(string Job, int Attempt, WorkspaceId? Workspace, string? TraceId)> Seen { get; } = new();
+    public ConcurrentQueue<(string Job, int Attempt, TenantId? Workspace, string? TraceId)> Seen { get; } = new();
 }
 
 public sealed class TestJobHandler(JobScript script) : IJobHandler<TestJob>
@@ -112,14 +112,14 @@ public sealed class JobWorkerTests : IAsyncDisposable
     public async Task Run__job__runs_in_its_workspace_scope_and_continues_its_trace()
     {
         using var listener = Listen();
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var trace = ActivityTraceId.CreateRandom();
         await EnqueueAsync("one", workspace, $"00-{trace}-{ActivitySpanId.CreateRandom()}-01");
 
         await StartAsync();
         await EndedAsync(1);
 
-        _script.Seen.Should().ContainSingle().Which.Should().Be(("one", 1, (WorkspaceId?)workspace, (string?)trace.ToString()));
+        _script.Seen.Should().ContainSingle().Which.Should().Be(("one", 1, (TenantId?)workspace, (string?)trace.ToString()));
         WorkspaceScope.CurrentWorkspace.Should().BeNull();
     }
 
@@ -361,7 +361,7 @@ public sealed class JobWorkerTests : IAsyncDisposable
         }
     }
 
-    private Task EnqueueAsync(string id, WorkspaceId? workspace = null, string? traceParent = null) =>
+    private Task EnqueueAsync(string id, TenantId? workspace = null, string? traceParent = null) =>
         _queue.EnqueueAsync(
             new JobEnvelope
             {

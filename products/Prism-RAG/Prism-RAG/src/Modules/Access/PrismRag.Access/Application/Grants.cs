@@ -13,28 +13,28 @@ namespace PrismRag.Access.Application;
 internal interface IGrantLookup
 {
     /// <summary>The highest role the user holds on the resource by a grant, or null when no grant names them or a group of theirs.</summary>
-    Task<WorkspaceRole?> RoleOnAsync(UserId user, IReadOnlyCollection<Guid> groups, WorkspaceId workspace, ResourceKey resource, CancellationToken cancellationToken);
+    Task<WorkspaceRole?> RoleOnAsync(UserId user, IReadOnlyCollection<Guid> groups, TenantId workspace, ResourceKey resource, CancellationToken cancellationToken);
 
     /// <summary>The ids of the resources of a kind on which the user holds a grant.</summary>
-    Task<IReadOnlyCollection<string>> GrantedIdsAsync(UserId user, IReadOnlyCollection<Guid> groups, WorkspaceId workspace, string kind, CancellationToken cancellationToken);
+    Task<IReadOnlyCollection<string>> GrantedIdsAsync(UserId user, IReadOnlyCollection<Guid> groups, TenantId workspace, string kind, CancellationToken cancellationToken);
 }
 
 /// <summary>The grants of the module's table, read in the tenant scope of the request; what one request reads is kept for it.</summary>
 internal sealed class GrantLookup(AccessDbContext context) : IGrantLookup
 {
-    private readonly Dictionary<(UserId, WorkspaceId), List<(string Kind, string Id, WorkspaceRole Role)>> _read = [];
+    private readonly Dictionary<(UserId, TenantId), List<(string Kind, string Id, WorkspaceRole Role)>> _read = [];
 
-    public async Task<WorkspaceRole?> RoleOnAsync(UserId user, IReadOnlyCollection<Guid> groups, WorkspaceId workspace, ResourceKey resource, CancellationToken cancellationToken)
+    public async Task<WorkspaceRole?> RoleOnAsync(UserId user, IReadOnlyCollection<Guid> groups, TenantId workspace, ResourceKey resource, CancellationToken cancellationToken)
     {
         var grants = await GrantsAsync(user, groups, workspace, cancellationToken).ConfigureAwait(false);
         var roles = grants.Where(grant => grant.Kind == resource.Kind && grant.Id == resource.Id).Select(grant => (WorkspaceRole?)grant.Role).ToList();
         return roles.Count == 0 ? null : roles.Max();
     }
 
-    public async Task<IReadOnlyCollection<string>> GrantedIdsAsync(UserId user, IReadOnlyCollection<Guid> groups, WorkspaceId workspace, string kind, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyCollection<string>> GrantedIdsAsync(UserId user, IReadOnlyCollection<Guid> groups, TenantId workspace, string kind, CancellationToken cancellationToken) =>
         [.. (await GrantsAsync(user, groups, workspace, cancellationToken).ConfigureAwait(false)).Where(grant => grant.Kind == kind).Select(grant => grant.Id).Distinct(StringComparer.Ordinal)];
 
-    private async Task<List<(string Kind, string Id, WorkspaceRole Role)>> GrantsAsync(UserId user, IReadOnlyCollection<Guid> groups, WorkspaceId workspace, CancellationToken cancellationToken)
+    private async Task<List<(string Kind, string Id, WorkspaceRole Role)>> GrantsAsync(UserId user, IReadOnlyCollection<Guid> groups, TenantId workspace, CancellationToken cancellationToken)
     {
         if (_read.TryGetValue((user, workspace), out var known))
         {
@@ -44,7 +44,7 @@ internal sealed class GrantLookup(AccessDbContext context) : IGrantLookup
         var id = user.Value;
         var groupIds = groups.ToList();
         var rows = await context.Grants.AsNoTracking()
-            .Where(grant => grant.WorkspaceId == workspace
+            .Where(grant => grant.TenantId == workspace
                 && ((grant.PrincipalKind == GrantPrincipalKinds.User && grant.PrincipalId == id)
                     || (grant.PrincipalKind == GrantPrincipalKinds.Group && groupIds.Contains(grant.PrincipalId))))
             .Select(grant => new { grant.ResourceKind, grant.ResourceId, grant.Role })

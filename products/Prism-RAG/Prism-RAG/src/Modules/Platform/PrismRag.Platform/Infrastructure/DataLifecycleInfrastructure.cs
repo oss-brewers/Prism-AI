@@ -11,7 +11,7 @@ internal sealed class QuotaLimitConfiguration : IEntityTypeConfiguration<QuotaLi
     public void Configure(EntityTypeBuilder<QuotaLimit> builder)
     {
         builder.ToTable("quotas");
-        builder.HasKey(limit => new { limit.WorkspaceId, limit.Kind });
+        builder.HasKey(limit => new { limit.TenantId, limit.Kind });
         builder.Property(limit => limit.Kind).HasConversion<string>().HasMaxLength(20);
     }
 }
@@ -22,7 +22,7 @@ internal sealed class QuotaCounterConfiguration : IEntityTypeConfiguration<Quota
     public void Configure(EntityTypeBuilder<QuotaCounter> builder)
     {
         builder.ToTable("quota_usage");
-        builder.HasKey(counter => new { counter.WorkspaceId, counter.Kind, counter.PeriodStart });
+        builder.HasKey(counter => new { counter.TenantId, counter.Kind, counter.PeriodStart });
         builder.Property(counter => counter.Kind).HasConversion<string>().HasMaxLength(20);
     }
 }

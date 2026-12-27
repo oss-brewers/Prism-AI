@@ -98,7 +98,7 @@ public sealed class DeletionCompletenessTests(PostgresFixture server) : IAsyncLi
         refused.StatusCode.Should().Be(HttpStatusCode.Forbidden, "an erasing tenant's credentials are refused");
         after.Remnants.Should().BeEmpty(Describe(after));
         after.Complete.Should().BeTrue();
-        (await _api.ScalarAsync("SELECT count(*) FROM api_keys WHERE workspace_id = @p0", team.Value)).Should().Be(0);
+        (await _api.ScalarAsync("SELECT count(*) FROM api_keys WHERE tenant_id = @p0", team.Value)).Should().Be(0);
         other.Complete.Should().BeFalse("the other tenant keeps its document");
     }
 
@@ -116,12 +116,12 @@ public sealed class DeletionCompletenessTests(PostgresFixture server) : IAsyncLi
         (invalid.Status, invalid.Code).Should().Be((HttpStatusCode.BadRequest, DataLifecycleErrorCodes.InvalidTarget));
     }
 
-    private async Task<DeletionReportResponse> CheckAsync(string kind, string id, WorkspaceId workspace, string? dataset = null) =>
+    private async Task<DeletionReportResponse> CheckAsync(string kind, string id, TenantId workspace, string? dataset = null) =>
         await DataLifecycleApi.ReadAsync<DeletionReportResponse>(await _administrator.Browser.GetAsync(
             $"/api/v1/admin/deletion-check?kind={kind}&id={id}&workspace={workspace}{(dataset is null ? string.Empty : "&dataset=" + dataset)}"));
 
     // What a deletion derived goes in the background, through the deletion's events: the check is asked until it holds.
-    private async Task<DeletionReportResponse> CompleteAsync(string kind, string id, WorkspaceId workspace, string? dataset = null)
+    private async Task<DeletionReportResponse> CompleteAsync(string kind, string id, TenantId workspace, string? dataset = null)
     {
         var report = await CheckAsync(kind, id, workspace, dataset);
         for (var attempt = 0; attempt < 60 && !report.Complete; attempt++)
@@ -135,9 +135,9 @@ public sealed class DeletionCompletenessTests(PostgresFixture server) : IAsyncLi
 
     private static string Describe(DeletionReportResponse report) => string.Join("; ", report.Remnants.Select(remnant => $"{remnant.Store} {remnant.Location}: {remnant.Count}"));
 
-    private Task<long> CacheAsync(WorkspaceId workspace) => _api.ScalarAsync("SELECT count(*) FROM embedding_cache WHERE workspace_id = @p0", workspace.Value);
+    private Task<long> CacheAsync(TenantId workspace) => _api.ScalarAsync("SELECT count(*) FROM embedding_cache WHERE tenant_id = @p0", workspace.Value);
 
-    private static async Task<string> IndexedAsync(ApiUser owner, WorkspaceId workspace, string dataset, string name, string content)
+    private static async Task<string> IndexedAsync(ApiUser owner, TenantId workspace, string dataset, string name, string content)
     {
         var document = await DataLifecycleApi.DocumentAsync(owner, workspace, dataset, name, content, parse: true);
         await DataLifecycleApi.IndexedAsync(owner, workspace, dataset, document);

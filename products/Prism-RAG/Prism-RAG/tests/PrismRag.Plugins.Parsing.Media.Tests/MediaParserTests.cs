@@ -54,7 +54,7 @@ internal static class Media
     {
         using var stream = new MemoryStream(content);
         return await parser.ParseAsync(
-            new ParseRequest { Workspace = WorkspaceId.New(), Document = DocumentId.New(), File = new SourceFileInfo($"file.{extension}", extension, content.Length), Content = stream, Options = options ?? new ParserOptions(), Models = models },
+            new ParseRequest { Workspace = TenantId.New(), Document = DocumentId.New(), File = new SourceFileInfo($"file.{extension}", extension, content.Length), Content = stream, Options = options ?? new ParserOptions(), Models = models },
             new Progress<StageProgress>(),
             TestContext.Current.CancellationToken);
     }

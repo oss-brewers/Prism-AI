@@ -16,7 +16,7 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227124549_DatasetTemplatePins";
+    public override string LastMigrationId => "20261227205703_TenantAsString";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -87,6 +87,11 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(sequence);
 
+                b.Property<string>("TenantId")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("tenant_id");
+
                 b.Property<string>("TraceParent")
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)")
@@ -97,10 +102,6 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)")
                     .HasColumnName("type");
-
-                b.Property<Guid?>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("workspace_id");
 
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
@@ -158,9 +159,11 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("jsonb")
                     .HasColumnName("parts");
 
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("workspace_id");
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("tenant_id");
 
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
@@ -217,13 +220,15 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(1024)")
                     .HasColumnName("storage_key");
 
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("tenant_id");
+
                 b.Property<DateTimeOffset?>("UnreferencedSince")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("unreferenced_since");
-
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("workspace_id");
 
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
@@ -238,9 +243,9 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_blobs_unreferenced_since")
                     .HasFilter("ref_count = 0");
 
-                b.HasIndex("WorkspaceId", "Sha256")
+                b.HasIndex("TenantId", "Sha256")
                     .IsUnique()
-                    .HasDatabaseName("ix_blobs_workspace_id_sha256");
+                    .HasDatabaseName("ix_blobs_tenant_id_sha256");
 
                 b.ToTable("blobs");
             });
@@ -284,13 +289,15 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("jsonb")
                     .HasColumnName("patch");
 
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("tenant_id");
+
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("updated_at");
-
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("workspace_id");
 
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
@@ -383,13 +390,15 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("jsonb")
                     .HasColumnName("stats");
 
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("tenant_id");
+
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("updated_at");
-
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("workspace_id");
 
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
@@ -400,10 +409,10 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_datasets");
 
-                b.HasIndex("WorkspaceId", "DeletedAt")
-                    .HasDatabaseName("ix_datasets_workspace_id_deleted_at");
+                b.HasIndex("TenantId", "DeletedAt")
+                    .HasDatabaseName("ix_datasets_tenant_id_deleted_at");
 
-                b.HasIndex("WorkspaceId", "OwnerUserId", "NameKey")
+                b.HasIndex("TenantId", "OwnerUserId", "NameKey")
                     .IsUnique()
                     .HasDatabaseName("ix_datasets_owner_name")
                     .HasFilter("deleted_at IS NULL");
@@ -438,9 +447,11 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("row_index");
 
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("workspace_id");
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("tenant_id");
 
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
@@ -489,8 +500,10 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("template_version_id");
 
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
                     .HasColumnName("tenant_id");
 
                 b.Property<uint>("xmin")
@@ -596,6 +609,12 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("template_version_id");
 
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("tenant_id");
+
                 b.Property<string>("ThumbnailBlob")
                     .HasMaxLength(512)
                     .HasColumnType("character varying(512)")
@@ -608,10 +627,6 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("UploadedBy")
                     .HasColumnType("uuid")
                     .HasColumnName("uploaded_by");
-
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("workspace_id");
 
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
@@ -679,9 +694,11 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(20)")
                     .HasColumnName("state");
 
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("workspace_id");
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("tenant_id");
 
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
@@ -735,13 +752,15 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(4096)")
                     .HasColumnName("path");
 
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("tenant_id");
+
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("updated_at");
-
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("workspace_id");
 
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
@@ -758,9 +777,9 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Path")
                     .HasDatabaseName("ix_folders_path");
 
-                var index = b.HasIndex("WorkspaceId", "ParentId", "NameKey")
+                var index = b.HasIndex("TenantId", "ParentId", "NameKey")
                     .IsUnique()
-                    .HasDatabaseName("ix_folders_workspace_id_parent_id_name_key");
+                    .HasDatabaseName("ix_folders_tenant_id_parent_id_name_key");
 
                 NpgsqlIndexBuilderExtensions.AreNullsDistinct(index, false);
 
@@ -816,6 +835,12 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(1024)")
                     .HasColumnName("storage_key");
 
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("tenant_id");
+
                 b.Property<string>("Threat")
                     .IsRequired()
                     .HasMaxLength(500)
@@ -826,10 +851,6 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("uploaded_by");
 
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("workspace_id");
-
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
                     .ValueGeneratedOnAddOrUpdate()
@@ -839,8 +860,8 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_quarantined_uploads");
 
-                b.HasIndex("WorkspaceId", "QuarantinedAt")
-                    .HasDatabaseName("ix_quarantined_uploads_workspace_id_quarantined_at");
+                b.HasIndex("TenantId", "QuarantinedAt")
+                    .HasDatabaseName("ix_quarantined_uploads_tenant_id_quarantined_at");
 
                 b.ToTable("quarantined_uploads");
             });
@@ -900,13 +921,15 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(2048)")
                     .HasColumnName("source_url");
 
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("tenant_id");
+
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("updated_at");
-
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("workspace_id");
 
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
@@ -923,9 +946,9 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("FolderId")
                     .HasDatabaseName("ix_files_folder_id");
 
-                var index = b.HasIndex("WorkspaceId", "FolderId", "NameKey")
+                var index = b.HasIndex("TenantId", "FolderId", "NameKey")
                     .IsUnique()
-                    .HasDatabaseName("ix_files_workspace_id_folder_id_name_key");
+                    .HasDatabaseName("ix_files_tenant_id_folder_id_name_key");
 
                 NpgsqlIndexBuilderExtensions.AreNullsDistinct(index, false);
 

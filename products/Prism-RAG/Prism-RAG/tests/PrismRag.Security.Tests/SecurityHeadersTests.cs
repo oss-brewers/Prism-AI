@@ -207,7 +207,7 @@ public sealed class SecurityHeadersTests(PostgresFixture server) : IAsyncLifetim
         return await client.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
-    private Task<WorkspaceId> PersonalWorkspaceAsync() => SecurityHost.PersonalWorkspaceAsync(_owner);
+    private Task<TenantId> PersonalWorkspaceAsync() => SecurityHost.PersonalWorkspaceAsync(_owner);
 
     private async Task<(string Dataset, string? Document)> DatasetAsync(bool withDocument = false)
     {

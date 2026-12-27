@@ -50,9 +50,9 @@ internal sealed record EmbeddingCacheOptions
 }
 
 /// <summary>A vector the embedding model made for a text (table <c>embedding_cache</c>), keyed by the model and the text's hash.</summary>
-internal sealed class EmbeddingCacheEntry : IWorkspaceOwned
+internal sealed class EmbeddingCacheEntry : ITenantOwned
 {
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     /// <summary>The model and the width of its vectors.</summary>
     public string ModelKey { get; set; } = string.Empty;
@@ -83,12 +83,12 @@ internal sealed class EmbeddingCacheEntryConfiguration : IEntityTypeConfiguratio
     public void Configure(EntityTypeBuilder<EmbeddingCacheEntry> builder)
     {
         builder.ToTable("embedding_cache");
-        builder.HasKey(entry => new { entry.WorkspaceId, entry.ModelKey, entry.TextHash });
+        builder.HasKey(entry => new { entry.TenantId, entry.ModelKey, entry.TextHash });
         builder.Property(entry => entry.ModelKey).HasMaxLength(520);
         builder.Property(entry => entry.TextHash).HasMaxLength(64);
         builder.HasIndex(entry => entry.CreatedAt);
-        builder.HasIndex(entry => new { entry.WorkspaceId, entry.DocumentId });
-        builder.HasIndex(entry => new { entry.WorkspaceId, entry.DatasetId });
+        builder.HasIndex(entry => new { entry.TenantId, entry.DocumentId });
+        builder.HasIndex(entry => new { entry.TenantId, entry.DatasetId });
     }
 }
 
@@ -138,7 +138,7 @@ internal sealed class EmbeddingCache(IngestionDbContext context, TimeProvider cl
         {
             var bytes = MemoryMarshal.AsBytes(vector.AsSpan()).ToArray();
             await context.Database.ExecuteSqlAsync(
-                $"INSERT INTO embedding_cache (workspace_id, model_key, text_hash, vector, created_at, dataset_id, document_id) VALUES ({workspace}, {modelKey}, {hash}, {bytes}, {now}, {dataset}, {document}) ON CONFLICT DO NOTHING",
+                $"INSERT INTO embedding_cache (tenant_id, model_key, text_hash, vector, created_at, dataset_id, document_id) VALUES ({workspace}, {modelKey}, {hash}, {bytes}, {now}, {dataset}, {document}) ON CONFLICT DO NOTHING",
                 cancellationToken).ConfigureAwait(false);
         }
     }

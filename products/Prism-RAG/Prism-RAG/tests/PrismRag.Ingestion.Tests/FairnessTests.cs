@@ -44,8 +44,8 @@ public sealed class FairnessTests
         services.AddPrismRagPlugins(configuration, new Microsoft.Extensions.Hosting.Internal.HostingEnvironment { EnvironmentName = "Development", ApplicationName = "tests", ContentRootPath = AppContext.BaseDirectory }, PluginCatalog.FromAssemblies(typeof(InMemoryPlugin).Assembly, typeof(QueuePostgresSchema).Assembly));
         await using var provider = services.BuildServiceProvider();
         var queue = provider.GetRequiredService<IJobQueue>();
-        var busy = WorkspaceId.New();
-        var newcomer = WorkspaceId.New();
+        var busy = TenantId.New();
+        var newcomer = TenantId.New();
 
         // One workspace submits a backlog, then another submits one document.
         for (var index = 0; index < 10; index++)
@@ -54,7 +54,7 @@ public sealed class FairnessTests
         }
 
         await queue.EnqueueAsync(IngestionJob.Envelope(newcomer, Guid.CreateVersion7(), IdFactory.System), null, cancellation);
-        var leased = new List<WorkspaceId>();
+        var leased = new List<TenantId>();
         for (var slot = 0; slot < 3; slot++)
         {
             leased.AddRange((await queue.LeaseAsync(new LeaseRequest(IngestionJob.Queue, 1, TimeSpan.FromMinutes(1)), cancellation)).Select(job => job.Job.Workspace!.Value));

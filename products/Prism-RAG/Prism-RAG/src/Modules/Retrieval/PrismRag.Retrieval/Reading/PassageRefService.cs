@@ -50,7 +50,7 @@ internal sealed class PassageRefService(IDataProtectionProvider protection, IKno
         }
 
         var parts = payload.Split('\n');
-        if (parts.Length != 4 || !WorkspaceId.TryParse(parts[0], out var tenant) || !Guid.TryParse(parts[1], out var dataset) || !Guid.TryParse(parts[2], out var document))
+        if (parts.Length != 4 || !TenantId.TryParse(parts[0], out var tenant) || !Guid.TryParse(parts[1], out var dataset) || !Guid.TryParse(parts[2], out var document))
         {
             return Invalid();
         }

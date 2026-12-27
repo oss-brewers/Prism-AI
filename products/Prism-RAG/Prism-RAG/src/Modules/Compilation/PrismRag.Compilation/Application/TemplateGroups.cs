@@ -35,7 +35,7 @@ internal static class TemplateGroups
 
     public static readonly Error DatasetNotFound = Error.NotFound(CompilationErrors.DatasetNotFound, "The dataset does not exist, or you cannot see it.");
 
-    public static ResourceRef Reference(TemplateGroup group) => new(group.WorkspaceId, CompilationResources.TemplateGroup, group.Id.ToString(), group.OwnerUserId, group.SharingScope);
+    public static ResourceRef Reference(TemplateGroup group) => new(group.TenantId, CompilationResources.TemplateGroup, group.Id.ToString(), group.OwnerUserId, group.SharingScope);
 }
 
 internal sealed class CreateTemplateGroupHandler(CompilationDbContext context, IKnowledgeContext workspace, CompilerRegistry registry, TimeProvider clock) : ICommandHandler<CreateTemplateGroupCommand, TemplateGroupDto>
@@ -243,7 +243,7 @@ internal sealed class DocumentsDeletedHandler(CompilationDbContext context, Comp
             await artifacts.RemoveDocumentAsync(integrationEvent.DatasetId, document, cancellationToken).ConfigureAwait(false);
             foreach (var kind in kinds)
             {
-                await backlog.EnqueueAsync(integrationEvent.WorkspaceId, integrationEvent.DatasetId, document, kind.Kind, kind.TemplateGroupId, kind.ChatModel, BacklogReasons.Removed, now, cancellationToken).ConfigureAwait(false);
+                await backlog.EnqueueAsync(integrationEvent.TenantId, integrationEvent.DatasetId, document, kind.Kind, kind.TemplateGroupId, kind.ChatModel, BacklogReasons.Removed, now, cancellationToken).ConfigureAwait(false);
             }
         }
 

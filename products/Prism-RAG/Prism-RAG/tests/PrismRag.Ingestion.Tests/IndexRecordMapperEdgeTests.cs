@@ -14,7 +14,7 @@ namespace PrismRag.Ingestion.Tests;
 [Trait("Category", "Unit")]
 public sealed class IndexRecordMapperEdgeTests
 {
-    private static readonly DocumentIndexContext _document = new(DocumentId.New(), WorkspaceId.New(), DatasetId.New(), "handbook.pdf", true, 2, "en", "m@i@p", 4, 1);
+    private static readonly DocumentIndexContext _document = new(DocumentId.New(), TenantId.New(), DatasetId.New(), "handbook.pdf", true, 2, "en", "m@i@p", 4, 1);
 
     private static Chunk Chunk(ChunkKind kind = ChunkKind.Text, int ordinal = 0) => new() { Id = $"c{ordinal}", Kind = kind, Ordinal = ordinal, Text = "Annual leave is 25 days.", TokenCount = 6 };
 

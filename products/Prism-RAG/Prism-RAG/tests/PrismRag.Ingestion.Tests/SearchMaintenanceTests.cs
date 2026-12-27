@@ -141,7 +141,7 @@ internal static class Maintenance
             return records;
         }
 
-        var scan = new ScanRequest(new IndexScope(WorkspaceId.Parse(workspace), DatasetId.Parse(dataset))) { Fields = FieldSelection.All, IncludeUnavailable = true };
+        var scan = new ScanRequest(new IndexScope(TenantId.Parse(workspace), DatasetId.Parse(dataset))) { Fields = FieldSelection.All, IncludeUnavailable = true };
         await foreach (var record in store.GetIndex(CollectionName.Chunks(dimensions)).ScanAsync(scan, TestContext.Current.CancellationToken))
         {
             records[record.Id] = record;
@@ -202,7 +202,7 @@ public sealed class SearchMigrationTests
 
         // A copy whose text changed since is found by the samples, though the counts are the same.
         var first = (await Maintenance.RecordsAsync(Maintenance.Source(host), host.Team, host.Dataset)).Keys.Order(StringComparer.Ordinal).First();
-        var scope = new IndexScope(WorkspaceId.Parse(host.Team), DatasetId.Parse(host.Dataset));
+        var scope = new IndexScope(TenantId.Parse(host.Team), DatasetId.Parse(host.Dataset));
         await Maintenance.Target(host).GetIndex(CollectionName.Chunks(64)).PatchAsync(scope, Filter.Eq(IndexFields.Id, first), new RecordPatch(new Dictionary<string, object?> { [IndexFields.Text] = "changed in the copy" }), TestContext.Current.CancellationToken);
         var changed = Maintenance.Result(await Maintenance.OperateAsync(owner, "api/v1/admin/search/verify", new { target = Maintenance.Qdrant, samples = 2 }));
         changed.GetProperty("matches").GetBoolean().Should().BeFalse();

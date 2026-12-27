@@ -33,7 +33,7 @@ internal sealed record ExtractionSettings
 /// are forgotten to keep within; the extraction's temperature and prompts; and whether end users' items are kept apart.
 /// The embedding model and the types are fixed once it holds messages; the chat model can change at any time.
 /// </summary>
-internal sealed class Memory : AggregateRoot<Guid>, IWorkspaceOwned, IShareable
+internal sealed class Memory : AggregateRoot<Guid>, ITenantOwned, IShareable
 {
     public const int MaximumNameLength = 128;
 
@@ -55,7 +55,7 @@ internal sealed class Memory : AggregateRoot<Guid>, IWorkspaceOwned, IShareable
     {
     }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public UserId OwnerUserId { get; private set; }
 
@@ -104,9 +104,9 @@ internal sealed class Memory : AggregateRoot<Guid>, IWorkspaceOwned, IShareable
     /// A new memory, or the problems of its request. The embedding model is the one resolved for it, with the dimensions
     /// of its vectors; the largest size limit is the operator's.
     /// </summary>
-    public static Result<Memory> Create(Guid id, WorkspaceId workspace, UserId owner, MemoryRequest request, (string Model, int Dimensions) embedding, long largestSizeLimit, DateTimeOffset now)
+    public static Result<Memory> Create(Guid id, TenantId workspace, UserId owner, MemoryRequest request, (string Model, int Dimensions) embedding, long largestSizeLimit, DateTimeOffset now)
     {
-        var memory = new Memory(id) { WorkspaceId = workspace, OwnerUserId = owner, CreatedAt = now, EmbeddingModel = embedding.Model, EmbeddingDimensions = embedding.Dimensions };
+        var memory = new Memory(id) { TenantId = workspace, OwnerUserId = owner, CreatedAt = now, EmbeddingModel = embedding.Model, EmbeddingDimensions = embedding.Dimensions };
         var applied = memory.Apply(request, embedding, largestSizeLimit, now);
         return applied.IsFailure ? applied.Error : memory;
     }
@@ -281,7 +281,7 @@ internal sealed class Memory : AggregateRoot<Guid>, IWorkspaceOwned, IShareable
 }
 
 /// <summary>A message written to a memory (table <c>memory_messages</c>): kept word for word, the raw type.</summary>
-internal sealed class MemoryMessage : IWorkspaceOwned
+internal sealed class MemoryMessage : ITenantOwned
 {
     public const int MaximumContentLength = 64 * 1024;
 
@@ -289,7 +289,7 @@ internal sealed class MemoryMessage : IWorkspaceOwned
 
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public Guid MemoryId { get; set; }
 
@@ -319,13 +319,13 @@ internal sealed class MemoryMessage : IWorkspaceOwned
 }
 
 /// <summary>An item extracted from a memory's messages (table <c>memory_items</c>).</summary>
-internal sealed class MemoryItem : IWorkspaceOwned
+internal sealed class MemoryItem : ITenantOwned
 {
     public const int MaximumContentLength = 4000;
 
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public Guid MemoryId { get; set; }
 

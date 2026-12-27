@@ -17,8 +17,8 @@ public sealed class DocumentStateMachineTests
     private static Document NewDocument()
     {
         var ids = new IdFactory(_time);
-        var workspace = WorkspaceId.New(ids);
-        var blob = Blob.Create(ids.NewGuid(), workspace, new string('a', 64), 10, "text/plain", "ws/x/cas/aa/a", _time.GetUtcNow());
+        var workspace = TenantId.New(ids);
+        var blob = Blob.Create(ids.NewGuid(), workspace, new string('a', 64), 10, "text/plain", "t/x/cas/aa/a", _time.GetUtcNow());
         return Document.Create(DocumentId.New(ids), workspace, DatasetId.New(ids), blob, "notes.txt", UserId.New(ids), _time.GetUtcNow()).Value;
     }
 

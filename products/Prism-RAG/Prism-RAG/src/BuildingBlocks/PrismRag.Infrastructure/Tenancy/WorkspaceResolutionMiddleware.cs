@@ -62,7 +62,7 @@ public sealed class WorkspaceResolutionMiddleware : IMiddleware
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(next);
 
-        var header = context.Request.Headers[WorkspaceHeaders.WorkspaceId].ToString();
+        var header = context.Request.Headers[WorkspaceHeaders.TenantId].ToString();
         var bound = context.User.FindFirstValue(PrismRagClaimTypes.Workspace);
         if (header.Length == 0 && bound is null)
         {
@@ -70,12 +70,12 @@ public sealed class WorkspaceResolutionMiddleware : IMiddleware
             return;
         }
 
-        WorkspaceId? named = null;
+        TenantId? named = null;
         if (header.Length > 0)
         {
-            if (!WorkspaceId.TryParse(header, out var parsed))
+            if (!TenantId.TryParse(header, out var parsed))
             {
-                await RefuseAsync(context, StatusCodes.Status400BadRequest, WorkspaceResolutionCodes.Invalid, $"The {WorkspaceHeaders.WorkspaceId} header does not hold a workspace id.").ConfigureAwait(false);
+                await RefuseAsync(context, StatusCodes.Status400BadRequest, WorkspaceResolutionCodes.Invalid, $"The {WorkspaceHeaders.TenantId} header does not hold a workspace id.").ConfigureAwait(false);
                 return;
             }
 
@@ -90,9 +90,9 @@ public sealed class WorkspaceResolutionMiddleware : IMiddleware
             return;
         }
 
-        WorkspaceId workspace;
+        TenantId workspace;
         WorkspaceRole? role;
-        if (bound is not null && WorkspaceId.TryParse(bound, out var boundWorkspace))
+        if (bound is not null && TenantId.TryParse(bound, out var boundWorkspace))
         {
             if (named is { } other && other != boundWorkspace)
             {

@@ -46,7 +46,7 @@ public sealed class QuotaAdmissionTests(PostgresFixture server) : IAsyncLifetime
         first.StatusCode.Should().Be(HttpStatusCode.Created);
         second.Should().Be((HttpStatusCode.TooManyRequests, QuotaErrorCodes.Exceeded));
         large.Should().Be((HttpStatusCode.TooManyRequests, QuotaErrorCodes.Exceeded), "the request declares more bytes than the storage left");
-        (await _api.ScalarAsync("SELECT count(*) FROM documents WHERE workspace_id = @p0", workspace.Value)).Should().Be(1, "a refused upload keeps nothing");
+        (await _api.ScalarAsync("SELECT count(*) FROM documents WHERE tenant_id = @p0", workspace.Value)).Should().Be(1, "a refused upload keeps nothing");
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class QuotaAdmissionTests(PostgresFixture server) : IAsyncLifetime
         first.StatusCode.Should().Be(HttpStatusCode.Created);
         second.Should().Be((HttpStatusCode.TooManyRequests, QuotaErrorCodes.Exceeded));
         memory.Should().Be((HttpStatusCode.TooManyRequests, QuotaErrorCodes.Exceeded));
-        (await _api.ScalarAsync("SELECT count(*) FROM datasets WHERE workspace_id = @p0", workspace.Value)).Should().Be(1, "a refused creation makes nothing");
+        (await _api.ScalarAsync("SELECT count(*) FROM datasets WHERE tenant_id = @p0", workspace.Value)).Should().Be(1, "a refused creation makes nothing");
     }
 
     private static async Task<(HttpStatusCode Status, string? Code)> ProblemAsync(HttpResponseMessage response)

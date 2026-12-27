@@ -13,7 +13,7 @@ public sealed class RoleMatrixTests
 {
     private static readonly UserId _caller = UserId.New();
     private static readonly UserId _other = UserId.New();
-    private static readonly WorkspaceId _workspace = WorkspaceId.New();
+    private static readonly TenantId _workspace = TenantId.New();
 
     public static TheoryData<Permission, WorkspaceRole, bool> WorkspaceLevel()
     {
@@ -80,7 +80,7 @@ public sealed class RoleMatrixTests
 public sealed class GrantsAuthorizerTests
 {
     private readonly UserId _user = UserId.New();
-    private readonly WorkspaceId _workspace = WorkspaceId.New();
+    private readonly TenantId _workspace = TenantId.New();
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -106,8 +106,8 @@ public sealed class GrantsAuthorizerTests
     {
         var authorizer = Authorizer(WorkspaceRole.Owner);
 
-        (await authorizer.DecideAsync(Permission.Read, ResourceRef.ForWorkspace(WorkspaceId.New()), null, Cancellation)).Should().Be(PermissionDecision.DenyNotFound);
-        (await authorizer.DecideAsync(Permission.Read, new ResourceRef(WorkspaceId.New(), "dataset", "d1", _user, SharingScope.Workspace), null, Cancellation)).Should().Be(PermissionDecision.DenyNotFound);
+        (await authorizer.DecideAsync(Permission.Read, ResourceRef.ForWorkspace(TenantId.New()), null, Cancellation)).Should().Be(PermissionDecision.DenyNotFound);
+        (await authorizer.DecideAsync(Permission.Read, new ResourceRef(TenantId.New(), "dataset", "d1", _user, SharingScope.Workspace), null, Cancellation)).Should().Be(PermissionDecision.DenyNotFound);
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public sealed class GrantsAuthorizerTests
     [Fact]
     public async Task The_uploader__keeps_their_document__with_a_token_but_not_with_a_key()
     {
-        var document = new ResourceRef(WorkspaceId.New(), "document", "doc1", UserId.New(), SharingScope.Private) { Uploader = _user };
+        var document = new ResourceRef(TenantId.New(), "document", "doc1", UserId.New(), SharingScope.Private) { Uploader = _user };
 
         (await Authorizer(WorkspaceRole.Viewer).DecideAsync(Permission.Delete, document, null, Cancellation)).Should().Be(PermissionDecision.Allow);
         (await Authorizer(WorkspaceRole.Viewer).DecideAsync(Permission.ManageWorkspace, document, null, Cancellation)).Should().Be(PermissionDecision.DenyNotFound, "the rule gives nothing else");

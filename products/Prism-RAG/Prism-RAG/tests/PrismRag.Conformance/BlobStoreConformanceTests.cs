@@ -13,7 +13,7 @@ namespace PrismRag.Conformance;
 public abstract class BlobStoreConformanceTests<TFixture>(TFixture fixture) : ConformanceTests<TFixture>(fixture)
     where TFixture : BlobStoreFixture
 {
-    private readonly WorkspaceId _workspace = WorkspaceId.New();
+    private readonly TenantId _workspace = TenantId.New();
 
     private IBlobStore Store => Fixture.Store;
 
@@ -136,7 +136,7 @@ public abstract class BlobStoreConformanceTests<TFixture>(TFixture fixture) : Co
     [Fact]
     public async Task List__by_prefix__returns_only_that_prefix()
     {
-        var other = WorkspaceId.New();
+        var other = TenantId.New();
         var document = DocumentId.New();
         var parsed = BlobKey.StageResult(_workspace, document, "parse", "k1", "parsed.json");
         var chunks = BlobKey.StageResult(_workspace, document, "chunk", "k1", "chunks.jsonl");

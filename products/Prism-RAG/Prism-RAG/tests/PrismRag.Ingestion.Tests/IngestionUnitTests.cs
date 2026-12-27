@@ -16,7 +16,7 @@ public sealed class IngestionRunTests
 {
     private static readonly DateTimeOffset _now = new(2026, 11, 28, 9, 0, 0, TimeSpan.Zero);
 
-    private static IngestionRun Queued() => IngestionRun.Queue(Guid.CreateVersion7(), WorkspaceId.New(), DatasetId.New(), DocumentId.New(), "manual", "builtin:general", "hash", 2, _now);
+    private static IngestionRun Queued() => IngestionRun.Queue(Guid.CreateVersion7(), TenantId.New(), DatasetId.New(), DocumentId.New(), "manual", "builtin:general", "hash", 2, _now);
 
     [Theory]
     [InlineData("Queued", "Running", true)]

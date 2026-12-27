@@ -71,7 +71,7 @@ public sealed class WorkspaceResourceResolver : IResourceRefResolver
         ArgumentNullException.ThrowIfNull(context);
         if (context.Request.RouteValues.TryGetValue(RouteValue, out var named))
         {
-            return ValueTask.FromResult(WorkspaceId.TryParse(named?.ToString(), out var workspace) ? ResourceRef.ForWorkspace(workspace) : null);
+            return ValueTask.FromResult(TenantId.TryParse(named?.ToString(), out var workspace) ? ResourceRef.ForWorkspace(workspace) : null);
         }
 
         var current = context.RequestServices.GetRequiredService<IKnowledgeContext>().Current;

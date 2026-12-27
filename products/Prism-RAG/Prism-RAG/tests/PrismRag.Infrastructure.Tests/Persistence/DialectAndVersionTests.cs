@@ -18,7 +18,7 @@ public sealed class PostgresDialectTests
         _dialect.ForUpdateSkipLocked.Should().Be("FOR UPDATE SKIP LOCKED");
         _dialect.Notify("channel", "@payload").Should().Be("SELECT pg_notify(@channel, @payload)");
         _dialect.AdvisoryTransactionLock("key").Should().Be("SELECT pg_advisory_xact_lock(@key)");
-        _dialect.SetWorkspace("workspace").Should().Be("SELECT set_config('prismrag.workspace_id', @workspace, true)");
+        _dialect.SetWorkspace("workspace").Should().Be("SELECT set_config('prism.tenant_id', @workspace, true)");
     }
 
     [Fact]
@@ -46,10 +46,24 @@ public sealed class PostgresDialectTests
     public void SessionScope__role__takes_it_then_sets_workspace_and_scope_for_the_session()
     {
         _dialect.SessionScope("prismrag_app", "workspace", "scope").Should().Be(
-            "SET ROLE prismrag_app; SELECT set_config('prismrag.workspace_id', @workspace, false), set_config('prismrag.scope', @scope, false)");
+            "SET ROLE prismrag_app; SELECT set_config('prism.tenant_id', @workspace, false), set_config('prism.system_scope', @scope, false)");
         _dialect.SessionScope(null, "workspace", "scope").Should().StartWith("SELECT set_config(");
         var act = () => _dialect.SessionScope("app; DROP ROLE x", "workspace", "scope");
         act.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void MoveEveryTableToTenant__moves_workspace_and_uuid_tenant_columns__and_creates_the_tenant_policy_where_security_was_on()
+    {
+        var statement = PostgresDialect.MoveEveryTableToTenant();
+
+        statement.Should().StartWith("DO $tenant$")
+            .And.Contain("a.attname = 'workspace_id' OR (a.attname = 'tenant_id' AND a.atttypid = 'uuid'::regtype)")
+            .And.Contain("TYPE character varying(64) USING %I::text")
+            .And.Contain("RENAME COLUMN %I TO tenant_id")
+            .And.Contain("FORCE ROW LEVEL SECURITY")
+            .And.Contain("CREATE POLICY tenant_isolation ON %I USING (tenant_id = NULLIF(current_setting(''prism.tenant_id'', true), '''') OR current_setting(''prism.system_scope'', true) = ''system'')")
+            .And.Contain("pg_partitioned_table", "a table partitioned by its tenant is left to its owner");
     }
 
     [Fact]
@@ -133,7 +147,7 @@ public sealed class SchemaVersionTests
         SchemaVersion.Parse(host).CanRunAgainst(SchemaVersion.Parse(database)).Should().Be(expected);
 
     [Fact]
-    public void Current__relational_schema__is_the_version_with_evaluation_by_strategy() => RelationalSchema.Current.Should().Be(new SchemaVersion(1, 29));
+    public void Current__relational_schema__is_the_version_with_the_tenant_as_a_string() => RelationalSchema.Current.Should().Be(new SchemaVersion(2, 0));
 }
 
 [Trait("Category", "Unit")]

@@ -93,13 +93,13 @@ internal sealed class DocumentAccessWriter(KnowledgeDbContext context, PrismRag.
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(principals);
         var (emails, groups) = DocumentAcl.Names(principals);
-        var found = emails.Count + groups.Count == 0 ? DirectoryMatches.None : await ResolveAsync(document.WorkspaceId, emails, groups, cancellationToken).ConfigureAwait(false);
+        var found = emails.Count + groups.Count == 0 ? DirectoryMatches.None : await ResolveAsync(document.TenantId, emails, groups, cancellationToken).ConfigureAwait(false);
         return document.SetAccess(DocumentAcl.Map(principals, found), clock.GetUtcNow());
     }
 
     // The tenant's directory resolves each source principal to an access principal; one that resolves to a user id or a
     // group id is found, any other (the default directory returns what it is given) maps to no one.
-    private async Task<DirectoryMatches> ResolveAsync(WorkspaceId tenant, IReadOnlyList<string> emails, IReadOnlyList<string> groups, CancellationToken cancellationToken)
+    private async Task<DirectoryMatches> ResolveAsync(TenantId tenant, IReadOnlyList<string> emails, IReadOnlyList<string> groups, CancellationToken cancellationToken)
     {
         var users = new Dictionary<string, UserId>(StringComparer.Ordinal);
         foreach (var email in emails)
@@ -140,7 +140,7 @@ internal sealed class DocumentAccessWriter(KnowledgeDbContext context, PrismRag.
         try
         {
             await search.GetIndex(CollectionName.Chunks(dataset.EmbeddingDimensions))
-                .PatchAsync(new IndexScope(document.WorkspaceId, [dataset.Id]), Filter.Eq(IndexFields.DocumentId, document.Id.ToString()), patch, cancellationToken).ConfigureAwait(false);
+                .PatchAsync(new IndexScope(document.TenantId, [dataset.Id]), Filter.Eq(IndexFields.DocumentId, document.Id.ToString()), patch, cancellationToken).ConfigureAwait(false);
         }
         catch (PermanentPortException)
         {

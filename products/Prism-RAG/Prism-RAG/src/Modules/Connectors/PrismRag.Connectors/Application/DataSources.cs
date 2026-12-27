@@ -91,7 +91,7 @@ internal sealed class DataSourceCredentials(ISecretStore secrets)
     public async Task<SecretRef> StoreAsync(DataSource source, string value, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(source);
-        return await secrets.StoreAsync(SecretScope.ForWorkspace(source.WorkspaceId), NameOf(source.Id), value, cancellationToken).ConfigureAwait(false);
+        return await secrets.StoreAsync(SecretScope.ForWorkspace(source.TenantId), NameOf(source.Id), value, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task DeleteAsync(DataSource source, CancellationToken cancellationToken)
@@ -308,7 +308,7 @@ internal sealed class DataSources(
         }
 
         var now = clock.GetUtcNow();
-        var link = new Link { Id = IdFactory.System.NewGuid(), WorkspaceId = source.WorkspaceId, DataSourceId = id, CreatedAt = now };
+        var link = new Link { Id = IdFactory.System.NewGuid(), TenantId = source.TenantId, DataSourceId = id, CreatedAt = now };
         if (Link.Apply(link, request, now) is { } invalid)
         {
             return invalid;

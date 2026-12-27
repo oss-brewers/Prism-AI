@@ -215,7 +215,7 @@ public sealed class CompilationSchedulerTests
         await harness.InAsync(async services =>
         {
             var context = services.GetRequiredService<CompilationDbContext>();
-            context.Templates.Add(new Template { Id = SharedKernel.Ids.IdFactory.System.NewGuid(), WorkspaceId = harness.Workspace, GroupId = group, Kind = ArtifactKinds.Wiki });
+            context.Templates.Add(new Template { Id = SharedKernel.Ids.IdFactory.System.NewGuid(), TenantId = harness.Workspace, GroupId = group, Kind = ArtifactKinds.Wiki });
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
         await harness.EnqueueAsync(group, harness.IndexedDocument("Solar", "Panels."));

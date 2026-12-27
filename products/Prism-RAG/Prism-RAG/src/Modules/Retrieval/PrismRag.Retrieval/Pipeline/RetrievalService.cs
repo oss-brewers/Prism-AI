@@ -324,7 +324,7 @@ internal sealed class RetrievalService(
         descriptor.Requires.HasFlag(StrategyRequirements.HostRetriever) && services.GetService<PrismRag.Abstractions.Hosting.IAgenticRetriever>() is null ? "an agentic retriever from its host" : null;
 
     // The template's postprocess functions applied to each passage's text, in order.
-    private async Task<IReadOnlyList<RankedChunk>> PostprocessAsync(IReadOnlyList<string> functions, IReadOnlyList<RankedChunk> chunks, WorkspaceId tenant, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<RankedChunk>> PostprocessAsync(IReadOnlyList<string> functions, IReadOnlyList<RankedChunk> chunks, TenantId tenant, CancellationToken cancellationToken)
     {
         if (functions.Count == 0 || services.GetService<FunctionInvoker>() is not { } invoker)
         {

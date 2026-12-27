@@ -146,7 +146,7 @@ public sealed class WikiRecordTests
     [Fact]
     public async Task A_page_s_record__cites_its_documents__and_is_replaced_when_the_page_is_written_again__and_goes_with_it()
     {
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var dataset = new SearchableDataset(DatasetId.New(), workspace, "Contracts", "English", "hash", 32, 0);
         var search = new PrismRag.Testing.Plugins.InMemorySearchIndexProvider();
         using var embeddings = new PrismRag.Testing.Models.HashEmbeddingGenerator(32);

@@ -92,7 +92,7 @@ public sealed class Widget : AggregateRoot<WidgetId>, IAuditable
 
     public WidgetId? ParentId { get; set; }
 
-    public WorkspaceId Workspace { get; set; }
+    public TenantId Workspace { get; set; }
 
     public WidgetSettings? Settings { get; set; }
 
@@ -112,13 +112,13 @@ public sealed class Widget : AggregateRoot<WidgetId>, IAuditable
 }
 
 /// <summary>A workspace-owned entity, for the tenancy tests.</summary>
-public sealed class Note(Guid id, string text) : IWorkspaceOwned
+public sealed class Note(Guid id, string text) : ITenantOwned
 {
     public Guid Id { get; private set; } = id;
 
     public string Text { get; set; } = text;
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 }
 
 [EntityConfigurationFor(typeof(TestDbContext))]

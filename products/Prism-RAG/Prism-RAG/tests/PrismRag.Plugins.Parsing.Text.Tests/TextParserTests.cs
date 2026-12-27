@@ -20,7 +20,7 @@ internal static class Fixtures
         using var content = new MemoryStream(bytes);
         var request = new ParseRequest
         {
-            Workspace = WorkspaceId.New(),
+            Workspace = TenantId.New(),
             Document = DocumentId.New(),
             File = new SourceFileInfo($"file.{extension}", extension, bytes.Length),
             Content = content,

@@ -19,7 +19,7 @@ public static class FunctionKit
     /// <summary>The context every call gets: a fixed tenant, a fixed time, and reference data with no rows.</summary>
     public static FunctionContext Context { get; } = new()
     {
-        Tenant = new WorkspaceId(Guid.Parse("01938b64-0000-7000-8000-000000000001")),
+        Tenant = TenantId.FromGuid(Guid.Parse("01938b64-0000-7000-8000-000000000001")),
         Now = new DateTimeOffset(2026, 12, 27, 9, 0, 0, TimeSpan.Zero),
         Language = "en",
         Reference = new RecordingReferenceData(),

@@ -29,7 +29,7 @@ public sealed class QueryTagInferenceTests
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     private static SearchableDataset Dataset(DatasetId? tagSource = null) =>
-        new(DatasetId.New(), WorkspaceId.New(), "Support", "en", RetrievalHarness.Model, RetrievalHarness.Dimensions, 0) { TagSource = tagSource };
+        new(DatasetId.New(), TenantId.New(), "Support", "en", RetrievalHarness.Model, RetrievalHarness.Dimensions, 0) { TagSource = tagSource };
 
     [Fact]
     public async Task The_weights__come_from_the_neighbours__by_their_similarity()
@@ -201,7 +201,7 @@ public sealed class TagExamplesTests
 
             (await examples.NearestAsync(empty, "refund", 3, Cancellation)).Should().BeEmpty();
             (await examples.TagsAsync(empty, Cancellation)).Should().BeEmpty();
-            using (PrismRag.Infrastructure.Tenancy.WorkspaceScope.Begin(WorkspaceId.New()))
+            using (PrismRag.Infrastructure.Tenancy.WorkspaceScope.Begin(TenantId.New()))
             {
                 (await examples.NearestAsync(source, "refund", 3, Cancellation)).Should().BeEmpty();
             }

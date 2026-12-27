@@ -19,7 +19,7 @@ public sealed class KnowledgeRefusalTests(KnowledgeHost fixture) : IClassFixture
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    private WorkspaceId Workspace => WorkspaceId.Parse(fixture.Team);
+    private TenantId Workspace => TenantId.Parse(fixture.Team);
 
     [Fact]
     public async Task Metadata__of_a_dataset_that_does_not_exist__is_not_found_for_every_operation()

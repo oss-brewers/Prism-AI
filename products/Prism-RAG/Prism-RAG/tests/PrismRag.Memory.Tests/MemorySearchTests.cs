@@ -120,7 +120,7 @@ public sealed class MemorySearchTests
         await harness.WriteAsync(memory.Id, Said("A note."));
         await harness.ExtractAsync(memory.Id);
 
-        var elsewhere = await harness.SearchAsync(new MemoryQuery([memory.Id], "note"), WorkspaceId.New());
+        var elsewhere = await harness.SearchAsync(new MemoryQuery([memory.Id], "note"), TenantId.New());
         var blank = await harness.SearchAsync(new MemoryQuery([memory.Id], "  "));
         var none = await harness.SearchAsync(new MemoryQuery([], "note"));
         var empty = await harness.SearchAsync(new MemoryQuery([unwritten.Id], "note"));

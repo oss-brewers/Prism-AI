@@ -47,7 +47,7 @@ internal sealed class ContentScanningOptions
 /// <param name="Sha256">Its content's SHA-256.</param>
 /// <param name="SizeBytes">Its size.</param>
 /// <param name="Source">How it arrived: <c>upload</c>, <c>file</c>, <c>import</c> or <c>connector</c>.</param>
-internal sealed record ScannedUpload(WorkspaceId Workspace, string FileName, string MediaType, string Sha256, long SizeBytes, string Source);
+internal sealed record ScannedUpload(TenantId Workspace, string FileName, string MediaType, string Sha256, long SizeBytes, string Source);
 
 /// <summary>
 /// Runs every content scanner the deployment enables over an upload before it becomes available (FR-FILE-008, WP-9.10):
@@ -125,7 +125,7 @@ internal sealed partial class ContentScanning(
         var threatName = Truncate(threat, QuarantinedUpload.MaximumThreatLength);
         var scannerName = Truncate(scanner, 100);
         await context.Database.ExecuteSqlAsync(
-            $"INSERT INTO quarantined_uploads (id, workspace_id, file_name, media_type, sha256, size_bytes, threat, scanner, source, uploaded_by, storage_key, quarantined_at) VALUES ({id}, {upload.Workspace.Value}, {fileName}, {upload.MediaType}, {upload.Sha256}, {upload.SizeBytes}, {threatName}, {scannerName}, {upload.Source}, {uploadedBy}, {quarantine.ToString()}, {now})",
+            $"INSERT INTO quarantined_uploads (id, tenant_id, file_name, media_type, sha256, size_bytes, threat, scanner, source, uploaded_by, storage_key, quarantined_at) VALUES ({id}, {upload.Workspace.Value}, {fileName}, {upload.MediaType}, {upload.Sha256}, {upload.SizeBytes}, {threatName}, {scannerName}, {upload.Source}, {uploadedBy}, {quarantine.ToString()}, {now})",
             cancellationToken).ConfigureAwait(false);
         LogQuarantined(logger, upload.FileName, threatName, scannerName, id);
         await AuditAsync("upload.quarantined", KnowledgeAuditRecord.Success, upload, id, new Dictionary<string, string> { ["threat"] = threatName, ["scanner"] = scannerName, ["sha256"] = upload.Sha256 }, cancellationToken).ConfigureAwait(false);

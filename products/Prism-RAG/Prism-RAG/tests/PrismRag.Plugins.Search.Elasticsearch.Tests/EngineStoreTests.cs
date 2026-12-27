@@ -115,7 +115,7 @@ public abstract class EngineStoreTests : IAsyncLifetime
     {
         var name = Collection();
         await _store.EnsureCollectionAsync(new CollectionSpec(name, [FieldSpec.Keyword(IndexFields.Kind), FieldSpec.DenseVector(IndexFields.Vector, 2, metric)]), Cancellation);
-        var scope = new IndexScope(WorkspaceId.New(), DatasetId.New());
+        var scope = new IndexScope(TenantId.New(), DatasetId.New());
         var index = _store.GetIndex(name);
         await index.UpsertAsync(
             [
@@ -249,7 +249,7 @@ public abstract class EngineStoreTests : IAsyncLifetime
             FieldSpec.Integer(IndexFields.Ordinal), FieldSpec.DateTime(IndexFields.UpdatedAt), FieldSpec.Keyword(IndexFields.SourceUrl), FieldSpec.Json(IndexFields.Metadata),
             FieldSpec.DenseVector(IndexFields.Vector, 3),
         ]), Cancellation);
-        var scope = new IndexScope(WorkspaceId.New(), DatasetId.New());
+        var scope = new IndexScope(TenantId.New(), DatasetId.New());
         var index = _store.GetIndex(name);
         await index.UpsertAsync([.. Enumerable.Range(0, 5).Select(number => Record(scope, $"r{number}", [1, number / 10f, 0], $"solar roof number {number} panels", number))], Cancellation);
         return (index, scope);

@@ -45,7 +45,7 @@ public sealed class StorageCommandTests(PostgresFixture server)
 
             // A workspace's file and a platform file: the migration walks both roots of the store.
             var blobs = host.App.Services.GetRequiredService<IBlobStore>();
-            await blobs.PutAsync(BlobKey.Temporary(WorkspaceId.New(), "policy.txt"), new MemoryStream("Every expense needs a receipt."u8.ToArray()), new BlobPutOptions { ContentType = "text/plain" }, TestContext.Current.CancellationToken);
+            await blobs.PutAsync(BlobKey.Temporary(TenantId.New(), "policy.txt"), new MemoryStream("Every expense needs a receipt."u8.ToArray()), new BlobPutOptions { ContentType = "text/plain" }, TestContext.Current.CancellationToken);
             await blobs.PutAsync(BlobKey.ModelPack("c-balanced", "manifest.json"), new MemoryStream("{}"u8.ToArray()), null, TestContext.Current.CancellationToken);
 
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

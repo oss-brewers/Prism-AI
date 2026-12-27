@@ -36,7 +36,7 @@ internal sealed class EngineLayout
     /// <summary>The fields every record has as properties of its own.</summary>
     public static readonly IReadOnlySet<string> ScopeFields = new HashSet<string>(StringComparer.Ordinal)
     {
-        IndexFields.Id, IndexFields.WorkspaceId, IndexFields.DatasetId, IndexFields.DocumentId, IndexFields.Generation,
+        IndexFields.Id, IndexFields.TenantId, IndexFields.DatasetId, IndexFields.DocumentId, IndexFields.Generation,
     };
 
     private readonly Dictionary<string, FieldSpec> _fields;
@@ -101,11 +101,14 @@ internal sealed class EngineLayout
         return separator > 0 ? rest[..separator] : null;
     }
 
-    /// <summary>The id of a record's document in the index: its workspace and its id, so that the same id in two workspaces is two documents.</summary>
-    public static string DocumentId(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string recordId)
+    /// <summary>
+    /// The id of a record's document in the index: its tenant and its id, so that the same id in two tenants is two
+    /// documents. A tenant has no colon, so the colon after it is where it ends.
+    /// </summary>
+    public static string DocumentId(PrismRag.SharedKernel.Ids.TenantId tenant, string recordId)
     {
         ArgumentNullException.ThrowIfNull(recordId);
-        var id = $"{workspace.Value:N}:{recordId}";
+        var id = $"{tenant.Value}:{recordId}";
         if (System.Text.Encoding.UTF8.GetByteCount(id) <= 512)
         {
             return id;
@@ -113,7 +116,7 @@ internal sealed class EngineLayout
 
         // The index keeps ids of at most 512 bytes: a longer record id is replaced by its hash.
         var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(recordId));
-        return $"{workspace.Value:N}:#{Convert.ToHexStringLower(hash)}";
+        return $"{tenant.Value}:#{Convert.ToHexStringLower(hash)}";
     }
 
     /// <summary>The fields as the mapping's <c>_meta</c> holds them.</summary>
@@ -146,7 +149,7 @@ internal sealed class EngineLayout
         var properties = new JsonObject
         {
             [IndexFields.Id] = Keyword(),
-            [IndexFields.WorkspaceId] = Keyword(),
+            [IndexFields.TenantId] = Keyword(),
             [IndexFields.DatasetId] = Keyword(),
             [IndexFields.DocumentId] = Keyword(),
             [IndexFields.Generation] = Type("long"),

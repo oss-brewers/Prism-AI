@@ -275,7 +275,7 @@ internal static class EngineQueries
 
         var conditions = new JsonArray
         {
-            new JsonObject { ["term"] = new JsonObject { [IndexFields.WorkspaceId] = scope.Workspace.ToString() } },
+            new JsonObject { ["term"] = new JsonObject { [IndexFields.TenantId] = scope.Workspace.ToString() } },
             new JsonObject { ["terms"] = new JsonObject { [IndexFields.DatasetId] = datasets } },
         };
         if (filter is not null)

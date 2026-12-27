@@ -75,7 +75,7 @@ internal static class AccessEndpoints
     }
 
     // A token's user, with a role, in the tenant of the token; a request with a key gets nothing here.
-    private static (UserId User, WorkspaceId Tenant, WorkspaceRole Role)? Caller(HttpContext context, IWorkspaceContext workspace) =>
+    private static (UserId User, TenantId Tenant, WorkspaceRole Role)? Caller(HttpContext context, IWorkspaceContext workspace) =>
         IsToken(context) && workspace.User is { } user && workspace.Current is { } tenant && workspace.Role is { } role ? (user, tenant, role) : null;
 
     private static IResult Refusal(HttpContext context) =>

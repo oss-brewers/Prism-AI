@@ -24,7 +24,7 @@ internal static class PayloadCodec
     /// <summary>The fields a record carries as properties of its own.</summary>
     public static readonly IReadOnlySet<string> ScopeFields = new HashSet<string>(StringComparer.Ordinal)
     {
-        IndexFields.Id, IndexFields.WorkspaceId, IndexFields.DatasetId, IndexFields.DocumentId, IndexFields.Generation,
+        IndexFields.Id, IndexFields.TenantId, IndexFields.DatasetId, IndexFields.DocumentId, IndexFields.Generation,
     };
 
     private const string InstantFormat = "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'";
@@ -32,11 +32,14 @@ internal static class PayloadCodec
     /// <summary>The text an instant is stored as.</summary>
     public static string Instant(DateTimeOffset value) => value.ToUniversalTime().ToString(InstantFormat, CultureInfo.InvariantCulture);
 
-    /// <summary>The text a scope id is stored and compared as.</summary>
+    /// <summary>The text a dataset or document id is stored and compared as.</summary>
     public static string Uuid(Guid value) => value.ToString("D", CultureInfo.InvariantCulture);
 
-    /// <summary>True for the fields that hold a scope id: the workspace, the dataset and the document.</summary>
-    public static bool IsScopeId(string field) => field is IndexFields.WorkspaceId or IndexFields.DatasetId or IndexFields.DocumentId;
+    /// <summary>
+    /// True for the fields that hold a scope id stored as a uuid: the dataset and the document. The tenant is not one: it
+    /// is an opaque string, stored as a keyword in the platform's own spelling.
+    /// </summary>
+    public static bool IsScopeId(string field) => field is IndexFields.DatasetId or IndexFields.DocumentId;
 
     /// <summary>
     /// The uuid a scope id names, written as the platform writes it (<c>doc_</c> and 32 hexadecimal digits, as
@@ -51,7 +54,6 @@ internal static class PayloadCodec
 
         return field switch
         {
-            IndexFields.WorkspaceId => WorkspaceId.TryParse(text, out var workspace) ? workspace.Value : null,
             IndexFields.DatasetId => DatasetId.TryParse(text, out var dataset) ? dataset.Value : null,
             IndexFields.DocumentId => DocumentId.TryParse(text, out var document) ? document.Value : null,
             _ => null,
@@ -64,7 +66,6 @@ internal static class PayloadCodec
     /// </summary>
     public static string PlatformId(string field, Guid value) => field switch
     {
-        IndexFields.WorkspaceId => new WorkspaceId(value).ToString(),
         IndexFields.DatasetId => new DatasetId(value).ToString(),
         _ => new DocumentId(value).ToString(),
     };

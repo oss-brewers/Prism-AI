@@ -25,21 +25,21 @@ namespace PrismRag.Knowledge.Application;
 /// <summary>A dataset with the entity tag of the version that was read.</summary>
 internal sealed record VersionedDataset(DatasetDto Dataset, uint Version);
 
-internal sealed record CreateDatasetCommand(WorkspaceId Workspace, CreateDatasetRequest Request) : ICommand<VersionedDataset>;
+internal sealed record CreateDatasetCommand(TenantId Workspace, CreateDatasetRequest Request) : ICommand<VersionedDataset>;
 
-internal sealed record UpdateDatasetCommand(WorkspaceId Workspace, DatasetId Dataset, UpdateDatasetRequest Request, uint IfMatch) : ICommand<VersionedDataset>;
+internal sealed record UpdateDatasetCommand(TenantId Workspace, DatasetId Dataset, UpdateDatasetRequest Request, uint IfMatch) : ICommand<VersionedDataset>;
 
-internal sealed record DeleteDatasetCommand(WorkspaceId Workspace, DatasetId Dataset) : ICommand<bool>;
+internal sealed record DeleteDatasetCommand(TenantId Workspace, DatasetId Dataset) : ICommand<bool>;
 
-internal sealed record GetDatasetQuery(WorkspaceId Workspace, DatasetId Dataset) : IQuery<VersionedDataset>;
+internal sealed record GetDatasetQuery(TenantId Workspace, DatasetId Dataset) : IQuery<VersionedDataset>;
 
-internal sealed record GetDatasetStatsQuery(WorkspaceId Workspace, DatasetId Dataset) : IQuery<DatasetStats>;
+internal sealed record GetDatasetStatsQuery(TenantId Workspace, DatasetId Dataset) : IQuery<DatasetStats>;
 
 /// <summary>A page of the datasets the caller can see: their own, and those shared with the workspace.</summary>
 /// <param name="Workspace">The workspace.</param>
 /// <param name="Search">Part of a name to look for, ignoring case.</param>
 /// <param name="Page">The paging: <c>sort</c> by <c>name</c>, <c>createdAt</c> or <c>updatedAt</c>, the newest first by default.</param>
-internal sealed record ListDatasetsQuery(WorkspaceId Workspace, string? Search, PageRequest Page) : IQuery<Page<DatasetDto>>;
+internal sealed record ListDatasetsQuery(TenantId Workspace, string? Search, PageRequest Page) : IQuery<Page<DatasetDto>>;
 
 /// <summary>What the handlers share: the view of a dataset, finding one, and the errors that recur.</summary>
 internal static class Datasets
@@ -69,7 +69,7 @@ internal static class Datasets
         new(ToDto(dataset), ConcurrencyToken.Of(context, dataset) ?? 0);
 
     public static ResourceRef Reference(Dataset dataset) =>
-        new(dataset.WorkspaceId, DatasetRefResolver.Kind, dataset.Id.ToString(), dataset.OwnerUserId, dataset.SharingScope);
+        new(dataset.TenantId, DatasetRefResolver.Kind, dataset.Id.ToString(), dataset.OwnerUserId, dataset.SharingScope);
 
     public static Task<Dataset?> FindAsync(KnowledgeDbContext context, DatasetId id, CancellationToken cancellationToken) =>
         context.Datasets.Live().FirstOrDefaultAsync(dataset => dataset.Id == id, cancellationToken);
@@ -354,7 +354,7 @@ internal sealed class ListDatasetsHandler(KnowledgeDbContext context, IKnowledge
 }
 
 /// <summary>The purge of a deleted dataset, which its deletion schedules (FR-DS-009).</summary>
-internal sealed record DatasetPurgeJob(WorkspaceId Workspace, DatasetId Dataset) : IJobPayload<DatasetPurgeJob>
+internal sealed record DatasetPurgeJob(TenantId Workspace, DatasetId Dataset) : IJobPayload<DatasetPurgeJob>
 {
     /// <summary>The queue the purge runs in: the one the ingestion workers serve, as they own a dataset's index records.</summary>
     public const string Queue = "ingestion";
@@ -371,7 +371,7 @@ internal sealed record DatasetPurgeJob(WorkspaceId Workspace, DatasetId Dataset)
             DatasetId.Parse(envelope.Routing[DatasetKey]));
     }
 
-    public static JobEnvelope Envelope(WorkspaceId workspace, DatasetId dataset, IdFactory ids) => new()
+    public static JobEnvelope Envelope(TenantId workspace, DatasetId dataset, IdFactory ids) => new()
     {
         JobId = ids.NewGuid().ToString("N"),
         Queue = Queue,
@@ -442,9 +442,9 @@ internal sealed class KnowledgeIndexEraser(KnowledgeDbContext context, ISearchIn
 {
     public string Name => "knowledge.index";
 
-    public async Task EraseAsync(WorkspaceId workspace, CancellationToken cancellationToken)
+    public async Task EraseAsync(TenantId workspace, CancellationToken cancellationToken)
     {
-        var datasets = await context.Datasets.Where(dataset => dataset.WorkspaceId == workspace)
+        var datasets = await context.Datasets.Where(dataset => dataset.TenantId == workspace)
             .Select(dataset => new { dataset.Id, dataset.EmbeddingDimensions }).ToListAsync(cancellationToken).ConfigureAwait(false);
         foreach (var group in datasets.GroupBy(dataset => dataset.EmbeddingDimensions))
         {

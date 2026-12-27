@@ -21,7 +21,7 @@ public sealed class ResourceGrantTests(PostgresFixture server) : IAsyncLifetime
     private Caller _alice = null!;
     private Caller _bob = null!;
     private Caller _carol = null!;
-    private WorkspaceId _team;
+    private TenantId _team;
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 

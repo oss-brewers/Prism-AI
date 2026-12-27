@@ -45,7 +45,7 @@ public sealed partial class OutboxDispatcher(
     PrismRag.Abstractions.Hosting.IKnowledgeAuditSink? audit = null) : BackgroundService
 {
     private const string Claim = """
-        SELECT o.id, o.kind, o.type, o.destination, o.payload::text, o.workspace_id, o.trace_parent, o.occurred_at, o.attempts
+        SELECT o.id, o.kind, o.type, o.destination, o.payload::text, o.tenant_id, o.trace_parent, o.occurred_at, o.attempts
         FROM outbox_messages o
         WHERE o.dispatched_at IS NULL AND o.dead_at IS NULL AND o.next_attempt_at <= @now
           AND NOT EXISTS (
@@ -202,7 +202,7 @@ public sealed partial class OutboxDispatcher(
                         reader.GetString(2),
                         await reader.IsDBNullAsync(3, cancellationToken).ConfigureAwait(false) ? null : reader.GetString(3),
                         reader.GetString(4),
-                        await reader.IsDBNullAsync(5, cancellationToken).ConfigureAwait(false) ? null : WorkspaceId.FromGuid(reader.GetGuid(5)),
+                        await reader.IsDBNullAsync(5, cancellationToken).ConfigureAwait(false) ? null : new TenantId(reader.GetString(5)),
                         await reader.IsDBNullAsync(6, cancellationToken).ConfigureAwait(false) ? null : reader.GetString(6),
                         await reader.GetFieldValueAsync<DateTimeOffset>(7, cancellationToken).ConfigureAwait(false),
                         reader.GetInt32(8)));
@@ -271,5 +271,5 @@ public sealed partial class OutboxDispatcher(
     [LoggerMessage(EventId = 2, Level = LogLevel.Error, Message = "The outbox dispatcher cannot reach the database; it tries again after the poll interval")]
     private static partial void LogUnavailable(ILogger logger, Exception exception);
 
-    private sealed record ClaimedMessage(Guid Id, string Kind, string Type, string? Destination, string Payload, WorkspaceId? Workspace, string? TraceParent, DateTimeOffset OccurredAt, int Attempts);
+    private sealed record ClaimedMessage(Guid Id, string Kind, string Type, string? Destination, string Payload, TenantId? Workspace, string? TraceParent, DateTimeOffset OccurredAt, int Attempts);
 }

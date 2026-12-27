@@ -52,7 +52,7 @@ internal sealed partial class CompilationScheduler(
     ILogger<CompilationScheduler> logger,
     RoleGate? gate = null) : BackgroundService
 {
-    private readonly ConcurrentDictionary<Guid, int> _byWorkspace = new();
+    private readonly ConcurrentDictionary<string, int> _byWorkspace = new();
     private readonly ConcurrentDictionary<Task, byte> _running = new();
     private int _active;
 

@@ -12,7 +12,7 @@ namespace PrismRag.Infrastructure.Tests.Models;
 [Trait("Category", "Unit")]
 public sealed class GatewayModelResolverTests
 {
-    private static readonly WorkspaceId _tenant = WorkspaceId.New();
+    private static readonly TenantId _tenant = TenantId.New();
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -161,9 +161,9 @@ public sealed class GatewayModelResolverTests
     private static GatewayModelResolver Resolver(FakeGateway gateway, Dictionary<string, string>? features = null) =>
         new(gateway, gateway, new Context(_tenant, system: false), new GatewayModelOptions { Features = features ?? [] }, NullLogger<GatewayModelResolver>.Instance);
 
-    private sealed class Context(WorkspaceId? tenant, bool system) : IKnowledgeContext
+    private sealed class Context(TenantId? tenant, bool system) : IKnowledgeContext
     {
-        public WorkspaceId? Current => tenant;
+        public TenantId? Current => tenant;
 
         public UserId? User => null;
 

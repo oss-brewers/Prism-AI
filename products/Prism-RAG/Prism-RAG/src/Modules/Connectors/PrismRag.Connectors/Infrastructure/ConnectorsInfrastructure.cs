@@ -100,7 +100,7 @@ internal sealed class DataSourceConfiguration : IEntityTypeConfiguration<DataSou
         builder.Property(source => source.SecretRef).HasMaxLength(500);
         builder.Property(source => source.Account).HasMaxLength(320);
         builder.Property(source => source.OAuthPending).AsJson();
-        builder.HasIndex(source => new { source.WorkspaceId, source.Name });
+        builder.HasIndex(source => new { source.TenantId, source.Name });
     }
 }
 
@@ -119,7 +119,7 @@ internal sealed class LinkConfiguration : IEntityTypeConfiguration<Link>
         builder.Property(link => link.Status).HasMaxLength(32);
         builder.Property(link => link.Cursor).HasMaxLength(8000);
         builder.HasOne<DataSource>().WithMany().HasForeignKey(link => link.DataSourceId).OnDelete(DeleteBehavior.Cascade);
-        builder.HasIndex(link => new { link.WorkspaceId, link.DatasetId });
+        builder.HasIndex(link => new { link.TenantId, link.DatasetId });
         builder.HasIndex(link => link.NextSyncAt);
     }
 }

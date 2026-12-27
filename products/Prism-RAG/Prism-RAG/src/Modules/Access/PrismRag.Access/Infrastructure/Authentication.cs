@@ -98,7 +98,7 @@ internal static class TokenClaims
     public static ClaimsPrincipal Map(ClaimsPrincipal token, AccessClaimNames names, string scheme)
     {
         List<Claim> claims = [new(PrismRagClaimTypes.Credential, CredentialKinds.Token)];
-        if (Id<WorkspaceId>(token.FindFirstValue(names.Tenant)) is { } tenant)
+        if (Tenant(token.FindFirstValue(names.Tenant)) is { } tenant)
         {
             claims.Add(new(PrismRagClaimTypes.Workspace, tenant.ToString()));
         }
@@ -123,6 +123,12 @@ internal static class TokenClaims
     }
 
     // A workspace's or a user's id, in its own form or as a bare UUID, until the tenant and the subject become strings (C6.1).
+    // The tenant claim as a string (C6.1); a Guid is written as uuid::text writes it, so a workspace's tenant reads the same.
+    private static TenantId? Tenant(string? text) =>
+        Guid.TryParse(text, out var plain) && plain != Guid.Empty ? TenantId.FromGuid(plain)
+        : TenantId.TryParse(text, out var tenant) ? tenant
+        : null;
+
     private static TId? Id<TId>(string? text)
         where TId : struct, IStronglyTypedId<TId> =>
         StronglyTypedId.TryParse(text, out TId id) ? id
@@ -220,7 +226,7 @@ internal sealed class ApiKeyAuthenticator(AccessDbContext context, TimeProvider 
             new(PrismRagClaimTypes.UserId, key.UserId.ToString()),
             new(PrismRagClaimTypes.Credential, CredentialKinds.ApiKey),
             new(PrismRagClaimTypes.CredentialId, key.Id.ToString()),
-            new(PrismRagClaimTypes.Workspace, key.WorkspaceId.ToString()),
+            new(PrismRagClaimTypes.Workspace, key.TenantId.ToString()),
             new(PrismRagClaimTypes.WorkspaceRole, key.Role.ToWireName()),
             .. key.Scopes.Select(scope => new Claim(PrismRagClaimTypes.Scope, scope)),
             .. (key.ResourceScope ?? []).Select(resource => new Claim(PrismRagClaimTypes.ResourceScope, resource)),
@@ -274,7 +280,7 @@ internal sealed class PrincipalMiddleware : IMiddleware
             return;
         }
 
-        if (!WorkspaceId.TryParse(user.FindFirstValue(PrismRagClaimTypes.Workspace), out var tenant))
+        if (!TenantId.TryParse(user.FindFirstValue(PrismRagClaimTypes.Workspace), out var tenant))
         {
             await AccessSchemes.WriteProblemAsync(context, Error.Unauthenticated(AccessErrorCodes.TenantMissing, "The credential names no tenant."), context.RequestAborted).ConfigureAwait(false);
             return;

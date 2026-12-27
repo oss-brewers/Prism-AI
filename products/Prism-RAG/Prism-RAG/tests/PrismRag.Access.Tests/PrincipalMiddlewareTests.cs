@@ -17,7 +17,7 @@ namespace PrismRag.Access.Tests;
 public sealed class PrincipalMiddlewareTests
 {
     private readonly UserId _user = UserId.New();
-    private readonly WorkspaceId _tenant = WorkspaceId.New();
+    private readonly TenantId _tenant = TenantId.New();
 
     [Fact]
     public async Task A_caller_without_a_credential__passes()
@@ -54,13 +54,13 @@ public sealed class PrincipalMiddlewareTests
     }
 
     [Fact]
-    public async Task A_token__maps_its_claims_to_the_platforms__and_a_tenant_that_is_no_id_is_left_out()
+    public async Task A_token__maps_its_claims_to_the_platforms__and_a_tenant_that_is_not_valid_is_left_out()
     {
         var names = new AccessClaimNames();
         var group = IdFactory.System.NewGuid();
         var token = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim("tenant_id", _tenant.Value.ToString()), new Claim("sub", _user.ToString()), new Claim("prism_role", "editor"), new Claim("groups", group.ToString()), new Claim("prism_platform_admin", "true")], "jwt"));
-        var odd = new ClaimsPrincipal(new ClaimsIdentity([new Claim("tenant_id", "acme"), new Claim("sub", "someone")], "jwt"));
+        var odd = new ClaimsPrincipal(new ClaimsIdentity([new Claim("tenant_id", "not a tenant!"), new Claim("sub", "someone")], "jwt"));
 
         var mapped = TokenClaims.Map(token, names, "Token:test");
         var refused = TokenClaims.Map(odd, names, "Token:test");
@@ -71,7 +71,9 @@ public sealed class PrincipalMiddlewareTests
         mapped.FindFirstValue(PrismRagClaimTypes.PlatformAdmin).Should().Be("true");
         mapped.FindFirstValue(PrismRagClaimTypes.Credential).Should().Be(CredentialKinds.Token);
         mapped.FindFirstValue(Application.AccessClaimTypes.Group).Should().Be(group.ToString());
-        refused.FindFirstValue(PrismRagClaimTypes.Workspace).Should().BeNull("the tenant is a workspace's id until C6.1");
+        refused.FindFirstValue(PrismRagClaimTypes.Workspace).Should().BeNull("a tenant claim that is not a valid tenant is left out");
+        TokenClaims.Map(new ClaimsPrincipal(new ClaimsIdentity([new Claim("tenant_id", "acme")], "jwt")), names, "Token:test")
+            .FindFirstValue(PrismRagClaimTypes.Workspace).Should().Be("acme", "from C6.1 a tenant is any valid string");
         refused.FindFirstValue(PrismRagClaimTypes.UserId).Should().BeNull();
     }
 
@@ -113,8 +115,8 @@ public sealed class PrincipalMiddlewareTests
 
     private sealed class Tenants(bool active) : IWorkspaceDirectory
     {
-        public Task<IReadOnlyList<WorkspaceId>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<WorkspaceId>>([]);
+        public Task<IReadOnlyList<TenantId>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<TenantId>>([]);
 
-        public Task<bool> IsActiveAsync(WorkspaceId workspace, CancellationToken cancellationToken) => Task.FromResult(active);
+        public Task<bool> IsActiveAsync(TenantId workspace, CancellationToken cancellationToken) => Task.FromResult(active);
     }
 }

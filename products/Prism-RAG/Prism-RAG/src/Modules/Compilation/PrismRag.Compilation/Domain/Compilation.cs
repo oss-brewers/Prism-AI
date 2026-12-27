@@ -9,11 +9,11 @@ using PrismRag.SharedKernel.Ids;
 namespace PrismRag.Compilation.Domain;
 
 /// <summary>One template of a group (table <c>compilation_templates</c>): a kind of artifact, its rules and its compiler's settings.</summary>
-internal sealed class Template : IWorkspaceOwned
+internal sealed class Template : ITenantOwned
 {
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public Guid GroupId { get; set; }
 
@@ -32,7 +32,7 @@ internal sealed class Template : IWorkspaceOwned
 /// pipeline's Compiler stage names together with the model to use. Each template's settings are checked against its
 /// compiler's schema, and a group holds at most one template of a kind.
 /// </summary>
-internal sealed class TemplateGroup : AggregateRoot<Guid>, IWorkspaceOwned, IShareable
+internal sealed class TemplateGroup : AggregateRoot<Guid>, ITenantOwned, IShareable
 {
     public const int MaximumNameLength = 128;
 
@@ -47,7 +47,7 @@ internal sealed class TemplateGroup : AggregateRoot<Guid>, IWorkspaceOwned, ISha
     {
     }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public UserId OwnerUserId { get; private set; }
 
@@ -67,9 +67,9 @@ internal sealed class TemplateGroup : AggregateRoot<Guid>, IWorkspaceOwned, ISha
     /// A new group, or the problems of its request. The schemas are the settings schema of each kind the platform
     /// compiles; a kind not in them is unknown.
     /// </summary>
-    public static Result<TemplateGroup> Create(Guid id, WorkspaceId workspace, UserId owner, TemplateGroupRequest request, IReadOnlyDictionary<string, Abstractions.Common.JsonSchemaDocument> schemas, DateTimeOffset now)
+    public static Result<TemplateGroup> Create(Guid id, TenantId workspace, UserId owner, TemplateGroupRequest request, IReadOnlyDictionary<string, Abstractions.Common.JsonSchemaDocument> schemas, DateTimeOffset now)
     {
-        var group = new TemplateGroup(id) { WorkspaceId = workspace, OwnerUserId = owner, CreatedAt = now };
+        var group = new TemplateGroup(id) { TenantId = workspace, OwnerUserId = owner, CreatedAt = now };
         var applied = group.Apply(request, schemas, now);
         return applied.IsFailure ? applied.Error : group;
     }
@@ -160,7 +160,7 @@ internal sealed class TemplateGroup : AggregateRoot<Guid>, IWorkspaceOwned, ISha
         _templates.AddRange(templates.Select(template => new Template
         {
             Id = IdFactory.System.NewGuid(),
-            WorkspaceId = WorkspaceId,
+            TenantId = TenantId,
             GroupId = Id,
             Kind = template.Kind,
             GlobalRules = string.IsNullOrWhiteSpace(template.GlobalRules) ? null : template.GlobalRules.Trim(),
@@ -176,11 +176,11 @@ internal sealed class TemplateGroup : AggregateRoot<Guid>, IWorkspaceOwned, ISha
 /// artifact names its document. Its body is JSON, its sources the chunks it was made from, its content hash what decides
 /// whether a compile changed it, and a manual one keeps a person's edit until a regeneration is asked for.
 /// </summary>
-internal sealed class Artifact : IWorkspaceOwned
+internal sealed class Artifact : ITenantOwned
 {
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public DatasetId DatasetId { get; set; }
 
@@ -214,11 +214,11 @@ internal sealed class Artifact : IWorkspaceOwned
 }
 
 /// <summary>A relation between two artifacts of a dataset (table <c>artifact_edges</c>), such as two entities of a graph.</summary>
-internal sealed class ArtifactEdge : IWorkspaceOwned
+internal sealed class ArtifactEdge : ITenantOwned
 {
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public DatasetId DatasetId { get; set; }
 
@@ -250,11 +250,11 @@ internal static class BacklogReasons
 /// 13.1): one item per dataset, kind and document, claimed with a lease by the scheduler that compiles it, and released
 /// with a backoff when the compilation fails.
 /// </summary>
-internal sealed class CompileBacklogItem : IWorkspaceOwned
+internal sealed class CompileBacklogItem : ITenantOwned
 {
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public DatasetId DatasetId { get; set; }
 
@@ -295,11 +295,11 @@ internal static class CompileRunStates
 }
 
 /// <summary>One compilation of a kind of artifact of a dataset (table <c>compile_runs</c>), with its counts and its cost.</summary>
-internal sealed class CompileRun : IWorkspaceOwned
+internal sealed class CompileRun : ITenantOwned
 {
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public DatasetId DatasetId { get; set; }
 
@@ -324,9 +324,9 @@ internal sealed class CompileRun : IWorkspaceOwned
 }
 
 /// <summary>What a compiler cached for some content (table <c>compilation_cache</c>), keyed by the compiler, the model and the compiler's key.</summary>
-internal sealed class CompilationCacheEntry : IWorkspaceOwned
+internal sealed class CompilationCacheEntry : ITenantOwned
 {
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     /// <summary>The SHA-256 of the compiler, the model and the compiler's own key, in lower-case hexadecimal.</summary>
     public string Key { get; set; } = string.Empty;

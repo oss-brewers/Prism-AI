@@ -5,7 +5,7 @@ namespace PrismRag.Abstractions.Tests.Search;
 
 public sealed class IndexScopeTests
 {
-    private static readonly WorkspaceId _workspace = WorkspaceId.New();
+    private static readonly TenantId _workspace = TenantId.New();
     private static readonly DatasetId _first = DatasetId.New();
     private static readonly DatasetId _second = DatasetId.New();
 
@@ -15,7 +15,7 @@ public sealed class IndexScopeTests
         var constructors = typeof(IndexScope).GetConstructors();
 
         constructors.Should().NotBeEmpty();
-        constructors.Should().OnlyContain(constructor => constructor.GetParameters().Any(parameter => parameter.ParameterType == typeof(WorkspaceId)));
+        constructors.Should().OnlyContain(constructor => constructor.GetParameters().Any(parameter => parameter.ParameterType == typeof(TenantId)));
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public sealed class IndexScopeTests
     {
         var scope = new IndexScope(_workspace, _first);
 
-        scope.Should().NotBe(new IndexScope(WorkspaceId.New(), _first));
+        scope.Should().NotBe(new IndexScope(TenantId.New(), _first));
         scope.Should().NotBe(new IndexScope(_workspace, _second));
         scope.Should().NotBe(new IndexScope(_workspace, _first, _second));
     }
@@ -68,7 +68,7 @@ public sealed class IndexScopeTests
 
 public sealed class SearchRequestTests
 {
-    private static readonly IndexScope _scope = new(WorkspaceId.New(), DatasetId.New());
+    private static readonly IndexScope _scope = new(TenantId.New(), DatasetId.New());
     private static readonly LexicalQuery _lexical = new() { Terms = [new WeightedTerm("report")] };
 
     [Fact]
@@ -392,6 +392,6 @@ public sealed class ChunkCollectionTests
         spec.FindField(IndexFields.Text)!.Type.Should().Be(FieldType.Text);
         spec.FindField(IndexFields.Questions)!.IsArray.Should().BeTrue();
         spec.FindField(IndexFields.Metadata)!.Type.Should().Be(FieldType.Json);
-        spec.Fields.Select(field => field.Name).Should().NotContain([IndexFields.Id, IndexFields.WorkspaceId, IndexFields.DatasetId, IndexFields.DocumentId, IndexFields.Generation]);
+        spec.Fields.Select(field => field.Name).Should().NotContain([IndexFields.Id, IndexFields.TenantId, IndexFields.DatasetId, IndexFields.DocumentId, IndexFields.Generation]);
     }
 }

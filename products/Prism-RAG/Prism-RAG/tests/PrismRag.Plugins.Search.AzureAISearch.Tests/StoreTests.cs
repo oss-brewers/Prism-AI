@@ -74,7 +74,7 @@ public sealed class AzureSearchStoreTests : IDisposable
         var actions = _service.Indexing.SelectMany(request => request.Body!["value"]!.AsArray()).OfType<JsonObject>().ToList();
         actions.Should().HaveCount(3).And.OnlyContain(action => action["@search.action"]!.GetValue<string>() == "upload");
         actions[0][AzureSearchLayout.KeyField]!.GetValue<string>().Should().Be(AzureSearchCodec.Key(scope.Workspace, "a"));
-        actions[0][IndexFields.WorkspaceId]!.GetValue<string>().Should().Be(scope.Workspace.ToString());
+        actions[0][IndexFields.TenantId]!.GetValue<string>().Should().Be(scope.Workspace.ToString());
         actions[0][IndexFields.Vector]!.AsArray().Should().HaveCount(4);
     }
 
@@ -123,8 +123,8 @@ public sealed class AzureSearchStoreTests : IDisposable
         body["highlight"]!.GetValue<string>().Should().Be("text");
         body["highlightPreTag"]!.GetValue<string>().Should().Be("[[");
         body["highlightPostTag"]!.GetValue<string>().Should().Be("]]");
-        body["filter"]!.GetValue<string>().Should().Be($"workspace_id eq '{scope.Workspace}' and dataset_id eq '{scope.Datasets[0]}' and available ne false and (kind eq 'chunk')");
-        body["select"]!.GetValue<string>().Should().StartWith("prismrag_key,generation,id,workspace_id,dataset_id,document_id,").And.Contain(IndexFields.Vector);
+        body["filter"]!.GetValue<string>().Should().Be($"tenant_id eq '{scope.Workspace}' and dataset_id eq '{scope.Datasets[0]}' and available ne false and (kind eq 'chunk')");
+        body["select"]!.GetValue<string>().Should().StartWith("prismrag_key,generation,id,tenant_id,dataset_id,document_id,").And.Contain(IndexFields.Vector);
         response.Hits.Select(hit => hit.Record.Id).Should().Equal(["a", "b"], "the hit of another workspace is dropped");
         response.Hits[0].LexicalScore.Should().Be(2.5);
         response.Hits[1].Highlights[IndexFields.Text].Should().Equal("[[solar]] power", "two", "three");
@@ -386,7 +386,7 @@ public sealed class AzureSearchStoreTests : IDisposable
         merge.ContainsKey(IndexFields.Title).Should().BeTrue();
         merge[IndexFields.Title].Should().BeNull();
         merge[AzureSearchLayout.Leaves(IndexFields.Metadata)]![0]!.GetValue<string>().Should().Be(AzureSearchCodec.Leaf("metadata.author", "ada"));
-        merge.ContainsKey(IndexFields.WorkspaceId).Should().BeFalse("a merge leaves the scope as it is");
+        merge.ContainsKey(IndexFields.TenantId).Should().BeFalse("a merge leaves the scope as it is");
         await FluentActions.Awaiting(() => index.PatchAsync(scope, Filter.Exists(IndexFields.Kind), new RecordPatch(new Dictionary<string, object?> { [IndexFields.DatasetId] = "x" }), Cancellation))
             .Should().ThrowAsync<PermanentPortException>();
         await FluentActions.Awaiting(() => index.PatchAsync(scope, Filter.Exists(IndexFields.Kind), new RecordPatch(remove: [IndexFields.Vector]), Cancellation))
@@ -491,7 +491,7 @@ public sealed class AzureSearchStoreTests : IDisposable
     // The host's own factory, whose client reaches the network: for the case of a service that cannot be reached.
     private static IHttpClientFactory Clients() => new ServiceCollection().AddHttpClient().BuildServiceProvider().GetRequiredService<IHttpClientFactory>();
 
-    private static IndexScope Scope() => new(WorkspaceId.New(), DatasetId.New());
+    private static IndexScope Scope() => new(TenantId.New(), DatasetId.New());
 
     private static IndexRecord Record(IndexScope scope, string id, string text = "text", float[]? vector = null, double priority = 0) => new()
     {

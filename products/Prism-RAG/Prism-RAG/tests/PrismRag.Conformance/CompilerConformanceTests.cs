@@ -76,7 +76,7 @@ public static class CompilerSamples
 public abstract class CompilerConformanceTests<TFixture>(TFixture fixture) : ConformanceTests<TFixture>(fixture)
     where TFixture : CompilerFixture
 {
-    private static readonly WorkspaceId _workspace = WorkspaceId.New();
+    private static readonly TenantId _workspace = TenantId.New();
 
     private static readonly DatasetId _dataset = DatasetId.New();
 
@@ -197,7 +197,7 @@ public abstract class CompilerConformanceTests<TFixture>(TFixture fixture) : Con
 
 /// <summary>The context the compiler kit hands a compiler: the chunks in memory, what it writes and removes kept, and a cache in memory.</summary>
 public sealed class KitCompilationContext(
-    WorkspaceId workspace,
+    TenantId workspace,
     DatasetId dataset,
     DocumentId? document,
     JsonElement? settings,
@@ -227,7 +227,7 @@ public sealed class KitCompilationContext(
     public HashSet<string> Deleted { get; } = new(StringComparer.Ordinal);
 
     /// <inheritdoc />
-    public override WorkspaceId Workspace => workspace;
+    public override TenantId Workspace => workspace;
 
     /// <inheritdoc />
     public override DatasetId Dataset => dataset;

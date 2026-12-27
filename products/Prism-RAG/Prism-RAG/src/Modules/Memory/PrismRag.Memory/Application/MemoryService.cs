@@ -54,7 +54,7 @@ internal sealed class MemoryService(MemoryDbContext context, MemoryIndex index, 
                 var message = new MemoryMessage
                 {
                     Id = IdFactory.System.NewGuid(),
-                    WorkspaceId = held.WorkspaceId,
+                    TenantId = held.TenantId,
                     MemoryId = held.Id,
                     Seq = seq++,
                     Role = input.Role,

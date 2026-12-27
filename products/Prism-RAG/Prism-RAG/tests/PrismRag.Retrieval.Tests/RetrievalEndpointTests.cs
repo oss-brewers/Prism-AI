@@ -56,7 +56,7 @@ public sealed class RetrievalApiHost(PostgresFixture server) : IAsyncLifetime
         IndexRecord Chunk(string id, string text) => new()
         {
             Id = id,
-            Workspace = WorkspaceId.Parse(Team),
+            Workspace = TenantId.Parse(Team),
             Dataset = DatasetId.Parse(Dataset),
             Document = DocumentId.New(),
             Generation = 1,

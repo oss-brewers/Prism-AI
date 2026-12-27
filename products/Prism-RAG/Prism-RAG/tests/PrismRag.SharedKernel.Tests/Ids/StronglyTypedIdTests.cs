@@ -32,7 +32,6 @@ public class StronglyTypedIdTests
         var factory = new IdFactory(new FakeTimeProvider(new DateTimeOffset(2026, 11, 24, 12, 0, 0, TimeSpan.Zero)));
         var expected = factory.NewGuid().ToString("N")[..12];
 
-        WorkspaceId.New(factory).Value.ToString("N").Should().StartWith(expected);
         UserId.New(factory).Value.ToString("N").Should().StartWith(expected);
         DatasetId.New(factory).Value.ToString("N").Should().StartWith(expected);
         DocumentId.New(factory).Value.ToString("N").Should().StartWith(expected);
@@ -63,7 +62,6 @@ public class StronglyTypedIdTests
     {
         var value = Guid.ParseExact(Digits, "N");
 
-        WorkspaceId.FromGuid(value).ToString().Should().StartWith("ws_");
         UserId.FromGuid(value).ToString().Should().StartWith("usr_");
         DatasetId.FromGuid(value).ToString().Should().StartWith("ds_");
         DocumentId.FromGuid(value).ToString().Should().StartWith("doc_");
@@ -75,7 +73,7 @@ public class StronglyTypedIdTests
     [Fact]
     public void Parse__of_the_text_form__round_trips()
     {
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var user = UserId.New();
         var dataset = DatasetId.New();
         var document = DocumentId.New();
@@ -83,7 +81,7 @@ public class StronglyTypedIdTests
         var assistant = AssistantId.New();
         var conversation = ConversationId.New();
 
-        WorkspaceId.Parse(workspace.ToString()).Should().Be(workspace);
+        TenantId.Parse(workspace.ToString()).Should().Be(workspace);
         UserId.Parse(user.ToString()).Should().Be(user);
         DatasetId.Parse(dataset.ToString()).Should().Be(dataset);
         DocumentId.Parse(document.ToString()).Should().Be(document);
@@ -91,7 +89,7 @@ public class StronglyTypedIdTests
         AssistantId.Parse(assistant.ToString()).Should().Be(assistant);
         ConversationId.Parse(conversation.ToString()).Should().Be(conversation);
 
-        WorkspaceId.TryParse(workspace.ToString(), out var parsedWorkspace).Should().BeTrue();
+        TenantId.TryParse(workspace.ToString(), out var parsedWorkspace).Should().BeTrue();
         UserId.TryParse(user.ToString(), out var parsedUser).Should().BeTrue();
         DocumentId.TryParse(document.ToString(), out var parsedDocument).Should().BeTrue();
         RunId.TryParse(run.ToString(), out var parsedRun).Should().BeTrue();
@@ -135,7 +133,7 @@ public class StronglyTypedIdTests
 
         none.IsEmpty.Should().BeTrue();
         DatasetId.TryParse(none.ToString(), out _).Should().BeFalse();
-        default(WorkspaceId).IsEmpty.Should().BeTrue();
+        default(TenantId).IsEmpty.Should().BeTrue();
         default(UserId).IsEmpty.Should().BeTrue();
         default(DocumentId).IsEmpty.Should().BeTrue();
         default(AssistantId).IsEmpty.Should().BeTrue();

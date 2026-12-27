@@ -83,7 +83,7 @@ public sealed class DocumentAclMappingTests
     public void A_document__changes_its_access_only_when_who_may_read_it_changes()
     {
         var now = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
-        var document = Document.Create(DocumentId.New(), WorkspaceId.New(), DatasetId.New(), Blob.Create(IdFactory.System.NewGuid(), WorkspaceId.New(), new string('a', 64), 1, "text/plain", "ws/blob", now), "a.txt", UserId.New(), now).Value;
+        var document = Document.Create(DocumentId.New(), TenantId.New(), DatasetId.New(), Blob.Create(IdFactory.System.NewGuid(), TenantId.New(), new string('a', 64), 1, "text/plain", "t/blob", now), "a.txt", UserId.New(), now).Value;
         var restricted = DocumentAcl.Map(["user:ada@example.org"], Found());
         var sameReaders = DocumentAcl.Map(["user:ada@example.org", "user:grace@example.org"], Found());
 

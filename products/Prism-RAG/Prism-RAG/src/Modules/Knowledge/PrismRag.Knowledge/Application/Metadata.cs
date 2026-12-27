@@ -315,7 +315,7 @@ internal sealed class MetadataCatalog(KnowledgeDbContext context, ISearchIndexPr
             return;
         }
 
-        var scope = new IndexScope(document.WorkspaceId, dataset.Id);
+        var scope = new IndexScope(document.TenantId, dataset.Id);
         var index = search.GetIndex(CollectionName.Chunks(dataset.EmbeddingDimensions));
         var groups = new Dictionary<string, (Dictionary<string, JsonElement> Metadata, List<FilterValue> Ids)>(StringComparer.Ordinal);
         try

@@ -46,7 +46,7 @@ internal sealed class TemplateGroupConfiguration : IEntityTypeConfiguration<Temp
         builder.Property(group => group.Description).HasMaxLength(TemplateGroup.MaximumDescriptionLength);
         builder.HasMany(group => group.Templates).WithOne().HasForeignKey(template => template.GroupId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(group => group.Templates).HasField("_templates").UsePropertyAccessMode(PropertyAccessMode.Field);
-        builder.HasIndex(group => new { group.WorkspaceId, group.Name });
+        builder.HasIndex(group => new { group.TenantId, group.Name });
     }
 }
 
@@ -148,7 +148,7 @@ internal sealed class CompilationCacheEntryConfiguration : IEntityTypeConfigurat
     public void Configure(EntityTypeBuilder<CompilationCacheEntry> builder)
     {
         builder.ToTable("compilation_cache");
-        builder.HasKey(entry => new { entry.WorkspaceId, entry.Key });
+        builder.HasKey(entry => new { entry.TenantId, entry.Key });
         builder.Property(entry => entry.Key).HasMaxLength(64);
         builder.HasIndex(entry => entry.CreatedAt);
     }
@@ -168,8 +168,8 @@ internal sealed class TemplateGroupRefResolver(CompilationDbContext context) : I
         }
 
         var found = await context.Groups.Where(group => group.Id == id)
-            .Select(group => new { group.WorkspaceId, group.OwnerUserId, group.SharingScope })
+            .Select(group => new { group.TenantId, group.OwnerUserId, group.SharingScope })
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return found is null ? null : new ResourceRef(found.WorkspaceId, CompilationResources.TemplateGroup, id.ToString(), found.OwnerUserId, found.SharingScope);
+        return found is null ? null : new ResourceRef(found.TenantId, CompilationResources.TemplateGroup, id.ToString(), found.OwnerUserId, found.SharingScope);
     }
 }

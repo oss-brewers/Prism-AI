@@ -48,6 +48,53 @@ public static class MigrationBuilderExtensions
         return migrationBuilder;
     }
 
+    /// <summary>
+    /// Moves a table back from the tenant to the workspace's uuid: the reverse of <see cref="MoveToTenant"/>, for the Down of
+    /// C6.1. The column becomes uuid again (which fails for a tenant that is not a Guid's text, as it must), takes back its
+    /// old name, and the old policy returns where row-level security is on.
+    /// </summary>
+    /// <param name="migrationBuilder">The builder.</param>
+    /// <param name="table">The table.</param>
+    /// <param name="renamed">Whether its column was <c>workspace_id</c> before C6.1, rather than <c>tenant_id</c>.</param>
+    public static MigrationBuilder MoveBackFromTenant(this MigrationBuilder migrationBuilder, string table, bool renamed)
+    {
+        ArgumentNullException.ThrowIfNull(migrationBuilder);
+        var column = renamed ? "workspace_id" : "tenant_id";
+        var policy = PostgresDialect.Instance.EnableWorkspaceRowLevelSecurity(table, column)[2];
+        var rename = renamed ? $"EXECUTE 'ALTER TABLE \"{table}\" RENAME COLUMN tenant_id TO workspace_id';" : string.Empty;
+        Statement(migrationBuilder, $$"""
+            DO $back$
+            DECLARE
+                secured boolean;
+            BEGIN
+                SELECT relrowsecurity INTO secured FROM pg_class WHERE oid = to_regclass('"{{table}}"');
+                IF secured IS NULL THEN
+                    RETURN;
+                END IF;
+                EXECUTE 'DROP POLICY IF EXISTS {{PostgresDialect.TenantPolicy}} ON "{{table}}"';
+                EXECUTE 'ALTER TABLE "{{table}}" NO FORCE ROW LEVEL SECURITY';
+                EXECUTE 'ALTER TABLE "{{table}}" ALTER COLUMN tenant_id TYPE uuid USING tenant_id::uuid';
+                {{rename}}
+                IF secured THEN
+                    EXECUTE $policy${{policy}}$policy$;
+                END IF;
+            END
+            $back$
+            """);
+        return migrationBuilder;
+    }
+
+    /// <summary>
+    /// Moves every table still keyed by a workspace to the tenant (C6.1; <see cref="PostgresDialect.MoveEveryTableToTenant"/>).
+    /// Every context's migration of C6.1 calls it, in place of the column operations the model change would generate.
+    /// </summary>
+    public static MigrationBuilder MoveToTenant(this MigrationBuilder migrationBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(migrationBuilder);
+        Statement(migrationBuilder, PostgresDialect.MoveEveryTableToTenant());
+        return migrationBuilder;
+    }
+
     /// <summary>Creates the monthly partitions of a table partitioned by month, from the month the migration runs in.</summary>
     /// <param name="migrationBuilder">The migration.</param>
     /// <param name="table">The partitioned table: a plain lower-case identifier.</param>

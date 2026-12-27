@@ -51,7 +51,7 @@ internal sealed class GrantConfiguration : IEntityTypeConfiguration<Grant>
         builder.Property(grant => grant.ResourceId).HasMaxLength(Grant.MaximumResourceIdLength);
         builder.Property(grant => grant.PrincipalKind).HasMaxLength(10);
         builder.Property(grant => grant.Role).HasConversion(role => role.ToWireName(), name => RoleColumn.Parse(name)).HasMaxLength(10);
-        builder.HasIndex(grant => new { grant.WorkspaceId, grant.ResourceKind, grant.ResourceId, grant.PrincipalKind, grant.PrincipalId }).IsUnique().HasDatabaseName("ix_grants_workspace_resource_principal");
+        builder.HasIndex(grant => new { grant.TenantId, grant.ResourceKind, grant.ResourceId, grant.PrincipalKind, grant.PrincipalId }).IsUnique().HasDatabaseName("ix_grants_workspace_resource_principal");
         builder.HasIndex(grant => new { grant.PrincipalKind, grant.PrincipalId });
     }
 }
@@ -70,7 +70,7 @@ internal sealed class ApiKeyConfiguration : IEntityTypeConfiguration<ApiKey>
         builder.Property(key => key.Role).HasConversion(role => role.ToWireName(), name => RoleColumn.Parse(name)).HasMaxLength(10);
         builder.HasIndex(key => key.Prefix).IsUnique();
         builder.HasIndex(key => key.UserId);
-        builder.HasIndex(key => new { key.WorkspaceId, key.UserId });
+        builder.HasIndex(key => new { key.TenantId, key.UserId });
     }
 }
 
@@ -161,9 +161,9 @@ internal sealed class AccessDataEraser(IServiceScopeFactory scopes) : PrismRag.A
 {
     public string Name => "access.api_keys";
 
-    public async Task EraseAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, CancellationToken cancellationToken)
+    public async Task EraseAsync(PrismRag.SharedKernel.Ids.TenantId workspace, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<AccessDbContext>().ApiKeys.Where(key => key.WorkspaceId == workspace).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        await scope.ServiceProvider.GetRequiredService<AccessDbContext>().ApiKeys.Where(key => key.TenantId == workspace).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
     }
 }

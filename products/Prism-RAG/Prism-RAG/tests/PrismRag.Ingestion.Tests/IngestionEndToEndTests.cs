@@ -50,7 +50,7 @@ public sealed class IngestionEndToEndTests
         }
 
         var search = host.Host.App.Services.GetRequiredService<ISearchIndexProvider>().GetIndex(CollectionName.Chunks(64));
-        var scope = new IndexScope(WorkspaceId.Parse(host.Team), DatasetId.Parse(host.Dataset));
+        var scope = new IndexScope(TenantId.Parse(host.Team), DatasetId.Parse(host.Dataset));
         var lexical = await search.SearchAsync(new SearchRequest(scope) { Lexical = new LexicalQuery { Terms = [new WeightedTerm("zanzibar")] } }, TestContext.Current.CancellationToken);
         var query = new HashEmbeddingGenerator(64).Embed("The quokka smiles at visitors on Rottnest Island.");
         var dense = await search.SearchAsync(new SearchRequest(scope) { Dense = new DenseQuery(query, K: 3) }, TestContext.Current.CancellationToken);
@@ -122,7 +122,7 @@ public sealed class ReparseUnderLoadTests
         var services = host.Host.App.Services;
         var index = services.GetRequiredService<ISearchIndexProvider>().GetIndex(CollectionName.Chunks(64));
         var transitions = services.GetRequiredService<ITransitionSetProvider>();
-        var workspace = WorkspaceId.Parse(host.Team);
+        var workspace = TenantId.Parse(host.Team);
         var dataset = DatasetId.Parse(host.Dataset);
         var scope = new IndexScope(workspace, dataset);
         var documentId = DocumentId.Parse(document);

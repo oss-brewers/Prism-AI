@@ -116,7 +116,7 @@ internal sealed class EmbeddingCompatibilityChecker(KnowledgeDbContext context, 
         var sample = new List<IndexRecord>();
         try
         {
-            var request = new ScanRequest(new IndexScope(dataset.WorkspaceId, dataset.Id)) { Fields = FieldSelection.All, Limit = SampleSize };
+            var request = new ScanRequest(new IndexScope(dataset.TenantId, dataset.Id)) { Fields = FieldSelection.All, Limit = SampleSize };
             await foreach (var record in search.GetIndex(CollectionName.Chunks(dataset.EmbeddingDimensions)).ScanAsync(request, cancellationToken).ConfigureAwait(false))
             {
                 if (record.Document is not null && !record.Vector.IsEmpty)

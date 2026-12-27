@@ -74,10 +74,10 @@ public interface ISettingKey
 public interface ISettings
 {
     /// <summary>The value for the workspace if one is set there, else the platform's, else the default.</summary>
-    Task<T> GetAsync<T>(SettingKey<T> key, WorkspaceId? workspace, CancellationToken cancellationToken);
+    Task<T> GetAsync<T>(SettingKey<T> key, TenantId? workspace, CancellationToken cancellationToken);
 
     /// <summary>Sets the value for the platform (no workspace) or for a workspace, after checking it.</summary>
-    Task<Result> SetAsync<T>(SettingKey<T> key, T value, WorkspaceId? workspace, CancellationToken cancellationToken);
+    Task<Result> SetAsync<T>(SettingKey<T> key, T value, TenantId? workspace, CancellationToken cancellationToken);
 }
 
 /// <summary>A setting as the administration endpoints show it: an entry of the runtime settings catalogue (FR-ADM-003).</summary>

@@ -30,7 +30,7 @@ public enum PrincipalKind
 /// <param name="Tenant">The tenant the caller acts in.</param>
 /// <param name="Subject">The caller's subject, as its credential names it.</param>
 /// <param name="Kind">What kind of principal it is.</param>
-public sealed record KnowledgePrincipal(WorkspaceId Tenant, string Subject, PrincipalKind Kind)
+public sealed record KnowledgePrincipal(TenantId Tenant, string Subject, PrincipalKind Kind)
 {
     /// <summary>The groups the caller belongs to, as its credential names them.</summary>
     public IReadOnlyList<string> Groups { get; init; } = [];
@@ -47,7 +47,7 @@ public sealed record KnowledgePrincipal(WorkspaceId Tenant, string Subject, Prin
     /// <summary>The principal of a system scope in a tenant.</summary>
     /// <param name="tenant">The tenant.</param>
     /// <param name="reason">Why the work runs as the system.</param>
-    public static KnowledgePrincipal System(WorkspaceId tenant, string reason) => new(tenant, $"system:{reason}", PrincipalKind.System);
+    public static KnowledgePrincipal System(TenantId tenant, string reason) => new(tenant, $"system:{reason}", PrincipalKind.System);
 }
 
 /// <summary>
@@ -57,7 +57,7 @@ public sealed record KnowledgePrincipal(WorkspaceId Tenant, string Subject, Prin
 public interface IKnowledgeContext
 {
     /// <summary>The current tenant, or null outside any scope.</summary>
-    WorkspaceId? Current { get; }
+    TenantId? Current { get; }
 
     /// <summary>The user the work is done for, or null for the platform's own work and for a principal that is not a user of the platform. Kept until C6.1, when owners become subjects.</summary>
     UserId? User { get; }
@@ -70,7 +70,7 @@ public interface IKnowledgeContext
 
     /// <summary>The current tenant.</summary>
     /// <exception cref="InvalidOperationException">No scope is open.</exception>
-    WorkspaceId Tenant => Current ?? throw new InvalidOperationException("The knowledge side is used outside a tenant scope: open one with KnowledgeScope.Begin.");
+    TenantId Tenant => Current ?? throw new InvalidOperationException("The knowledge side is used outside a tenant scope: open one with KnowledgeScope.Begin.");
 }
 
 /// <summary>
@@ -99,7 +99,7 @@ public static class KnowledgeScope
     /// <summary>Opens a system scope in a tenant, with its reason, which is audited.</summary>
     /// <param name="tenant">The tenant.</param>
     /// <param name="reason">Why the work runs as the system.</param>
-    public static IDisposable BeginSystem(WorkspaceId tenant, string reason)
+    public static IDisposable BeginSystem(TenantId tenant, string reason)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         return Push(new Frame(KnowledgePrincipal.System(tenant, reason), reason, _current.Value));
@@ -188,13 +188,13 @@ public interface IShareable
 /// <param name="Id">The resource's id.</param>
 /// <param name="Owner">The resource's owner; none for the workspace itself.</param>
 /// <param name="Scope">The resource's sharing scope; none for the workspace itself.</param>
-public sealed record ResourceRef(WorkspaceId Workspace, string Kind, string Id, UserId? Owner = null, SharingScope? Scope = null)
+public sealed record ResourceRef(TenantId Workspace, string Kind, string Id, UserId? Owner = null, SharingScope? Scope = null)
 {
     /// <summary>The kind of the workspace itself.</summary>
     public const string WorkspaceKind = "workspace";
 
     /// <summary>The workspace itself, for the workspace-level actions.</summary>
-    public static ResourceRef ForWorkspace(WorkspaceId workspace) => new(workspace, WorkspaceKind, workspace.Value.ToString());
+    public static ResourceRef ForWorkspace(TenantId workspace) => new(workspace, WorkspaceKind, workspace.Value.ToString());
 
     /// <summary>Whether it is the workspace itself rather than a resource in it.</summary>
     public bool IsWorkspace => Kind == WorkspaceKind;

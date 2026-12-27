@@ -44,7 +44,7 @@ public static class InboxGuard
 /// <param name="MessageId">The event's id.</param>
 /// <param name="OccurredAt">When it happened.</param>
 /// <param name="Workspace">The workspace it happened in, which is also the scope the handler runs in.</param>
-public sealed record IntegrationEventContext(string MessageId, DateTimeOffset OccurredAt, WorkspaceId? Workspace);
+public sealed record IntegrationEventContext(string MessageId, DateTimeOffset OccurredAt, TenantId? Workspace);
 
 /// <summary>Reacts to an integration event of another module.</summary>
 /// <typeparam name="TEvent">The event's payload.</typeparam>

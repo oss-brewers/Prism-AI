@@ -29,7 +29,7 @@ internal static class Images
         return encoded.ToArray();
     }
 
-    public static async Task<ImageAsset> StoreAsync(IBlobStore blobs, WorkspaceId workspace, DocumentId document, string id, byte[] bytes)
+    public static async Task<ImageAsset> StoreAsync(IBlobStore blobs, TenantId workspace, DocumentId document, string id, byte[] bytes)
     {
         var key = BlobKey.DocumentImage(workspace, document, Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)), "png");
         using var content = new MemoryStream(bytes);
@@ -49,7 +49,7 @@ internal static class Images
 public sealed class ImageAssetStoreTests
 {
     private readonly InMemoryBlobStore _blobs = new();
-    private readonly WorkspaceId _workspace = WorkspaceId.New();
+    private readonly TenantId _workspace = TenantId.New();
     private readonly DocumentId _document = DocumentId.New();
 
     [Fact]
@@ -141,7 +141,7 @@ public sealed class ImageAssetStoreTests
 public sealed class VisionEnhancementStepTests
 {
     private readonly InMemoryBlobStore _blobs = new();
-    private readonly WorkspaceId _workspace = WorkspaceId.New();
+    private readonly TenantId _workspace = TenantId.New();
     private readonly DocumentId _document = DocumentId.New();
     private readonly FakeModels _models = new();
 
@@ -301,7 +301,7 @@ public sealed class ThumbnailGeneratorTests
 {
     private readonly InMemoryBlobStore _blobs = new();
     private readonly FakeDocuments _documents = new();
-    private readonly WorkspaceId _workspace = WorkspaceId.New();
+    private readonly TenantId _workspace = TenantId.New();
 
     [Fact]
     public async Task A_pdf__gets_its_first_page_as_its_thumbnail()
@@ -423,7 +423,7 @@ public sealed class ThumbnailOnUploadTests
         await using var host = await IngestionApiHost.StartAsync();
         await using var scope = host.Host.App.Services.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<ThumbnailOnUpload>();
-        var workspace = WorkspaceId.Parse(host.Team);
+        var workspace = TenantId.Parse(host.Team);
 
         var result = await handler.HandleAsync(new DocumentsUploaded(workspace, DatasetId.Parse(host.Dataset), [DocumentId.New(), DocumentId.New()], AutoParse: false), null!, TestContext.Current.CancellationToken);
 

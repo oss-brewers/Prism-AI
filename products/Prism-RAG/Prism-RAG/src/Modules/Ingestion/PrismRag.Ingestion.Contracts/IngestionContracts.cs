@@ -126,34 +126,34 @@ public interface IIngestionService
 }
 
 /// <summary>A document's ingestion succeeded: its new generation is the one search uses.</summary>
-/// <param name="WorkspaceId">Its workspace.</param>
+/// <param name="TenantId">Its workspace.</param>
 /// <param name="DatasetId">Its dataset.</param>
 /// <param name="DocumentId">The document.</param>
 /// <param name="RunId">The run.</param>
 /// <param name="Generation">The generation it built.</param>
-public sealed record DocumentIngested(WorkspaceId WorkspaceId, DatasetId DatasetId, DocumentId DocumentId, Guid RunId, int Generation) : IIntegrationEventPayload
+public sealed record DocumentIngested(TenantId TenantId, DatasetId DatasetId, DocumentId DocumentId, Guid RunId, int Generation) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "ingestion.document_ingested";
 }
 
 /// <summary>A document's ingestion failed; its previous generation, if any, is still the one search uses.</summary>
-/// <param name="WorkspaceId">Its workspace.</param>
+/// <param name="TenantId">Its workspace.</param>
 /// <param name="DatasetId">Its dataset.</param>
 /// <param name="DocumentId">The document.</param>
 /// <param name="RunId">The run.</param>
 /// <param name="Stage">The stage it failed at.</param>
 /// <param name="Error">Why.</param>
-public sealed record DocumentIngestionFailed(WorkspaceId WorkspaceId, DatasetId DatasetId, DocumentId DocumentId, Guid RunId, string? Stage, string Error) : IIntegrationEventPayload
+public sealed record DocumentIngestionFailed(TenantId TenantId, DatasetId DatasetId, DocumentId DocumentId, Guid RunId, string? Stage, string Error) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "ingestion.document_failed";
 }
 
 /// <summary>A run changed: its state, stage or progress. Published on the bus as it happens, for the progress streams.</summary>
-/// <param name="WorkspaceId">Its workspace.</param>
+/// <param name="TenantId">Its workspace.</param>
 /// <param name="Run">The run as it is now.</param>
-public sealed record IngestionProgress(WorkspaceId WorkspaceId, IngestionRunDto Run) : IIntegrationEventPayload
+public sealed record IngestionProgress(TenantId TenantId, IngestionRunDto Run) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "ingestion.progress";

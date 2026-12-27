@@ -45,7 +45,7 @@ internal static class ChunkSeeds
                 return new IndexRecord
                 {
                     Id = indexer.RecordId(own, 1),
-                    Workspace = WorkspaceId.Parse(fixture.Team),
+                    Workspace = TenantId.Parse(fixture.Team),
                     Dataset = datasetId,
                     Document = documentId,
                     Generation = 1,
@@ -73,7 +73,7 @@ internal static class ChunkSeeds
     public static async Task<T> InWorkspaceAsync<T>(KnowledgeHost fixture, Func<IServiceProvider, Task<T>> work)
     {
         await using var scope = fixture.Host.App.Services.CreateAsyncScope();
-        using var acting = WorkspaceScope.Begin(WorkspaceId.Parse(fixture.Team));
+        using var acting = WorkspaceScope.Begin(TenantId.Parse(fixture.Team));
         return await work(scope.ServiceProvider);
     }
 
@@ -88,7 +88,7 @@ internal static class ChunkSeeds
     /// <summary>The record of a chunk as the index holds it.</summary>
     public static Task<IndexRecord?> RecordAsync(KnowledgeHost fixture, Seeded seeded, string chunk) =>
         InWorkspaceAsync(fixture, services => services.GetRequiredService<ISearchIndexProvider>().GetIndex(CollectionName.Chunks(64))
-            .GetAsync(new IndexScope(WorkspaceId.Parse(fixture.Team), DatasetId.Parse(seeded.Dataset)), chunk, FieldSelection.All, Cancellation));
+            .GetAsync(new IndexScope(TenantId.Parse(fixture.Team), DatasetId.Parse(seeded.Dataset)), chunk, FieldSelection.All, Cancellation));
 
     public static string Path(Seeded seeded) => $"api/v1/datasets/{seeded.Dataset}/documents/{seeded.Document}";
 }
@@ -436,7 +436,7 @@ public sealed class ChangeEmbeddingModelTests(KnowledgeHost fixture) : IClassFix
         await ChunkSeeds.InWorkspaceAsync(fixture, async services =>
         {
             var index = services.GetRequiredService<ISearchIndexProvider>().GetIndex(CollectionName.Chunks(64));
-            var scope = new IndexScope(WorkspaceId.Parse(fixture.Team), DatasetId.Parse(seeded.Dataset));
+            var scope = new IndexScope(TenantId.Parse(fixture.Team), DatasetId.Parse(seeded.Dataset));
             foreach (var chunk in seeded.Chunks)
             {
                 var record = await index.GetAsync(scope, chunk, FieldSelection.All, Cancellation);
@@ -505,7 +505,7 @@ public sealed class ParsedViewTests(KnowledgeHost fixture) : IClassFixture<Knowl
                 new ListItemBlock(2, false, "Carry-over") { Order = 2 },
             ],
         };
-        var key = BlobKey.StageResult(WorkspaceId.Parse(fixture.Team), document, "parse", "k1", "parsed.json");
+        var key = BlobKey.StageResult(TenantId.Parse(fixture.Team), document, "parse", "k1", "parsed.json");
         await ChunkSeeds.InWorkspaceAsync(fixture, async services =>
         {
             // As the parser stage stores its result: compressed, after the SHA-256 of the content.

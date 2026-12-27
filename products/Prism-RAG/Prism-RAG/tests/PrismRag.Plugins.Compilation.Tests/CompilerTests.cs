@@ -24,7 +24,7 @@ internal static class Compiling
     };
 
     public static KitCompilationContext Context(IReadOnlyList<Chunk> chunks, IChatClient? chat, object? settings = null, IEmbeddingGenerator<string, Embedding<float>>? embeddings = null) =>
-        new(WorkspaceId.New(), DatasetId.New(), Document, settings is null ? null : JsonSerializer.SerializeToElement(settings), chat, chunks, null) { Embeddings = embeddings };
+        new(TenantId.New(), DatasetId.New(), Document, settings is null ? null : JsonSerializer.SerializeToElement(settings), chat, chunks, null) { Embeddings = embeddings };
 
     public static IReadOnlyList<Chunk> Energy() =>
     [

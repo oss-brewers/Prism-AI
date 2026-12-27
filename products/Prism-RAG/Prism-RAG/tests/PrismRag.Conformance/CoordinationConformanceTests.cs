@@ -228,7 +228,7 @@ public abstract class EventBusConformanceTests<TFixture>(TFixture fixture) : Con
         Type = _type,
         OccurredAt = new DateTimeOffset(2026, 11, 25, 9, 0, 0, TimeSpan.Zero),
         Payload = $$"""{"number":"{{number}}"}""",
-        Workspace = WorkspaceId.New(),
+        Workspace = TenantId.New(),
     };
 
     // A bus may be shared with other tests, so a handler keeps only the events of this test.
@@ -250,7 +250,7 @@ public abstract class EventBusConformanceTests<TFixture>(TFixture fixture) : Con
 public abstract class SecretStoreConformanceTests<TFixture>(TFixture fixture) : ConformanceTests<TFixture>(fixture)
     where TFixture : SecretStoreFixture
 {
-    private readonly WorkspaceId _workspace = WorkspaceId.New();
+    private readonly TenantId _workspace = TenantId.New();
 
     private ISecretStore Secrets => Fixture.Secrets;
 
@@ -307,7 +307,7 @@ public abstract class SecretStoreConformanceTests<TFixture>(TFixture fixture) : 
     [Fact]
     public async Task Store__the_same_name_in_two_scopes__is_two_secrets()
     {
-        var other = WorkspaceId.New();
+        var other = TenantId.New();
 
         var mine = await Secrets.StoreAsync(SecretScope.ForWorkspace(_workspace), "api-key", "mine", Cancellation);
         var theirs = await Secrets.StoreAsync(SecretScope.ForWorkspace(other), "api-key", "theirs", Cancellation);

@@ -353,13 +353,14 @@ public sealed class MigrationBuilderExtensionsTests(PostgresFixture server)
     private static CancellationToken Cancellation => Databases.Cancellation;
 
     [Fact]
-    public async Task EnableWorkspaceRls__table__admits_only_the_current_workspace_rows()
+    public async Task MoveToTenant__a_secured_table__admits_only_the_current_tenant_s_rows()
     {
         var database = await server.CreateDatabaseAsync(cancellationToken: Cancellation);
         await Databases.Runner(database).RunAsync(new MigrationRunOptions(), Cancellation);
         await Databases.ExecuteAsync(database, "CREATE TABLE notes (id int PRIMARY KEY, workspace_id uuid NOT NULL)");
         await ApplyAsync(database, builder => builder.EnableWorkspaceRls("notes"));
-        await Databases.ExecuteAsync(database, "INSERT INTO notes VALUES (1, '11111111-1111-1111-1111-111111111111'), (2, '22222222-2222-2222-2222-222222222222')");
+        await ApplyAsync(database, builder => builder.MoveToTenant());
+        await Databases.ExecuteAsync(database, "INSERT INTO notes VALUES (1, 'acme'), (2, 'northwind')");
 
         await using var connection = new NpgsqlConnection(database);
         await connection.OpenAsync(Cancellation);
@@ -368,12 +369,12 @@ public sealed class MigrationBuilderExtensionsTests(PostgresFixture server)
         var unset = await CountAsync(connection);
         await using (var set = new NpgsqlCommand(PostgresDialect.Instance.SetWorkspace("workspace"), connection))
         {
-            set.Parameters.AddWithValue("workspace", "11111111-1111-1111-1111-111111111111");
+            set.Parameters.AddWithValue("workspace", "acme");
             await set.ExecuteNonQueryAsync(Cancellation);
         }
 
         var scoped = await CountAsync(connection);
-        var foreignInsert = await Databases.SqlStateOfAsync(connection, "INSERT INTO notes VALUES (3, '22222222-2222-2222-2222-222222222222')");
+        var foreignInsert = await Databases.SqlStateOfAsync(connection, "INSERT INTO notes VALUES (3, 'northwind')");
 
         unset.Should().Be(0, "a connection that has not said its workspace sees nothing");
         scoped.Should().Be(1);

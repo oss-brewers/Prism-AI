@@ -127,7 +127,7 @@ internal sealed class LoopSession : IAsyncDisposable
 public sealed class HostLoopTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("prismrag-loop-").FullName;
-    private readonly WorkspaceId _workspace = WorkspaceId.New();
+    private readonly TenantId _workspace = TenantId.New();
     private readonly DocumentId _document = DocumentId.New();
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);

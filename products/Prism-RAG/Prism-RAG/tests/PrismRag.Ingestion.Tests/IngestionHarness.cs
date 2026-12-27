@@ -85,7 +85,7 @@ internal sealed class FakeDocuments : IDocumentLifecycle
 
     public IngestibleDocument Add(DatasetId dataset, string template, int activeGeneration = 0)
     {
-        var document = new IngestibleDocument(DocumentId.New(), dataset, "report.txt", "text/plain", 10, new string('a', 64), "pending", activeGeneration, Modes.General() with { Template = template }, "embed@main@scripted", $"ws/{WorkspaceId.New()}/cas/aa/report");
+        var document = new IngestibleDocument(DocumentId.New(), dataset, "report.txt", "text/plain", 10, new string('a', 64), "pending", activeGeneration, Modes.General() with { Template = template }, "embed@main@scripted", $"t/{TenantId.New()}/cas/aa/report");
         _documents[document.Id] = document;
         return document;
     }
@@ -158,7 +158,7 @@ internal sealed class FakeDocuments : IDocumentLifecycle
     public int EmbeddingDimensions { get; set; } = 16;
 
     /// <summary>The workspace of documents read outside a workspace scope.</summary>
-    public WorkspaceId Workspace { get; set; } = WorkspaceId.New();
+    public TenantId Workspace { get; set; } = TenantId.New();
 
     /// <summary>The active generation of each document, with the stage results of each generation activated.</summary>
     public ConcurrentDictionary<DocumentId, int> Active { get; } = new();
@@ -405,7 +405,7 @@ internal sealed class IngestionHarness : IAsyncDisposable
     /// <summary>The embedding model of every dataset.</summary>
     public FakeModels Models { get; private init; } = new();
 
-    public WorkspaceId Workspace { get; } = WorkspaceId.New();
+    public TenantId Workspace { get; } = TenantId.New();
 
     public DatasetId Dataset { get; } = DatasetId.New();
 
@@ -520,9 +520,9 @@ internal sealed class IngestionHarness : IAsyncDisposable
     // The settings' defaults, standing for the Platform module.
     private sealed class DefaultSettings : PrismRag.Abstractions.Operations.ISettings
     {
-        public Task<T> GetAsync<T>(PrismRag.Abstractions.Operations.SettingKey<T> key, WorkspaceId? workspace, CancellationToken cancellationToken) => Task.FromResult(key.Default);
+        public Task<T> GetAsync<T>(PrismRag.Abstractions.Operations.SettingKey<T> key, TenantId? workspace, CancellationToken cancellationToken) => Task.FromResult(key.Default);
 
-        public Task<SharedKernel.Result> SetAsync<T>(PrismRag.Abstractions.Operations.SettingKey<T> key, T value, WorkspaceId? workspace, CancellationToken cancellationToken) =>
+        public Task<SharedKernel.Result> SetAsync<T>(PrismRag.Abstractions.Operations.SettingKey<T> key, T value, TenantId? workspace, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }
 }

@@ -20,7 +20,7 @@ public sealed class UploadAbuseTests(PostgresFixture server) : IAsyncLifetime
 {
     private SecurityHost _host = null!;
     private Caller _owner = null!;
-    private WorkspaceId _workspace;
+    private TenantId _workspace;
     private string _dataset = string.Empty;
 
     public async ValueTask InitializeAsync()
@@ -167,7 +167,7 @@ public sealed class UploadAbuseTests(PostgresFixture server) : IAsyncLifetime
         {
             var name = (await SecurityHost.ReadAsync<JsonElement>(response)).EnumerateArray().Single().GetProperty("name").GetString()!;
             name.Should().NotContain("/").And.NotContain("\\").And.NotStartWith("..");
-            (await _host.ScalarAsync<long>("SELECT count(*) FROM blobs WHERE workspace_id = @workspace AND storage_key LIKE '%..%'", ("workspace", _workspace.Value))).Should().Be(0);
+            (await _host.ScalarAsync<long>("SELECT count(*) FROM blobs WHERE tenant_id = @workspace AND storage_key LIKE '%..%'", ("workspace", _workspace.Value))).Should().Be(0);
         }
         else
         {
@@ -184,7 +184,7 @@ public sealed class UploadAbuseTests(PostgresFixture server) : IAsyncLifetime
 
     // No document of the name, or of the names a pattern matches, was kept.
     private async Task ExpectNothingKeptAsync(string namePattern) =>
-        (await _host.ScalarAsync<long>("SELECT count(*) FROM documents WHERE workspace_id = @workspace AND name LIKE @name", ("workspace", _workspace.Value), ("name", namePattern)))
+        (await _host.ScalarAsync<long>("SELECT count(*) FROM documents WHERE tenant_id = @workspace AND name LIKE @name", ("workspace", _workspace.Value), ("name", namePattern)))
             .Should().Be(0, "a refused upload leaves no document");
 
     // A Word document: its content types and body, and what the bomb adds.

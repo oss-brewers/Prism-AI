@@ -54,7 +54,7 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
     private SecurityHost _host = null!;
     private Caller _alice = null!;
     private Caller _bob = null!;
-    private WorkspaceId _team;
+    private TenantId _team;
     private string _dataset = string.Empty;
     private DocumentId _secret;
     private DocumentId _open;

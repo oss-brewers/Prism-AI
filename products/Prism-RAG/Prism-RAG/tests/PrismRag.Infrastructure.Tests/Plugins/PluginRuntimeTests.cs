@@ -403,7 +403,7 @@ public sealed class InMemoryHostTests
 
         // The port works end to end, not only resolves.
         var blobs = provider.GetRequiredService<IBlobStore>();
-        var key = BlobKey.Temporary(PrismRag.SharedKernel.Ids.WorkspaceId.New(), "hello.txt");
+        var key = BlobKey.Temporary(PrismRag.SharedKernel.Ids.TenantId.New(), "hello.txt");
         await blobs.PutAsync(key, new MemoryStream("hello"u8.ToArray()), null, TestContext.Current.CancellationToken);
         (await blobs.HeadAsync(key, TestContext.Current.CancellationToken))!.Length.Should().Be(5);
     }

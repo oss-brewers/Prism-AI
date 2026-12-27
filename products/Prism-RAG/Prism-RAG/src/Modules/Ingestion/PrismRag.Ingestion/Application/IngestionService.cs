@@ -53,7 +53,7 @@ internal sealed class IngestionProgressPublisher(IEventBus bus, TimeProvider clo
     public async Task PublishAsync(IngestionRun run, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(run);
-        var progress = new IngestionProgress(run.WorkspaceId, IngestionViews.ToDto(run));
+        var progress = new IngestionProgress(run.TenantId, IngestionViews.ToDto(run));
         await bus.PublishAsync(
             new IntegrationEvent
             {
@@ -61,7 +61,7 @@ internal sealed class IngestionProgressPublisher(IEventBus bus, TimeProvider clo
                 Type = IngestionProgress.EventType,
                 OccurredAt = clock.GetUtcNow(),
                 Payload = JsonSerializer.Serialize(progress, JsonSerializerOptions.Web),
-                Workspace = run.WorkspaceId,
+                Workspace = run.TenantId,
             },
             cancellationToken).ConfigureAwait(false);
     }
@@ -161,7 +161,7 @@ internal sealed class IngestionRecorder(IngestionDbContext context, IDocumentLif
     public void Log(IngestionRun run, string level, string? stage, string text, DateTimeOffset at)
     {
         ArgumentNullException.ThrowIfNull(run);
-        context.Messages.Add(new IngestionMessage { RunId = run.Id, WorkspaceId = run.WorkspaceId, At = at, Level = level, Stage = stage, Text = text.Length > 2000 ? text[..2000] : text });
+        context.Messages.Add(new IngestionMessage { RunId = run.Id, TenantId = run.TenantId, At = at, Level = level, Stage = stage, Text = text.Length > 2000 ? text[..2000] : text });
     }
 }
 
@@ -359,7 +359,7 @@ internal sealed class IngestionService(
         {
             run.Requeue();
             recorder.Log(run, "info", run.Stage, "Retry queued.", now);
-            jobs.Schedule(Context, IngestionJob.Envelope(run.WorkspaceId, run.Id, _ids));
+            jobs.Schedule(Context, IngestionJob.Envelope(run.TenantId, run.Id, _ids));
         }
 
         await recorder.SaveAsync(retried, DocumentIngestionStatus.Queued, cancellationToken).ConfigureAwait(false);

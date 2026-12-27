@@ -51,7 +51,7 @@ public sealed class MemoryTemplateTests
     }
 
     private static MemoryAggregate Memory(MemoryExtractionRequest? extraction = null) =>
-        MemoryAggregate.Create(IdFactory.System.NewGuid(), WorkspaceId.New(), UserId.New(), new MemoryRequest("Preferences") { ChatModel = "route:memory", Extraction = extraction }, ("embed@main@scripted", 64), MemoryAggregate.DefaultSizeLimitBytes, _at).Value;
+        MemoryAggregate.Create(IdFactory.System.NewGuid(), TenantId.New(), UserId.New(), new MemoryRequest("Preferences") { ChatModel = "route:memory", Extraction = extraction }, ("embed@main@scripted", 64), MemoryAggregate.DefaultSizeLimitBytes, _at).Value;
 
     private static List<Domain.MemoryMessage> Messages() =>
     [

@@ -61,10 +61,10 @@ public interface IQuotaService
     /// Admits new work at the point given, or refuses it with <see cref="QuotaErrorCodes.Exceeded"/> when a quota the
     /// point checks is at its hard limit or the demand would pass it.
     /// </summary>
-    Task<Result> AdmitAsync(WorkspaceId workspace, QuotaAdmissionPoint point, QuotaDemand? demand, CancellationToken cancellationToken);
+    Task<Result> AdmitAsync(TenantId workspace, QuotaAdmissionPoint point, QuotaDemand? demand, CancellationToken cancellationToken);
 
     /// <summary>Every quota of the workspace: its use, its limits and where it stands.</summary>
-    Task<WorkspaceQuotasResponse> GetAsync(WorkspaceId workspace, CancellationToken cancellationToken);
+    Task<WorkspaceQuotasResponse> GetAsync(TenantId workspace, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -77,7 +77,7 @@ public interface IQuotaMeasure
     IReadOnlyCollection<QuotaKind> Kinds { get; }
 
     /// <summary>The workspace's current use of the kind.</summary>
-    Task<long> MeasureAsync(WorkspaceId workspace, QuotaKind kind, CancellationToken cancellationToken);
+    Task<long> MeasureAsync(TenantId workspace, QuotaKind kind, CancellationToken cancellationToken);
 }
 
 /// <summary>A quota as the workspace and the administration see it.</summary>
@@ -93,7 +93,7 @@ public sealed record QuotaResponse(string Kind, long Used, long? SoftLimit, long
 /// <summary>The quotas of a workspace.</summary>
 /// <param name="Workspace">The workspace.</param>
 /// <param name="Quotas">One per kind.</param>
-public sealed record WorkspaceQuotasResponse(WorkspaceId Workspace, IReadOnlyList<QuotaResponse> Quotas);
+public sealed record WorkspaceQuotasResponse(TenantId Workspace, IReadOnlyList<QuotaResponse> Quotas);
 
 /// <summary>The limits of one quota of a workspace; both null to go back to the platform's defaults.</summary>
 /// <param name="SoftLimit">Where a warning is given; null for the default share of the hard limit.</param>

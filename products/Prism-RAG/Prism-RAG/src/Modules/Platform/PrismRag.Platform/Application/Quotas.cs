@@ -17,13 +17,13 @@ using PrismRag.SharedKernel.Ids;
 namespace PrismRag.Platform.Application;
 
 /// <summary><c>platform.quota_warning</c>: a quota of a workspace reached its soft limit, once a period.</summary>
-/// <param name="WorkspaceId">The workspace.</param>
+/// <param name="TenantId">The workspace.</param>
 /// <param name="Kind">The quota's kind, by its wire name.</param>
 /// <param name="Used">Its use when it reached the soft limit.</param>
 /// <param name="SoftLimit">The soft limit.</param>
 /// <param name="HardLimit">The hard limit, if any.</param>
 /// <param name="PeriodStart">The month counted, for a monthly quota.</param>
-internal sealed record QuotaWarningReached(WorkspaceId WorkspaceId, string Kind, long Used, long SoftLimit, long? HardLimit, DateOnly? PeriodStart) : IIntegrationEventPayload
+internal sealed record QuotaWarningReached(TenantId TenantId, string Kind, long Used, long SoftLimit, long? HardLimit, DateOnly? PeriodStart) : IIntegrationEventPayload
 {
     public static string EventType => "platform.quota_warning";
 }
@@ -34,13 +34,13 @@ internal sealed record QuotaWarningReached(WorkspaceId WorkspaceId, string Kind,
 /// </summary>
 internal sealed class QuotaAdministration(QuotaService quotas, SystemScope system)
 {
-    public async Task<WorkspaceQuotasResponse> GetAsync(WorkspaceId workspace, CancellationToken cancellationToken)
+    public async Task<WorkspaceQuotasResponse> GetAsync(TenantId workspace, CancellationToken cancellationToken)
     {
         using var crossing = system.Begin($"platform administration: the quotas of workspace {workspace}");
         return await quotas.GetAsync(workspace, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<Result<WorkspaceQuotasResponse>> SetAsync(WorkspaceId workspace, QuotaKind kind, SetQuotaRequest request, CancellationToken cancellationToken)
+    public async Task<Result<WorkspaceQuotasResponse>> SetAsync(TenantId workspace, QuotaKind kind, SetQuotaRequest request, CancellationToken cancellationToken)
     {
         using var crossing = system.Begin($"platform administration: a quota of workspace {workspace}");
         var set = await quotas.SetAsync(workspace, kind, request, cancellationToken).ConfigureAwait(false);
@@ -71,7 +71,7 @@ internal sealed partial class QuotaService(
 {
     private readonly IQuotaMeasure[] _measures = [.. measures];
 
-    public async Task<Result> AdmitAsync(WorkspaceId workspace, QuotaAdmissionPoint point, QuotaDemand? demand, CancellationToken cancellationToken)
+    public async Task<Result> AdmitAsync(TenantId workspace, QuotaAdmissionPoint point, QuotaDemand? demand, CancellationToken cancellationToken)
     {
         if (!HasDatabase())
         {
@@ -111,7 +111,7 @@ internal sealed partial class QuotaService(
         return Result.Success();
     }
 
-    public async Task<WorkspaceQuotasResponse> GetAsync(WorkspaceId workspace, CancellationToken cancellationToken)
+    public async Task<WorkspaceQuotasResponse> GetAsync(TenantId workspace, CancellationToken cancellationToken)
     {
         var quotas = new List<QuotaResponse>();
         foreach (var kind in QuotaKinds.All)
@@ -126,7 +126,7 @@ internal sealed partial class QuotaService(
     }
 
     /// <summary>Sets a workspace's own limits of a kind, or removes them when both are null.</summary>
-    public async Task<Result> SetAsync(WorkspaceId workspace, QuotaKind kind, SetQuotaRequest request, CancellationToken cancellationToken)
+    public async Task<Result> SetAsync(TenantId workspace, QuotaKind kind, SetQuotaRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (request.SoftLimit is < 0 || request.HardLimit is < 0 || (request.SoftLimit is { } soft && request.HardLimit is { } hard && soft > hard))
@@ -163,7 +163,7 @@ internal sealed partial class QuotaService(
     }
 
     /// <summary>The limits in effect: the workspace's own, else the platform's defaults.</summary>
-    public async Task<EffectiveQuota> EffectiveAsync(WorkspaceId workspace, QuotaKind kind, CancellationToken cancellationToken)
+    public async Task<EffectiveQuota> EffectiveAsync(TenantId workspace, QuotaKind kind, CancellationToken cancellationToken)
     {
         QuotaLimit? own;
         using (WorkspaceScope.Begin(workspace))
@@ -185,7 +185,7 @@ internal sealed partial class QuotaService(
     }
 
     /// <summary>The current use: the month's counter, or what the module that keeps it measures.</summary>
-    public async Task<long> UsedAsync(WorkspaceId workspace, QuotaKind kind, CancellationToken cancellationToken)
+    public async Task<long> UsedAsync(TenantId workspace, QuotaKind kind, CancellationToken cancellationToken)
     {
         if (_measures.FirstOrDefault(measure => measure.Kinds.Contains(kind)) is not { } found)
         {
@@ -218,7 +218,7 @@ internal sealed partial class QuotaService(
     };
 
     // A quota measured as a state warns once each time it reaches its soft limit: its warning is forgotten when it falls back.
-    private async Task WarnOfStateAsync(WorkspaceId workspace, EffectiveQuota quota, long used, long soft, CancellationToken cancellationToken)
+    private async Task WarnOfStateAsync(TenantId workspace, EffectiveQuota quota, long used, long soft, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         using (WorkspaceScope.Begin(workspace))
@@ -234,7 +234,7 @@ internal sealed partial class QuotaService(
 
             await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
             await context.Database.ExecuteSqlAsync(
-                $"INSERT INTO quota_usage (workspace_id, kind, period_start, used, updated_at) VALUES ({workspace.Value}, {quota.Kind.ToString()}, {QuotaCounter.NoPeriod}, 0, {now}) ON CONFLICT (workspace_id, kind, period_start) DO NOTHING",
+                $"INSERT INTO quota_usage (tenant_id, kind, period_start, used, updated_at) VALUES ({workspace.Value}, {quota.Kind.ToString()}, {QuotaCounter.NoPeriod}, 0, {now}) ON CONFLICT (tenant_id, kind, period_start) DO NOTHING",
                 cancellationToken).ConfigureAwait(false);
             await WarnOnceAsync(context, workspace, quota, QuotaCounter.NoPeriod, used, soft, now, cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -242,10 +242,10 @@ internal sealed partial class QuotaService(
     }
 
     // Only the first to mark the period's row warns: the update of a row not yet warned is the lock.
-    private async Task WarnOnceAsync(PlatformDbContext context, WorkspaceId workspace, EffectiveQuota quota, DateOnly period, long used, long soft, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task WarnOnceAsync(PlatformDbContext context, TenantId workspace, EffectiveQuota quota, DateOnly period, long used, long soft, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var marked = await context.Database.ExecuteSqlAsync(
-            $"UPDATE quota_usage SET warned_at = {now} WHERE workspace_id = {workspace.Value} AND kind = {quota.Kind.ToString()} AND period_start = {period} AND warned_at IS NULL",
+            $"UPDATE quota_usage SET warned_at = {now} WHERE tenant_id = {workspace.Value} AND kind = {quota.Kind.ToString()} AND period_start = {period} AND warned_at IS NULL",
             cancellationToken).ConfigureAwait(false);
         if (marked == 0)
         {
@@ -274,8 +274,8 @@ internal sealed partial class QuotaService(
     }
 
     [LoggerMessage(EventId = 1, Level = LogLevel.Information, Message = "Workspace {Workspace} reached the soft limit of its {Kind} quota: {Used} of {Soft}.")]
-    private static partial void LogWarned(ILogger logger, WorkspaceId workspace, QuotaKind kind, long used, long soft);
+    private static partial void LogWarned(ILogger logger, TenantId workspace, QuotaKind kind, long used, long soft);
 
     [LoggerMessage(EventId = 2, Level = LogLevel.Information, Message = "Workspace {Workspace} was refused new work by its {Kind} quota: {Used} of {Hard}.")]
-    private static partial void LogRefused(ILogger logger, WorkspaceId workspace, QuotaKind kind, long used, long hard);
+    private static partial void LogRefused(ILogger logger, TenantId workspace, QuotaKind kind, long used, long hard);
 }

@@ -56,7 +56,7 @@ internal sealed class Artifacts(CompilationDbContext context, INavigationService
         compiled == ArtifactStore.ToCompiled(row) ? row : new Artifact
         {
             Id = row.Id,
-            WorkspaceId = row.WorkspaceId,
+            TenantId = row.TenantId,
             DatasetId = row.DatasetId,
             DocumentId = row.DocumentId,
             Kind = row.Kind,

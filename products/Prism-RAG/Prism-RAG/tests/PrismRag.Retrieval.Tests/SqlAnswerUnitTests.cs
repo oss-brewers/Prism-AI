@@ -133,7 +133,7 @@ public sealed class SqlAnswerUnitTests : IDisposable
     [Fact]
     public void The_prompt__describes_each_dataset_s_columns__with_samples_cut_short()
     {
-        var dataset = new SearchableDataset(DatasetId.New(), WorkspaceId.New(), "Orders", "en", RetrievalHarness.Model, RetrievalHarness.Dimensions, 0);
+        var dataset = new SearchableDataset(DatasetId.New(), TenantId.New(), "Orders", "en", RetrievalHarness.Model, RetrievalHarness.Dimensions, 0);
 
         var prompt = SqlAnswerService.Prompt("How many?", [(dataset, [new RowColumn("Note", "text", [new string('n', 80)]), new RowColumn("Empty", "text", [])])]);
 

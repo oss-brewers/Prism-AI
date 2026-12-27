@@ -50,13 +50,19 @@ internal sealed class CollectionLayout
     /// <summary>True for a text field of the collection.</summary>
     public bool IsText(string name) => _fields.TryGetValue(name, out var field) && field.Type == FieldType.Text;
 
-    /// <summary>The id of a record's point: a hash of its workspace and id, so that the same id in two workspaces is two points.</summary>
-    public static Guid PointId(WorkspaceId workspace, string recordId)
+    /// <summary>
+    /// The id of a record's point: a hash of its tenant's UTF-8 bytes, a zero byte and its id's UTF-8 bytes, so that the
+    /// same id in two tenants is two points. The zero byte cannot occur in a tenant, so no two pairs give the same bytes.
+    /// </summary>
+    public static Guid PointId(TenantId tenant, string recordId)
     {
         ArgumentNullException.ThrowIfNull(recordId);
-        var bytes = new byte[16 + Encoding.UTF8.GetMaxByteCount(recordId.Length)];
-        workspace.Value.TryWriteBytes(bytes);
-        var length = 16 + Encoding.UTF8.GetBytes(recordId, bytes.AsSpan(16));
+        var tenantText = tenant.Value;
+        var tenantLength = Encoding.UTF8.GetByteCount(tenantText);
+        var bytes = new byte[tenantLength + 1 + Encoding.UTF8.GetMaxByteCount(recordId.Length)];
+        Encoding.UTF8.GetBytes(tenantText, bytes);
+        bytes[tenantLength] = 0;
+        var length = tenantLength + 1 + Encoding.UTF8.GetBytes(recordId, bytes.AsSpan(tenantLength + 1));
         Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
         SHA256.HashData(bytes.AsSpan(0, length), hash);
 

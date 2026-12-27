@@ -24,7 +24,7 @@ public sealed class UploadConcurrencyTests(KnowledgeHost fixture) : IClassFixtur
     {
         var dataset = DatasetId.Parse(await Uploads.DatasetAsync(fixture, "Concurrent"));
         await using var scope = fixture.Host.App.Services.CreateAsyncScope();
-        using var acting = WorkspaceScope.Begin(WorkspaceId.Parse(fixture.Team));
+        using var acting = WorkspaceScope.Begin(TenantId.Parse(fixture.Team));
         var uploader = scope.ServiceProvider.GetRequiredService<DocumentUploader>();
 
         var uploaded = await uploader.UploadAsync(dataset, FilesAsync(dataset, Cancellation), autoParse: false, expectedSha256: null, Cancellation);

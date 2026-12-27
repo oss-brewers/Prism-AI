@@ -33,7 +33,7 @@ internal sealed class CompilationTrial(IEnumerable<IKnowledgeCompiler> compilers
             return file.Error;
         }
 
-        var workspace = services.GetService<PrismRag.Abstractions.Access.IKnowledgeContext>()?.Current ?? WorkspaceId.New();
+        var workspace = services.GetService<PrismRag.Abstractions.Access.IKnowledgeContext>()?.Current ?? TenantId.New();
         var document = DocumentId.New();
         var chunks = Chunks(document, Encoding.UTF8.GetString(file.Value.Content.Span));
         var entries = JsonNode.Parse(trial.Template.Document.GetRawText())?["compilers"] as JsonArray ?? [];
@@ -105,7 +105,7 @@ internal sealed class CompilationTrial(IEnumerable<IKnowledgeCompiler> compilers
     ];
 
     // A compilation over the sample, kept in memory.
-    private sealed class TrialContext(WorkspaceId workspace, DocumentId document, JsonElement settings, IChatClient? chat, IReadOnlyList<Chunk> chunks) : CompilationContext
+    private sealed class TrialContext(TenantId workspace, DocumentId document, JsonElement settings, IChatClient? chat, IReadOnlyList<Chunk> chunks) : CompilationContext
     {
         private readonly Dictionary<string, string> _cache = new(StringComparer.Ordinal);
 
@@ -115,7 +115,7 @@ internal sealed class CompilationTrial(IEnumerable<IKnowledgeCompiler> compilers
 
         public override ICompilerExtraction? Extraction => Extractions;
 
-        public override WorkspaceId Workspace => workspace;
+        public override TenantId Workspace => workspace;
 
         public override DatasetId Dataset { get; } = DatasetId.New();
 

@@ -42,7 +42,7 @@ public enum UsageKind
 public sealed record UsageRecord
 {
     /// <summary>The workspace the call was made for.</summary>
-    public required WorkspaceId Workspace { get; init; }
+    public required TenantId Workspace { get; init; }
 
     /// <summary>What kind of work was done.</summary>
     public required UsageKind Kind { get; init; }

@@ -384,7 +384,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
     }
 
     // The permission filter has resolved the workspace, and the dataset where the route names one, before a handler runs.
-    private static WorkspaceId Workspace(IKnowledgeContext workspace) => workspace.Current.GetValueOrDefault();
+    private static TenantId Workspace(IKnowledgeContext workspace) => workspace.Current.GetValueOrDefault();
 
     private static DatasetId Dataset(string datasetId) => DatasetId.Parse(datasetId);
 

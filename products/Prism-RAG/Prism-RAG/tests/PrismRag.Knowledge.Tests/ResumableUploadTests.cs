@@ -96,7 +96,7 @@ public sealed class ResumableUploadTests(KnowledgeHost fixture) : IClassFixture<
     public async Task A_session_for_a_dataset_that_is_gone__is_refused()
     {
         await using var scope = fixture.Host.App.Services.CreateAsyncScope();
-        using var acting = WorkspaceScope.Begin(WorkspaceId.Parse(fixture.Team));
+        using var acting = WorkspaceScope.Begin(TenantId.Parse(fixture.Team));
 
         var result = await scope.ServiceProvider.GetRequiredService<ResumableUploadService>().CreateAsync(DatasetId.New(), new CreateUploadRequest("a.txt", 1), Cancellation);
 
@@ -249,7 +249,7 @@ public sealed class PartsStreamTests
     private static async Task<(Testing.Plugins.InMemoryBlobStore Store, BlobKey[] Keys)> PartsAsync(params string[] parts)
     {
         var store = new Testing.Plugins.InMemoryBlobStore();
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var keys = parts.Select((_, index) => BlobKey.Temporary(workspace, $"part-{index}")).ToArray();
         for (var index = 0; index < parts.Length; index++)
         {

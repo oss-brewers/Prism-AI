@@ -69,7 +69,7 @@ public sealed class EngineTranslatorTests
     [Fact]
     public void The_scope__names_the_workspace_and_datasets_and_leaves_out_what_is_switched_off()
     {
-        var scope = new IndexScope(WorkspaceId.New(), DatasetId.New(), DatasetId.New());
+        var scope = new IndexScope(TenantId.New(), DatasetId.New(), DatasetId.New());
 
         var available = EngineQueries.Scope(scope, includeUnavailable: false, null, _layout, _languages).ToJsonString();
         var all = EngineQueries.Scope(scope, includeUnavailable: true, PortFilter.Eq(IndexFields.Kind, "x"), _layout, _languages).ToJsonString();
@@ -141,13 +141,13 @@ public sealed class EngineTranslatorTests
     }
 
     [Fact]
-    public void A_record_id__names_its_document_with_the_workspace__and_a_long_one_by_its_hash()
+    public void A_record_id__names_its_document_with_the_tenant__and_a_long_one_by_its_hash()
     {
-        var workspace = WorkspaceId.New();
+        var workspace = new TenantId("acme.eu-1");
 
-        EngineLayout.DocumentId(workspace, "c1").Should().Be($"{workspace.Value:N}:c1");
-        EngineLayout.DocumentId(workspace, new string('x', 600)).Should().StartWith($"{workspace.Value:N}:#").And.HaveLength(32 + 2 + 64);
-        EngineLayout.DocumentId(WorkspaceId.New(), "c1").Should().NotBe(EngineLayout.DocumentId(workspace, "c1"));
+        EngineLayout.DocumentId(workspace, "c1").Should().Be("acme.eu-1:c1");
+        EngineLayout.DocumentId(workspace, new string('x', 600)).Should().StartWith("acme.eu-1:#").And.HaveLength(9 + 2 + 64);
+        EngineLayout.DocumentId(TenantId.New(), "c1").Should().NotBe(EngineLayout.DocumentId(workspace, "c1"));
     }
 
     [Fact]
@@ -166,7 +166,7 @@ public sealed class EngineTranslatorTests
     [Fact]
     public void A_record__becomes_a_document_with_its_copies_and_leaves__and_comes_back_typed()
     {
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var record = new IndexRecord
         {
             Id = "r1",
@@ -235,7 +235,7 @@ public sealed class EngineTranslatorTests
         EngineCodec.ToFilterValue(1.5).Should().Be((PrismRag.Abstractions.Search.FilterValue)1.5);
         EngineCodec.ToFilterValue(DateTimeOffset.UnixEpoch).Should().Be((PrismRag.Abstractions.Search.FilterValue)DateTimeOffset.UnixEpoch);
         EngineCodec.TryInstant("12", out _).Should().BeFalse();
-        EngineCodec.PlatformId(IndexFields.WorkspaceId, Guid.Empty.ToString()).Should().Be(new WorkspaceId(Guid.Empty).ToString());
+        EngineCodec.PlatformId(IndexFields.TenantId, Guid.Empty.ToString()).Should().Be(Guid.Empty.ToString(), "the tenant is an opaque string, kept as written");
         EngineCodec.PlatformId(IndexFields.DatasetId, Guid.Empty.ToString()).Should().Be(new DatasetId(Guid.Empty).ToString());
         EngineCodec.PlatformId(IndexFields.DatasetId, "ds_x").Should().Be("ds_x");
         EngineCodec.LeafText(null).Should().BeEmpty();
@@ -263,7 +263,7 @@ public sealed class EngineTranslatorTests
     public void The_fusion_and_the_rank_features__follow_the_platforms_definitions()
     {
         static SearchHit Hit(string id, double score, IReadOnlyDictionary<string, object?>? fields = null) =>
-            new(new IndexRecord { Id = id, Workspace = WorkspaceId.New(), Dataset = DatasetId.New(), Fields = fields ?? new Dictionary<string, object?>() }, score);
+            new(new IndexRecord { Id = id, Workspace = TenantId.New(), Dataset = DatasetId.New(), Fields = fields ?? new Dictionary<string, object?>() }, score);
 
         var weighted = EngineSearchIndex.Fuse([Hit("a", 2), Hit("b", 1)], [Hit("b", 0.5), Hit("c", 0.5)], FusionSpec.WeightedSum(0.7, 0.3));
         var reciprocal = EngineSearchIndex.Fuse([Hit("a", 2)], [], FusionSpec.ReciprocalRank(1));

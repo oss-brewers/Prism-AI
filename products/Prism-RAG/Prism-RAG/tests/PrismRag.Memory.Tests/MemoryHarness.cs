@@ -128,7 +128,7 @@ internal sealed class MemoryHarness : IAsyncDisposable
 
     public ServiceProvider Provider { get; private set; } = null!;
 
-    public WorkspaceId Workspace { get; } = WorkspaceId.New();
+    public TenantId Workspace { get; } = TenantId.New();
 
     public UserId Owner { get; } = UserId.New();
 
@@ -165,7 +165,7 @@ internal sealed class MemoryHarness : IAsyncDisposable
     }
 
     /// <summary>Runs work in the harness's workspace, as its owner, in a scope of its own.</summary>
-    public async Task<T> InAsync<T>(Func<IServiceProvider, Task<T>> work, WorkspaceId? workspace = null)
+    public async Task<T> InAsync<T>(Func<IServiceProvider, Task<T>> work, TenantId? workspace = null)
     {
         ArgumentNullException.ThrowIfNull(work);
         using (WorkspaceScope.Begin(workspace ?? Workspace, Owner, WorkspaceRole.Owner))
@@ -175,7 +175,7 @@ internal sealed class MemoryHarness : IAsyncDisposable
         }
     }
 
-    public Task InAsync(Func<IServiceProvider, Task> work, WorkspaceId? workspace = null) =>
+    public Task InAsync(Func<IServiceProvider, Task> work, TenantId? workspace = null) =>
         InAsync(async services =>
         {
             await work(services);
@@ -210,7 +210,7 @@ internal sealed class MemoryHarness : IAsyncDisposable
         });
 
     /// <summary>Searches memories, as an agent would.</summary>
-    public Task<Result<IReadOnlyList<MemoryHit>>> SearchAsync(MemoryQuery query, WorkspaceId? workspace = null) =>
+    public Task<Result<IReadOnlyList<MemoryHit>>> SearchAsync(MemoryQuery query, TenantId? workspace = null) =>
         InAsync(services => services.GetRequiredService<IMemoryService>().SearchAsync(query, TestContext.Current.CancellationToken), workspace);
 
     /// <summary>A value of the database, read as its owner, past row-level security.</summary>

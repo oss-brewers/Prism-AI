@@ -27,7 +27,7 @@ public sealed class ParserHostProtocolTests
         new CancelMessage { Id = "op-1" },
         new ShutdownMessage(),
         new ProgressMessage("parse", 0.5, "page 3 of 6") { Id = "op-1" },
-        new ResultMessage { Id = "op-1", ResultFile = "parsed.json", Blobs = [new ParserHostBlob("ws/a/doc/b/img/c.png", "blobs/00001", "image/png")] },
+        new ResultMessage { Id = "op-1", ResultFile = "parsed.json", Blobs = [new ParserHostBlob("t/a/doc/b/img/c.png", "blobs/00001", "image/png")] },
         new ErrorMessage(ParserHostErrorKind.Transient, "Busy.", "parse.busy") { Id = "op-1" },
     ];
 

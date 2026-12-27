@@ -123,7 +123,7 @@ public sealed class InMemorySearchIndexProvider : ISearchIndexProvider
     internal sealed class Collection(InMemorySearchIndexProvider provider, CollectionSpec spec) : ISearchIndex
     {
         private readonly Lock _gate = new();
-        private readonly Dictionary<(WorkspaceId Workspace, string Id), Entry> _entries = [];
+        private readonly Dictionary<(TenantId Workspace, string Id), Entry> _entries = [];
         private CollectionSpec _spec = spec;
         private int _searches;
 
@@ -385,7 +385,7 @@ internal static class RecordFields
         {
             case IndexFields.Id:
                 return record.Id;
-            case IndexFields.WorkspaceId:
+            case IndexFields.TenantId:
                 return record.Workspace.ToString();
             case IndexFields.DatasetId:
                 return record.Dataset.ToString();

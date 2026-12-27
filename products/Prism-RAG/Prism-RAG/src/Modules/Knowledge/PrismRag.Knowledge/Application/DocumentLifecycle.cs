@@ -127,7 +127,7 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IKnowledgeAu
         var existing = await context.DocumentGenerations.FirstOrDefaultAsync(row => row.DocumentId == document && row.Generation == generation, cancellationToken).ConfigureAwait(false);
         if (existing is null)
         {
-            context.DocumentGenerations.Add(DocumentGeneration.Begin(new IdFactory(timeProvider).NewGuid(), found.WorkspaceId, document, generation, configHash, content));
+            context.DocumentGenerations.Add(DocumentGeneration.Begin(new IdFactory(timeProvider).NewGuid(), found.TenantId, document, generation, configHash, content));
         }
         else
         {
@@ -152,7 +152,7 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IKnowledgeAu
                          join dataset in context.Datasets.Live() on found.DatasetId equals dataset.Id
                          select new
                          {
-                             Context = new DocumentIndexContext(found.Id, found.WorkspaceId, found.DatasetId, found.Name, found.Enabled, dataset.Priority, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, found.ActiveGeneration),
+                             Context = new DocumentIndexContext(found.Id, found.TenantId, found.DatasetId, found.Name, found.Enabled, dataset.Priority, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, found.ActiveGeneration),
                              dataset.ParsingMode,
                              found.Metadata,
                              found.SourceUrl,
@@ -291,7 +291,7 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IKnowledgeAu
 
         context.DatasetRows.RemoveRange(await context.DatasetRows.Where(row => row.DocumentId == document && row.Generation == generation).ToListAsync(cancellationToken).ConfigureAwait(false));
         var ids = new IdFactory(timeProvider);
-        context.DatasetRows.AddRange(rows.Select(row => DatasetRowRecord.Create(ids.NewGuid(), found.WorkspaceId, found.DatasetId, document, generation, row.RowIndex, row.Fields)));
+        context.DatasetRows.AddRange(rows.Select(row => DatasetRowRecord.Create(ids.NewGuid(), found.TenantId, found.DatasetId, document, generation, row.RowIndex, row.Fields)));
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }

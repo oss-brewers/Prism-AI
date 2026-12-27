@@ -28,14 +28,14 @@ public sealed class OutboxMessage
     public const string AuditKind = "audit";
 
     /// <summary>Creates a message.</summary>
-    public OutboxMessage(Guid id, string kind, string type, string? destination, string payload, WorkspaceId? workspaceId, string? traceParent, string orderingKey, DateTimeOffset occurredAt)
+    public OutboxMessage(Guid id, string kind, string type, string? destination, string payload, TenantId? tenantId, string? traceParent, string orderingKey, DateTimeOffset occurredAt)
     {
         Id = id;
         Kind = kind;
         Type = type;
         Destination = destination;
         Payload = payload;
-        WorkspaceId = workspaceId;
+        TenantId = tenantId;
         TraceParent = traceParent;
         OrderingKey = orderingKey;
         OccurredAt = occurredAt;
@@ -61,7 +61,7 @@ public sealed class OutboxMessage
     public string Payload { get; private set; }
 
     /// <summary>The workspace the message belongs to, carried to its consumers.</summary>
-    public WorkspaceId? WorkspaceId { get; private set; }
+    public TenantId? TenantId { get; private set; }
 
     /// <summary>The W3C trace context of the change, so that consumers continue its trace.</summary>
     public string? TraceParent { get; private set; }
@@ -117,7 +117,7 @@ public static class PlatformTables
     public const string OutboxChannel = "prismrag_outbox";
 
     /// <summary>
-    /// The outbox table. Its <c>workspace_id</c> routes a message to its consumers' workspace and is not an
+    /// The outbox table. Its <c>tenant_id</c> routes a message to its consumers' workspace and is not an
     /// isolation boundary: only the dispatcher reads the table, across every workspace, so it has no row-level
     /// security.
     /// </summary>
@@ -168,10 +168,10 @@ public static class PlatformTables
 /// The workspace the event concerns, when it is not the aggregate's nor the current scope's: a workspace's own
 /// events are published in that workspace, so that their consumers act in it.
 /// </param>
-public readonly record struct OutgoingEvent(string Type, object Payload, WorkspaceId? Workspace = null)
+public readonly record struct OutgoingEvent(string Type, object Payload, TenantId? Workspace = null)
 {
     /// <summary>The outgoing form of a payload, under the type name it declares, in the given workspace if any.</summary>
-    public static OutgoingEvent Of<TEvent>(TEvent payload, WorkspaceId? workspace = null)
+    public static OutgoingEvent Of<TEvent>(TEvent payload, TenantId? workspace = null)
         where TEvent : IIntegrationEventPayload
     {
         ArgumentNullException.ThrowIfNull(payload);
@@ -305,7 +305,7 @@ public sealed class OutboxInterceptor(IEnumerable<IIntegrationEventMapper> mappe
         }
 
         var trace = Activity.Current?.Id;
-        var pending = new List<(OutgoingEvent Event, WorkspaceId? Workspace, string OrderingKey, DateTimeOffset OccurredAt)>();
+        var pending = new List<(OutgoingEvent Event, TenantId? Workspace, string OrderingKey, DateTimeOffset OccurredAt)>();
         foreach (var entry in context.ChangeTracker.Entries<IHasDomainEvents>().ToList())
         {
             if (entry.Entity.DomainEvents.Count == 0)
@@ -315,7 +315,7 @@ public sealed class OutboxInterceptor(IEnumerable<IIntegrationEventMapper> mappe
 
             var key = entry.Metadata.FindPrimaryKey()!.Properties.Select(property => entry.Property(property.Name).CurrentValue);
             var orderingKey = $"{entry.Metadata.ClrType.Name}:{string.Join(",", key)}";
-            var workspace = (entry.Entity as IWorkspaceOwned)?.WorkspaceId ?? WorkspaceScope.CurrentWorkspace;
+            var workspace = (entry.Entity as ITenantOwned)?.TenantId ?? WorkspaceScope.CurrentWorkspace;
             foreach (var domainEvent in entry.Entity.TakeDomainEvents())
             {
                 foreach (var outgoing in _mappers.SelectMany(mapper => mapper.Map(domainEvent)))

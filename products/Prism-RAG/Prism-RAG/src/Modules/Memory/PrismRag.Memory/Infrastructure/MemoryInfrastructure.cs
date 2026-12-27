@@ -44,7 +44,7 @@ internal sealed class MemoryConfiguration : IEntityTypeConfiguration<MemoryAggre
         builder.Property(memory => memory.ForgettingPolicy).HasMaxLength(16);
         builder.Property(memory => memory.Isolation).HasMaxLength(16);
         builder.Property(memory => memory.Extraction).HasColumnType("jsonb");
-        builder.HasIndex(memory => new { memory.WorkspaceId, memory.Name });
+        builder.HasIndex(memory => new { memory.TenantId, memory.Name });
     }
 }
 
@@ -101,9 +101,9 @@ internal sealed class MemoryRefResolver(MemoryDbContext context) : IResourceRefR
         }
 
         var found = await context.Memories.Where(memory => memory.Id == id)
-            .Select(memory => new { memory.WorkspaceId, memory.OwnerUserId, memory.SharingScope })
+            .Select(memory => new { memory.TenantId, memory.OwnerUserId, memory.SharingScope })
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return found is null ? null : new ResourceRef(found.WorkspaceId, MemoryResources.Memory, id.ToString(), found.OwnerUserId, found.SharingScope);
+        return found is null ? null : new ResourceRef(found.TenantId, MemoryResources.Memory, id.ToString(), found.OwnerUserId, found.SharingScope);
     }
 }
 
@@ -112,7 +112,7 @@ internal sealed class MemoryQuotaMeasure(Microsoft.Extensions.DependencyInjectio
 {
     public IReadOnlyCollection<PrismRag.Abstractions.Operations.QuotaKind> Kinds { get; } = [PrismRag.Abstractions.Operations.QuotaKind.Memories];
 
-    public async Task<long> MeasureAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.Abstractions.Operations.QuotaKind kind, CancellationToken cancellationToken)
+    public async Task<long> MeasureAsync(PrismRag.SharedKernel.Ids.TenantId workspace, PrismRag.Abstractions.Operations.QuotaKind kind, CancellationToken cancellationToken)
     {
         using (PrismRag.Infrastructure.Tenancy.WorkspaceScope.Begin(workspace))
         {

@@ -46,7 +46,7 @@ public sealed class EndpointSecurityTests
     {
         await using var app = await StartAsync(decision);
 
-        var response = await app.GetTestClient().GetAsync(new Uri($"/api/v1/workspaces/{WorkspaceId.New()}/thing", UriKind.Relative), Cancellation);
+        var response = await app.GetTestClient().GetAsync(new Uri($"/api/v1/workspaces/{TenantId.New()}/thing", UriKind.Relative), Cancellation);
 
         response.StatusCode.Should().Be(status);
         if (code is not null)
@@ -60,7 +60,7 @@ public sealed class EndpointSecurityTests
     {
         var service = new Decisions(PermissionDecision.Allow);
         await using var app = await StartAsync(service);
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
 
         await app.GetTestClient().GetAsync(new Uri($"/api/v1/workspaces/{workspace}/thing", UriKind.Relative), Cancellation);
 
@@ -73,7 +73,7 @@ public sealed class EndpointSecurityTests
         var service = new Decisions(PermissionDecision.Allow);
         await using var app = await StartAsync(service);
 
-        var response = await app.GetTestClient().GetAsync(new Uri("/api/v1/workspaces/not-an-id/thing", UriKind.Relative), Cancellation);
+        var response = await app.GetTestClient().GetAsync(new Uri("/api/v1/workspaces/not%20an%20id!/thing", UriKind.Relative), Cancellation);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         service.Asked.Should().BeEmpty();
@@ -83,7 +83,7 @@ public sealed class EndpointSecurityTests
     public async Task Resolver__without_a_route_value__takes_the_workspace_the_request_acts_in__or_none()
     {
         var resolver = new WorkspaceResourceResolver();
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var context = new DefaultHttpContext { RequestServices = new ServiceCollection().AddPrismRagTenancy().AddLogging().BuildServiceProvider() };
 
         var none = await resolver.ResolveAsync(context, Cancellation);

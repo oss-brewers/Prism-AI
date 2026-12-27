@@ -31,22 +31,22 @@ public sealed class VaultStoreTests
     public async Task An_entry_moved_to_another_scope_or_changed__does_not_decrypt__and_a_foreign_reference_is_refused()
     {
         using var store = new VaultSecretStore(await Emulators.VaultAsync(), Emulators.Clients, TimeProvider.System, NullLogger<VaultSecretStore>.Instance);
-        var mine = WorkspaceId.New();
+        var mine = TenantId.FromGuid(Guid.CreateVersion7());
         var reference = await store.StoreAsync(SecretScope.ForWorkspace(mine), "api-key", "the value", Cancellation);
         var entry = reference.Value["vault:".Length..];
         var stored = (await store.Client.GetAsync(entry, Cancellation))!;
-        var elsewhere = entry.Replace(mine.Value.ToString("N"), WorkspaceId.New().Value.ToString("N"), StringComparison.Ordinal);
+        var elsewhere = entry.Replace(Guid.Parse(mine.Value).ToString("N"), Guid.CreateVersion7().ToString("N"), StringComparison.Ordinal);
         await store.Client.PutAsync(elsewhere, stored, Cancellation);
         var tampered = JsonNode.Parse(stored)!;
         tampered["ciphertext"] = Convert.ToBase64String(new byte[Convert.FromBase64String(tampered["ciphertext"]!.GetValue<string>()).Length]);
         await store.Client.PutAsync(entry, tampered.ToJsonString(), Cancellation);
-        await store.Client.PutAsync(entry.Replace(mine.Value.ToString("N"), "platform", StringComparison.Ordinal), "not an entry", Cancellation);
+        await store.Client.PutAsync(entry.Replace(Guid.Parse(mine.Value).ToString("N"), "platform", StringComparison.Ordinal), "not an entry", Cancellation);
 
         await FluentActions.Awaiting(() => store.RevealAsync(new SecretRef("vault:" + elsewhere), Cancellation)).Should().ThrowAsync<PermanentPortException>();
         await FluentActions.Awaiting(() => store.RevealAsync(reference, Cancellation)).Should().ThrowAsync<PermanentPortException>();
         await FluentActions.Awaiting(() => store.RevealAsync(new SecretRef("dp:0123"), Cancellation)).Should().ThrowAsync<PermanentPortException>();
         await FluentActions.Awaiting(() => store.RevealAsync(new SecretRef("vault:prismrag-x-y"), Cancellation)).Should().ThrowAsync<PermanentPortException>();
-        await FluentActions.Awaiting(() => store.RevealAsync(new SecretRef("vault:" + entry.Replace(mine.Value.ToString("N"), "platform", StringComparison.Ordinal)), Cancellation))
+        await FluentActions.Awaiting(() => store.RevealAsync(new SecretRef("vault:" + entry.Replace(Guid.Parse(mine.Value).ToString("N"), "platform", StringComparison.Ordinal)), Cancellation))
             .Should().ThrowAsync<PermanentPortException>();
         await FluentActions.Awaiting(() => store.RotateKeysAsync(Cancellation)).Should().ThrowAsync<PermanentPortException>("an entry not written by the store is not rewrapped silently");
     }
@@ -187,7 +187,7 @@ public sealed class AwsStoreTests
         var options = await Emulators.AwsAsync();
         options.ForceDeleteWithoutRecovery = false;
         using var store = new AwsSecretStore(options, TimeProvider.System, NullLogger<AwsSecretStore>.Instance);
-        var reference = await store.StoreAsync(SecretScope.ForWorkspace(WorkspaceId.New()), "api-key", "value", Cancellation);
+        var reference = await store.StoreAsync(SecretScope.ForWorkspace(TenantId.New()), "api-key", "value", Cancellation);
 
         await store.DeleteAsync(reference, Cancellation);
         await store.DeleteAsync(reference, Cancellation);

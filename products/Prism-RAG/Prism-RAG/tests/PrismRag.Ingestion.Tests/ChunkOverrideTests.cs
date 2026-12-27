@@ -105,7 +105,7 @@ public sealed class DocumentMetadataTests
     [Fact]
     public void A_record__carries_its_chunks_id__whether_it_was_changed_by_hand__and_the_documents_metadata_under_its_own()
     {
-        var document = new DocumentIndexContext(DocumentId.New(), WorkspaceId.New(), DatasetId.New(), "notes.txt", true, 1, "en", "m@i@p", 4, 1)
+        var document = new DocumentIndexContext(DocumentId.New(), TenantId.New(), DatasetId.New(), "notes.txt", true, 1, "en", "m@i@p", 4, 1)
         {
             Metadata = new Dictionary<string, JsonElement> { ["department"] = JsonElement.Parse("\"Finance\"").Clone(), ["year"] = JsonElement.Parse("2023").Clone() },
         };
@@ -204,7 +204,7 @@ public sealed class OverrideLifecycleTests
         var (added, _) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, $"{path}/chunks", new { text = "Parking is free on Fridays." });
         var (_, warning) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, $"{path}/edits");
         await using (var scope = host.Host.App.Services.CreateAsyncScope())
-        using (WorkspaceScope.Begin(WorkspaceId.Parse(host.Team)))
+        using (WorkspaceScope.Begin(TenantId.Parse(host.Team)))
         {
             var started = await scope.ServiceProvider.GetRequiredService<IIngestionService>().StartAsync(DatasetId.Parse(host.Dataset), new IngestionDocumentsRequest([DocumentId.Parse(document)]), IngestionTriggers.Rebuild, TestContext.Current.CancellationToken);
             started.IsSuccess.Should().BeTrue();
@@ -235,7 +235,7 @@ public sealed class ChunkIndexerTests
     private static IndexRecord Record(IngestibleDocument document, object? text) => new()
     {
         Id = "manual",
-        Workspace = WorkspaceId.New(),
+        Workspace = TenantId.New(),
         Dataset = document.Dataset,
         Document = document.Id,
         Fields = new Dictionary<string, object?> { [IndexFields.Text] = text, [IndexFields.Kind] = "text" },

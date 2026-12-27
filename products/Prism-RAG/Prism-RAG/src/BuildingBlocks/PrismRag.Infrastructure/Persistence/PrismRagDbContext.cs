@@ -24,13 +24,13 @@ public abstract class PrismRagDbContext : DbContext
     /// The assemblies whose strongly typed ids get a converter: the shared kernel's, and the assembly of the
     /// derived context. A module whose ids live elsewhere adds that assembly.
     /// </summary>
-    protected virtual IEnumerable<Assembly> IdAssemblies => [typeof(WorkspaceId).Assembly, GetType().Assembly];
+    protected virtual IEnumerable<Assembly> IdAssemblies => [typeof(TenantId).Assembly, GetType().Assembly];
 
     /// <summary>
     /// The workspace the query filter of workspace-owned entities compares with: the current one, or the empty id
     /// outside a scope, which no row has. Public because the filter reads it from the context running the query.
     /// </summary>
-    public WorkspaceId WorkspaceFilterValue => WorkspaceScope.CurrentWorkspace ?? default;
+    public TenantId WorkspaceFilterValue => WorkspaceScope.CurrentWorkspace ?? default;
 
     /// <summary>
     /// Whether this context's migrations create the platform's tables, the outbox and the inbox. Only the

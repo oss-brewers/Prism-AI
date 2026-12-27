@@ -153,13 +153,13 @@ public sealed class TestIdentities
 
     private sealed class SourceDirectory(TestIdentities identities) : IPrincipalDirectory
     {
-        public ValueTask<IReadOnlyList<string>> ResolveAsync(WorkspaceId tenant, IReadOnlyCollection<string> sourcePrincipals, CancellationToken cancellationToken)
+        public ValueTask<IReadOnlyList<string>> ResolveAsync(TenantId tenant, IReadOnlyCollection<string> sourcePrincipals, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(sourcePrincipals);
             return ValueTask.FromResult<IReadOnlyList<string>>([.. sourcePrincipals.Select(principal => Map(tenant, principal))]);
         }
 
-        private string Map(WorkspaceId tenant, string principal) =>
+        private string Map(TenantId tenant, string principal) =>
             principal.StartsWith(SourcePrincipals.UserPrefix, StringComparison.OrdinalIgnoreCase)
             && identities._users.TryGetValue(principal[SourcePrincipals.UserPrefix.Length..], out var user)
             && identities._roles.ContainsKey((user.Id, tenant.ToString()))
@@ -167,7 +167,7 @@ public sealed class TestIdentities
                 : principal;
     }
 
-    private static string NewTenant() => StronglyTypedId.New<WorkspaceId>().ToString();
+    private static string NewTenant() => TenantId.New().ToString();
 
     private sealed class TokenHandler(TestIdentities identities, TestUser user) : DelegatingHandler
     {

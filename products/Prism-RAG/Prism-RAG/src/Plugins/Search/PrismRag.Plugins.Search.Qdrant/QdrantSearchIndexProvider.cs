@@ -219,7 +219,7 @@ internal sealed class QdrantSearchIndexProvider : ISearchIndexProvider, IDisposa
 
     private static IEnumerable<(string Key, PayloadSchemaType Type, PayloadIndexParams? Parameters)> ScopeIndexes() =>
     [
-        (IndexFields.WorkspaceId, PayloadSchemaType.Keyword, new PayloadIndexParams { KeywordIndexParams = new KeywordIndexParams { IsTenant = true } }),
+        (IndexFields.TenantId, PayloadSchemaType.Keyword, new PayloadIndexParams { KeywordIndexParams = new KeywordIndexParams { IsTenant = true } }),
         (IndexFields.DatasetId, PayloadSchemaType.Keyword, null),
         (IndexFields.DocumentId, PayloadSchemaType.Keyword, null),
         (PayloadCodec.IdKey, PayloadSchemaType.Keyword, null),

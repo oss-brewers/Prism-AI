@@ -515,7 +515,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
     };
 
     // Route values: the workspace given, its viewer as the member, and placeholders for the rest.
-    private async Task<string> FillAsync(string pattern, WorkspaceId workspace)
+    private async Task<string> FillAsync(string pattern, TenantId workspace)
     {
         await Task.CompletedTask;
         return RouteValue().Replace(pattern, match => match.Groups["name"].Value switch

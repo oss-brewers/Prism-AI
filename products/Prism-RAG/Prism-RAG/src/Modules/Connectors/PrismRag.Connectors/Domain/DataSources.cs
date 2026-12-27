@@ -34,7 +34,7 @@ internal sealed record OAuthPending(string State, string CodeVerifier, Uri Redir
 /// connector's schema, and its credential, kept in the secret store by reference. An OAuth source keeps the pending
 /// flow until the source answers. It belongs to its workspace, whose owners and admins manage it.
 /// </summary>
-internal sealed class DataSource : AggregateRoot<Guid>, IWorkspaceOwned
+internal sealed class DataSource : AggregateRoot<Guid>, ITenantOwned
 {
     public const int MaximumNameLength = 128;
 
@@ -46,7 +46,7 @@ internal sealed class DataSource : AggregateRoot<Guid>, IWorkspaceOwned
     {
     }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public string ConnectorId { get; private set; } = string.Empty;
 
@@ -73,10 +73,10 @@ internal sealed class DataSource : AggregateRoot<Guid>, IWorkspaceOwned
     public DateTimeOffset UpdatedAt { get; private set; }
 
     /// <summary>A new data source of the connector, its settings checked against the connector's schema by the caller.</summary>
-    public static Result<DataSource> Create(Guid id, WorkspaceId workspace, DataSourceRequest request, DateTimeOffset now)
+    public static Result<DataSource> Create(Guid id, TenantId workspace, DataSourceRequest request, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var source = new DataSource(id) { WorkspaceId = workspace, ConnectorId = request.ConnectorId.Trim(), CreatedAt = now };
+        var source = new DataSource(id) { TenantId = workspace, ConnectorId = request.ConnectorId.Trim(), CreatedAt = now };
         var applied = source.Apply(request, now);
         return applied.IsFailure ? applied.Error : source;
     }
@@ -211,7 +211,7 @@ internal static class LinkStatuses
 /// A link of a data source to a dataset (FR-CON-003): what of the source it brings in, how often it syncs and prunes,
 /// whether what it brings in is parsed at once, and the connector's checkpoint of the last batch it committed.
 /// </summary>
-internal sealed class Link : IWorkspaceOwned
+internal sealed class Link : ITenantOwned
 {
     public const string DefaultSchedule = "30m";
 
@@ -219,7 +219,7 @@ internal sealed class Link : IWorkspaceOwned
 
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public Guid DataSourceId { get; set; }
 
@@ -429,13 +429,13 @@ internal static class SyncRunStatuses
 }
 
 /// <summary>A run of a link: its kind, state, counters and the checkpoint it reached (FR-CON-007).</summary>
-internal sealed class SyncRun : IWorkspaceOwned, IHasDomainEvents
+internal sealed class SyncRun : ITenantOwned, IHasDomainEvents
 {
     private readonly List<IDomainEvent> _events = [];
 
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public Guid LinkId { get; set; }
 
@@ -464,7 +464,7 @@ internal sealed class SyncRun : IWorkspaceOwned, IHasDomainEvents
     public void Ended(Link link, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(link);
-        _events.Add(new SyncRunEnded(WorkspaceId, link.DataSourceId, link.Id, link.DatasetId, Id, Kind, Status, Counters, Error, now));
+        _events.Add(new SyncRunEnded(TenantId, link.DataSourceId, link.Id, link.DatasetId, Id, Kind, Status, Counters, Error, now));
     }
 
     public IReadOnlyList<IDomainEvent> TakeDomainEvents()
@@ -476,14 +476,14 @@ internal sealed class SyncRun : IWorkspaceOwned, IHasDomainEvents
 }
 
 /// <summary>A run of a sync or rebuild ended, with its outcome and counters.</summary>
-internal sealed record SyncRunEnded(WorkspaceId Workspace, Guid DataSource, Guid Link, DatasetId Dataset, Guid Run, string Kind, string Status, SyncCounters Counters, string? Error, DateTimeOffset OccurredAt) : IDomainEvent;
+internal sealed record SyncRunEnded(TenantId Workspace, Guid DataSource, Guid Link, DatasetId Dataset, Guid Run, string Kind, string Status, SyncCounters Counters, string? Error, DateTimeOffset OccurredAt) : IDomainEvent;
 
 /// <summary>An item of a link's source: which document it became, and the fingerprint it had then (FR-CON-006).</summary>
-internal sealed class SourceItemRecord : IWorkspaceOwned
+internal sealed class SourceItemRecord : ITenantOwned
 {
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public Guid LinkId { get; set; }
 

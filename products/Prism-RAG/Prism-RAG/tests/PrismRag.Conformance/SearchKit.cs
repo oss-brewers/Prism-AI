@@ -22,7 +22,7 @@ public sealed class RequiresCapabilityAttribute(object capability) : Attribute, 
 /// <param name="Document">The document the records of the main dataset belong to.</param>
 /// <param name="OtherWorkspace">Another workspace, which holds a record that must never be seen from the first.</param>
 /// <param name="OtherDataset">The dataset of that record.</param>
-public sealed record SearchKitCorpus(WorkspaceId Workspace, DatasetId Main, DatasetId Invoices, DocumentId Document, WorkspaceId OtherWorkspace, DatasetId OtherDataset)
+public sealed record SearchKitCorpus(TenantId Workspace, DatasetId Main, DatasetId Invoices, DocumentId Document, TenantId OtherWorkspace, DatasetId OtherDataset)
 {
     /// <summary>The scope of the ranking fixtures.</summary>
     public IndexScope Scope => new(Workspace, Main);
@@ -83,7 +83,7 @@ public static class SearchKit
     {
         ArgumentNullException.ThrowIfNull(provider);
 
-        var corpus = new SearchKitCorpus(WorkspaceId.New(), DatasetId.New(), DatasetId.New(), DocumentId.New(), WorkspaceId.New(), DatasetId.New());
+        var corpus = new SearchKitCorpus(TenantId.New(), DatasetId.New(), DatasetId.New(), DocumentId.New(), TenantId.New(), DatasetId.New());
         await provider.EnsureCollectionAsync(Spec, cancellationToken).ConfigureAwait(false);
         await provider.GetIndex(Collection).UpsertAsync(Records(corpus), cancellationToken).ConfigureAwait(false);
         return corpus;
@@ -163,7 +163,7 @@ public static class SearchKit
             Main("c5", 4, "installation guide", "Solar handbook", [0, 0, 1, 0], fields =>
             {
                 fields[IndexFields.Kind] = "table";
-                fields[IndexFields.ImageRef] = "ws/img/c5.png";
+                fields[IndexFields.ImageRef] = "t/img/c5.png";
                 fields[IndexFields.Pages] = new[] { 4, 5 };
             }),
 

@@ -36,7 +36,7 @@ public sealed class RetrievalOnPostgresTests
     private static async Task<RetrievalResponse> RetrieveAsync(IngestionApiHost host, UserId owner, string question, Func<RetrievalSettings, RetrievalSettings>? settings = null)
     {
         await using var scope = host.Host.App.Services.CreateAsyncScope();
-        using var acting = WorkspaceScope.Begin(WorkspaceId.Parse(host.Team), owner, WorkspaceRole.Owner);
+        using var acting = WorkspaceScope.Begin(TenantId.Parse(host.Team), owner, WorkspaceRole.Owner);
         var request = new RetrievalRequest(question, [DatasetId.Parse(host.Dataset)]) { Settings = settings?.Invoke(RetrievalSettings.Default) ?? RetrievalSettings.Default };
         var result = await scope.ServiceProvider.GetRequiredService<IRetrievalService>().RetrieveAsync(request, TestContext.Current.CancellationToken);
         result.IsSuccess.Should().BeTrue(result.IsSuccess ? string.Empty : result.Error.Message);

@@ -169,7 +169,7 @@ internal sealed class ParseStage : IIngestionStage
         { Reused = reused, Key = key };
     }
 
-    private static async Task<ParsedDocument> ParseAsync(StageExecution execution, IBlobStore blobs, WorkspaceId workspace, StageHandoff handoff, SourceFileInfo file, ParserOptions options, IDocumentParser parser, IModelResolver? resolver, CancellationToken cancellationToken)
+    private static async Task<ParsedDocument> ParseAsync(StageExecution execution, IBlobStore blobs, TenantId workspace, StageHandoff handoff, SourceFileInfo file, ParserOptions options, IDocumentParser parser, IModelResolver? resolver, CancellationToken cancellationToken)
     {
         var services = execution.Services;
         var temporary = Path.Combine(Path.GetTempPath(), $"prismrag-parse-{Guid.CreateVersion7():N}{Path.GetExtension(handoff.FileName)}");

@@ -70,7 +70,7 @@ public sealed class ConnectorJobFailureTests(ConnectorsApiHost host) : IClassFix
         await host.InTeamAsync(async services =>
         {
             var context = services.GetRequiredService<Infrastructure.ConnectorsDbContext>();
-            context.SyncRuns.Add(new SyncRun { Id = running, WorkspaceId = WorkspaceId.Parse(host.Team), LinkId = Guid.Parse(link), StartedAt = TimeProvider.System.GetUtcNow() });
+            context.SyncRuns.Add(new SyncRun { Id = running, TenantId = TenantId.Parse(host.Team), LinkId = Guid.Parse(link), StartedAt = TimeProvider.System.GetUtcNow() });
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
@@ -195,7 +195,7 @@ public sealed class ConnectorJobFailureTests(ConnectorsApiHost host) : IClassFix
         JobId = IdFactory.System.NewGuid().ToString("N"),
         Queue = SyncJob.Queue,
         JobType = type,
-        Workspace = WorkspaceId.Parse(host.Team),
+        Workspace = TenantId.Parse(host.Team),
         Routing = routing,
     };
 }

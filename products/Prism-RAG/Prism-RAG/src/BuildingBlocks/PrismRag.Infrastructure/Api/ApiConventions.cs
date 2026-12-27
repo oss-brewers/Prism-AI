@@ -156,7 +156,7 @@ public sealed class RateLimitingMiddleware : IMiddleware, IDisposable
             // stays in the window of its address.
             EndpointClass.PublicEmbed => (context.User.FindFirstValue(PrismRagClaimTypes.CredentialId) ?? "anonymous") + "@" + address,
             EndpointClass.Webhook => context.Request.Path.Value + "@" + address,
-            EndpointClass.Inference => (credential ?? address) + "|" + (context.User.FindFirstValue(PrismRagClaimTypes.Workspace) ?? context.Request.Headers[WorkspaceHeaders.WorkspaceId].ToString()),
+            EndpointClass.Inference => (credential ?? address) + "|" + (context.User.FindFirstValue(PrismRagClaimTypes.Workspace) ?? context.Request.Headers[WorkspaceHeaders.TenantId].ToString()),
             _ => credential ?? address,
         };
 

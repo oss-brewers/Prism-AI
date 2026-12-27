@@ -92,7 +92,7 @@ public sealed class PlatformWithoutDatabaseTests
     {
         using var services = new ServiceCollection().BuildServiceProvider();
         var quotas = new QuotaService(services.GetRequiredService<IServiceScopeFactory>(), new NoSettings(), [], TimeProvider.System, NullLogger<QuotaService>.Instance);
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
 
         var admitted = await quotas.AdmitAsync(workspace, QuotaAdmissionPoint.Upload, new QuotaDemand(StorageBytes: long.MaxValue, Documents: 1), Cancellation);
         var shown = await quotas.GetAsync(workspace, Cancellation);
@@ -109,15 +109,15 @@ public sealed class PlatformWithoutDatabaseTests
         var purger = new TemporaryBlobPurger();
 
         (await purger.WorkspacesWithDataBeforeAsync(DateTimeOffset.UnixEpoch, Cancellation)).Should().BeEmpty();
-        (await purger.PurgeAsync(WorkspaceId.New(), DateTimeOffset.UnixEpoch, Cancellation)).Should().Be(0);
+        (await purger.PurgeAsync(TenantId.New(), DateTimeOffset.UnixEpoch, Cancellation)).Should().Be(0);
         (await new TemporaryBlobPurger(new InMemoryBlobStore()).WorkspacesWithDataBeforeAsync(DateTimeOffset.UnixEpoch, Cancellation)).Should().BeEmpty("without the workspace directory nothing is listed");
     }
 
     private sealed class NoSettings : ISettings
     {
-        public Task<T> GetAsync<T>(SettingKey<T> key, WorkspaceId? workspace, CancellationToken cancellationToken) => Task.FromResult(key.Default);
+        public Task<T> GetAsync<T>(SettingKey<T> key, TenantId? workspace, CancellationToken cancellationToken) => Task.FromResult(key.Default);
 
-        public Task<Result> SetAsync<T>(SettingKey<T> key, T value, WorkspaceId? workspace, CancellationToken cancellationToken) => Task.FromResult(Result.Success());
+        public Task<Result> SetAsync<T>(SettingKey<T> key, T value, TenantId? workspace, CancellationToken cancellationToken) => Task.FromResult(Result.Success());
     }
 }
 

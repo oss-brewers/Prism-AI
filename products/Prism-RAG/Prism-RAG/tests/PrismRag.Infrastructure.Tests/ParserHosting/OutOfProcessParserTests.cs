@@ -17,7 +17,7 @@ public sealed class OutOfProcessParserTests : IDisposable
     private static readonly byte[] _image = [0x89, 0x50, 0x4E, 0x47, 9, 8, 7];
 
     private readonly string _root = Directory.CreateTempSubdirectory("prismrag-oop-").FullName;
-    private readonly WorkspaceId _workspace = WorkspaceId.New();
+    private readonly TenantId _workspace = TenantId.New();
     private readonly DocumentId _document = DocumentId.New();
     private readonly InMemoryBlobStore _blobs = new();
     private readonly FakeTimeProvider _time = new();

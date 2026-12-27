@@ -227,7 +227,7 @@ public sealed record SyncRequestedResponse(Guid Link, string Kind, bool Queued);
 /// <param name="Status">How it ended: <c>succeeded</c>, <c>failed</c> or <c>throttled</c>.</param>
 /// <param name="Counters">What it changed.</param>
 /// <param name="Error">Why it failed, if it did.</param>
-public sealed record SyncCompleted(WorkspaceId Workspace, Guid DataSource, Guid Link, DatasetId Dataset, Guid Run, string Kind, string Status, SyncCounters Counters, string? Error) : IIntegrationEventPayload
+public sealed record SyncCompleted(TenantId Workspace, Guid DataSource, Guid Link, DatasetId Dataset, Guid Run, string Kind, string Status, SyncCounters Counters, string? Error) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "connectors.sync_completed";

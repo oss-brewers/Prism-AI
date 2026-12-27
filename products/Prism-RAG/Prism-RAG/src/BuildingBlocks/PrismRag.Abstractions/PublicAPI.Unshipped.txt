@@ -16,45 +16,45 @@ PrismRag.Abstractions.Access.GrantPrincipalKinds
 PrismRag.Abstractions.Access.IAccessPrincipals
 PrismRag.Abstractions.Access.IAccessPrincipals.CurrentAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Access.CallerAccess!>!
 PrismRag.Abstractions.Access.IKnowledgeContext
-PrismRag.Abstractions.Access.IKnowledgeContext.Current.get -> PrismRag.SharedKernel.Ids.WorkspaceId?
+PrismRag.Abstractions.Access.IKnowledgeContext.Current.get -> PrismRag.SharedKernel.Ids.TenantId?
 PrismRag.Abstractions.Access.IKnowledgeContext.IsSystem.get -> bool
 PrismRag.Abstractions.Access.IKnowledgeContext.Principal.get -> PrismRag.Abstractions.Access.KnowledgePrincipal?
-PrismRag.Abstractions.Access.IKnowledgeContext.Tenant.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Access.IKnowledgeContext.Tenant.get -> PrismRag.SharedKernel.Ids.TenantId
 PrismRag.Abstractions.Access.IKnowledgeContext.User.get -> PrismRag.SharedKernel.Ids.UserId?
 PrismRag.Abstractions.Access.IMembershipLookup
-PrismRag.Abstractions.Access.IMembershipLookup.PersonalWorkspaceOfAsync(PrismRag.SharedKernel.Ids.UserId user, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Ids.WorkspaceId?>!
+PrismRag.Abstractions.Access.IMembershipLookup.PersonalWorkspaceOfAsync(PrismRag.SharedKernel.Ids.UserId user, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Ids.TenantId?>!
 PrismRag.Abstractions.Access.IShareable
 PrismRag.Abstractions.Access.IShareable.OwnerUserId.get -> PrismRag.SharedKernel.Ids.UserId
 PrismRag.Abstractions.Access.IShareable.SharingScope.get -> PrismRag.SharedKernel.SharingScope
 PrismRag.Abstractions.Access.IWorkspaceAccessPolicy
-PrismRag.Abstractions.Access.IWorkspaceAccessPolicy.CheckAsync(System.Security.Claims.ClaimsPrincipal! principal, PrismRag.SharedKernel.Ids.UserId user, PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<PrismRag.SharedKernel.Error?>
+PrismRag.Abstractions.Access.IWorkspaceAccessPolicy.CheckAsync(System.Security.Claims.ClaimsPrincipal! principal, PrismRag.SharedKernel.Ids.UserId user, PrismRag.SharedKernel.Ids.TenantId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<PrismRag.SharedKernel.Error?>
 PrismRag.Abstractions.Access.IWorkspaceContext
-PrismRag.Abstractions.Access.IWorkspaceContext.Current.get -> PrismRag.SharedKernel.Ids.WorkspaceId?
+PrismRag.Abstractions.Access.IWorkspaceContext.Current.get -> PrismRag.SharedKernel.Ids.TenantId?
 PrismRag.Abstractions.Access.IWorkspaceContext.IsSystem.get -> bool
 PrismRag.Abstractions.Access.IWorkspaceContext.Role.get -> PrismRag.SharedKernel.WorkspaceRole?
 PrismRag.Abstractions.Access.IWorkspaceContext.User.get -> PrismRag.SharedKernel.Ids.UserId?
 PrismRag.Abstractions.Access.IWorkspaceDirectory
-PrismRag.Abstractions.Access.IWorkspaceDirectory.IsActiveAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
-PrismRag.Abstractions.Access.IWorkspaceDirectory.ListAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.WorkspaceId>!>!
+PrismRag.Abstractions.Access.IWorkspaceDirectory.IsActiveAsync(PrismRag.SharedKernel.Ids.TenantId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+PrismRag.Abstractions.Access.IWorkspaceDirectory.ListAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.TenantId>!>!
 PrismRag.Abstractions.Access.IWorkspaceMembership
-PrismRag.Abstractions.Access.IWorkspaceMembership.RoleOfAsync(PrismRag.SharedKernel.Ids.UserId user, PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.WorkspaceRole?>!
+PrismRag.Abstractions.Access.IWorkspaceMembership.RoleOfAsync(PrismRag.SharedKernel.Ids.UserId user, PrismRag.SharedKernel.Ids.TenantId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.WorkspaceRole?>!
 PrismRag.Abstractions.Access.KnowledgePrincipal
 PrismRag.Abstractions.Access.KnowledgePrincipal.<Clone>$() -> PrismRag.Abstractions.Access.KnowledgePrincipal!
 PrismRag.Abstractions.Access.KnowledgePrincipal.AccessPrincipals.get -> System.Collections.Generic.IReadOnlyList<string!>!
 PrismRag.Abstractions.Access.KnowledgePrincipal.DatasetScope.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>?
 PrismRag.Abstractions.Access.KnowledgePrincipal.DatasetScope.init -> void
-PrismRag.Abstractions.Access.KnowledgePrincipal.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Tenant, out string! Subject, out PrismRag.Abstractions.Access.PrincipalKind Kind) -> void
+PrismRag.Abstractions.Access.KnowledgePrincipal.Deconstruct(out PrismRag.SharedKernel.Ids.TenantId Tenant, out string! Subject, out PrismRag.Abstractions.Access.PrincipalKind Kind) -> void
 PrismRag.Abstractions.Access.KnowledgePrincipal.Equals(PrismRag.Abstractions.Access.KnowledgePrincipal? other) -> bool
 PrismRag.Abstractions.Access.KnowledgePrincipal.Groups.get -> System.Collections.Generic.IReadOnlyList<string!>!
 PrismRag.Abstractions.Access.KnowledgePrincipal.Groups.init -> void
 PrismRag.Abstractions.Access.KnowledgePrincipal.Kind.get -> PrismRag.Abstractions.Access.PrincipalKind
 PrismRag.Abstractions.Access.KnowledgePrincipal.Kind.init -> void
-PrismRag.Abstractions.Access.KnowledgePrincipal.KnowledgePrincipal(PrismRag.SharedKernel.Ids.WorkspaceId Tenant, string! Subject, PrismRag.Abstractions.Access.PrincipalKind Kind) -> void
+PrismRag.Abstractions.Access.KnowledgePrincipal.KnowledgePrincipal(PrismRag.SharedKernel.Ids.TenantId Tenant, string! Subject, PrismRag.Abstractions.Access.PrincipalKind Kind) -> void
 PrismRag.Abstractions.Access.KnowledgePrincipal.Permissions.get -> System.Collections.Generic.IReadOnlySet<string!>!
 PrismRag.Abstractions.Access.KnowledgePrincipal.Permissions.init -> void
 PrismRag.Abstractions.Access.KnowledgePrincipal.Subject.get -> string!
 PrismRag.Abstractions.Access.KnowledgePrincipal.Subject.init -> void
-PrismRag.Abstractions.Access.KnowledgePrincipal.Tenant.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Access.KnowledgePrincipal.Tenant.get -> PrismRag.SharedKernel.Ids.TenantId
 PrismRag.Abstractions.Access.KnowledgePrincipal.Tenant.init -> void
 PrismRag.Abstractions.Access.KnowledgeScope
 PrismRag.Abstractions.Access.Permission
@@ -89,7 +89,7 @@ PrismRag.Abstractions.Access.ResourceKey.ResourceKey() -> void
 PrismRag.Abstractions.Access.ResourceKey.ResourceKey(string! Kind, string! Id) -> void
 PrismRag.Abstractions.Access.ResourceRef
 PrismRag.Abstractions.Access.ResourceRef.<Clone>$() -> PrismRag.Abstractions.Access.ResourceRef!
-PrismRag.Abstractions.Access.ResourceRef.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out string! Kind, out string! Id, out PrismRag.SharedKernel.Ids.UserId? Owner, out PrismRag.SharedKernel.SharingScope? Scope) -> void
+PrismRag.Abstractions.Access.ResourceRef.Deconstruct(out PrismRag.SharedKernel.Ids.TenantId Workspace, out string! Kind, out string! Id, out PrismRag.SharedKernel.Ids.UserId? Owner, out PrismRag.SharedKernel.SharingScope? Scope) -> void
 PrismRag.Abstractions.Access.ResourceRef.Equals(PrismRag.Abstractions.Access.ResourceRef? other) -> bool
 PrismRag.Abstractions.Access.ResourceRef.GrantKey.get -> PrismRag.Abstractions.Access.ResourceKey
 PrismRag.Abstractions.Access.ResourceRef.GrantSource.get -> PrismRag.Abstractions.Access.ResourceKey?
@@ -101,12 +101,12 @@ PrismRag.Abstractions.Access.ResourceRef.Kind.get -> string!
 PrismRag.Abstractions.Access.ResourceRef.Kind.init -> void
 PrismRag.Abstractions.Access.ResourceRef.Owner.get -> PrismRag.SharedKernel.Ids.UserId?
 PrismRag.Abstractions.Access.ResourceRef.Owner.init -> void
-PrismRag.Abstractions.Access.ResourceRef.ResourceRef(PrismRag.SharedKernel.Ids.WorkspaceId Workspace, string! Kind, string! Id, PrismRag.SharedKernel.Ids.UserId? Owner = null, PrismRag.SharedKernel.SharingScope? Scope = null) -> void
+PrismRag.Abstractions.Access.ResourceRef.ResourceRef(PrismRag.SharedKernel.Ids.TenantId Workspace, string! Kind, string! Id, PrismRag.SharedKernel.Ids.UserId? Owner = null, PrismRag.SharedKernel.SharingScope? Scope = null) -> void
 PrismRag.Abstractions.Access.ResourceRef.Scope.get -> PrismRag.SharedKernel.SharingScope?
 PrismRag.Abstractions.Access.ResourceRef.Scope.init -> void
 PrismRag.Abstractions.Access.ResourceRef.Uploader.get -> PrismRag.SharedKernel.Ids.UserId?
 PrismRag.Abstractions.Access.ResourceRef.Uploader.init -> void
-PrismRag.Abstractions.Access.ResourceRef.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Access.ResourceRef.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId
 PrismRag.Abstractions.Access.ResourceRef.Workspace.init -> void
 PrismRag.Abstractions.Access.WorkspaceHeaders
 PrismRag.Abstractions.Common.JsonSchemaChecker
@@ -515,10 +515,10 @@ PrismRag.Abstractions.Documents.DocumentCompilationRequest.Chunks.get -> System.
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.Chunks.init -> void
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.Dataset.init -> void
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out PrismRag.SharedKernel.Ids.DocumentId Document, out string! DocumentName, out int Generation, out System.Guid TemplateGroup, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Chunks) -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Deconstruct(out PrismRag.SharedKernel.Ids.TenantId Workspace, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out PrismRag.SharedKernel.Ids.DocumentId Document, out string! DocumentName, out int Generation, out System.Guid TemplateGroup, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Chunks) -> void
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.Document.init -> void
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.DocumentCompilationRequest(PrismRag.SharedKernel.Ids.WorkspaceId Workspace, PrismRag.SharedKernel.Ids.DatasetId Dataset, PrismRag.SharedKernel.Ids.DocumentId Document, string! DocumentName, int Generation, System.Guid TemplateGroup, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Chunks) -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.DocumentCompilationRequest(PrismRag.SharedKernel.Ids.TenantId Workspace, PrismRag.SharedKernel.Ids.DatasetId Dataset, PrismRag.SharedKernel.Ids.DocumentId Document, string! DocumentName, int Generation, System.Guid TemplateGroup, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Chunks) -> void
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.DocumentName.get -> string!
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.DocumentName.init -> void
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.Equals(PrismRag.Abstractions.Documents.DocumentCompilationRequest? other) -> bool
@@ -526,7 +526,7 @@ PrismRag.Abstractions.Documents.DocumentCompilationRequest.Generation.get -> int
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.Generation.init -> void
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.TemplateGroup.get -> System.Guid
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.TemplateGroup.init -> void
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.Workspace.init -> void
 PrismRag.Abstractions.Documents.DocumentInfo
 PrismRag.Abstractions.Documents.DocumentInfo.<Clone>$() -> PrismRag.Abstractions.Documents.DocumentInfo!
@@ -950,7 +950,7 @@ PrismRag.Abstractions.Documents.ParseRequest.Options.init -> void
 PrismRag.Abstractions.Documents.ParseRequest.Pages.get -> PrismRag.Abstractions.Documents.IPageImages?
 PrismRag.Abstractions.Documents.ParseRequest.Pages.init -> void
 PrismRag.Abstractions.Documents.ParseRequest.ParseRequest() -> void
-PrismRag.Abstractions.Documents.ParseRequest.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Documents.ParseRequest.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId
 PrismRag.Abstractions.Documents.ParseRequest.Workspace.init -> void
 PrismRag.Abstractions.Documents.ParsedDocument
 PrismRag.Abstractions.Documents.ParsedDocument.<Clone>$() -> PrismRag.Abstractions.Documents.ParsedDocument!
@@ -1202,7 +1202,7 @@ PrismRag.Abstractions.Functions.FunctionContext.Options.get -> System.Text.Json.
 PrismRag.Abstractions.Functions.FunctionContext.Options.init -> void
 PrismRag.Abstractions.Functions.FunctionContext.Reference.get -> PrismRag.Abstractions.Functions.IReferenceData?
 PrismRag.Abstractions.Functions.FunctionContext.Reference.init -> void
-PrismRag.Abstractions.Functions.FunctionContext.Tenant.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Functions.FunctionContext.Tenant.get -> PrismRag.SharedKernel.Ids.TenantId
 PrismRag.Abstractions.Functions.FunctionContext.Tenant.init -> void
 PrismRag.Abstractions.Functions.FunctionCost
 PrismRag.Abstractions.Functions.FunctionCost.Constant = 0 -> PrismRag.Abstractions.Functions.FunctionCost
@@ -1293,7 +1293,7 @@ PrismRag.Abstractions.Hosting.IKnowledgeAuthorizer.FilterReadableAsync<T>(System
 PrismRag.Abstractions.Hosting.IPrincipalAccessor
 PrismRag.Abstractions.Hosting.IPrincipalAccessor.Current.get -> PrismRag.Abstractions.Access.KnowledgePrincipal?
 PrismRag.Abstractions.Hosting.IPrincipalDirectory
-PrismRag.Abstractions.Hosting.IPrincipalDirectory.ResolveAsync(PrismRag.SharedKernel.Ids.WorkspaceId tenant, System.Collections.Generic.IReadOnlyCollection<string!>! sourcePrincipals, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<string!>!>
+PrismRag.Abstractions.Hosting.IPrincipalDirectory.ResolveAsync(PrismRag.SharedKernel.Ids.TenantId tenant, System.Collections.Generic.IReadOnlyCollection<string!>! sourcePrincipals, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<string!>!>
 PrismRag.Abstractions.Hosting.ISkillScriptRunner
 PrismRag.Abstractions.Hosting.ISkillScriptRunner.RunAsync(PrismRag.Abstractions.Hosting.SkillScriptRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Text.Json.Nodes.JsonNode?>!
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord
@@ -1306,11 +1306,11 @@ PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.ActorKind.get -> string!
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.ActorKind.init -> void
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.At.get -> System.DateTimeOffset
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.At.init -> void
-PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId? Tenant, out string! ActorKind, out string? ActorId, out string! Action, out string? TargetKind, out string? TargetId, out string! Outcome, out System.DateTimeOffset At) -> void
+PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.Deconstruct(out PrismRag.SharedKernel.Ids.TenantId? Tenant, out string! ActorKind, out string? ActorId, out string! Action, out string? TargetKind, out string? TargetId, out string! Outcome, out System.DateTimeOffset At) -> void
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.Details.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.Details.init -> void
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.Equals(PrismRag.Abstractions.Hosting.KnowledgeAuditRecord? other) -> bool
-PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.KnowledgeAuditRecord(PrismRag.SharedKernel.Ids.WorkspaceId? Tenant, string! ActorKind, string? ActorId, string! Action, string? TargetKind, string? TargetId, string! Outcome, System.DateTimeOffset At) -> void
+PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.KnowledgeAuditRecord(PrismRag.SharedKernel.Ids.TenantId? Tenant, string! ActorKind, string? ActorId, string! Action, string? TargetKind, string? TargetId, string! Outcome, System.DateTimeOffset At) -> void
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.Outcome.get -> string!
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.Outcome.init -> void
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.RunId.get -> string?
@@ -1321,13 +1321,13 @@ PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.TargetId.get -> string?
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.TargetId.init -> void
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.TargetKind.get -> string?
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.TargetKind.init -> void
-PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.Tenant.get -> PrismRag.SharedKernel.Ids.WorkspaceId?
+PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.Tenant.get -> PrismRag.SharedKernel.Ids.TenantId?
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.Tenant.init -> void
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.TraceId.get -> string?
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.TraceId.init -> void
 PrismRag.Abstractions.Hosting.SkillScriptRequest
 PrismRag.Abstractions.Hosting.SkillScriptRequest.<Clone>$() -> PrismRag.Abstractions.Hosting.SkillScriptRequest!
-PrismRag.Abstractions.Hosting.SkillScriptRequest.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Tenant, out string! Skill, out string! Version, out string! Path, out System.Text.Json.Nodes.JsonNode? Input) -> void
+PrismRag.Abstractions.Hosting.SkillScriptRequest.Deconstruct(out PrismRag.SharedKernel.Ids.TenantId Tenant, out string! Skill, out string! Version, out string! Path, out System.Text.Json.Nodes.JsonNode? Input) -> void
 PrismRag.Abstractions.Hosting.SkillScriptRequest.Equals(PrismRag.Abstractions.Hosting.SkillScriptRequest? other) -> bool
 PrismRag.Abstractions.Hosting.SkillScriptRequest.Input.get -> System.Text.Json.Nodes.JsonNode?
 PrismRag.Abstractions.Hosting.SkillScriptRequest.Input.init -> void
@@ -1337,8 +1337,8 @@ PrismRag.Abstractions.Hosting.SkillScriptRequest.Path.get -> string!
 PrismRag.Abstractions.Hosting.SkillScriptRequest.Path.init -> void
 PrismRag.Abstractions.Hosting.SkillScriptRequest.Skill.get -> string!
 PrismRag.Abstractions.Hosting.SkillScriptRequest.Skill.init -> void
-PrismRag.Abstractions.Hosting.SkillScriptRequest.SkillScriptRequest(PrismRag.SharedKernel.Ids.WorkspaceId Tenant, string! Skill, string! Version, string! Path, System.Text.Json.Nodes.JsonNode? Input) -> void
-PrismRag.Abstractions.Hosting.SkillScriptRequest.Tenant.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Hosting.SkillScriptRequest.SkillScriptRequest(PrismRag.SharedKernel.Ids.TenantId Tenant, string! Skill, string! Version, string! Path, System.Text.Json.Nodes.JsonNode? Input) -> void
+PrismRag.Abstractions.Hosting.SkillScriptRequest.Tenant.get -> PrismRag.SharedKernel.Ids.TenantId
 PrismRag.Abstractions.Hosting.SkillScriptRequest.Tenant.init -> void
 PrismRag.Abstractions.Hosting.SkillScriptRequest.Timeout.get -> System.TimeSpan
 PrismRag.Abstractions.Hosting.SkillScriptRequest.Timeout.init -> void
@@ -1415,7 +1415,7 @@ PrismRag.Abstractions.Messaging.IntegrationEvent.TraceParent.get -> string?
 PrismRag.Abstractions.Messaging.IntegrationEvent.TraceParent.init -> void
 PrismRag.Abstractions.Messaging.IntegrationEvent.Type.get -> string!
 PrismRag.Abstractions.Messaging.IntegrationEvent.Type.init -> void
-PrismRag.Abstractions.Messaging.IntegrationEvent.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId?
+PrismRag.Abstractions.Messaging.IntegrationEvent.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId?
 PrismRag.Abstractions.Messaging.IntegrationEvent.Workspace.init -> void
 PrismRag.Abstractions.Messaging.JobEnvelope
 PrismRag.Abstractions.Messaging.JobEnvelope.<Clone>$() -> PrismRag.Abstractions.Messaging.JobEnvelope!
@@ -1431,7 +1431,7 @@ PrismRag.Abstractions.Messaging.JobEnvelope.Queue.get -> string!
 PrismRag.Abstractions.Messaging.JobEnvelope.Queue.init -> void
 PrismRag.Abstractions.Messaging.JobEnvelope.Routing.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 PrismRag.Abstractions.Messaging.JobEnvelope.Routing.init -> void
-PrismRag.Abstractions.Messaging.JobEnvelope.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId?
+PrismRag.Abstractions.Messaging.JobEnvelope.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId?
 PrismRag.Abstractions.Messaging.JobEnvelope.Workspace.init -> void
 PrismRag.Abstractions.Messaging.LeaseRequest
 PrismRag.Abstractions.Messaging.LeaseRequest.<Clone>$() -> PrismRag.Abstractions.Messaging.LeaseRequest!
@@ -1755,8 +1755,8 @@ PrismRag.Abstractions.Operations.DeletionReportResponse.CheckedAt.get -> System.
 PrismRag.Abstractions.Operations.DeletionReportResponse.CheckedAt.init -> void
 PrismRag.Abstractions.Operations.DeletionReportResponse.Complete.get -> bool
 PrismRag.Abstractions.Operations.DeletionReportResponse.Complete.init -> void
-PrismRag.Abstractions.Operations.DeletionReportResponse.Deconstruct(out string! Kind, out string! Id, out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out bool Complete, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Operations.DeletionRemnant!>! Remnants, out System.Collections.Generic.IReadOnlyList<string!>! Checked, out System.DateTimeOffset CheckedAt) -> void
-PrismRag.Abstractions.Operations.DeletionReportResponse.DeletionReportResponse(string! Kind, string! Id, PrismRag.SharedKernel.Ids.WorkspaceId Workspace, bool Complete, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Operations.DeletionRemnant!>! Remnants, System.Collections.Generic.IReadOnlyList<string!>! Checked, System.DateTimeOffset CheckedAt) -> void
+PrismRag.Abstractions.Operations.DeletionReportResponse.Deconstruct(out string! Kind, out string! Id, out PrismRag.SharedKernel.Ids.TenantId Workspace, out bool Complete, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Operations.DeletionRemnant!>! Remnants, out System.Collections.Generic.IReadOnlyList<string!>! Checked, out System.DateTimeOffset CheckedAt) -> void
+PrismRag.Abstractions.Operations.DeletionReportResponse.DeletionReportResponse(string! Kind, string! Id, PrismRag.SharedKernel.Ids.TenantId Workspace, bool Complete, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Operations.DeletionRemnant!>! Remnants, System.Collections.Generic.IReadOnlyList<string!>! Checked, System.DateTimeOffset CheckedAt) -> void
 PrismRag.Abstractions.Operations.DeletionReportResponse.Equals(PrismRag.Abstractions.Operations.DeletionReportResponse? other) -> bool
 PrismRag.Abstractions.Operations.DeletionReportResponse.Id.get -> string!
 PrismRag.Abstractions.Operations.DeletionReportResponse.Id.init -> void
@@ -1764,14 +1764,14 @@ PrismRag.Abstractions.Operations.DeletionReportResponse.Kind.get -> string!
 PrismRag.Abstractions.Operations.DeletionReportResponse.Kind.init -> void
 PrismRag.Abstractions.Operations.DeletionReportResponse.Remnants.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Operations.DeletionRemnant!>!
 PrismRag.Abstractions.Operations.DeletionReportResponse.Remnants.init -> void
-PrismRag.Abstractions.Operations.DeletionReportResponse.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Operations.DeletionReportResponse.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId
 PrismRag.Abstractions.Operations.DeletionReportResponse.Workspace.init -> void
 PrismRag.Abstractions.Operations.DeletionTarget
 PrismRag.Abstractions.Operations.DeletionTarget.<Clone>$() -> PrismRag.Abstractions.Operations.DeletionTarget!
 PrismRag.Abstractions.Operations.DeletionTarget.Dataset.get -> System.Guid?
 PrismRag.Abstractions.Operations.DeletionTarget.Dataset.init -> void
-PrismRag.Abstractions.Operations.DeletionTarget.Deconstruct(out PrismRag.Abstractions.Operations.DeletionTargetKind Kind, out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out string! Id, out System.Guid Value, out System.Guid? Dataset) -> void
-PrismRag.Abstractions.Operations.DeletionTarget.DeletionTarget(PrismRag.Abstractions.Operations.DeletionTargetKind Kind, PrismRag.SharedKernel.Ids.WorkspaceId Workspace, string! Id, System.Guid Value, System.Guid? Dataset = null) -> void
+PrismRag.Abstractions.Operations.DeletionTarget.Deconstruct(out PrismRag.Abstractions.Operations.DeletionTargetKind Kind, out PrismRag.SharedKernel.Ids.TenantId Workspace, out string! Id, out System.Guid Value, out System.Guid? Dataset) -> void
+PrismRag.Abstractions.Operations.DeletionTarget.DeletionTarget(PrismRag.Abstractions.Operations.DeletionTargetKind Kind, PrismRag.SharedKernel.Ids.TenantId Workspace, string! Id, System.Guid Value, System.Guid? Dataset = null) -> void
 PrismRag.Abstractions.Operations.DeletionTarget.Equals(PrismRag.Abstractions.Operations.DeletionTarget? other) -> bool
 PrismRag.Abstractions.Operations.DeletionTarget.Id.get -> string!
 PrismRag.Abstractions.Operations.DeletionTarget.Id.init -> void
@@ -1779,7 +1779,7 @@ PrismRag.Abstractions.Operations.DeletionTarget.Kind.get -> PrismRag.Abstraction
 PrismRag.Abstractions.Operations.DeletionTarget.Kind.init -> void
 PrismRag.Abstractions.Operations.DeletionTarget.Value.get -> System.Guid
 PrismRag.Abstractions.Operations.DeletionTarget.Value.init -> void
-PrismRag.Abstractions.Operations.DeletionTarget.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Operations.DeletionTarget.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId
 PrismRag.Abstractions.Operations.DeletionTarget.Workspace.init -> void
 PrismRag.Abstractions.Operations.DeletionTargetKind
 PrismRag.Abstractions.Operations.DeletionTargetKind.Dataset = 1 -> PrismRag.Abstractions.Operations.DeletionTargetKind
@@ -1811,15 +1811,15 @@ PrismRag.Abstractions.Operations.IOperationTracker.ReportAsync(System.Guid opera
 PrismRag.Abstractions.Operations.IOperationTracker.StartAsync(string! kind, string? resource, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Guid>!
 PrismRag.Abstractions.Operations.IQuotaMeasure
 PrismRag.Abstractions.Operations.IQuotaMeasure.Kinds.get -> System.Collections.Generic.IReadOnlyCollection<PrismRag.Abstractions.Operations.QuotaKind>!
-PrismRag.Abstractions.Operations.IQuotaMeasure.MeasureAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.Abstractions.Operations.QuotaKind kind, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<long>!
+PrismRag.Abstractions.Operations.IQuotaMeasure.MeasureAsync(PrismRag.SharedKernel.Ids.TenantId workspace, PrismRag.Abstractions.Operations.QuotaKind kind, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<long>!
 PrismRag.Abstractions.Operations.IQuotaService
-PrismRag.Abstractions.Operations.IQuotaService.AdmitAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.Abstractions.Operations.QuotaAdmissionPoint point, PrismRag.Abstractions.Operations.QuotaDemand? demand, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result>!
-PrismRag.Abstractions.Operations.IQuotaService.GetAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Operations.WorkspaceQuotasResponse!>!
+PrismRag.Abstractions.Operations.IQuotaService.AdmitAsync(PrismRag.SharedKernel.Ids.TenantId workspace, PrismRag.Abstractions.Operations.QuotaAdmissionPoint point, PrismRag.Abstractions.Operations.QuotaDemand? demand, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result>!
+PrismRag.Abstractions.Operations.IQuotaService.GetAsync(PrismRag.SharedKernel.Ids.TenantId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Operations.WorkspaceQuotasResponse!>!
 PrismRag.Abstractions.Operations.IRetentionPurger
 PrismRag.Abstractions.Operations.IRetentionPurger.Category.get -> PrismRag.Abstractions.Operations.RetentionCategory
 PrismRag.Abstractions.Operations.IRetentionPurger.Name.get -> string!
-PrismRag.Abstractions.Operations.IRetentionPurger.PurgeAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.DateTimeOffset before, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
-PrismRag.Abstractions.Operations.IRetentionPurger.WorkspacesWithDataBeforeAsync(System.DateTimeOffset before, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.WorkspaceId>!>!
+PrismRag.Abstractions.Operations.IRetentionPurger.PurgeAsync(PrismRag.SharedKernel.Ids.TenantId workspace, System.DateTimeOffset before, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+PrismRag.Abstractions.Operations.IRetentionPurger.WorkspacesWithDataBeforeAsync(System.DateTimeOffset before, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.TenantId>!>!
 PrismRag.Abstractions.Operations.ISettingKey
 PrismRag.Abstractions.Operations.ISettingKey.Check(object? value) -> string?
 PrismRag.Abstractions.Operations.ISettingKey.Choices.get -> System.Collections.Generic.IReadOnlyList<string!>?
@@ -1829,15 +1829,15 @@ PrismRag.Abstractions.Operations.ISettingKey.Name.get -> string!
 PrismRag.Abstractions.Operations.ISettingKey.Scope.get -> PrismRag.Abstractions.Operations.SettingScope
 PrismRag.Abstractions.Operations.ISettingKey.ValueType.get -> System.Type!
 PrismRag.Abstractions.Operations.ISettings
-PrismRag.Abstractions.Operations.ISettings.GetAsync<T>(PrismRag.Abstractions.Operations.SettingKey<T>! key, PrismRag.SharedKernel.Ids.WorkspaceId? workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T>!
-PrismRag.Abstractions.Operations.ISettings.SetAsync<T>(PrismRag.Abstractions.Operations.SettingKey<T>! key, T value, PrismRag.SharedKernel.Ids.WorkspaceId? workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result>!
+PrismRag.Abstractions.Operations.ISettings.GetAsync<T>(PrismRag.Abstractions.Operations.SettingKey<T>! key, PrismRag.SharedKernel.Ids.TenantId? workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T>!
+PrismRag.Abstractions.Operations.ISettings.SetAsync<T>(PrismRag.Abstractions.Operations.SettingKey<T>! key, T value, PrismRag.SharedKernel.Ids.TenantId? workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result>!
 PrismRag.Abstractions.Operations.IUsageSink
 PrismRag.Abstractions.Operations.IUsageSink.WriteAsync(System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Operations.UsageRecord!>! batch, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 PrismRag.Abstractions.Operations.IWorkspaceDataEraser
-PrismRag.Abstractions.Operations.IWorkspaceDataEraser.EraseAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+PrismRag.Abstractions.Operations.IWorkspaceDataEraser.EraseAsync(PrismRag.SharedKernel.Ids.TenantId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 PrismRag.Abstractions.Operations.IWorkspaceDataEraser.Name.get -> string!
 PrismRag.Abstractions.Operations.IWorkspaceExportContributor
-PrismRag.Abstractions.Operations.IWorkspaceExportContributor.ExportAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.Abstractions.Operations.IWorkspaceExportWriter! writer, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+PrismRag.Abstractions.Operations.IWorkspaceExportContributor.ExportAsync(PrismRag.SharedKernel.Ids.TenantId workspace, PrismRag.Abstractions.Operations.IWorkspaceExportWriter! writer, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 PrismRag.Abstractions.Operations.IWorkspaceExportContributor.Section.get -> string!
 PrismRag.Abstractions.Operations.IWorkspaceExportWriter
 PrismRag.Abstractions.Operations.IWorkspaceExportWriter.WriteFileAsync(string! path, System.IO.Stream! content, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
@@ -2071,7 +2071,7 @@ PrismRag.Abstractions.Operations.UsageRecord.Units.init -> void
 PrismRag.Abstractions.Operations.UsageRecord.UsageRecord() -> void
 PrismRag.Abstractions.Operations.UsageRecord.User.get -> PrismRag.SharedKernel.Ids.UserId?
 PrismRag.Abstractions.Operations.UsageRecord.User.init -> void
-PrismRag.Abstractions.Operations.UsageRecord.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Operations.UsageRecord.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId
 PrismRag.Abstractions.Operations.UsageRecord.Workspace.init -> void
 PrismRag.Abstractions.Operations.WorkspaceExportResponse
 PrismRag.Abstractions.Operations.WorkspaceExportResponse.<Clone>$() -> PrismRag.Abstractions.Operations.WorkspaceExportResponse!
@@ -2094,13 +2094,13 @@ PrismRag.Abstractions.Operations.WorkspaceExportResponse.Status.init -> void
 PrismRag.Abstractions.Operations.WorkspaceExportResponse.WorkspaceExportResponse(System.Guid OperationId, string! Status, string? DownloadPath, System.DateTimeOffset? ExpiresAt, long? SizeBytes, System.Collections.Generic.IReadOnlyDictionary<string!, int>? Sections, System.DateTimeOffset CreatedAt) -> void
 PrismRag.Abstractions.Operations.WorkspaceQuotasResponse
 PrismRag.Abstractions.Operations.WorkspaceQuotasResponse.<Clone>$() -> PrismRag.Abstractions.Operations.WorkspaceQuotasResponse!
-PrismRag.Abstractions.Operations.WorkspaceQuotasResponse.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Operations.QuotaResponse!>! Quotas) -> void
+PrismRag.Abstractions.Operations.WorkspaceQuotasResponse.Deconstruct(out PrismRag.SharedKernel.Ids.TenantId Workspace, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Operations.QuotaResponse!>! Quotas) -> void
 PrismRag.Abstractions.Operations.WorkspaceQuotasResponse.Equals(PrismRag.Abstractions.Operations.WorkspaceQuotasResponse? other) -> bool
 PrismRag.Abstractions.Operations.WorkspaceQuotasResponse.Quotas.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Operations.QuotaResponse!>!
 PrismRag.Abstractions.Operations.WorkspaceQuotasResponse.Quotas.init -> void
-PrismRag.Abstractions.Operations.WorkspaceQuotasResponse.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Operations.WorkspaceQuotasResponse.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId
 PrismRag.Abstractions.Operations.WorkspaceQuotasResponse.Workspace.init -> void
-PrismRag.Abstractions.Operations.WorkspaceQuotasResponse.WorkspaceQuotasResponse(PrismRag.SharedKernel.Ids.WorkspaceId Workspace, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Operations.QuotaResponse!>! Quotas) -> void
+PrismRag.Abstractions.Operations.WorkspaceQuotasResponse.WorkspaceQuotasResponse(PrismRag.SharedKernel.Ids.TenantId Workspace, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Operations.QuotaResponse!>! Quotas) -> void
 PrismRag.Abstractions.Plugins.ContractVersion
 PrismRag.Abstractions.Plugins.IPluginBuilder
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddBlobStore<T>(string! key) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
@@ -2392,12 +2392,12 @@ PrismRag.Abstractions.Retrieval.RetrievalContext.Query.set -> void
 PrismRag.Abstractions.Retrieval.RetrievalContext.QueryVector.get -> System.ReadOnlyMemory<float>
 PrismRag.Abstractions.Retrieval.RetrievalContext.QueryVector.set -> void
 PrismRag.Abstractions.Retrieval.RetrievalContext.Question.get -> string!
-PrismRag.Abstractions.Retrieval.RetrievalContext.RetrievalContext(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! question) -> void
+PrismRag.Abstractions.Retrieval.RetrievalContext.RetrievalContext(PrismRag.SharedKernel.Ids.TenantId workspace, string! question) -> void
 PrismRag.Abstractions.Retrieval.RetrievalContext.Scope.get -> PrismRag.Abstractions.Search.IndexScope?
 PrismRag.Abstractions.Retrieval.RetrievalContext.Scope.set -> void
 PrismRag.Abstractions.Retrieval.RetrievalContext.User.get -> PrismRag.SharedKernel.Ids.UserId?
 PrismRag.Abstractions.Retrieval.RetrievalContext.User.init -> void
-PrismRag.Abstractions.Retrieval.RetrievalContext.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Retrieval.RetrievalContext.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId
 PrismRag.Abstractions.Retrieval.RetrievalDelegate
 PrismRag.Abstractions.Retrieval.RetrievalIdentity
 PrismRag.Abstractions.Retrieval.RetrievalIdentity.<Clone>$() -> PrismRag.Abstractions.Retrieval.RetrievalIdentity!
@@ -2853,15 +2853,15 @@ PrismRag.Abstractions.Search.IndexRecord.Sparse.get -> PrismRag.Abstractions.Sea
 PrismRag.Abstractions.Search.IndexRecord.Sparse.init -> void
 PrismRag.Abstractions.Search.IndexRecord.Vector.get -> System.ReadOnlyMemory<float>
 PrismRag.Abstractions.Search.IndexRecord.Vector.init -> void
-PrismRag.Abstractions.Search.IndexRecord.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Search.IndexRecord.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId
 PrismRag.Abstractions.Search.IndexRecord.Workspace.init -> void
 PrismRag.Abstractions.Search.IndexScope
 PrismRag.Abstractions.Search.IndexScope.<Clone>$() -> PrismRag.Abstractions.Search.IndexScope!
 PrismRag.Abstractions.Search.IndexScope.Datasets.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>!
 PrismRag.Abstractions.Search.IndexScope.Equals(PrismRag.Abstractions.Search.IndexScope? other) -> bool
-PrismRag.Abstractions.Search.IndexScope.IndexScope(PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets) -> void
-PrismRag.Abstractions.Search.IndexScope.IndexScope(PrismRag.SharedKernel.Ids.WorkspaceId workspace, params PrismRag.SharedKernel.Ids.DatasetId[]! datasets) -> void
-PrismRag.Abstractions.Search.IndexScope.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Search.IndexScope.IndexScope(PrismRag.SharedKernel.Ids.TenantId workspace, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets) -> void
+PrismRag.Abstractions.Search.IndexScope.IndexScope(PrismRag.SharedKernel.Ids.TenantId workspace, params PrismRag.SharedKernel.Ids.DatasetId[]! datasets) -> void
+PrismRag.Abstractions.Search.IndexScope.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId
 PrismRag.Abstractions.Search.LexicalQuery
 PrismRag.Abstractions.Search.LexicalQuery.<Clone>$() -> PrismRag.Abstractions.Search.LexicalQuery!
 PrismRag.Abstractions.Search.LexicalQuery.Equals(PrismRag.Abstractions.Search.LexicalQuery? other) -> bool
@@ -3078,26 +3078,26 @@ PrismRag.Abstractions.Security.ISecretStore.RotateKeysAsync(System.Threading.Can
 PrismRag.Abstractions.Security.ISecretStore.StoreAsync(PrismRag.Abstractions.Security.SecretScope! scope, string! name, string! value, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Security.SecretRef>!
 PrismRag.Abstractions.Security.RedactionContext
 PrismRag.Abstractions.Security.RedactionContext.<Clone>$() -> PrismRag.Abstractions.Security.RedactionContext!
-PrismRag.Abstractions.Security.RedactionContext.Deconstruct(out PrismRag.Abstractions.Security.RedactionPurpose Purpose, out PrismRag.SharedKernel.Ids.WorkspaceId? Workspace) -> void
+PrismRag.Abstractions.Security.RedactionContext.Deconstruct(out PrismRag.Abstractions.Security.RedactionPurpose Purpose, out PrismRag.SharedKernel.Ids.TenantId? Workspace) -> void
 PrismRag.Abstractions.Security.RedactionContext.Equals(PrismRag.Abstractions.Security.RedactionContext? other) -> bool
 PrismRag.Abstractions.Security.RedactionContext.Purpose.get -> PrismRag.Abstractions.Security.RedactionPurpose
 PrismRag.Abstractions.Security.RedactionContext.Purpose.init -> void
-PrismRag.Abstractions.Security.RedactionContext.RedactionContext(PrismRag.Abstractions.Security.RedactionPurpose Purpose, PrismRag.SharedKernel.Ids.WorkspaceId? Workspace = null) -> void
-PrismRag.Abstractions.Security.RedactionContext.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId?
+PrismRag.Abstractions.Security.RedactionContext.RedactionContext(PrismRag.Abstractions.Security.RedactionPurpose Purpose, PrismRag.SharedKernel.Ids.TenantId? Workspace = null) -> void
+PrismRag.Abstractions.Security.RedactionContext.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId?
 PrismRag.Abstractions.Security.RedactionContext.Workspace.init -> void
 PrismRag.Abstractions.Security.RedactionPurpose
 PrismRag.Abstractions.Security.RedactionPurpose.Logging = 1 -> PrismRag.Abstractions.Security.RedactionPurpose
 PrismRag.Abstractions.Security.RedactionPurpose.ModelCall = 0 -> PrismRag.Abstractions.Security.RedactionPurpose
 PrismRag.Abstractions.Security.ScanContext
 PrismRag.Abstractions.Security.ScanContext.<Clone>$() -> PrismRag.Abstractions.Security.ScanContext!
-PrismRag.Abstractions.Security.ScanContext.Deconstruct(out string! FileName, out string? MediaType, out PrismRag.SharedKernel.Ids.WorkspaceId Workspace) -> void
+PrismRag.Abstractions.Security.ScanContext.Deconstruct(out string! FileName, out string? MediaType, out PrismRag.SharedKernel.Ids.TenantId Workspace) -> void
 PrismRag.Abstractions.Security.ScanContext.Equals(PrismRag.Abstractions.Security.ScanContext? other) -> bool
 PrismRag.Abstractions.Security.ScanContext.FileName.get -> string!
 PrismRag.Abstractions.Security.ScanContext.FileName.init -> void
 PrismRag.Abstractions.Security.ScanContext.MediaType.get -> string?
 PrismRag.Abstractions.Security.ScanContext.MediaType.init -> void
-PrismRag.Abstractions.Security.ScanContext.ScanContext(string! FileName, string? MediaType, PrismRag.SharedKernel.Ids.WorkspaceId Workspace) -> void
-PrismRag.Abstractions.Security.ScanContext.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Security.ScanContext.ScanContext(string! FileName, string? MediaType, PrismRag.SharedKernel.Ids.TenantId Workspace) -> void
+PrismRag.Abstractions.Security.ScanContext.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId
 PrismRag.Abstractions.Security.ScanContext.Workspace.init -> void
 PrismRag.Abstractions.Security.ScanVerdict
 PrismRag.Abstractions.Security.ScanVerdict.<Clone>$() -> PrismRag.Abstractions.Security.ScanVerdict!
@@ -3121,7 +3121,7 @@ PrismRag.Abstractions.Security.SecretRef.Value.init -> void
 PrismRag.Abstractions.Security.SecretScope
 PrismRag.Abstractions.Security.SecretScope.<Clone>$() -> PrismRag.Abstractions.Security.SecretScope!
 PrismRag.Abstractions.Security.SecretScope.Equals(PrismRag.Abstractions.Security.SecretScope? other) -> bool
-PrismRag.Abstractions.Security.SecretScope.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId?
+PrismRag.Abstractions.Security.SecretScope.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId?
 PrismRag.Abstractions.Storage.BlobCapabilities
 PrismRag.Abstractions.Storage.BlobCapabilities.None = 0 -> PrismRag.Abstractions.Storage.BlobCapabilities
 PrismRag.Abstractions.Storage.BlobCapabilities.RangedReads = 2 -> PrismRag.Abstractions.Storage.BlobCapabilities
@@ -3149,7 +3149,7 @@ PrismRag.Abstractions.Storage.BlobKey.BlobKey() -> void
 PrismRag.Abstractions.Storage.BlobKey.Equals(PrismRag.Abstractions.Storage.BlobKey other) -> bool
 PrismRag.Abstractions.Storage.BlobKey.IsEmpty.get -> bool
 PrismRag.Abstractions.Storage.BlobKey.Value.get -> string!
-PrismRag.Abstractions.Storage.BlobKey.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId?
+PrismRag.Abstractions.Storage.BlobKey.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId?
 PrismRag.Abstractions.Storage.BlobKeyJsonConverter
 PrismRag.Abstractions.Storage.BlobKeyJsonConverter.BlobKeyJsonConverter() -> void
 PrismRag.Abstractions.Storage.BlobPrefix
@@ -3206,7 +3206,7 @@ abstract PrismRag.Abstractions.Documents.CompilationContext.Progress.get -> Syst
 abstract PrismRag.Abstractions.Documents.CompilationContext.ReadChunksAsync(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Abstractions.Documents.Chunk!>!
 abstract PrismRag.Abstractions.Documents.CompilationContext.SetCachedAsync(PrismRag.SharedKernel.ContentHash key, string! value, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 abstract PrismRag.Abstractions.Documents.CompilationContext.Settings.get -> System.Text.Json.JsonElement?
-abstract PrismRag.Abstractions.Documents.CompilationContext.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+abstract PrismRag.Abstractions.Documents.CompilationContext.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId
 abstract PrismRag.Abstractions.Documents.CompilationContext.WriteArtifactAsync(PrismRag.Abstractions.Documents.CompiledArtifact! artifact, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 abstract PrismRag.Abstractions.Documents.EnrichmentContext.ChatModel.get -> Microsoft.Extensions.AI.IChatClient?
 abstract PrismRag.Abstractions.Documents.EnrichmentContext.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
@@ -3218,7 +3218,7 @@ abstract PrismRag.Abstractions.Documents.EnrichmentContext.Progress.get -> Syste
 abstract PrismRag.Abstractions.Documents.EnrichmentContext.SetCachedAsync(PrismRag.SharedKernel.ContentHash key, string! value, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 abstract PrismRag.Abstractions.Documents.EnrichmentContext.Settings.get -> System.Text.Json.JsonElement?
 abstract PrismRag.Abstractions.Documents.EnrichmentContext.Warn(PrismRag.Abstractions.Documents.StageWarning! warning) -> void
-abstract PrismRag.Abstractions.Documents.EnrichmentContext.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+abstract PrismRag.Abstractions.Documents.EnrichmentContext.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId
 abstract PrismRag.Abstractions.Search.Filter.<Clone>$() -> PrismRag.Abstractions.Search.Filter!
 abstract PrismRag.Abstractions.Search.Filter.Accept<TResult>(PrismRag.Abstractions.Search.IFilterVisitor<TResult>! visitor) -> TResult
 const PrismRag.Abstractions.Access.CredentialKinds.ApiKey = "api_key" -> string!
@@ -3236,7 +3236,7 @@ const PrismRag.Abstractions.Access.PrismRagClaimTypes.UserId = "sub" -> string!
 const PrismRag.Abstractions.Access.PrismRagClaimTypes.Workspace = "prismrag:workspace" -> string!
 const PrismRag.Abstractions.Access.PrismRagClaimTypes.WorkspaceRole = "prismrag:workspace_role" -> string!
 const PrismRag.Abstractions.Access.ResourceRef.WorkspaceKind = "workspace" -> string!
-const PrismRag.Abstractions.Access.WorkspaceHeaders.WorkspaceId = "X-Workspace-Id" -> string!
+const PrismRag.Abstractions.Access.WorkspaceHeaders.TenantId = "X-Workspace-Id" -> string!
 const PrismRag.Abstractions.Connectors.SourcePrincipals.Anyone = "anyone" -> string!
 const PrismRag.Abstractions.Connectors.SourcePrincipals.DomainPrefix = "domain:" -> string!
 const PrismRag.Abstractions.Connectors.SourcePrincipals.GroupPrefix = "group:" -> string!
@@ -3334,6 +3334,7 @@ const PrismRag.Abstractions.Search.IndexFields.Sparse = "sparse" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Summary = "summary" -> string!
 const PrismRag.Abstractions.Search.IndexFields.TagFeatures = "tag_features" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Tags = "tags" -> string!
+const PrismRag.Abstractions.Search.IndexFields.TenantId = "tenant_id" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Text = "text" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Title = "title" -> string!
 const PrismRag.Abstractions.Search.IndexFields.TokenCount = "token_count" -> string!
@@ -3341,7 +3342,6 @@ const PrismRag.Abstractions.Search.IndexFields.UpdatedAt = "updated_at" -> strin
 const PrismRag.Abstractions.Search.IndexFields.ValidFrom = "valid_from" -> string!
 const PrismRag.Abstractions.Search.IndexFields.ValidTo = "valid_to" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Vector = "vector" -> string!
-const PrismRag.Abstractions.Search.IndexFields.WorkspaceId = "workspace_id" -> string!
 const PrismRag.Abstractions.Search.SearchRequest.DefaultLimit = 64 -> int
 const PrismRag.Abstractions.Search.SearchRequest.MaximumLimit = 1024 -> int
 override PrismRag.Abstractions.Access.CallerAccess.Equals(object? obj) -> bool
@@ -3972,17 +3972,17 @@ override sealed PrismRag.Abstractions.Search.StartsWithFilter.Equals(PrismRag.Ab
 static PrismRag.Abstractions.Access.CallerAccess.Nobody.get -> PrismRag.Abstractions.Access.CallerAccess!
 static PrismRag.Abstractions.Access.CallerAccess.operator !=(PrismRag.Abstractions.Access.CallerAccess? left, PrismRag.Abstractions.Access.CallerAccess? right) -> bool
 static PrismRag.Abstractions.Access.CallerAccess.operator ==(PrismRag.Abstractions.Access.CallerAccess? left, PrismRag.Abstractions.Access.CallerAccess? right) -> bool
-static PrismRag.Abstractions.Access.KnowledgePrincipal.System(PrismRag.SharedKernel.Ids.WorkspaceId tenant, string! reason) -> PrismRag.Abstractions.Access.KnowledgePrincipal!
+static PrismRag.Abstractions.Access.KnowledgePrincipal.System(PrismRag.SharedKernel.Ids.TenantId tenant, string! reason) -> PrismRag.Abstractions.Access.KnowledgePrincipal!
 static PrismRag.Abstractions.Access.KnowledgePrincipal.operator !=(PrismRag.Abstractions.Access.KnowledgePrincipal? left, PrismRag.Abstractions.Access.KnowledgePrincipal? right) -> bool
 static PrismRag.Abstractions.Access.KnowledgePrincipal.operator ==(PrismRag.Abstractions.Access.KnowledgePrincipal? left, PrismRag.Abstractions.Access.KnowledgePrincipal? right) -> bool
 static PrismRag.Abstractions.Access.KnowledgeScope.Begin(PrismRag.Abstractions.Access.KnowledgePrincipal! principal) -> System.IDisposable!
-static PrismRag.Abstractions.Access.KnowledgeScope.BeginSystem(PrismRag.SharedKernel.Ids.WorkspaceId tenant, string! reason) -> System.IDisposable!
+static PrismRag.Abstractions.Access.KnowledgeScope.BeginSystem(PrismRag.SharedKernel.Ids.TenantId tenant, string! reason) -> System.IDisposable!
 static PrismRag.Abstractions.Access.KnowledgeScope.Current.get -> PrismRag.Abstractions.Access.KnowledgePrincipal?
 static PrismRag.Abstractions.Access.KnowledgeScope.Require() -> PrismRag.Abstractions.Access.KnowledgePrincipal!
 static PrismRag.Abstractions.Access.KnowledgeScope.SystemReason.get -> string?
 static PrismRag.Abstractions.Access.ResourceKey.operator !=(PrismRag.Abstractions.Access.ResourceKey left, PrismRag.Abstractions.Access.ResourceKey right) -> bool
 static PrismRag.Abstractions.Access.ResourceKey.operator ==(PrismRag.Abstractions.Access.ResourceKey left, PrismRag.Abstractions.Access.ResourceKey right) -> bool
-static PrismRag.Abstractions.Access.ResourceRef.ForWorkspace(PrismRag.SharedKernel.Ids.WorkspaceId workspace) -> PrismRag.Abstractions.Access.ResourceRef!
+static PrismRag.Abstractions.Access.ResourceRef.ForWorkspace(PrismRag.SharedKernel.Ids.TenantId workspace) -> PrismRag.Abstractions.Access.ResourceRef!
 static PrismRag.Abstractions.Access.ResourceRef.operator !=(PrismRag.Abstractions.Access.ResourceRef? left, PrismRag.Abstractions.Access.ResourceRef? right) -> bool
 static PrismRag.Abstractions.Access.ResourceRef.operator ==(PrismRag.Abstractions.Access.ResourceRef? left, PrismRag.Abstractions.Access.ResourceRef? right) -> bool
 static PrismRag.Abstractions.Common.JsonSchemaChecker.Check(System.Text.Json.JsonElement schema, System.Text.Json.JsonElement value) -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -4480,32 +4480,32 @@ static PrismRag.Abstractions.Security.ScanVerdict.operator !=(PrismRag.Abstracti
 static PrismRag.Abstractions.Security.ScanVerdict.operator ==(PrismRag.Abstractions.Security.ScanVerdict? left, PrismRag.Abstractions.Security.ScanVerdict? right) -> bool
 static PrismRag.Abstractions.Security.SecretRef.operator !=(PrismRag.Abstractions.Security.SecretRef left, PrismRag.Abstractions.Security.SecretRef right) -> bool
 static PrismRag.Abstractions.Security.SecretRef.operator ==(PrismRag.Abstractions.Security.SecretRef left, PrismRag.Abstractions.Security.SecretRef right) -> bool
-static PrismRag.Abstractions.Security.SecretScope.ForWorkspace(PrismRag.SharedKernel.Ids.WorkspaceId workspace) -> PrismRag.Abstractions.Security.SecretScope!
+static PrismRag.Abstractions.Security.SecretScope.ForWorkspace(PrismRag.SharedKernel.Ids.TenantId workspace) -> PrismRag.Abstractions.Security.SecretScope!
 static PrismRag.Abstractions.Security.SecretScope.Platform.get -> PrismRag.Abstractions.Security.SecretScope!
 static PrismRag.Abstractions.Security.SecretScope.operator !=(PrismRag.Abstractions.Security.SecretScope? left, PrismRag.Abstractions.Security.SecretScope? right) -> bool
 static PrismRag.Abstractions.Security.SecretScope.operator ==(PrismRag.Abstractions.Security.SecretScope? left, PrismRag.Abstractions.Security.SecretScope? right) -> bool
 static PrismRag.Abstractions.Storage.BlobInfo.operator !=(PrismRag.Abstractions.Storage.BlobInfo? left, PrismRag.Abstractions.Storage.BlobInfo? right) -> bool
 static PrismRag.Abstractions.Storage.BlobInfo.operator ==(PrismRag.Abstractions.Storage.BlobInfo? left, PrismRag.Abstractions.Storage.BlobInfo? right) -> bool
-static PrismRag.Abstractions.Storage.BlobKey.Artifact(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! artifactId, string! relativePath) -> PrismRag.Abstractions.Storage.BlobKey
-static PrismRag.Abstractions.Storage.BlobKey.Avatar(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! kind, string! resource, string! version) -> PrismRag.Abstractions.Storage.BlobKey
-static PrismRag.Abstractions.Storage.BlobKey.ContentAddressed(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.ContentHash hash) -> PrismRag.Abstractions.Storage.BlobKey
-static PrismRag.Abstractions.Storage.BlobKey.DocumentImage(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.Ids.DocumentId document, string! hash, string! extension) -> PrismRag.Abstractions.Storage.BlobKey
+static PrismRag.Abstractions.Storage.BlobKey.Artifact(PrismRag.SharedKernel.Ids.TenantId workspace, string! artifactId, string! relativePath) -> PrismRag.Abstractions.Storage.BlobKey
+static PrismRag.Abstractions.Storage.BlobKey.Avatar(PrismRag.SharedKernel.Ids.TenantId workspace, string! kind, string! resource, string! version) -> PrismRag.Abstractions.Storage.BlobKey
+static PrismRag.Abstractions.Storage.BlobKey.ContentAddressed(PrismRag.SharedKernel.Ids.TenantId workspace, PrismRag.SharedKernel.ContentHash hash) -> PrismRag.Abstractions.Storage.BlobKey
+static PrismRag.Abstractions.Storage.BlobKey.DocumentImage(PrismRag.SharedKernel.Ids.TenantId workspace, PrismRag.SharedKernel.Ids.DocumentId document, string! hash, string! extension) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.ModelPack(string! pack, string! file) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.Parse(string! value) -> PrismRag.Abstractions.Storage.BlobKey
-static PrismRag.Abstractions.Storage.BlobKey.Preview(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! sha256, string! extension) -> PrismRag.Abstractions.Storage.BlobKey
-static PrismRag.Abstractions.Storage.BlobKey.Quarantine(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! id) -> PrismRag.Abstractions.Storage.BlobKey
-static PrismRag.Abstractions.Storage.BlobKey.Run(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.Ids.RunId run, string! relativePath) -> PrismRag.Abstractions.Storage.BlobKey
-static PrismRag.Abstractions.Storage.BlobKey.StageResult(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.Ids.DocumentId document, string! stage, string! key, string! fileName) -> PrismRag.Abstractions.Storage.BlobKey
-static PrismRag.Abstractions.Storage.BlobKey.Temporary(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! id) -> PrismRag.Abstractions.Storage.BlobKey
+static PrismRag.Abstractions.Storage.BlobKey.Preview(PrismRag.SharedKernel.Ids.TenantId workspace, string! sha256, string! extension) -> PrismRag.Abstractions.Storage.BlobKey
+static PrismRag.Abstractions.Storage.BlobKey.Quarantine(PrismRag.SharedKernel.Ids.TenantId workspace, string! id) -> PrismRag.Abstractions.Storage.BlobKey
+static PrismRag.Abstractions.Storage.BlobKey.Run(PrismRag.SharedKernel.Ids.TenantId workspace, PrismRag.SharedKernel.Ids.RunId run, string! relativePath) -> PrismRag.Abstractions.Storage.BlobKey
+static PrismRag.Abstractions.Storage.BlobKey.StageResult(PrismRag.SharedKernel.Ids.TenantId workspace, PrismRag.SharedKernel.Ids.DocumentId document, string! stage, string! key, string! fileName) -> PrismRag.Abstractions.Storage.BlobKey
+static PrismRag.Abstractions.Storage.BlobKey.Temporary(PrismRag.SharedKernel.Ids.TenantId workspace, string! id) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.TryParse(string? value, out PrismRag.Abstractions.Storage.BlobKey key) -> bool
 static PrismRag.Abstractions.Storage.BlobKey.operator !=(PrismRag.Abstractions.Storage.BlobKey left, PrismRag.Abstractions.Storage.BlobKey right) -> bool
 static PrismRag.Abstractions.Storage.BlobKey.operator ==(PrismRag.Abstractions.Storage.BlobKey left, PrismRag.Abstractions.Storage.BlobKey right) -> bool
-static PrismRag.Abstractions.Storage.BlobPrefix.ForDocument(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.Ids.DocumentId document) -> PrismRag.Abstractions.Storage.BlobPrefix
-static PrismRag.Abstractions.Storage.BlobPrefix.ForRun(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.Ids.RunId run) -> PrismRag.Abstractions.Storage.BlobPrefix
-static PrismRag.Abstractions.Storage.BlobPrefix.ForWorkspace(PrismRag.SharedKernel.Ids.WorkspaceId workspace) -> PrismRag.Abstractions.Storage.BlobPrefix
+static PrismRag.Abstractions.Storage.BlobPrefix.ForDocument(PrismRag.SharedKernel.Ids.TenantId workspace, PrismRag.SharedKernel.Ids.DocumentId document) -> PrismRag.Abstractions.Storage.BlobPrefix
+static PrismRag.Abstractions.Storage.BlobPrefix.ForRun(PrismRag.SharedKernel.Ids.TenantId workspace, PrismRag.SharedKernel.Ids.RunId run) -> PrismRag.Abstractions.Storage.BlobPrefix
+static PrismRag.Abstractions.Storage.BlobPrefix.ForWorkspace(PrismRag.SharedKernel.Ids.TenantId workspace) -> PrismRag.Abstractions.Storage.BlobPrefix
 static PrismRag.Abstractions.Storage.BlobPrefix.ModelPack(string! pack) -> PrismRag.Abstractions.Storage.BlobPrefix
 static PrismRag.Abstractions.Storage.BlobPrefix.Roots.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Storage.BlobPrefix>!
-static PrismRag.Abstractions.Storage.BlobPrefix.Temporary(PrismRag.SharedKernel.Ids.WorkspaceId workspace) -> PrismRag.Abstractions.Storage.BlobPrefix
+static PrismRag.Abstractions.Storage.BlobPrefix.Temporary(PrismRag.SharedKernel.Ids.TenantId workspace) -> PrismRag.Abstractions.Storage.BlobPrefix
 static PrismRag.Abstractions.Storage.BlobPrefix.operator !=(PrismRag.Abstractions.Storage.BlobPrefix left, PrismRag.Abstractions.Storage.BlobPrefix right) -> bool
 static PrismRag.Abstractions.Storage.BlobPrefix.operator ==(PrismRag.Abstractions.Storage.BlobPrefix left, PrismRag.Abstractions.Storage.BlobPrefix right) -> bool
 static PrismRag.Abstractions.Storage.BlobPutOptions.operator !=(PrismRag.Abstractions.Storage.BlobPutOptions? left, PrismRag.Abstractions.Storage.BlobPutOptions? right) -> bool

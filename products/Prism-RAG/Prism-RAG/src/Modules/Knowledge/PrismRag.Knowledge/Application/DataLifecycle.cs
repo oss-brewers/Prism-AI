@@ -21,7 +21,7 @@ internal sealed class KnowledgeQuotaMeasure(IServiceScopeFactory scopes) : IQuot
 {
     public IReadOnlyCollection<QuotaKind> Kinds { get; } = [QuotaKind.Storage, QuotaKind.Documents, QuotaKind.Chunks, QuotaKind.Datasets];
 
-    public async Task<long> MeasureAsync(WorkspaceId workspace, QuotaKind kind, CancellationToken cancellationToken)
+    public async Task<long> MeasureAsync(TenantId workspace, QuotaKind kind, CancellationToken cancellationToken)
     {
         using (WorkspaceScope.Begin(workspace))
         {
@@ -59,7 +59,7 @@ internal static class UploadUsage
         await sink.WriteAsync(
             [.. documents.Select(document => new UsageRecord
             {
-                Workspace = document.WorkspaceId,
+                Workspace = document.TenantId,
                 Kind = UsageKind.DocumentUpload,
                 Provider = "knowledge",
                 OccurredAt = now,
@@ -141,7 +141,7 @@ internal sealed class KnowledgeDeletionProbe(IServiceScopeFactory scopes, System
     }
 
     // A document's blobs sit under ws/{workspace}/doc/{document}/: a folder whose document is gone is left behind.
-    private async Task<IReadOnlyList<DeletionRemnant>> OrphanedDocumentBlobsAsync(WorkspaceId workspace, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<DeletionRemnant>> OrphanedDocumentBlobsAsync(TenantId workspace, CancellationToken cancellationToken)
     {
         var root = BlobPrefix.ForWorkspace(workspace).ToString() + "doc/";
         var folders = new Dictionary<string, long>(StringComparer.Ordinal);
@@ -177,7 +177,7 @@ internal sealed class KnowledgeExportContributor(KnowledgeDbContext context, ISe
 {
     public string Section => "datasets";
 
-    public async Task<int> ExportAsync(WorkspaceId workspace, IWorkspaceExportWriter writer, CancellationToken cancellationToken)
+    public async Task<int> ExportAsync(TenantId workspace, IWorkspaceExportWriter writer, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(writer);
         var datasets = await context.Datasets.AsNoTracking().Live().OrderBy(dataset => dataset.CreatedAt).ToListAsync(cancellationToken).ConfigureAwait(false);

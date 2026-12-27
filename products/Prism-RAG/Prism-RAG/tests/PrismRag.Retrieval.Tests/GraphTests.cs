@@ -84,7 +84,7 @@ public sealed class GraphLocalTests
         return new StrategyContext
         {
             Request = new ResolvedRetrieval(request, GraphStrategy.Id, RetrievalSettings.Default with { TopN = topN }, [_dataset]),
-            Principal = new KnowledgePrincipal(WorkspaceId.New(), "dana", PrincipalKind.User),
+            Principal = new KnowledgePrincipal(TenantId.New(), "dana", PrincipalKind.User),
             Settings = JsonSerializer.SerializeToElement(settings ?? new { }),
             Deadline = TimeProvider.System.GetUtcNow().AddMinutes(1),
             Budget = new StrategyBudget(8, 50_000),

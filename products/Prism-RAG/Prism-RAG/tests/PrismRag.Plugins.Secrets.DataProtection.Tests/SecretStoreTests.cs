@@ -57,13 +57,13 @@ public sealed partial class DataProtectionSecretStoreTests
     {
         var database = await SecretsServer.CreateDatabaseAsync(Cancellation);
         using var store = SecretsServer.Store(database);
-        var a = WorkspaceId.New();
-        var b = WorkspaceId.New();
+        var a = TenantId.New();
+        var b = TenantId.New();
         var reference = await store.StoreAsync(SecretScope.ForWorkspace(a), "api-key", "sk-of-workspace-a", Cancellation);
         var ciphertext = (await SecretsServer.ReadAsync(database, "SELECT ciphertext FROM secrets", Cancellation)).Single();
 
         var asB = () => store.ProtectorFor(b).Unprotect(ciphertext);
-        await SecretsServer.ExecuteAsync(database, $"UPDATE secrets SET workspace_id = '{b.Value}'", Cancellation);
+        await SecretsServer.ExecuteAsync(database, $"UPDATE secrets SET tenant_id = '{b.Value}'", Cancellation);
         var moved = () => store.RevealAsync(reference, Cancellation);
 
         asB.Should().Throw<CryptographicException>();
@@ -76,7 +76,7 @@ public sealed partial class DataProtectionSecretStoreTests
     {
         var database = await SecretsServer.CreateDatabaseAsync(Cancellation);
         using var store = SecretsServer.Store(database);
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var reference = await store.StoreAsync(SecretScope.ForWorkspace(workspace), "api-key", "before the rotation", Cancellation);
         var before = (await SecretsServer.ReadAsync(database, "SELECT ciphertext FROM secrets", Cancellation)).Single();
 
@@ -223,7 +223,7 @@ public sealed partial class DataProtectionSecretStoreTests
         var secrets = provider.GetRequiredService<ISecretStore>();
         var logger = provider.GetRequiredService<ILogger<DataProtectionSecretStoreTests>>();
 
-        var reference = await secrets.StoreAsync(SecretScope.ForWorkspace(WorkspaceId.New()), "provider-key", Value, Cancellation);
+        var reference = await secrets.StoreAsync(SecretScope.ForWorkspace(TenantId.New()), "provider-key", Value, Cancellation);
         var revealed = await secrets.RevealAsync(reference, Cancellation);
         await secrets.RotateKeysAsync(Cancellation);
         LogConnecting(logger, revealed);

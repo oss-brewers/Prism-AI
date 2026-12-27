@@ -108,7 +108,7 @@ public sealed class WorkspaceExportTests(PostgresFixture server) : IAsyncLifetim
         return reader.ReadToEnd();
     }
 
-    private static async Task<WorkspaceExportResponse> ExportAsync(ApiUser user, WorkspaceId workspace)
+    private static async Task<WorkspaceExportResponse> ExportAsync(ApiUser user, TenantId workspace)
     {
         var started = await user.Browser.PostAsync($"/api/v1/admin/tenants/{workspace}:export", null);
         started.StatusCode.Should().Be(HttpStatusCode.Accepted, await started.Content.ReadAsStringAsync(Cancellation));
@@ -122,7 +122,7 @@ public sealed class WorkspaceExportTests(PostgresFixture server) : IAsyncLifetim
         return export;
     }
 
-    private static async Task<ZipArchive> DownloadAsync(ApiUser user, WorkspaceId workspace, WorkspaceExportResponse export)
+    private static async Task<ZipArchive> DownloadAsync(ApiUser user, TenantId workspace, WorkspaceExportResponse export)
     {
         user.Browser.Workspace = workspace;
         var response = await user.Browser.GetAsync(export.DownloadPath!);

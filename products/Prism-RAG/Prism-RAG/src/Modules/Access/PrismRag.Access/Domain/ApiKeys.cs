@@ -92,11 +92,11 @@ internal sealed class ApiKey
     /// <summary>How seldom the last use is written: at most once a minute, so that a busy key does not write on every request.</summary>
     public static readonly TimeSpan LastUseInterval = TimeSpan.FromMinutes(1);
 
-    public ApiKey(Guid id, WorkspaceId workspaceId, UserId userId, string name, ApiKeySecret secret, string[] scopes, string[]? resourceScope, WorkspaceRole role, DateTimeOffset? expiresAt, DateTimeOffset createdAt)
+    public ApiKey(Guid id, TenantId tenantId, UserId userId, string name, ApiKeySecret secret, string[] scopes, string[]? resourceScope, WorkspaceRole role, DateTimeOffset? expiresAt, DateTimeOffset createdAt)
     {
         ArgumentNullException.ThrowIfNull(secret);
         Id = id;
-        WorkspaceId = workspaceId;
+        TenantId = tenantId;
         UserId = userId;
         Name = name;
         Prefix = secret.Prefix;
@@ -116,7 +116,7 @@ internal sealed class ApiKey
 
     public Guid Id { get; private set; }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     /// <summary>The user the key acts for.</summary>
     public UserId UserId { get; private set; }

@@ -14,7 +14,7 @@ namespace PrismRag.Platform.Tests;
 /// <summary>A caller of the API as a user of the test identity provider: each request carries a token for its workspace.</summary>
 internal sealed class BrowserClient(HttpClient client, TestIdentities? identities = null) : IDisposable
 {
-    public WorkspaceId? Workspace { get; set; }
+    public TenantId? Workspace { get; set; }
 
     /// <summary>The user the caller is, once signed up.</summary>
     public TestUser? User { get; set; }
@@ -40,7 +40,7 @@ internal sealed class BrowserClient(HttpClient client, TestIdentities? identitie
         {
             if (Workspace is { } workspace)
             {
-                request.Headers.Add(WorkspaceHeaders.WorkspaceId, workspace.ToString());
+                request.Headers.Add(WorkspaceHeaders.TenantId, workspace.ToString());
             }
 
             if (Identities is not null && User is not null)
@@ -54,7 +54,7 @@ internal sealed class BrowserClient(HttpClient client, TestIdentities? identitie
 }
 
 /// <summary>A signed-in user of the whole API, with their browser.</summary>
-internal sealed record ApiUser(BrowserClient Browser, UserId Id, string Email, WorkspaceId Personal);
+internal sealed record ApiUser(BrowserClient Browser, UserId Id, string Email, TenantId Personal);
 
 /// <summary>
 /// The whole API host, as production builds it, for usage, quotas and data retention (WP-9.3): users sign up through the
@@ -144,7 +144,7 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
     public Task<ApiUser> SignUpAsync(string name) =>
         Task.FromResult(SignedIn(NewBrowser(), Host.Identities.Register($"{name}-{IdFactory.System.NewGuid():N}@example.com")));
 
-    public static Task<WorkspaceId> TeamAsync(ApiUser owner, string name, params (ApiUser Member, string Role)[] members)
+    public static Task<TenantId> TeamAsync(ApiUser owner, string name, params (ApiUser Member, string Role)[] members)
     {
         ArgumentNullException.ThrowIfNull(owner);
         owner.Browser.Workspace = null;
@@ -155,16 +155,16 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
             identities.Join(member.Browser.User!, team, role);
         }
 
-        return Task.FromResult(WorkspaceId.Parse(team));
+        return Task.FromResult(TenantId.Parse(team));
     }
 
-    public static async Task ModelsAsync(ApiUser owner, WorkspaceId workspace)
+    public static async Task ModelsAsync(ApiUser owner, TenantId workspace)
     {
         owner.Browser.Workspace = workspace;
     }
 
     /// <summary>A dataset in the workspace, embedded with the workspace's scripted model; its id and width.</summary>
-    public static async Task<(string Id, int Dimensions)> DatasetAsync(ApiUser owner, WorkspaceId workspace, string? name = null)
+    public static async Task<(string Id, int Dimensions)> DatasetAsync(ApiUser owner, TenantId workspace, string? name = null)
     {
         owner.Browser.Workspace = workspace;
         var dataset = await ReadAsync<JsonElement>(await owner.Browser.PostAsync("/api/v1/datasets", new { name = name ?? $"dataset-{IdFactory.System.NewGuid():N}", embeddingModel = EmbeddingModel }));
@@ -172,7 +172,7 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
     }
 
     /// <summary>Uploads a text document to the dataset, parsed at once when asked to; the answer.</summary>
-    public static async Task<HttpResponseMessage> UploadAsync(ApiUser uploader, WorkspaceId workspace, string dataset, string name, string content, bool parse = false)
+    public static async Task<HttpResponseMessage> UploadAsync(ApiUser uploader, TenantId workspace, string dataset, string name, string content, bool parse = false)
     {
         uploader.Browser.Workspace = workspace;
         using var body = new MultipartFormDataContent();
@@ -181,14 +181,14 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
     }
 
     /// <summary>Uploads a text document to the dataset; its id.</summary>
-    public static async Task<string> DocumentAsync(ApiUser uploader, WorkspaceId workspace, string dataset, string name, string content, bool parse = false)
+    public static async Task<string> DocumentAsync(ApiUser uploader, TenantId workspace, string dataset, string name, string content, bool parse = false)
     {
         var uploaded = await ReadAsync<JsonElement>(await UploadAsync(uploader, workspace, dataset, name, content, parse));
         return uploaded.EnumerateArray().Single().GetProperty("id").GetString()!;
     }
 
     /// <summary>Waits for the ingestion workers to parse and index the document.</summary>
-    public static async Task IndexedAsync(ApiUser user, WorkspaceId workspace, string dataset, string document)
+    public static async Task IndexedAsync(ApiUser user, TenantId workspace, string dataset, string document)
     {
         user.Browser.Workspace = workspace;
         await Eventually.BecomesTrueAsync(
@@ -204,7 +204,7 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
     }
 
     /// <summary>An assistant of the user's in the workspace, with the workspace's default chat model; its id.</summary>
-    public static async Task<string> AssistantAsync(ApiUser owner, WorkspaceId workspace, string name)
+    public static async Task<string> AssistantAsync(ApiUser owner, TenantId workspace, string name)
     {
         owner.Browser.Workspace = workspace;
         return (await ReadAsync<JsonElement>(await owner.Browser.PostAsync("/api/v1/assistants", new { name }))).GetProperty("id").GetString()!;
@@ -265,6 +265,6 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
     private static ApiUser SignedIn(BrowserClient browser, TestUser user)
     {
         browser.User = user;
-        return new ApiUser(browser, user.Id, user.Email, WorkspaceId.Parse(user.PersonalTenant));
+        return new ApiUser(browser, user.Id, user.Email, TenantId.Parse(user.PersonalTenant));
     }
 }

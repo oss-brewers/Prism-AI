@@ -14,7 +14,7 @@ namespace PrismRag.Access.Application;
 /// </summary>
 internal sealed class ApiKeyService(AccessDbContext context, TimeProvider clock)
 {
-    public async Task<Result<CreatedApiKeyResponse>> CreateAsync(UserId user, WorkspaceId tenant, WorkspaceRole role, CreateApiKeyRequest request, CancellationToken cancellationToken)
+    public async Task<Result<CreatedApiKeyResponse>> CreateAsync(UserId user, TenantId tenant, WorkspaceRole role, CreateApiKeyRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var now = clock.GetUtcNow();
@@ -54,18 +54,18 @@ internal sealed class ApiKeyService(AccessDbContext context, TimeProvider clock)
         return new CreatedApiKeyResponse(Response(key), secret.Value);
     }
 
-    public async Task<IReadOnlyList<ApiKeyResponse>> ListAsync(UserId user, WorkspaceId tenant, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ApiKeyResponse>> ListAsync(UserId user, TenantId tenant, CancellationToken cancellationToken)
     {
         var keys = await context.ApiKeys.AsNoTracking()
-            .Where(key => key.UserId == user && key.WorkspaceId == tenant)
+            .Where(key => key.UserId == user && key.TenantId == tenant)
             .OrderByDescending(key => key.CreatedAt).ThenByDescending(key => key.Id)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return [.. keys.Select(Response)];
     }
 
-    public async Task<Result> RevokeAsync(UserId user, WorkspaceId tenant, Guid id, CancellationToken cancellationToken)
+    public async Task<Result> RevokeAsync(UserId user, TenantId tenant, Guid id, CancellationToken cancellationToken)
     {
-        var key = await context.ApiKeys.SingleOrDefaultAsync(candidate => candidate.Id == id && candidate.UserId == user && candidate.WorkspaceId == tenant, cancellationToken).ConfigureAwait(false);
+        var key = await context.ApiKeys.SingleOrDefaultAsync(candidate => candidate.Id == id && candidate.UserId == user && candidate.TenantId == tenant, cancellationToken).ConfigureAwait(false);
         if (key is null)
         {
             return Error.NotFound(AccessErrorCodes.NotFound, "You have no API key with this id.");

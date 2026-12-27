@@ -96,7 +96,7 @@ internal sealed class DatasetTemplatePinConfiguration : IEntityTypeConfiguration
         builder.ToTable("dataset_templates");
         builder.HasKey(pin => pin.Id);
         builder.Property(pin => pin.Id).ValueGeneratedNever();
-        builder.Property(pin => pin.WorkspaceId).HasColumnName("tenant_id");
+        builder.Property(pin => pin.TenantId).HasColumnName("tenant_id");
         builder.Property(pin => pin.Reference).HasMaxLength(200);
         builder.HasOne<Dataset>().WithMany().HasForeignKey(pin => pin.DatasetId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(pin => new { pin.DatasetId, pin.Position }).IsUnique();
@@ -122,8 +122,8 @@ internal sealed class DatasetConfiguration : IEntityTypeConfiguration<Dataset>
         builder.Property(dataset => dataset.Stats).AsJson();
 
         // A name is unique among the owner's datasets that are not deleted, whatever its case (FR-DS-001).
-        builder.HasIndex(dataset => new { dataset.WorkspaceId, dataset.OwnerUserId, dataset.NameKey }).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName("ix_datasets_owner_name");
-        builder.HasIndex(dataset => new { dataset.WorkspaceId, dataset.DeletedAt });
+        builder.HasIndex(dataset => new { dataset.TenantId, dataset.OwnerUserId, dataset.NameKey }).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName("ix_datasets_owner_name");
+        builder.HasIndex(dataset => new { dataset.TenantId, dataset.DeletedAt });
     }
 }
 
@@ -140,7 +140,7 @@ internal sealed class BlobConfiguration : IEntityTypeConfiguration<Blob>
         builder.Property(blob => blob.StorageKey).HasMaxLength(1024);
 
         // Identical content is stored once per workspace (FR-FILE-004); the collector looks for the unreferenced.
-        builder.HasIndex(blob => new { blob.WorkspaceId, blob.Sha256 }).IsUnique();
+        builder.HasIndex(blob => new { blob.TenantId, blob.Sha256 }).IsUnique();
         builder.HasIndex(blob => blob.UnreferencedSince).HasFilter("ref_count = 0");
     }
 }
@@ -222,7 +222,7 @@ internal sealed class QuarantinedUploadConfiguration : IEntityTypeConfiguration<
         builder.Property(record => record.Scanner).HasMaxLength(100);
         builder.Property(record => record.Source).HasMaxLength(20);
         builder.Property(record => record.StorageKey).HasMaxLength(1024);
-        builder.HasIndex(record => new { record.WorkspaceId, record.QuarantinedAt });
+        builder.HasIndex(record => new { record.TenantId, record.QuarantinedAt });
     }
 }
 
@@ -273,7 +273,7 @@ internal sealed class FolderConfiguration : IEntityTypeConfiguration<Folder>
         builder.HasOne<Folder>().WithMany().HasForeignKey(folder => folder.ParentId).OnDelete(DeleteBehavior.Restrict);
 
         // A name is unique in its folder whatever its case, the root counting as one folder.
-        builder.HasIndex(folder => new { folder.WorkspaceId, folder.ParentId, folder.NameKey }).IsUnique().AreNullsDistinct(false);
+        builder.HasIndex(folder => new { folder.TenantId, folder.ParentId, folder.NameKey }).IsUnique().AreNullsDistinct(false);
         builder.HasIndex(folder => folder.Path);
     }
 }
@@ -293,7 +293,7 @@ internal sealed class StoredFileConfiguration : IEntityTypeConfiguration<StoredF
         builder.Property(file => file.SourceUrl).HasMaxLength(2048);
         builder.HasOne<Folder>().WithMany().HasForeignKey(file => file.FolderId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Blob>().WithMany().HasForeignKey(file => file.BlobId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasIndex(file => new { file.WorkspaceId, file.FolderId, file.NameKey }).IsUnique().AreNullsDistinct(false);
+        builder.HasIndex(file => new { file.TenantId, file.FolderId, file.NameKey }).IsUnique().AreNullsDistinct(false);
     }
 }
 
@@ -317,9 +317,9 @@ internal sealed class DatasetRefResolver(KnowledgeDbContext context) : IResource
         }
 
         var found = await context.Datasets.Live().Where(dataset => dataset.Id == id)
-            .Select(dataset => new { dataset.WorkspaceId, dataset.OwnerUserId, dataset.SharingScope })
+            .Select(dataset => new { dataset.TenantId, dataset.OwnerUserId, dataset.SharingScope })
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return found is null ? null : new ResourceRef(found.WorkspaceId, Kind, id.ToString(), found.OwnerUserId, found.SharingScope);
+        return found is null ? null : new ResourceRef(found.TenantId, Kind, id.ToString(), found.OwnerUserId, found.SharingScope);
     }
 }
 
@@ -352,16 +352,16 @@ internal sealed class DocumentRefResolver(KnowledgeDbContext context, SystemScop
             var found = await (from document in context.Documents.AcrossWorkspaces()
                                join dataset in context.Datasets.AcrossWorkspaces() on document.DatasetId equals dataset.Id
                                where document.Id == id && dataset.DeletedAt == null
-                               select new { dataset.WorkspaceId, DatasetId = dataset.Id, dataset.OwnerUserId, dataset.SharingScope, document.UploadedBy })
+                               select new { dataset.TenantId, DatasetId = dataset.Id, dataset.OwnerUserId, dataset.SharingScope, document.UploadedBy })
                 .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
             if (found is null)
             {
                 return null;
             }
 
-            httpContext.Items[DatasetItem] = (found.WorkspaceId, found.DatasetId);
+            httpContext.Items[DatasetItem] = (found.TenantId, found.DatasetId);
             // The dataset's grants decide for its documents (FR-ID-024).
-            return new ResourceRef(found.WorkspaceId, Kind, id.ToString(), found.OwnerUserId, found.SharingScope)
+            return new ResourceRef(found.TenantId, Kind, id.ToString(), found.OwnerUserId, found.SharingScope)
             {
                 Uploader = found.UploadedBy,
                 GrantSource = new ResourceKey(DatasetRefResolver.Kind, found.DatasetId.ToString()),
@@ -386,7 +386,7 @@ internal sealed class DocumentWorkspace(SystemScope system)
         ArgumentNullException.ThrowIfNull(httpContext);
         ArgumentNullException.ThrowIfNull(work);
         cancellationToken.ThrowIfCancellationRequested();
-        if (httpContext.Items[DocumentRefResolver.DatasetItem] is not (WorkspaceId workspace, DatasetId dataset))
+        if (httpContext.Items[DocumentRefResolver.DatasetItem] is not (TenantId workspace, DatasetId dataset))
         {
             return Application.Documents.NotFound.ToProblem();
         }

@@ -18,7 +18,7 @@ namespace PrismRag.Knowledge.Application;
 internal sealed record UploadedItem(IReadOnlyList<string> Folders, UploadedFile File);
 
 /// <summary>Where a file's content is, to download or preview it.</summary>
-internal sealed record FileContent(BlobKey Key, string MediaType, string FileName, long Length, string Sha256, WorkspaceId Workspace);
+internal sealed record FileContent(BlobKey Key, string MediaType, string FileName, long Length, string Sha256, TenantId Workspace);
 
 /// <summary>
 /// The workspace's file manager (FR-FILE-001…006): folders made, renamed, moved and deleted with everything in them;
@@ -46,7 +46,7 @@ internal sealed class FileManager(
 
     public static Error FolderNotFound { get; } = Error.NotFound(FileErrorCodes.FolderNotFound, "There is no folder with this id in the workspace.");
 
-    private WorkspaceId Workspace => workspace.Current ?? throw new InvalidOperationException("The file manager acts in a workspace.");
+    private TenantId Workspace => workspace.Current ?? throw new InvalidOperationException("The file manager acts in a workspace.");
 
     /// <summary>A folder's folders and files with the breadcrumbs down to it; or, with a search, the items whose names hold it, anywhere.</summary>
     public async Task<Result<FolderContents>> ListAsync(Guid? folderId, string? search, CancellationToken cancellationToken)
@@ -434,7 +434,7 @@ internal sealed class FileManager(
                     continue;
                 }
 
-                var document = Document.Create(DocumentId.New(ids), dataset.WorkspaceId, dataset.Id, blob, file.Name, workspace.User.GetValueOrDefault(), now, file.Id);
+                var document = Document.Create(DocumentId.New(ids), dataset.TenantId, dataset.Id, blob, file.Name, workspace.User.GetValueOrDefault(), now, file.Id);
                 if (document.IsFailure)
                 {
                     failures.Add(new ItemFailure(file.Id, document.Error.Code, document.Error.Message));
@@ -462,15 +462,15 @@ internal sealed class FileManager(
         var found = await (from file in context.Files.AsNoTracking()
                            join blob in context.Blobs on file.BlobId equals blob.Id
                            where file.Id == id
-                           select new { file.Name, file.WorkspaceId, blob.StorageKey, blob.MediaType, blob.SizeBytes, blob.Sha256 })
+                           select new { file.Name, file.TenantId, blob.StorageKey, blob.MediaType, blob.SizeBytes, blob.Sha256 })
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return found is null ? FileNotFound : new FileContent(BlobKey.Parse(found.StorageKey), found.MediaType, found.Name, found.SizeBytes, found.Sha256, found.WorkspaceId);
+        return found is null ? FileNotFound : new FileContent(BlobKey.Parse(found.StorageKey), found.MediaType, found.Name, found.SizeBytes, found.Sha256, found.TenantId);
     }
 
     /// <summary>Deletes a blob an operation wrote and did not keep.</summary>
     public Task DeleteBlobAsync(BlobKey key, CancellationToken cancellationToken) => blobs.DeleteAsync(key, cancellationToken);
 
-    private static ResourceRef Ref(Dataset dataset) => new(dataset.WorkspaceId, DatasetRefResolver.Kind, dataset.Id.ToString(), dataset.OwnerUserId, dataset.SharingScope);
+    private static ResourceRef Ref(Dataset dataset) => new(dataset.TenantId, DatasetRefResolver.Kind, dataset.Id.ToString(), dataset.OwnerUserId, dataset.SharingScope);
 
     private static Error NameTaken(string name) => Error.Conflict(FileErrorCodes.NameTaken, $"The folder has an item named {name} already.");
 

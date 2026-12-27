@@ -57,7 +57,7 @@ public sealed class QdrantStoreTests : IAsyncLifetime
     {
         var name = new CollectionName($"qt_{Guid.CreateVersion7():N}"[..30]);
         await _store.EnsureCollectionAsync(new CollectionSpec(name, [FieldSpec.Text(IndexFields.Text), FieldSpec.Keyword(IndexFields.Language), FieldSpec.DenseVector(IndexFields.Vector, 1_024)]), Cancellation);
-        var scope = new IndexScope(WorkspaceId.New(), DatasetId.New());
+        var scope = new IndexScope(TenantId.New(), DatasetId.New());
         var index = _store.GetIndex(name);
         float[] Vector(int number)
         {
@@ -183,7 +183,7 @@ public sealed class QdrantStoreTests : IAsyncLifetime
     {
         var name = new CollectionName($"qt_euclid_{Guid.CreateVersion7():N}"[..30]);
         await _store.EnsureCollectionAsync(new CollectionSpec(name, [FieldSpec.Keyword(IndexFields.Kind), FieldSpec.DenseVector(IndexFields.Vector, 2, VectorMetric.Euclidean)]), Cancellation);
-        var scope = new IndexScope(WorkspaceId.New(), DatasetId.New());
+        var scope = new IndexScope(TenantId.New(), DatasetId.New());
         var index = _store.GetIndex(name);
         await index.UpsertAsync([Record(scope, "near", [1, 0]), Record(scope, "far", [5, 0])], Cancellation);
 
@@ -243,7 +243,7 @@ public sealed class QdrantStoreTests : IAsyncLifetime
         await _store.Client.CreateCollectionAsync($"{name}_foreign", new global::Qdrant.Client.Grpc.VectorParams { Size = 2, Distance = global::Qdrant.Client.Grpc.Distance.Cosine }, cancellationToken: Cancellation);
 
         await FluentActions.Awaiting(() => _store.GetStatsAsync(missing, Cancellation)).Should().ThrowAsync<PermanentPortException>().WithMessage("*does not exist*");
-        await FluentActions.Awaiting(() => _store.GetIndex(new CollectionName($"{name}_foreign")).GetAsync(new IndexScope(WorkspaceId.New(), DatasetId.New()), "x", FieldSelection.Default, Cancellation))
+        await FluentActions.Awaiting(() => _store.GetIndex(new CollectionName($"{name}_foreign")).GetAsync(new IndexScope(TenantId.New(), DatasetId.New()), "x", FieldSelection.Default, Cancellation))
             .Should().ThrowAsync<PermanentPortException>().WithMessage("*not made by this plugin*");
         await FluentActions.Awaiting(() => _store.EnsureCollectionAsync(new CollectionSpec(name, [FieldSpec.DenseVector("second", 2)]), Cancellation))
             .Should().ThrowAsync<PermanentPortException>().WithMessage("*vector field cannot be added*");
@@ -302,7 +302,7 @@ public sealed class QdrantStoreTests : IAsyncLifetime
     {
         var name = new CollectionName($"qt_{Guid.CreateVersion7():N}"[..30]);
         await _store.EnsureCollectionAsync(new CollectionSpec(name, [FieldSpec.Text(IndexFields.Text), FieldSpec.Keyword(IndexFields.Language), FieldSpec.DenseVector(IndexFields.Vector, 1_024)]), Cancellation);
-        var scope = new IndexScope(WorkspaceId.New(), DatasetId.New());
+        var scope = new IndexScope(TenantId.New(), DatasetId.New());
         var index = _store.GetIndex(name);
         foreach (var batch in Enumerable.Range(0, count).Chunk(100))
         {
@@ -330,7 +330,7 @@ public sealed class QdrantStoreTests : IAsyncLifetime
             FieldSpec.Keyword(IndexFields.Kind), FieldSpec.Text(IndexFields.Text), FieldSpec.Text(IndexFields.Title), FieldSpec.Keyword(IndexFields.Language),
             FieldSpec.Integer(IndexFields.Ordinal), FieldSpec.Keyword(IndexFields.SourceUrl), FieldSpec.Json(IndexFields.Metadata), FieldSpec.DenseVector(IndexFields.Vector, 3),
         ]), Cancellation);
-        var scope = new IndexScope(WorkspaceId.New(), DatasetId.New());
+        var scope = new IndexScope(TenantId.New(), DatasetId.New());
         var index = _store.GetIndex(name);
         var words = Enumerable.Range(0, 30).Select(number => $"zz{(char)('a' + (number / 26))}{(char)('a' + (number % 26))}").ToArray();
         await index.UpsertAsync(
@@ -392,7 +392,7 @@ public sealed class QdrantStoreTests : IAsyncLifetime
             FieldSpec.Keyword(IndexFields.Kind), FieldSpec.Text(IndexFields.Text), FieldSpec.Text(IndexFields.Title), FieldSpec.Keyword(IndexFields.Language),
             FieldSpec.Integer(IndexFields.Ordinal), FieldSpec.Keyword(IndexFields.SourceUrl), FieldSpec.Json(IndexFields.Metadata), FieldSpec.DenseVector(IndexFields.Vector, 3),
         ]), Cancellation);
-        var scope = new IndexScope(WorkspaceId.New(), DatasetId.New());
+        var scope = new IndexScope(TenantId.New(), DatasetId.New());
         var index = _store.GetIndex(name);
         await index.UpsertAsync(
             [.. Enumerable.Range(0, 12).Select(number => Record(scope, $"r{number}", [1, number / 100f, 0], number == 0 ? "solar panels" : $"solar roof number {number} panels", number))],

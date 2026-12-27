@@ -107,7 +107,7 @@ public sealed class TenantPopulation
     public int Count => _ids.Length;
 
     /// <summary>The id of a workspace.</summary>
-    public WorkspaceId Workspace(int index) => WorkspaceId.FromGuid(_ids[index]);
+    public TenantId Workspace(int index) => TenantId.FromGuid(_ids[index]);
 
     /// <summary>The datasets of a workspace.</summary>
     public IReadOnlyList<DatasetId> Datasets(int index) => _datasets[index];

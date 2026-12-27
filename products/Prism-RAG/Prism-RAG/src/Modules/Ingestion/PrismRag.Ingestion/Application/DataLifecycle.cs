@@ -23,7 +23,7 @@ internal sealed class DeletedDocumentCaches(IngestionDbContext context, PrismRag
     {
         ArgumentNullException.ThrowIfNull(integrationEvent);
         var documents = integrationEvent.DocumentIds.Select(document => (Guid?)document.Value).ToList();
-        using (WorkspaceScope.Begin(integrationEvent.WorkspaceId))
+        using (WorkspaceScope.Begin(integrationEvent.TenantId))
         {
             await context.Set<EmbeddingCacheEntry>().Where(entry => documents.Contains(entry.DocumentId)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.Set<EnrichmentCacheEntry>().Where(entry => documents.Contains(entry.DocumentId)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
@@ -32,7 +32,7 @@ internal sealed class DeletedDocumentCaches(IngestionDbContext context, PrismRag
         foreach (var document in integrationEvent.DocumentIds)
         {
             var folder = new List<PrismRag.Abstractions.Storage.BlobKey>();
-            await foreach (var blob in blobs.ListAsync(PrismRag.Abstractions.Storage.BlobPrefix.ForDocument(integrationEvent.WorkspaceId, document), cancellationToken).ConfigureAwait(false))
+            await foreach (var blob in blobs.ListAsync(PrismRag.Abstractions.Storage.BlobPrefix.ForDocument(integrationEvent.TenantId, document), cancellationToken).ConfigureAwait(false))
             {
                 folder.Add(blob.Key);
             }
@@ -56,7 +56,7 @@ internal sealed class DeletedDatasetCaches(IngestionDbContext context) : IIntegr
     {
         ArgumentNullException.ThrowIfNull(integrationEvent);
         Guid? dataset = integrationEvent.DatasetId.Value;
-        using (WorkspaceScope.Begin(integrationEvent.WorkspaceId))
+        using (WorkspaceScope.Begin(integrationEvent.TenantId))
         {
             await context.Set<EmbeddingCacheEntry>().Where(entry => entry.DatasetId == dataset).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.Set<EnrichmentCacheEntry>().Where(entry => entry.DatasetId == dataset).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);

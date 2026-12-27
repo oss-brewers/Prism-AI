@@ -738,7 +738,7 @@ PrismRag.Templates.Contracts.TemplateKindsCatalogue.TemplateKindsCatalogue(strin
 PrismRag.Templates.Contracts.TemplatePatch
 PrismRag.Templates.Contracts.TemplatePublished
 PrismRag.Templates.Contracts.TemplatePublished.<Clone>$() -> PrismRag.Templates.Contracts.TemplatePublished!
-PrismRag.Templates.Contracts.TemplatePublished.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out System.Guid Template, out string! Kind, out string! Name, out int Version, out System.Guid VersionId, out string! Identity) -> void
+PrismRag.Templates.Contracts.TemplatePublished.Deconstruct(out PrismRag.SharedKernel.Ids.TenantId Workspace, out System.Guid Template, out string! Kind, out string! Name, out int Version, out System.Guid VersionId, out string! Identity) -> void
 PrismRag.Templates.Contracts.TemplatePublished.Equals(PrismRag.Templates.Contracts.TemplatePublished? other) -> bool
 PrismRag.Templates.Contracts.TemplatePublished.Identity.get -> string!
 PrismRag.Templates.Contracts.TemplatePublished.Identity.init -> void
@@ -748,12 +748,12 @@ PrismRag.Templates.Contracts.TemplatePublished.Name.get -> string!
 PrismRag.Templates.Contracts.TemplatePublished.Name.init -> void
 PrismRag.Templates.Contracts.TemplatePublished.Template.get -> System.Guid
 PrismRag.Templates.Contracts.TemplatePublished.Template.init -> void
-PrismRag.Templates.Contracts.TemplatePublished.TemplatePublished(PrismRag.SharedKernel.Ids.WorkspaceId Workspace, System.Guid Template, string! Kind, string! Name, int Version, System.Guid VersionId, string! Identity) -> void
+PrismRag.Templates.Contracts.TemplatePublished.TemplatePublished(PrismRag.SharedKernel.Ids.TenantId Workspace, System.Guid Template, string! Kind, string! Name, int Version, System.Guid VersionId, string! Identity) -> void
 PrismRag.Templates.Contracts.TemplatePublished.Version.get -> int
 PrismRag.Templates.Contracts.TemplatePublished.Version.init -> void
 PrismRag.Templates.Contracts.TemplatePublished.VersionId.get -> System.Guid
 PrismRag.Templates.Contracts.TemplatePublished.VersionId.init -> void
-PrismRag.Templates.Contracts.TemplatePublished.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Templates.Contracts.TemplatePublished.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId
 PrismRag.Templates.Contracts.TemplatePublished.Workspace.init -> void
 PrismRag.Templates.Contracts.TemplateReference
 PrismRag.Templates.Contracts.TemplateReference.Deconstruct(out string! Name, out bool IsBuiltIn, out int? Version, out string? Identity) -> void

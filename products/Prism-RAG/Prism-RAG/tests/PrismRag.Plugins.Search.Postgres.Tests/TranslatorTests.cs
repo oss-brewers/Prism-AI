@@ -118,9 +118,11 @@ public sealed class SqlFilterTranslatorTests
         Translate(Filter.Range(IndexFields.Generation, 1, 2)).Sql.Should().Be("coalesce((t.generation IS NOT NULL AND t.generation::double precision >= @p0 AND t.generation::double precision <= @p1), false)");
         Translate(Filter.Range(IndexFields.DatasetId, from: "ds_0")).Sql.Should().Contain("('ds_' || replace(t.dataset_id::text, '-', '')) COLLATE \"C\" >= @p0");
         Translate(Filter.Contains(IndexFields.DocumentId, "doc_")).Sql.Should().Contain("strpos(('doc_' || replace(t.document_id::text, '-', '')), @p0)");
-        Translate(Filter.Eq(IndexFields.WorkspaceId, WorkspaceId.New().ToString())).Sql.Should().Be("coalesce((t.workspace_id = @p0), false)");
+        Translate(Filter.Eq(IndexFields.TenantId, TenantId.New().ToString())).Sql.Should().Be("coalesce((t.tenant_id = @p0), false)");
         Translate(Filter.Eq(IndexFields.DocumentId, IdFactory.System.NewGuid().ToString())).Sql.Should().Be("coalesce((t.document_id = @p0), false)");
-        Translate(Filter.Eq(IndexFields.WorkspaceId, "ws_nope")).Sql.Should().Be("coalesce((FALSE), false)");
+        Translate(Filter.Eq(IndexFields.DatasetId, "ds_nope")).Sql.Should().Be("coalesce((FALSE), false)");
+        Translate(Filter.Eq(IndexFields.TenantId, "acme.eu-1")).Sql.Should().Be("coalesce((t.tenant_id = @p0), false)", "the tenant is an opaque string, not a uuid");
+        Translate(Filter.StartsWith(IndexFields.TenantId, "acme.")).Sql.Should().Contain("t.tenant_id::text").And.NotContain("replace(");
     }
 
     [Fact]
@@ -266,7 +268,7 @@ public sealed class HybridSqlBuilderTests
     private static readonly CollectionSchema _schema = new(CollectionName.Chunks(4),
         [FieldSpec.Text(IndexFields.Text), FieldSpec.Text(IndexFields.Title), FieldSpec.Keyword(IndexFields.Kind), FieldSpec.DenseVector(IndexFields.Vector, 4)]);
 
-    private static readonly IndexScope _scope = new(WorkspaceId.New(), DatasetId.New());
+    private static readonly IndexScope _scope = new(TenantId.New(), DatasetId.New());
 
     private static readonly LexicalQuery _lexical = new() { Terms = [new WeightedTerm("solar")] };
 

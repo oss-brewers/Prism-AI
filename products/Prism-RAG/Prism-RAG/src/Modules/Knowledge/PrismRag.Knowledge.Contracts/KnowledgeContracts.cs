@@ -278,11 +278,11 @@ public sealed record UpdateDatasetRequest(
 
 /// <summary>A dataset was created.</summary>
 /// <param name="DatasetId">The dataset.</param>
-/// <param name="WorkspaceId">Its workspace.</param>
+/// <param name="TenantId">Its workspace.</param>
 /// <param name="OwnerUserId">Its owner.</param>
 /// <param name="EmbeddingModel">Its embedding model.</param>
 /// <param name="EmbeddingDimensions">The dimensions of its vectors.</param>
-public sealed record DatasetCreated(DatasetId DatasetId, WorkspaceId WorkspaceId, UserId OwnerUserId, string EmbeddingModel, int EmbeddingDimensions) : IIntegrationEventPayload
+public sealed record DatasetCreated(DatasetId DatasetId, TenantId TenantId, UserId OwnerUserId, string EmbeddingModel, int EmbeddingDimensions) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "knowledge.dataset_created";
@@ -290,11 +290,11 @@ public sealed record DatasetCreated(DatasetId DatasetId, WorkspaceId WorkspaceId
 
 /// <summary>A dataset's settings changed.</summary>
 /// <param name="DatasetId">The dataset.</param>
-/// <param name="WorkspaceId">Its workspace.</param>
+/// <param name="TenantId">Its workspace.</param>
 /// <param name="SharingScope">Its sharing scope after the change.</param>
 /// <param name="SharingChanged">True when the change was to its sharing scope.</param>
 /// <param name="ParsingChanged">True when its parsing mode changed, which applies to documents parsed from now on (FR-DS-007).</param>
-public sealed record DatasetUpdated(DatasetId DatasetId, WorkspaceId WorkspaceId, SharingScope SharingScope, bool SharingChanged, bool ParsingChanged) : IIntegrationEventPayload
+public sealed record DatasetUpdated(DatasetId DatasetId, TenantId TenantId, SharingScope SharingScope, bool SharingChanged, bool ParsingChanged) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "knowledge.dataset_updated";
@@ -302,8 +302,8 @@ public sealed record DatasetUpdated(DatasetId DatasetId, WorkspaceId WorkspaceId
 
 /// <summary>A dataset was deleted: it is gone from every list at once, and its contents are purged in the background.</summary>
 /// <param name="DatasetId">The dataset.</param>
-/// <param name="WorkspaceId">Its workspace.</param>
-public sealed record DatasetDeleted(DatasetId DatasetId, WorkspaceId WorkspaceId) : IIntegrationEventPayload
+/// <param name="TenantId">Its workspace.</param>
+public sealed record DatasetDeleted(DatasetId DatasetId, TenantId TenantId) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "knowledge.dataset_deleted";
@@ -416,21 +416,21 @@ public sealed record DocumentBatchRequest(string Action, IReadOnlyList<DocumentI
 public sealed record DocumentBatchResponse(int Affected, IReadOnlyList<DocumentId> NotFound);
 
 /// <summary>Documents were uploaded to a dataset.</summary>
-/// <param name="WorkspaceId">The workspace.</param>
+/// <param name="TenantId">The workspace.</param>
 /// <param name="DatasetId">The dataset.</param>
 /// <param name="DocumentIds">The new documents, each <c>pending</c>.</param>
 /// <param name="AutoParse">True when the upload asked for them to be parsed at once (FR-ING-003), which ingestion does.</param>
-public sealed record DocumentsUploaded(WorkspaceId WorkspaceId, DatasetId DatasetId, IReadOnlyList<DocumentId> DocumentIds, bool AutoParse) : IIntegrationEventPayload
+public sealed record DocumentsUploaded(TenantId TenantId, DatasetId DatasetId, IReadOnlyList<DocumentId> DocumentIds, bool AutoParse) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "knowledge.documents_uploaded";
 }
 
 /// <summary>Documents were deleted, with their index records; an ingestion run of one is cancelled by ingestion.</summary>
-/// <param name="WorkspaceId">The workspace.</param>
+/// <param name="TenantId">The workspace.</param>
 /// <param name="DatasetId">The dataset.</param>
 /// <param name="DocumentIds">The documents.</param>
-public sealed record DocumentsDeleted(WorkspaceId WorkspaceId, DatasetId DatasetId, IReadOnlyList<DocumentId> DocumentIds) : IIntegrationEventPayload
+public sealed record DocumentsDeleted(TenantId TenantId, DatasetId DatasetId, IReadOnlyList<DocumentId> DocumentIds) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "knowledge.documents_deleted";
@@ -737,7 +737,7 @@ public sealed record DatasetRow(int RowIndex, IReadOnlyDictionary<string, System
 /// <param name="EmbeddingModel">Its dataset's embedding model, as <c>model@instance@provider</c>.</param>
 /// <param name="EmbeddingDimensions">The width of the model's vectors, which names the collection.</param>
 /// <param name="ActiveGeneration">The generation search reads; zero before the first.</param>
-public sealed record DocumentIndexContext(DocumentId Document, WorkspaceId Workspace, DatasetId Dataset, string Name, bool Enabled, int Priority, string Language, string EmbeddingModel, int EmbeddingDimensions, int ActiveGeneration)
+public sealed record DocumentIndexContext(DocumentId Document, TenantId Workspace, DatasetId Dataset, string Name, bool Enabled, int Priority, string Language, string EmbeddingModel, int EmbeddingDimensions, int ActiveGeneration)
 {
     /// <summary>How its dataset embeds its chunks; the text alone, with the name at 0.1, when not given.</summary>
     public IndexerSettings Indexer { get; init; } = new(0.1, ["text"]);
@@ -785,7 +785,7 @@ public interface ITransitionSetProvider
 /// <param name="EmbeddingModel">Its embedding model, as <c>model@instance@provider</c>, which its queries are embedded with.</param>
 /// <param name="EmbeddingDimensions">The width of the model's vectors, which names the collection.</param>
 /// <param name="Priority">Its retrieval priority, a rank feature of its records.</param>
-public sealed record SearchableDataset(DatasetId Id, WorkspaceId Workspace, string Name, string Language, string EmbeddingModel, int EmbeddingDimensions, int Priority)
+public sealed record SearchableDataset(DatasetId Id, TenantId Workspace, string Name, string Language, string EmbeddingModel, int EmbeddingDimensions, int Priority)
 {
     /// <summary>The dataset's template, such as <c>table</c>.</summary>
     public string Template { get; init; } = "general";

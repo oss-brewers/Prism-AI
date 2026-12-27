@@ -269,7 +269,7 @@ internal static class PageRanges
 /// sharing scope, its embedding model and the dimensions of its vectors, its retrieval priority, its parsing mode and its
 /// counts. A deleted dataset is gone from every query at once and purged in the background (FR-DS-009).
 /// </summary>
-internal sealed class Dataset : AggregateRoot<DatasetId>, IWorkspaceOwned, IShareable
+internal sealed class Dataset : AggregateRoot<DatasetId>, ITenantOwned, IShareable
 {
     /// <summary>The longest name (FR-DS-001).</summary>
     public const int MaximumNameLength = 128;
@@ -293,7 +293,7 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, IWorkspaceOwned, IShar
     {
     }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public UserId OwnerUserId { get; private set; }
 
@@ -331,7 +331,7 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, IWorkspaceOwned, IShar
     /// <summary>A new, empty dataset; its name, description, language and priority are checked.</summary>
     public static Result<Dataset> Create(
         DatasetId id,
-        WorkspaceId workspace,
+        TenantId workspace,
         UserId owner,
         string name,
         string? description,
@@ -361,7 +361,7 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, IWorkspaceOwned, IShar
         var at = Stored(now);
         var dataset = new Dataset(id)
         {
-            WorkspaceId = workspace,
+            TenantId = workspace,
             OwnerUserId = owner,
             Name = checkedName,
             NameKey = Normalise(checkedName),
@@ -402,7 +402,7 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, IWorkspaceOwned, IShar
         Priority = priority ?? Priority;
         ParsingMode = parsingMode ?? ParsingMode;
         UpdatedAt = Stored(now);
-        AddDomainEvent(new DatasetChanged(Id, WorkspaceId, SharingScope, sharingChanged, parsingChanged, UpdatedAt));
+        AddDomainEvent(new DatasetChanged(Id, TenantId, SharingScope, sharingChanged, parsingChanged, UpdatedAt));
         return Result.Success();
     }
 
@@ -468,7 +468,7 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, IWorkspaceOwned, IShar
     public void RecordUpload(IReadOnlyList<DocumentId> documents, long bytes, bool autoParse, DateTimeOffset now)
     {
         Stats = Stats with { Documents = Stats.Documents + documents.Count, Bytes = Stats.Bytes + bytes };
-        AddDomainEvent(new DocumentsAdded(Id, WorkspaceId, documents, autoParse, Stored(now)));
+        AddDomainEvent(new DocumentsAdded(Id, TenantId, documents, autoParse, Stored(now)));
     }
 
     /// <summary>
@@ -478,7 +478,7 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, IWorkspaceOwned, IShar
     public void RecordContentChange(IReadOnlyList<DocumentId> documents, long bytesDelta, bool autoParse, DateTimeOffset now)
     {
         Stats = Stats with { Bytes = Math.Max(0, Stats.Bytes + bytesDelta) };
-        AddDomainEvent(new DocumentsAdded(Id, WorkspaceId, documents, autoParse, Stored(now)));
+        AddDomainEvent(new DocumentsAdded(Id, TenantId, documents, autoParse, Stored(now)));
     }
 
     /// <summary>Counts documents removed with their chunks and tokens, and records the removal for ingestion to cancel their runs.</summary>
@@ -489,7 +489,7 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, IWorkspaceOwned, IShar
             Math.Max(0, Stats.Chunks - chunks),
             Math.Max(0, Stats.Tokens - tokens),
             Math.Max(0, Stats.Bytes - bytes));
-        AddDomainEvent(new DocumentsRemoved(Id, WorkspaceId, documents, Stored(now)));
+        AddDomainEvent(new DocumentsRemoved(Id, TenantId, documents, Stored(now)));
     }
 
     /// <summary>Deletes the dataset: it is gone from every query, and its contents wait for the purge job.</summary>
@@ -501,7 +501,7 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, IWorkspaceOwned, IShar
         }
 
         DeletedAt = Stored(now);
-        AddDomainEvent(new DatasetRemoved(Id, WorkspaceId, DeletedAt.Value));
+        AddDomainEvent(new DatasetRemoved(Id, TenantId, DeletedAt.Value));
     }
 
     /// <summary>The name in the form uniqueness compares: trimmed, and case folded.</summary>
@@ -557,16 +557,16 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, IWorkspaceOwned, IShar
 }
 
 /// <summary>A dataset was created.</summary>
-internal sealed record DatasetOpened(DatasetId Dataset, WorkspaceId Workspace, UserId Owner, string EmbeddingModel, int EmbeddingDimensions, DateTimeOffset OccurredAt) : IDomainEvent;
+internal sealed record DatasetOpened(DatasetId Dataset, TenantId Workspace, UserId Owner, string EmbeddingModel, int EmbeddingDimensions, DateTimeOffset OccurredAt) : IDomainEvent;
 
 /// <summary>A dataset's settings changed.</summary>
-internal sealed record DatasetChanged(DatasetId Dataset, WorkspaceId Workspace, SharingScope Scope, bool SharingChanged, bool ParsingChanged, DateTimeOffset OccurredAt) : IDomainEvent;
+internal sealed record DatasetChanged(DatasetId Dataset, TenantId Workspace, SharingScope Scope, bool SharingChanged, bool ParsingChanged, DateTimeOffset OccurredAt) : IDomainEvent;
 
 /// <summary>Documents were added to a dataset.</summary>
-internal sealed record DocumentsAdded(DatasetId Dataset, WorkspaceId Workspace, IReadOnlyList<DocumentId> Documents, bool AutoParse, DateTimeOffset OccurredAt) : IDomainEvent;
+internal sealed record DocumentsAdded(DatasetId Dataset, TenantId Workspace, IReadOnlyList<DocumentId> Documents, bool AutoParse, DateTimeOffset OccurredAt) : IDomainEvent;
 
 /// <summary>Documents were removed from a dataset.</summary>
-internal sealed record DocumentsRemoved(DatasetId Dataset, WorkspaceId Workspace, IReadOnlyList<DocumentId> Documents, DateTimeOffset OccurredAt) : IDomainEvent;
+internal sealed record DocumentsRemoved(DatasetId Dataset, TenantId Workspace, IReadOnlyList<DocumentId> Documents, DateTimeOffset OccurredAt) : IDomainEvent;
 
 /// <summary>A dataset was deleted.</summary>
-internal sealed record DatasetRemoved(DatasetId Dataset, WorkspaceId Workspace, DateTimeOffset OccurredAt) : IDomainEvent;
+internal sealed record DatasetRemoved(DatasetId Dataset, TenantId Workspace, DateTimeOffset OccurredAt) : IDomainEvent;

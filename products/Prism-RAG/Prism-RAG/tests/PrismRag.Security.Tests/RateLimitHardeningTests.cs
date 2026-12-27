@@ -143,7 +143,7 @@ public sealed class RateLimitHardeningTests(PostgresFixture server) : IAsyncLife
         changed.IsSuccess.Should().BeTrue(changed.IsFailure ? changed.Error.Message : string.Empty);
     }
 
-    private static Task<HttpResponseMessage> SendAsync(Caller caller, string kind, WorkspaceId workspace) =>
+    private static Task<HttpResponseMessage> SendAsync(Caller caller, string kind, TenantId workspace) =>
         kind == "inference"
             ? caller.SendAsync(HttpMethod.Get, "/api/v1/security-suite/inference", workspace: workspace)
             : caller.SendAsync(HttpMethod.Post, "/api/v1/security-suite/upload", new ByteArrayContent([1, 2, 3]), workspace);

@@ -181,7 +181,7 @@ public abstract class DocumentParserFixture : ConformanceFixture
 public abstract class DocumentParserConformanceTests<TFixture>(TFixture fixture) : ConformanceTests<TFixture>(fixture)
     where TFixture : DocumentParserFixture
 {
-    private static readonly WorkspaceId _workspace = WorkspaceId.New();
+    private static readonly TenantId _workspace = TenantId.New();
 
     [Fact]
     public async Task Golden__each_fixture_parses_to_its_golden_document()

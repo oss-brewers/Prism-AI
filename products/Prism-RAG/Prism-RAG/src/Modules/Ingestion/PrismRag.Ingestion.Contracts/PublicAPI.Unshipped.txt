@@ -3,8 +3,8 @@ PrismRag.Ingestion.Contracts.DatasetVerification
 PrismRag.Ingestion.Contracts.DatasetVerification.<Clone>$() -> PrismRag.Ingestion.Contracts.DatasetVerification!
 PrismRag.Ingestion.Contracts.DatasetVerification.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
 PrismRag.Ingestion.Contracts.DatasetVerification.DatasetId.init -> void
-PrismRag.Ingestion.Contracts.DatasetVerification.DatasetVerification(PrismRag.SharedKernel.Ids.DatasetId DatasetId, PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, long SourceRecords, long TargetRecords, int Samples, int SampleMismatches) -> void
-PrismRag.Ingestion.Contracts.DatasetVerification.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, out long SourceRecords, out long TargetRecords, out int Samples, out int SampleMismatches) -> void
+PrismRag.Ingestion.Contracts.DatasetVerification.DatasetVerification(PrismRag.SharedKernel.Ids.DatasetId DatasetId, PrismRag.SharedKernel.Ids.TenantId TenantId, long SourceRecords, long TargetRecords, int Samples, int SampleMismatches) -> void
+PrismRag.Ingestion.Contracts.DatasetVerification.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out PrismRag.SharedKernel.Ids.TenantId TenantId, out long SourceRecords, out long TargetRecords, out int Samples, out int SampleMismatches) -> void
 PrismRag.Ingestion.Contracts.DatasetVerification.Equals(PrismRag.Ingestion.Contracts.DatasetVerification? other) -> bool
 PrismRag.Ingestion.Contracts.DatasetVerification.Matches.get -> bool
 PrismRag.Ingestion.Contracts.DatasetVerification.SampleMismatches.get -> int
@@ -15,31 +15,31 @@ PrismRag.Ingestion.Contracts.DatasetVerification.SourceRecords.get -> long
 PrismRag.Ingestion.Contracts.DatasetVerification.SourceRecords.init -> void
 PrismRag.Ingestion.Contracts.DatasetVerification.TargetRecords.get -> long
 PrismRag.Ingestion.Contracts.DatasetVerification.TargetRecords.init -> void
-PrismRag.Ingestion.Contracts.DatasetVerification.WorkspaceId.get -> PrismRag.SharedKernel.Ids.WorkspaceId
-PrismRag.Ingestion.Contracts.DatasetVerification.WorkspaceId.init -> void
+PrismRag.Ingestion.Contracts.DatasetVerification.TenantId.get -> PrismRag.SharedKernel.Ids.TenantId
+PrismRag.Ingestion.Contracts.DatasetVerification.TenantId.init -> void
 PrismRag.Ingestion.Contracts.DocumentIngested
 PrismRag.Ingestion.Contracts.DocumentIngested.<Clone>$() -> PrismRag.Ingestion.Contracts.DocumentIngested!
 PrismRag.Ingestion.Contracts.DocumentIngested.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
 PrismRag.Ingestion.Contracts.DocumentIngested.DatasetId.init -> void
-PrismRag.Ingestion.Contracts.DocumentIngested.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out PrismRag.SharedKernel.Ids.DocumentId DocumentId, out System.Guid RunId, out int Generation) -> void
+PrismRag.Ingestion.Contracts.DocumentIngested.Deconstruct(out PrismRag.SharedKernel.Ids.TenantId TenantId, out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out PrismRag.SharedKernel.Ids.DocumentId DocumentId, out System.Guid RunId, out int Generation) -> void
 PrismRag.Ingestion.Contracts.DocumentIngested.DocumentId.get -> PrismRag.SharedKernel.Ids.DocumentId
 PrismRag.Ingestion.Contracts.DocumentIngested.DocumentId.init -> void
-PrismRag.Ingestion.Contracts.DocumentIngested.DocumentIngested(PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, PrismRag.SharedKernel.Ids.DatasetId DatasetId, PrismRag.SharedKernel.Ids.DocumentId DocumentId, System.Guid RunId, int Generation) -> void
+PrismRag.Ingestion.Contracts.DocumentIngested.DocumentIngested(PrismRag.SharedKernel.Ids.TenantId TenantId, PrismRag.SharedKernel.Ids.DatasetId DatasetId, PrismRag.SharedKernel.Ids.DocumentId DocumentId, System.Guid RunId, int Generation) -> void
 PrismRag.Ingestion.Contracts.DocumentIngested.Equals(PrismRag.Ingestion.Contracts.DocumentIngested? other) -> bool
 PrismRag.Ingestion.Contracts.DocumentIngested.Generation.get -> int
 PrismRag.Ingestion.Contracts.DocumentIngested.Generation.init -> void
 PrismRag.Ingestion.Contracts.DocumentIngested.RunId.get -> System.Guid
 PrismRag.Ingestion.Contracts.DocumentIngested.RunId.init -> void
-PrismRag.Ingestion.Contracts.DocumentIngested.WorkspaceId.get -> PrismRag.SharedKernel.Ids.WorkspaceId
-PrismRag.Ingestion.Contracts.DocumentIngested.WorkspaceId.init -> void
+PrismRag.Ingestion.Contracts.DocumentIngested.TenantId.get -> PrismRag.SharedKernel.Ids.TenantId
+PrismRag.Ingestion.Contracts.DocumentIngested.TenantId.init -> void
 PrismRag.Ingestion.Contracts.DocumentIngestionFailed
 PrismRag.Ingestion.Contracts.DocumentIngestionFailed.<Clone>$() -> PrismRag.Ingestion.Contracts.DocumentIngestionFailed!
 PrismRag.Ingestion.Contracts.DocumentIngestionFailed.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
 PrismRag.Ingestion.Contracts.DocumentIngestionFailed.DatasetId.init -> void
-PrismRag.Ingestion.Contracts.DocumentIngestionFailed.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out PrismRag.SharedKernel.Ids.DocumentId DocumentId, out System.Guid RunId, out string? Stage, out string! Error) -> void
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.Deconstruct(out PrismRag.SharedKernel.Ids.TenantId TenantId, out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out PrismRag.SharedKernel.Ids.DocumentId DocumentId, out System.Guid RunId, out string? Stage, out string! Error) -> void
 PrismRag.Ingestion.Contracts.DocumentIngestionFailed.DocumentId.get -> PrismRag.SharedKernel.Ids.DocumentId
 PrismRag.Ingestion.Contracts.DocumentIngestionFailed.DocumentId.init -> void
-PrismRag.Ingestion.Contracts.DocumentIngestionFailed.DocumentIngestionFailed(PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, PrismRag.SharedKernel.Ids.DatasetId DatasetId, PrismRag.SharedKernel.Ids.DocumentId DocumentId, System.Guid RunId, string? Stage, string! Error) -> void
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.DocumentIngestionFailed(PrismRag.SharedKernel.Ids.TenantId TenantId, PrismRag.SharedKernel.Ids.DatasetId DatasetId, PrismRag.SharedKernel.Ids.DocumentId DocumentId, System.Guid RunId, string? Stage, string! Error) -> void
 PrismRag.Ingestion.Contracts.DocumentIngestionFailed.Equals(PrismRag.Ingestion.Contracts.DocumentIngestionFailed? other) -> bool
 PrismRag.Ingestion.Contracts.DocumentIngestionFailed.Error.get -> string!
 PrismRag.Ingestion.Contracts.DocumentIngestionFailed.Error.init -> void
@@ -47,8 +47,8 @@ PrismRag.Ingestion.Contracts.DocumentIngestionFailed.RunId.get -> System.Guid
 PrismRag.Ingestion.Contracts.DocumentIngestionFailed.RunId.init -> void
 PrismRag.Ingestion.Contracts.DocumentIngestionFailed.Stage.get -> string?
 PrismRag.Ingestion.Contracts.DocumentIngestionFailed.Stage.init -> void
-PrismRag.Ingestion.Contracts.DocumentIngestionFailed.WorkspaceId.get -> PrismRag.SharedKernel.Ids.WorkspaceId
-PrismRag.Ingestion.Contracts.DocumentIngestionFailed.WorkspaceId.init -> void
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.TenantId.get -> PrismRag.SharedKernel.Ids.TenantId
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.TenantId.init -> void
 PrismRag.Ingestion.Contracts.IIngestionService
 PrismRag.Ingestion.Contracts.IIngestionService.CancelAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, PrismRag.Ingestion.Contracts.IngestionDocumentsRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Ingestion.Contracts.IngestionCancelResponse!>>!
 PrismRag.Ingestion.Contracts.IIngestionService.ReapplyAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, PrismRag.Ingestion.Contracts.ReapplyRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Ingestion.Contracts.ReapplyResponse!>>!
@@ -84,13 +84,13 @@ PrismRag.Ingestion.Contracts.IngestionMessageDto.Text.get -> string!
 PrismRag.Ingestion.Contracts.IngestionMessageDto.Text.init -> void
 PrismRag.Ingestion.Contracts.IngestionProgress
 PrismRag.Ingestion.Contracts.IngestionProgress.<Clone>$() -> PrismRag.Ingestion.Contracts.IngestionProgress!
-PrismRag.Ingestion.Contracts.IngestionProgress.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, out PrismRag.Ingestion.Contracts.IngestionRunDto! Run) -> void
+PrismRag.Ingestion.Contracts.IngestionProgress.Deconstruct(out PrismRag.SharedKernel.Ids.TenantId TenantId, out PrismRag.Ingestion.Contracts.IngestionRunDto! Run) -> void
 PrismRag.Ingestion.Contracts.IngestionProgress.Equals(PrismRag.Ingestion.Contracts.IngestionProgress? other) -> bool
-PrismRag.Ingestion.Contracts.IngestionProgress.IngestionProgress(PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, PrismRag.Ingestion.Contracts.IngestionRunDto! Run) -> void
+PrismRag.Ingestion.Contracts.IngestionProgress.IngestionProgress(PrismRag.SharedKernel.Ids.TenantId TenantId, PrismRag.Ingestion.Contracts.IngestionRunDto! Run) -> void
 PrismRag.Ingestion.Contracts.IngestionProgress.Run.get -> PrismRag.Ingestion.Contracts.IngestionRunDto!
 PrismRag.Ingestion.Contracts.IngestionProgress.Run.init -> void
-PrismRag.Ingestion.Contracts.IngestionProgress.WorkspaceId.get -> PrismRag.SharedKernel.Ids.WorkspaceId
-PrismRag.Ingestion.Contracts.IngestionProgress.WorkspaceId.init -> void
+PrismRag.Ingestion.Contracts.IngestionProgress.TenantId.get -> PrismRag.SharedKernel.Ids.TenantId
+PrismRag.Ingestion.Contracts.IngestionProgress.TenantId.init -> void
 PrismRag.Ingestion.Contracts.IngestionRunDetailDto
 PrismRag.Ingestion.Contracts.IngestionRunDetailDto.<Clone>$() -> PrismRag.Ingestion.Contracts.IngestionRunDetailDto!
 PrismRag.Ingestion.Contracts.IngestionRunDetailDto.Deconstruct(out PrismRag.Ingestion.Contracts.IngestionRunDto! Run, out System.Collections.Generic.IReadOnlyList<PrismRag.Ingestion.Contracts.IngestionStageDto!>! Stages, out System.Collections.Generic.IReadOnlyList<PrismRag.Ingestion.Contracts.IngestionMessageDto!>! Messages) -> void
@@ -273,8 +273,8 @@ PrismRag.Ingestion.Contracts.StorageMigrationRequest.Equals(PrismRag.Ingestion.C
 PrismRag.Ingestion.Contracts.StorageMigrationRequest.StorageMigrationRequest(string! Target) -> void
 PrismRag.Ingestion.Contracts.StorageMigrationRequest.Target.get -> string!
 PrismRag.Ingestion.Contracts.StorageMigrationRequest.Target.init -> void
-PrismRag.Ingestion.Contracts.StorageMigrationRequest.WorkspaceId.get -> PrismRag.SharedKernel.Ids.WorkspaceId?
-PrismRag.Ingestion.Contracts.StorageMigrationRequest.WorkspaceId.init -> void
+PrismRag.Ingestion.Contracts.StorageMigrationRequest.TenantId.get -> PrismRag.SharedKernel.Ids.TenantId?
+PrismRag.Ingestion.Contracts.StorageMigrationRequest.TenantId.init -> void
 PrismRag.Ingestion.Contracts.StorageMigrationResult
 PrismRag.Ingestion.Contracts.StorageMigrationResult.<Clone>$() -> PrismRag.Ingestion.Contracts.StorageMigrationResult!
 PrismRag.Ingestion.Contracts.StorageMigrationResult.Bytes.get -> long

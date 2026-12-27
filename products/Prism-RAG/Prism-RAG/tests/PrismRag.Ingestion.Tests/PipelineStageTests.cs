@@ -198,7 +198,7 @@ internal sealed class StageHarness : IAsyncDisposable
 [Trait("Category", "Unit")]
 public sealed class StageResultStoreTests
 {
-    private static readonly WorkspaceId _workspace = WorkspaceId.New();
+    private static readonly TenantId _workspace = TenantId.New();
 
     private static readonly DocumentId _document = DocumentId.New();
 
@@ -217,7 +217,7 @@ public sealed class StageResultStoreTests
         hash.Should().Be(Convert.ToHexStringLower(SHA256.HashData(content)));
         (await store.ExistsAsync(key, TestContext.Current.CancellationToken)).Should().BeTrue();
         (await blobs.HeadAsync(key, TestContext.Current.CancellationToken))!.Length.Should().BeLessThan(content.Length, "the result is compressed");
-        key.ToString().Should().Be($"ws/{_workspace}/doc/{_document}/stage/parse/{StageResultStore.Key("a", "b")}/parsed.json");
+        key.ToString().Should().Be($"t/{_workspace}/doc/{_document}/stage/parse/{StageResultStore.Key("a", "b")}/parsed.json");
     }
 
     [Fact]

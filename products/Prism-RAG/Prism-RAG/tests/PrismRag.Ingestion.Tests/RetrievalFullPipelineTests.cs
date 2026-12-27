@@ -76,7 +76,7 @@ public sealed class RetrievalFullPipelineTests
         async Task<RetrievalResponse> RetrieveAsync(string question, Func<RetrievalSettings, RetrievalSettings> settings, IReadOnlyList<RetrievalTurn>? history = null)
         {
             await using var scope = host.Host.App.Services.CreateAsyncScope();
-            using var acting = WorkspaceScope.Begin(WorkspaceId.Parse(host.Team), user, WorkspaceRole.Owner);
+            using var acting = WorkspaceScope.Begin(TenantId.Parse(host.Team), user, WorkspaceRole.Owner);
             var request = new RetrievalRequest(question, [DatasetId.Parse(host.Dataset)]) { Settings = settings(RetrievalSettings.Default with { SimilarityThreshold = 0 }), History = history, IncludeTrace = true };
             var result = await scope.ServiceProvider.GetRequiredService<IRetrievalService>().RetrieveAsync(request, TestContext.Current.CancellationToken);
             result.IsSuccess.Should().BeTrue(result.IsSuccess ? string.Empty : result.Error.Message);

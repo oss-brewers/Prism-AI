@@ -49,7 +49,7 @@ public sealed class ParserHostProcessTests : IDisposable
     private readonly FaultyParserInstallation _fixture = FaultyParserInstallation.Install();
     private readonly string _temporary = Directory.CreateTempSubdirectory("prismrag-host-").FullName;
     private readonly InMemoryBlobStore _blobs = new();
-    private readonly WorkspaceId _workspace = WorkspaceId.New();
+    private readonly TenantId _workspace = TenantId.New();
     private readonly DocumentId _document = DocumentId.New();
 
     public void Dispose()

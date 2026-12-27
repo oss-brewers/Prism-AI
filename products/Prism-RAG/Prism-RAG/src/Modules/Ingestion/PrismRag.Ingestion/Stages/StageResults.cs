@@ -113,7 +113,7 @@ internal sealed class StageResultStore(IBlobStore blobs)
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\u001f', parts.Select(part => part ?? string.Empty)))));
 
     /// <summary>Where the result of a stage's work is kept.</summary>
-    public static BlobKey Location(WorkspaceId workspace, DocumentId document, string stage, string key, string fileName) =>
+    public static BlobKey Location(TenantId workspace, DocumentId document, string stage, string key, string fileName) =>
         BlobKey.StageResult(workspace, document, stage, key, fileName);
 
     /// <summary>Whether a result is there.</summary>
@@ -432,11 +432,11 @@ internal static class PipelineTestSample
     public static string Prefix(DocumentId document) => $"pipeline-test-{document}-";
 
     /// <summary>The sample's file: <c>tmp/pipeline-test-{document}-sample-{name}</c>.</summary>
-    public static BlobKey SampleKey(WorkspaceId workspace, DocumentId document, string fileName) =>
+    public static BlobKey SampleKey(TenantId workspace, DocumentId document, string fileName) =>
         BlobKey.Temporary(workspace, Prefix(document) + "sample-" + fileName);
 
     /// <summary>The hand-off the sink Indexer leaves: <c>tmp/pipeline-test-{document}-handoff.json</c>.</summary>
-    public static BlobKey HandoffKey(WorkspaceId workspace, DocumentId document) =>
+    public static BlobKey HandoffKey(TenantId workspace, DocumentId document) =>
         BlobKey.Temporary(workspace, Prefix(document) + "handoff.json");
 
     /// <summary>The hand-off Begin leaves for a sample described by a test run's input.</summary>

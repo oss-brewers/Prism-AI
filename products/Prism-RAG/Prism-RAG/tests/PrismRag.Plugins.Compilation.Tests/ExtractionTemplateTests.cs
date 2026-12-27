@@ -75,7 +75,7 @@ public sealed class ExtractionTemplateTests
 
     private static async Task<KitCompilationContext> CompileGraphAsync(ICompilerExtraction? extraction, object? settings = null)
     {
-        var context = new KitCompilationContext(WorkspaceId.New(), DatasetId.New(), null, settings is null ? null : JsonSerializer.SerializeToElement(settings), new RuleChatClient(), Graph(), new CompilationPlan([_document], []))
+        var context = new KitCompilationContext(TenantId.New(), DatasetId.New(), null, settings is null ? null : JsonSerializer.SerializeToElement(settings), new RuleChatClient(), Graph(), new CompilationPlan([_document], []))
         {
             Extractions = extraction,
         };
@@ -113,7 +113,7 @@ public sealed class ExtractionTemplateTests
     [Fact]
     public async Task A_failed_extraction__is_a_warning__not_a_failure()
     {
-        var context = new KitCompilationContext(WorkspaceId.New(), DatasetId.New(), null, null, new RuleChatClient(), Graph(), new CompilationPlan([_document], []))
+        var context = new KitCompilationContext(TenantId.New(), DatasetId.New(), null, null, new RuleChatClient(), Graph(), new CompilationPlan([_document], []))
         {
             Extractions = new ScriptedExtraction(_ => null),
         };
@@ -145,7 +145,7 @@ public sealed class ExtractionTemplateTests
             }).ToList(),
         });
         var prompted = Compiling.Context(chunks, new RuleChatClient());
-        var templated = new KitCompilationContext(WorkspaceId.New(), DatasetId.New(), Compiling.Document, null, new RuleChatClient(), chunks, null) { Extractions = extraction };
+        var templated = new KitCompilationContext(TenantId.New(), DatasetId.New(), Compiling.Document, null, new RuleChatClient(), chunks, null) { Extractions = extraction };
 
         await new TimelineCompiler().CompileAsync(prompted, TestContext.Current.CancellationToken);
         await new TimelineCompiler().CompileAsync(templated, TestContext.Current.CancellationToken);
@@ -169,7 +169,7 @@ public sealed class ExtractionTemplateTests
                 .Append(new CompilerExtractionItem(JsonSerializer.SerializeToElement(new { statement = "Quoted from another chunk.", quote = string.Join(' ', words.Take(3)) }), [part[^1].Id]))
                 .ToList();
         });
-        var context = new KitCompilationContext(WorkspaceId.New(), DatasetId.New(), Compiling.Document, JsonSerializer.SerializeToElement(new { threshold = 0.3, ratio = 0.5, claims = true }), new RuleChatClient(), chunks, null)
+        var context = new KitCompilationContext(TenantId.New(), DatasetId.New(), Compiling.Document, JsonSerializer.SerializeToElement(new { threshold = 0.3, ratio = 0.5, claims = true }), new RuleChatClient(), chunks, null)
         {
             Embeddings = new HashEmbeddingGenerator(),
             Extractions = extraction,
@@ -217,7 +217,7 @@ public sealed class GraphOntologyTests
 
     private static async Task<(KitCompilationContext Context, CompilationOutcome Outcome)> CompileAsync(ICompilerExtraction? extraction)
     {
-        var context = new KitCompilationContext(WorkspaceId.New(), DatasetId.New(), null, JsonSerializer.SerializeToElement(new { ontology = "supplier-contracts@1" }), new RuleChatClient(), Chunks(), new CompilationPlan([_document], []))
+        var context = new KitCompilationContext(TenantId.New(), DatasetId.New(), null, JsonSerializer.SerializeToElement(new { ontology = "supplier-contracts@1" }), new RuleChatClient(), Chunks(), new CompilationPlan([_document], []))
         {
             Extractions = extraction,
         };
@@ -267,7 +267,7 @@ public sealed class GraphMergeTests
 
     private static async Task<KitCompilationContext> CompileAsync(IReadOnlyList<Chunk> chunks, CompilationPlan plan, IReadOnlyList<CompiledArtifact>? stored = null)
     {
-        var context = new KitCompilationContext(WorkspaceId.New(), DatasetId.New(), null, null, new RuleChatClient(), chunks, plan) { Stored = stored ?? [] };
+        var context = new KitCompilationContext(TenantId.New(), DatasetId.New(), null, null, new RuleChatClient(), chunks, plan) { Stored = stored ?? [] };
         await new GraphCompiler().CompileAsync(context, TestContext.Current.CancellationToken);
         return context;
     }

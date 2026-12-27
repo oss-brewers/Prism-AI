@@ -25,7 +25,7 @@ public sealed class PayloadCodecTests
         var record = new IndexRecord
         {
             Id = "r1",
-            Workspace = WorkspaceId.New(),
+            Workspace = TenantId.New(),
             Dataset = DatasetId.New(),
             Document = DocumentId.New(),
             Generation = 3,
@@ -79,7 +79,7 @@ public sealed class PayloadCodecTests
     [Fact]
     public void A_number_JSON_cannot_hold__is_refused_and_a_foreign_payload_cannot_be_read()
     {
-        var record = new IndexRecord { Id = "r", Workspace = WorkspaceId.New(), Dataset = DatasetId.New(), Fields = new Dictionary<string, object?> { ["x"] = double.NaN } };
+        var record = new IndexRecord { Id = "r", Workspace = TenantId.New(), Dataset = DatasetId.New(), Fields = new Dictionary<string, object?> { ["x"] = double.NaN } };
 
         FluentActions.Invoking(() => PayloadCodec.Encode(record)).Should().Throw<PermanentPortException>();
         FluentActions.Invoking(() => PayloadCodec.Decode("{\"id\":\"x\"}", default)).Should().Throw<PermanentPortException>();
@@ -96,7 +96,7 @@ public sealed class RecordMatcherTests
     private static readonly IndexRecord _record = new()
     {
         Id = "r1",
-        Workspace = WorkspaceId.New(),
+        Workspace = TenantId.New(),
         Dataset = DatasetId.New(),
         Document = _document,
         Generation = 2,
@@ -325,7 +325,7 @@ public sealed class VectorDataStoreTests : IDisposable
         hit.Score.Should().BeApproximately(6, 1e-6);
     }
 
-    private static IndexScope Scope() => new(WorkspaceId.New(), DatasetId.New());
+    private static IndexScope Scope() => new(TenantId.New(), DatasetId.New());
 
     private static CollectionSpec Spec() => new(_name, [FieldSpec.Keyword("kind"), FieldSpec.DenseVector(IndexFields.Vector, 2)]);
 

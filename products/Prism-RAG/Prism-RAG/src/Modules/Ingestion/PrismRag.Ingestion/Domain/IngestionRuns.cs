@@ -75,7 +75,7 @@ internal static class IngestionStages
 /// run by a worker through the workflow run service, with its stages, progress and messages; at most one per document
 /// has not ended. A failed or cancelled run is retried as itself, with its attempt counted.
 /// </summary>
-internal sealed class IngestionRun : AggregateRoot<Guid>, IWorkspaceOwned
+internal sealed class IngestionRun : AggregateRoot<Guid>, ITenantOwned
 {
     private readonly List<StageRun> _stages = [];
 
@@ -84,7 +84,7 @@ internal sealed class IngestionRun : AggregateRoot<Guid>, IWorkspaceOwned
     {
     }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public DocumentId DocumentId { get; private set; }
 
@@ -128,12 +128,12 @@ internal sealed class IngestionRun : AggregateRoot<Guid>, IWorkspaceOwned
     public bool IsTerminal => IngestionTransitions.IsTerminal(Status);
 
     /// <summary>A queued run of a document.</summary>
-    public static IngestionRun Queue(Guid id, WorkspaceId workspace, DatasetId dataset, DocumentId document, string trigger, string pipelineRef, string configHash, int targetGeneration, DateTimeOffset now)
+    public static IngestionRun Queue(Guid id, TenantId workspace, DatasetId dataset, DocumentId document, string trigger, string pipelineRef, string configHash, int targetGeneration, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(trigger);
         var run = new IngestionRun(id)
         {
-            WorkspaceId = workspace,
+            TenantId = workspace,
             DatasetId = dataset,
             DocumentId = document,
             Trigger = trigger,
@@ -174,7 +174,7 @@ internal sealed class IngestionRun : AggregateRoot<Guid>, IWorkspaceOwned
             return;
         }
 
-        _stages.Add(StageRun.Start(Id, WorkspaceId, stage, _stages.Count, at));
+        _stages.Add(StageRun.Start(Id, TenantId, stage, _stages.Count, at));
     }
 
     /// <summary>A stage finished; the progress is the share of the pipeline's stages that have, and never goes back.</summary>
@@ -313,7 +313,7 @@ internal enum StageRunStatus
 }
 
 /// <summary>One stage of one attempt of a run (table <c>ingestion_stage_runs</c>), with its timings.</summary>
-internal sealed class StageRun : IWorkspaceOwned
+internal sealed class StageRun : ITenantOwned
 {
     private StageRun()
     {
@@ -323,7 +323,7 @@ internal sealed class StageRun : IWorkspaceOwned
 
     public int Position { get; private set; }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public string Stage { get; private set; } = string.Empty;
 
@@ -346,8 +346,8 @@ internal sealed class StageRun : IWorkspaceOwned
 
     public string? Error { get; private set; }
 
-    public static StageRun Start(Guid run, WorkspaceId workspace, string stage, int position, DateTimeOffset at) =>
-        new() { RunId = run, WorkspaceId = workspace, Stage = stage, Position = position, Status = StageRunStatus.Running, StartedAt = at };
+    public static StageRun Start(Guid run, TenantId workspace, string stage, int position, DateTimeOffset at) =>
+        new() { RunId = run, TenantId = workspace, Stage = stage, Position = position, Status = StageRunStatus.Running, StartedAt = at };
 
     public void Complete(long durationMs, DateTimeOffset at, string? stageKey = null)
     {
@@ -376,10 +376,10 @@ internal sealed class StageRun : IWorkspaceOwned
 }
 
 /// <summary>A run ended: it succeeded, failed or was cancelled.</summary>
-internal sealed record IngestionRunEnded(Guid Run, WorkspaceId Workspace, DatasetId Dataset, DocumentId Document, IngestionRunStatus Status, string? Stage, string? Error, int Generation, DateTimeOffset OccurredAt) : IDomainEvent
+internal sealed record IngestionRunEnded(Guid Run, TenantId Workspace, DatasetId Dataset, DocumentId Document, IngestionRunStatus Status, string? Stage, string? Error, int Generation, DateTimeOffset OccurredAt) : IDomainEvent
 {
     public IngestionRunEnded(IngestionRun run, DateTimeOffset at)
-        : this(run.Id, run.WorkspaceId, run.DatasetId, run.DocumentId, run.Status, run.Stage, run.Error, run.TargetGeneration, at)
+        : this(run.Id, run.TenantId, run.DatasetId, run.DocumentId, run.Status, run.Stage, run.Error, run.TargetGeneration, at)
     {
     }
 }

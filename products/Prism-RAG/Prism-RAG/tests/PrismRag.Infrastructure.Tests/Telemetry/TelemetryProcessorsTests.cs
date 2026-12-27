@@ -22,7 +22,7 @@ public sealed class TelemetryProcessorsTests
     {
         using var listener = Listen();
         using var processor = new SpanEnrichmentProcessor(new SecretRedactor(TimeProvider.System));
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         using (WorkspaceScope.Begin(workspace))
         {
             using var inside = _source.StartActivity("inside")!;

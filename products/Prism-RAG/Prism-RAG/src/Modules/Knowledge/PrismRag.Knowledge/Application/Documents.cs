@@ -100,13 +100,13 @@ internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore bl
                     return new ValidationError([new("files", $"Upload at most {limits.MaxFilesPerRequest} files at a time.")], DocumentErrorCodes.TooManyFiles);
                 }
 
-                var stored = await store.StoreAsync(dataset.WorkspaceId, file, limits, ids, written, expectedSha256, ContentStore.UploadSource, cancellationToken).ConfigureAwait(false);
+                var stored = await store.StoreAsync(dataset.TenantId, file, limits, ids, written, expectedSha256, ContentStore.UploadSource, cancellationToken).ConfigureAwait(false);
                 if (stored.IsFailure)
                 {
                     return stored.Error;
                 }
 
-                var document = Document.Create(DocumentId.New(ids), dataset.WorkspaceId, dataset.Id, stored.Value, file.FileName, workspace.User.GetValueOrDefault(), timeProvider.GetUtcNow());
+                var document = Document.Create(DocumentId.New(ids), dataset.TenantId, dataset.Id, stored.Value, file.FileName, workspace.User.GetValueOrDefault(), timeProvider.GetUtcNow());
                 if (document.IsFailure)
                 {
                     return document.Error;
@@ -428,7 +428,7 @@ internal sealed class DocumentRemover(KnowledgeDbContext context, ISearchIndexPr
             var index = search.GetIndex(collection);
             foreach (var document in documents)
             {
-                await index.DeleteAsync(new IndexScope(dataset.WorkspaceId, dataset.Id), Filter.Eq(IndexFields.DocumentId, document.Id.ToString()), cancellationToken).ConfigureAwait(false);
+                await index.DeleteAsync(new IndexScope(dataset.TenantId, dataset.Id), Filter.Eq(IndexFields.DocumentId, document.Id.ToString()), cancellationToken).ConfigureAwait(false);
             }
         }
 

@@ -159,7 +159,7 @@ public sealed class McpHost : IAsyncLifetime
         var records = chunks.Select((chunk, ordinal) => new IndexRecord
         {
             Id = $"{chunk.Id}-{team}",
-            Workspace = WorkspaceId.Parse(team),
+            Workspace = TenantId.Parse(team),
             Dataset = DatasetId.Parse(datasetId),
             Document = DocumentId.Parse(documentId),
             Generation = 1,

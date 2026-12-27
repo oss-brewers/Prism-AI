@@ -21,7 +21,7 @@ namespace PrismRag.Parity.Tests.Pipelines;
 internal sealed record PipelineCase(string Pipeline, string Document, string DocumentId, string? Note = null)
 {
     /// <summary>The workspace every fixture document belongs to.</summary>
-    public static readonly WorkspaceId Workspace = WorkspaceId.Parse("ws_0193f1a0000070008000000000000001");
+    public static readonly TenantId Workspace = TenantId.Parse("ws_0193f1a0000070008000000000000001");
 
     /// <summary>What the scripted speech model hears in the Audio pipeline's recording.</summary>
     public static readonly TranscriptSegment[] Speech =

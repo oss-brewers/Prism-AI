@@ -79,7 +79,7 @@ public sealed class JsonSchemaDocumentTests
 
 public sealed class SmallContractTests
 {
-    private static readonly WorkspaceId _workspace = WorkspaceId.New();
+    private static readonly TenantId _workspace = TenantId.New();
 
     [Fact]
     public void SecretScope__is_the_platform_or_one_workspace()

@@ -475,7 +475,7 @@ public sealed class DeadLetterSummaryTests
             JobId = "job-1",
             Queue = "ingestion",
             JobType = "ingestion.run",
-            Workspace = SharedKernel.Ids.WorkspaceId.New(),
+            Workspace = SharedKernel.Ids.TenantId.New(),
             Routing = new Dictionary<string, string> { ["run"] = "r1", [JobRouting.TraceParent] = "00-trace", ["document"] = "d1" },
         };
         var letter = new DeadLetter("42", job, 5, new string('x', 600), new DateTimeOffset(2026, 12, 6, 8, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 6, 9, 0, 0, TimeSpan.Zero));

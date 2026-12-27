@@ -54,7 +54,7 @@ public sealed class CompilerStageExecutorTests
             // A group made while a wiki compiler was installed, which is not any more.
             var id = await harness.GroupAsync(null, ArtifactKinds.PageIndex);
             var context = services.GetRequiredService<CompilationDbContext>();
-            context.Templates.Add(new Domain.Template { Id = IdFactory.System.NewGuid(), WorkspaceId = harness.Workspace, GroupId = id, Kind = ArtifactKinds.Wiki });
+            context.Templates.Add(new Domain.Template { Id = IdFactory.System.NewGuid(), TenantId = harness.Workspace, GroupId = id, Kind = ArtifactKinds.Wiki });
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
             return id;
         });

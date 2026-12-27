@@ -12,7 +12,7 @@ using PrismRag.SharedKernel.Ids;
 namespace PrismRag.Ingestion.Application;
 
 /// <summary>The job of one ingestion run; its envelope names the run, whose record holds the rest.</summary>
-internal sealed record IngestionJob(WorkspaceId Workspace, Guid Run) : IJobPayload<IngestionJob>
+internal sealed record IngestionJob(TenantId Workspace, Guid Run) : IJobPayload<IngestionJob>
 {
     /// <summary>The queue the workers with the <c>ingestion</c> role serve.</summary>
     public const string Queue = "ingestion";
@@ -28,7 +28,7 @@ internal sealed record IngestionJob(WorkspaceId Workspace, Guid Run) : IJobPaylo
     }
 
     /// <summary>The envelope, with the workspace as the key capacity is shared by, so that no workspace starves another (FR-ING-014).</summary>
-    public static JobEnvelope Envelope(WorkspaceId workspace, Guid run, IdFactory ids)
+    public static JobEnvelope Envelope(TenantId workspace, Guid run, IdFactory ids)
     {
         ArgumentNullException.ThrowIfNull(ids);
         return new JobEnvelope
@@ -144,7 +144,7 @@ internal sealed class IngestionJobHandler(
         using (var cancel = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
         using (var watching = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
         {
-            var watcher = cancellations.WatchAsync(run.Id, run.WorkspaceId, () => cancel.CancelAsync(), watching.Token);
+            var watcher = cancellations.WatchAsync(run.Id, run.TenantId, () => cancel.CancelAsync(), watching.Token);
             try
             {
                 result = await stageRunner.RunAsync(plan, input, new RunObserver(run, recorder, clock, plan.Count), cancel.Token).ConfigureAwait(false);

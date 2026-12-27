@@ -17,7 +17,7 @@ partial class TemplatesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227133122_SkillLibrary";
+    public override string LastMigrationId => "20261227205653_TenantAsString";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -88,6 +88,11 @@ partial class TemplatesDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(sequence);
 
+                b.Property<string>("TenantId")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("tenant_id");
+
                 b.Property<string>("TraceParent")
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)")
@@ -98,10 +103,6 @@ partial class TemplatesDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)")
                     .HasColumnName("type");
-
-                b.Property<Guid?>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("workspace_id");
 
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
@@ -192,13 +193,15 @@ partial class TemplatesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(10)")
                     .HasColumnName("sharing");
 
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("tenant_id");
+
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("updated_at");
-
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("tenant_id");
 
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
@@ -209,7 +212,7 @@ partial class TemplatesDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_templates");
 
-                b.HasIndex("WorkspaceId", "Kind", "Name")
+                b.HasIndex("TenantId", "Kind", "Name")
                     .IsUnique()
                     .HasDatabaseName("ix_templates_tenant_id_kind_name");
 
@@ -277,8 +280,10 @@ partial class TemplatesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("template_id");
 
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
                     .HasColumnName("tenant_id");
 
                 b.Property<uint>("xmin")
@@ -294,7 +299,7 @@ partial class TemplatesDbContextModelSnapshot : ModelSnapshot
                     .IsUnique()
                     .HasDatabaseName("ix_template_versions_template_id_number");
 
-                b.HasIndex("WorkspaceId", "Identity")
+                b.HasIndex("TenantId", "Identity")
                     .HasDatabaseName("ix_template_versions_tenant_id_identity");
 
                 b.ToTable("template_versions");
@@ -340,13 +345,15 @@ partial class TemplatesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("bigint")
                     .HasColumnName("size_bytes");
 
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("tenant_id");
+
                 b.Property<int?>("Tokens")
                     .HasColumnType("integer")
                     .HasColumnName("tokens");
-
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("tenant_id");
 
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
@@ -406,13 +413,15 @@ partial class TemplatesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(10)")
                     .HasColumnName("sharing");
 
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("tenant_id");
+
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("updated_at");
-
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("tenant_id");
 
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
@@ -428,7 +437,7 @@ partial class TemplatesDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlIndexBuilderExtensions.HasMethod(index, "gin");
 
-                b.HasIndex("WorkspaceId", "Name")
+                b.HasIndex("TenantId", "Name")
                     .IsUnique()
                     .HasDatabaseName("ix_skills_tenant_id_name");
 
@@ -475,8 +484,10 @@ partial class TemplatesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(64)")
                     .HasColumnName("label");
 
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
                     .HasColumnName("tenant_id");
 
                 b.Property<uint>("xmin")

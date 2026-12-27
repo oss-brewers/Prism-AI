@@ -51,9 +51,9 @@ public sealed class ContentScannerTests(PostgresFixture server) : IAsyncLifetime
         record.Should().BeEquivalentTo(new { FileName = "invoice.txt", Threat = FakeScanningDaemon.Signature, Scanner = ClamdScanner.Name, Source = "upload", SizeBytes = (long)content.Length, UploadedBy = (UserId?)owner.User });
         record.Sha256.Should().Be(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(content)));
         (await SecurityHost.ReadAsync<JsonElement>(await owner.SendAsync(HttpMethod.Get, $"/api/v1/datasets/{dataset}/documents", workspace: workspace))).GetProperty("items").GetArrayLength().Should().Be(0, "nothing flagged becomes a document");
-        (await _host.ScalarAsync<long>("SELECT count(*) FROM ingestion_runs WHERE workspace_id = @workspace", ("workspace", workspace.Value))).Should().Be(0, "nothing flagged is parsed");
-        (await _host.ScalarAsync<long>("SELECT count(*) FROM blobs WHERE workspace_id = @workspace", ("workspace", workspace.Value))).Should().Be(0, "nothing flagged is kept as content");
-        (await _host.ScalarAsync<long>("SELECT count(*) FROM audit_events WHERE action = 'upload.quarantined' AND workspace_id = @workspace AND target_id = @target", ("workspace", workspace.Value), ("target", record.Id.ToString()))).Should().Be(1);
+        (await _host.ScalarAsync<long>("SELECT count(*) FROM ingestion_runs WHERE tenant_id = @workspace", ("workspace", workspace.Value))).Should().Be(0, "nothing flagged is parsed");
+        (await _host.ScalarAsync<long>("SELECT count(*) FROM blobs WHERE tenant_id = @workspace", ("workspace", workspace.Value))).Should().Be(0, "nothing flagged is kept as content");
+        (await _host.ScalarAsync<long>("SELECT count(*) FROM audit_events WHERE action = 'upload.quarantined' AND tenant_id = @workspace AND target_id = @target", ("workspace", workspace.Value), ("target", record.Id.ToString()))).Should().Be(1);
         (await _host.App.Services.GetRequiredService<IBlobStore>().HeadAsync(BlobKey.Quarantine(workspace, record.Id.ToString("N")), TestContext.Current.CancellationToken)).Should().NotBeNull("the content is kept apart, in the quarantine");
     }
 
@@ -97,7 +97,7 @@ public sealed class ContentScannerTests(PostgresFixture server) : IAsyncLifetime
 
             refused.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
             (await SecurityHost.CodeOfAsync(refused)).Should().Be(UploadErrorCodes.ScanUnavailable);
-            (await _host.ScalarAsync<long>("SELECT count(*) FROM documents WHERE workspace_id = @workspace", ("workspace", workspace.Value))).Should().Be(0);
+            (await _host.ScalarAsync<long>("SELECT count(*) FROM documents WHERE tenant_id = @workspace", ("workspace", workspace.Value))).Should().Be(0);
         }
         finally
         {
@@ -122,7 +122,7 @@ public sealed class ContentScannerTests(PostgresFixture server) : IAsyncLifetime
             using var accepted = await UploadAsync(owner, workspace, $"/api/v1/datasets/{dataset}/documents", "unscanned.txt", Encoding.UTF8.GetBytes("Unscanned, and kept."));
 
             accepted.StatusCode.Should().Be(HttpStatusCode.Created, await accepted.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-            (await host.ScalarAsync<long>("SELECT count(*) FROM audit_events WHERE action = 'upload.scan_skipped' AND workspace_id = @workspace", ("workspace", workspace.Value))).Should().Be(1, "what was kept unscanned is audited");
+            (await host.ScalarAsync<long>("SELECT count(*) FROM audit_events WHERE action = 'upload.scan_skipped' AND tenant_id = @workspace", ("workspace", workspace.Value))).Should().Be(1, "what was kept unscanned is audited");
         }
     }
 
@@ -144,13 +144,13 @@ public sealed class ContentScannerTests(PostgresFixture server) : IAsyncLifetime
         return SecurityHost.StartAsync(server, new SecurityHostOptions { Settings = settings, Plugins = [typeof(ClamdPlugin).Assembly] });
     }
 
-    private static async Task<HttpResponseMessage> UploadAsync(Caller owner, WorkspaceId workspace, string path, string fileName, byte[] content)
+    private static async Task<HttpResponseMessage> UploadAsync(Caller owner, TenantId workspace, string path, string fileName, byte[] content)
     {
         using var form = new MultipartFormDataContent();
         form.Add(new ByteArrayContent(content), "files", fileName);
         return await owner.SendAsync(HttpMethod.Post, path, form, workspace);
     }
 
-    private static async Task<List<QuarantinedUploadDto>> QuarantineAsync(Caller owner, WorkspaceId workspace) =>
+    private static async Task<List<QuarantinedUploadDto>> QuarantineAsync(Caller owner, TenantId workspace) =>
         await SecurityHost.ReadAsync<List<QuarantinedUploadDto>>(await owner.SendAsync(HttpMethod.Get, "/api/v1/uploads/quarantine", workspace: workspace));
 }

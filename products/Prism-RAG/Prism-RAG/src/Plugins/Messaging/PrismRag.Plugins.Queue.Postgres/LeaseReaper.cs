@@ -24,9 +24,9 @@ internal sealed partial class LeaseReaper(QueueDatabase database, TimeProvider t
         WITH dead AS (
             DELETE FROM jobs
             WHERE status = 'leased' AND lease_until <= @now AND attempt >= max_attempts
-            RETURNING id, queue, job_id, job_type, payload, workspace_id, fair_key, priority, attempt, enqueued_at)
-        INSERT INTO job_dead_letters (id, queue, job_id, job_type, payload, workspace_id, fair_key, priority, attempt, reason, enqueued_at, dead_at)
-        SELECT id, queue, job_id, job_type, payload, workspace_id, fair_key, priority, attempt,
+            RETURNING id, queue, job_id, job_type, payload, tenant_id, fair_key, priority, attempt, enqueued_at)
+        INSERT INTO job_dead_letters (id, queue, job_id, job_type, payload, tenant_id, fair_key, priority, attempt, reason, enqueued_at, dead_at)
+        SELECT id, queue, job_id, job_type, payload, tenant_id, fair_key, priority, attempt,
                'The lease ran out on the last allowed lease: the workers that held the job stopped without finishing it.', enqueued_at, @now
         FROM dead
         """;

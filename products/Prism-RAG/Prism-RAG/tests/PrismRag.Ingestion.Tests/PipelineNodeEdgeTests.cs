@@ -31,7 +31,7 @@ internal sealed class SingleNode
         Document = Documents.Add(DatasetId.New(), "general", "edge.txt", "text/plain", new string('c', 64), 9, BlobKey.ContentAddressed(Workspace, PrismRag.SharedKernel.ContentHash.OfString("edge text")).ToString());
     }
 
-    public WorkspaceId Workspace { get; } = WorkspaceId.New();
+    public TenantId Workspace { get; } = TenantId.New();
 
     public InMemoryBlobStore Blobs { get; } = new();
 
@@ -166,7 +166,7 @@ public sealed class PipelineNodeEdgeTests
         var (failure, _) = await node.RunAsync(new IndexStage(), new { }, SingleNode.State(node.Handoff()));
 
         failure.Should().Be("The indexer comes after a chunker, which left no chunks.");
-        var (gone, _) = await node.RunAsync(new IndexStage(), new { }, SingleNode.State(node.Handoff() with { Document = DocumentId.New(), Chunks = "ws/x/chunks" }));
+        var (gone, _) = await node.RunAsync(new IndexStage(), new { }, SingleNode.State(node.Handoff() with { Document = DocumentId.New(), Chunks = "t/x/chunks" }));
         gone.Should().EndWith("does not exist any more.");
         IndexStage.SettingsOf(JsonSerializer.SerializeToElement(new { filenameWeight = 0.3, embeddedFields = new object[] { "summary", 1 } })).Should().BeEquivalentTo(new IndexerSettings(0.3, ["summary"]));
         IndexStage.SettingsOf(default).Should().BeEquivalentTo(new IndexerSettings(0.1, ["text"]));
@@ -176,7 +176,7 @@ public sealed class PipelineNodeEdgeTests
     public async Task A_stage_result_shorter_than_its_hash__is_damaged()
     {
         var blobs = new InMemoryBlobStore();
-        var key = StageResultStore.Location(WorkspaceId.New(), DocumentId.New(), "parse", "short", "parsed.json");
+        var key = StageResultStore.Location(TenantId.New(), DocumentId.New(), "parse", "short", "parsed.json");
         using (var compressed = new MemoryStream())
         {
             await using (var brotli = new System.IO.Compression.BrotliStream(compressed, System.IO.Compression.CompressionLevel.Fastest, leaveOpen: true))

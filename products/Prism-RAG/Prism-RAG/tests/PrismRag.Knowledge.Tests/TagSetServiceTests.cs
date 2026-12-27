@@ -36,7 +36,7 @@ public sealed class TagSetServiceTests(KnowledgeHost fixture) : IClassFixture<Kn
         ChunkSeeds.InWorkspaceAsync(fixture, async services =>
         {
             var index = services.GetRequiredService<ISearchIndexProvider>().GetIndex(CollectionName.Chunks(64));
-            var scope = new IndexScope(WorkspaceId.Parse(fixture.Team), DatasetId.Parse(seeded.Dataset));
+            var scope = new IndexScope(TenantId.Parse(fixture.Team), DatasetId.Parse(seeded.Dataset));
             for (var at = 0; at < tags.Length; at++)
             {
                 var set = new Dictionary<string, object?>

@@ -68,7 +68,7 @@ public sealed class GatewayRedactor(IEnumerable<IRedactor> redactors) : Gateway.
     {
         ArgumentNullException.ThrowIfNull(context);
         var purpose = context.Purpose == Gateway.RedactionPurpose.ModelCall ? RedactionPurpose.ModelCall : RedactionPurpose.Logging;
-        var workspace = WorkspaceId.TryParse(context.Tenant, out var tenant) ? tenant : (WorkspaceId?)null;
+        var workspace = TenantId.TryParse(context.Tenant, out var tenant) ? tenant : (TenantId?)null;
         var redaction = new RedactionContext(purpose, workspace);
         return redactors.Aggregate(text, (current, redactor) => redactor.Redact(current, redaction));
     }
@@ -115,7 +115,7 @@ public sealed class GatewayAuditToSink(IAuditRecorder sink) : Gateway.IGatewayAu
     public ValueTask WriteAsync(Gateway.GatewayAuditRecord record, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(record);
-        var tenant = WorkspaceId.TryParse(record.Tenant, out var workspace) ? workspace : (WorkspaceId?)null;
+        var tenant = TenantId.TryParse(record.Tenant, out var workspace) ? workspace : (TenantId?)null;
         return sink.RecordAsync(new KnowledgeAuditRecord(tenant, record.ActorKind, record.ActorId, record.Action, record.TargetKind, record.TargetId, record.Outcome, record.At)
         {
             TraceId = record.TraceId,

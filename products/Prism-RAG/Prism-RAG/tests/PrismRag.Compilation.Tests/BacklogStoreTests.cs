@@ -13,7 +13,7 @@ public sealed class BacklogStoreTests
 
     private static readonly TimeSpan _lease = TimeSpan.FromMinutes(5);
 
-    private static Task<BacklogClaim?> ClaimAsync(CompilationHarness harness, string replica, params Guid[] busy) =>
+    private static Task<BacklogClaim?> ClaimAsync(CompilationHarness harness, string replica, params string[] busy) =>
         harness.InAsync(services => services.GetRequiredService<BacklogStore>().ClaimAsync(replica, harness.Clock.GetUtcNow(), _quiet, _lease, busy, TestContext.Current.CancellationToken));
 
     [Fact]

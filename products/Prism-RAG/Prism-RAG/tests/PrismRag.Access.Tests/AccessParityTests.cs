@@ -16,7 +16,7 @@ namespace PrismRag.Access.Tests;
 public sealed class AccessParityTests
 {
     private static readonly UserId _user = UserId.New();
-    private static readonly WorkspaceId _workspace = WorkspaceId.New();
+    private static readonly TenantId _workspace = TenantId.New();
     private static readonly Guid _group = IdFactory.System.NewGuid();
 
     public static TheoryData<Permission, WorkspaceRole, SharingScope, bool, WorkspaceRole?, bool> Cells()

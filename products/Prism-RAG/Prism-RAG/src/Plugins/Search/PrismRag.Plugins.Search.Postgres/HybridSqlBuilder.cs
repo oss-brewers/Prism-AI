@@ -34,10 +34,10 @@ internal static class HybridSqlBuilder
         ArgumentNullException.ThrowIfNull(schema);
 
         var parameters = new SqlParameters();
-        var workspace = parameters.Add(request.Scope.Workspace.Value, NpgsqlDbType.Uuid);
+        var workspace = parameters.Add(request.Scope.Workspace.Value, NpgsqlDbType.Text);
         var datasets = parameters.Add(request.Scope.Datasets.Select(dataset => dataset.Value).ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Uuid);
         var filter = SqlFilterTranslator.Translate(request.Filter, parameters);
-        var conditions = new StringBuilder($"t.workspace_id = {workspace} AND t.dataset_id = ANY({datasets}) AND {filter}");
+        var conditions = new StringBuilder($"t.tenant_id = {workspace} AND t.dataset_id = ANY({datasets}) AND {filter}");
         if (!request.IncludeUnavailable)
         {
             conditions.Append(" AND t.available");
@@ -153,7 +153,7 @@ internal static class HybridSqlBuilder
             SELECT t.id, t.dataset_id, t.document_id, t.generation, t.fields, {vectors},
                 (c.score + {Boost(request.RankFeatures, parameters)})::double precision AS score, c.lexical_score, c.dense_score, count(*) OVER () AS total{columns}
             FROM candidates AS c
-            JOIN {schema.Table} AS t ON t.workspace_id = {workspace} AND t.id = c.id
+            JOIN {schema.Table} AS t ON t.tenant_id = {workspace} AND t.id = c.id
             ORDER BY {order}
             LIMIT {parameters.Add(request.Limit, NpgsqlDbType.Integer)} OFFSET {parameters.Add(request.Offset, NpgsqlDbType.Integer)}
             """;

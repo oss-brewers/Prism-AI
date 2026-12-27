@@ -205,7 +205,7 @@ internal sealed class IngestionApiHost : IAsyncDisposable
         var search = Host.App.Services.GetRequiredService<PrismRag.Abstractions.Search.ISearchIndexProvider>();
         var index = search.GetIndex(PrismRag.Abstractions.Search.CollectionName.Chunks(dimensions));
         var records = new List<PrismRag.Abstractions.Search.IndexRecord>();
-        var request = new PrismRag.Abstractions.Search.ScanRequest(new PrismRag.Abstractions.Search.IndexScope(SharedKernel.Ids.WorkspaceId.Parse(Team), SharedKernel.Ids.DatasetId.Parse(Dataset)))
+        var request = new PrismRag.Abstractions.Search.ScanRequest(new PrismRag.Abstractions.Search.IndexScope(SharedKernel.Ids.TenantId.Parse(Team), SharedKernel.Ids.DatasetId.Parse(Dataset)))
         {
             Filter = PrismRag.Abstractions.Search.Filter.Eq(PrismRag.Abstractions.Search.IndexFields.DocumentId, document),
             Fields = PrismRag.Abstractions.Search.FieldSelection.All,

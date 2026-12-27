@@ -186,7 +186,7 @@ public sealed class RetrievalToolsetTests
 [Trait("Category", "Unit")]
 public sealed class PassageRefTests
 {
-    private readonly WorkspaceId _tenant = WorkspaceId.New();
+    private readonly TenantId _tenant = TenantId.New();
 
     [Fact]
     public void A_handle__resolves_to_its_passage()
@@ -226,20 +226,20 @@ public sealed class PassageRefTests
         var provider = new EphemeralDataProtectionProvider();
         var issued = new PassageRefService(provider, new Context(_tenant)).Issue(new PassageRef(_tenant, DatasetId.New(), DocumentId.New(), "c1"));
 
-        var elsewhere = new PassageRefService(provider, new Context(WorkspaceId.New())).Resolve(issued);
+        var elsewhere = new PassageRefService(provider, new Context(TenantId.New())).Resolve(issued);
 
         Assert.Equal(PassageRefErrors.Foreign, elsewhere.Error.Code);
     }
 
-    private static PassageRefService Refs(WorkspaceId tenant, out IDataProtectionProvider provider)
+    private static PassageRefService Refs(TenantId tenant, out IDataProtectionProvider provider)
     {
         provider = new EphemeralDataProtectionProvider();
         return new PassageRefService(provider, new Context(tenant));
     }
 
-    private sealed class Context(WorkspaceId tenant) : IKnowledgeContext
+    private sealed class Context(TenantId tenant) : IKnowledgeContext
     {
-        public WorkspaceId? Current => tenant;
+        public TenantId? Current => tenant;
 
         public UserId? User => null;
 

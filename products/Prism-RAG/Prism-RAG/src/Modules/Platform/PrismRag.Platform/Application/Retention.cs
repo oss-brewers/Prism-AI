@@ -131,10 +131,10 @@ internal sealed class TemporaryBlobPurger(IBlobStore? blobs = null, IWorkspaceDi
 
     public string Name => "platform.temporary_blobs";
 
-    public async Task<IReadOnlyList<WorkspaceId>> WorkspacesWithDataBeforeAsync(DateTimeOffset before, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<TenantId>> WorkspacesWithDataBeforeAsync(DateTimeOffset before, CancellationToken cancellationToken) =>
         blobs is null || workspaces is null ? [] : await workspaces.ListAsync(cancellationToken).ConfigureAwait(false);
 
-    public async Task<int> PurgeAsync(WorkspaceId workspace, DateTimeOffset before, CancellationToken cancellationToken)
+    public async Task<int> PurgeAsync(TenantId workspace, DateTimeOffset before, CancellationToken cancellationToken)
     {
         var removed = 0;
         var old = new List<BlobKey>();
@@ -163,7 +163,7 @@ internal sealed class TemporaryBlobPurger(IBlobStore? blobs = null, IWorkspaceDi
 /// <summary>A workspace's retention settings (FR-ADM-012): what is in effect, and its own values set or cleared.</summary>
 internal sealed class WorkspaceRetention(IServiceScopeFactory scopes, SettingsService settings)
 {
-    public async Task<IReadOnlyList<RetentionSettingResponse>> ListAsync(WorkspaceId workspace, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<RetentionSettingResponse>> ListAsync(TenantId workspace, CancellationToken cancellationToken)
     {
         var own = await OwnAsync(workspace, cancellationToken).ConfigureAwait(false);
         var list = new List<RetentionSettingResponse>();
@@ -184,7 +184,7 @@ internal sealed class WorkspaceRetention(IServiceScopeFactory scopes, SettingsSe
         return list;
     }
 
-    public async Task<Result> SetAsync(WorkspaceId workspace, RetentionCategory category, int? value, CancellationToken cancellationToken)
+    public async Task<Result> SetAsync(TenantId workspace, RetentionCategory category, int? value, CancellationToken cancellationToken)
     {
         var key = RetentionPolicy.SettingOf(category);
         if (!key.Scope.HasFlag(SettingScope.Workspace))
@@ -212,7 +212,7 @@ internal sealed class WorkspaceRetention(IServiceScopeFactory scopes, SettingsSe
         return Result.Success();
     }
 
-    private async Task<HashSet<string>> OwnAsync(WorkspaceId workspace, CancellationToken cancellationToken)
+    private async Task<HashSet<string>> OwnAsync(TenantId workspace, CancellationToken cancellationToken)
     {
         using (var probe = scopes.CreateScope())
         {

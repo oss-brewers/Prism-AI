@@ -19,8 +19,8 @@ internal sealed class PostgresJobQueue(QueueDatabase database, TimeProvider time
 
     private const string Enqueue = $"""
         WITH inserted AS (
-            INSERT INTO jobs (queue, job_id, job_type, payload, workspace_id, fair_key, priority, dedup_key, status, available_at, max_attempts, enqueued_at)
-            VALUES (@queue, @job_id, @job_type, @payload::jsonb, @workspace_id, @fair_key, @priority, @dedup_key, 'ready', @available_at, @max_attempts, @now)
+            INSERT INTO jobs (queue, job_id, job_type, payload, tenant_id, fair_key, priority, dedup_key, status, available_at, max_attempts, enqueued_at)
+            VALUES (@queue, @job_id, @job_type, @payload::jsonb, @tenant_id, @fair_key, @priority, @dedup_key, 'ready', @available_at, @max_attempts, @now)
             ON CONFLICT (queue, dedup_key) WHERE dedup_key IS NOT NULL DO NOTHING
             RETURNING id)
         SELECT pg_notify('{QueueDatabase.JobsChannel}', @queue) FROM inserted
@@ -92,9 +92,9 @@ internal sealed class PostgresJobQueue(QueueDatabase database, TimeProvider time
     private const string DeadLetter = $"""
         WITH dead AS (
             DELETE FROM jobs WHERE {Held}
-            RETURNING id, queue, job_id, job_type, payload, workspace_id, fair_key, priority, attempt, enqueued_at)
-        INSERT INTO job_dead_letters (id, queue, job_id, job_type, payload, workspace_id, fair_key, priority, attempt, reason, enqueued_at, dead_at)
-        SELECT id, queue, job_id, job_type, payload, workspace_id, fair_key, priority, attempt, @reason, enqueued_at, @now FROM dead
+            RETURNING id, queue, job_id, job_type, payload, tenant_id, fair_key, priority, attempt, enqueued_at)
+        INSERT INTO job_dead_letters (id, queue, job_id, job_type, payload, tenant_id, fair_key, priority, attempt, reason, enqueued_at, dead_at)
+        SELECT id, queue, job_id, job_type, payload, tenant_id, fair_key, priority, attempt, @reason, enqueued_at, @now FROM dead
         """;
 
     private const string Stats = """
@@ -110,7 +110,7 @@ internal sealed class PostgresJobQueue(QueueDatabase database, TimeProvider time
         """;
 
     private const string DeadLetters = """
-        SELECT id, payload::text, attempt, reason, enqueued_at, dead_at, queue, job_id, job_type, workspace_id
+        SELECT id, payload::text, attempt, reason, enqueued_at, dead_at, queue, job_id, job_type, tenant_id
         FROM job_dead_letters
         WHERE (@queue::varchar IS NULL OR queue = @queue) AND (@after::bigint IS NULL OR id < @after)
         ORDER BY id DESC
@@ -122,12 +122,12 @@ internal sealed class PostgresJobQueue(QueueDatabase database, TimeProvider time
     private const string Redrive = $"""
         WITH revived AS (
             DELETE FROM job_dead_letters WHERE id = @id
-            RETURNING queue, job_id, job_type, payload, workspace_id, fair_key, priority),
+            RETURNING queue, job_id, job_type, payload, tenant_id, fair_key, priority),
         inserted AS (
-            INSERT INTO jobs (queue, job_id, job_type, payload, workspace_id, fair_key, priority, status, available_at, max_attempts, enqueued_at)
-            SELECT queue, job_id, job_type, payload, workspace_id, fair_key, priority, 'ready', @now, @max_attempts, @now FROM revived
-            RETURNING queue, payload, job_id, job_type, workspace_id)
-        SELECT payload::text, pg_notify('{QueueDatabase.JobsChannel}', queue)::text, queue, job_id, job_type, workspace_id FROM inserted
+            INSERT INTO jobs (queue, job_id, job_type, payload, tenant_id, fair_key, priority, status, available_at, max_attempts, enqueued_at)
+            SELECT queue, job_id, job_type, payload, tenant_id, fair_key, priority, 'ready', @now, @max_attempts, @now FROM revived
+            RETURNING queue, payload, job_id, job_type, tenant_id)
+        SELECT payload::text, pg_notify('{QueueDatabase.JobsChannel}', queue)::text, queue, job_id, job_type, tenant_id FROM inserted
         """;
 
     private const string Discard = "DELETE FROM job_dead_letters WHERE id = @id";
@@ -149,7 +149,7 @@ internal sealed class PostgresJobQueue(QueueDatabase database, TimeProvider time
             ("job_id", job.JobId),
             ("job_type", job.JobType),
             ("payload", JsonSerializer.Serialize(job, _json)),
-            ("workspace_id", job.Workspace?.Value),
+            ("tenant_id", job.Workspace?.Value),
             ("fair_key", job.FairShareKey),
             ("priority", options?.Priority ?? 0),
             ("dedup_key", options?.DeduplicationKey),
@@ -409,7 +409,7 @@ internal sealed class PostgresJobQueue(QueueDatabase database, TimeProvider time
         Queue = reader.GetString(first),
         JobId = reader.GetString(first + 1),
         JobType = reader.GetString(first + 2),
-        Workspace = reader.IsDBNull(first + 3) ? null : new WorkspaceId(reader.GetGuid(first + 3)),
+        Workspace = reader.IsDBNull(first + 3) ? null : new TenantId(reader.GetString(first + 3)),
     };
 
     // A dead letter's id is the number of its job's row; anything else names none.

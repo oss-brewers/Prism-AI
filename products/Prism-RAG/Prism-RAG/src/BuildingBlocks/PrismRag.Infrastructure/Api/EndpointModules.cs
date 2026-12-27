@@ -161,7 +161,7 @@ public sealed class AuditEndpointFilter : IEndpointFilter
 
         var status = answer is IStatusCodeHttpResult { StatusCode: { } code } ? code : http.Response.StatusCode;
         // The workspace the route names, which the action concerns; else the one the request acts in.
-        var workspace = http.Request.RouteValues.TryGetValue(WorkspaceResourceResolver.RouteValue, out var named) && WorkspaceId.TryParse(named?.ToString(), out var routed)
+        var workspace = http.Request.RouteValues.TryGetValue(WorkspaceResourceResolver.RouteValue, out var named) && TenantId.TryParse(named?.ToString(), out var routed)
             ? routed
             : http.RequestServices.GetService<IKnowledgeContext>()?.Current;
         var target = AuditContext.TargetOf(http)
@@ -214,7 +214,7 @@ public static class AuditTrail
     public static async Task AppendSuccessAsync(
         IServiceProvider services,
         string action,
-        WorkspaceId? workspace,
+        TenantId? workspace,
         UserId? actor,
         string targetKind,
         string targetId,

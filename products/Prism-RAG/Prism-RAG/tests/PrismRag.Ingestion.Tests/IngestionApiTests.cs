@@ -198,7 +198,7 @@ public sealed class IngestionLogTests
         using var owner = await api.OwnerAsync();
         var documents = await api.UploadAsync(owner, 1);
         await IngestionApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/datasets/{api.Dataset}/documents:parse", new { documentIds = documents });
-        await IngestionServer.ScalarAsync(api.Host.Database, "INSERT INTO ingestion_messages (run_id, at, workspace_id, level, text) SELECT id, now() - interval '40 days', workspace_id, 'info', 'old' FROM ingestion_runs");
+        await IngestionServer.ScalarAsync(api.Host.Database, "INSERT INTO ingestion_messages (run_id, at, tenant_id, level, text) SELECT id, now() - interval '40 days', tenant_id, 'info', 'old' FROM ingestion_runs");
 
         var deleted = await api.Host.App.Services.GetRequiredService<IngestionLogRetentionJob>().PruneAsync(TestContext.Current.CancellationToken);
 

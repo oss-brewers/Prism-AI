@@ -8,7 +8,7 @@ namespace PrismRag.Retrieval.Contracts;
 /// <param name="Dataset">Its dataset.</param>
 /// <param name="Document">Its document.</param>
 /// <param name="ChunkId">Its chunk.</param>
-public sealed record PassageRef(WorkspaceId Tenant, DatasetId Dataset, DocumentId Document, string ChunkId);
+public sealed record PassageRef(TenantId Tenant, DatasetId Dataset, DocumentId Document, string ChunkId);
 
 /// <summary>
 /// Signed, expiring handles of passages (L08, section 7; C1.6), in place of a run's in-memory citation registry: a host

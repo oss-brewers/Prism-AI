@@ -47,7 +47,7 @@ internal sealed class PostgresSearchIndex(PostgresSearchIndexProvider provider, 
             .Select((record, position) => (record, position))
             .GroupBy(item => (item.record.Workspace, item.record.Id))
             .Select(group => group.MaxBy(item => item.position).record)
-            .OrderBy(record => record.Workspace.Value)
+            .OrderBy(record => record.Workspace)
             .ThenBy(record => record.Id, StringComparer.Ordinal)
             .ToList();
 
@@ -60,19 +60,19 @@ internal sealed class PostgresSearchIndex(PostgresSearchIndexProvider provider, 
         {
             await ExecuteAsync(connection, transaction, """
                 CREATE TEMPORARY TABLE prismrag_search_staging (
-                    workspace_id uuid NOT NULL, id text COLLATE "C" NOT NULL, dataset_id uuid NOT NULL, document_id uuid NULL,
+                    tenant_id text COLLATE "C" NOT NULL, id text COLLATE "C" NOT NULL, dataset_id uuid NOT NULL, document_id uuid NULL,
                     generation integer NOT NULL, fields jsonb NOT NULL, embedding real[] NULL) ON COMMIT DROP
                 """, null, cancellationToken).ConfigureAwait(false);
 
             var importer = await connection.BeginBinaryImportAsync(
-                "COPY prismrag_search_staging (workspace_id, id, dataset_id, document_id, generation, fields, embedding) FROM STDIN (FORMAT BINARY)",
+                "COPY prismrag_search_staging (tenant_id, id, dataset_id, document_id, generation, fields, embedding) FROM STDIN (FORMAT BINARY)",
                 cancellationToken).ConfigureAwait(false);
             await using (importer.ConfigureAwait(false))
             {
                 foreach (var record in latest)
                 {
                     await importer.StartRowAsync(cancellationToken).ConfigureAwait(false);
-                    await importer.WriteAsync(record.Workspace.Value, NpgsqlDbType.Uuid, cancellationToken).ConfigureAwait(false);
+                    await importer.WriteAsync(record.Workspace.Value, NpgsqlDbType.Text, cancellationToken).ConfigureAwait(false);
                     await importer.WriteAsync(record.Id, NpgsqlDbType.Text, cancellationToken).ConfigureAwait(false);
                     await importer.WriteAsync(record.Dataset.Value, NpgsqlDbType.Uuid, cancellationToken).ConfigureAwait(false);
                     if (record.Document is { } document)
@@ -105,12 +105,12 @@ internal sealed class PostgresSearchIndex(PostgresSearchIndexProvider provider, 
                 await SearchDatabase.SetWorkspaceAsync(connection, transaction, workspace, cancellationToken).ConfigureAwait(false);
                 var parameters = new SqlParameters();
                 var sql = $"""
-                    INSERT INTO {schema.Table} (workspace_id, id, dataset_id, document_id, generation, fields{vectorColumn})
-                    SELECT workspace_id, id, dataset_id, document_id, generation, fields{vectorValue}
+                    INSERT INTO {schema.Table} (tenant_id, id, dataset_id, document_id, generation, fields{vectorColumn})
+                    SELECT tenant_id, id, dataset_id, document_id, generation, fields{vectorValue}
                     FROM prismrag_search_staging
-                    WHERE workspace_id = {parameters.Add(workspace.Value, NpgsqlDbType.Uuid)}
+                    WHERE tenant_id = {parameters.Add(workspace.Value, NpgsqlDbType.Text)}
                     ORDER BY id
-                    ON CONFLICT (workspace_id, id) DO UPDATE SET
+                    ON CONFLICT (tenant_id, id) DO UPDATE SET
                         dataset_id = EXCLUDED.dataset_id, document_id = EXCLUDED.document_id, generation = EXCLUDED.generation,
                         fields = EXCLUDED.fields{vectorUpdate}
                     """;
@@ -335,18 +335,18 @@ internal sealed class PostgresSearchIndex(PostgresSearchIndexProvider provider, 
     }
 
     private static string Scope(IndexScope scope, SqlParameters parameters) =>
-        $"t.workspace_id = {parameters.Add(scope.Workspace.Value, NpgsqlDbType.Uuid)} AND t.dataset_id = ANY({parameters.Add(scope.Datasets.Select(dataset => dataset.Value).ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Uuid)})";
+        $"t.tenant_id = {parameters.Add(scope.Workspace.Value, NpgsqlDbType.Text)} AND t.dataset_id = ANY({parameters.Add(scope.Datasets.Select(dataset => dataset.Value).ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Uuid)})";
 
     private static string FacetText(string field, string column) => field switch
     {
-        IndexFields.Generation or IndexFields.Id => column,
+        IndexFields.Generation or IndexFields.Id or IndexFields.TenantId => column,
         _ => SqlFilterTranslator.UuidText(column),
     };
 
     private static string Vectors(CollectionSchema schema, FieldSelection fields) =>
         fields.IncludeVectors && schema.Vector is not null ? "t.embedding::real[]" : "NULL::real[]";
 
-    private static IndexRecord Record(NpgsqlDataReader reader, WorkspaceId workspace, CollectionSchema schema, FieldSelection fields) => new()
+    private static IndexRecord Record(NpgsqlDataReader reader, TenantId workspace, CollectionSchema schema, FieldSelection fields) => new()
     {
         Id = reader.GetString(0),
         Workspace = workspace,

@@ -15,7 +15,7 @@ namespace PrismRag.Infrastructure.Tests.Models;
 [Trait("Category", "Unit")]
 public sealed class GatewayHostInterfaceTests
 {
-    private static readonly WorkspaceId _tenant = WorkspaceId.New();
+    private static readonly TenantId _tenant = TenantId.New();
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -71,7 +71,7 @@ public sealed class GatewayHostInterfaceTests
         (await authorizer.IsGrantedAsync(Caller(_tenant, "owner"), _tenant.ToString(), "gateway.settings.write", null, Cancellation)).Should().BeTrue();
         (await authorizer.IsGrantedAsync(Caller(_tenant, "admin"), _tenant.ToString(), "gateway.usage.read", null, Cancellation)).Should().BeTrue();
         (await authorizer.IsGrantedAsync(Caller(_tenant, "editor"), _tenant.ToString(), "gateway.settings.write", null, Cancellation)).Should().BeFalse("an editor does not hold knowledge.admin");
-        (await authorizer.IsGrantedAsync(Caller(WorkspaceId.New(), "owner"), _tenant.ToString(), "gateway.settings.write", null, Cancellation)).Should().BeFalse("the caller is of another tenant");
+        (await authorizer.IsGrantedAsync(Caller(TenantId.New(), "owner"), _tenant.ToString(), "gateway.settings.write", null, Cancellation)).Should().BeFalse("the caller is of another tenant");
         (await authorizer.IsGrantedAsync(Caller(_tenant, "owner"), _tenant.ToString(), "gateway.usage.read_all_tenants", null, Cancellation)).Should().BeFalse("no one is granted every tenant through Prism-RAG");
         (await authorizer.IsGrantedAsync(Caller(_tenant, "owner"), null, "gateway.settings.read", null, Cancellation)).Should().BeFalse();
     }
@@ -86,10 +86,10 @@ public sealed class GatewayHostInterfaceTests
             Tenant = _tenant.ToString(), At = DateTimeOffset.UnixEpoch, ActorKind = "user", ActorId = "u_1", Action = "settings.write", TargetKind = "connection", TargetId = "openai", Outcome = "success", TraceId = "t_1",
         }, Cancellation);
 
-        sink.Records.Single().Should().BeEquivalentTo(new { Tenant = (WorkspaceId?)_tenant, Action = "settings.write", TargetId = "openai", Outcome = "success", TraceId = "t_1" }, options => options.ExcludingMissingMembers());
+        sink.Records.Single().Should().BeEquivalentTo(new { Tenant = (TenantId?)_tenant, Action = "settings.write", TargetId = "openai", Outcome = "success", TraceId = "t_1" }, options => options.ExcludingMissingMembers());
     }
 
-    private static ClaimsPrincipal Caller(WorkspaceId tenant, string role) =>
+    private static ClaimsPrincipal Caller(TenantId tenant, string role) =>
         new(new ClaimsIdentity([new Claim(PrismRagClaimTypes.Workspace, tenant.ToString()), new Claim(PrismRagClaimTypes.WorkspaceRole, role)], "test"));
 
     private sealed class Secrets : ISecretStore

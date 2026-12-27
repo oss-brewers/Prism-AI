@@ -570,12 +570,12 @@ PrismRag.Retrieval.Contracts.PassageRef.ChunkId.get -> string!
 PrismRag.Retrieval.Contracts.PassageRef.ChunkId.init -> void
 PrismRag.Retrieval.Contracts.PassageRef.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
 PrismRag.Retrieval.Contracts.PassageRef.Dataset.init -> void
-PrismRag.Retrieval.Contracts.PassageRef.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Tenant, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out PrismRag.SharedKernel.Ids.DocumentId Document, out string! ChunkId) -> void
+PrismRag.Retrieval.Contracts.PassageRef.Deconstruct(out PrismRag.SharedKernel.Ids.TenantId Tenant, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out PrismRag.SharedKernel.Ids.DocumentId Document, out string! ChunkId) -> void
 PrismRag.Retrieval.Contracts.PassageRef.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
 PrismRag.Retrieval.Contracts.PassageRef.Document.init -> void
 PrismRag.Retrieval.Contracts.PassageRef.Equals(PrismRag.Retrieval.Contracts.PassageRef? other) -> bool
-PrismRag.Retrieval.Contracts.PassageRef.PassageRef(PrismRag.SharedKernel.Ids.WorkspaceId Tenant, PrismRag.SharedKernel.Ids.DatasetId Dataset, PrismRag.SharedKernel.Ids.DocumentId Document, string! ChunkId) -> void
-PrismRag.Retrieval.Contracts.PassageRef.Tenant.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Retrieval.Contracts.PassageRef.PassageRef(PrismRag.SharedKernel.Ids.TenantId Tenant, PrismRag.SharedKernel.Ids.DatasetId Dataset, PrismRag.SharedKernel.Ids.DocumentId Document, string! ChunkId) -> void
+PrismRag.Retrieval.Contracts.PassageRef.Tenant.get -> PrismRag.SharedKernel.Ids.TenantId
 PrismRag.Retrieval.Contracts.PassageRef.Tenant.init -> void
 PrismRag.Retrieval.Contracts.PassageRefErrors
 PrismRag.Retrieval.Contracts.ReadChunksToolRequest

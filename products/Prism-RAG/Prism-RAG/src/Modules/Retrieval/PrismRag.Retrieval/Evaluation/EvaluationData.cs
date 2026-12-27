@@ -11,7 +11,7 @@ using PrismRag.Abstractions.Retrieval;
 namespace PrismRag.Retrieval.Evaluation;
 
 /// <summary>An evaluation set of a dataset (FR-RET-022): questions with what retrieval should find for them.</summary>
-internal sealed class EvaluationSet : IWorkspaceOwned
+internal sealed class EvaluationSet : ITenantOwned
 {
     public const int MaximumNameLength = 200;
 
@@ -21,7 +21,7 @@ internal sealed class EvaluationSet : IWorkspaceOwned
 
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public DatasetId DatasetId { get; set; }
 
@@ -35,11 +35,11 @@ internal sealed class EvaluationSet : IWorkspaceOwned
 }
 
 /// <summary>A run of an evaluation set, kept as its history.</summary>
-internal sealed class EvaluationRun : IWorkspaceOwned
+internal sealed class EvaluationRun : ITenantOwned
 {
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public Guid SetId { get; set; }
 
@@ -65,13 +65,13 @@ internal sealed class EvaluationRun : IWorkspaceOwned
 }
 
 /// <summary>A saved test query of a dataset (FR-RET-021).</summary>
-internal sealed class SavedQuery : IWorkspaceOwned
+internal sealed class SavedQuery : ITenantOwned
 {
     public const int MaximumNameLength = 200;
 
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public DatasetId DatasetId { get; set; }
 
@@ -127,7 +127,7 @@ internal sealed class EvaluationSetConfiguration : IEntityTypeConfiguration<Eval
         builder.Property(set => set.Id).ValueGeneratedNever();
         builder.Property(set => set.Name).HasMaxLength(EvaluationSet.MaximumNameLength);
         builder.Property(set => set.Cases).AsJson();
-        builder.HasIndex(set => new { set.WorkspaceId, set.DatasetId });
+        builder.HasIndex(set => new { set.TenantId, set.DatasetId });
     }
 }
 
@@ -162,6 +162,6 @@ internal sealed class SavedQueryConfiguration : IEntityTypeConfiguration<SavedQu
         builder.Property(query => query.Name).HasMaxLength(SavedQuery.MaximumNameLength);
         builder.Property(query => query.Question).HasMaxLength(EvaluationSet.MaximumQuestionLength);
         builder.Property(query => query.Settings).AsJson();
-        builder.HasIndex(query => new { query.WorkspaceId, query.DatasetId });
+        builder.HasIndex(query => new { query.TenantId, query.DatasetId });
     }
 }

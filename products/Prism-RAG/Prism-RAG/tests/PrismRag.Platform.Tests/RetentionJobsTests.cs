@@ -37,7 +37,7 @@ public sealed class RetentionJobsTests(PostgresFixture server) : IAsyncLifetime
         await blobs.PutAsync(ownerPart, new MemoryStream([1, 2, 3]), null, Cancellation);
         await blobs.PutAsync(otherPart, new MemoryStream([1, 2, 3]), null, Cancellation);
         // The tenants have data to purge: their counters say so to the tenant directory.
-        await _api.ExecuteAsync("INSERT INTO quota_usage (workspace_id, kind, period_start, used, updated_at) VALUES (@p0, 'Storage', DATE '0001-01-01', 3, now()), (@p1, 'Storage', DATE '0001-01-01', 3, now())", owner.Personal.Value, other.Personal.Value);
+        await _api.ExecuteAsync("INSERT INTO quota_usage (tenant_id, kind, period_start, used, updated_at) VALUES (@p0, 'Storage', DATE '0001-01-01', 3, now()), (@p1, 'Storage', DATE '0001-01-01', 3, now())", owner.Personal.Value, other.Personal.Value);
         (await administrator.Browser.SendAsync(HttpMethod.Put, $"/api/v1/admin/tenants/{other.Personal}/retention/temporaryBlobs", new SetRetentionRequest(48))).StatusCode.Should().Be(HttpStatusCode.OK);
 
         var pass = await JobAt(TimeProvider.System.GetUtcNow().AddHours(25)).RunAsync(Cancellation);

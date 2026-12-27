@@ -11,15 +11,15 @@ namespace PrismRag.Access.Domain;
 /// that resource and never takes anything away. One principal holds at most one grant on a resource; granting again
 /// changes its role. Taken from the platform's <c>ResourceGrant</c> (C3.4).
 /// </summary>
-internal sealed class Grant : IWorkspaceOwned
+internal sealed class Grant : ITenantOwned
 {
     /// <summary>The longest resource id.</summary>
     public const int MaximumResourceIdLength = 100;
 
-    public Grant(Guid id, WorkspaceId workspaceId, ResourceKey resource, string principalKind, Guid principalId, WorkspaceRole role, UserId grantedBy, DateTimeOffset now)
+    public Grant(Guid id, TenantId tenantId, ResourceKey resource, string principalKind, Guid principalId, WorkspaceRole role, UserId grantedBy, DateTimeOffset now)
     {
         Id = id;
-        WorkspaceId = workspaceId;
+        TenantId = tenantId;
         ResourceKind = resource.Kind;
         ResourceId = resource.Id;
         PrincipalKind = principalKind;
@@ -36,7 +36,7 @@ internal sealed class Grant : IWorkspaceOwned
 
     public Guid Id { get; private set; }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public string ResourceKind { get; private set; }
 

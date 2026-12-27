@@ -32,7 +32,7 @@ internal static class Uploads
     public static async Task<T> InWorkspaceAsync<T>(KnowledgeHost fixture, Func<KnowledgeDbContext, Task<T>> read)
     {
         await using var scope = fixture.Host.App.Services.CreateAsyncScope();
-        using var acting = WorkspaceScope.Begin(WorkspaceId.Parse(fixture.Team));
+        using var acting = WorkspaceScope.Begin(TenantId.Parse(fixture.Team));
         return await read(scope.ServiceProvider.GetRequiredService<KnowledgeDbContext>());
     }
 
@@ -243,7 +243,7 @@ public sealed class DocumentLifecycleTests(KnowledgeHost fixture) : IClassFixtur
         var doomedContent = Uploads.Text($"doomed {IdFactory.System.NewGuid():N}");
         var doomed = await UploadOneAsync(owner, dataset, "doomed.txt", doomedContent);
         var batched = await UploadOneAsync(owner, dataset, "batched.txt", Uploads.Text($"batched {IdFactory.System.NewGuid():N}"));
-        var workspace = WorkspaceId.Parse(fixture.Team);
+        var workspace = TenantId.Parse(fixture.Team);
         var search = fixture.Host.App.Services.GetRequiredService<ISearchIndexProvider>();
         await search.EnsureCollectionAsync(new CollectionSpec(CollectionName.Chunks(64), [FieldSpec.Keyword(IndexFields.Id), FieldSpec.Keyword(IndexFields.DocumentId), FieldSpec.Text(IndexFields.Text)]), Cancellation);
         var index = search.GetIndex(CollectionName.Chunks(64));

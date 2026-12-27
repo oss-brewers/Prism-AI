@@ -89,7 +89,7 @@ public sealed class MemoryApiHost : IAsyncLifetime
     public async Task InTeamAsync(Func<IServiceProvider, Task> work)
     {
         ArgumentNullException.ThrowIfNull(work);
-        using (WorkspaceScope.Begin(WorkspaceId.Parse(Team)))
+        using (WorkspaceScope.Begin(TenantId.Parse(Team)))
         {
             await using var scope = Host.App.Services.CreateAsyncScope();
             await work(scope.ServiceProvider);

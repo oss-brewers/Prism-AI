@@ -15,7 +15,7 @@ internal sealed class TestEnrichment(string? settings, IChatClient? chat) : Enri
 
     public ConcurrentQueue<StageWarning> Warnings { get; } = new();
 
-    public override WorkspaceId Workspace { get; } = WorkspaceId.New();
+    public override TenantId Workspace { get; } = TenantId.New();
 
     public override DatasetId Dataset { get; } = DatasetId.New();
 

@@ -108,7 +108,7 @@ internal sealed class OAuthFlowService(ConnectorsDbContext context, ConnectorCat
             return _invalid;
         }
 
-        using (WorkspaceScope.Begin(found.WorkspaceId))
+        using (WorkspaceScope.Begin(found.TenantId))
         {
             var source = await context.DataSources.FirstAsync(candidate => candidate.Id == found.Id, cancellationToken).ConfigureAwait(false);
             var back = flow.ReturnUrl ?? new Uri($"/settings/data-sources/{source.Id}", UriKind.Relative);

@@ -26,7 +26,7 @@ internal sealed class IngestionProgressHub
     private readonly ConcurrentDictionary<Guid, Listener> _listeners = new();
 
     /// <summary>Listens to a dataset's runs until the returned listener is disposed.</summary>
-    public Listener Listen(WorkspaceId workspace, DatasetId dataset)
+    public Listener Listen(TenantId workspace, DatasetId dataset)
     {
         var listener = new Listener(this, workspace, dataset);
         _listeners[listener.Id] = listener;
@@ -37,20 +37,20 @@ internal sealed class IngestionProgressHub
     public void Deliver(IngestionProgress progress)
     {
         ArgumentNullException.ThrowIfNull(progress);
-        foreach (var listener in _listeners.Values.Where(listener => listener.Workspace == progress.WorkspaceId && listener.Dataset == progress.Run.DatasetId))
+        foreach (var listener in _listeners.Values.Where(listener => listener.Workspace == progress.TenantId && listener.Dataset == progress.Run.DatasetId))
         {
             listener.Writer.TryWrite(progress.Run);
         }
     }
 
     /// <summary>One open stream.</summary>
-    internal sealed class Listener(IngestionProgressHub hub, WorkspaceId workspace, DatasetId dataset) : IDisposable
+    internal sealed class Listener(IngestionProgressHub hub, TenantId workspace, DatasetId dataset) : IDisposable
     {
         private readonly Channel<IngestionRunDto> _channel = Channel.CreateBounded<IngestionRunDto>(new BoundedChannelOptions(1_000) { FullMode = BoundedChannelFullMode.DropOldest });
 
         public Guid Id { get; } = Guid.CreateVersion7();
 
-        public WorkspaceId Workspace { get; } = workspace;
+        public TenantId Workspace { get; } = workspace;
 
         public DatasetId Dataset { get; } = dataset;
 
@@ -146,12 +146,12 @@ internal sealed partial class IngestionLogRetentionJob(IServiceScopeFactory scop
 
             // The shortest retention a workspace may set; only workspaces with older messages are looked at.
             var oldest = now.AddDays(-1);
-            var workspaces = await context.Messages.AcrossWorkspaces().Where(message => message.At < oldest).Select(message => message.WorkspaceId).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
+            var workspaces = await context.Messages.AcrossWorkspaces().Where(message => message.At < oldest).Select(message => message.TenantId).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
             foreach (var workspace in workspaces)
             {
                 var days = await settings.GetAsync(IngestionSettings.LogRetentionDays, workspace, cancellationToken).ConfigureAwait(false);
                 var before = now.AddDays(-days);
-                deleted += await context.Messages.AcrossWorkspaces().Where(message => message.WorkspaceId == workspace && message.At < before).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+                deleted += await context.Messages.AcrossWorkspaces().Where(message => message.TenantId == workspace && message.At < before).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -200,7 +200,7 @@ internal sealed class AutoParseOnUpload(IIngestionService ingestion) : IIntegrat
             return Result.Success();
         }
 
-        using (WorkspaceScope.Begin(integrationEvent.WorkspaceId))
+        using (WorkspaceScope.Begin(integrationEvent.TenantId))
         {
             // A document that already has a run, or that was deleted meanwhile, is left as it is; so is one the workspace's
             // quota of pages refuses, which waits to be parsed by hand (FR-ADM-007).
@@ -223,7 +223,7 @@ internal sealed class CancelOnDelete(IIngestionService ingestion) : IIntegration
             return Result.Success();
         }
 
-        using (WorkspaceScope.Begin(integrationEvent.WorkspaceId))
+        using (WorkspaceScope.Begin(integrationEvent.TenantId))
         {
             var cancelled = await ingestion.CancelAsync(integrationEvent.DatasetId, new IngestionDocumentsRequest(integrationEvent.DocumentIds), cancellationToken).ConfigureAwait(false);
             return cancelled.IsSuccess ? Result.Success() : Result.Failure(cancelled.Error);

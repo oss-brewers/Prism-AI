@@ -13,7 +13,7 @@ namespace PrismRag.Abstractions.Documents;
 /// <param name="TemplateGroup">The template group the stage names (design document 05, section 13).</param>
 /// <param name="Chunks">The document's chunks, in reading order.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record DocumentCompilationRequest(WorkspaceId Workspace, DatasetId Dataset, DocumentId Document, string DocumentName, int Generation, Guid TemplateGroup, IReadOnlyList<Chunk> Chunks)
+public sealed record DocumentCompilationRequest(TenantId Workspace, DatasetId Dataset, DocumentId Document, string DocumentName, int Generation, Guid TemplateGroup, IReadOnlyList<Chunk> Chunks)
 {
     /// <summary>The chat model the compilers call, <c>model@instance@provider</c>; the workspace's default when not given.</summary>
     public string? ChatModel { get; init; }

@@ -47,9 +47,9 @@ internal sealed class Caller(HttpClient client, string name, TestIdentities? ide
     public TestUser? Account { get; } = account;
 
     /// <summary>The tenants the caller made, by name.</summary>
-    public Dictionary<string, WorkspaceId> Tenants { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, TenantId> Tenants { get; } = new(StringComparer.Ordinal);
 
-    public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body = null, WorkspaceId? workspace = null, string? ifMatch = null)
+    public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body = null, TenantId? workspace = null, string? ifMatch = null)
     {
         using var request = new HttpRequestMessage(method, path)
         {
@@ -62,7 +62,7 @@ internal sealed class Caller(HttpClient client, string name, TestIdentities? ide
 
         if (workspace is { } named)
         {
-            request.Headers.Add(WorkspaceHeaders.WorkspaceId, named.ToString());
+            request.Headers.Add(WorkspaceHeaders.TenantId, named.ToString());
         }
 
         if (Identities is not null && Account is not null && !client.DefaultRequestHeaders.Contains("Authorization"))
@@ -243,11 +243,11 @@ internal sealed class SecurityHost : IAsyncDisposable
     }
 
     /// <summary>The tenant of a caller's own.</summary>
-    public static Task<WorkspaceId> PersonalWorkspaceAsync(Caller caller) =>
-        Task.FromResult(WorkspaceId.Parse(caller.Account?.PersonalTenant ?? throw new InvalidOperationException($"{caller} is not a user.")));
+    public static Task<TenantId> PersonalWorkspaceAsync(Caller caller) =>
+        Task.FromResult(TenantId.Parse(caller.Account?.PersonalTenant ?? throw new InvalidOperationException($"{caller} is not a user.")));
 
     /// <summary>The tenant a caller made under the name given.</summary>
-    public static Task<WorkspaceId> PersonalWorkspaceOfAsync(Caller caller, string name) => Task.FromResult(caller.Tenants[name]);
+    public static Task<TenantId> PersonalWorkspaceOfAsync(Caller caller, string name) => Task.FromResult(caller.Tenants[name]);
 
     /// <summary>A caller without a credential.</summary>
     public Task<Caller> AnonymousAsync() => Task.FromResult(NewCaller("anonymous"));
@@ -260,11 +260,11 @@ internal sealed class SecurityHost : IAsyncDisposable
     public Task<Caller> SignUpAsync(string name) => Task.FromResult(NewCaller(name, Identities.Register($"{name}-{IdFactory.System.NewGuid():N}@example.com")));
 
     /// <summary>A tenant of the owner's, with the members given in their roles.</summary>
-    public static Task<WorkspaceId> TeamAsync(Caller owner, string name, params (Caller Member, string Role)[] members)
+    public static Task<TenantId> TeamAsync(Caller owner, string name, params (Caller Member, string Role)[] members)
     {
         ArgumentNullException.ThrowIfNull(owner);
         var identities = owner.Identities ?? throw new InvalidOperationException($"{owner} is not a user.");
-        var team = WorkspaceId.Parse(identities.CreateTenant(owner.Account!));
+        var team = TenantId.Parse(identities.CreateTenant(owner.Account!));
         foreach (var (member, role) in members)
         {
             identities.Join(member.Account!, team.ToString(), role);
@@ -275,7 +275,7 @@ internal sealed class SecurityHost : IAsyncDisposable
     }
 
     /// <summary>A client with a key the user makes in the workspace with the scopes given.</summary>
-    public async Task<Caller> KeyAsync(Caller user, WorkspaceId workspace, params string[] scopes)
+    public async Task<Caller> KeyAsync(Caller user, TenantId workspace, params string[] scopes)
     {
         var created = await ReadAsync<CreatedApiKeyResponse>(await user.SendAsync(HttpMethod.Post, "/api/v1/api-keys", new CreateApiKeyRequest("matrix", scopes), workspace));
         var client = App.GetTestClient();

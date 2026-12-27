@@ -110,7 +110,7 @@ public sealed class AclFilterStepTests
     public void The_decision__has_no_filter_for_whoever_sees_every_dataset_read_whole()
     {
         var owner = UserId.New();
-        var dataset = new SearchableDataset(DatasetId.New(), WorkspaceId.New(), "D", "en", "m", 4, 0) { Owner = owner };
+        var dataset = new SearchableDataset(DatasetId.New(), TenantId.New(), "D", "en", "m", 4, 0) { Owner = owner };
 
         DocumentAccessFilter.Decide(new CallerAccess(owner, WorkspaceRole.Viewer, []), [dataset]).Should().BeNull();
         DocumentAccessFilter.Decide(new CallerAccess(UserId.New(), WorkspaceRole.Admin, []), [dataset]).Should().BeNull();
@@ -145,7 +145,7 @@ public sealed class AclFilterStepTests
     public async Task The_step__joins_the_filter_it_finds__in_the_store_and_on_the_candidates()
     {
         var caller = new CallerAccess(UserId.New(), WorkspaceRole.Viewer, ["user:x"]);
-        var dataset = new SearchableDataset(DatasetId.New(), WorkspaceId.New(), "D", "en", "m", 4, 0);
+        var dataset = new SearchableDataset(DatasetId.New(), TenantId.New(), "D", "en", "m", 4, 0);
         var expected = DocumentAccessFilter.Decide(caller, [dataset])!;
         var pushed = new PrismRag.Abstractions.Retrieval.RetrievalContext(dataset.Workspace, "q") { Filter = Filter.Eq(IndexFields.Kind, "text") };
         var candidates = new PrismRag.Abstractions.Retrieval.RetrievalContext(dataset.Workspace, "q");

@@ -19,7 +19,7 @@ public sealed class DatasetPurgeTests(KnowledgeHost fixture) : IClassFixture<Kno
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    private static IndexRecord Chunk(string id, WorkspaceId workspace, DatasetId dataset) => new()
+    private static IndexRecord Chunk(string id, TenantId workspace, DatasetId dataset) => new()
     {
         Id = id,
         Workspace = workspace,
@@ -28,7 +28,7 @@ public sealed class DatasetPurgeTests(KnowledgeHost fixture) : IClassFixture<Kno
         Fields = new Dictionary<string, object?> { [IndexFields.Text] = "A chunk." },
     };
 
-    private async Task<JobOutcome> PurgeAsync(WorkspaceId workspace, DatasetId dataset)
+    private async Task<JobOutcome> PurgeAsync(TenantId workspace, DatasetId dataset)
     {
         await using var scope = fixture.Host.App.Services.CreateAsyncScope();
         using var acting = WorkspaceScope.Begin(workspace);
@@ -36,7 +36,7 @@ public sealed class DatasetPurgeTests(KnowledgeHost fixture) : IClassFixture<Kno
         return await scope.ServiceProvider.GetRequiredService<DatasetPurgeJobHandler>().HandleAsync(DatasetPurgeJob.FromEnvelope(envelope), new JobContext(envelope, 1, 5), Cancellation);
     }
 
-    private async Task<bool> RowExistsAsync(WorkspaceId workspace, DatasetId dataset)
+    private async Task<bool> RowExistsAsync(TenantId workspace, DatasetId dataset)
     {
         await using var scope = fixture.Host.App.Services.CreateAsyncScope();
         using var acting = WorkspaceScope.Begin(workspace);
@@ -49,7 +49,7 @@ public sealed class DatasetPurgeTests(KnowledgeHost fixture) : IClassFixture<Kno
         using var owner = await fixture.OwnerAsync();
         var (doomed, _) = await CreateAsync(owner, new { name = UniqueName("Doomed") });
         var (kept, _) = await CreateAsync(owner, new { name = UniqueName("Kept") });
-        var workspace = WorkspaceId.Parse(fixture.Team);
+        var workspace = TenantId.Parse(fixture.Team);
         var doomedId = DatasetId.Parse(doomed.GetProperty("id").GetString()!);
         var keptId = DatasetId.Parse(kept.GetProperty("id").GetString()!);
         var search = fixture.Host.App.Services.GetRequiredService<ISearchIndexProvider>();
@@ -76,7 +76,7 @@ public sealed class DatasetPurgeTests(KnowledgeHost fixture) : IClassFixture<Kno
     {
         using var owner = await fixture.OwnerAsync();
         var (dataset, _) = await CreateAsync(owner, new { name = UniqueName("Unindexed") });
-        var workspace = WorkspaceId.Parse(fixture.Team);
+        var workspace = TenantId.Parse(fixture.Team);
         var id = DatasetId.Parse(dataset.GetProperty("id").GetString()!);
         await fixture.Host.App.Services.GetRequiredService<ISearchIndexProvider>().DropCollectionAsync(CollectionName.Chunks(64), Cancellation);
         await SendAsync<JsonElement>(owner, HttpMethod.Delete, $"api/v1/datasets/{id}", expected: HttpStatusCode.NoContent);
@@ -91,7 +91,7 @@ public sealed class DatasetPurgeTests(KnowledgeHost fixture) : IClassFixture<Kno
         using var owner = await fixture.OwnerAsync();
         var (doomed, _) = await CreateAsync(owner, new { name = UniqueName("Doomed with documents") });
         var (kept, _) = await CreateAsync(owner, new { name = UniqueName("Kept with documents") });
-        var workspace = WorkspaceId.Parse(fixture.Team);
+        var workspace = TenantId.Parse(fixture.Team);
         var doomedId = DatasetId.Parse(doomed.GetProperty("id").GetString()!);
         var shared = System.Text.Encoding.UTF8.GetBytes($"shared {IdFactory.System.NewGuid():N}");
         var only = System.Text.Encoding.UTF8.GetBytes($"only {IdFactory.System.NewGuid():N}");

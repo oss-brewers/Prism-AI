@@ -45,7 +45,7 @@ public sealed class AuditTrailTests(PostgresFixture server) : IAsyncLifetime
         var grant = await _sink.WaitForAsync(record => record.Action == "resource.grant", cancellationToken: Cancellation);
         var setting = await _sink.WaitForAsync(record => record.Action == "setting.change", cancellationToken: Cancellation);
 
-        grant.Should().BeEquivalentTo(new { Outcome = KnowledgeAuditRecord.Success, Tenant = (PrismRag.SharedKernel.Ids.WorkspaceId?)team, ActorId = owner.User.ToString(), TargetKind = "dataset", TargetId = dataset }, options => options.ExcludingMissingMembers());
+        grant.Should().BeEquivalentTo(new { Outcome = KnowledgeAuditRecord.Success, Tenant = (PrismRag.SharedKernel.Ids.TenantId?)team, ActorId = owner.User.ToString(), TargetKind = "dataset", TargetId = dataset }, options => options.ExcludingMissingMembers());
         key.Tenant.Should().Be(team);
         setting.TargetId.Should().Be(ApiSettings.ManagementPerMinute.Name);
         _sink.Records.Count(record => record.Action == "resource.grant").Should().Be(1, "a change is audited once");

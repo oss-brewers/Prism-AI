@@ -37,8 +37,8 @@ public sealed class QuotaAdmissionFilter : IEndpointFilter
     }
 
     // The workspace the route names, else the one the request acts in.
-    private static WorkspaceId? WorkspaceOf(HttpContext http) =>
-        http.Request.RouteValues.TryGetValue(WorkspaceResourceResolver.RouteValue, out var named) && WorkspaceId.TryParse(named?.ToString(), out var routed)
+    private static TenantId? WorkspaceOf(HttpContext http) =>
+        http.Request.RouteValues.TryGetValue(WorkspaceResourceResolver.RouteValue, out var named) && TenantId.TryParse(named?.ToString(), out var routed)
             ? routed
             : http.RequestServices.GetService<IKnowledgeContext>()?.Current;
 }

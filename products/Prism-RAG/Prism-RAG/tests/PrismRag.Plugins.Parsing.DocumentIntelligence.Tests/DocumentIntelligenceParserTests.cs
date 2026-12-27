@@ -73,7 +73,7 @@ internal static class Service
     {
         using var stream = new MemoryStream(content);
         return await parser.ParseAsync(
-            new ParseRequest { Workspace = WorkspaceId.New(), Document = DocumentId.New(), File = new SourceFileInfo("file.pdf", "pdf", content.Length), Content = stream, Options = options ?? new ParserOptions() },
+            new ParseRequest { Workspace = TenantId.New(), Document = DocumentId.New(), File = new SourceFileInfo("file.pdf", "pdf", content.Length), Content = stream, Options = options ?? new ParserOptions() },
             new Progress<StageProgress>(),
             TestContext.Current.CancellationToken);
     }

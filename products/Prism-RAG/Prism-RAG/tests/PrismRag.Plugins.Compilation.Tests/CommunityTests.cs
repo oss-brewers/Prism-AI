@@ -115,7 +115,7 @@ public sealed class CommunityIncrementalTests
 
     internal static async Task<KitCompilationContext> CompileAsync(DatasetId dataset, IReadOnlyList<Chunk> chunks, CompilationPlan plan, RuleChatClient chat, IReadOnlyList<CompiledArtifact>? stored = null, JsonElement? settings = null)
     {
-        var context = new KitCompilationContext(WorkspaceId.New(), dataset, null, settings ?? Settings, chat, chunks, plan) { Stored = stored ?? [] };
+        var context = new KitCompilationContext(TenantId.New(), dataset, null, settings ?? Settings, chat, chunks, plan) { Stored = stored ?? [] };
         await new GraphCompiler().CompileAsync(context, TestContext.Current.CancellationToken);
         return context;
     }
@@ -241,7 +241,7 @@ public sealed class CommunityReportTests
     public async Task Without_a_model__every_community_has_the_fallback()
     {
         var document = DocumentId.New();
-        var context = new KitCompilationContext(WorkspaceId.New(), DatasetId.New(), null, CommunityIncrementalTests.Settings, null, [], new CompilationPlan([], []))
+        var context = new KitCompilationContext(TenantId.New(), DatasetId.New(), null, CommunityIncrementalTests.Settings, null, [], new CompilationPlan([], []))
         {
             Stored = [
                 new CompiledArtifact { Key = "entity/concept/a", Title = "A", Body = "First.", SourceChunkIds = ["c1"], Fields = new Dictionary<string, string> { ["type"] = "concept", [CompiledRecords.SourceDocuments] = document.ToString() } },

@@ -22,7 +22,7 @@ public sealed partial class SurfaceIsolationTests(PostgresFixture server) : IAsy
 
     private SecurityHost _host = null!;
     private Caller _alice = null!;
-    private WorkspaceId _alpha;
+    private TenantId _alpha;
     private string _aliceKey = string.Empty;
     private readonly Dictionary<string, string> _bravo = new(StringComparer.Ordinal);
     private readonly List<string> _secrets = [];

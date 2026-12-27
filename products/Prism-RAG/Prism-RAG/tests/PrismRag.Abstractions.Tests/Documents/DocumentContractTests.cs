@@ -7,7 +7,7 @@ namespace PrismRag.Abstractions.Tests.Documents;
 
 public sealed class ParsedDocumentSerializationTests
 {
-    private static readonly WorkspaceId _workspace = WorkspaceId.New();
+    private static readonly TenantId _workspace = TenantId.New();
     private static readonly DocumentId _document = DocumentId.New();
 
     private static readonly string[] _discriminators =

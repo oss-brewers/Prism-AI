@@ -369,10 +369,10 @@ public sealed class RateLimitingTests
     {
         private readonly Dictionary<string, object?> _values = new(StringComparer.Ordinal);
 
-        public Task<T> GetAsync<T>(SettingKey<T> key, WorkspaceId? workspace, CancellationToken cancellationToken) =>
+        public Task<T> GetAsync<T>(SettingKey<T> key, TenantId? workspace, CancellationToken cancellationToken) =>
             Task.FromResult(_values.TryGetValue(key.Name, out var value) ? (T)value! : key.Default);
 
-        public Task<Result> SetAsync<T>(SettingKey<T> key, T value, WorkspaceId? workspace, CancellationToken cancellationToken)
+        public Task<Result> SetAsync<T>(SettingKey<T> key, T value, TenantId? workspace, CancellationToken cancellationToken)
         {
             _values[key.Name] = value;
             return Task.FromResult(Result.Success());

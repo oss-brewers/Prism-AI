@@ -1,3 +1,4 @@
+using PrismRag.SharedKernel.Ids;
 using System.Globalization;
 
 namespace PrismRag.Infrastructure.Persistence;
@@ -40,11 +41,14 @@ public interface IRelationalDialect
 /// <summary>The dialect of PostgreSQL.</summary>
 public sealed class PostgresDialect : IRelationalDialect
 {
-    /// <summary>The setting that holds the current workspace for the row-level security policies.</summary>
-    public const string WorkspaceSetting = "prismrag.workspace_id";
+    /// <summary>The setting that holds the current tenant for the row-level security policies (C6.1; was <c>prismrag.workspace_id</c>).</summary>
+    public const string WorkspaceSetting = "prism.tenant_id";
 
-    /// <summary>The setting that says the session runs in a system scope, which the policies let through.</summary>
-    public const string ScopeSetting = "prismrag.scope";
+    /// <summary>The setting that says the session runs in a system scope, which the policies let through (C6.1; was <c>prismrag.scope</c>).</summary>
+    public const string ScopeSetting = "prism.system_scope";
+
+    /// <summary>The policy every tenant-owned table has from C6.1.</summary>
+    public const string TenantPolicy = "tenant_isolation";
 
     /// <summary>The value of <see cref="ScopeSetting"/> in a system scope.</summary>
     public const string SystemScopeValue = "system";
@@ -81,16 +85,59 @@ public sealed class PostgresDialect : IRelationalDialect
     {
         SqlIdentifier.Require(table, nameof(table));
         SqlIdentifier.Require(column, nameof(column));
-        // current_setting(..., true) is null when nothing was set, and empty once a pooled connection has had it set
-        // and reset; either way the comparison admits no row: a connection that forgot to say its workspace sees
-        // nothing rather than everything. A system scope, opened in code and audited, admits every row.
-        var predicate = $"({column} = NULLIF(current_setting('{WorkspaceSetting}', true), '')::uuid OR current_setting('{ScopeSetting}', true) = '{SystemScopeValue}')";
+        // The policy of the migrations before C6.1, kept as it was written so that a new database replays them: the
+        // column is still a uuid there, and the C6.1 migration replaces the policy with the tenant's (MoveToTenant).
+        var predicate = $"({column} = NULLIF(current_setting('prismrag.workspace_id', true), '')::uuid OR current_setting('prismrag.scope', true) = '{SystemScopeValue}')";
         return
         [
             $"ALTER TABLE \"{table}\" ENABLE ROW LEVEL SECURITY",
             $"DROP POLICY IF EXISTS {WorkspacePolicy} ON \"{table}\"",
             $"CREATE POLICY {WorkspacePolicy} ON \"{table}\" USING ({predicate}) WITH CHECK ({predicate})",
         ];
+    }
+
+    /// <summary>
+    /// One statement that moves every table of the schema still keyed by a workspace to the tenant (C6.1): each table with
+    /// a <c>workspace_id</c> column, or a <c>tenant_id</c> of type uuid (the tables of C4), has its old policy dropped, the
+    /// column made text of at most 64 characters and named <c>tenant_id</c>, and, where row-level security was on, the
+    /// policy <c>tenant_isolation</c> created and forced. It is idempotent, so every context's migration of C6.1 and every
+    /// plugin schema's script runs it: on a new database each moves what its own older migrations just created.
+    /// Partitions follow their parent; a table partitioned by its tenant column is left to its owner's script.
+    /// </summary>
+    public static string MoveEveryTableToTenant()
+    {
+        // Inside format('...'), a quote is doubled.
+        var predicate = $"(tenant_id = NULLIF(current_setting(''{WorkspaceSetting}'', true), '''') OR current_setting(''{ScopeSetting}'', true) = ''{SystemScopeValue}'')";
+        return string.Create(CultureInfo.InvariantCulture, $$"""
+            DO $tenant$
+            DECLARE
+                moved record;
+            BEGIN
+                FOR moved IN
+                    SELECT c.relname AS table_name, a.attname AS column_name, c.relrowsecurity AS secured
+                    FROM pg_class c
+                    JOIN pg_namespace n ON n.oid = c.relnamespace
+                    JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+                    WHERE n.nspname = current_schema() AND c.relkind IN ('r', 'p') AND NOT c.relispartition
+                      AND (a.attname = 'workspace_id' OR (a.attname = 'tenant_id' AND a.atttypid = 'uuid'::regtype))
+                      -- A table partitioned by its tenant (the search plugin's collections) cannot have that column's type
+                      -- altered: its owner's script rebuilds it.
+                      AND NOT EXISTS (SELECT FROM pg_partitioned_table AS p WHERE p.partrelid = c.oid AND a.attnum = ANY (p.partattrs::int2[]))
+                LOOP
+                    EXECUTE format('DROP POLICY IF EXISTS {{WorkspacePolicy}} ON %I', moved.table_name);
+                    EXECUTE format('DROP POLICY IF EXISTS {{TenantPolicy}} ON %I', moved.table_name);
+                    EXECUTE format('ALTER TABLE %I ALTER COLUMN %I TYPE character varying({{TenantId.MaximumLength}}) USING %I::text', moved.table_name, moved.column_name, moved.column_name);
+                    IF moved.column_name <> 'tenant_id' THEN
+                        EXECUTE format('ALTER TABLE %I RENAME COLUMN %I TO tenant_id', moved.table_name, moved.column_name);
+                    END IF;
+                    IF moved.secured THEN
+                        EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', moved.table_name);
+                        EXECUTE format('CREATE POLICY {{TenantPolicy}} ON %I USING {{predicate}} WITH CHECK {{predicate}}', moved.table_name);
+                    END IF;
+                END LOOP;
+            END
+            $tenant$
+            """);
     }
 
     /// <inheritdoc />

@@ -10,7 +10,7 @@ namespace PrismRag.Knowledge.Domain;
 /// A stored file of a workspace, addressed by the SHA-256 of its content (FR-FILE-004): identical uploads share one
 /// blob, which counts the documents and files that refer to it and is collected once none does.
 /// </summary>
-internal sealed class Blob : IWorkspaceOwned
+internal sealed class Blob : ITenantOwned
 {
     private Blob()
     {
@@ -18,7 +18,7 @@ internal sealed class Blob : IWorkspaceOwned
 
     public Guid Id { get; private set; }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     /// <summary>The SHA-256 of the content, in lower-case hexadecimal.</summary>
     public string Sha256 { get; private set; } = string.Empty;
@@ -37,10 +37,10 @@ internal sealed class Blob : IWorkspaceOwned
     /// <summary>When the last reference went, for the collector's grace period; null while referred to.</summary>
     public DateTimeOffset? UnreferencedSince { get; private set; }
 
-    public static Blob Create(Guid id, WorkspaceId workspace, string sha256, long size, string mediaType, string storageKey, DateTimeOffset now) => new()
+    public static Blob Create(Guid id, TenantId workspace, string sha256, long size, string mediaType, string storageKey, DateTimeOffset now) => new()
     {
         Id = id,
-        WorkspaceId = workspace,
+        TenantId = workspace,
         Sha256 = sha256,
         SizeBytes = size,
         MediaType = mediaType,
@@ -115,7 +115,7 @@ internal static class DocumentTransitions
 /// A document of a dataset (design document 02, section 4.3): a stored file with its name and sniffed media type, its
 /// ingestion state, whether retrieval uses it, and the generations of its index records.
 /// </summary>
-internal sealed class Document : AggregateRoot<DocumentId>, IWorkspaceOwned
+internal sealed class Document : AggregateRoot<DocumentId>, ITenantOwned
 {
     /// <summary>The longest name.</summary>
     public const int MaximumNameLength = 255;
@@ -130,7 +130,7 @@ internal sealed class Document : AggregateRoot<DocumentId>, IWorkspaceOwned
     {
     }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public DatasetId DatasetId { get; private set; }
 
@@ -281,7 +281,7 @@ internal sealed class Document : AggregateRoot<DocumentId>, IWorkspaceOwned
         UpdatedAt = Times.Stored(now);
     }
 
-    public static Result<Document> Create(DocumentId id, WorkspaceId workspace, DatasetId dataset, Blob blob, string name, UserId uploadedBy, DateTimeOffset now, Guid? file = null)
+    public static Result<Document> Create(DocumentId id, TenantId workspace, DatasetId dataset, Blob blob, string name, UserId uploadedBy, DateTimeOffset now, Guid? file = null)
     {
         var checkedName = CheckName(name);
         if (checkedName.IsFailure)
@@ -292,7 +292,7 @@ internal sealed class Document : AggregateRoot<DocumentId>, IWorkspaceOwned
         var at = Times.Stored(now);
         var document = new Document(id)
         {
-            WorkspaceId = workspace,
+            TenantId = workspace,
             DatasetId = dataset,
             BlobId = blob.Id,
             FileId = file,
@@ -318,7 +318,7 @@ internal sealed class Document : AggregateRoot<DocumentId>, IWorkspaceOwned
         var from = Status;
         Status = target;
         UpdatedAt = Times.Stored(now);
-        AddDomainEvent(new DocumentStatusChanged(Id, WorkspaceId, DatasetId, from, target, UpdatedAt));
+        AddDomainEvent(new DocumentStatusChanged(Id, TenantId, DatasetId, from, target, UpdatedAt));
         return Result.Success();
     }
 
@@ -393,7 +393,7 @@ internal enum GenerationState
 }
 
 /// <summary>One generation of a document's index records, with the hashes of the configuration and content it was made from.</summary>
-internal sealed class DocumentGeneration : IWorkspaceOwned
+internal sealed class DocumentGeneration : ITenantOwned
 {
     private static readonly Dictionary<GenerationState, GenerationState[]> _legal = new()
     {
@@ -409,7 +409,7 @@ internal sealed class DocumentGeneration : IWorkspaceOwned
 
     public Guid Id { get; private set; }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public DocumentId DocumentId { get; private set; }
 
@@ -426,10 +426,10 @@ internal sealed class DocumentGeneration : IWorkspaceOwned
     /// <summary>The blob keys of the stage results the generation was made from, which a rebuild reads again (design document 02, section 5.4).</summary>
     public IReadOnlyList<string> StageResults { get; private set; } = [];
 
-    public static DocumentGeneration Begin(Guid id, WorkspaceId workspace, DocumentId document, int generation, string configHash, string contentHash) => new()
+    public static DocumentGeneration Begin(Guid id, TenantId workspace, DocumentId document, int generation, string configHash, string contentHash) => new()
     {
         Id = id,
-        WorkspaceId = workspace,
+        TenantId = workspace,
         DocumentId = document,
         Generation = generation,
         State = GenerationState.Building,
@@ -479,7 +479,7 @@ internal sealed class DocumentGeneration : IWorkspaceOwned
 }
 
 /// <summary>A document's state changed (FR-ING-002: the history shows each change).</summary>
-internal sealed record DocumentStatusChanged(DocumentId Document, WorkspaceId Workspace, DatasetId Dataset, DocumentStatus From, DocumentStatus To, DateTimeOffset OccurredAt) : IDomainEvent;
+internal sealed record DocumentStatusChanged(DocumentId Document, TenantId Workspace, DatasetId Dataset, DocumentStatus From, DocumentStatus To, DateTimeOffset OccurredAt) : IDomainEvent;
 
 /// <summary>Times as PostgreSQL keeps them, to the microsecond.</summary>
 internal static class Times
@@ -491,7 +491,7 @@ internal static class Times
 /// A row of a Table-template document in its dataset's relational projection (design document 06, section 15): every
 /// column, typed, of one row of one generation. SQL question answering reads the rows of the active generation.
 /// </summary>
-internal sealed class DatasetRowRecord : IWorkspaceOwned
+internal sealed class DatasetRowRecord : ITenantOwned
 {
     private DatasetRowRecord()
     {
@@ -499,7 +499,7 @@ internal sealed class DatasetRowRecord : IWorkspaceOwned
 
     public Guid Id { get; private set; }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public DatasetId DatasetId { get; private set; }
 
@@ -511,10 +511,10 @@ internal sealed class DatasetRowRecord : IWorkspaceOwned
 
     public Dictionary<string, System.Text.Json.JsonElement> Fields { get; private set; } = [];
 
-    public static DatasetRowRecord Create(Guid id, WorkspaceId workspace, DatasetId dataset, DocumentId document, int generation, int rowIndex, IReadOnlyDictionary<string, System.Text.Json.JsonElement> fields) => new()
+    public static DatasetRowRecord Create(Guid id, TenantId workspace, DatasetId dataset, DocumentId document, int generation, int rowIndex, IReadOnlyDictionary<string, System.Text.Json.JsonElement> fields) => new()
     {
         Id = id,
-        WorkspaceId = workspace,
+        TenantId = workspace,
         DatasetId = dataset,
         DocumentId = document,
         Generation = generation,
@@ -527,7 +527,7 @@ internal sealed class DatasetRowRecord : IWorkspaceOwned
 /// A manual change to a chunk of a document (design document 02, section 4.3; FR-CHK-003…006): an edit, an addition, a
 /// disabling or a deletion, made to the document's active generation. An index rebuild applies it again; a re-parse drops it.
 /// </summary>
-internal sealed class ChunkOverride : IWorkspaceOwned
+internal sealed class ChunkOverride : ITenantOwned
 {
     private ChunkOverride()
     {
@@ -535,7 +535,7 @@ internal sealed class ChunkOverride : IWorkspaceOwned
 
     public Guid Id { get; private set; }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public DatasetId DatasetId { get; private set; }
 
@@ -557,10 +557,10 @@ internal sealed class ChunkOverride : IWorkspaceOwned
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    public static ChunkOverride Create(Guid id, WorkspaceId workspace, DatasetId dataset, DocumentId document, int generation, string chunkId, string kind, ChunkPatch patch, DateTimeOffset now) => new()
+    public static ChunkOverride Create(Guid id, TenantId workspace, DatasetId dataset, DocumentId document, int generation, string chunkId, string kind, ChunkPatch patch, DateTimeOffset now) => new()
     {
         Id = id,
-        WorkspaceId = workspace,
+        TenantId = workspace,
         DatasetId = dataset,
         DocumentId = document,
         Generation = generation,

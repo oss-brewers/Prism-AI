@@ -72,7 +72,7 @@ internal sealed class WebhookHarness : IAsyncDisposable
 
     private WebhookHarness(PlatformHarness platform) => _platform = platform;
 
-    public WorkspaceId Workspace { get; } = WorkspaceId.New();
+    public TenantId Workspace { get; } = TenantId.New();
 
     public UserId User { get; } = UserId.New();
 

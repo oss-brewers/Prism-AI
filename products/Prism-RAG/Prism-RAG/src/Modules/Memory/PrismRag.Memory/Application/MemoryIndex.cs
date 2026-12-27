@@ -40,7 +40,7 @@ internal sealed class MemoryIndex(ISearchIndexProvider search, IModelResolver mo
     /// <summary>The feature the embedding of memory records is counted against.</summary>
     public const string Feature = ModelFeatures.MemoryEmbed;
 
-    public static IndexScope Scope(MemoryAggregate memory) => new(memory.WorkspaceId, [new DatasetId(memory.Id)]);
+    public static IndexScope Scope(MemoryAggregate memory) => new(memory.TenantId, [new DatasetId(memory.Id)]);
 
     public ISearchIndex Of(MemoryAggregate memory) => search.GetIndex(CollectionName.Memory(memory.EmbeddingDimensions));
 
@@ -124,7 +124,7 @@ internal sealed class MemoryIndex(ISearchIndexProvider search, IModelResolver mo
             fields[IndexFields.ValidTo] = to;
         }
 
-        return new IndexRecord { Id = id.ToString(), Workspace = memory.WorkspaceId, Dataset = new DatasetId(memory.Id), Fields = fields, Vector = vector };
+        return new IndexRecord { Id = id.ToString(), Workspace = memory.TenantId, Dataset = new DatasetId(memory.Id), Fields = fields, Vector = vector };
     }
 
     private static void Add(Dictionary<string, object?> fields, string name, string? value)
@@ -144,9 +144,9 @@ internal sealed class MemoryIndexEraser(Infrastructure.MemoryDbContext context, 
 {
     public string Name => "memory.index";
 
-    public async Task EraseAsync(WorkspaceId workspace, CancellationToken cancellationToken)
+    public async Task EraseAsync(TenantId workspace, CancellationToken cancellationToken)
     {
-        var memories = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(context.Memories.Where(memory => memory.WorkspaceId == workspace), cancellationToken).ConfigureAwait(false);
+        var memories = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(context.Memories.Where(memory => memory.TenantId == workspace), cancellationToken).ConfigureAwait(false);
         foreach (var memory in memories)
         {
             await index.RemoveAllAsync(memory, cancellationToken).ConfigureAwait(false);

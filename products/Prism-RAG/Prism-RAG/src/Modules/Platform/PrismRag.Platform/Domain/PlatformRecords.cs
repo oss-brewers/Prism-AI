@@ -22,9 +22,9 @@ internal sealed class PlatformSetting(string key, string value, DateTimeOffset u
 }
 
 /// <summary>A setting's value for one workspace, which wins over the platform's.</summary>
-internal sealed class WorkspaceSetting(WorkspaceId workspaceId, string key, string value, DateTimeOffset updatedAt) : IWorkspaceOwned
+internal sealed class WorkspaceSetting(TenantId tenantId, string key, string value, DateTimeOffset updatedAt) : ITenantOwned
 {
-    public WorkspaceId WorkspaceId { get; private set; } = workspaceId;
+    public TenantId TenantId { get; private set; } = tenantId;
 
     public string Key { get; private set; } = key;
 
@@ -49,7 +49,7 @@ internal enum OperationStatus
 }
 
 /// <summary>A long-running operation of a workspace, which a client follows until it ends.</summary>
-internal sealed class Operation : IWorkspaceOwned
+internal sealed class Operation : ITenantOwned
 {
     public Operation(Guid id, string kind, string? resource, UserId? createdBy, DateTimeOffset now)
     {
@@ -68,7 +68,7 @@ internal sealed class Operation : IWorkspaceOwned
 
     public Guid Id { get; private set; }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public string Kind { get; private set; }
 

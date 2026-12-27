@@ -85,7 +85,7 @@ public sealed class GcsBlobStoreConformance(GcsBlobStoreFixture fixture)
 [Trait("Category", "Integration")]
 public sealed class GcsBlobStoreTests(GcsServer server) : IClassFixture<GcsServer>
 {
-    private readonly WorkspaceId _workspace = WorkspaceId.New();
+    private readonly TenantId _workspace = TenantId.New();
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -180,7 +180,7 @@ public sealed class GcsSigningTests : IDisposable
     {
         var options = new GcsBlobOptions { Bucket = "bucket", CredentialsFile = _keyFile, Prefix = "deployment-a" };
         using var store = new GcsBlobStore(GcsBlobStore.CreateClient(options), GcsBlobStore.CreateSigner(options), options, TimeProvider.System);
-        var key = BlobKey.Temporary(WorkspaceId.New(), "linked.txt");
+        var key = BlobKey.Temporary(TenantId.New(), "linked.txt");
 
         var url = await store.CreateReadUrlAsync(key, TimeSpan.FromMinutes(5), TestContext.Current.CancellationToken);
 

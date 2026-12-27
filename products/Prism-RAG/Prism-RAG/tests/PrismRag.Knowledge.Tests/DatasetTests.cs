@@ -14,7 +14,7 @@ public sealed class DatasetTests
     private static Result<Dataset> Create(string name = "Handbooks", int? priority = null, string? language = null, string? description = null, int dimensions = 64) =>
         Dataset.Create(
             DatasetId.New(new IdFactory(_time)),
-            WorkspaceId.New(new IdFactory(_time)),
+            TenantId.New(new IdFactory(_time)),
             UserId.New(new IdFactory(_time)),
             name,
             description,

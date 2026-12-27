@@ -15,7 +15,7 @@ using PrismRag.SharedKernel.Ids;
 namespace PrismRag.Connectors.Application;
 
 /// <summary>A prune of a link (FR-CON-005), which a worker of the <c>connectors</c> queue runs; confirmed when its owner allowed a large removal.</summary>
-internal sealed record PruneJob(WorkspaceId Workspace, Guid Link, bool Confirmed) : IJobPayload<PruneJob>
+internal sealed record PruneJob(TenantId Workspace, Guid Link, bool Confirmed) : IJobPayload<PruneJob>
 {
     private const string LinkKey = "link";
 
@@ -43,8 +43,8 @@ internal sealed record PruneJob(WorkspaceId Workspace, Guid Link, bool Confirmed
             JobId = ids.NewGuid().ToString("N"),
             Queue = SyncJob.Queue,
             JobType = JobType,
-            Workspace = link.WorkspaceId,
-            FairShareKey = link.WorkspaceId.ToString(),
+            Workspace = link.TenantId,
+            FairShareKey = link.TenantId.ToString(),
             Routing = new Dictionary<string, string>(StringComparer.Ordinal) { [LinkKey] = link.Id.ToString(), [ConfirmedKey] = confirmed ? "true" : "false" },
         }, new EnqueueOptions { DeduplicationKey = confirmed ? $"{DeduplicationKey(link.Id)}:confirmed" : DeduplicationKey(link.Id), Delay = delay });
     }
@@ -215,7 +215,7 @@ internal static class SyncRuns
         ArgumentNullException.ThrowIfNull(link);
         for (var attempt = 0; attempt < 2; attempt++)
         {
-            var run = new SyncRun { Id = IdFactory.System.NewGuid(), WorkspaceId = link.WorkspaceId, LinkId = link.Id, Kind = kind, JobId = jobId, StartedAt = clock.GetUtcNow(), Checkpoint = link.Cursor };
+            var run = new SyncRun { Id = IdFactory.System.NewGuid(), TenantId = link.TenantId, LinkId = link.Id, Kind = kind, JobId = jobId, StartedAt = clock.GetUtcNow(), Checkpoint = link.Cursor };
             context.SyncRuns.Add(run);
             try
             {

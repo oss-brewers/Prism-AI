@@ -21,7 +21,7 @@ public sealed class StronglyTypedIdConventionTests
         var widget = WidgetType();
 
         widget.FindProperty(nameof(Widget.Id))!.GetValueConverter().Should().BeOfType<StronglyTypedIdConverter<WidgetId>>();
-        widget.FindProperty(nameof(Widget.Workspace))!.GetValueConverter().Should().BeOfType<StronglyTypedIdConverter<WorkspaceId>>();
+        widget.FindProperty(nameof(Widget.Workspace))!.GetValueConverter().Should().BeOfType<TenantIdConverter>();
         widget.FindProperty(nameof(Widget.Id))!.GetColumnType().Should().Be("uuid");
     }
 
@@ -50,9 +50,9 @@ public sealed class StronglyTypedIdConventionTests
     [Fact]
     public void IdTypesOf__shared_kernel__finds_its_ids_and_nothing_else()
     {
-        var ids = StronglyTypedIdConvention.IdTypesOf(typeof(WorkspaceId).Assembly).ToList();
+        var ids = StronglyTypedIdConvention.IdTypesOf(typeof(TenantId).Assembly).ToList();
 
-        ids.Should().Contain([typeof(WorkspaceId), typeof(UserId), typeof(DatasetId), typeof(DocumentId), typeof(RunId)]);
+        ids.Should().Contain([typeof(UserId), typeof(DatasetId), typeof(DocumentId), typeof(RunId)]).And.NotContain(typeof(TenantId), "the tenant is a string (C6.1)");
         ids.Should().OnlyContain(type => type.IsValueType && type.Namespace == "PrismRag.SharedKernel.Ids");
     }
 }

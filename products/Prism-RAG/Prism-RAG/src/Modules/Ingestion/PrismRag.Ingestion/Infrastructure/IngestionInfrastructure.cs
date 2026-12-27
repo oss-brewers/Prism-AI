@@ -19,13 +19,13 @@ internal sealed class IngestionPersistence : IPersistenceModule
 
 /// <summary>A message of a run for people to read (table <c>ingestion_messages</c>, partitioned by month). Written once.</summary>
 [AppendOnlyRow]
-internal sealed class IngestionMessage : IWorkspaceOwned
+internal sealed class IngestionMessage : ITenantOwned
 {
     public Guid RunId { get; set; }
 
     public long Sequence { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public DateTimeOffset At { get; set; }
 
@@ -87,8 +87,8 @@ internal sealed class IngestionRunConfiguration : IEntityTypeConfiguration<Inges
 
         // At most one run of a document has not ended (design document 05, section 2.1).
         builder.HasIndex(run => run.DocumentId).IsUnique().HasFilter("status IN ('queued', 'running')").HasDatabaseName("ix_ingestion_runs_active_document");
-        builder.HasIndex(run => new { run.WorkspaceId, run.DatasetId, run.CreatedAt });
-        builder.HasIndex(run => new { run.WorkspaceId, run.Status });
+        builder.HasIndex(run => new { run.TenantId, run.DatasetId, run.CreatedAt });
+        builder.HasIndex(run => new { run.TenantId, run.Status });
         builder.HasIndex(run => new { run.DatasetId, run.Version });
     }
 
@@ -162,7 +162,7 @@ internal sealed record CancellationOptions
 internal sealed class CancellationRegistry(IServiceScopeFactory scopes, CancellationOptions options, TimeProvider clock)
 {
     /// <summary>Calls <paramref name="cancel"/> once when a cancel is asked for, until the token ends.</summary>
-    public async Task WatchAsync(Guid run, WorkspaceId workspace, Func<Task> cancel, CancellationToken cancellationToken)
+    public async Task WatchAsync(Guid run, TenantId workspace, Func<Task> cancel, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(cancel);
         try
@@ -184,7 +184,7 @@ internal sealed class CancellationRegistry(IServiceScopeFactory scopes, Cancella
     }
 
     /// <summary>Whether a cancel was asked for the run.</summary>
-    public async Task<bool> IsRequestedAsync(Guid run, WorkspaceId workspace, CancellationToken cancellationToken)
+    public async Task<bool> IsRequestedAsync(Guid run, TenantId workspace, CancellationToken cancellationToken)
     {
         using (WorkspaceScope.Begin(workspace))
         {
@@ -200,7 +200,7 @@ internal sealed class IngestionQuotaMeasure(Microsoft.Extensions.DependencyInjec
 {
     public IReadOnlyCollection<PrismRag.Abstractions.Operations.QuotaKind> Kinds { get; } = [PrismRag.Abstractions.Operations.QuotaKind.ConcurrentIngestion];
 
-    public async Task<long> MeasureAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.Abstractions.Operations.QuotaKind kind, CancellationToken cancellationToken)
+    public async Task<long> MeasureAsync(PrismRag.SharedKernel.Ids.TenantId workspace, PrismRag.Abstractions.Operations.QuotaKind kind, CancellationToken cancellationToken)
     {
         using (PrismRag.Infrastructure.Tenancy.WorkspaceScope.Begin(workspace))
         {

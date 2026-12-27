@@ -24,7 +24,7 @@ public sealed class AuditOutboxTests(PostgresFixture server) : IAsyncLifetime
     [Fact]
     public async Task A_tenants_records__reach_the_sink_once__in_the_order_they_were_recorded()
     {
-        var tenant = WorkspaceId.New();
+        var tenant = TenantId.New();
         var recorder = _api.Services.GetRequiredService<IAuditRecorder>();
 
         foreach (var step in new[] { "first", "second", "third" })
@@ -40,7 +40,7 @@ public sealed class AuditOutboxTests(PostgresFixture server) : IAsyncLifetime
     [Fact]
     public async Task A_sink_that_refuses__is_retried_until_it_accepts()
     {
-        var tenant = WorkspaceId.New();
+        var tenant = TenantId.New();
         _api.Audit.Failing = true;
         await _api.Services.GetRequiredService<IAuditRecorder>().RecordAsync(Record(tenant, "test.retried"), Cancellation);
         await Task.Delay(TimeSpan.FromSeconds(2), Cancellation);
@@ -53,6 +53,6 @@ public sealed class AuditOutboxTests(PostgresFixture server) : IAsyncLifetime
         _api.Audit.Records.Count(record => record.Tenant == tenant).Should().Be(1);
     }
 
-    private static KnowledgeAuditRecord Record(WorkspaceId tenant, string action) =>
+    private static KnowledgeAuditRecord Record(TenantId tenant, string action) =>
         new(tenant, "system", null, action, "test", "t1", KnowledgeAuditRecord.Success, TimeProvider.System.GetUtcNow());
 }

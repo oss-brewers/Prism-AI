@@ -54,7 +54,7 @@ public sealed class ImageEndpointsTests(KnowledgeHost fixture) : IClassFixture<K
         var document = (await Uploads.JsonAsync(uploaded)).EnumerateArray().Single().GetProperty("id").GetString()!;
 
         using var image = await SendRawAsync(owner, HttpMethod.Get, $"api/v1/datasets/{dataset}/documents/{document}/images/img-1");
-        var recorded = await InWorkspaceAsync(services => services.GetRequiredService<IDocumentLifecycle>().SetThumbnailAsync(DocumentId.New(), "ws/x/doc/y/img/z.png", Cancellation));
+        var recorded = await InWorkspaceAsync(services => services.GetRequiredService<IDocumentLifecycle>().SetThumbnailAsync(DocumentId.New(), "t/x/doc/y/img/z.png", Cancellation));
 
         image.StatusCode.Should().Be(HttpStatusCode.NotFound);
         recorded.Should().BeFalse();
@@ -64,7 +64,7 @@ public sealed class ImageEndpointsTests(KnowledgeHost fixture) : IClassFixture<K
     public async Task The_index_of_images__starts_again_when_it_is_full()
     {
         var blobs = new PrismRag.Testing.Plugins.InMemoryBlobStore();
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var keys = new List<string>();
         for (var index = 0; index <= 256; index++)
         {
@@ -105,7 +105,7 @@ public sealed class ImageEndpointsTests(KnowledgeHost fixture) : IClassFixture<K
         using var placeholder = await SendRawAsync(owner, HttpMethod.Get, path);
         var key = await InWorkspaceAsync(async services =>
         {
-            var stored = BlobKey.DocumentImage(WorkspaceId.Parse(fixture.Team), DocumentId.Parse(document), "a1b2c3", "png");
+            var stored = BlobKey.DocumentImage(TenantId.Parse(fixture.Team), DocumentId.Parse(document), "a1b2c3", "png");
             using var content = new MemoryStream(_png);
             await services.GetRequiredService<IBlobStore>().PutAsync(stored, content, new BlobPutOptions { ContentType = "image/png" }, Cancellation);
             await services.GetRequiredService<IDocumentLifecycle>().SetThumbnailAsync(DocumentId.Parse(document), stored.ToString(), Cancellation);
@@ -130,7 +130,7 @@ public sealed class ImageEndpointsTests(KnowledgeHost fixture) : IClassFixture<K
         var document = (await Uploads.JsonAsync(uploaded)).EnumerateArray().Single().GetProperty("id").GetString()!;
         await InWorkspaceAsync(async services =>
         {
-            var workspace = WorkspaceId.Parse(fixture.Team);
+            var workspace = TenantId.Parse(fixture.Team);
             var id = DocumentId.Parse(document);
             var blobs = services.GetRequiredService<IBlobStore>();
             var image = BlobKey.DocumentImage(workspace, id, ContentHash.OfBytes(_png).ToHex(), "png");
@@ -162,7 +162,7 @@ public sealed class ImageEndpointsTests(KnowledgeHost fixture) : IClassFixture<K
     private async Task<T> InWorkspaceAsync<T>(Func<IServiceProvider, Task<T>> act)
     {
         await using var scope = fixture.Host.App.Services.CreateAsyncScope();
-        using var acting = WorkspaceScope.Begin(WorkspaceId.Parse(fixture.Team));
+        using var acting = WorkspaceScope.Begin(TenantId.Parse(fixture.Team));
         return await act(scope.ServiceProvider);
     }
 }

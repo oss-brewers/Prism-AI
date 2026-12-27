@@ -46,22 +46,22 @@ internal sealed class DataLifecycleEndpointModule : IEndpointModule
     private static IResult Invalid(string tenant) => Error.NotFound(TenantErrorCodes.Invalid, $"There is no tenant {tenant}.").ToProblem();
 
     private static async Task<IResult> GetTenantAsync(string tenant, TenantAdministration tenants, HttpContext context) =>
-        WorkspaceId.TryParse(tenant, out var target) ? Results.Ok(await tenants.GetAsync(target, context.RequestAborted).ConfigureAwait(false)) : Invalid(tenant);
+        TenantId.TryParse(tenant, out var target) ? Results.Ok(await tenants.GetAsync(target, context.RequestAborted).ConfigureAwait(false)) : Invalid(tenant);
 
     private static async Task<IResult> UpdateTenantAsync(string tenant, UpdateTenantRequest request, TenantAdministration tenants, HttpContext context) =>
-        WorkspaceId.TryParse(tenant, out var target) ? (await tenants.UpdateAsync(target, request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult() : Invalid(tenant);
+        TenantId.TryParse(tenant, out var target) ? (await tenants.UpdateAsync(target, request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult() : Invalid(tenant);
 
     private static async Task<IResult> EraseTenantAsync(string tenant, TenantAdministration tenants, IWorkspaceContext workspace, HttpContext context) =>
-        WorkspaceId.TryParse(tenant, out var target)
+        TenantId.TryParse(tenant, out var target)
             ? Results.Accepted($"/api/v1/admin/tenants/{target}", await tenants.EraseAsync(target, workspace.User, context.RequestAborted).ConfigureAwait(false))
             : Invalid(tenant);
 
     private static async Task<IResult> LimitsAsync(string tenant, QuotaAdministration quotas, HttpContext context) =>
-        WorkspaceId.TryParse(tenant, out var target) ? Results.Ok(await quotas.GetAsync(target, context.RequestAborted).ConfigureAwait(false)) : Invalid(tenant);
+        TenantId.TryParse(tenant, out var target) ? Results.Ok(await quotas.GetAsync(target, context.RequestAborted).ConfigureAwait(false)) : Invalid(tenant);
 
     private static async Task<IResult> SetLimitAsync(string tenant, string kind, SetQuotaRequest request, QuotaAdministration quotas, HttpContext context)
     {
-        if (!WorkspaceId.TryParse(tenant, out var target))
+        if (!TenantId.TryParse(tenant, out var target))
         {
             return Invalid(tenant);
         }
@@ -76,7 +76,7 @@ internal sealed class DataLifecycleEndpointModule : IEndpointModule
 
     private static async Task<IResult> RetentionAsync(string tenant, OperatorScope crossing, WorkspaceRetention retention, HttpContext context)
     {
-        if (!WorkspaceId.TryParse(tenant, out var target))
+        if (!TenantId.TryParse(tenant, out var target))
         {
             return Invalid(tenant);
         }
@@ -89,7 +89,7 @@ internal sealed class DataLifecycleEndpointModule : IEndpointModule
 
     private static async Task<IResult> SetRetentionAsync(string tenant, string category, SetRetentionRequest request, OperatorScope crossing, WorkspaceRetention retention, HttpContext context)
     {
-        if (!WorkspaceId.TryParse(tenant, out var target))
+        if (!TenantId.TryParse(tenant, out var target))
         {
             return Invalid(tenant);
         }
@@ -108,7 +108,7 @@ internal sealed class DataLifecycleEndpointModule : IEndpointModule
 
     private static async Task<IResult> StartExportAsync(string tenant, OperatorScope crossing, WorkspaceExportService exports, HttpContext context)
     {
-        if (!WorkspaceId.TryParse(tenant, out var target))
+        if (!TenantId.TryParse(tenant, out var target))
         {
             return Invalid(tenant);
         }
@@ -122,7 +122,7 @@ internal sealed class DataLifecycleEndpointModule : IEndpointModule
 
     private static async Task<IResult> ListExportsAsync(string tenant, OperatorScope crossing, WorkspaceExportService exports, HttpContext context)
     {
-        if (!WorkspaceId.TryParse(tenant, out var target))
+        if (!TenantId.TryParse(tenant, out var target))
         {
             return Invalid(tenant);
         }
@@ -135,7 +135,7 @@ internal sealed class DataLifecycleEndpointModule : IEndpointModule
 
     private static async Task<IResult> GetExportAsync(string tenant, Guid exportId, OperatorScope crossing, WorkspaceExportService exports, HttpContext context)
     {
-        if (!WorkspaceId.TryParse(tenant, out var target))
+        if (!TenantId.TryParse(tenant, out var target))
         {
             return Invalid(tenant);
         }
@@ -148,7 +148,7 @@ internal sealed class DataLifecycleEndpointModule : IEndpointModule
 
     private static async Task<IResult> DownloadExportAsync(string tenant, Guid exportId, OperatorScope crossing, WorkspaceExportService exports, HttpContext context)
     {
-        if (!WorkspaceId.TryParse(tenant, out var target))
+        if (!TenantId.TryParse(tenant, out var target))
         {
             return Invalid(tenant);
         }
@@ -176,7 +176,7 @@ internal static class DeletionTargets
 {
     public static DeletionTarget? Parse(string? kind, string? id, string? workspace, string? dataset)
     {
-        if (!WorkspaceId.TryParse(workspace, out var owner))
+        if (!TenantId.TryParse(workspace, out var owner))
         {
             return null;
         }
@@ -186,7 +186,7 @@ internal static class DeletionTargets
         {
             "DOCUMENT" when DocumentId.TryParse(id, out var document) => new DeletionTarget(DeletionTargetKind.Document, owner, document.ToString(), document.Value, datasetHint?.Value),
             "DATASET" when DatasetId.TryParse(id, out var deleted) => new DeletionTarget(DeletionTargetKind.Dataset, owner, deleted.ToString(), deleted.Value),
-            "WORKSPACE" => new DeletionTarget(DeletionTargetKind.Workspace, owner, owner.ToString(), owner.Value),
+            "WORKSPACE" => new DeletionTarget(DeletionTargetKind.Workspace, owner, owner.ToString(), Guid.Empty),
             _ => null,
         };
     }

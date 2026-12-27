@@ -32,7 +32,7 @@ public static class PrismRagClaimTypes
 public static class WorkspaceHeaders
 {
     /// <summary>The header's name.</summary>
-    public const string WorkspaceId = "X-Workspace-Id";
+    public const string TenantId = "X-Workspace-Id";
 }
 
 /// <summary>The kinds of credential a request can carry, as <see cref="PrismRagClaimTypes.Credential"/> names them.</summary>

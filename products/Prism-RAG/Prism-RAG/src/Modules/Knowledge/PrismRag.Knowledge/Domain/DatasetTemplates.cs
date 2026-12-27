@@ -8,7 +8,7 @@ namespace PrismRag.Knowledge.Domain;
 /// accepts a document configures its ingestion, and the last has no <c>match</c>. A dataset without pins ingests with its
 /// parsing mode until C6.6 replaces it.
 /// </summary>
-internal sealed class DatasetTemplatePin : IWorkspaceOwned
+internal sealed class DatasetTemplatePin : ITenantOwned
 {
     private DatasetTemplatePin()
     {
@@ -17,7 +17,7 @@ internal sealed class DatasetTemplatePin : IWorkspaceOwned
 
     public Guid Id { get; private set; }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public DatasetId DatasetId { get; private set; }
 
@@ -32,10 +32,10 @@ internal sealed class DatasetTemplatePin : IWorkspaceOwned
 
     public DateTimeOffset CreatedAt { get; private set; }
 
-    public static DatasetTemplatePin Create(Guid id, WorkspaceId workspace, DatasetId dataset, int position, string reference, Guid version, DateTimeOffset now) => new()
+    public static DatasetTemplatePin Create(Guid id, TenantId workspace, DatasetId dataset, int position, string reference, Guid version, DateTimeOffset now) => new()
     {
         Id = id,
-        WorkspaceId = workspace,
+        TenantId = workspace,
         DatasetId = dataset,
         Position = position,
         Reference = reference,

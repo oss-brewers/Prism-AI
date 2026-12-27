@@ -220,7 +220,7 @@ internal sealed class HttpPrincipalAccessor(IWorkspaceContext workspace, IKnowle
 internal sealed class IdentityDirectory : IPrincipalDirectory
 {
     /// <inheritdoc />
-    public ValueTask<IReadOnlyList<string>> ResolveAsync(WorkspaceId tenant, IReadOnlyCollection<string> sourcePrincipals, CancellationToken cancellationToken)
+    public ValueTask<IReadOnlyList<string>> ResolveAsync(TenantId tenant, IReadOnlyCollection<string> sourcePrincipals, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(sourcePrincipals);
         return ValueTask.FromResult<IReadOnlyList<string>>([.. sourcePrincipals]);

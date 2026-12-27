@@ -152,11 +152,11 @@ internal sealed class ChunkStore(KnowledgeDbContext context, ISearchIndexProvide
     {
         var found = await (from candidate in context.Documents.AsNoTracking().Where(row => row.Id == document && row.DatasetId == datasetId)
                            join dataset in context.Datasets.Live() on candidate.DatasetId equals dataset.Id
-                           select new { candidate.WorkspaceId, candidate.DatasetId, candidate.ActiveGeneration, dataset.EmbeddingDimensions })
+                           select new { candidate.TenantId, candidate.DatasetId, candidate.ActiveGeneration, dataset.EmbeddingDimensions })
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         return found is null
             ? null
-            : (new IndexScope(found.WorkspaceId, found.DatasetId), CollectionName.Chunks(found.EmbeddingDimensions), found.ActiveGeneration);
+            : (new IndexScope(found.TenantId, found.DatasetId), CollectionName.Chunks(found.EmbeddingDimensions), found.ActiveGeneration);
     }
 
     /// <summary>A record as a chunk of the API.</summary>

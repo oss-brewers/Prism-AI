@@ -105,8 +105,8 @@ public static class IndexFields
     /// <summary>The deterministic record id.</summary>
     public const string Id = "id";
 
-    /// <summary>The workspace the record belongs to.</summary>
-    public const string WorkspaceId = "workspace_id";
+    /// <summary>The tenant the record belongs to.</summary>
+    public const string TenantId = "tenant_id";
 
     /// <summary>The dataset the record belongs to.</summary>
     public const string DatasetId = "dataset_id";
@@ -397,7 +397,7 @@ public sealed record IndexScope
 {
     /// <summary>Creates a scope.</summary>
     /// <exception cref="ArgumentException">The workspace is empty, there are no datasets, or a dataset id is empty.</exception>
-    public IndexScope(WorkspaceId workspace, IReadOnlyList<DatasetId> datasets)
+    public IndexScope(TenantId workspace, IReadOnlyList<DatasetId> datasets)
     {
         ArgumentNullException.ThrowIfNull(datasets);
 
@@ -421,13 +421,13 @@ public sealed record IndexScope
     }
 
     /// <summary>Creates a scope of one or more datasets.</summary>
-    public IndexScope(WorkspaceId workspace, params DatasetId[] datasets)
+    public IndexScope(TenantId workspace, params DatasetId[] datasets)
         : this(workspace, (IReadOnlyList<DatasetId>)datasets)
     {
     }
 
     /// <summary>The workspace.</summary>
-    public WorkspaceId Workspace { get; }
+    public TenantId Workspace { get; }
 
     /// <summary>The datasets, without duplicates and in a stable order.</summary>
     public IReadOnlyList<DatasetId> Datasets { get; }
@@ -473,8 +473,8 @@ public sealed record IndexRecord
     /// <summary>The deterministic record id.</summary>
     public required string Id { get; init; }
 
-    /// <summary>The workspace the record belongs to.</summary>
-    public required WorkspaceId Workspace { get; init; }
+    /// <summary>The tenant the record belongs to.</summary>
+    public required TenantId Workspace { get; init; }
 
     /// <summary>The dataset the record belongs to.</summary>
     public required DatasetId Dataset { get; init; }

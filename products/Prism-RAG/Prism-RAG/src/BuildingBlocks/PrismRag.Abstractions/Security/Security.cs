@@ -20,17 +20,17 @@ public readonly record struct SecretRef(string Value)
 /// <summary>Who a secret belongs to: the platform as a whole, or one workspace.</summary>
 public sealed record SecretScope
 {
-    private SecretScope(WorkspaceId? workspace) => Workspace = workspace;
+    private SecretScope(TenantId? workspace) => Workspace = workspace;
 
     /// <summary>A secret of the platform itself, such as the credentials of a shared model provider.</summary>
-    public static SecretScope Platform { get; } = new((WorkspaceId?)null);
+    public static SecretScope Platform { get; } = new((TenantId?)null);
 
     /// <summary>The workspace that owns the secret, or null for a platform secret.</summary>
-    public WorkspaceId? Workspace { get; }
+    public TenantId? Workspace { get; }
 
     /// <summary>A secret that belongs to one workspace and is deleted with it.</summary>
     /// <exception cref="ArgumentException">The workspace id is empty.</exception>
-    public static SecretScope ForWorkspace(WorkspaceId workspace) =>
+    public static SecretScope ForWorkspace(TenantId workspace) =>
         workspace.IsEmpty
             ? throw new ArgumentException("A workspace secret needs a workspace.", nameof(workspace))
             : new SecretScope(workspace);
@@ -57,7 +57,7 @@ public interface ISecretStore
 /// <param name="MediaType">The media type the platform detected.</param>
 /// <param name="Workspace">The workspace that receives the upload.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record ScanContext(string FileName, string? MediaType, WorkspaceId Workspace);
+public sealed record ScanContext(string FileName, string? MediaType, TenantId Workspace);
 
 /// <summary>What a content scanner decided about an upload.</summary>
 /// <param name="IsClean">True when the content may be stored.</param>
@@ -97,7 +97,7 @@ public enum RedactionPurpose
 /// <param name="Purpose">Where the text is going.</param>
 /// <param name="Workspace">The workspace the text belongs to, when there is one.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record RedactionContext(RedactionPurpose Purpose, WorkspaceId? Workspace = null);
+public sealed record RedactionContext(RedactionPurpose Purpose, TenantId? Workspace = null);
 
 /// <summary>An optional hook that removes sensitive text before a model call or a log entry.</summary>
 public interface IRedactor

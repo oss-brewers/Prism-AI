@@ -14,7 +14,7 @@ public sealed record SearchMigrationRequest(string Target);
 public sealed record StorageMigrationRequest(string Target)
 {
     /// <summary>Only the blobs of this workspace; every blob of the store when none is given.</summary>
-    public WorkspaceId? WorkspaceId { get; init; }
+    public TenantId? TenantId { get; init; }
 }
 
 /// <summary>What a migration of the blob store did, as its operation's result.</summary>
@@ -56,12 +56,12 @@ public sealed record SearchMigrationResult(string Source, string Target, int Dat
 
 /// <summary>How one dataset compares in two stores.</summary>
 /// <param name="DatasetId">The dataset.</param>
-/// <param name="WorkspaceId">Its workspace.</param>
+/// <param name="TenantId">Its workspace.</param>
 /// <param name="SourceRecords">Its records in the store the hosts use.</param>
 /// <param name="TargetRecords">Its records in the other.</param>
 /// <param name="Samples">The records read back from the other store.</param>
 /// <param name="SampleMismatches">The samples the other store does not hold alike: missing, or with another text, generation or vector.</param>
-public sealed record DatasetVerification(DatasetId DatasetId, WorkspaceId WorkspaceId, long SourceRecords, long TargetRecords, int Samples, int SampleMismatches)
+public sealed record DatasetVerification(DatasetId DatasetId, TenantId TenantId, long SourceRecords, long TargetRecords, int Samples, int SampleMismatches)
 {
     /// <summary>True when the counts are the same and every sample is held alike.</summary>
     public bool Matches => SourceRecords == TargetRecords && SampleMismatches == 0;

@@ -15,7 +15,7 @@ namespace PrismRag.Abstractions.Access;
 public interface IWorkspaceContext
 {
     /// <summary>The current workspace, or null outside any workspace scope.</summary>
-    WorkspaceId? Current { get; }
+    TenantId? Current { get; }
 
     /// <summary>The user on whose behalf the work is done, or null for the platform's own work.</summary>
     UserId? User { get; }
@@ -31,7 +31,7 @@ public interface IWorkspaceContext
 public interface IWorkspaceMembership
 {
     /// <summary>The user's role in the workspace, or null when the user is not a member.</summary>
-    Task<WorkspaceRole?> RoleOfAsync(UserId user, WorkspaceId workspace, CancellationToken cancellationToken);
+    Task<WorkspaceRole?> RoleOfAsync(UserId user, TenantId workspace, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -44,7 +44,7 @@ public interface IWorkspaceAccessPolicy
     /// Null when the principal, a member, may act in the workspace; otherwise the error that refuses it, such as
     /// <c>WorkspaceErrorCodes.MfaRequired</c>.
     /// </summary>
-    ValueTask<Error?> CheckAsync(ClaimsPrincipal principal, UserId user, WorkspaceId workspace, CancellationToken cancellationToken);
+    ValueTask<Error?> CheckAsync(ClaimsPrincipal principal, UserId user, TenantId workspace, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -54,5 +54,5 @@ public interface IWorkspaceAccessPolicy
 public interface IMembershipLookup : IWorkspaceMembership
 {
     /// <summary>The user's personal workspace, or null when the user has none (any more).</summary>
-    Task<WorkspaceId?> PersonalWorkspaceOfAsync(UserId user, CancellationToken cancellationToken);
+    Task<TenantId?> PersonalWorkspaceOfAsync(UserId user, CancellationToken cancellationToken);
 }

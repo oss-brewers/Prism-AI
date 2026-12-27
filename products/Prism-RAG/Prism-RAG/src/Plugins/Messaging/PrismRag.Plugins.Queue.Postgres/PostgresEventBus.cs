@@ -16,8 +16,8 @@ internal sealed partial class PostgresEventBus(QueueDatabase database, TimeProvi
 {
     private const string Publish = $"""
         WITH event AS (
-            INSERT INTO bus_events (id, type, occurred_at, payload, workspace_id, trace_parent, published_at)
-            VALUES (@id, @type, @occurred_at, @payload, @workspace_id, @trace_parent, @now)
+            INSERT INTO bus_events (id, type, occurred_at, payload, tenant_id, trace_parent, published_at)
+            VALUES (@id, @type, @occurred_at, @payload, @tenant_id, @trace_parent, @now)
             RETURNING sequence),
         delivered AS (
             INSERT INTO bus_deliveries (subscription, event_sequence, available_at)
@@ -41,7 +41,7 @@ internal sealed partial class PostgresEventBus(QueueDatabase database, TimeProvi
                 FOR UPDATE SKIP LOCKED) due
             WHERE d.subscription = due.subscription AND d.event_sequence = due.event_sequence
             RETURNING d.event_sequence, d.attempts)
-        SELECT e.sequence, e.id, e.type, e.occurred_at, e.payload, e.workspace_id, e.trace_parent, claimed.attempts
+        SELECT e.sequence, e.id, e.type, e.occurred_at, e.payload, e.tenant_id, e.trace_parent, claimed.attempts
         FROM claimed JOIN bus_events e ON e.sequence = claimed.event_sequence
         ORDER BY e.sequence
         """;
@@ -69,7 +69,7 @@ internal sealed partial class PostgresEventBus(QueueDatabase database, TimeProvi
                 ("type", integrationEvent.Type),
                 ("occurred_at", integrationEvent.OccurredAt),
                 ("payload", integrationEvent.Payload),
-                ("workspace_id", integrationEvent.Workspace?.Value),
+                ("tenant_id", integrationEvent.Workspace?.Value),
                 ("trace_parent", integrationEvent.TraceParent),
                 ("now", timeProvider.GetUtcNow()));
             await using (command.ConfigureAwait(false))
@@ -126,7 +126,7 @@ internal sealed partial class PostgresEventBus(QueueDatabase database, TimeProvi
                                 Type = reader.GetString(2),
                                 OccurredAt = await reader.GetFieldValueAsync<DateTimeOffset>(3, cancellationToken).ConfigureAwait(false),
                                 Payload = reader.GetString(4),
-                                Workspace = await reader.IsDBNullAsync(5, cancellationToken).ConfigureAwait(false) ? null : WorkspaceId.FromGuid(reader.GetGuid(5)),
+                                Workspace = await reader.IsDBNullAsync(5, cancellationToken).ConfigureAwait(false) ? null : new TenantId(reader.GetString(5)),
                                 TraceParent = await reader.IsDBNullAsync(6, cancellationToken).ConfigureAwait(false) ? null : reader.GetString(6),
                             },
                             reader.GetInt32(7)));

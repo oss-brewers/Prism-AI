@@ -105,7 +105,7 @@ internal static class Remote
         var content = Encoding.UTF8.GetBytes(text);
         using var stream = new MemoryStream(content);
         return await parser.ParseAsync(
-            new ParseRequest { Workspace = WorkspaceId.New(), Document = DocumentId.New(), File = new SourceFileInfo("file.txt", "txt", content.Length, "text/plain"), Content = stream },
+            new ParseRequest { Workspace = TenantId.New(), Document = DocumentId.New(), File = new SourceFileInfo("file.txt", "txt", content.Length, "text/plain"), Content = stream },
             new Progress<StageProgress>(),
             TestContext.Current.CancellationToken);
     }

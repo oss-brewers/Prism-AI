@@ -170,7 +170,7 @@ public sealed partial class ViewerEditorMatrixTests(PostgresFixture server) : IA
     };
 
     // The route's path with a resource of its kind seeded in the team, and placeholders for the other values.
-    private async Task<string> PathAsync(string pattern, string kind, WorkspaceId team)
+    private async Task<string> PathAsync(string pattern, string kind, TenantId team)
     {
         var values = new Dictionary<string, string>(StringComparer.Ordinal) { ["workspaceId"] = team.ToString(), ["userId"] = _viewer.User.ToString() };
         switch (kind)

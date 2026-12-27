@@ -24,10 +24,10 @@ namespace PrismRag.Client.Generated.Models
         /// <summary>Only the blobs of this workspace; every blob of the store when none is given.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public string? WorkspaceId { get; set; }
+        public string? TenantId { get; set; }
 #nullable restore
 #else
-        public string WorkspaceId { get; set; }
+        public string TenantId { get; set; }
 #endif
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
@@ -48,7 +48,7 @@ namespace PrismRag.Client.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "target", n => { Target = n.GetStringValue(); } },
-                { "workspaceId", n => { WorkspaceId = n.GetStringValue(); } },
+                { "workspaceId", n => { TenantId = n.GetStringValue(); } },
             };
         }
         /// <summary>
@@ -59,7 +59,7 @@ namespace PrismRag.Client.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteStringValue("target", Target);
-            writer.WriteStringValue("workspaceId", WorkspaceId);
+            writer.WriteStringValue("workspaceId", TenantId);
         }
     }
 }

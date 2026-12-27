@@ -12,7 +12,7 @@ namespace PrismRag.Infrastructure.Tests.Tenancy;
 [Trait("Category", "Unit")]
 public sealed class WorkspaceResolutionMiddlewareTests
 {
-    private readonly WorkspaceId _workspace = WorkspaceId.New();
+    private readonly TenantId _workspace = TenantId.New();
     private readonly UserId _user = UserId.New();
     private readonly WorkspaceResolutionMiddleware _middleware = new();
 
@@ -44,9 +44,9 @@ public sealed class WorkspaceResolutionMiddlewareTests
     }
 
     [Fact]
-    public async Task Header__not_a_workspace_id__is_400()
+    public async Task Header__not_a_tenant_id__is_400()
     {
-        var context = Request(SignedIn(), "not-an-id");
+        var context = Request(SignedIn(), "not an id!");
 
         await _middleware.InvokeAsync(context, Unreachable);
 
@@ -151,7 +151,7 @@ public sealed class WorkspaceResolutionMiddlewareTests
     [Fact]
     public async Task Credential_bound_to_a_workspace__and_another_in_the_header__is_403()
     {
-        var context = Request(SignedIn(bound: _workspace, role: "owner"), WorkspaceId.New().ToString());
+        var context = Request(SignedIn(bound: _workspace, role: "owner"), TenantId.New().ToString());
 
         await _middleware.InvokeAsync(context, Unreachable);
 
@@ -174,7 +174,7 @@ public sealed class WorkspaceResolutionMiddlewareTests
     [Fact]
     public async Task Credential_naming_no_valid_workspace__without_a_header__is_401()
     {
-        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(PrismRagClaimTypes.Workspace, "not-a-workspace")], authenticationType: "embed"));
+        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(PrismRagClaimTypes.Workspace, "not a workspace!")], authenticationType: "embed"));
         var context = Request(principal, header: null);
 
         await _middleware.InvokeAsync(context, Unreachable);
@@ -186,7 +186,7 @@ public sealed class WorkspaceResolutionMiddlewareTests
     public async Task Refusal__without_a_problem_service__still_sets_the_status()
     {
         var context = new DefaultHttpContext { RequestServices = new ServiceCollection().BuildServiceProvider() };
-        context.Request.Headers[WorkspaceHeaders.WorkspaceId] = "not-an-id";
+        context.Request.Headers[WorkspaceHeaders.TenantId] = "not an id!";
 
         await _middleware.InvokeAsync(context, Unreachable);
 
@@ -219,7 +219,7 @@ public sealed class WorkspaceResolutionMiddlewareTests
         return seen;
     }
 
-    private ClaimsPrincipal SignedIn(WorkspaceId? bound = null, string? role = null)
+    private ClaimsPrincipal SignedIn(TenantId? bound = null, string? role = null)
     {
         var claims = new List<Claim> { new(PrismRagClaimTypes.UserId, _user.ToString()) };
         if (bound is { } workspace)
@@ -256,7 +256,7 @@ public sealed class WorkspaceResolutionMiddlewareTests
 
         if (header is not null)
         {
-            context.Request.Headers[WorkspaceHeaders.WorkspaceId] = header;
+            context.Request.Headers[WorkspaceHeaders.TenantId] = header;
         }
 
         return context;
@@ -275,17 +275,17 @@ public sealed class WorkspaceResolutionMiddlewareTests
     {
         public bool Ran { get; set; }
 
-        public WorkspaceId? Workspace { get; set; }
+        public TenantId? Workspace { get; set; }
 
         public UserId? User { get; set; }
 
         public WorkspaceRole? Role { get; set; }
     }
 
-    private sealed class Membership(WorkspaceRole? role, WorkspaceId? personal = null) : IMembershipLookup
+    private sealed class Membership(WorkspaceRole? role, TenantId? personal = null) : IMembershipLookup
     {
-        public Task<WorkspaceRole?> RoleOfAsync(UserId user, WorkspaceId workspace, CancellationToken cancellationToken) => Task.FromResult(role);
+        public Task<WorkspaceRole?> RoleOfAsync(UserId user, TenantId workspace, CancellationToken cancellationToken) => Task.FromResult(role);
 
-        public Task<WorkspaceId?> PersonalWorkspaceOfAsync(UserId user, CancellationToken cancellationToken) => Task.FromResult(personal);
+        public Task<TenantId?> PersonalWorkspaceOfAsync(UserId user, CancellationToken cancellationToken) => Task.FromResult(personal);
     }
 }

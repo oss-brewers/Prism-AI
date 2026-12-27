@@ -248,7 +248,7 @@ internal sealed class OwnerAccess : IAccessPrincipals
 
 internal sealed class CorpusWorkspace : IWorkspaceContext, IKnowledgeContext
 {
-    public WorkspaceId? Current => PipelineCase.Workspace;
+    public TenantId? Current => PipelineCase.Workspace;
 
     public UserId? User => null;
 
@@ -262,12 +262,12 @@ internal sealed class CorpusWorkspace : IWorkspaceContext, IKnowledgeContext
 /// <summary>Every setting at its default, standing for the Platform module.</summary>
 internal sealed class DefaultSettings : ISettings
 {
-    private readonly ConcurrentDictionary<(string Name, WorkspaceId? Workspace), object?> _values = [];
+    private readonly ConcurrentDictionary<(string Name, TenantId? Workspace), object?> _values = [];
 
-    public Task<T> GetAsync<T>(SettingKey<T> key, WorkspaceId? workspace, CancellationToken cancellationToken) =>
+    public Task<T> GetAsync<T>(SettingKey<T> key, TenantId? workspace, CancellationToken cancellationToken) =>
         Task.FromResult(_values.TryGetValue((key.Name, workspace), out var value) ? (T)value! : key.Default);
 
-    public Task<Result> SetAsync<T>(SettingKey<T> key, T value, WorkspaceId? workspace, CancellationToken cancellationToken)
+    public Task<Result> SetAsync<T>(SettingKey<T> key, T value, TenantId? workspace, CancellationToken cancellationToken)
     {
         _values[(key.Name, workspace)] = value;
         return Task.FromResult(Result.Success());

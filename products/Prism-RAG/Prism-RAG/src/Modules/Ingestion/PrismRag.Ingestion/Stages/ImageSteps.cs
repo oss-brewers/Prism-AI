@@ -243,7 +243,7 @@ internal sealed class VisionEnhancementStep(IModelResolver resolver, IBlobStore 
 
     public const string VisionFailed = "parse.vision-failed";
 
-    public async Task<ParsedDocument> EnhanceAsync(ParsedDocument parsed, VisionOptions settings, WorkspaceId workspace, DocumentId document, CancellationToken cancellationToken)
+    public async Task<ParsedDocument> EnhanceAsync(ParsedDocument parsed, VisionOptions settings, TenantId workspace, DocumentId document, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(parsed);
         ArgumentNullException.ThrowIfNull(settings);

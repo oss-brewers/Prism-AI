@@ -82,12 +82,40 @@ public abstract class SearchIndexConformanceTests<TFixture>(TFixture fixture) : 
     }
 
     [Fact]
+    public async Task Scope__tenants_whose_identifiers_differ_only_by_a_suffix_or_by_case__are_kept_apart()
+    {
+        // C6.1: the tenant is an opaque string compared ordinally, which every store keeps as a keyword and gives back as written.
+        await Provider.EnsureCollectionAsync(SearchKit.Spec, Cancellation);
+        var stem = TenantId.New().Value;
+        var dataset = DatasetId.New();
+        IndexScope[] scopes =
+        [
+            new(new TenantId(stem), dataset),
+            new(new TenantId($"{stem}.eu_1"), dataset),
+            new(new TenantId(stem.ToUpperInvariant()), dataset),
+        ];
+        await Index.UpsertAsync([.. scopes.Select((scope, at) => Record(scope, "shared", $"tenant {at}"))], Cancellation);
+
+        var deleted = await Index.DeleteAsync(scopes[0], Filter.Eq(IndexFields.Id, "shared"), Cancellation);
+
+        deleted.Should().Be(1);
+        (await Index.GetAsync(scopes[0], "shared", FieldSelection.Default, Cancellation)).Should().BeNull();
+        for (var at = 1; at < scopes.Length; at++)
+        {
+            var record = await Index.GetAsync(scopes[at], "shared", FieldSelection.Default, Cancellation);
+            record!.Workspace.Should().Be(scopes[at].Workspace, "the tenant is given back as it was written");
+            record.Fields[IndexFields.Text].Should().Be($"tenant {at}");
+            (await ScanIdsAsync(new ScanRequest(scopes[at]))).Should().Equal("shared");
+        }
+    }
+
+    [Fact]
     public async Task Collection__never_ensured__is_refused_with_collection_not_found()
     {
         // A dimension no record of the kit has, so the collection was never ensured: a reader takes it for empty (D-R1-02).
         const int dimensions = SearchKit.Dimensions + 7;
         var index = Provider.GetIndex(CollectionName.Chunks(dimensions));
-        var request = new SearchRequest(new IndexScope(WorkspaceId.New(), DatasetId.New())) { Limit = 5 };
+        var request = new SearchRequest(new IndexScope(TenantId.New(), DatasetId.New())) { Limit = 5 };
         request = Provider.Capabilities.HasFlag(SearchCapabilities.Dense)
             ? request with { Dense = new DenseQuery(new float[dimensions], 5) }
             : request with { Lexical = _solar };
@@ -293,7 +321,7 @@ public abstract class SearchIndexConformanceTests<TFixture>(TFixture fixture) : 
         // FR-CON-011 (WP-10.2): the access filter of document access lists, as retrieval asks every store to apply it.
         Requires(Provider.Capabilities, SearchCapabilities.FilterPushdown);
         await Provider.EnsureCollectionAsync(SearchKit.Spec, Cancellation);
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var restricted = DatasetId.New();
         var unrestricted = DatasetId.New();
         var scope = new IndexScope(workspace, [restricted, unrestricted]);
@@ -681,7 +709,7 @@ public abstract class SearchIndexConformanceTests<TFixture>(TFixture fixture) : 
         (await ScanIdsAsync(new ScanRequest(scope))).Should().BeEmpty();
     }
 
-    private static IndexScope Own() => new(WorkspaceId.New(), DatasetId.New());
+    private static IndexScope Own() => new(TenantId.New(), DatasetId.New());
 
     // The search of the cases about scope, availability and rank features: the lexical leg for "solar" where the store has
     // one, and otherwise the dense leg over every record of the scope, which a store without the lexical leg can answer.

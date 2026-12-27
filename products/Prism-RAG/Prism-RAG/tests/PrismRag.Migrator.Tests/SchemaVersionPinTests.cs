@@ -29,6 +29,7 @@ public sealed class SchemaVersionPinTests
         ("1.27", "20261227160000_DatasetTemplatePins"),
         ("1.28", "20261227170000_SkillLibrary"),
         ("1.29", "20261227185148_EvaluationByStrategy"),
+        ("2.0", "20261227205729_TenantAsString"),
     ];
 
     // Migrations of modules that left Prism-RAG (C3.4): their versions were raised, and their files are gone.
@@ -44,12 +45,12 @@ public sealed class SchemaVersionPinTests
     }
 
     [Fact]
-    public void Raised__versions__go_up_one_minor_step_at_a_time()
+    public void Raised__versions__go_up_one_minor_step_at_a_time__or_one_major_step_for_a_change_that_is_not_only_additions()
     {
         for (var index = 1; index < _raised.Length; index++)
         {
             var previous = SchemaVersion.Parse(_raised[index - 1].Version);
-            SchemaVersion.Parse(_raised[index].Version).Should().Be(new SchemaVersion(previous.Major, previous.Minor + 1));
+            SchemaVersion.Parse(_raised[index].Version).Should().BeOneOf(new SchemaVersion(previous.Major, previous.Minor + 1), new SchemaVersion(previous.Major + 1, 0));
             string.CompareOrdinal(_raised[index].NewestMigration, _raised[index - 1].NewestMigration).Should().BePositive();
         }
 

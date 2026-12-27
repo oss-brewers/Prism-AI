@@ -11,10 +11,10 @@ namespace PrismRag.Testing.Infrastructure;
 /// </summary>
 /// <param name="Id">The id of the workspace.</param>
 /// <param name="Name">Its name.</param>
-public sealed record TestWorkspace(WorkspaceId Id, string Name)
+public sealed record TestWorkspace(TenantId Id, string Name)
 {
     /// <summary>A new workspace.</summary>
-    public static TestWorkspace Create(string name = "Test workspace") => new(WorkspaceId.New(), name);
+    public static TestWorkspace Create(string name = "Test workspace") => new(TenantId.New(), name);
 
     /// <summary>The id of a new dataset in this workspace.</summary>
     public static DatasetId NewDataset() => DatasetId.New();
@@ -31,7 +31,7 @@ public sealed record TestWorkspace(WorkspaceId Id, string Name)
 /// <param name="Workspace">The workspace the user acts in.</param>
 /// <param name="Role">The role of the user in that workspace.</param>
 /// <param name="Name">The display name.</param>
-public sealed record TestPrincipal(UserId Id, WorkspaceId Workspace, WorkspaceRole Role, string Name)
+public sealed record TestPrincipal(UserId Id, TenantId Workspace, WorkspaceRole Role, string Name)
 {
     /// <summary>The claim that carries the workspace.</summary>
     public const string WorkspaceClaim = "prismrag:workspace";

@@ -79,7 +79,7 @@ internal sealed class ParityEnrichmentContext(string documentName, string settin
 
     public ConcurrentQueue<StageWarning> Warnings { get; } = new();
 
-    public override WorkspaceId Workspace { get; } = WorkspaceId.Parse("ws_0193f1a0000070008000000000000001");
+    public override TenantId Workspace { get; } = TenantId.Parse("ws_0193f1a0000070008000000000000001");
 
     public override DatasetId Dataset { get; } = DatasetId.Parse("ds_0193f1a0000270008000000000000001");
 

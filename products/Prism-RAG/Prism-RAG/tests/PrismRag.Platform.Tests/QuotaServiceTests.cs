@@ -25,18 +25,18 @@ public sealed class QuotaServiceTests(PostgresFixture server)
 
     private static QuotaService Quotas(PlatformHarness platform) => platform.Services.GetRequiredService<QuotaService>();
 
-    private static async Task<QuotaResponse> QuotaAsync(PlatformHarness platform, WorkspaceId workspace, QuotaKind kind) =>
+    private static async Task<QuotaResponse> QuotaAsync(PlatformHarness platform, TenantId workspace, QuotaKind kind) =>
         (await Quotas(platform).GetAsync(workspace, Cancellation)).Quotas.Single(quota => quota.Kind == QuotaKinds.Name(kind));
 
-    private static Task<long> WarningsAsync(PlatformHarness platform, WorkspaceId workspace) =>
-        platform.CountAsync($"SELECT count(*) FROM outbox_messages WHERE type = '{QuotaWarningReached.EventType}' AND workspace_id = '{workspace.Value}'");
+    private static Task<long> WarningsAsync(PlatformHarness platform, TenantId workspace) =>
+        platform.CountAsync($"SELECT count(*) FROM outbox_messages WHERE type = '{QuotaWarningReached.EventType}' AND tenant_id = '{workspace.Value}'");
 
     [Fact]
     public async Task Soft_threshold_of_a_measured_quota__warns_once_until_it_falls_back()
     {
         var (platform, measure) = await StartAsync(server);
         await using var _ = platform;
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         await Quotas(platform).SetAsync(workspace, QuotaKind.Storage, new SetQuotaRequest(80, 100), Cancellation);
 
         measure.Values[QuotaKind.Storage] = 85;
@@ -57,7 +57,7 @@ public sealed class QuotaServiceTests(PostgresFixture server)
     {
         var (platform, measure) = await StartAsync(server);
         await using var _ = platform;
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         await Quotas(platform).SetAsync(workspace, QuotaKind.Storage, new SetQuotaRequest(null, 100), Cancellation);
         await Quotas(platform).SetAsync(workspace, QuotaKind.ConcurrentIngestion, new SetQuotaRequest(null, 2), Cancellation);
         await Quotas(platform).SetAsync(workspace, QuotaKind.Datasets, new SetQuotaRequest(null, 3), Cancellation);
@@ -70,7 +70,7 @@ public sealed class QuotaServiceTests(PostgresFixture server)
         var ingestion = await Quotas(platform).AdmitAsync(workspace, QuotaAdmissionPoint.IngestionStart, null, Cancellation);
         var dataset = await Quotas(platform).AdmitAsync(workspace, QuotaAdmissionPoint.DatasetCreate, null, Cancellation);
         var memory = await Quotas(platform).AdmitAsync(workspace, QuotaAdmissionPoint.MemoryCreate, null, Cancellation);
-        var elsewhere = await Quotas(platform).AdmitAsync(WorkspaceId.New(), QuotaAdmissionPoint.IngestionStart, null, Cancellation);
+        var elsewhere = await Quotas(platform).AdmitAsync(TenantId.New(), QuotaAdmissionPoint.IngestionStart, null, Cancellation);
 
         smallUpload.IsSuccess.Should().BeTrue("60 bytes and 40 more fill the 100 exactly");
         largeUpload.Error.Code.Should().Be(QuotaErrorCodes.Exceeded);
@@ -88,7 +88,7 @@ public sealed class QuotaServiceTests(PostgresFixture server)
     {
         var (platform, measure) = await StartAsync(server);
         await using var _ = platform;
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         await platform.Settings.SetAsync(QuotaSettings.Chunks, 50, null, Cancellation);
         await platform.Settings.SetAsync(QuotaSettings.SoftWarningPercent, 50, null, Cancellation);
         measure.Values[QuotaKind.Chunks] = 50;
@@ -119,7 +119,7 @@ public sealed class QuotaServiceTests(PostgresFixture server)
 
         public IReadOnlyCollection<QuotaKind> Kinds { get; } = [.. QuotaKinds.All];
 
-        public Task<long> MeasureAsync(WorkspaceId workspace, QuotaKind kind, CancellationToken cancellationToken) =>
+        public Task<long> MeasureAsync(TenantId workspace, QuotaKind kind, CancellationToken cancellationToken) =>
             Task.FromResult(Values.GetValueOrDefault(kind));
     }
 }

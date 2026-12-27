@@ -46,8 +46,8 @@ public interface IAccessPrincipals
 public interface IWorkspaceDirectory
 {
     /// <summary>The ids of every tenant that is not being erased.</summary>
-    Task<IReadOnlyList<WorkspaceId>> ListAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<TenantId>> ListAsync(CancellationToken cancellationToken);
 
     /// <summary>Whether the tenant exists and is not being erased, so that work arriving late for it writes nothing more.</summary>
-    Task<bool> IsActiveAsync(WorkspaceId workspace, CancellationToken cancellationToken);
+    Task<bool> IsActiveAsync(TenantId workspace, CancellationToken cancellationToken);
 }

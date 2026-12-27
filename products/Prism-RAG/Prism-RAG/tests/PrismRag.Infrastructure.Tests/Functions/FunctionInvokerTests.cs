@@ -10,7 +10,7 @@ namespace PrismRag.Infrastructure.Tests.Functions;
 [Trait("Category", "Unit")]
 public sealed class FunctionInvokerTests
 {
-    private static readonly FunctionContext _context = new() { Tenant = new WorkspaceId(Guid.CreateVersion7()), Now = DateTimeOffset.UnixEpoch };
+    private static readonly FunctionContext _context = new() { Tenant = TenantId.FromGuid(Guid.CreateVersion7()), Now = DateTimeOffset.UnixEpoch };
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 

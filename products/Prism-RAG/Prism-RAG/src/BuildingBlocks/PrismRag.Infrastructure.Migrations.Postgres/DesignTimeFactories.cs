@@ -117,7 +117,7 @@ public static class ModuleContexts
     public const string AccessModule = "access";
 
     /// <summary>
-    /// The access tables whose <c>workspace_id</c> decides which tenant a credential acts in: a key is found by its prefix
+    /// The access tables whose <c>tenant_id</c> decides which tenant a credential acts in: a key is found by its prefix
     /// before any tenant scope exists, so it carries no row-level security.
     /// </summary>
     public static IReadOnlyList<string> AccessRoutingTables { get; } = ["api_keys"];

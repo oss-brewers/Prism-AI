@@ -9,7 +9,7 @@ using PrismRag.Templates.Infrastructure;
 namespace PrismRag.Templates.Skills;
 
 /// <summary>A tenant's skill (L02, section 4): its name, description and latest version. Built-in skills ship in the module.</summary>
-internal sealed class SkillRecord : IWorkspaceOwned
+internal sealed class SkillRecord : ITenantOwned
 {
     private SkillRecord()
     {
@@ -21,7 +21,7 @@ internal sealed class SkillRecord : IWorkspaceOwned
 
     public Guid Id { get; private set; }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public string Name { get; private set; }
 
@@ -40,10 +40,10 @@ internal sealed class SkillRecord : IWorkspaceOwned
     /// <summary>The full-text vector of the name and the description, made by the database.</summary>
     public NpgsqlTsVector? Search { get; private set; }
 
-    public static SkillRecord Create(Guid id, WorkspaceId workspace, string name, string owner, DateTimeOffset now) => new()
+    public static SkillRecord Create(Guid id, TenantId workspace, string name, string owner, DateTimeOffset now) => new()
     {
         Id = id,
-        WorkspaceId = workspace,
+        TenantId = workspace,
         Name = name,
         OwnerSubject = owner,
         CreatedAt = now,
@@ -59,7 +59,7 @@ internal sealed class SkillRecord : IWorkspaceOwned
 }
 
 /// <summary>A version of a tenant's skill: its front matter, the tokens of its instructions, whether it has scripts.</summary>
-internal sealed class SkillVersionRecord : IWorkspaceOwned
+internal sealed class SkillVersionRecord : ITenantOwned
 {
     private SkillVersionRecord()
     {
@@ -72,7 +72,7 @@ internal sealed class SkillVersionRecord : IWorkspaceOwned
 
     public string Version { get; private set; }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public string? Label { get; private set; }
 
@@ -87,11 +87,11 @@ internal sealed class SkillVersionRecord : IWorkspaceOwned
 
     public DateTimeOffset CreatedAt { get; private set; }
 
-    public static SkillVersionRecord Create(Guid skill, string version, WorkspaceId workspace, string? label, string frontMatter, int tokens, bool scripts, string by, DateTimeOffset now) => new()
+    public static SkillVersionRecord Create(Guid skill, string version, TenantId workspace, string? label, string frontMatter, int tokens, bool scripts, string by, DateTimeOffset now) => new()
     {
         SkillId = skill,
         Version = version,
-        WorkspaceId = workspace,
+        TenantId = workspace,
         Label = label,
         FrontMatter = frontMatter,
         InstructionsTokens = tokens,
@@ -102,7 +102,7 @@ internal sealed class SkillVersionRecord : IWorkspaceOwned
 }
 
 /// <summary>A file of a skill version: its role, and its content in the blob store by its hash.</summary>
-internal sealed class SkillFileRecord : IWorkspaceOwned
+internal sealed class SkillFileRecord : ITenantOwned
 {
     private SkillFileRecord()
     {
@@ -119,7 +119,7 @@ internal sealed class SkillFileRecord : IWorkspaceOwned
 
     public string Path { get; private set; }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public string Role { get; private set; }
 
@@ -132,12 +132,12 @@ internal sealed class SkillFileRecord : IWorkspaceOwned
 
     public int? Tokens { get; private set; }
 
-    public static SkillFileRecord Create(Guid skill, string version, WorkspaceId workspace, SkillFileEntry entry) => new()
+    public static SkillFileRecord Create(Guid skill, string version, TenantId workspace, SkillFileEntry entry) => new()
     {
         SkillId = skill,
         Version = version,
         Path = entry.Path,
-        WorkspaceId = workspace,
+        TenantId = workspace,
         Role = entry.Role,
         ContentHash = entry.Hash.ToHex(),
         SizeBytes = entry.SizeBytes,
@@ -154,7 +154,7 @@ internal sealed class SkillRecordConfiguration : IEntityTypeConfiguration<SkillR
         builder.ToTable("skills");
         builder.HasKey(skill => skill.Id);
         builder.Property(skill => skill.Id).ValueGeneratedNever();
-        builder.Property(skill => skill.WorkspaceId).HasColumnName(TemplateTables.TenantColumn);
+        builder.Property(skill => skill.TenantId).HasColumnName(TemplateTables.TenantColumn);
         builder.Property(skill => skill.Name).HasMaxLength(64);
         builder.Property(skill => skill.Description).HasMaxLength(1024);
         builder.Property(skill => skill.OwnerSubject).HasMaxLength(200);
@@ -162,7 +162,7 @@ internal sealed class SkillRecordConfiguration : IEntityTypeConfiguration<SkillR
         builder.Property(skill => skill.LatestVersion).HasMaxLength(64).IsFixedLength();
         builder.Property(skill => skill.Search).HasComputedColumnSql("to_tsvector('simple', name || ' ' || description)", stored: true);
         builder.HasIndex(skill => skill.Search).HasMethod("gin");
-        builder.HasIndex(skill => new { skill.WorkspaceId, skill.Name }).IsUnique();
+        builder.HasIndex(skill => new { skill.TenantId, skill.Name }).IsUnique();
     }
 }
 
@@ -173,7 +173,7 @@ internal sealed class SkillVersionRecordConfiguration : IEntityTypeConfiguration
     {
         builder.ToTable("skill_versions");
         builder.HasKey(version => new { version.SkillId, version.Version });
-        builder.Property(version => version.WorkspaceId).HasColumnName(TemplateTables.TenantColumn);
+        builder.Property(version => version.TenantId).HasColumnName(TemplateTables.TenantColumn);
         builder.Property(version => version.Version).HasMaxLength(64).IsFixedLength();
         builder.Property(version => version.Label).HasMaxLength(64);
         builder.Property(version => version.FrontMatter).HasColumnType("jsonb");
@@ -189,7 +189,7 @@ internal sealed class SkillFileRecordConfiguration : IEntityTypeConfiguration<Sk
     {
         builder.ToTable("skill_files");
         builder.HasKey(file => new { file.SkillId, file.Version, file.Path });
-        builder.Property(file => file.WorkspaceId).HasColumnName(TemplateTables.TenantColumn);
+        builder.Property(file => file.TenantId).HasColumnName(TemplateTables.TenantColumn);
         builder.Property(file => file.Version).HasMaxLength(64).IsFixedLength();
         builder.Property(file => file.Path).HasMaxLength(SkillPackage.MaximumPathLength);
         builder.Property(file => file.Role).HasMaxLength(10);

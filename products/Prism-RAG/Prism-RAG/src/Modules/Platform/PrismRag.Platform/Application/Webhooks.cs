@@ -50,7 +50,7 @@ internal sealed class WebhookService(PlatformDbContext context, ISecretStore sec
         }
 
         var now = clock.GetUtcNow();
-        var subscription = new WebhookSubscription { Id = IdFactory.System.NewGuid(), WorkspaceId = current, CreatedBy = user, CreatedAt = now };
+        var subscription = new WebhookSubscription { Id = IdFactory.System.NewGuid(), TenantId = current, CreatedBy = user, CreatedAt = now };
         subscription.Apply(request, now);
         var secret = RandomNumberGenerator.GetHexString(64, lowercase: true);
         subscription.SecretRef = (await secrets.StoreAsync(SecretScope.ForWorkspace(current), $"webhook/{subscription.Id:N}", secret, cancellationToken).ConfigureAwait(false)).Value;
@@ -119,7 +119,7 @@ internal sealed class WebhookService(PlatformDbContext context, ISecretStore sec
 }
 
 /// <summary>An attempt to deliver an event to a subscription, which a worker of the <c>webhooks</c> queue makes.</summary>
-internal sealed record WebhookDeliveryJob(WorkspaceId Workspace, Guid Delivery) : IJobPayload<WebhookDeliveryJob>
+internal sealed record WebhookDeliveryJob(TenantId Workspace, Guid Delivery) : IJobPayload<WebhookDeliveryJob>
 {
     public const string Queue = "webhooks";
 
@@ -141,8 +141,8 @@ internal sealed record WebhookDeliveryJob(WorkspaceId Workspace, Guid Delivery) 
             JobId = IdFactory.System.NewGuid().ToString("N"),
             Queue = Queue,
             JobType = JobType,
-            Workspace = delivery.WorkspaceId,
-            FairShareKey = delivery.WorkspaceId.ToString(),
+            Workspace = delivery.TenantId,
+            FairShareKey = delivery.TenantId.ToString(),
             Routing = new Dictionary<string, string>(StringComparer.Ordinal) { ["delivery"] = delivery.Id.ToString() },
         }, new EnqueueOptions { DeduplicationKey = $"webhooks.deliver:{delivery.Id:N}:{delivery.Attempts.ToString(CultureInfo.InvariantCulture)}:{delivery.RetryUntil.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)}", Delay = delay });
     }
@@ -251,13 +251,13 @@ internal sealed class WebhookPublisher(PlatformDbContext context, IJobScheduler 
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
 
     /// <summary>The body of a delivery.</summary>
-    public static string Body(string eventId, string type, DateTimeOffset occurredAt, WorkspaceId workspace, object data) =>
+    public static string Body(string eventId, string type, DateTimeOffset occurredAt, TenantId workspace, object data) =>
         JsonSerializer.Serialize(new { id = eventId, type, timestamp = occurredAt, workspaceId = workspace.ToString(), data }, _json);
 
-    public async Task<int> PublishAsync(WorkspaceId workspace, string type, string eventId, DateTimeOffset occurredAt, object data, CancellationToken cancellationToken)
+    public async Task<int> PublishAsync(TenantId workspace, string type, string eventId, DateTimeOffset occurredAt, object data, CancellationToken cancellationToken)
     {
         var subscriptions = await context.WebhookSubscriptions.AsNoTracking()
-            .Where(subscription => subscription.WorkspaceId == workspace && subscription.Enabled && subscription.Events.Contains(type))
+            .Where(subscription => subscription.TenantId == workspace && subscription.Enabled && subscription.Events.Contains(type))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         var body = Body(eventId, type, occurredAt, workspace, data);
         foreach (var subscription in subscriptions)
@@ -265,7 +265,7 @@ internal sealed class WebhookPublisher(PlatformDbContext context, IJobScheduler 
             var delivery = new WebhookDelivery
             {
                 Id = IdFactory.System.NewGuid(),
-                WorkspaceId = workspace,
+                TenantId = workspace,
                 SubscriptionId = subscription.Id,
                 EventId = eventId,
                 EventType = type,
@@ -299,7 +299,7 @@ internal abstract class WebhookEvents<TEvent>(WebhookPublisher publisher) : IInt
     }
 
     /// <summary>The workspace, webhook type and data of the event; null for one no webhook carries.</summary>
-    protected abstract (WorkspaceId Workspace, string Type, object Data)? Describe(TEvent integrationEvent);
+    protected abstract (TenantId Workspace, string Type, object Data)? Describe(TEvent integrationEvent);
 }
 
 /// <summary>
@@ -309,25 +309,25 @@ internal abstract class WebhookEvents<TEvent>(WebhookPublisher publisher) : IInt
 /// The run and feedback events left with the agent runtime and the Conversations module (C3.3, C3.6).
 /// </summary>
 /// <summary><c>ingestion.document_ingested</c>.</summary>
-internal sealed record IngestedDocument(WorkspaceId WorkspaceId, DatasetId DatasetId, DocumentId DocumentId, Guid RunId, int Generation) : IIntegrationEventPayload
+internal sealed record IngestedDocument(TenantId TenantId, DatasetId DatasetId, DocumentId DocumentId, Guid RunId, int Generation) : IIntegrationEventPayload
 {
     public static string EventType => "ingestion.document_ingested";
 }
 
 /// <summary><c>ingestion.document_failed</c>.</summary>
-internal sealed record FailedDocument(WorkspaceId WorkspaceId, DatasetId DatasetId, DocumentId DocumentId, Guid RunId, string? Stage, string? Error) : IIntegrationEventPayload
+internal sealed record FailedDocument(TenantId TenantId, DatasetId DatasetId, DocumentId DocumentId, Guid RunId, string? Stage, string? Error) : IIntegrationEventPayload
 {
     public static string EventType => "ingestion.document_failed";
 }
 
 /// <summary><c>knowledge.dataset_deleted</c>.</summary>
-internal sealed record DeletedDataset(DatasetId DatasetId, WorkspaceId WorkspaceId) : IIntegrationEventPayload
+internal sealed record DeletedDataset(DatasetId DatasetId, TenantId TenantId) : IIntegrationEventPayload
 {
     public static string EventType => "knowledge.dataset_deleted";
 }
 
 /// <summary><c>connectors.sync_completed</c>.</summary>
-internal sealed record EndedSync(WorkspaceId Workspace, Guid DataSource, Guid Link, DatasetId Dataset, Guid Run, string Kind, string Status, JsonElement Counters, string? Error) : IIntegrationEventPayload
+internal sealed record EndedSync(TenantId Workspace, Guid DataSource, Guid Link, DatasetId Dataset, Guid Run, string Kind, string Status, JsonElement Counters, string? Error) : IIntegrationEventPayload
 {
     public static string EventType => "connectors.sync_completed";
 }
@@ -336,31 +336,31 @@ internal sealed class DocumentIngestedWebhooks(WebhookPublisher publisher) : Web
 {
     public const string Consumer = "platform.webhooks.document_ingested";
 
-    protected override (WorkspaceId, string, object)? Describe(IngestedDocument ingested) =>
-        (ingested.WorkspaceId, WebhookEventTypes.DocumentIngested, new { datasetId = ingested.DatasetId.ToString(), documentId = ingested.DocumentId.ToString(), generation = ingested.Generation });
+    protected override (TenantId, string, object)? Describe(IngestedDocument ingested) =>
+        (ingested.TenantId, WebhookEventTypes.DocumentIngested, new { datasetId = ingested.DatasetId.ToString(), documentId = ingested.DocumentId.ToString(), generation = ingested.Generation });
 }
 
 internal sealed class DocumentFailedWebhooks(WebhookPublisher publisher) : WebhookEvents<FailedDocument>(publisher)
 {
     public const string Consumer = "platform.webhooks.document_failed";
 
-    protected override (WorkspaceId, string, object)? Describe(FailedDocument failed) =>
-        (failed.WorkspaceId, WebhookEventTypes.DocumentFailed, new { datasetId = failed.DatasetId.ToString(), documentId = failed.DocumentId.ToString(), stage = failed.Stage, error = failed.Error });
+    protected override (TenantId, string, object)? Describe(FailedDocument failed) =>
+        (failed.TenantId, WebhookEventTypes.DocumentFailed, new { datasetId = failed.DatasetId.ToString(), documentId = failed.DocumentId.ToString(), stage = failed.Stage, error = failed.Error });
 }
 
 internal sealed class DatasetDeletedWebhooks(WebhookPublisher publisher) : WebhookEvents<DeletedDataset>(publisher)
 {
     public const string Consumer = "platform.webhooks.dataset_deleted";
 
-    protected override (WorkspaceId, string, object)? Describe(DeletedDataset deleted) =>
-        (deleted.WorkspaceId, WebhookEventTypes.DatasetDeleted, new { datasetId = deleted.DatasetId.ToString() });
+    protected override (TenantId, string, object)? Describe(DeletedDataset deleted) =>
+        (deleted.TenantId, WebhookEventTypes.DatasetDeleted, new { datasetId = deleted.DatasetId.ToString() });
 }
 
 internal sealed class SyncWebhooks(WebhookPublisher publisher) : WebhookEvents<EndedSync>(publisher)
 {
     public const string Consumer = "platform.webhooks.sync_completed";
 
-    protected override (WorkspaceId, string, object)? Describe(EndedSync sync) => sync.Status switch
+    protected override (TenantId, string, object)? Describe(EndedSync sync) => sync.Status switch
     {
         "succeeded" => (sync.Workspace, WebhookEventTypes.SyncCompleted, Data(sync)),
         "failed" => (sync.Workspace, WebhookEventTypes.SyncFailed, Data(sync)),

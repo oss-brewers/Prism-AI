@@ -122,7 +122,7 @@ public sealed class SettingsTests(PostgresFixture server)
         await using var platform = await PlatformHarness.CreateAsync(server);
 
         (await platform.Settings.GetAsync(PlatformHarness.Limit, null, Cancellation)).Should().Be(5);
-        (await platform.Settings.GetAsync(PlatformHarness.Limit, WorkspaceId.New(), Cancellation)).Should().Be(5);
+        (await platform.Settings.GetAsync(PlatformHarness.Limit, TenantId.New(), Cancellation)).Should().Be(5);
     }
 
     [Fact]
@@ -141,14 +141,14 @@ public sealed class SettingsTests(PostgresFixture server)
     public async Task Workspace_value__wins_over_the_platforms__in_that_workspace_only()
     {
         await using var platform = await PlatformHarness.CreateAsync(server);
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         await platform.Settings.SetAsync(PlatformHarness.Limit, 7, null, Cancellation);
 
         (await platform.Settings.SetAsync(PlatformHarness.Limit, 9, workspace, Cancellation)).IsSuccess.Should().BeTrue();
         await platform.Settings.SetAsync(PlatformHarness.Limit, 10, workspace, Cancellation);
 
         (await platform.Settings.GetAsync(PlatformHarness.Limit, workspace, Cancellation)).Should().Be(10);
-        (await platform.Settings.GetAsync(PlatformHarness.Limit, WorkspaceId.New(), Cancellation)).Should().Be(7);
+        (await platform.Settings.GetAsync(PlatformHarness.Limit, TenantId.New(), Cancellation)).Should().Be(7);
         (await platform.CountAsync("SET ROLE prismrag_app; SELECT count(*) FROM tenant_settings")).Should().Be(0, "row-level security shows the application no workspace's rows without a workspace");
         (await platform.CountAsync("SELECT count(*) FROM tenant_settings")).Should().Be(1, "the owner sees the row");
     }
@@ -190,7 +190,7 @@ public sealed class SettingsTests(PostgresFixture server)
         await using var platform = await PlatformHarness.CreateAsync(server);
 
         var invalid = await platform.Settings.SetAsync(PlatformHarness.Limit, 0, null, Cancellation);
-        var scope = await platform.Settings.SetAsync(PlatformHarness.PlatformOnly, "b", WorkspaceId.New(), Cancellation);
+        var scope = await platform.Settings.SetAsync(PlatformHarness.PlatformOnly, "b", TenantId.New(), Cancellation);
         var unknown = await platform.Settings.SetAsync(new SettingKey<int>("tests.unknown", 1, SettingScope.Platform, "Not registered."), 2, null, Cancellation);
 
         invalid.Error.Should().BeOfType<ValidationError>().Which.Code.Should().Be(SettingErrorCodes.Invalid);
@@ -203,13 +203,13 @@ public sealed class SettingsTests(PostgresFixture server)
     public void Key__checks_values_of_its_type__and_parses_notification_payloads()
     {
         ISettingKey key = PlatformHarness.Limit;
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
 
         key.Check(3).Should().BeNull();
         key.Check(-1).Should().NotBeNull();
         key.Check("three").Should().Contain("Int32");
-        SettingsService.Parse(SettingsService.Payload("a.b", workspace)).Should().Be(("a.b", (WorkspaceId?)workspace));
-        SettingsService.Parse(SettingsService.Payload("a.b", null)).Should().Be(("a.b", (WorkspaceId?)null));
+        SettingsService.Parse(SettingsService.Payload("a.b", workspace)).Should().Be(("a.b", (TenantId?)workspace));
+        SettingsService.Parse(SettingsService.Payload("a.b", null)).Should().Be(("a.b", (TenantId?)null));
     }
 }
 
@@ -222,7 +222,7 @@ public sealed class OperationTrackerTests(PostgresFixture server)
     public async Task Operation__is_started_reports_progress_and_completes()
     {
         await using var platform = await PlatformHarness.CreateAsync(server);
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         using var _ = WorkspaceScope.Begin(workspace, UserId.New());
         await using var scope = platform.Services.CreateAsyncScope();
         var tracker = scope.ServiceProvider.GetRequiredService<OperationTracker>();
@@ -242,7 +242,7 @@ public sealed class OperationTrackerTests(PostgresFixture server)
     public async Task Operation__that_fails__records_its_error()
     {
         await using var platform = await PlatformHarness.CreateAsync(server);
-        using var _ = WorkspaceScope.Begin(WorkspaceId.New());
+        using var _ = WorkspaceScope.Begin(TenantId.New());
         await using var scope = platform.Services.CreateAsyncScope();
         var tracker = scope.ServiceProvider.GetRequiredService<IOperationTracker>();
 
@@ -258,7 +258,7 @@ public sealed class OperationTrackerTests(PostgresFixture server)
     {
         await using var platform = await PlatformHarness.CreateAsync(server);
         Guid id;
-        using (WorkspaceScope.Begin(WorkspaceId.New()))
+        using (WorkspaceScope.Begin(TenantId.New()))
         {
             await using var scope = platform.Services.CreateAsyncScope();
             id = await scope.ServiceProvider.GetRequiredService<IOperationTracker>().StartAsync("import", null, Cancellation);
@@ -267,7 +267,7 @@ public sealed class OperationTrackerTests(PostgresFixture server)
         OperationResponse? elsewhere;
         await using (var scope = platform.Services.CreateAsyncScope())
         {
-            using (WorkspaceScope.Begin(WorkspaceId.New()))
+            using (WorkspaceScope.Begin(TenantId.New()))
             {
                 elsewhere = await scope.ServiceProvider.GetRequiredService<OperationTracker>().FindAsync(id, Cancellation);
             }

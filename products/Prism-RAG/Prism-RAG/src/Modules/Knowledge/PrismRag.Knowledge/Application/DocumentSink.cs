@@ -31,7 +31,7 @@ internal sealed class DocumentSink(KnowledgeDbContext context, IBlobStore blobs,
         var written = new List<BlobKey>();
         try
         {
-            var stored = await store.StoreAsync(dataset.WorkspaceId, new UploadedFile(item.Name, item.Content), options.Value, ids, written, null, "connector", cancellationToken).ConfigureAwait(false);
+            var stored = await store.StoreAsync(dataset.TenantId, new UploadedFile(item.Name, item.Content), options.Value, ids, written, null, "connector", cancellationToken).ConfigureAwait(false);
             if (stored.IsFailure)
             {
                 return stored.Error;
@@ -42,7 +42,7 @@ internal sealed class DocumentSink(KnowledgeDbContext context, IBlobStore blobs,
             var document = await context.Documents.FirstOrDefaultAsync(candidate => candidate.Id == documentId && candidate.DatasetId == datasetId, cancellationToken).ConfigureAwait(false);
             if (document is null)
             {
-                var created = Document.Create(documentId, dataset.WorkspaceId, dataset.Id, blob, item.Name, default, now);
+                var created = Document.Create(documentId, dataset.TenantId, dataset.Id, blob, item.Name, default, now);
                 if (created.IsFailure)
                 {
                     return created.Error;

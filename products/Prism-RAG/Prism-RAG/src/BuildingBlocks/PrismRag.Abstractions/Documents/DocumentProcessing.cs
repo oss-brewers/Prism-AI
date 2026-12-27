@@ -85,7 +85,7 @@ public sealed record ParserOptions
 public sealed record ParseRequest
 {
     /// <summary>The workspace the document belongs to.</summary>
-    public required WorkspaceId Workspace { get; init; }
+    public required TenantId Workspace { get; init; }
 
     /// <summary>The document, so that the parser can store images under it.</summary>
     public required DocumentId Document { get; init; }
@@ -551,7 +551,7 @@ public sealed record EnricherDescriptor
 public abstract class EnrichmentContext
 {
     /// <summary>The workspace.</summary>
-    public abstract WorkspaceId Workspace { get; }
+    public abstract TenantId Workspace { get; }
 
     /// <summary>The dataset.</summary>
     public abstract DatasetId Dataset { get; }
@@ -691,7 +691,7 @@ public abstract class CompilationContext
     public virtual ICompilerExtraction? Extraction => null;
 
     /// <summary>The workspace.</summary>
-    public abstract WorkspaceId Workspace { get; }
+    public abstract TenantId Workspace { get; }
 
     /// <summary>The dataset.</summary>
     public abstract DatasetId Dataset { get; }

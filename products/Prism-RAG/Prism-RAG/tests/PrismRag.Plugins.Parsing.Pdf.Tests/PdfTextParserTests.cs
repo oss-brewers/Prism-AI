@@ -18,7 +18,7 @@ internal static class Pdf
     {
         var request = new ParseRequest
         {
-            Workspace = WorkspaceId.New(),
+            Workspace = TenantId.New(),
             Document = DocumentId.New(),
             File = new SourceFileInfo("file.pdf", "pdf", content.Length),
             Content = content,

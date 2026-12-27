@@ -48,7 +48,7 @@ internal sealed record WorkspaceExportManifest(string Format, int Version, strin
 }
 
 /// <summary>The export of a workspace: one job on the ingestion workers' queue, in the workspace's scope.</summary>
-internal sealed record WorkspaceExportJob(WorkspaceId Workspace, Guid Operation) : IJobPayload<WorkspaceExportJob>
+internal sealed record WorkspaceExportJob(TenantId Workspace, Guid Operation) : IJobPayload<WorkspaceExportJob>
 {
     public const string Queue = "ingestion";
 
@@ -60,7 +60,7 @@ internal sealed record WorkspaceExportJob(WorkspaceId Workspace, Guid Operation)
         return new WorkspaceExportJob(envelope.Workspace.GetValueOrDefault(), Guid.Parse(envelope.Routing["operation"]));
     }
 
-    public static JobEnvelope Envelope(WorkspaceId workspace, Guid operation) => new()
+    public static JobEnvelope Envelope(TenantId workspace, Guid operation) => new()
     {
         JobId = operation.ToString("N"),
         Queue = Queue,
@@ -82,7 +82,7 @@ internal sealed class WorkspaceExportService(PlatformDbContext context, IJobSche
     /// <summary>The kind of the operations of exports.</summary>
     public const string OperationKind = "workspace.export";
 
-    public async Task<WorkspaceExportResponse> StartAsync(WorkspaceId target, CancellationToken cancellationToken)
+    public async Task<WorkspaceExportResponse> StartAsync(TenantId target, CancellationToken cancellationToken)
     {
         var id = new IdFactory(clock).NewGuid();
         var now = clock.GetUtcNow();
@@ -92,18 +92,18 @@ internal sealed class WorkspaceExportService(PlatformDbContext context, IJobSche
         return new WorkspaceExportResponse(id, "running", null, null, null, null, now);
     }
 
-    public async Task<IReadOnlyList<WorkspaceExportResponse>> ListAsync(WorkspaceId target, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<WorkspaceExportResponse>> ListAsync(TenantId target, CancellationToken cancellationToken)
     {
         var rows = await context.Operations.AsNoTracking().Where(operation => operation.Kind == OperationKind)
             .OrderByDescending(operation => operation.CreatedAt).Take(20).ToListAsync(cancellationToken).ConfigureAwait(false);
         return [.. rows.Select(row => Response(target, row))];
     }
 
-    public async Task<Result<WorkspaceExportResponse>> GetAsync(WorkspaceId target, Guid id, CancellationToken cancellationToken) =>
+    public async Task<Result<WorkspaceExportResponse>> GetAsync(TenantId target, Guid id, CancellationToken cancellationToken) =>
         await FindAsync(id, cancellationToken).ConfigureAwait(false) is { } row ? Response(target, row) : NotFound();
 
     /// <summary>The archive, while its download works; an expired one is removed.</summary>
-    public async Task<Result<(Stream Content, string FileName)>> OpenAsync(WorkspaceId target, Guid id, CancellationToken cancellationToken)
+    public async Task<Result<(Stream Content, string FileName)>> OpenAsync(TenantId target, Guid id, CancellationToken cancellationToken)
     {
         if (await FindAsync(id, cancellationToken).ConfigureAwait(false) is not { } row)
         {
@@ -131,7 +131,7 @@ internal sealed class WorkspaceExportService(PlatformDbContext context, IJobSche
         return (await blobs.OpenReadAsync(key, null, cancellationToken).ConfigureAwait(false), $"workspace-{target}-{row.CreatedAt.UtcDateTime:yyyyMMdd-HHmmss}.zip");
     }
 
-    public static string DownloadPath(WorkspaceId target, Guid id) => $"/api/v1/admin/tenants/{target}/exports/{id}/download";
+    public static string DownloadPath(TenantId target, Guid id) => $"/api/v1/admin/tenants/{target}/exports/{id}/download";
 
     public static WorkspaceExportResult? ResultOf(Operation row) =>
         row.Result is { Length: > 0 } json ? JsonSerializer.Deserialize<WorkspaceExportResult>(json, JsonSerializerOptions.Web) : null;
@@ -143,7 +143,7 @@ internal sealed class WorkspaceExportService(PlatformDbContext context, IJobSche
     private Task<Operation?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         context.Operations.AsNoTracking().SingleOrDefaultAsync(operation => operation.Id == id && operation.Kind == OperationKind, cancellationToken);
 
-    private WorkspaceExportResponse Response(WorkspaceId target, Operation row)
+    private WorkspaceExportResponse Response(TenantId target, Operation row)
     {
         var result = row.Status == OperationStatus.Succeeded ? ResultOf(row) : null;
         var expired = result is not null && clock.GetUtcNow() >= result.ExpiresAt;
@@ -301,5 +301,5 @@ internal sealed partial class WorkspaceExportJobHandler(
     }
 
     [LoggerMessage(EventId = 1, Level = LogLevel.Error, Message = "The export of workspace {Workspace} failed.")]
-    private static partial void LogFailed(ILogger logger, WorkspaceId workspace, Exception exception);
+    private static partial void LogFailed(ILogger logger, TenantId workspace, Exception exception);
 }

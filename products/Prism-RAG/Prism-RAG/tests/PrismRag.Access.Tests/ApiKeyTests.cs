@@ -51,7 +51,7 @@ public sealed class ApiKeySecretTests
     public void A_key__is_usable_until_revoked_or_expired__and_its_use_is_written_once_a_minute()
     {
         var now = TimeProvider.System.GetUtcNow();
-        var key = new ApiKey(IdFactory.System.NewGuid(), WorkspaceId.New(), UserId.New(), "ci", ApiKeySecret.New(), ["datasets:read"], null, WorkspaceRole.Editor, now.AddDays(1), now);
+        var key = new ApiKey(IdFactory.System.NewGuid(), TenantId.New(), UserId.New(), "ci", ApiKeySecret.New(), ["datasets:read"], null, WorkspaceRole.Editor, now.AddDays(1), now);
 
         key.IsUsable(now).Should().BeTrue();
         key.IsUsable(now.AddDays(2)).Should().BeFalse("it has expired");

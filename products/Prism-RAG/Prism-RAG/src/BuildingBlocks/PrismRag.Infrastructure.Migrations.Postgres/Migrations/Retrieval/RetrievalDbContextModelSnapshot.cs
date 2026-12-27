@@ -16,7 +16,7 @@ partial class RetrievalDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227185148_EvaluationByStrategy";
+    public override string LastMigrationId => "20261227205725_TenantAsString";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -87,6 +87,11 @@ partial class RetrievalDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(sequence);
 
+                b.Property<string>("TenantId")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("tenant_id");
+
                 b.Property<string>("TraceParent")
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)")
@@ -97,10 +102,6 @@ partial class RetrievalDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)")
                     .HasColumnName("type");
-
-                b.Property<Guid?>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("workspace_id");
 
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
@@ -175,9 +176,11 @@ partial class RetrievalDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(300)")
                     .HasColumnName("template");
 
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("workspace_id");
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("tenant_id");
 
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
@@ -219,13 +222,15 @@ partial class RetrievalDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(200)")
                     .HasColumnName("name");
 
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("tenant_id");
+
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("updated_at");
-
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("workspace_id");
 
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
@@ -236,8 +241,8 @@ partial class RetrievalDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_evaluation_sets");
 
-                b.HasIndex("WorkspaceId", "DatasetId")
-                    .HasDatabaseName("ix_evaluation_sets_workspace_id_dataset_id");
+                b.HasIndex("TenantId", "DatasetId")
+                    .HasDatabaseName("ix_evaluation_sets_tenant_id_dataset_id");
 
                 b.ToTable("evaluation_sets");
             });
@@ -273,9 +278,11 @@ partial class RetrievalDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("jsonb")
                     .HasColumnName("settings");
 
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("workspace_id");
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("tenant_id");
 
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
@@ -286,8 +293,8 @@ partial class RetrievalDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_saved_queries");
 
-                b.HasIndex("WorkspaceId", "DatasetId")
-                    .HasDatabaseName("ix_saved_queries_workspace_id_dataset_id");
+                b.HasIndex("TenantId", "DatasetId")
+                    .HasDatabaseName("ix_saved_queries_tenant_id_dataset_id");
 
                 b.ToTable("saved_queries");
             });

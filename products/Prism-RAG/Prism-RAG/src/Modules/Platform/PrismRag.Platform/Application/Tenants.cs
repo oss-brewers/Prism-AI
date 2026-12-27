@@ -30,14 +30,14 @@ internal sealed class TenantDirectory(IServiceScopeFactory scopes, SystemScope s
 
     private const string Known = """
         SELECT tenant_id AS "Value" FROM tenants
-        UNION SELECT workspace_id FROM tenant_settings
-        UNION SELECT workspace_id FROM quotas
-        UNION SELECT workspace_id FROM quota_usage
+        UNION SELECT tenant_id FROM tenant_settings
+        UNION SELECT tenant_id FROM quotas
+        UNION SELECT tenant_id FROM quota_usage
         """;
 
-    private readonly ConcurrentDictionary<WorkspaceId, (bool Active, DateTimeOffset ReadAt)> _states = new();
+    private readonly ConcurrentDictionary<TenantId, (bool Active, DateTimeOffset ReadAt)> _states = new();
 
-    public async Task<IReadOnlyList<WorkspaceId>> ListAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<TenantId>> ListAsync(CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         if (scope.ServiceProvider.GetService<PersistenceOptions>() is null)
@@ -46,11 +46,11 @@ internal sealed class TenantDirectory(IServiceScopeFactory scopes, SystemScope s
         }
 
         using var crossing = system.Begin("Lists the tenants the deployment keeps data of, for the retention passes");
-        var ids = await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().Database.SqlQueryRaw<Guid>(Known).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return [.. ids.Select(WorkspaceId.FromGuid)];
+        var ids = await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().Database.SqlQueryRaw<string>(Known).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. ids.Where(id => TenantId.IsValid(id)).Select(id => new TenantId(id))];
     }
 
-    public async Task<bool> IsActiveAsync(WorkspaceId workspace, CancellationToken cancellationToken)
+    public async Task<bool> IsActiveAsync(TenantId workspace, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         if (_states.TryGetValue(workspace, out var known) && now - known.ReadAt < _remembered)
@@ -67,7 +67,7 @@ internal sealed class TenantDirectory(IServiceScopeFactory scopes, SystemScope s
     }
 
     /// <summary>Forgets what this host read of a tenant, after a change of its state here.</summary>
-    public void Forget(WorkspaceId workspace) => _states.TryRemove(workspace, out _);
+    public void Forget(TenantId workspace) => _states.TryRemove(workspace, out _);
 }
 
 /// <summary>
@@ -76,13 +76,13 @@ internal sealed class TenantDirectory(IServiceScopeFactory scopes, SystemScope s
 /// </summary>
 internal sealed class TenantAdministration(PlatformDbContext context, IJobScheduler jobs, TenantDirectory directory, TimeProvider clock)
 {
-    public async Task<TenantResponse> GetAsync(WorkspaceId tenant, CancellationToken cancellationToken)
+    public async Task<TenantResponse> GetAsync(TenantId tenant, CancellationToken cancellationToken)
     {
         var row = await context.Tenants.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.TenantId == tenant, cancellationToken).ConfigureAwait(false);
         return Response(tenant, row);
     }
 
-    public async Task<Result<TenantResponse>> UpdateAsync(WorkspaceId tenant, UpdateTenantRequest request, CancellationToken cancellationToken)
+    public async Task<Result<TenantResponse>> UpdateAsync(TenantId tenant, UpdateTenantRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (request.State is { } state && !TenantStates.IsSettable(state))
@@ -123,7 +123,7 @@ internal sealed class TenantAdministration(PlatformDbContext context, IJobSchedu
         return Response(tenant, row);
     }
 
-    public async Task<TenantResponse> EraseAsync(WorkspaceId tenant, UserId? requestedBy, CancellationToken cancellationToken)
+    public async Task<TenantResponse> EraseAsync(TenantId tenant, UserId? requestedBy, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var row = await context.Tenants.SingleOrDefaultAsync(candidate => candidate.TenantId == tenant, cancellationToken).ConfigureAwait(false);
@@ -140,7 +140,7 @@ internal sealed class TenantAdministration(PlatformDbContext context, IJobSchedu
         return Response(tenant, row);
     }
 
-    private static TenantResponse Response(WorkspaceId tenant, Tenant? row) =>
+    private static TenantResponse Response(TenantId tenant, Tenant? row) =>
         new(tenant.ToString(), row?.DisplayName, row?.State ?? TenantStates.Active, row?.UpdatedAt);
 }
 
@@ -151,7 +151,7 @@ internal sealed class TenantAdministration(PlatformDbContext context, IJobSchedu
 /// </summary>
 internal sealed class OperatorScope(SystemScope system, IWorkspaceContext workspace)
 {
-    public IDisposable Enter(WorkspaceId tenant)
+    public IDisposable Enter(TenantId tenant)
     {
         var crossing = system.Begin($"An operator acts in tenant {tenant}");
         return new Crossing(crossing, WorkspaceScope.Begin(tenant, workspace.User, WorkspaceRole.Owner));
@@ -168,7 +168,7 @@ internal sealed class OperatorScope(SystemScope system, IWorkspaceContext worksp
 }
 
 /// <summary>The erasure of a tenant's data (L09, section 9).</summary>
-internal sealed record TenantErasureJob(WorkspaceId Tenant, UserId? RequestedBy) : IJobPayload<TenantErasureJob>
+internal sealed record TenantErasureJob(TenantId Tenant, UserId? RequestedBy) : IJobPayload<TenantErasureJob>
 {
     /// <summary>The queue the job runs in: the one the ingestion workers serve, as they own the index records and blobs it removes.</summary>
     public const string Queue = "ingestion";
@@ -185,7 +185,7 @@ internal sealed record TenantErasureJob(WorkspaceId Tenant, UserId? RequestedBy)
             envelope.Routing.TryGetValue(RequestedByKey, out var user) && UserId.TryParse(user, out var parsed) ? parsed : null);
     }
 
-    public static JobEnvelope Envelope(WorkspaceId tenant, UserId? requestedBy, IdFactory ids) => new()
+    public static JobEnvelope Envelope(TenantId tenant, UserId? requestedBy, IdFactory ids) => new()
     {
         JobId = ids.NewGuid().ToString("N"),
         Queue = Queue,

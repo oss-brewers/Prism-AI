@@ -46,7 +46,7 @@ public sealed class SqlStrategyTests
     private static StrategyContext Context(ISqlAnswerService? sql, Pipeline pipeline) => new()
     {
         Request = new ResolvedRetrieval(new RetrievalRequest("What were sales in March?", [_dataset]), SqlStrategy.Id, RetrievalSettings.Default, [_dataset]),
-        Principal = new KnowledgePrincipal(WorkspaceId.New(), "dana", PrincipalKind.User),
+        Principal = new KnowledgePrincipal(TenantId.New(), "dana", PrincipalKind.User),
         Settings = JsonElement.Parse("{}"),
         Deadline = new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero),
         Budget = new StrategyBudget(8, 50_000),

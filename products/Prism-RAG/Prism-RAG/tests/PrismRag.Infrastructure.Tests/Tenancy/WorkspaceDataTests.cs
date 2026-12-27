@@ -41,11 +41,11 @@ internal static class TenancyDatabase
     }
 
     /// <summary>Writes a note of each workspace directly, as the owner, past every layer.</summary>
-    public static async Task SeedAsync(string database, WorkspaceId a, WorkspaceId b)
+    public static async Task SeedAsync(string database, TenantId a, TenantId b)
     {
         await using var connection = new NpgsqlConnection(database);
         await connection.OpenAsync(Cancellation);
-        await using var command = new NpgsqlCommand("INSERT INTO notes (id, text, workspace_id) VALUES (gen_random_uuid(), 'of a', @a), (gen_random_uuid(), 'of b', @b)", connection);
+        await using var command = new NpgsqlCommand("INSERT INTO notes (id, text, tenant_id) VALUES (gen_random_uuid(), 'of a', @a), (gen_random_uuid(), 'of b', @b)", connection);
         command.Parameters.AddWithValue("a", a.Value);
         command.Parameters.AddWithValue("b", b.Value);
         await command.ExecuteNonQueryAsync(Cancellation);
@@ -64,8 +64,8 @@ public sealed class WorkspaceFilterTests(PostgresFixture server)
 {
     private static CancellationToken Cancellation => TenancyDatabase.Cancellation;
 
-    private readonly WorkspaceId _a = WorkspaceId.New();
-    private readonly WorkspaceId _b = WorkspaceId.New();
+    private readonly TenantId _a = TenantId.New();
+    private readonly TenantId _b = TenantId.New();
 
     [Fact]
     public async Task Query__in_a_scope__returns_only_the_current_workspace_rows()
@@ -138,7 +138,7 @@ public sealed class WorkspaceFilterTests(PostgresFixture server)
             await context.SaveChangesAsync(Cancellation);
         }
 
-        note.WorkspaceId.Should().Be(_a);
+        note.TenantId.Should().Be(_a);
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public sealed class WorkspaceFilterTests(PostgresFixture server)
         var database = await TenancyDatabase.CreateAsync(server, rowLevelSecurity: false);
         await using var context = TenancyDatabase.Context(database, rowLevelSecurity: false);
         using var scope = WorkspaceScope.Begin(_a);
-        var foreign = new Note(IdFactory.System.NewGuid(), "of b") { WorkspaceId = _b };
+        var foreign = new Note(IdFactory.System.NewGuid(), "of b") { TenantId = _b };
         if (modify)
         {
             context.Notes.Attach(foreign);
@@ -182,7 +182,7 @@ public sealed class WorkspaceFilterTests(PostgresFixture server)
     {
         var database = await TenancyDatabase.CreateAsync(server, rowLevelSecurity: false);
         await using var context = TenancyDatabase.Context(database, rowLevelSecurity: false);
-        context.Notes.Add(new Note(IdFactory.System.NewGuid(), "of b") { WorkspaceId = _b });
+        context.Notes.Add(new Note(IdFactory.System.NewGuid(), "of b") { TenantId = _b });
 
         var act = () => context.SaveChangesAsync(Cancellation);
 
@@ -195,11 +195,11 @@ public sealed class WorkspaceFilterTests(PostgresFixture server)
         var database = await TenancyDatabase.CreateAsync(server, rowLevelSecurity: false);
         await using var context = TenancyDatabase.Context(database, rowLevelSecurity: false);
         using var scope = new SystemScope(new LoggingSystemScopeAuditor(NullLogger<LoggingSystemScopeAuditor>.Instance), TimeProvider.System).Begin("test");
-        context.Notes.Add(new Note(IdFactory.System.NewGuid(), "of b") { WorkspaceId = _b });
+        context.Notes.Add(new Note(IdFactory.System.NewGuid(), "of b") { TenantId = _b });
 
         await context.SaveChangesAsync(Cancellation);
 
-        (await context.Notes.AcrossWorkspaces().SingleAsync(Cancellation)).WorkspaceId.Should().Be(_b);
+        (await context.Notes.AcrossWorkspaces().SingleAsync(Cancellation)).TenantId.Should().Be(_b);
     }
 
     [Fact]
@@ -208,7 +208,7 @@ public sealed class WorkspaceFilterTests(PostgresFixture server)
         var database = await TenancyDatabase.CreateAsync(server, rowLevelSecurity: false);
         await using var context = TenancyDatabase.Context(database, rowLevelSecurity: false);
         using var scope = WorkspaceScope.Begin(_a);
-        context.Notes.Add(new Note(IdFactory.System.NewGuid(), "of b") { WorkspaceId = _b });
+        context.Notes.Add(new Note(IdFactory.System.NewGuid(), "of b") { TenantId = _b });
 
         var act = () => SaveSynchronously(context);
 
@@ -249,8 +249,8 @@ public sealed class RowLevelSecurityTests(PostgresFixture server)
 {
     private static CancellationToken Cancellation => TenancyDatabase.Cancellation;
 
-    private readonly WorkspaceId _a = WorkspaceId.New();
-    private readonly WorkspaceId _b = WorkspaceId.New();
+    private readonly TenantId _a = TenantId.New();
+    private readonly TenantId _b = TenantId.New();
 
     [Fact]
     public async Task RawSql__without_the_session_setting__returns_zero_rows()
@@ -268,8 +268,8 @@ public sealed class RowLevelSecurityTests(PostgresFixture server)
         await using var connection = await AsApplicationAsync(database, _a);
 
         (await ScalarAsync(connection, "SELECT count(*) FROM notes")).Should().Be(1L);
-        (await ScalarAsync(connection, $"SELECT count(*) FROM notes WHERE workspace_id = '{_b.Value}'")).Should().Be(0L);
-        (await ExecuteAsync(connection, $"UPDATE notes SET text = 'stolen' WHERE workspace_id = '{_b.Value}'")).Should().Be(0);
+        (await ScalarAsync(connection, $"SELECT count(*) FROM notes WHERE tenant_id = '{_b.Value}'")).Should().Be(0L);
+        (await ExecuteAsync(connection, $"UPDATE notes SET text = 'stolen' WHERE tenant_id = '{_b.Value}'")).Should().Be(0);
         (await ExecuteAsync(connection, "DELETE FROM notes WHERE text = 'of b'")).Should().Be(0);
     }
 
@@ -279,7 +279,7 @@ public sealed class RowLevelSecurityTests(PostgresFixture server)
         var database = await SeededAsync();
         await using var connection = await AsApplicationAsync(database, _a);
 
-        var state = await SqlStateOfAsync(connection, $"INSERT INTO notes (id, text, workspace_id) VALUES (gen_random_uuid(), 'planted', '{_b.Value}')");
+        var state = await SqlStateOfAsync(connection, $"INSERT INTO notes (id, text, tenant_id) VALUES (gen_random_uuid(), 'planted', '{_b.Value}')");
 
         state.Should().Be(PostgresErrorCodes.InsufficientPrivilege);
     }
@@ -357,7 +357,7 @@ public sealed class RowLevelSecurityTests(PostgresFixture server)
         return database;
     }
 
-    private static async Task<NpgsqlConnection> AsApplicationAsync(string database, WorkspaceId? workspace)
+    private static async Task<NpgsqlConnection> AsApplicationAsync(string database, TenantId? workspace)
     {
         var connection = new NpgsqlConnection(database);
         await connection.OpenAsync(Cancellation);
@@ -397,6 +397,6 @@ public sealed class RowLevelSecurityTests(PostgresFixture server)
     {
         public List<string> Reasons { get; } = [];
 
-        public void Opened(string reason, WorkspaceId? workspace, UserId? user, DateTimeOffset at) => Reasons.Add(reason);
+        public void Opened(string reason, TenantId? workspace, UserId? user, DateTimeOffset at) => Reasons.Add(reason);
     }
 }

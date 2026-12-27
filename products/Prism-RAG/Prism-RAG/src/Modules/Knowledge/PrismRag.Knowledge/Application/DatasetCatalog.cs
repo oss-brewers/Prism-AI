@@ -24,7 +24,7 @@ internal sealed class DatasetCatalog(KnowledgeDbContext context, IKnowledgeAutho
 
         var found = await (await ReadableDatasets.FilterAsync(permissions, context.Datasets.Live().Where(dataset => ids.Contains(dataset.Id)), cancellationToken).ConfigureAwait(false))
             .AsNoTracking()
-            .Select(dataset => new { Searchable = new SearchableDataset(dataset.Id, dataset.WorkspaceId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority), dataset.ParsingMode, dataset.OwnerUserId })
+            .Select(dataset => new { Searchable = new SearchableDataset(dataset.Id, dataset.TenantId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority), dataset.ParsingMode, dataset.OwnerUserId })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return [.. found.Select(dataset => dataset.Searchable with
         {
@@ -48,7 +48,7 @@ internal sealed class DatasetCatalog(KnowledgeDbContext context, IKnowledgeAutho
             .AsNoTracking()
             .OrderBy(dataset => dataset.SharingScope)
             .ThenBy(dataset => dataset.CreatedAt)
-            .Select(dataset => new SearchableDataset(dataset.Id, dataset.WorkspaceId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority) { Owner = dataset.OwnerUserId })
+            .Select(dataset => new SearchableDataset(dataset.Id, dataset.TenantId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority) { Owner = dataset.OwnerUserId })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -61,8 +61,8 @@ internal sealed class DatasetCatalog(KnowledgeDbContext context, IKnowledgeAutho
 
     public async Task<IReadOnlyList<SearchableDataset>> AllAsync(CancellationToken cancellationToken) =>
         await context.Datasets.Live().AsNoTracking()
-            .OrderBy(dataset => dataset.WorkspaceId).ThenBy(dataset => dataset.Id)
-            .Select(dataset => new SearchableDataset(dataset.Id, dataset.WorkspaceId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority))
+            .OrderBy(dataset => dataset.TenantId).ThenBy(dataset => dataset.Id)
+            .Select(dataset => new SearchableDataset(dataset.Id, dataset.TenantId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public async Task<IReadOnlyDictionary<DocumentId, string>> DocumentNamesAsync(IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken)

@@ -115,7 +115,7 @@ public sealed class TemplateTestRunTests(TrialHost fixture) : IClassFixture<Tria
 
         var blobs = fixture.Host.App.Services.GetRequiredService<IBlobStore>();
         var left = new List<string>();
-        await foreach (var blob in blobs.ListAsync(BlobPrefix.Temporary(WorkspaceId.Parse(tenant)), Templates.Cancellation))
+        await foreach (var blob in blobs.ListAsync(BlobPrefix.Temporary(TenantId.Parse(tenant)), Templates.Cancellation))
         {
             left.Add(blob.Key.ToString());
         }

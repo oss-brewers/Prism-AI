@@ -430,10 +430,10 @@ internal static class FilterEvaluator
     private static IEnumerable<JsonElement> Values(IndexRecord record, string field)
     {
         JsonElement? value;
-        if (field is IndexFields.DatasetId or IndexFields.DocumentId or IndexFields.WorkspaceId)
+        if (field is IndexFields.DatasetId or IndexFields.DocumentId or IndexFields.TenantId)
         {
             // The scope fields are the record's own, not among its fields.
-            var scope = field == IndexFields.DatasetId ? record.Dataset.ToString() : field == IndexFields.WorkspaceId ? record.Workspace.ToString() : record.Document?.ToString();
+            var scope = field == IndexFields.DatasetId ? record.Dataset.ToString() : field == IndexFields.TenantId ? record.Workspace.ToString() : record.Document?.ToString();
             return scope is null ? [] : [JsonSerializer.SerializeToElement(scope)];
         }
 

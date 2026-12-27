@@ -28,7 +28,7 @@ internal static class EntityRecords
         ISearchIndexProvider search,
         IDatasetCatalog datasets,
         IEmbeddingGenerator<string, Embedding<float>>? embeddings,
-        WorkspaceId workspace,
+        TenantId workspace,
         DatasetId dataset,
         IReadOnlyList<CompiledArtifact> written,
         IReadOnlyCollection<string> deleted,
