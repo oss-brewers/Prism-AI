@@ -497,7 +497,10 @@
       "repeatable": true,
       "uiHints": {
         "icon": "clock"
-      }
+      },
+      "requestPorts": [
+        "wait"
+      ]
     },
     {
       "typeId": "wait-event",
@@ -591,7 +594,10 @@
       "repeatable": true,
       "uiHints": {
         "icon": "bell"
-      }
+      },
+      "requestPorts": [
+        "wait"
+      ]
     },
     {
       "typeId": "subflow",
@@ -679,7 +685,10 @@
       "repeatable": true,
       "uiHints": {
         "icon": "flow"
-      }
+      },
+      "requestPorts": [
+        "wait"
+      ]
     },
     {
       "typeId": "switch",

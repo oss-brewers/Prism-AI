@@ -240,6 +240,9 @@ public sealed record RunActivationContext(RunId Run, WorkspaceId Workspace, Envi
     /// from it (<see cref="ItemBodies.Of"/>).
     /// </summary>
     public Prism.Studio.Artefacts.ArtefactRef? Workflow { get; init; }
+
+    /// <summary>The workflow instance the run is, in a host of Prism AI Workflow: what a node that waits asks the runtime to wake (T7.3).</summary>
+    public string? InstanceId { get; init; }
 }
 
 /// <summary>

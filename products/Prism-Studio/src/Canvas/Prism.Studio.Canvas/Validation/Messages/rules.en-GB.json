@@ -205,6 +205,10 @@
       "message": "{{design}} has no published version and isn't in this release.",
       "fix": "Publish that design first, or publish them together."
     },
+    "CNV-510": {
+      "message": "This agent may use {{agentTokens}} tokens, more than the {{flowTokens}} the whole flow may use.",
+      "fix": "Lower the agent's token limit, or raise the flow's."
+    },
     "CNV-601": {
       "message": "The workspace's policy doesn't allow this model.",
       "fix": "Choose a model the policy allows, or ask an administrator."

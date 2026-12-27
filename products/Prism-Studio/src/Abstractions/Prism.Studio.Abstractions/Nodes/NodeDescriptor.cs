@@ -58,6 +58,9 @@ public static class NodeRequestKinds
     /// <summary>A person approves or rejects.</summary>
     public const string Approval = "approval";
 
+    /// <summary>The run waits for something outside it: a child flow to end, a time to come, an event to arrive (T7.3). The runtime answers.</summary>
+    public const string Wait = "wait";
+
     /// <summary>The id of a node's request port of a kind: <c>&lt;kind&gt;:&lt;nodeId&gt;</c>.</summary>
     public static string PortId(string kind, string nodeId) => $"{kind}:{nodeId}";
 }

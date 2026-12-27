@@ -324,6 +324,13 @@ public sealed class NodeExecution
     public ValueTask<NodeResult> AskAsync(string kind, JsonElement request, CancellationToken cancellationToken) => _owner.AskAsync(this, kind, request, cancellationToken);
 
     /// <summary>
+    /// Sends a message to another executor of the node, such as the entry of Prism-Agents' agent node, and waits: the node finishes when that
+    /// executor's answer is handed back to <see cref="NodeExecutor.ResumeWithAsync"/>, which gives it to <see cref="NodeExecutor.ResumeAsync"/>.
+    /// Return the result to the base.
+    /// </summary>
+    public ValueTask<NodeResult> AwaitReplyAsync(object message, string targetId, CancellationToken cancellationToken) => _owner.AwaitReplyAsync(this, message, targetId, cancellationToken);
+
+    /// <summary>
     /// Records that an effect begins. False when it was recorded before, in a run that was recovered: the effect may have
     /// happened, so a node whose effect must not be repeated asks for confirmation instead. True outside a run.
     /// </summary>
@@ -564,6 +571,25 @@ public abstract class NodeExecutor : Executor<NodeActivation>, IResettableExecut
         await execution.Context.SendMessageAsync(question, NodeRequestKinds.PortId(kind, NodeId), cancellationToken).ConfigureAwait(false);
         return NodeResult.Waiting;
     }
+
+    internal async ValueTask<NodeResult> AwaitReplyAsync(NodeExecution execution, object message, string targetId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        ArgumentException.ThrowIfNullOrWhiteSpace(targetId);
+        var pending = JsonSerializer.SerializeToElement(new Dictionary<string, object>
+        {
+            ["from"] = execution.Activation.FromNodeId,
+            ["port"] = execution.Activation.Port,
+            ["step"] = execution.Activation.Step,
+            ["kind"] = "reply",
+        });
+        await execution.Context.QueueStateUpdateAsync(NodeId, pending, AskScope, cancellationToken).ConfigureAwait(false);
+        await execution.Context.SendMessageAsync(message, targetId, cancellationToken).ConfigureAwait(false);
+        return NodeResult.Waiting;
+    }
+
+    /// <summary>Hands the node the answer it waits for after <see cref="NodeExecution.AwaitReplyAsync"/>, from a handler of the subclass's own.</summary>
+    protected ValueTask ResumeWithAsync(JsonElement reply, IWorkflowContext context, CancellationToken cancellationToken) => HandleReplyAsync(reply, context, cancellationToken);
 
     // The reply to the node's request: the node takes up its work where it waited.
     private async ValueTask HandleReplyAsync(JsonElement reply, IWorkflowContext context, CancellationToken cancellationToken)

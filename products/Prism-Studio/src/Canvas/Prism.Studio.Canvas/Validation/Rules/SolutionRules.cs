@@ -487,3 +487,33 @@ internal sealed class HostPolicyRule() : PolicyRule("CNV-608")
         }
     }
 }
+
+/// <summary>CNV-510, a warning (T7.3; L05, section 9): an agent set up in a flow's node may use more tokens than the whole flow, so that the flow's
+/// limit, not the agent's, ends it.</summary>
+internal sealed class AgentTokensRule() : CanvasRule("CNV-510", 5, FindingSeverity.Warning, false, CanvasKind.Flow)
+{
+    public override void Check(RuleContext context)
+    {
+        if (Tokens(context.Document.Settings) is not { } flow)
+        {
+            return;
+        }
+
+        foreach (var node in All(context.Document.Graph).Where(n => n.Type == "agent"))
+        {
+            if (Tokens(node.Config) is { } agent && agent > flow)
+            {
+                context.Add(node.Id, "/config/limits/maxTokens", ("agentTokens", agent.ToString(CultureInfo.InvariantCulture)), ("flowTokens", flow.ToString(CultureInfo.InvariantCulture)));
+            }
+        }
+    }
+
+    // The maxTokens of a settings' or a node's limits.
+    private static long? Tokens(JsonElement holder) =>
+        holder.ValueKind == JsonValueKind.Object && holder.TryGetProperty("limits", out var limits) && limits.ValueKind == JsonValueKind.Object
+            && limits.TryGetProperty("maxTokens", out var tokens) && tokens.ValueKind == JsonValueKind.Number && tokens.TryGetInt64(out var value)
+            ? value
+            : null;
+
+    private static IEnumerable<CanvasNode> All(CanvasGraph graph) => graph.Nodes.SelectMany(n => n.Body is { } body ? [n, .. All(body)] : new[] { n });
+}

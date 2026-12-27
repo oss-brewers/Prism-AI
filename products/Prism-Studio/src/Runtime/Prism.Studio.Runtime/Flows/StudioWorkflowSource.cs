@@ -134,12 +134,20 @@ public sealed class FlowPlanBuilderV1(FlowWiring wiring, IServiceProvider servic
         ArgumentNullException.ThrowIfNull(artefact);
         ArgumentNullException.ThrowIfNull(context);
         var run = await RunActivation.FromInstanceAsync(context, artefact, plan, services, cancellationToken);
-        return wiring.Wire(plan, version, artefact.Workspace, services, run, new HostAttacher(context)).Workflow;
+        var limited = new LimitedServices(services, FlowLimits.Of(plan.Limits, services.GetService<RunLimits>()));
+        return wiring.Wire(plan, version, artefact.Workspace, limited, run, new HostAttacher(context)).Workflow;
+    }
+
+    // The host's services, with the plan's limits over the deployment's.
+    private sealed class LimitedServices(IServiceProvider inner, RunLimits limits) : IServiceProvider
+    {
+        public object? GetService(Type serviceType) => serviceType == typeof(RunLimits) ? limits : inner.GetService(serviceType);
     }
 }
 
 /// <summary>The run a flow's instance is (L05, section 4.1): its identifier is the instance's idempotency key, which the app runner sets to the
-/// run's; an instance started otherwise is a run of its own id. The environment's values come from the host's source when it has one.</summary>
+/// run's; an instance started otherwise is a run of its own id. Its depth is its input's, which a subflow sets one deeper than its parent's
+/// (T7.3). The environment's values come from the host's source when it has one.</summary>
 public static class RunActivation
 {
     /// <summary>The run of an instance.</summary>
@@ -153,10 +161,11 @@ public static class RunActivation
         var instances = context.Services?.GetService<IInstanceStore>() ?? services.GetService<IInstanceStore>();
         var instance = instances is null ? null : await instances.GetAsync(context.InstanceId, cancellationToken);
         var run = new RunId(instance?.IdempotencyKey is { Length: > 0 } key ? key : context.InstanceId);
+        var input = instance?.ContextJson is { } json ? AgentRunInput.From(JsonElement.Parse(json)) : new AgentRunInput();
         var environment = services.GetService<IEnvironmentVariableSource>() is { } source
             ? await source.ResolveAsync(artefact.Ref, artefact.Workspace, plan.Variables.Environment, cancellationToken)
             : EnvironmentVariables.Empty;
-        return new RunActivationContext(run, artefact.Workspace, environment) { Workflow = artefact.Ref };
+        return new RunActivationContext(run, artefact.Workspace, environment) { Workflow = artefact.Ref, InstanceId = context.InstanceId, Depth = input.Depth };
     }
 }
 
@@ -164,6 +173,9 @@ public static class RunActivation
 /// apply to; plumbing as an ungated node; a request port as a raw node.</summary>
 public sealed class HostAttacher(WorkflowBuildContext context) : IExecutorAttacher
 {
+    /// <summary>The build context of the instance, which a composite node such as an agent builds its parts on.</summary>
+    public WorkflowBuildContext Context => context;
+
     /// <inheritdoc />
     public ExecutorBinding Attach(Executor executor, NodeAttachment attachment) => attachment switch
     {

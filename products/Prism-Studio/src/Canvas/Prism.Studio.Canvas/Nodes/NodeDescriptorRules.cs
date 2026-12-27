@@ -150,9 +150,9 @@ public static partial class NodeDescriptorRules
             }
         }
 
-        if (descriptor.RequestPorts.Any(r => r is not (NodeRequestKinds.Input or NodeRequestKinds.Approval)))
+        if (descriptor.RequestPorts.Any(r => r is not (NodeRequestKinds.Input or NodeRequestKinds.Approval or NodeRequestKinds.Wait)))
         {
-            fault("its request ports are input or approval");
+            fault("its request ports are input, approval or wait");
         }
 
         foreach (var (name, pointer) in new[] { ("configured outputs", descriptor.ConfiguredOutputs), ("configured values", descriptor.ConfiguredValues) })

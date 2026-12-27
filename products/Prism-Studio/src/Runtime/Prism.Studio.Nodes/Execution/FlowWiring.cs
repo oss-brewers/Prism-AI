@@ -38,8 +38,8 @@ public sealed record BodyBinding(ExecutorBinding Entry, IReadOnlyList<ExecutorBi
 }
 
 /// <summary>
-/// Compiles the nodes of one container type: Loop, Iteration or Parallel (design document 04, section 5.3). It is given
-/// the container's own executor and its body, and adds the executors and edges that make the container behave.
+/// Compiles the nodes of one container type: Loop, Iteration or Parallel (design document 04, section 5.3), or of a composite type without a
+/// body, such as agent (T7.3). It is given the node's own executor and its body, and adds the executors and edges that make the node behave.
 /// </summary>
 public interface IContainerNodeCompiler
 {
@@ -69,12 +69,10 @@ public sealed class ContainerCompilation
     private readonly Func<BodyBinding> _bindBody;
     private readonly Func<CompiledWorkflow> _compileBody;
 
-    private readonly IExecutorAttacher _attacher = PlainAttacher.Instance;
-
     internal ContainerCompilation(CanvasNode node, WorkflowBuilder builder, ExecutorBinding executor, IServiceProvider services, Func<BodyBinding> bindBody, Func<CompiledWorkflow> compileBody,
         IExecutorAttacher? attacher = null)
     {
-        _attacher = attacher ?? PlainAttacher.Instance;
+        Attacher = attacher ?? PlainAttacher.Instance;
         Node = node;
         Builder = builder;
         Executor = executor;
@@ -98,8 +96,12 @@ public sealed class ContainerCompilation
     /// <summary>The id an executor the compiler adds for the container should have, from a role such as <c>exit</c>.</summary>
     public string ExecutorIdFor(string role) => $"{FlowWiring.ExecutorId(Node)}:{role}";
 
+    /// <summary>How the wiring joins executors to the host: Prism AI Workflow's build context in a runtime host, which a composite node such as
+    /// an agent reaches through it, or nothing at all.</summary>
+    public IExecutorAttacher Attacher { get; } = PlainAttacher.Instance;
+
     /// <summary>Attaches an executor the compiler adds for the container, such as a loop's tail: plumbing, which no tenant may gate.</summary>
-    public ExecutorBinding Attach(Executor executor) => _attacher.Attach(executor, NodeAttachment.Plumbing);
+    public ExecutorBinding Attach(Executor executor) => Attacher.Attach(executor, NodeAttachment.Plumbing);
 
     /// <summary>Binds the body's nodes and edges into the same workflow (Loop, Parallel); the compiler connects its entry and exits.</summary>
     public BodyBinding BindBody() => _bindBody();
@@ -208,7 +210,7 @@ public sealed class FlowWiring(NodeFactories factories)
         var begin = document.Nodes.First(node => node.Type == "begin");
         var input = attach.Attach(new RunInputExecutor(), NodeAttachment.Plumbing);
         var builder = new WorkflowBuilder(forRun ? input : bindings[begin.Id]);
-        compilation.Wire(builder, document.Graph, bindings, root, definitionHash, entries =>
+        var wired = compilation.Wire(builder, document.Graph, bindings, root, definitionHash, entries =>
         {
             // The run's input enters Begin before any edge of the flow, so that the graph reads the same.
             if (forRun)
@@ -216,6 +218,19 @@ public sealed class FlowWiring(NodeFactories factories)
                 builder.AddEdge(input, entries[begin.Id]);
             }
         });
+
+        // A run's result: each node no edge leaves yields the flow's result when it comes to an end.
+        if (forRun)
+        {
+            var result = attach.Attach(new FlowResultExecutor(services.GetService(typeof(IRunBlobStore)) as IRunBlobStore, run), NodeAttachment.Plumbing);
+            builder.BindExecutor(result);
+            foreach (var last in document.Graph.Nodes.Where(node => document.Graph.Edges.All(edge => edge.From != node.Id)))
+            {
+                builder.AddEdge<NodeActivation>(wired.Exits[last.Id], result, Activations.Ends);
+            }
+
+            builder.WithOutputFrom(result);
+        }
 
         return new CompiledWorkflow(builder.Build(), definitionHash, compilation.NodeMap.ToFrozenDictionary(StringComparer.Ordinal));
     }
@@ -305,7 +320,8 @@ public sealed class FlowWiring(NodeFactories factories)
 
             var entries = new Dictionary<string, ExecutorBinding>(bindings, StringComparer.Ordinal);
             var exits = new Dictionary<string, ExecutorBinding>(bindings, StringComparer.Ordinal);
-            foreach (var node in graph.Nodes.Where(node => node.Body is not null))
+            // A node with a body, and a composite node without one whose type has a compiler (agent: Prism-Agents' node beside its own).
+            foreach (var node in graph.Nodes.Where(node => node.Body is not null || factories.FindContainer(node.Type) is not null))
             {
                 var descriptor = factories.Descriptor(node.Type);
                 var inner = descriptor.BodyScope switch

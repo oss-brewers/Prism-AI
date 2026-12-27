@@ -23,6 +23,7 @@ public static class StoresServiceCollectionExtensions
         services.TryAddSingleton<IJobQueue, PostgreSqlJobQueue>();
         services.TryAddSingleton<PostgreSqlSecretNames>();
         services.TryAddSingleton<Prism.Studio.Effects.IRunEffectLedger, PostgreSqlRunEffectLedger>();
+        services.TryAddSingleton<Prism.Studio.Effects.IRuntimeTimerStore, PostgreSqlRuntimeTimerStore>();
         services.TryAddSingleton<ILeaseStore, PostgreSqlLeaseStore>();
         services.TryAddSingleton<IInbox, PostgreSqlInbox>();
         services.TryAddSingleton<OutboxWriter>();

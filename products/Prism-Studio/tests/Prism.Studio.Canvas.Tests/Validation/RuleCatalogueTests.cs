@@ -13,7 +13,7 @@ public sealed partial class RuleCatalogueTests
     [Fact]
     public void Every_code_of_l03_is_in_the_catalogue_once_with_its_pass()
     {
-        string[] codes = [.. Range(101, 107), .. Range(201, 212), "CNV-220", "CNV-221", .. Range(230, 233), .. Range(301, 306), .. Range(401, 411), .. Range(501, 509), .. Range(601, 608)];
+        string[] codes = [.. Range(101, 107), .. Range(201, 212), "CNV-220", "CNV-221", .. Range(230, 233), .. Range(301, 306), .. Range(401, 411), .. Range(501, 510), .. Range(601, 608)];
 
         RuleCatalogue.All.Select(r => r.Code).Should().Equal(codes);
         RuleCatalogue.All.Should().AllSatisfy(r => r.Pass.Should().Be(r.Code[4] - '0'));

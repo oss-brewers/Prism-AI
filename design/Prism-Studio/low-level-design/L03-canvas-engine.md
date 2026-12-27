@@ -250,6 +250,7 @@ Pass 5 — Solution
 | CNV-507 | A skill with scripts is attached only to an agent with a sandbox |
 | CNV-508 | A secret named exists |
 | CNV-509 | At publication only: every design referred to has a published version, or is in the same release |
+| CNV-510 | A warning: an agent set up in a flow's node may use more tokens than the whole flow (L05, section 9) |
 
 Pass 6 — Policy (L08, section 4, defines `EffectivePolicy`)
 

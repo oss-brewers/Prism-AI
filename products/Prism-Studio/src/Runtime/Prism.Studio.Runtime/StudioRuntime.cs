@@ -37,6 +37,7 @@ public sealed class StudioRuntimeBuilder
         Services.TryAddSingleton<StudioDataSource>();
         Services.TryAddSingleton<PostgreSqlArtifactReader>();
         Services.TryAddSingleton<Effects.IRunEffectLedger, PostgreSqlRunEffectLedger>();
+        Services.TryAddSingleton<Effects.IRuntimeTimerStore, PostgreSqlRuntimeTimerStore>();
         return UseArtefacts(sp => sp.GetRequiredService<PostgreSqlArtifactReader>(), options);
     }
 
@@ -102,10 +103,42 @@ public static class StudioRuntimeServiceCollectionExtensions
         services.TryAddSingleton<Flows.FlowPlanCache>();
         services.TryAddSingleton<Flows.StudioWorkflowSource>();
         services.AddSingleton<Prism.Workflows.Abstractions.IWorkflowDefinitionSource>(sp => sp.GetRequiredService<Flows.StudioWorkflowSource>());
+        AddCompositeNodes(services);
         services.AddSingleton(new StudioRuntimeComposition(builder.HasReader));
         services.AddHostedService<StudioRuntimeValidation>();
         return services;
     }
+
+    // The composite nodes (T7.3): agent over Prism-Agents' node; subflow, delay and wait-event, whose waits the linker answers; an iteration's
+    // children as instances. What needs Prism AI Workflow is added only where the host has it, which it registers before the runtime pack.
+    private static void AddCompositeNodes(IServiceCollection services)
+    {
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Nodes.Execution.IWorkflowNodeFactory, Flows.AgentNodeFactory>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Nodes.Execution.IContainerNodeCompiler, Flows.AgentNodeCompiler>());
+        services.AddOptions<Flows.FlowWaitOptions>();
+        services.TryAddSingleton<Effects.IRuntimeTimerStore, Flows.InMemoryRuntimeTimerStore>();
+        if (!services.Any(d => d.ServiceType == typeof(Prism.Workflows.Api.IInstanceLauncher)))
+        {
+            return;
+        }
+
+        services.TryAddSingleton<Flows.FlowWaitLinker>();
+        services.TryAddSingleton<Nodes.Execution.INodeTimers, Flows.NodeTimers>();
+        services.TryAddSingleton<Nodes.Execution.ISubflowLauncher, Flows.SubflowLauncher>();
+        services.TryAddSingleton<Nodes.Execution.IChildRunCoordinator, Flows.InstanceChildRunCoordinator>();
+        services.TryAddSingleton<Flows.IFlowEvents, Flows.FlowEvents>();
+        var existing = services.LastOrDefault(d => d.ServiceType == typeof(Prism.Workflows.Core.INotificationSink));
+        services.RemoveAll<Prism.Workflows.Core.INotificationSink>();
+        services.AddSingleton<Prism.Workflows.Core.INotificationSink>(sp => new Flows.FlowWaitObserver(
+            existing is null
+                ? new Prism.Workflows.Core.DirectNotificationSink(sp.GetRequiredService<Prism.Workflows.Core.IEventStore>(), sp.GetService<Prism.Workflows.Abstractions.INotificationBus>())
+                : (Prism.Workflows.Core.INotificationSink)Resolve(sp, existing),
+            sp.GetRequiredService<Flows.FlowWaitLinker>()));
+        services.AddHostedService<Flows.FlowWaitService>();
+    }
+
+    private static object Resolve(IServiceProvider services, ServiceDescriptor descriptor) =>
+        descriptor.ImplementationInstance ?? descriptor.ImplementationFactory?.Invoke(services) ?? ActivatorUtilities.CreateInstance(services, descriptor.ImplementationType!);
 
     // Prism-Agents redacts stored content with its IRedactor: Studio's goes first, and the host's, when it registered one before, after it.
     private static void AddRedactor(IServiceCollection services)

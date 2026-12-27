@@ -34,7 +34,11 @@ public sealed record ChildRun(ArtefactRef Workflow, JsonElement Input);
 /// <summary>How the children of one node run.</summary>
 /// <param name="Concurrency">How many at once; 0 and 1 one after another.</param>
 /// <param name="FailurePolicy">What a failed child does.</param>
-public sealed record ChildRunOptions(int Concurrency, ChildFailurePolicy FailurePolicy);
+public sealed record ChildRunOptions(int Concurrency, ChildFailurePolicy FailurePolicy)
+{
+    /// <summary>The parent node's step, so that a node in a loop starts its children again on each activation and once on a replay.</summary>
+    public int Step { get; init; }
+}
 
 /// <summary>How one child ended, with its outputs.</summary>
 /// <param name="Index">Its place among the node's children.</param>

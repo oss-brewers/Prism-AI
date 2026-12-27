@@ -15,6 +15,7 @@
     <PackageReference Include="PrismAI.Agents" />
     <PackageReference Include="PrismAI.Agents.Tools" />
     <PackageReference Include="PrismAI.Agents.Mcp" />
+    <PackageReference Include="PrismAI.Agents.PrismWorkflow" />
     <PackageReference Include="PrismAI.Workflow" />
   </ItemGroup>
 </Project>

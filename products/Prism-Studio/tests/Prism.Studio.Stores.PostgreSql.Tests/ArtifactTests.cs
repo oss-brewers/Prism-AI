@@ -229,3 +229,32 @@ public sealed class RunEffectLedgerTests(PostgreSqlFixture postgres)
         FluentActions.Invoking(() => Prism.Studio.Effects.IdempotencyKeys.For(run, "", 0, 0)).Should().Throw<ArgumentException>();
     }
 }
+
+/// <summary>T7.3: the runtime pack's timers in <c>runtime_timers</c>: a node's step has one timer; a due timer is claimed once across workspaces, also
+/// by two claims at the same time; a later one waits.</summary>
+[Collection(PostgreSqlCollection.Name)]
+[Trait("Category", "Component")]
+public sealed class RuntimeTimerStoreTests(PostgreSqlFixture postgres)
+{
+    [Fact]
+    public async Task A_due_timer_is_claimed_once_across_workspaces_and_a_later_one_waits()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await StoreDatabase.CreateAsync(postgres);
+        var store = new PostgreSqlRuntimeTimerStore(db.Source);
+        var now = DateTimeOffset.UtcNow;
+        await store.ScheduleAsync(new Prism.Studio.Effects.RuntimeTimer(new WorkspaceId("acme"), "i1", "pause", 2, now.AddSeconds(-2)), ct);
+        await store.ScheduleAsync(new Prism.Studio.Effects.RuntimeTimer(new WorkspaceId("acme"), "i1", "pause", 2, now.AddSeconds(-9)), ct);
+        await store.ScheduleAsync(new Prism.Studio.Effects.RuntimeTimer(new WorkspaceId("globex"), "i2", "wait", 4, now.AddSeconds(-1)), ct);
+        await store.ScheduleAsync(new Prism.Studio.Effects.RuntimeTimer(new WorkspaceId("acme"), "i3", "pause", 2, now.AddMinutes(5)), ct);
+
+        var claims = await Task.WhenAll(store.ClaimDueAsync(now, 10, ct).AsTask(), store.ClaimDueAsync(now, 10, ct).AsTask());
+
+        var claimed = claims.SelectMany(c => c).ToList();
+        claimed.Select(t => (t.Workspace.Value, t.Instance, t.Node, t.Step)).Should().BeEquivalentTo([("acme", "i1", "pause", 2), ("globex", "i2", "wait", 4)],
+            "each due timer is claimed once, whoever claims");
+        claimed.Single(t => t.Instance == "i1").Due.Should().BeCloseTo(now.AddSeconds(-2), TimeSpan.FromMilliseconds(1), "the step's second schedule changed nothing");
+        (await store.ClaimDueAsync(now, 10, ct)).Should().BeEmpty();
+        (await store.ClaimDueAsync(now.AddMinutes(10), 10, ct)).Should().ContainSingle().Which.Instance.Should().Be("i3");
+    }
+}

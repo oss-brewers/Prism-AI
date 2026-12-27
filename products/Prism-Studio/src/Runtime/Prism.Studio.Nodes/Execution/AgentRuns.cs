@@ -45,6 +45,12 @@ public sealed record AgentRunInput
     /// <summary>For a node run alone: the values its references read, <c>{ nodes, sys, conv }</c>, which <c>debug.seed</c> writes.</summary>
     public JsonElement? Debug { get; init; }
 
+    /// <summary>How deep the run is among child runs: 0 for a run started on its own, its parent's and one for a subflow's (T7.3).</summary>
+    public int Depth { get; init; }
+
+    /// <summary>The flow run that started this one as a subflow, and the node; null for a run started on its own.</summary>
+    public FlowParent? Parent { get; init; }
+
     /// <summary>The input as the JSON the run is started with.</summary>
     public JsonElement ToJson() => JsonSerializer.SerializeToElement(this, _options);
 
@@ -52,6 +58,12 @@ public sealed record AgentRunInput
     public static AgentRunInput From(JsonElement json) =>
         json.ValueKind == JsonValueKind.Object ? json.Deserialize<AgentRunInput>(_options) ?? new AgentRunInput() : new AgentRunInput();
 }
+
+/// <summary>The run, workflow instance and node that started a flow as a subflow (T7.3): the runtime wakes the node when the child ends.</summary>
+/// <param name="Run">The parent's run.</param>
+/// <param name="Instance">The parent's workflow instance.</param>
+/// <param name="Node">The subflow node.</param>
+public sealed record FlowParent(string Run, string Instance, string Node);
 
 /// <summary>A file of an agent run.</summary>
 /// <param name="Id">The attachment's id.</param>

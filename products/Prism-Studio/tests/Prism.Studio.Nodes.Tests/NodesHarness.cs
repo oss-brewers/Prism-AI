@@ -44,10 +44,10 @@ internal static class NodesHarness
 
     /// <summary>Runs a flow from an input; each request the run asks is answered by the function, or left unanswered when it gives null.</summary>
     public static async Task<RunResult> RunAsync(string canvas, AgentRunInput? input = null, Func<JsonElement, JsonElement?>? reply = null, IServiceProvider? services = null,
-        NodeFactories? factories = null)
+        NodeFactories? factories = null, RunActivationContext? run = null)
     {
         var document = Read(canvas);
-        var run = new RunActivationContext(RunId.New(TimeProvider.System), Acme, EnvironmentVariables.Empty);
+        run ??= new RunActivationContext(RunId.New(TimeProvider.System), Acme, EnvironmentVariables.Empty);
         var compiled = new FlowWiring(factories ?? Factories).Wire(document, "test", Acme, services ?? NoServices.Instance, run);
         var events = new List<WorkflowEvent>();
         await using var running = await InProcessExecution.Lockstep.RunStreamingAsync(compiled.Workflow, (input ?? new AgentRunInput()).ToJson(), cancellationToken: TestContext.Current.CancellationToken);
@@ -68,6 +68,10 @@ internal static class NodesHarness
 
         return new RunResult(events);
     }
+
+    /// <summary>The flow's results, as its result executor yielded them.</summary>
+    public static IReadOnlyList<JsonElement> Results(RunResult result) =>
+        [.. result.Events.OfType<WorkflowOutputEvent>().Where(output => output.Data is JsonElement).Select(output => (JsonElement)output.Data!)];
 }
 
 /// <summary>What a run in lockstep did.</summary>

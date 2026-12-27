@@ -288,7 +288,7 @@ public sealed class IterationNodeFactory() : FlowNodeFactory(TypeIdValue)
                     run,
                     NodeId,
                     [.. items.EnumerateArray().Select((item, index) => new ChildRun(workflow, new ItemBodyInput(item.Clone(), index) { Variables = variables }.ToJson()))],
-                    new ChildRunOptions(concurrency, policy),
+                    new ChildRunOptions(concurrency, policy) { Step = execution.Step },
                     cancellationToken).ConfigureAwait(false);
             }
             catch (ChildRunFailedException failed)

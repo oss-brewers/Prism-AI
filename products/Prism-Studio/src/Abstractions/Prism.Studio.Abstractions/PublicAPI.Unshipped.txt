@@ -232,7 +232,25 @@ Prism.Studio.Effects.IRunEffectLedger
 Prism.Studio.Effects.IRunEffectLedger.BeginAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.RunId run, string! key, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
 Prism.Studio.Effects.IRunEffectLedger.CompleteAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.RunId run, string! key, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 Prism.Studio.Effects.IRunEffectLedger.FindAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.RunId run, string! key, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Effects.EffectState?>
+Prism.Studio.Effects.IRuntimeTimerStore
+Prism.Studio.Effects.IRuntimeTimerStore.ClaimDueAsync(System.DateTimeOffset now, int max, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Effects.RuntimeTimer!>!>
+Prism.Studio.Effects.IRuntimeTimerStore.ScheduleAsync(Prism.Studio.Effects.RuntimeTimer! timer, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 Prism.Studio.Effects.IdempotencyKeys
+Prism.Studio.Effects.RuntimeTimer
+Prism.Studio.Effects.RuntimeTimer.<Clone>$() -> Prism.Studio.Effects.RuntimeTimer!
+Prism.Studio.Effects.RuntimeTimer.Deconstruct(out Prism.Studio.WorkspaceId Workspace, out string! Instance, out string! Node, out int Step, out System.DateTimeOffset Due) -> void
+Prism.Studio.Effects.RuntimeTimer.Due.get -> System.DateTimeOffset
+Prism.Studio.Effects.RuntimeTimer.Due.init -> void
+Prism.Studio.Effects.RuntimeTimer.Equals(Prism.Studio.Effects.RuntimeTimer? other) -> bool
+Prism.Studio.Effects.RuntimeTimer.Instance.get -> string!
+Prism.Studio.Effects.RuntimeTimer.Instance.init -> void
+Prism.Studio.Effects.RuntimeTimer.Node.get -> string!
+Prism.Studio.Effects.RuntimeTimer.Node.init -> void
+Prism.Studio.Effects.RuntimeTimer.RuntimeTimer(Prism.Studio.WorkspaceId Workspace, string! Instance, string! Node, int Step, System.DateTimeOffset Due) -> void
+Prism.Studio.Effects.RuntimeTimer.Step.get -> int
+Prism.Studio.Effects.RuntimeTimer.Step.init -> void
+Prism.Studio.Effects.RuntimeTimer.Workspace.get -> Prism.Studio.WorkspaceId
+Prism.Studio.Effects.RuntimeTimer.Workspace.init -> void
 Prism.Studio.Error
 Prism.Studio.Error.<Clone>$() -> Prism.Studio.Error!
 Prism.Studio.Error.Code.get -> string!
@@ -1868,6 +1886,7 @@ const Prism.Studio.Nodes.NodeCapabilities.Memory = "memory" -> string!
 const Prism.Studio.Nodes.NodeCapabilities.Sandbox = "sandbox" -> string!
 const Prism.Studio.Nodes.NodeRequestKinds.Approval = "approval" -> string!
 const Prism.Studio.Nodes.NodeRequestKinds.Input = "input" -> string!
+const Prism.Studio.Nodes.NodeRequestKinds.Wait = "wait" -> string!
 const Prism.Studio.Nodes.NodeValueTypes.Any = "any" -> string!
 const Prism.Studio.Nodes.NodeValueTypes.Array = "array" -> string!
 const Prism.Studio.Nodes.NodeValueTypes.Boolean = "boolean" -> string!
@@ -1975,6 +1994,9 @@ override Prism.Studio.DesignId.GetHashCode() -> int
 override Prism.Studio.DesignId.ToString() -> string!
 override Prism.Studio.DesignVersionId.GetHashCode() -> int
 override Prism.Studio.DesignVersionId.ToString() -> string!
+override Prism.Studio.Effects.RuntimeTimer.Equals(object? obj) -> bool
+override Prism.Studio.Effects.RuntimeTimer.GetHashCode() -> int
+override Prism.Studio.Effects.RuntimeTimer.ToString() -> string!
 override Prism.Studio.Error.Equals(object? obj) -> bool
 override Prism.Studio.Error.GetHashCode() -> int
 override Prism.Studio.Error.ToString() -> string!
@@ -2324,6 +2346,8 @@ static Prism.Studio.DesignVersionId.New(System.TimeProvider! time) -> Prism.Stud
 static Prism.Studio.DesignVersionId.operator !=(Prism.Studio.DesignVersionId left, Prism.Studio.DesignVersionId right) -> bool
 static Prism.Studio.DesignVersionId.operator ==(Prism.Studio.DesignVersionId left, Prism.Studio.DesignVersionId right) -> bool
 static Prism.Studio.Effects.IdempotencyKeys.For(Prism.Studio.RunId run, string! node, int step, int call) -> string!
+static Prism.Studio.Effects.RuntimeTimer.operator !=(Prism.Studio.Effects.RuntimeTimer? left, Prism.Studio.Effects.RuntimeTimer? right) -> bool
+static Prism.Studio.Effects.RuntimeTimer.operator ==(Prism.Studio.Effects.RuntimeTimer? left, Prism.Studio.Effects.RuntimeTimer? right) -> bool
 static Prism.Studio.Error.operator !=(Prism.Studio.Error? left, Prism.Studio.Error? right) -> bool
 static Prism.Studio.Error.operator ==(Prism.Studio.Error? left, Prism.Studio.Error? right) -> bool
 static Prism.Studio.Extensions.GuardrailActivation.operator !=(Prism.Studio.Extensions.GuardrailActivation? left, Prism.Studio.Extensions.GuardrailActivation? right) -> bool

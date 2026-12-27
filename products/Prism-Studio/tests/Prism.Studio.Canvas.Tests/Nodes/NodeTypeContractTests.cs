@@ -60,7 +60,7 @@ public sealed class NodeTypeContractTests
         { "subschema", "a schema is an object" },
         { "port", "unique names" },
         { "colon", "without a colon" },
-        { "request", "input or approval" },
+        { "request", "input, approval or wait" },
         { "configured", "configured outputs point" },
         { "value-name", "named as references" },
         { "value-type", "types of L03" },
