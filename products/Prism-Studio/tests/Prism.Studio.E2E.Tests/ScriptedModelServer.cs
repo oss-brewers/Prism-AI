@@ -36,6 +36,9 @@ public sealed class ScriptedModelServer : IAsyncDisposable
     /// <summary>The order identifiers cancelled.</summary>
     public ConcurrentQueue<string> Cancelled { get; } = new();
 
+    /// <summary>The Authorization header of each cancellation, in order: what a tool's credential placed.</summary>
+    public ConcurrentQueue<string> CancelAuthorizations { get; } = new();
+
     /// <summary>Adds turns to the script.</summary>
     public ScriptedModelServer Then(params Turn[] turns)
     {
@@ -60,8 +63,9 @@ public sealed class ScriptedModelServer : IAsyncDisposable
         var app = builder.Build();
         var server = new ScriptedModelServer(app, new Uri($"http://127.0.0.1:{port}/"));
         app.MapPost("/v1/chat/completions", server.ChatAsync);
-        app.MapPost("/orders/{id}/cancel", (string id) =>
+        app.MapPost("/orders/{id}/cancel", (string id, HttpContext http) =>
         {
+            server.CancelAuthorizations.Enqueue(http.Request.Headers.Authorization.ToString());
             server.Cancelled.Enqueue(id);
             return Results.Json(new { id, status = "cancelled" });
         });

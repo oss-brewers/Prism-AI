@@ -242,6 +242,21 @@ public sealed class RuleTests
     }
 
     [Fact]
+    public void An_index_judges_missing_only_the_kinds_it_holds_and_a_tool_reads_its_default_credential()
+    {
+        // T8.2: the catalogue's kinds arrive one package at a time; an index that holds tools alone says nothing of a skill or an environment secret.
+        var tools = new CatalogueIndex { Kinds = new HashSet<string> { "tool" }, Items = [new CatalogueItem("tool", "crm") { Credential = "bearer", DefaultCredential = "crm-key" }] };
+        var document = Agent("""{"id":"t","type":"tool","config":{"tool":"crm"}},{"id":"s","type":"skill","config":{"skill":"ghost"}},{"id":"g","type":"tool","config":{"tool":"ghost"}}""", Attach("t", "s", "g"));
+
+        var findings = Findings(document, c => c with { Catalogue = tools });
+        findings.Where(f => f.Code == "CNV-503").Select(f => f.NodeId).Should().Equal("g");
+        findings.Should().ContainSingle(f => f.Code == "CNV-506" && f.NodeId == "t", "the default credential is not set in the workspace");
+        Findings(document, c => c with { Catalogue = tools with { Secrets = new Dictionary<string, string> { ["crm-key"] = "bearer" } } }).Should().NotContain(f => f.Code == "CNV-506");
+        Findings(Flow($"[{Begin}]", variables: """{"environment":[{"key":"k","secret":true,"credential":"ghost"}]}"""), c => c with { Catalogue = tools })
+            .Should().NotContain(f => f.Code == "CNV-508", "the index does not hold the secrets in full");
+    }
+
+    [Fact]
     public void Every_code_of_the_catalogue_has_its_pair()
     {
         RuleCatalogue.All.Select(r => r.Code).Should().BeEquivalentTo(Cases.Keys);

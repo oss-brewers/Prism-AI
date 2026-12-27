@@ -130,6 +130,9 @@ public sealed record CatalogueItem(string Kind, string Slug)
     /// <summary>The kind of credential a tool needs, if any.</summary>
     public string? Credential { get; init; }
 
+    /// <summary>The credential a tool reads when its node names none (T8.2).</summary>
+    public string? DefaultCredential { get; init; }
+
     /// <summary>True for a skill with scripts, which needs a sandbox (<c>CNV-507</c>).</summary>
     public bool HasScripts { get; init; }
 
@@ -148,6 +151,13 @@ public sealed record CatalogueIndex
 
     /// <summary>The names of the workspace's secrets and credentials, with the kind of each credential.</summary>
     public IReadOnlyDictionary<string, string> Secrets { get; init; } = FrozenDictionary<string, string>.Empty;
+
+    /// <summary>The kinds the index holds in full, <c>secret</c> among them for <see cref="Secrets"/>; null for every kind. An item of a kind
+    /// not held in full is not judged missing (<c>CNV-503</c>, <c>CNV-508</c>): the catalogue's kinds arrive one package at a time (T8).</summary>
+    public IReadOnlySet<string>? Kinds { get; init; }
+
+    /// <summary>Whether the index holds a kind in full.</summary>
+    public bool Holds(string kind) => Kinds is null || Kinds.Contains(kind);
 
     /// <summary>An item, or null.</summary>
     public CatalogueItem? Find(string kind, string slug) => Items.FirstOrDefault(i => i.Kind == kind && i.Slug == slug);

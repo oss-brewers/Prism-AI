@@ -52,3 +52,52 @@ public interface ICatalogueReader
     /// <summary>Whether a credential or a secret of this name exists in the workspace.</summary>
     ValueTask<bool> CredentialExistsAsync(string name, CancellationToken ct);
 }
+
+/// <summary>An item of the catalogue as validation's passes 5 and 6 see it (L03, section 3): plain data, which the Design module turns into the
+/// canvas library's <c>CatalogueIndex</c>.</summary>
+/// <param name="Kind"><c>tool</c>, <c>mcp-server</c>, <c>skill</c>, <c>prompt</c>, <c>guardrail</c> or <c>sandbox</c>.</param>
+/// <param name="Slug">Its slug.</param>
+public sealed record CatalogueListingItem(string Kind, string Slug)
+{
+    /// <summary>Whether the caller may use it: an enabled item shared with the caller.</summary>
+    public bool Usable { get; init; } = true;
+
+    /// <summary>The names the model sees: a tool's name.</summary>
+    public IReadOnlyList<string> ModelNames { get; init; } = [];
+
+    /// <summary>A tool's risk.</summary>
+    public string? Risk { get; init; }
+
+    /// <summary>The host an HTTP tool addresses.</summary>
+    public string? Host { get; init; }
+
+    /// <summary>The kind of credential a tool needs, if any.</summary>
+    public string? CredentialKind { get; init; }
+
+    /// <summary>The credential a tool reads when its node names none.</summary>
+    public string? DefaultCredential { get; init; }
+
+    /// <summary>The item's registration hash or version, which a publication pins.</summary>
+    public string? Hash { get; init; }
+}
+
+/// <summary>The catalogue as validation sees it: the items of the kinds it lists in full, and the names of the workspace's credentials and
+/// secrets with each one's kind.</summary>
+public sealed record CatalogueListing
+{
+    /// <summary>The kinds this listing holds in full: an item of another kind is not judged missing (each package of T8 adds its kind).</summary>
+    public IReadOnlySet<string> Kinds { get; init; } = FrozenSet<string>.Empty;
+
+    /// <summary>The items.</summary>
+    public IReadOnlyList<CatalogueListingItem> Items { get; init; } = [];
+
+    /// <summary>The names of the credentials and secrets, with each one's kind.</summary>
+    public IReadOnlyDictionary<string, string> Secrets { get; init; } = FrozenDictionary<string, string>.Empty;
+}
+
+/// <summary>Lists the catalogue for validation (T8.2): what the caller may use, for <c>CNV-503</c>, <c>CNV-506</c> and <c>CNV-602</c>.</summary>
+public interface ICatalogueIndexReader
+{
+    /// <summary>The catalogue as the caller sees it.</summary>
+    ValueTask<CatalogueListing> ListAsync(CancellationToken ct);
+}

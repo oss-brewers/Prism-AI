@@ -1,18 +1,80 @@
 using System.Text.Json;
 using Prism.Studio.Catalogue.Sandboxes;
+using Prism.Studio.Catalogue.Tools;
 using Prism.Studio.Plans;
 using Prism.Studio.Stores.PostgreSql;
 using Prism.Studio.Workspaces;
 
 namespace Prism.Studio.Catalogue.Reading;
 
-/// <summary>The catalogue as the resolver reads it (T6.4; L04, section 8): guardrail choices, sandbox profiles and prompts from their tables (T8.5),
-/// credentials and secrets by name (T2.3). Tools, MCP servers and skills have no rows until T8.2 to T8.4: a document that names one does not resolve
-/// until then. A catalogue item is the workspace's: any member may use it, a key or an embedded visitor may not.</summary>
-public sealed class CatalogueReader(StudioDataSource source, IWorkspaceContext workspace) : ICatalogueReader
+/// <summary>The catalogue as the resolver reads it (T6.4; L04, section 8): tools (T8.2), guardrail choices, sandbox profiles and prompts from their
+/// tables (T8.5), credentials and secrets by name (T2.3). MCP servers and skills have no rows until T8.3 and T8.4: a document that names one does not
+/// resolve until then. A catalogue item is the workspace's: any member may use one shared with the workspace, or their own; a key or an embedded
+/// visitor may not. A tool switched off is not permitted. As validation reads it (<see cref="ICatalogueIndexReader"/>), it lists the tools in full
+/// and the names of the credentials and secrets.</summary>
+public sealed class CatalogueReader(StudioDataSource source, IWorkspaceContext workspace, ToolStore tools) : ICatalogueReader, ICatalogueIndexReader
 {
     /// <inheritdoc />
-    public ValueTask<Lookup<ToolPlan>> FindToolAsync(string slug, CancellationToken ct) => ValueTask.FromResult(Member() ? Lookup.Missing<ToolPlan>() : Lookup.NotPermitted<ToolPlan>());
+    public async ValueTask<Lookup<ToolPlan>> FindToolAsync(string slug, CancellationToken ct)
+    {
+        if (!Member())
+        {
+            return Lookup.NotPermitted<ToolPlan>();
+        }
+
+        var principal = workspace.RequirePrincipal();
+        var rows = await tools.ReadAsync(principal.Workspace, slug, ct);
+        return (rows.Count > 0 ? rows[0] : null) switch
+        {
+            null => Lookup.Missing<ToolPlan>(),
+            { Enabled: true } row when row.SharedWith(principal.Subject) => Lookup.Found(row.Plan),
+            _ => Lookup.NotPermitted<ToolPlan>(),
+        };
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<CatalogueListing> ListAsync(CancellationToken ct)
+    {
+        var principal = workspace.RequirePrincipal();
+        var rows = await tools.ReadAsync(principal.Workspace, null, ct);
+        var secrets = new Dictionary<string, string>(StringComparer.Ordinal);
+        await using (var tx = await source.BeginForAsync(principal.Workspace, ct))
+        {
+            await using var read = tx.Command("""
+                SELECT name, kind, 0 FROM prism_studio.secrets WHERE workspace_id = prism_studio.current_workspace()
+                UNION ALL SELECT name, kind, 1 FROM prism_studio.tool_credentials WHERE workspace_id = prism_studio.current_workspace()
+                ORDER BY 3
+                """);
+            await using var reader = await read.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                secrets[reader.GetString(0)] = reader.GetString(1);
+            }
+        }
+
+        var member = Member();
+        return new CatalogueListing
+        {
+            Kinds = new HashSet<string>(StringComparer.Ordinal) { "tool" },
+            Secrets = secrets,
+            Items = [.. rows.Select(r => new CatalogueListingItem("tool", r.Slug)
+            {
+                Usable = member && r.Enabled && r.SharedWith(principal.Subject),
+                ModelNames = [r.Descriptor.Name],
+                Risk = r.Descriptor.Risk,
+                Host = HostOf(r),
+                CredentialKind = r.CredentialKind,
+                DefaultCredential = r.DefaultCredential,
+                Hash = r.RegistrationHash,
+            })],
+        };
+    }
+
+    private static string? HostOf(ToolRow row) =>
+        row.SourceKind == "http" && row.Settings.TryGetProperty("url", out var url) && url.GetString() is { } text
+        && Uri.TryCreate(System.Text.RegularExpressions.Regex.Replace(text, @"\{[^}]*\}", "x"), UriKind.Absolute, out var address)
+            ? address.Host
+            : null;
 
     /// <inheritdoc />
     public ValueTask<Lookup<McpServerEntry>> FindMcpServerAsync(string slug, CancellationToken ct) =>

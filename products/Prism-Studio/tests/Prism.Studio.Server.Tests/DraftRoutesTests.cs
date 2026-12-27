@@ -63,6 +63,13 @@ public sealed class DraftRoutesTests(PostgreSqlFixture postgres)
         saved.StatusCode.Should().Be(HttpStatusCode.OK, result.ToString());
         result.GetProperty("revision").GetInt64().Should().Be(2);
 
+        // The tool is the catalogue's (T8.2): until an administrator registers it, the checklist says it does not exist (CNV-503).
+        var (missing, findings) = await builder.SendAsync(HttpMethod.Post, $"{design}/draft:validate", new { baseHash = result.GetProperty("documentHash").GetString() });
+        missing.StatusCode.Should().Be(HttpStatusCode.OK, findings.ToString());
+        findings.GetProperty("findings").EnumerateArray().Should().ContainSingle(f => f.GetProperty("code").GetString() == "CNV-503");
+        var (registered, tool) = await rig.SendAsync(HttpMethod.Post, "tools", ServerRig.Admin, new { slug = "orders-lookup", request = new { method = "GET", url = "https://orders.example/orders" } });
+        registered.StatusCode.Should().Be(HttpStatusCode.Created, tool.ToString());
+
         // The checklist is empty: no finding of passes 1 to 6 for an agent with a tool and a guardrail.
         var (validated, checklist) = await builder.SendAsync(HttpMethod.Post, $"{design}/draft:validate", new { baseHash = result.GetProperty("documentHash").GetString() });
         validated.StatusCode.Should().Be(HttpStatusCode.OK, checklist.ToString());

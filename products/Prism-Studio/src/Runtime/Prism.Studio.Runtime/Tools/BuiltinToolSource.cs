@@ -26,6 +26,24 @@ public sealed class BuiltinToolSource : IToolSource
         """);
 
     /// <inheritdoc />
+    public IReadOnlyList<BuiltinTool> BuiltIns { get; } = [.. BuiltInTools.Create(b => b.AddHttpFetch(_ => { }).AddFileRead().AddFileWrite().AddFileList()).Describe()
+        .OrderBy(d => d.Name, StringComparer.Ordinal)
+        .Select(d => new BuiltinTool(d.Name.Replace('_', '-'), JsonSerializer.SerializeToElement(new { tool = d.Name }), new ToolDescriptorPlan
+        {
+            Name = d.Name,
+            Description = d.Description,
+            ParameterSchema = d.ParameterSchema,
+            Risk = d.Risk.ToString(),
+            TimeoutSeconds = (int)Math.Ceiling(d.Timeout.TotalSeconds),
+            MaxResultBytes = d.MaxResultBytes,
+            OnOverflow = d.OnOverflow.ToString(),
+            ErrorsEndRun = d.ErrorsEndRun,
+            ParallelSafe = d.ParallelSafe,
+            RequiresSandbox = d.RequiresSandbox,
+            CredentialKinds = d.CredentialKinds,
+        }))];
+
+    /// <inheritdoc />
     public async ValueTask<AIFunction> CreateAsync(ToolPlan tool, ToolActivation activation, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(tool);

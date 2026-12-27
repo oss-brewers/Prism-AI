@@ -6,13 +6,14 @@ using Prism.Studio.Catalogue.Models;
 using Prism.Studio.Catalogue.Nodes;
 using Prism.Studio.Catalogue.Prompts;
 using Prism.Studio.Catalogue.Sandboxes;
+using Prism.Studio.Catalogue.Tools;
 using Prism.Studio.Infrastructure.Api;
 using Prism.Studio.Nodes;
 
 namespace Prism.Studio.Catalogue;
 
-/// <summary>Registers the Catalogue module: the node catalogue (T5.3), models and the playground (T8.1), guardrail choices, sandbox profiles and
-/// prompts (T8.5); tools, MCP servers and skills arrive with T8.2 to T8.4.</summary>
+/// <summary>Registers the Catalogue module: the node catalogue (T5.3), models and the playground (T8.1), tools and their credentials (T8.2),
+/// guardrail choices, sandbox profiles and prompts (T8.5); MCP servers and skills arrive with T8.3 and T8.4.</summary>
 public static class CatalogueServiceCollectionExtensions
 {
     /// <summary>Adds the catalogue's services and routes.</summary>
@@ -26,10 +27,17 @@ public static class CatalogueServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ModelSettingsService>();
         services.TryAddSingleton<PlaygroundService>();
-        services.TryAddSingleton<ICatalogueReader, Reading.CatalogueReader>();
+        services.TryAddSingleton<ToolStore>();
+        services.TryAddSingleton<ToolService>();
+        services.TryAddSingleton<ToolCredentialService>();
+        services.TryAddSingleton<Reading.CatalogueReader>();
+        services.TryAddSingleton<ICatalogueReader>(sp => sp.GetRequiredService<Reading.CatalogueReader>());
+        services.TryAddSingleton<ICatalogueIndexReader>(sp => sp.GetRequiredService<Reading.CatalogueReader>());
         services.AddEndpointModule<GuardrailEndpoints>();
         services.AddEndpointModule<SandboxEndpoints>();
         services.AddEndpointModule<PromptEndpoints>();
+        services.AddEndpointModule<ToolEndpoints>();
+        services.AddEndpointModule<ToolCredentialEndpoints>();
 
         // The node catalogue: Studio's own types first; the node pack and extension packages add their sources.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<INodeDescriptorSource>(BuiltInNodes.Instance));

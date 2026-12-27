@@ -760,11 +760,11 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
   },
   'POST /api/v1/workspaces/{workspace}/models/connections/{name}:check': (_r, p) =>
     HttpResponse.json(p.name === 'local' ? { ok: false, message: 'The endpoint did not answer.' } : { ok: true, latencyMs: 182 }),
-  'POST /api/v1/workspaces/{workspace}/tools/{tool}:test': async (request, p) => {
+  'POST /api/v1/workspaces/{workspace}/tools/{slug}:test': async (request, p) => {
     const { arguments: args } = await body(request) as { arguments?: Record<string, unknown> };
-    return HttpResponse.json({ status: 'ok', result: { tool: p.tool, received: args ?? {} }, durationMs: 84 });
+    return HttpResponse.json({ outcome: 'succeeded', status: 200, result: JSON.stringify({ tool: p.slug, received: args ?? {} }, null, 2), durationMs: 84 });
   },
-  'POST /api/v1/workspaces/{workspace}/tools:from-openapi': () => HttpResponse.json({ items: [
+  'POST /api/v1/workspaces/{workspace}/tools:from-openapi': () => HttpResponse.json({ document: 'a'.repeat(64), title: 'Orders', servers: ['https://api.example.com'], items: [
     { id: 'getOrder', method: 'GET', path: '/orders/{id}', summary: 'Get an order', risk: 'ReadOnly' },
     { id: 'cancelOrder', method: 'POST', path: '/orders/{id}/cancel', summary: 'Cancel an order', risk: 'StateChanging' },
   ] }),
@@ -1155,6 +1155,21 @@ for (const served of servedByT6_6) {
   const [method, path] = served.split(' ') as [Method, string];
   const resolver = special[served] ?? generic;
   const route = { method, path, servedBy: 'T6.6' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
+// T8.2 serves tools, the OpenAPI import, a tool's test and the tool credentials; the mock keeps answering them in mock mode.
+const servedByT8_2 = [
+  'GET /api/v1/workspaces/{workspace}/tools',
+  'POST /api/v1/workspaces/{workspace}/tools',
+  'POST /api/v1/workspaces/{workspace}/tools:from-openapi',
+  'POST /api/v1/workspaces/{workspace}/tools/{slug}:test',
+  'GET /api/v1/workspaces/{workspace}/tool-credentials',
+] as const;
+for (const served of servedByT8_2) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy: 'T8.2' } as unknown as PendingRoute;
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 

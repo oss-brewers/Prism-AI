@@ -282,6 +282,17 @@ Prism.Studio.ErrorKind.Unavailable = 12 -> Prism.Studio.ErrorKind
 Prism.Studio.ErrorKind.Unexpected = 0 -> Prism.Studio.ErrorKind
 Prism.Studio.ErrorKind.Unprocessable = 8 -> Prism.Studio.ErrorKind
 Prism.Studio.ErrorKind.Validation = 1 -> Prism.Studio.ErrorKind
+Prism.Studio.Extensions.BuiltinTool
+Prism.Studio.Extensions.BuiltinTool.<Clone>$() -> Prism.Studio.Extensions.BuiltinTool!
+Prism.Studio.Extensions.BuiltinTool.BuiltinTool(string! Slug, System.Text.Json.JsonElement Settings, Prism.Studio.Plans.ToolDescriptorPlan! Descriptor) -> void
+Prism.Studio.Extensions.BuiltinTool.Deconstruct(out string! Slug, out System.Text.Json.JsonElement Settings, out Prism.Studio.Plans.ToolDescriptorPlan! Descriptor) -> void
+Prism.Studio.Extensions.BuiltinTool.Descriptor.get -> Prism.Studio.Plans.ToolDescriptorPlan!
+Prism.Studio.Extensions.BuiltinTool.Descriptor.init -> void
+Prism.Studio.Extensions.BuiltinTool.Equals(Prism.Studio.Extensions.BuiltinTool? other) -> bool
+Prism.Studio.Extensions.BuiltinTool.Settings.get -> System.Text.Json.JsonElement
+Prism.Studio.Extensions.BuiltinTool.Settings.init -> void
+Prism.Studio.Extensions.BuiltinTool.Slug.get -> string!
+Prism.Studio.Extensions.BuiltinTool.Slug.init -> void
 Prism.Studio.Extensions.GuardrailActivation
 Prism.Studio.Extensions.GuardrailActivation.<Clone>$() -> Prism.Studio.Extensions.GuardrailActivation!
 Prism.Studio.Extensions.GuardrailActivation.Deconstruct(out Prism.Studio.WorkspaceId Workspace, out System.IServiceProvider! Services) -> void
@@ -311,6 +322,8 @@ Prism.Studio.Extensions.IStudioPlugin
 Prism.Studio.Extensions.IStudioPlugin.Id.get -> string!
 Prism.Studio.Extensions.IStudioPlugin.Register(Prism.Studio.Extensions.StudioPluginBuilder! builder) -> void
 Prism.Studio.Extensions.IToolSource
+Prism.Studio.Extensions.IToolSource.BuiltIns.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Extensions.BuiltinTool!>!
+Prism.Studio.Extensions.IToolSource.Check(Prism.Studio.Plans.ToolPlan! tool) -> System.Collections.Generic.IReadOnlyList<string!>!
 Prism.Studio.Extensions.IToolSource.CreateAsync(Prism.Studio.Plans.ToolPlan! tool, Prism.Studio.Extensions.ToolActivation! activation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Microsoft.Extensions.AI.AIFunction!>
 Prism.Studio.Extensions.IToolSource.Kind.get -> string!
 Prism.Studio.Extensions.IToolSource.SettingsSchema.get -> System.Text.Json.JsonElement
@@ -2031,6 +2044,9 @@ override Prism.Studio.Effects.RuntimeTimer.ToString() -> string!
 override Prism.Studio.Error.Equals(object? obj) -> bool
 override Prism.Studio.Error.GetHashCode() -> int
 override Prism.Studio.Error.ToString() -> string!
+override Prism.Studio.Extensions.BuiltinTool.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.BuiltinTool.GetHashCode() -> int
+override Prism.Studio.Extensions.BuiltinTool.ToString() -> string!
 override Prism.Studio.Extensions.GuardrailActivation.Equals(object? obj) -> bool
 override Prism.Studio.Extensions.GuardrailActivation.GetHashCode() -> int
 override Prism.Studio.Extensions.GuardrailActivation.ToString() -> string!
@@ -2387,6 +2403,8 @@ static Prism.Studio.Effects.RuntimeTimer.operator !=(Prism.Studio.Effects.Runtim
 static Prism.Studio.Effects.RuntimeTimer.operator ==(Prism.Studio.Effects.RuntimeTimer? left, Prism.Studio.Effects.RuntimeTimer? right) -> bool
 static Prism.Studio.Error.operator !=(Prism.Studio.Error? left, Prism.Studio.Error? right) -> bool
 static Prism.Studio.Error.operator ==(Prism.Studio.Error? left, Prism.Studio.Error? right) -> bool
+static Prism.Studio.Extensions.BuiltinTool.operator !=(Prism.Studio.Extensions.BuiltinTool? left, Prism.Studio.Extensions.BuiltinTool? right) -> bool
+static Prism.Studio.Extensions.BuiltinTool.operator ==(Prism.Studio.Extensions.BuiltinTool? left, Prism.Studio.Extensions.BuiltinTool? right) -> bool
 static Prism.Studio.Extensions.GuardrailActivation.operator !=(Prism.Studio.Extensions.GuardrailActivation? left, Prism.Studio.Extensions.GuardrailActivation? right) -> bool
 static Prism.Studio.Extensions.GuardrailActivation.operator ==(Prism.Studio.Extensions.GuardrailActivation? left, Prism.Studio.Extensions.GuardrailActivation? right) -> bool
 static Prism.Studio.Extensions.SolutionTemplate.operator !=(Prism.Studio.Extensions.SolutionTemplate? left, Prism.Studio.Extensions.SolutionTemplate? right) -> bool

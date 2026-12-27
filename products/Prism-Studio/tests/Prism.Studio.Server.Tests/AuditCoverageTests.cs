@@ -36,6 +36,16 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         [$"POST {Ws}/runs/{{run}}/inputs/{{requestId}}"] = (null, "Prism-Agents records the answer with the person who gave it"),
         [$"POST {Ws}/inbox/{{id}}/decision"] = (null, "Prism-Agents records approval.decide with the decider"),
         [$"POST {Ws}/inbox/{{id}}/answer"] = (null, "Prism-Agents records the answer with the person who gave it"),
+        [$"POST {Ws}/tools"] = ("studio.catalogue.changed", null),
+        [$"PUT {Ws}/tools/{{slug}}"] = ("studio.catalogue.changed", null),
+        [$"DELETE {Ws}/tools/{{slug}}"] = ("studio.catalogue.changed", null),
+        [$"POST {Ws}/tools/{{slug}}:enable"] = ("studio.catalogue.changed", null),
+        [$"POST {Ws}/tools/{{slug}}:disable"] = ("studio.catalogue.changed", null),
+        [$"POST {Ws}/tools/{{slug}}:test"] = (null, "a trial call that changes nothing of the workspace; its answer holds no secret"),
+        [$"POST {Ws}/tools:from-openapi"] = (null, "keeps a description as a blob to choose operations from; the tools registered from it are recorded"),
+        [$"PUT {Ws}/tool-credentials/{{name}}"] = ("studio.secret.set", null),
+        [$"DELETE {Ws}/tool-credentials/{{name}}"] = ("studio.secret.deleted", null),
+        [$"POST {Ws}/tool-credentials/{{name}}:test"] = (null, "a trial call through a tool that changes nothing of the workspace; its answer holds no secret"),
         [$"PUT {Ws}/guardrails/{{slug}}"] = ("studio.catalogue.changed", null),
         [$"PUT {Ws}/sandboxes/{{slug}}"] = ("studio.catalogue.changed", null),
         [$"DELETE {Ws}/sandboxes/{{slug}}"] = ("studio.catalogue.changed", null),
@@ -150,6 +160,10 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         await Expect(rig, "studio.secret.set", HttpMethod.Put, "secrets/orders-api", ServerRig.Admin, new { value = Marker });
         await Expect(rig, "studio.secret.rotated", HttpMethod.Put, "secrets/orders-api", ServerRig.Admin, new { value = Marker + "-2" });
         await Expect(rig, "studio.secret.deleted", HttpMethod.Delete, "secrets/orders-api", ServerRig.Admin);
+        await Expect(rig, "studio.catalogue.changed", HttpMethod.Post, "tools", ServerRig.Admin, new { slug = "orders", request = new { method = "GET", url = "https://orders.example/" } });
+        await Expect(rig, "studio.catalogue.changed", HttpMethod.Delete, "tools/orders", ServerRig.Admin);
+        await Expect(rig, "studio.secret.set", HttpMethod.Put, "tool-credentials/orders-key", ServerRig.Admin, new { kind = "bearer", value = Marker });
+        await Expect(rig, "studio.secret.deleted", HttpMethod.Delete, "tool-credentials/orders-key", ServerRig.Admin);
         await Expect(rig, "studio.catalogue.changed", HttpMethod.Put, "sandboxes/py", ServerRig.Admin, new { isolation = "UserSpaceKernel" });
         await Expect(rig, "studio.catalogue.changed", HttpMethod.Delete, "sandboxes/py", ServerRig.Admin);
         await Expect(rig, "studio.workspace.deleted", HttpMethod.Delete, "/api/v1/workspaces/acme", ServerRig.OwnerKey);

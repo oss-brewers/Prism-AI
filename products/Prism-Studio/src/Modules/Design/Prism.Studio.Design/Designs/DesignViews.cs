@@ -79,7 +79,19 @@ public sealed record DraftHistoryView(long Revision, string DocumentHash, DateTi
 public sealed record FindingCounts(int Error, int Warning, int Info);
 
 /// <summary>The answer of <c>draft:validate</c> (L09, section 2.2).</summary>
-public sealed record ValidationResultView(string ForHash, IReadOnlyList<int> PassesRun, FindingCounts Counts, IReadOnlyList<FindingView> Findings);
+public sealed record ValidationResultView(string ForHash, IReadOnlyList<int> PassesRun, FindingCounts Counts, IReadOnlyList<FindingView> Findings)
+{
+    /// <summary>The catalogue items whose registration changed since the latest version pinned them: published again, the draft uses the newer.</summary>
+    public IReadOnlyList<NewerRegistrationView> Newer { get; init; } = [];
+}
+
+/// <summary>A catalogue item the latest version pinned at a registration that has changed since (T8.2).</summary>
+/// <param name="Kind"><c>tool</c>.</param>
+/// <param name="Slug">The item.</param>
+/// <param name="Pinned">The registration the version pinned.</param>
+/// <param name="Current">The registration the catalogue holds now, which a new publication would pin.</param>
+/// <param name="Version">The version that pinned it.</param>
+public sealed record NewerRegistrationView(string Kind, string Slug, string Pinned, string Current, int Version);
 
 /// <summary>The body of <c>POST /solutions</c>.</summary>
 public sealed record SolutionBody

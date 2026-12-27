@@ -153,7 +153,7 @@ internal sealed class CatalogueRefRule() : CanvasRule("CNV-503", 5, FindingSever
         foreach (var named in Named.All(context, "catalogue"))
         {
             var kind = named.Accepts.Arguments[0];
-            if (catalogue.Find(kind, named.Value) is not { Usable: true })
+            if (catalogue.Holds(kind) && catalogue.Find(kind, named.Value) is not { Usable: true })
             {
                 context.Add(named.At.Node.Id, named.Pointer, ("item", named.Value), ("kind", kind));
             }
@@ -235,12 +235,12 @@ internal sealed class ToolCredentialRule() : CanvasRule("CNV-506", 5, FindingSev
 
         foreach (var named in Named.All(context, "catalogue").Where(n => n.Accepts.Arguments[0] == "tool"))
         {
-            if (catalogue.Find("tool", named.Value) is not { Credential: { } kind })
+            if (catalogue.Find("tool", named.Value) is not { Credential: { } kind } tool)
             {
                 continue;
             }
 
-            var set = named.Config.TryGetProperty("credential", out var c) && c.ValueKind == JsonValueKind.String ? c.GetString() : null;
+            var set = named.Config.TryGetProperty("credential", out var c) && c.ValueKind == JsonValueKind.String ? c.GetString() : tool.DefaultCredential;
             if (set is null || !catalogue.Secrets.TryGetValue(set, out var has) || !string.Equals(has, kind, StringComparison.Ordinal))
             {
                 context.Add(named.At.Node.Id, named.At.Pointer + "/config/credential", ("tool", named.Value), ("kind", kind), ("credential", set ?? string.Empty));
@@ -275,7 +275,7 @@ internal sealed class SecretExistsRule() : CanvasRule("CNV-508", 5, FindingSever
 {
     public override void Check(RuleContext context)
     {
-        if (context.Validation.Catalogue is not { } catalogue)
+        if (context.Validation.Catalogue is not { } catalogue || !catalogue.Holds("secret"))
         {
             return;
         }

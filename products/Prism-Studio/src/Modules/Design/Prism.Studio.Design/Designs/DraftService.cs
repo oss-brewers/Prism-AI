@@ -62,8 +62,10 @@ public sealed class DraftEvents
 /// <summary>Drafts (T5.6; L09, sections 2.1, 2.2 and 5): read, saved as they are edited against the hash they were based on, never silently
 /// overwritten, locked by one person at a time, validated by the server with the findings kept for the hash they are for, and their history.</summary>
 public sealed class DraftService(StudioDataSource source, IWorkspaceContext context, SolutionService solutions, INodeCatalogueProvider nodes,
-    ICapabilityReader capabilities, IPolicyReader policies, DraftEvents events, TimeProvider time)
+    ICapabilityReader capabilities, IPolicyReader policies, DraftEvents events, TimeProvider time, IEnumerable<ICatalogueIndexReader> catalogues)
 {
+    private readonly ICatalogueIndexReader? _catalogue = catalogues.FirstOrDefault();
+
     /// <summary>How long a lock lasts unless it is renewed.</summary>
     public static readonly TimeSpan LockTime = TimeSpan.FromMinutes(2);
 
@@ -224,7 +226,8 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
             document = draft.Document;
         }
 
-        var report = new CanvasValidator().Validate(document, await ContextAsync(found.Value, ct));
+        var listing = _catalogue is null ? null : await _catalogue.ListAsync(ct);
+        var report = new CanvasValidator().Validate(document, await ContextAsync(found.Value, ct, listing: listing));
         var hash = report.DocumentHash ?? string.Empty;
         var findings = report.Findings.Select(Finding).ToList();
         if (store && hash.Length == 64)
@@ -239,7 +242,37 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
         }
 
         var counts = new FindingCounts(findings.Count(f => f.Severity == "error"), findings.Count(f => f.Severity == "warning"), findings.Count(f => f.Severity == "info"));
-        return new ValidationResultView(hash, [1, 2, 3, 4, 5, 6], counts, findings);
+        return new ValidationResultView(hash, [1, 2, 3, 4, 5, 6], counts, findings) { Newer = await NewerAsync(found.Value, listing, ct) };
+    }
+
+    // The catalogue items the latest version pinned whose registration has changed since: the draft, published again, would use the newer one.
+    private async Task<IReadOnlyList<NewerRegistrationView>> NewerAsync(DesignRow design, CatalogueListing? listing, CancellationToken ct)
+    {
+        if (listing is null || design.Latest is not { } latest)
+        {
+            return [];
+        }
+
+        await using var tx = await source.BeginForAsync(context.RequireWorkspace(), ct);
+        await using var read = tx.Command("SELECT pins FROM prism_studio.design_versions WHERE design_id = @id AND number = @number");
+        read.Parameters.AddWithValue("id", design.Id);
+        read.Parameters.AddWithValue("number", latest);
+        if (await read.ExecuteScalarAsync(ct) is not string pins || JsonNode.Parse(pins)?["tools"] is not JsonObject tools)
+        {
+            return [];
+        }
+
+        var newer = new List<NewerRegistrationView>();
+        foreach (var (slug, pinned) in tools.OrderBy(t => t.Key, StringComparer.Ordinal))
+        {
+            var was = pinned?.GetValue<string>();
+            if (listing.Items.FirstOrDefault(i => i.Kind == "tool" && i.Slug == slug) is { Hash: { } now } && was is not null && now != was)
+            {
+                newer.Add(new NewerRegistrationView("tool", slug, was, now, latest));
+            }
+        }
+
+        return newer;
     }
 
     /// <summary>Takes or renews the draft's lock; an administrator may take it over from another person.</summary>
@@ -341,8 +374,9 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
         return found.IsSuccess ? found.Value.Id : found.Error;
     }
 
-    internal async Task<ValidationContext> ContextAsync(DesignRow design, CancellationToken ct, PublicationStage stage = PublicationStage.Draft)
+    internal async Task<ValidationContext> ContextAsync(DesignRow design, CancellationToken ct, PublicationStage stage = PublicationStage.Draft, CatalogueListing? listing = null)
     {
+        listing ??= _catalogue is null ? null : await _catalogue.ListAsync(ct);
         var caps = await capabilities.ReadAsync(ct);
         var catalogue = nodes.Catalogue;
         var principal = context.RequirePrincipal();
@@ -364,10 +398,26 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
             Capabilities = caps.Deployment,
             WorkspaceCapabilities = caps.Workspace,
             Solution = index,
+            Catalogue = listing is null ? null : Index(listing),
             Policy = new PolicyJudge(await policies.GetEffectiveAsync(ct)),
             Stage = stage,
         };
     }
+
+    private static CatalogueIndex Index(CatalogueListing listing) => new()
+    {
+        Kinds = listing.Kinds,
+        Secrets = listing.Secrets,
+        Items = [.. listing.Items.Select(i => new CatalogueItem(i.Kind, i.Slug)
+        {
+            Usable = i.Usable,
+            ModelNames = i.ModelNames,
+            Risk = i.Risk,
+            Host = i.Host,
+            Credential = i.CredentialKind,
+            DefaultCredential = i.DefaultCredential,
+        })],
+    };
 
     private async Task<Dictionary<Guid, JsonNode>> DocumentsAsync(WorkspaceId workspace, Guid[] designs, CancellationToken ct)
     {

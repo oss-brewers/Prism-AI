@@ -74,6 +74,21 @@ public sealed partial class HttpToolSource(GuardedHttpClientFactory? clients = n
         }
     }
 
+    /// <inheritdoc />
+    public IReadOnlyList<string> Check(ToolPlan tool)
+    {
+        ArgumentNullException.ThrowIfNull(tool);
+        try
+        {
+            _ = Read(tool);
+            return [];
+        }
+        catch (AgentBuildException failure)
+        {
+            return [failure.Error.Message];
+        }
+    }
+
     private static string Cut(string text) => text.Length <= MaxReportedBody ? text : text[..MaxReportedBody];
 
     // The settings, and every argument of the schema placed somewhere: an argument the settings do not place is refused now, not at call time.

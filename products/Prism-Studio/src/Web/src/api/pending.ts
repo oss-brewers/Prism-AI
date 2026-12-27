@@ -262,22 +262,6 @@ export interface ModelSettingsChange {
 
 export type Risk = 'ReadOnly' | 'StateChanging' | 'Destructive';
 
-/** A tool of the catalogue (STU-CAT-4): its risk and whether a call waits for approval under the workspace's policy. */
-export interface ToolEntry {
-  id: string;
-  slug: string;
-  name: string;
-  description?: string;
-  risk: Risk;
-  source: 'openapi' | 'http' | 'mcp' | 'builtin' | string;
-  /** Whether a call waits for a person under the policy, and the rule that says so. */
-  waitsForApproval: boolean;
-  approvalRule?: string;
-  inputSchema?: Record<string, unknown>;
-  request?: { method: string; url: string; headers?: Record<string, string> };
-  credential?: string;
-}
-
 export interface McpServer {
   id: string;
   slug: string;
@@ -615,20 +599,6 @@ export interface pendingPaths {
   };
 
   // Catalogue (design 08, section 2.3)
-  '/api/v1/workspaces/{workspace}/tools': {
-    parameters: Params<Ws>;
-    get: Read<Params<Ws, PageQuery>, Page<ToolEntry>>;
-    post: Write<Params<Ws>, { name: string; request?: ToolEntry['request']; operation?: string; source?: string; risk?: Risk; inputSchema?: Record<string, unknown> }, ToolEntry, 201>;
-  };
-  '/api/v1/workspaces/{workspace}/tools:from-openapi': {
-    parameters: Params<Ws>;
-    post: Write<Params<Ws>, { url?: string; document?: string }, Page<{ id: string; method: string; path: string; summary?: string; risk: Risk }>>;
-  };
-  '/api/v1/workspaces/{workspace}/tools/{tool}:test': {
-    parameters: Params<Ws & { tool: string }>;
-    post: Write<Params<Ws & { tool: string }>, { arguments: Record<string, unknown> }, { status: string; result?: unknown; durationMs: number }>;
-  };
-  '/api/v1/workspaces/{workspace}/tool-credentials': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<Item>> };
   '/api/v1/workspaces/{workspace}/mcp-servers': {
     parameters: Params<Ws>;
     get: Read<Params<Ws>, Page<McpServer>>;
@@ -803,11 +773,6 @@ export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}:export', servedBy: 'T12.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions:import', servedBy: 'T12.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate', servedBy: 'T10.4' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/tools', servedBy: 'T8.2' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/tools', servedBy: 'T8.2' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/tools:from-openapi', servedBy: 'T8.2' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/tools/{tool}:test', servedBy: 'T8.2' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/tool-credentials', servedBy: 'T8.2' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/mcp-servers', servedBy: 'T8.3' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/mcp-servers', servedBy: 'T8.3' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/mcp-servers/{server}:refresh', servedBy: 'T8.3' },

@@ -20,7 +20,21 @@ public interface IToolSource
 
     /// <summary>Tries the tool with its test arguments; never returns a secret or more than 2,000 characters of a body.</summary>
     ValueTask<ToolTestResult> TestAsync(ToolPlan tool, ToolActivation activation, CancellationToken ct);
+
+    /// <summary>What is wrong with a tool's registration beyond its settings' schema, such as an argument that the settings do not place
+    /// (T8.2); empty when nothing is. The catalogue refuses a registration with a fault, so that a run never meets it.</summary>
+    IReadOnlyList<string> Check(ToolPlan tool) => [];
+
+    /// <summary>The tools this source offers ready-made, which the catalogue seeds for each workspace as rows that can be disabled and not
+    /// edited (T8.2).</summary>
+    IReadOnlyList<BuiltinTool> BuiltIns => [];
 }
+
+/// <summary>A ready-made tool of a source, as the catalogue seeds it.</summary>
+/// <param name="Slug">Its slug in the catalogue.</param>
+/// <param name="Settings">The source's settings for it.</param>
+/// <param name="Descriptor">What the model sees, and how the tool is governed.</param>
+public sealed record BuiltinTool(string Slug, JsonElement Settings, ToolDescriptorPlan Descriptor);
 
 /// <summary>What a tool source is given for one run.</summary>
 public sealed record ToolActivation(WorkspaceId Workspace, IServiceProvider Services)

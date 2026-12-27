@@ -9,7 +9,8 @@ import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useParams } from 'react-router';
 import { api } from '@/api/client';
 import { key } from '@/api/keys';
-import type { McpServer, Risk, ToolEntry } from '@/api/pending';
+import type { McpServer } from '@/api/pending';
+import { asTool, asToolTest, type Risk, type ToolEntry } from '@/api/tools';
 import { formatDuration } from '@/lib/format';
 import { atLeast, useRequiredWorkspace } from '@/lib/session';
 import { SchemaFields } from '@/forms/SchemaFields';
@@ -48,10 +49,12 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void })
   const client = useQueryClient();
   const ws = useRequiredWorkspace().slug;
   const [address, setAddress] = useState('');
-  const [operations, setOperations] = useState<{ id: string; method: string; path: string; summary?: string; risk: Risk }[] | null>(null);
+  const [operations, setOperations] = useState<{ id: string; method: string; path: string; summary?: string | null; risk: Risk | string }[] | null>(null);
+  const [description, setDescription] = useState('');
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const read = async (body: { url?: string; document?: string }) => {
     const found = (await api.POST('/api/v1/workspaces/{workspace}/tools:from-openapi', { params: { path: { workspace: ws } }, body })).data!;
+    setDescription(found.document);
     setOperations(found.items);
     setPicked(new Set(found.items.filter((o) => o.risk === 'ReadOnly').map((o) => o.id)));
   };
@@ -61,7 +64,7 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void })
       onSubmit={async () => {
         if (!operations) { await read({ url: address.trim() }); return false; }
         for (const o of operations.filter((x) => picked.has(x.id))) {
-          await api.POST('/api/v1/workspaces/{workspace}/tools', { params: { path: { workspace: ws } }, body: { name: o.summary ?? o.id, operation: o.id, source: 'openapi', risk: o.risk } });
+          await api.POST('/api/v1/workspaces/{workspace}/tools', { params: { path: { workspace: ws } }, body: { name: o.summary ?? o.id, document: description, operation: o.id, source: 'openapi', risk: o.risk } });
         }
         void client.invalidateQueries({ queryKey: key(ws, 'tools') });
         return true;
@@ -121,7 +124,7 @@ export function ToolsList() {
   const [dialog, setDialog] = useState<'import' | 'request' | null>(null);
   const tools = useQuery({
     queryKey: key(ws, 'tools', 'list'),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/tools', { signal, params: { path: { workspace: ws } } })).data!,
+    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/tools', { signal, params: { path: { workspace: ws } } })).data!.items.map(asTool),
   });
   return (
     <div>
@@ -131,11 +134,11 @@ export function ToolsList() {
           <Button onClick={() => setDialog('request')}>{t('catalogue.tools.request.title')}</Button>
         </div>
       )}
-      {tools.isPending ? <SkeletonRows rows={3} label={t('app.loading')} /> : tools.error ? <ErrorState error={tools.error} onRetry={() => void tools.refetch()} /> : (tools.data?.items ?? []).length === 0 ? (
+      {tools.isPending ? <SkeletonRows rows={3} label={t('app.loading')} /> : tools.error ? <ErrorState error={tools.error} onRetry={() => void tools.refetch()} /> : (tools.data ?? []).length === 0 ? (
         <EmptyState title={t('catalogue.tools.none')} compact />
       ) : (
         <ul className={styles.list} aria-label={t('catalogue.tab.tools')}>
-          {tools.data!.items.map((tool) => (
+          {tools.data!.map((tool) => (
             <li key={tool.id} className={styles.item}>
               <span>
                 <RouterLink to={`/w/${ws}/catalogue/tools/${tool.slug}`}><Text weight="semibold">{tool.name}</Text></RouterLink>
@@ -162,14 +165,14 @@ export function ToolPage() {
   const ws = useRequiredWorkspace().slug;
   const tools = useQuery({
     queryKey: key(ws, 'tools', 'list'),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/tools', { signal, params: { path: { workspace: ws } } })).data!,
+    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/tools', { signal, params: { path: { workspace: ws } } })).data!.items.map(asTool),
   });
   const [args, setArgs] = useState<Record<string, unknown>>({});
   const test = useMutation({
-    mutationFn: async () => (await api.POST('/api/v1/workspaces/{workspace}/tools/{tool}:test', { params: { path: { workspace: ws, tool: slug } }, body: { arguments: args } })).data!,
+    mutationFn: async () => asToolTest((await api.POST('/api/v1/workspaces/{workspace}/tools/{slug}:test', { params: { path: { workspace: ws, slug } }, body: { arguments: args } })).data!),
   });
   if (tools.isPending) return <SkeletonRows rows={3} label={t('app.loading')} />;
-  const tool: ToolEntry | undefined = tools.data?.items.find((x) => x.slug === slug);
+  const tool: ToolEntry | undefined = tools.data?.find((x) => x.slug === slug);
   if (!tool) return <ErrorState error={tools.error ?? new Error('not found')} />;
   return (
     <div className={styles.grid}>
@@ -184,7 +187,7 @@ export function ToolPage() {
         <Subtitle2 as="h2">{t('catalogue.tools.test')}</Subtitle2>
         <SchemaFields schema={tool.inputSchema} value={args} onChange={setArgs} />
         <span><Button icon={<PlayRegular />} disabled={test.isPending} onClick={() => test.mutate()}>{t('catalogue.tools.runTest')}</Button></span>
-        {test.data && <><Caption1>{t('catalogue.tools.result', { status: test.data.status, time: formatDuration(test.data.durationMs) })}</Caption1><CodeBlock code={JSON.stringify(test.data.result, null, 2)} language="json" /></>}
+        {test.data && <><Caption1>{t('catalogue.tools.result', { status: test.data.succeeded ? 'ok' : `failed${test.data.status ? ` (${test.data.status})` : ''}`, time: formatDuration(test.data.durationMs) })}</Caption1><CodeBlock code={test.data.result} language="json" /></>}
         {test.error && <ErrorState error={test.error} compact />}
       </Card>
     </div>

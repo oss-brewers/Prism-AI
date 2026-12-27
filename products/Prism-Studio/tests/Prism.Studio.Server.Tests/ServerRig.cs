@@ -132,6 +132,7 @@ public sealed class ServerRig : IAsyncDisposable
         services.AddPrismStudioServer();
         services.AddPrismStudioOperate();
         services.AddPrismStudioCatalogue();
+        services.AddSingleton<Prism.Studio.Extensions.IToolSource, StubHttpToolSource>();
         services.AddPrismStudioDesign();
         services.AddPrismStudioPublishing();
         builder.Configuration["Prism:Studio:Identity:Registration"] = "Open";
@@ -264,4 +265,22 @@ public sealed class LogCapture : ILoggerProvider
             }
         }
     }
+}
+
+/// <summary>The <c>http</c> tool source as the catalogue sees it in these tests: its schema, without calling anything. The runtime's own source is the
+/// runtime role's (T8.2).</summary>
+public sealed class StubHttpToolSource : Prism.Studio.Extensions.IToolSource
+{
+    public string Kind => "http";
+
+    public JsonElement SettingsSchema { get; } = JsonElement.Parse("""
+        { "type": "object", "required": ["method", "url"], "properties": {
+            "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] }, "url": { "type": "string", "pattern": "^https?://" } } }
+        """);
+
+    public ValueTask<Microsoft.Extensions.AI.AIFunction> CreateAsync(Prism.Studio.Plans.ToolPlan tool, Prism.Studio.Extensions.ToolActivation activation, CancellationToken ct) =>
+        throw new NotSupportedException();
+
+    public ValueTask<Prism.Studio.Extensions.ToolTestResult> TestAsync(Prism.Studio.Plans.ToolPlan tool, Prism.Studio.Extensions.ToolActivation activation, CancellationToken ct) =>
+        ValueTask.FromResult(new Prism.Studio.Extensions.ToolTestResult(true, "stubbed") { Status = 200 });
 }
