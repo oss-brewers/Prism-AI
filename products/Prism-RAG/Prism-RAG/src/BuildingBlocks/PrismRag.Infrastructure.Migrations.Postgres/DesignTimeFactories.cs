@@ -119,10 +119,10 @@ public static class ModuleContexts
     public const string PlatformModule = "platform";
 
     /// <summary>
-    /// The platform's audit log: written by every workspace and read across them by platform administrators, and
-    /// append-only; a record's <c>workspace_id</c> says where it happened and isolates nothing.
+    /// The platform's tables whose tenant column isolates nothing: none since the audit log left (C3.5). The tenants
+    /// table is keyed by <c>tenant_id</c> and is the operator's, outside every tenant's scope.
     /// </summary>
-    public static IReadOnlyList<string> PlatformUnisolatedTables { get; } = ["audit_events"];
+    public static IReadOnlyList<string> PlatformUnisolatedTables { get; } = [];
 
     /// <summary>The name the models module's migrations were recorded under, until C2.3 removed the module and dropped its tables.</summary>
     public const string ModelsModule = "models";

@@ -1,4 +1,5 @@
 using PrismRag.Abstractions.Operations;
+using PrismRag.Platform.Contracts;
 using System.Net;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
@@ -67,40 +68,38 @@ public sealed class DeletionCompletenessTests(PostgresFixture server) : IAsyncLi
         keptStays.Complete.Should().BeFalse("another dataset keeps its documents");
     }
 
-    [Fact(Skip = "Workspace deletion left with the Identity module (C3.4); the test returns on tenant erasure under admin/tenants in C3.5.")]
-    public async Task After_workspace_deletion__no_row_index_record_message_or_blob_remains__and_another_workspace_keeps_its_own()
+    [Fact]
+    public async Task After_a_tenants_erasure__no_row_index_record_key_or_blob_remains__its_credentials_are_refused__and_another_tenant_keeps_its_own()
     {
         var owner = await _api.SignUpAsync("Owner");
-        var team = await DataLifecycleApi.TeamAsync(owner, "Doomed workspace");
+        var team = await DataLifecycleApi.TeamAsync(owner, "Doomed tenant");
         await DataLifecycleApi.ModelsAsync(owner, team);
         var (dataset, _) = await DataLifecycleApi.DatasetAsync(owner, team);
-        await IndexedAsync(owner, team, dataset, "notes.txt", "The workspace notes speak of the copper mine and its tunnels.");
-        var assistant = await DataLifecycleApi.AssistantAsync(owner, team, "Helper");
-        _script.Answer("The copper mine has three tunnels.");
-        (await owner.Browser.PostAsync($"/api/v1/assistants/{assistant}/completions", new { question = "How many tunnels?", stream = false })).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await _api.ScalarAsync("SELECT count(*) FROM messages WHERE workspace_id = @p0", team.Value)).Should().BeGreaterThan(0);
+        await IndexedAsync(owner, team, dataset, "notes.txt", "The tenant's notes speak of the copper mine and its tunnels.");
+        owner.Browser.Workspace = team;
+        (await owner.Browser.PostAsync("/api/v1/api-keys", new { name = "doomed", scopes = new[] { "datasets:read" } })).StatusCode.Should().Be(HttpStatusCode.Created);
         await DataLifecycleApi.ModelsAsync(owner, owner.Personal);
         var (elsewhere, _) = await DataLifecycleApi.DatasetAsync(owner, owner.Personal);
-        var keptDocument = await IndexedAsync(owner, owner.Personal, elsewhere, "own.txt", "The personal workspace keeps its own notes on gardening.");
+        var keptDocument = await IndexedAsync(owner, owner.Personal, elsewhere, "own.txt", "The personal tenant keeps its own notes on gardening.");
         var before = await CheckAsync("workspace", team.ToString(), team);
 
-        owner.Browser.Workspace = null;
-        (await owner.Browser.SendAsync(HttpMethod.Delete, $"/api/v1/workspaces/{team}", null)).StatusCode.Should().Be(HttpStatusCode.Accepted);
+        (await _administrator.Browser.PostAsync($"/api/v1/admin/tenants/{team}:erase", null)).StatusCode.Should().Be(HttpStatusCode.Accepted);
+        owner.Browser.Workspace = team;
+        var refused = await owner.Browser.GetAsync("/api/v1/datasets");
         await Eventually.BecomesTrueAsync(
-            async () => await _api.ScalarAsync("SELECT count(*) FROM audit_events WHERE action = 'workspace.deletion_completed' AND target_id = @p0", team.ToString()) > 0,
-            "the deletion job records its completion",
+            async () => (await DataLifecycleApi.ReadAsync<TenantResponse>(await _administrator.Browser.GetAsync($"/api/v1/admin/tenants/{team}"))).State == TenantStates.Active,
+            "the erasure job removes the tenant's row when it ends",
             TimeSpan.FromMinutes(2),
             Cancellation);
         var after = await CompleteAsync("workspace", team.ToString(), team);
         var other = await CheckAsync("document", keptDocument, owner.Personal, elsewhere);
 
         before.Complete.Should().BeFalse();
-        before.Remnants.Should().Contain(remnant => remnant.Location == "messages");
+        refused.StatusCode.Should().Be(HttpStatusCode.Forbidden, "an erasing tenant's credentials are refused");
         after.Remnants.Should().BeEmpty(Describe(after));
         after.Complete.Should().BeTrue();
-        (await _api.ScalarAsync("SELECT count(*) FROM messages WHERE workspace_id = @p0", team.Value)).Should().Be(0);
-        (await _api.ScalarAsync("SELECT count(*) FROM embedding_cache WHERE workspace_id = @p0", team.Value)).Should().Be(0);
-        other.Complete.Should().BeFalse("the other workspace keeps its document");
+        (await _api.ScalarAsync("SELECT count(*) FROM api_keys WHERE workspace_id = @p0", team.Value)).Should().Be(0);
+        other.Complete.Should().BeFalse("the other tenant keeps its document");
     }
 
     [Fact]
@@ -109,9 +108,11 @@ public sealed class DeletionCompletenessTests(PostgresFixture server) : IAsyncLi
         var owner = await _api.SignUpAsync("Owner");
 
         var refused = await owner.Browser.GetAsync($"/api/v1/admin/deletion-check?kind=workspace&id={owner.Personal}&workspace={owner.Personal}");
+        var notTheirs = await owner.Browser.PostAsync($"/api/v1/admin/tenants/{owner.Personal}:erase", null);
         var invalid = await DataLifecycleApi.ProblemAsync(await _administrator.Browser.GetAsync($"/api/v1/admin/deletion-check?kind=chunk&id=x&workspace={owner.Personal}"));
 
         refused.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        notTheirs.StatusCode.Should().Be(HttpStatusCode.Forbidden, "only an operator erases a tenant, even their own");
         (invalid.Status, invalid.Code).Should().Be((HttpStatusCode.BadRequest, DataLifecycleErrorCodes.InvalidTarget));
     }
 

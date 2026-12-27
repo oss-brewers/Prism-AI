@@ -12,7 +12,6 @@
     "api_keys",
     "artifact_edges",
     "artifacts",
-    "audit_events",
     "blobs",
     "chunk_overrides",
     "compilation_cache",
@@ -48,9 +47,9 @@
     "search_operations",
     "source_items",
     "sync_runs",
+    "tenant_settings",
     "upload_sessions",
     "webhook_deliveries",
-    "webhook_subscriptions",
-    "workspace_settings"
+    "webhook_subscriptions"
   ]
 }

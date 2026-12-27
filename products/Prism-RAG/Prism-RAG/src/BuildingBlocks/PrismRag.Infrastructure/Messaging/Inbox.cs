@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using PrismRag.Abstractions.Messaging;
@@ -218,6 +219,19 @@ public static class MessagingServiceCollectionExtensions
         }
 
         services.AddSingleton(options ?? new OutboxOptions());
+
+        // Audit records (L09, section 8): to the outbox where there is a database, straight to the sink where there is
+        // none; the log is the sink unless the host registers its own.
+        services.TryAddSingleton<PrismRag.Abstractions.Hosting.IKnowledgeAuditSink, LoggingAuditSink>();
+        if (services.Any(descriptor => descriptor.ServiceType == typeof(Persistence.PersistenceOptions)))
+        {
+            services.TryAddSingleton<PrismRag.Abstractions.Hosting.IAuditRecorder, OutboxAuditRecorder>();
+        }
+        else
+        {
+            services.TryAddSingleton<PrismRag.Abstractions.Hosting.IAuditRecorder, DirectAuditRecorder>();
+        }
+
         if (services.Any(descriptor => descriptor.ServiceType == typeof(Persistence.PersistenceOptions)))
         {
             services.AddSingleton<IHostedService>(provider => Selected<IEventBus>(provider) is { } bus && Selected<IJobQueue>(provider) is { } queue

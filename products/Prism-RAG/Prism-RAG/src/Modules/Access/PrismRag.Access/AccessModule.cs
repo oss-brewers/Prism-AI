@@ -44,6 +44,7 @@ public static class AccessModule
         services.AddScoped<IGrantLookup, GrantLookup>();
         services.AddScoped<ResourceGrantService>();
         services.AddScoped<ApiKeyService>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Operations.IWorkspaceDataEraser, AccessDataEraser>());
         services.AddScoped<GrantsAuthorizer>();
         services.AddScoped<IKnowledgeAuthorizer>(provider => provider.GetRequiredService<GrantsAuthorizer>());
         services.AddScoped<HttpPrincipalAccessor>();

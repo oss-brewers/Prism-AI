@@ -14,3 +14,7 @@ adapting package moves it into place.
 ## Received (Prism-RAG C3.6, 2026-12-27)
 
 `Received/PrismRag.Platform.Tests`: the tests of the sandbox administration and of `SettingsSchemaCheck` (`SandboxAdministrationTests.cs`, `SettingsSchemaCheckTests.cs`, `UnboundedSettingTests.cs`). Moved by `git mv` from `products/Prism-RAG/Prism-RAG`, source files only; namespaces as they were; nothing here is compiled (`Received/**`).
+
+## Received (Prism-RAG C3.5, 2026-12-27)
+
+`Received/PrismRag.Platform.Tests`: the tests of the audit log (`AuditSinkTests.cs` by `git mv`; `AuditLogTests.cs`, taken out of `PlatformTests.cs`), the compliance scenario of the evidence pack, which reads and verifies the hash chain (`ComplianceScenarioTests.cs` by `git mv`), and the trace export's (`TraceExportCheckTests.cs`, from `PlatformUnitTests.cs`; `TraceExportTargetTests.cs`, from the infrastructure's `Telemetry/TelemetryProcessorsTests.cs`). `Received/PrismRag.Api.Tests/Telemetry/WorkspaceTraceExportTests.cs`: the trace export through the API host, by `git mv`. Namespaces as they were; nothing here is compiled (`Received/**`).

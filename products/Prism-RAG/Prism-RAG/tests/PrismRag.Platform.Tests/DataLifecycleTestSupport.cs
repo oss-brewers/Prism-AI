@@ -2,6 +2,7 @@ using PrismRag.Abstractions.Access;
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
@@ -71,6 +72,9 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
 
     public ApiTestHost Host { get; }
 
+    /// <summary>What the host's audit sink received.</summary>
+    public RecordingAuditSink Audit { get; private init; } = new();
+
     public IServiceProvider Services => Host.App.Services;
 
     public string Database => Host.Database;
@@ -108,10 +112,20 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
             plugins.AddRange(ScriptedCompletions.Plugins);
         }
 
+        var audit = new RecordingAuditSink();
         return new DataLifecycleApi(await ApiTestHost.StartAsync(
             server,
-            new ApiTestHostOptions { Settings = values, Plugins = plugins, Configure = script is null ? null : script.Configure },
-            Cancellation));
+            new ApiTestHostOptions
+            {
+                Settings = values,
+                Plugins = plugins,
+                Configure = builder =>
+                {
+                    script?.Configure(builder);
+                    builder.Services.AddSingleton<PrismRag.Abstractions.Hosting.IKnowledgeAuditSink>(audit);
+                },
+            },
+            Cancellation)) { Audit = audit };
     }
 
     public BrowserClient NewBrowser()

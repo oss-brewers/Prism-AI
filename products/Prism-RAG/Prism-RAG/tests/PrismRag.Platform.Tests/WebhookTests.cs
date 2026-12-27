@@ -266,11 +266,11 @@ public sealed class WebhookSubscriptionTests(PostgresFixture server)
     }
 
     [Theory]
-    [InlineData("", "https://hooks.example/a", "run.failed", "name")]
-    [InlineData("long", "https://hooks.example/a", "run.failed", "name")]
-    [InlineData("Ops", "not an address", "run.failed", "address")]
-    [InlineData("Ops", "long", "run.failed", "address")]
-    [InlineData("Ops", "https://127.0.0.1/hook", "run.failed", "address")]
+    [InlineData("", "https://hooks.example/a", "document.failed", "name")]
+    [InlineData("long", "https://hooks.example/a", "document.failed", "name")]
+    [InlineData("Ops", "not an address", "document.failed", "address")]
+    [InlineData("Ops", "long", "document.failed", "address")]
+    [InlineData("Ops", "https://127.0.0.1/hook", "document.failed", "address")]
     [InlineData("Ops", "https://hooks.example/a", "", "events")]
     public void A_subscription_request__names_each_field_that_is_wrong(string name, string address, string events, string field)
     {

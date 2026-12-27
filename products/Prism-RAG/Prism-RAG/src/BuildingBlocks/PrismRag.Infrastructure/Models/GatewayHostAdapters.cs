@@ -107,16 +107,16 @@ public sealed class KnowledgeGatewayAuthorizer : Gateway.IGatewayAuthorizer
     }
 }
 
-/// <summary>Prism Gateway's audit records go to Prism-RAG's audit sink (C2.2).</summary>
-/// <param name="sink">The audit sink.</param>
-public sealed class GatewayAuditToSink(IKnowledgeAuditSink sink) : Gateway.IGatewayAuditSink
+/// <summary>Prism Gateway's audit records go to Prism-RAG's audit trail (C2.2), and through the outbox to its sink (C3.5).</summary>
+/// <param name="sink">The audit trail.</param>
+public sealed class GatewayAuditToSink(IAuditRecorder sink) : Gateway.IGatewayAuditSink
 {
     /// <inheritdoc />
     public ValueTask WriteAsync(Gateway.GatewayAuditRecord record, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(record);
         var tenant = WorkspaceId.TryParse(record.Tenant, out var workspace) ? workspace : (WorkspaceId?)null;
-        return sink.WriteAsync(new KnowledgeAuditRecord(tenant, record.ActorKind, record.ActorId, record.Action, record.TargetKind, record.TargetId, record.Outcome, record.At)
+        return sink.RecordAsync(new KnowledgeAuditRecord(tenant, record.ActorKind, record.ActorId, record.Action, record.TargetKind, record.TargetId, record.Outcome, record.At)
         {
             TraceId = record.TraceId,
             RunId = record.RunId,

@@ -77,7 +77,7 @@ public sealed class GatewayHostInterfaceTests
     }
 
     [Fact]
-    public async Task The_gateways_audit_records__go_to_the_audit_sink()
+    public async Task The_gateways_audit_records__go_to_the_audit_trail()
     {
         var sink = new Audit();
 
@@ -108,11 +108,11 @@ public sealed class GatewayHostInterfaceTests
         public string Redact(string text, RedactionContext context) => text.Replace(from, to, StringComparison.Ordinal);
     }
 
-    private sealed class Audit : IKnowledgeAuditSink
+    private sealed class Audit : IAuditRecorder
     {
         public List<KnowledgeAuditRecord> Records { get; } = [];
 
-        public ValueTask WriteAsync(KnowledgeAuditRecord record, CancellationToken cancellationToken)
+        public ValueTask RecordAsync(KnowledgeAuditRecord record, CancellationToken cancellationToken)
         {
             Records.Add(record);
             return ValueTask.CompletedTask;

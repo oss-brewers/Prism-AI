@@ -1,0 +1,46 @@
+using System.Diagnostics.CodeAnalysis;
+
+namespace PrismRag.Platform.Contracts;
+
+/// <summary>The states of a tenant (L02, section 8).</summary>
+public static class TenantStates
+{
+    /// <summary>It works.</summary>
+    public const string Active = "active";
+
+    /// <summary>Its credentials are refused until an operator lifts the suspension.</summary>
+    public const string Suspended = "suspended";
+
+    /// <summary>Its data is being erased; its credentials are refused.</summary>
+    public const string Erasing = "erasing";
+
+    /// <summary>Whether a state is one an operator may set.</summary>
+    public static bool IsSettable(string? state) => state is Active or Suspended;
+}
+
+/// <summary>A tenant as an operator sees it.</summary>
+/// <param name="Tenant">The tenant.</param>
+/// <param name="DisplayName">Its name, if an operator gave one.</param>
+/// <param name="State">Its state.</param>
+/// <param name="UpdatedAt">When an operator last changed it; none for a tenant the deployment keeps nothing of.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record TenantResponse(string Tenant, string? DisplayName, string State, DateTimeOffset? UpdatedAt);
+
+/// <summary>A change of a tenant: its name, its state, or both.</summary>
+/// <param name="DisplayName">Its name; unchanged when not given.</param>
+/// <param name="State"><c>active</c> or <c>suspended</c>; unchanged when not given.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record UpdateTenantRequest(string? DisplayName = null, string? State = null);
+
+/// <summary>The stable codes of the tenants' errors.</summary>
+public static class TenantErrorCodes
+{
+    /// <summary>The route names no tenant.</summary>
+    public const string Invalid = "tenant.invalid";
+
+    /// <summary>The state is not one an operator may set.</summary>
+    public const string InvalidState = "tenant.invalid_state";
+
+    /// <summary>The tenant is being erased; nothing of it changes until the erasure ends.</summary>
+    public const string Erasing = "tenant.erasing";
+}

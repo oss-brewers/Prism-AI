@@ -28,7 +28,8 @@ public sealed class OutboxOptions
 }
 
 /// <summary>
-/// Sends what the outbox holds: events to the bus, jobs to the queue (design document 02, section 8.1). Every
+/// Sends what the outbox holds: events to the bus, jobs to the queue, audit records to the audit sink (design document
+/// 02, section 8.1; L09, section 8). Every
 /// host runs one. A claim locks the oldest waiting message of each ordering key and skips what another
 /// dispatcher has locked, so two dispatchers never send the same message at once and the messages of one
 /// aggregate leave in order. A message is marked sent in the transaction that claimed it; if the process dies
@@ -40,7 +41,8 @@ public sealed partial class OutboxDispatcher(
     IJobQueue queue,
     OutboxOptions options,
     TimeProvider timeProvider,
-    ILogger<OutboxDispatcher> logger) : BackgroundService
+    ILogger<OutboxDispatcher> logger,
+    PrismRag.Abstractions.Hosting.IKnowledgeAuditSink? audit = null) : BackgroundService
 {
     private const string Claim = """
         SELECT o.id, o.kind, o.type, o.destination, o.payload::text, o.workspace_id, o.trace_parent, o.occurred_at, o.attempts
@@ -213,6 +215,14 @@ public sealed partial class OutboxDispatcher(
 
     private Task SendAsync(ClaimedMessage message, CancellationToken cancellationToken)
     {
+        if (message.Kind == OutboxMessage.AuditKind)
+        {
+            var record = JsonSerializer.Deserialize<PrismRag.Abstractions.Hosting.KnowledgeAuditRecord>(message.Payload, OutboxJson.Options)
+                ?? throw new InvalidDataException($"Outbox message {message.Id} holds no audit record.");
+            // A dispatcher made without a sink, as some tests make one, has nowhere to write: the record is let go.
+            return audit is null ? Task.CompletedTask : audit.WriteAsync(record, cancellationToken).AsTask();
+        }
+
         if (message.Kind == OutboxMessage.JobKind)
         {
             var scheduled = JsonSerializer.Deserialize<ScheduledJob>(message.Payload, OutboxJson.Options)

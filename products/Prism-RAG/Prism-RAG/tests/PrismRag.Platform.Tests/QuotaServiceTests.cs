@@ -183,7 +183,7 @@ public sealed class QuotaServiceTests(PostgresFixture server)
     }
 
     [Fact]
-    public async Task Deleted_workspace__counts_nothing__and_the_sweep_removes_its_counters_and_limits_left()
+    public async Task An_erasing_tenant__counts_nothing_more()
     {
         var directory = new WorkspaceList();
         await using var platform = PlatformHarness.ForDatabase(await PlatformHarness.MigratedDatabaseAsync(server), services => services.AddSingleton<IWorkspaceDirectory>(directory));
@@ -193,24 +193,13 @@ public sealed class QuotaServiceTests(PostgresFixture server)
         await Quotas(platform).RecordAsync(deleted, QuotaKind.TokensPerMonth, 10, Cancellation);
         await Quotas(platform).SetAsync(deleted, QuotaKind.TokensPerMonth, new SetQuotaRequest(null, 100), Cancellation);
 
-        // Deleted: what it counted before stays until the sweep, and what arrives after counts nothing.
+        // Being erased: what arrives now counts nothing; the erasure removes what it counted before.
         directory.Remove(deleted);
         await Quotas(platform).RecordAsync(deleted, QuotaKind.PagesPerMonth, 3, Cancellation);
         var lateCounters = await platform.CountAsync($"SELECT count(*) FROM quota_usage WHERE workspace_id = '{deleted.Value}' AND kind = 'PagesPerMonth'");
 
-        // A workspace made while the sweep runs, so not in the list it read: its counter is newer than the pass.
-        platform.Time.Advance(TimeSpan.FromHours(1));
-        var made = directory.Add(WorkspaceId.New());
-        await Quotas(platform).RecordAsync(made, QuotaKind.TokensPerMonth, 5, Cancellation);
-        directory.Remove(made);
-        var removed = await platform.Services.GetRequiredService<QuotaSweep>().SweepAsync(Cancellation);
-
-        lateCounters.Should().Be(0, "a deleted workspace counts nothing more");
-        removed.Should().Be(2, "the deleted workspace's counter and limit go");
-        (await platform.CountAsync($"SELECT count(*) FROM quota_usage WHERE workspace_id = '{deleted.Value}'")).Should().Be(0);
-        (await platform.CountAsync($"SELECT count(*) FROM quotas WHERE workspace_id = '{deleted.Value}'")).Should().Be(0);
-        (await platform.CountAsync($"SELECT count(*) FROM quota_usage WHERE workspace_id = '{live.Value}'")).Should().Be(1, "a live workspace keeps its counters");
-        (await platform.CountAsync($"SELECT count(*) FROM quota_usage WHERE workspace_id = '{made.Value}'")).Should().Be(1, "a counter written after the sweep read the workspaces stays");
+        lateCounters.Should().Be(0, "a tenant that is being erased counts nothing more");
+        (await platform.CountAsync($"SELECT count(*) FROM quota_usage WHERE workspace_id = '{live.Value}'")).Should().Be(1, "an active tenant keeps its counters");
     }
 
     /// <summary>A directory of workspaces the test makes and deletes.</summary>

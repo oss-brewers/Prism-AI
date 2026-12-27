@@ -154,7 +154,7 @@ public sealed class AuditEndpointFilter : IEndpointFilter
         ArgumentNullException.ThrowIfNull(next);
         var answer = await next(context).ConfigureAwait(false);
         var http = context.HttpContext;
-        if (http.GetEndpoint()?.Metadata.GetMetadata<AuditedEndpoint>() is not { } audited || http.RequestServices.GetService<IKnowledgeAuditSink>() is not { } log)
+        if (http.GetEndpoint()?.Metadata.GetMetadata<AuditedEndpoint>() is not { } audited || http.RequestServices.GetService<IAuditRecorder>() is not { } log)
         {
             return answer;
         }
@@ -183,7 +183,7 @@ public sealed class AuditEndpointFilter : IEndpointFilter
 
         var actor = AuditContext.ActorOf(http) ?? (UserId.TryParse(http.User.FindFirstValue(PrismRagClaimTypes.UserId), out var user) ? user : null);
         var clock = http.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System;
-        await log.WriteAsync(
+        await log.RecordAsync(
             new KnowledgeAuditRecord(
                 workspace,
                 actor is null ? "system" : "user",
@@ -223,10 +223,10 @@ public static class AuditTrail
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrWhiteSpace(action);
-        if (services.GetService<IKnowledgeAuditSink>() is { } log)
+        if (services.GetService<IAuditRecorder>() is { } log)
         {
             var clock = services.GetService<TimeProvider>() ?? TimeProvider.System;
-            await log.WriteAsync(
+            await log.RecordAsync(
                 new KnowledgeAuditRecord(workspace, actor is null ? "system" : "user", actor?.ToString(), action, targetKind, targetId, KnowledgeAuditRecord.Success, clock.GetUtcNow())
                 {
                     Details = details ?? new Dictionary<string, string>(StringComparer.Ordinal),

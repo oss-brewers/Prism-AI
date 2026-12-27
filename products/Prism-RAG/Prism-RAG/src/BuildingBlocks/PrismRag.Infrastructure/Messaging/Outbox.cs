@@ -24,6 +24,9 @@ public sealed class OutboxMessage
     /// <summary>The kind of a message that is a job.</summary>
     public const string JobKind = "job";
 
+    /// <summary>The kind of a message that carries an audit record to the audit sink (C3.5).</summary>
+    public const string AuditKind = "audit";
+
     /// <summary>Creates a message.</summary>
     public OutboxMessage(Guid id, string kind, string type, string? destination, string payload, WorkspaceId? workspaceId, string? traceParent, string orderingKey, DateTimeOffset occurredAt)
     {

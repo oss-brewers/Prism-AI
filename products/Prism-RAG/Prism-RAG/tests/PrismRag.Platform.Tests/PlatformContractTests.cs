@@ -28,7 +28,7 @@ public sealed class PlatformContractTests(PostgresFixture server) : IClassFixtur
 
         var routes = ModuleRoutes.Mapped(host, typeof(PlatformModule).Assembly);
 
-        routes.Should().HaveCount(40, "a route that goes, or comes, is a change of the API");
+        routes.Should().HaveCount(31, "a route that goes, or comes, is a change of the API");
         ModuleRoutes.Described().Should().Contain(routes);
     }
 }

@@ -77,6 +77,19 @@ public interface IKnowledgeAuditSink
     ValueTask WriteAsync(KnowledgeAuditRecord record, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Records what the knowledge side audits (L09, section 8): a record goes to the outbox as a message of kind <c>audit</c>,
+/// and the dispatcher delivers it to the <see cref="IKnowledgeAuditSink"/>, in order for a tenant, retrying until the sink
+/// accepts. Code that audits calls this, never the sink.
+/// </summary>
+public interface IAuditRecorder
+{
+    /// <summary>Records an audit record.</summary>
+    /// <param name="record">The record.</param>
+    /// <param name="cancellationToken">Cancels the recording.</param>
+    ValueTask RecordAsync(KnowledgeAuditRecord record, CancellationToken cancellationToken);
+}
+
 /// <summary>An audit record of the knowledge side, in the suite's shape (L01, section 6).</summary>
 /// <param name="Tenant">The tenant it happened in, if any.</param>
 /// <param name="ActorKind">The kind of actor: <c>user</c>, <c>key</c>, <c>app</c>, <c>service</c>, <c>system</c>.</param>

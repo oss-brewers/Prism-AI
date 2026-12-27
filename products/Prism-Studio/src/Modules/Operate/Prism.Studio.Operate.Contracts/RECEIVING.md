@@ -14,3 +14,7 @@ adapting package moves it into place.
 ## Received (Prism-RAG C3.6, 2026-12-27)
 
 `Received/PrismRag.Platform.Contracts/Sandbox.cs`: the sandbox administration's contracts. Moved by `git mv` from `products/Prism-RAG/Prism-RAG`, source files only; namespaces as they were; nothing here is compiled (`Received/**`).
+
+## Received (Prism-RAG C3.5, 2026-12-27)
+
+`Received/PrismRag.Platform.Contracts`: the contracts of the trace export (`TraceExport.cs`) and of the hash-chained audit log (`Audit.cs`: `AuditRecord`, `IAuditLog`, `AuditEventResponse`, `AuditVerification`). Moved by `git mv` from `products/Prism-RAG/Prism-RAG`; namespaces as they were; nothing here is compiled (`Received/**`).

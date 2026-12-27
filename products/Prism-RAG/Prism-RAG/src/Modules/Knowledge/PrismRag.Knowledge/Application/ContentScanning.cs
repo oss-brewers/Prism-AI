@@ -64,7 +64,7 @@ internal sealed partial class ContentScanning(
     IOptions<ContentScanningOptions> options,
     TimeProvider timeProvider,
     ILogger<ContentScanning> logger,
-    IKnowledgeAuditSink? audit = null)
+    IAuditRecorder? audit = null)
 {
     private readonly IReadOnlyList<IContentScanner> _scanners = [.. scanners];
 
@@ -141,7 +141,7 @@ internal sealed partial class ContentScanning(
 
         details["fileName"] = upload.FileName;
         details["source"] = upload.Source;
-        await audit.WriteAsync(new KnowledgeAuditRecord(upload.Workspace, workspace.User is null ? "system" : "user", workspace.User?.ToString(), action, "upload", target?.ToString(), outcome, timeProvider.GetUtcNow()) { Details = details }, cancellationToken).ConfigureAwait(false);
+        await audit.RecordAsync(new KnowledgeAuditRecord(upload.Workspace, workspace.User is null ? "system" : "user", workspace.User?.ToString(), action, "upload", target?.ToString(), outcome, timeProvider.GetUtcNow()) { Details = details }, cancellationToken).ConfigureAwait(false);
     }
 
     private static string Truncate(string value, int length) => value.Length <= length ? value : value[..length];

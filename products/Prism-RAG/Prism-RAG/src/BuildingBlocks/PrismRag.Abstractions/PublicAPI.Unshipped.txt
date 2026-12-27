@@ -1094,6 +1094,8 @@ PrismRag.Abstractions.Errors.TransientPortException
 PrismRag.Abstractions.Errors.TransientPortException.TransientPortException() -> void
 PrismRag.Abstractions.Errors.TransientPortException.TransientPortException(string! message) -> void
 PrismRag.Abstractions.Errors.TransientPortException.TransientPortException(string! message, System.Exception! innerException) -> void
+PrismRag.Abstractions.Hosting.IAuditRecorder
+PrismRag.Abstractions.Hosting.IAuditRecorder.RecordAsync(PrismRag.Abstractions.Hosting.KnowledgeAuditRecord! record, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 PrismRag.Abstractions.Hosting.IKnowledgeAuditSink
 PrismRag.Abstractions.Hosting.IKnowledgeAuditSink.WriteAsync(PrismRag.Abstractions.Hosting.KnowledgeAuditRecord! record, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 PrismRag.Abstractions.Hosting.IKnowledgeAuthorizer

@@ -28,7 +28,7 @@ internal sealed record RetentionOptions
 /// The retention job (FR-ADM-012; design document 02, section 11), on hosts with the <c>scheduler</c> role: each pass
 /// asks every <see cref="IRetentionPurger"/> for the workspaces that may have data older than the shortest period a
 /// workspace may set, and has it purge each of them, in the workspace's own scope, of what is older than that
-/// workspace's period; then it drops the audit log's months beyond the platform's audit retention. A period of 0 keeps a
+/// workspace's period. A period of 0 keeps a
 /// workspace's data for ever where the category allows it. A purger that fails is logged and the others go on.
 /// </summary>
 internal sealed partial class RetentionJobs(
@@ -37,12 +37,8 @@ internal sealed partial class RetentionJobs(
     RetentionOptions options,
     TimeProvider clock,
     ILogger<RetentionJobs> logger,
-    PartitionMaintenance? partitions = null,
-    RoleGate? gate = null,
-    QuotaSweep? quotaSweep = null) : BackgroundService
+    RoleGate? gate = null) : BackgroundService
 {
-    /// <summary>The audit log's partitioned table.</summary>
-    public const string AuditTable = "audit_events";
 
     /// <summary>Runs one pass; answers what each purger removed.</summary>
     public async Task<IReadOnlyList<RetentionPassLine>> RunAsync(CancellationToken cancellationToken)
@@ -62,27 +58,6 @@ internal sealed partial class RetentionJobs(
             }
 
             lines.Add(new RetentionPassLine(purger.Name, RetentionPolicy.NameOf(purger.Category), removed));
-        }
-
-        // The quota counters and limits a deleted workspace's late usage left (NFR-PRIV-003).
-        if (quotaSweep is not null)
-        {
-            try
-            {
-                var swept = await quotaSweep.SweepAsync(cancellationToken).ConfigureAwait(false);
-                LogPurged(logger, QuotaSweep.Name, swept);
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                LogFailed(logger, QuotaSweep.Name, exception);
-            }
-        }
-
-        var months = await settings.GetAsync(RetentionPolicy.AuditMonths, null, cancellationToken).ConfigureAwait(false);
-        if (partitions is not null && months > 0)
-        {
-            var dropped = await partitions.DropExpiredAsync(AuditTable, months, now, cancellationToken).ConfigureAwait(false);
-            lines.Add(new RetentionPassLine("audit", RetentionPolicy.NameOf(RetentionCategory.Audit), dropped.Count));
         }
 
         return lines;

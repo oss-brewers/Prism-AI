@@ -131,7 +131,7 @@ internal sealed class WorkspaceExportService(PlatformDbContext context, IJobSche
         return (await blobs.OpenReadAsync(key, null, cancellationToken).ConfigureAwait(false), $"workspace-{target}-{row.CreatedAt.UtcDateTime:yyyyMMdd-HHmmss}.zip");
     }
 
-    public static string DownloadPath(WorkspaceId target, Guid id) => $"/api/v1/workspaces/{target}/exports/{id}/download";
+    public static string DownloadPath(WorkspaceId target, Guid id) => $"/api/v1/admin/tenants/{target}/exports/{id}/download";
 
     public static WorkspaceExportResult? ResultOf(Operation row) =>
         row.Result is { Length: > 0 } json ? JsonSerializer.Deserialize<WorkspaceExportResult>(json, JsonSerializerOptions.Web) : null;
