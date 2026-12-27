@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.studio/schemas/flow/1",
+  "title": "A flow plan of Prism AI Studio (L01, section 5.2)",
+  "description": "What the flow compiler writes and the runtime pack wires into a workflow of Prism AI Workflow. Members it does not name are kept, so that a plan of a later minor revision reads.",
+  "type": "object",
+  "required": ["plan", "name", "version", "documentHash", "graph"],
+  "properties": {
+    "plan": { "const": "prism.studio/flow/1" },
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$" },
+    "version": { "type": "string", "pattern": "^(\\d+\\.0\\.0|0\\.0\\.0-test\\.[0-9a-f]{16})$" },
+    "documentHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "mode": { "enum": ["conversational", "task", "webhook"] },
+    "limits": { "type": "object" },
+    "variables": { "type": "object" },
+    "graph": { "$ref": "#/$defs/graph" }
+  },
+  "$defs": {
+    "graph": {
+      "type": "object",
+      "required": ["nodes", "edges"],
+      "properties": {
+        "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+        "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } }
+      }
+    },
+    "node": {
+      "type": "object",
+      "required": ["id", "type", "typeVersion"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" },
+        "type": { "type": "string", "minLength": 1 },
+        "typeVersion": { "type": "string", "minLength": 1 },
+        "config": { "type": "object" },
+        "body": { "$ref": "#/$defs/graph" },
+        "references": { "type": "array", "items": { "$ref": "#/$defs/reference" } }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "required": ["from", "to"],
+      "properties": {
+        "from": { "type": "string", "minLength": 1 },
+        "to": { "type": "string", "minLength": 1 },
+        "port": { "type": "string", "minLength": 1 }
+      }
+    },
+    "reference": {
+      "type": "object",
+      "required": ["kind", "name"],
+      "properties": {
+        "kind": { "enum": ["agent", "workflow", "tool", "sandbox", "context", "credential"] },
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string" }
+      }
+    }
+  }
+}

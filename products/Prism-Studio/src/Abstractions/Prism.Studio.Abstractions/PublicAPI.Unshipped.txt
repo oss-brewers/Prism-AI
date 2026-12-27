@@ -1538,6 +1538,8 @@ Prism.Studio.Plans.FlowPlanNode.Type.get -> string!
 Prism.Studio.Plans.FlowPlanNode.Type.init -> void
 Prism.Studio.Plans.FlowPlanNode.TypeVersion.get -> string!
 Prism.Studio.Plans.FlowPlanNode.TypeVersion.init -> void
+Prism.Studio.Plans.FlowPlanReader
+Prism.Studio.Plans.FlowPlanWriter
 Prism.Studio.Plans.GuardrailPlan
 Prism.Studio.Plans.GuardrailPlan.<Clone>$() -> Prism.Studio.Plans.GuardrailPlan!
 Prism.Studio.Plans.GuardrailPlan.Deconstruct(out string! Id, out string! Hash, out string! Stage) -> void
@@ -2468,6 +2470,9 @@ static Prism.Studio.Plans.FlowPlanGraph.operator !=(Prism.Studio.Plans.FlowPlanG
 static Prism.Studio.Plans.FlowPlanGraph.operator ==(Prism.Studio.Plans.FlowPlanGraph? left, Prism.Studio.Plans.FlowPlanGraph? right) -> bool
 static Prism.Studio.Plans.FlowPlanNode.operator !=(Prism.Studio.Plans.FlowPlanNode? left, Prism.Studio.Plans.FlowPlanNode? right) -> bool
 static Prism.Studio.Plans.FlowPlanNode.operator ==(Prism.Studio.Plans.FlowPlanNode? left, Prism.Studio.Plans.FlowPlanNode? right) -> bool
+static Prism.Studio.Plans.FlowPlanReader.Read(System.ReadOnlySpan<byte> utf8, System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlySet<string!>!>? supported = null) -> Prism.Studio.Plans.FlowPlan!
+static Prism.Studio.Plans.FlowPlanReader.Validate(System.ReadOnlySpan<byte> utf8, System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlySet<string!>!>? supported = null) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.PlanError!>!
+static Prism.Studio.Plans.FlowPlanWriter.Write(Prism.Studio.Plans.FlowPlan! plan) -> byte[]!
 static Prism.Studio.Plans.GuardrailPlan.operator !=(Prism.Studio.Plans.GuardrailPlan? left, Prism.Studio.Plans.GuardrailPlan? right) -> bool
 static Prism.Studio.Plans.GuardrailPlan.operator ==(Prism.Studio.Plans.GuardrailPlan? left, Prism.Studio.Plans.GuardrailPlan? right) -> bool
 static Prism.Studio.Plans.HandoffPlan.operator !=(Prism.Studio.Plans.HandoffPlan? left, Prism.Studio.Plans.HandoffPlan? right) -> bool
