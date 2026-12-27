@@ -285,13 +285,20 @@ A design that refers to one that changed but is not listed is published against 
 ## 8. Resolution
 
 ```csharp
-internal sealed class ReferenceResolver(IDesignReader designs, ICatalogueReader catalogue, IPolicyReader policy, IContextPlane context)
+public sealed class ReferenceResolver(IDesignReader designs, ICatalogueReader catalogue, IWorkspaceContext workspace, IEnumerable<IModelPlane> models)
 {
-    public Task<Result<ResolvedReferences>> ResolveAsync(CanvasDocument document, ResolutionScope scope, CancellationToken ct);
+    public Task<Result<ResolutionResult>> ResolveAsync(CanvasDocument document, NodeCatalogue nodes, ResolutionScope scope, CancellationToken ct);
+}
+
+public sealed record ResolutionResult(ResolvedReferences References, Pins Pins);
+public sealed record ResolutionScope(ResolutionMode Mode, string Solution)           // Publish, Release, Test, TestWithDrafts
+{
+    public IReadOnlyDictionary<string, ResolvedDesign> Release { get; init; }        // the versions a release is about to give
+    public Func<string, CancellationToken, Task<Lookup<ResolvedDesign>>>? TestDraft { get; init; }
 }
 ```
 
-It walks every field of the document whose schema has an `x-accepts` annotation (L03, section 2.4) and looks each value up once.
+It walks every field of the document whose schema has an `x-accepts` annotation (L03, section 2.4), bodies included (`AcceptedValues.Of` in the canvas library), and looks each value up once. `IDesignReader` (Design.Contracts) and `ICatalogueReader` (Catalogue.Contracts) answer a `Lookup<T>`: found, missing, not permitted to the caller, or (a design) unpublished. A refusal is `studio.publish.unresolved` with `details` `kind`, `name` and `reason` for the first name and a field error for each, by pointer; a context layer outranks the rest with `studio.context.not_installed`, then an MCP server's moved list with `studio.mcp.tools_changed`. The policy is not read here: pass 6 of the validator has judged the document already. Until T8.2 to T8.4 the catalogue has no tools, MCP servers or skills, and a document that names one does not resolve.
 
 | Reference | Source | Pinned as |
 |---|---|---|

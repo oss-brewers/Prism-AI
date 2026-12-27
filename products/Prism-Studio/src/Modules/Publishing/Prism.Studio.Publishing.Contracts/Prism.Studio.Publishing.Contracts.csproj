@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Publishing module's contracts (design 01, section 5): what every other module may use of it. Switched on by T6.4 with the pins a version
+       records. -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Publishing</RootNamespace>
+    <Description>The contracts of Prism AI Studio's Publishing module.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Kernel\Prism.Studio.Kernel.csproj" />
+    <ProjectReference Include="..\..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

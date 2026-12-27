@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Kernel\Prism.Studio.Kernel.csproj" />
+    <ProjectReference Include="..\..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Publishing module (T6.4 to T6.6; L04, sections 7 to 9): resolution of what a design names, the publication of its plans in one
+       transaction, releases and test publications. -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Publishing</RootNamespace>
+    <Description>The Publishing module of Prism AI Studio: resolution, publication, releases and test publications.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Studio.Publishing.Contracts\Prism.Studio.Publishing.Contracts.csproj" />
+    <ProjectReference Include="..\..\Design\Prism.Studio.Design.Contracts\Prism.Studio.Design.Contracts.csproj" />
+    <ProjectReference Include="..\..\Catalogue\Prism.Studio.Catalogue.Contracts\Prism.Studio.Catalogue.Contracts.csproj" />
+    <ProjectReference Include="..\..\Workspaces\Prism.Studio.Workspaces.Contracts\Prism.Studio.Workspaces.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Stores\Prism.Studio.Stores.PostgreSql\Prism.Studio.Stores.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\..\Canvas\Prism.Studio.Canvas\Prism.Studio.Canvas.csproj" />
+  </ItemGroup>
+</Project>

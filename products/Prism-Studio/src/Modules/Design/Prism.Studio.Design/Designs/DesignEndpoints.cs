@@ -128,6 +128,7 @@ public static class DesignServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddScoped<SolutionService>();
         services.TryAddScoped<DraftService>();
+        services.TryAddScoped<IDesignReader, DesignReader>();
         services.TryAddSingleton<DraftEvents>();
         services.AddEndpointModule<DesignEndpoints>();
         return services;

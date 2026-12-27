@@ -342,6 +342,26 @@ public sealed class SolutionService(StudioDataSource source, IWorkspaceContext c
         return permission == Permission.Read || await permissions.CheckAsync(principal, permission, ResourceOf(rows[0]), ct) ? rows[0] : Forbidden(Permissions(permission));
     }
 
+    /// <summary>A design of a solution as the resolver looks it up (T6.4): missing when the solution or the design is not there or the caller may
+    /// not read the solution, not permitted when the caller may not read the design.</summary>
+    internal async Task<(LookupState State, DesignRow? Row)> LookupDesignAsync(string solution, string design, CancellationToken ct)
+    {
+        var principal = context.RequirePrincipal();
+        var found = await ReadableSolutionAsync(solution, Permission.Read, ct);
+        if (!found.IsSuccess)
+        {
+            return (LookupState.Missing, null);
+        }
+
+        var rows = await ReadDesignsAsync(principal.Workspace, found.Value.Row, design, ct);
+        if (rows.Count == 0)
+        {
+            return (LookupState.Missing, null);
+        }
+
+        return await permissions.CheckAsync(principal, Permission.Read, ResourceOf(rows[0]), ct) ? (LookupState.Found, rows[0]) : (LookupState.NotPermitted, null);
+    }
+
     /// <summary>The designs of a solution, as pass 5 sees them (slug, kind, whether published, what each names).</summary>
     internal async Task<IReadOnlyList<DesignRow>> DesignsOfAsync(WorkspaceId workspace, SolutionRow solution, CancellationToken ct) =>
         await ReadDesignsAsync(workspace, solution, slug: null, ct);

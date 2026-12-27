@@ -22,6 +22,7 @@ public static class CatalogueServiceCollectionExtensions
         services.TryAddSingleton<SandboxProfileService>();
         services.TryAddSingleton<ISandboxCeilingReader>(sp => sp.GetRequiredService<SandboxProfileService>());
         services.TryAddSingleton<PromptService>();
+        services.TryAddSingleton<ICatalogueReader, Reading.CatalogueReader>();
         services.AddEndpointModule<GuardrailEndpoints>();
         services.AddEndpointModule<SandboxEndpoints>();
         services.AddEndpointModule<PromptEndpoints>();

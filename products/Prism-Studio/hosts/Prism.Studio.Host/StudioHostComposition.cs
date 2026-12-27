@@ -15,6 +15,7 @@ using Prism.Studio.Infrastructure.Http;
 using Prism.Studio.Operate;
 using Prism.Studio.Planes;
 using Prism.Studio.Planes.InProcess;
+using Prism.Studio.Publishing;
 using Prism.Studio.Runtime;
 using Prism.Studio.Runtime.Secrets;
 using Prism.Studio.Server;
@@ -84,6 +85,7 @@ public static class StudioHostComposition
                 services.AddPrismStudioOperate();
                 services.AddPrismStudioCatalogue();
                 services.AddPrismStudioDesign();
+                services.AddPrismStudioPublishing();
 
                 // People sign in to the parts that serve them (L08, section 1; T4.1): sessions, second factors, external sign-in and SCIM.
                 services.AddIdentityModule(builder.Configuration, builder.Environment);

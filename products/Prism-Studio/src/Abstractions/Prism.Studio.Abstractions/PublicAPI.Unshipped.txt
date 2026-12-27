@@ -355,6 +355,19 @@ Prism.Studio.FieldError.Field.init -> void
 Prism.Studio.FieldError.FieldError(string! Field, string! Code, string! Message) -> void
 Prism.Studio.FieldError.Message.get -> string!
 Prism.Studio.FieldError.Message.init -> void
+Prism.Studio.Lookup
+Prism.Studio.Lookup<T>
+Prism.Studio.Lookup<T>.Deconstruct(out Prism.Studio.LookupState State, out T? Value) -> void
+Prism.Studio.Lookup<T>.Lookup(Prism.Studio.LookupState State, T? Value) -> void
+Prism.Studio.Lookup<T>.State.get -> Prism.Studio.LookupState
+Prism.Studio.Lookup<T>.State.init -> void
+Prism.Studio.Lookup<T>.Value.get -> T?
+Prism.Studio.Lookup<T>.Value.init -> void
+Prism.Studio.LookupState
+Prism.Studio.LookupState.Found = 0 -> Prism.Studio.LookupState
+Prism.Studio.LookupState.Missing = 1 -> Prism.Studio.LookupState
+Prism.Studio.LookupState.NotPermitted = 2 -> Prism.Studio.LookupState
+Prism.Studio.LookupState.Unpublished = 3 -> Prism.Studio.LookupState
 Prism.Studio.Nodes.INodeDescriptorSource
 Prism.Studio.Nodes.INodeDescriptorSource.Describe() -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.NodeDescriptor!>!
 Prism.Studio.Nodes.NodeCapabilities
@@ -1980,6 +1993,9 @@ override Prism.Studio.Extensions.ToolTestResult.ToString() -> string!
 override Prism.Studio.FieldError.Equals(object? obj) -> bool
 override Prism.Studio.FieldError.GetHashCode() -> int
 override Prism.Studio.FieldError.ToString() -> string!
+override Prism.Studio.Lookup<T>.Equals(object? obj) -> bool
+override Prism.Studio.Lookup<T>.GetHashCode() -> int
+override Prism.Studio.Lookup<T>.ToString() -> string!
 override Prism.Studio.Nodes.NodeDescriptor.Equals(object? obj) -> bool
 override Prism.Studio.Nodes.NodeDescriptor.GetHashCode() -> int
 override Prism.Studio.Nodes.NodeDescriptor.ToString() -> string!
@@ -2320,6 +2336,10 @@ static Prism.Studio.Extensions.ToolTestResult.operator !=(Prism.Studio.Extension
 static Prism.Studio.Extensions.ToolTestResult.operator ==(Prism.Studio.Extensions.ToolTestResult? left, Prism.Studio.Extensions.ToolTestResult? right) -> bool
 static Prism.Studio.FieldError.operator !=(Prism.Studio.FieldError? left, Prism.Studio.FieldError? right) -> bool
 static Prism.Studio.FieldError.operator ==(Prism.Studio.FieldError? left, Prism.Studio.FieldError? right) -> bool
+static Prism.Studio.Lookup.Found<T>(T! value) -> Prism.Studio.Lookup<T!>!
+static Prism.Studio.Lookup.Missing<T>() -> Prism.Studio.Lookup<T!>!
+static Prism.Studio.Lookup.NotPermitted<T>() -> Prism.Studio.Lookup<T!>!
+static Prism.Studio.Lookup.Unpublished<T>() -> Prism.Studio.Lookup<T!>!
 static Prism.Studio.Nodes.NodeCategories.All.get -> System.Collections.Generic.IReadOnlyList<(string! Id, string! Name)>!
 static Prism.Studio.Nodes.NodeDescriptor.EmptySchema.get -> System.Text.Json.JsonElement
 static Prism.Studio.Nodes.NodeDescriptor.operator !=(Prism.Studio.Nodes.NodeDescriptor? left, Prism.Studio.Nodes.NodeDescriptor? right) -> bool
@@ -2573,6 +2593,8 @@ virtual Prism.Studio.Planes.UsageFilter.<Clone>$() -> Prism.Studio.Planes.UsageF
 virtual Prism.Studio.Planes.UsageFilter.EqualityContract.get -> System.Type!
 virtual Prism.Studio.Planes.UsageFilter.Equals(Prism.Studio.Planes.UsageFilter? other) -> bool
 virtual Prism.Studio.Planes.UsageFilter.PrintMembers(System.Text.StringBuilder! builder) -> bool
+~Prism.Studio.Lookup<T>.<Clone>$() -> Prism.Studio.Lookup<T>!
+~Prism.Studio.Lookup<T>.Equals(Prism.Studio.Lookup<T>? other) -> bool
 ~override Prism.Studio.AppId.Equals(object obj) -> bool
 ~override Prism.Studio.DesignId.Equals(object obj) -> bool
 ~override Prism.Studio.DesignVersionId.Equals(object obj) -> bool
@@ -2580,3 +2602,5 @@ virtual Prism.Studio.Planes.UsageFilter.PrintMembers(System.Text.StringBuilder! 
 ~override Prism.Studio.SessionId.Equals(object obj) -> bool
 ~override Prism.Studio.SolutionId.Equals(object obj) -> bool
 ~override Prism.Studio.WorkspaceId.Equals(object obj) -> bool
+~static Prism.Studio.Lookup<T>.operator !=(Prism.Studio.Lookup<T>? left, Prism.Studio.Lookup<T>? right) -> bool
+~static Prism.Studio.Lookup<T>.operator ==(Prism.Studio.Lookup<T>? left, Prism.Studio.Lookup<T>? right) -> bool

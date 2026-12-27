@@ -19,6 +19,7 @@
     <ProjectReference Include="..\..\src\Modules\Operate\Prism.Studio.Operate\Prism.Studio.Operate.csproj" />
     <ProjectReference Include="..\..\src\Modules\Catalogue\Prism.Studio.Catalogue\Prism.Studio.Catalogue.csproj" />
     <ProjectReference Include="..\..\src\Modules\Design\Prism.Studio.Design\Prism.Studio.Design.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Publishing\Prism.Studio.Publishing\Prism.Studio.Publishing.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\Prism.Studio.Identity\Prism.Studio.Identity.csproj" />
   </ItemGroup>
   <ItemGroup>

@@ -19,6 +19,7 @@ using Prism.Studio.Identity;
 using Prism.Studio.Kernel;
 using Prism.Studio.Operate;
 using Prism.Studio.Planes;
+using Prism.Studio.Publishing;
 using Prism.Studio.Stores.PostgreSql;
 using Prism.Studio.Testing;
 using Prism.Studio.TestSupport;
@@ -132,6 +133,7 @@ public sealed class ServerRig : IAsyncDisposable
         services.AddPrismStudioOperate();
         services.AddPrismStudioCatalogue();
         services.AddPrismStudioDesign();
+        services.AddPrismStudioPublishing();
         builder.Configuration["Prism:Studio:Identity:Registration"] = "Open";
         services.AddIdentityModule(builder.Configuration, builder.Environment);
         if (ephemeralKeys)
