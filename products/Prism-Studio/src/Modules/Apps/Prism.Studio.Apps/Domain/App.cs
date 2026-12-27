@@ -173,6 +173,25 @@ public sealed class App
         UpdatedAt = at;
     }
 
+    /// <summary>Replaces the settings of its kind (T9.1), such as a chat's greeting, fields and attachment rules, keeping the entry that publishing set.</summary>
+    public void Configure(JsonElement settings, DateTimeOffset at)
+    {
+        if (settings.ValueKind != JsonValueKind.Object)
+        {
+            throw new ArgumentException("An app's settings are an object.", nameof(settings));
+        }
+
+        var replaced = System.Text.Json.Nodes.JsonObject.Create(settings.Clone())!;
+        replaced.Remove("entry");
+        if (Settings.ValueKind == JsonValueKind.Object && Settings.TryGetProperty("entry", out var entry))
+        {
+            replaced["entry"] = System.Text.Json.Nodes.JsonNode.Parse(entry.GetRawText());
+        }
+
+        Settings = JsonSerializer.SerializeToElement(replaced);
+        UpdatedAt = at;
+    }
+
     private JsonElement With(string name, System.Text.Json.Nodes.JsonNode? value)
     {
         var settings = Settings.ValueKind == JsonValueKind.Object ? System.Text.Json.Nodes.JsonObject.Create(Settings)! : [];

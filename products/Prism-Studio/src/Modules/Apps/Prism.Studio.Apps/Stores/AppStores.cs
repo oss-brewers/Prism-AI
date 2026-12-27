@@ -190,7 +190,7 @@ public sealed class PostgreSqlSessionStore(StudioDataSource source, TimeProvider
     {
         await using var tx = await source.BeginForAsync(workspace, ct);
         await using var command = tx.Command("""
-            SELECT app_id, user_id, visitor_id, title, component_session, variables, busy_run, message_count, created_at, last_activity_at
+            SELECT app_id, user_id, visitor_id, title, component_session, variables, busy_run, message_count, created_at, last_activity_at, pinned, title_by_user
               FROM prism_studio.sessions WHERE workspace_id = @w AND id = @id
             """);
         command.Parameters.AddWithValue("w", workspace.Value);
@@ -211,6 +211,8 @@ public sealed class PostgreSqlSessionStore(StudioDataSource source, TimeProvider
             MessageCount = reader.GetInt32(7),
             CreatedAt = reader.GetFieldValue<DateTimeOffset>(8),
             LastActivityAt = reader.GetFieldValue<DateTimeOffset>(9),
+            Pinned = reader.GetBoolean(10),
+            TitleByUser = reader.GetBoolean(11),
         };
     }
 
@@ -299,8 +301,8 @@ public sealed class PostgreSqlSessionStore(StudioDataSource source, TimeProvider
         await using var command = tx.Command("""
             WITH next AS (
                 UPDATE prism_studio.sessions SET message_count = message_count + 1, last_activity_at = @at WHERE workspace_id = @w AND id = @s RETURNING message_count)
-            INSERT INTO prism_studio.messages (id, workspace_id, session_id, ordinal, role, text, run_id, created_at)
-            SELECT @id, @w, @s, next.message_count, @role, @text, @run, @at FROM next
+            INSERT INTO prism_studio.messages (id, workspace_id, session_id, ordinal, role, text, run_id, created_at, attachments, citations, usage)
+            SELECT @id, @w, @s, next.message_count, @role, @text, @run, @at, @attachments, @citations, @usage FROM next
             """);
         command.Parameters.AddWithValue("id", message.Id);
         command.Parameters.AddWithValue("w", workspace.Value);
@@ -309,6 +311,12 @@ public sealed class PostgreSqlSessionStore(StudioDataSource source, TimeProvider
         command.Parameters.AddWithValue("text", message.Text);
         command.Parameters.AddWithValue("run", (object?)message.Run?.Value ?? DBNull.Value);
         command.Parameters.AddWithValue("at", at);
+        command.Parameters.Add(new NpgsqlParameter("attachments", NpgsqlDbType.Jsonb)
+        {
+            Value = message.Attachments.Count == 0 ? DBNull.Value : JsonSerializer.Serialize(message.Attachments, MessageJson),
+        });
+        command.Parameters.Add(new NpgsqlParameter("citations", NpgsqlDbType.Jsonb) { Value = (object?)message.Citations?.GetRawText() ?? DBNull.Value });
+        command.Parameters.Add(new NpgsqlParameter("usage", NpgsqlDbType.Jsonb) { Value = (object?)message.Usage?.GetRawText() ?? DBNull.Value });
         if (await command.ExecuteNonQueryAsync(ct) != 1)
         {
             throw new InvalidOperationException($"The session {message.Session} does not exist in the workspace.");
@@ -319,8 +327,8 @@ public sealed class PostgreSqlSessionStore(StudioDataSource source, TimeProvider
     public async ValueTask<IReadOnlyList<Message>> ReadMessagesAsync(WorkspaceId workspace, Guid session, CancellationToken ct)
     {
         await using var tx = await source.BeginForAsync(workspace, ct);
-        await using var command = tx.Command("""
-            SELECT id, ordinal, role, text, run_id, created_at FROM prism_studio.messages WHERE workspace_id = @w AND session_id = @s ORDER BY ordinal
+        await using var command = tx.Command($"""
+            SELECT {MessageColumns} FROM prism_studio.messages WHERE workspace_id = @w AND session_id = @s ORDER BY ordinal
             """);
         command.Parameters.AddWithValue("w", workspace.Value);
         command.Parameters.AddWithValue("s", session);
@@ -328,16 +336,32 @@ public sealed class PostgreSqlSessionStore(StudioDataSource source, TimeProvider
         await using var reader = await command.ExecuteReaderAsync(ct);
         while (await reader.ReadAsync(ct))
         {
-            messages.Add(new Message(reader.GetGuid(0), session, reader.GetString(2), reader.GetString(3))
-            {
-                Ordinal = reader.GetInt32(1),
-                Run = reader.IsDBNull(4) ? null : new RunId(reader.GetString(4)),
-                CreatedAt = reader.GetFieldValue<DateTimeOffset>(5),
-            });
+            messages.Add(ReadMessage(reader, session));
         }
 
         return messages;
     }
+
+    /// <summary>The columns <see cref="ReadMessage"/> reads, in order.</summary>
+    internal const string MessageColumns = "id, ordinal, role, text, run_id, created_at, attachments, citations, usage, feedback, feedback_comment, suggestions";
+
+    /// <summary>The JSON of what a message carries.</summary>
+    internal static readonly JsonSerializerOptions MessageJson = new(JsonSerializerDefaults.Web);
+
+    /// <summary>A message from a row of <see cref="MessageColumns"/>.</summary>
+    internal static Message ReadMessage(NpgsqlDataReader reader, Guid session) =>
+        new(reader.GetGuid(0), session, reader.GetString(2), reader.GetString(3))
+        {
+            Ordinal = reader.GetInt32(1),
+            Run = reader.IsDBNull(4) ? null : new RunId(reader.GetString(4)),
+            CreatedAt = reader.GetFieldValue<DateTimeOffset>(5),
+            Attachments = reader.IsDBNull(6) ? [] : JsonSerializer.Deserialize<List<MessageAttachment>>(reader.GetString(6), MessageJson) ?? [],
+            Citations = reader.IsDBNull(7) ? null : JsonElement.Parse(reader.GetString(7)),
+            Usage = reader.IsDBNull(8) ? null : JsonElement.Parse(reader.GetString(8)),
+            Feedback = reader.IsDBNull(9) ? null : reader.GetInt16(9),
+            FeedbackComment = reader.IsDBNull(10) ? null : reader.GetString(10),
+            Suggestions = reader.IsDBNull(11) ? [] : JsonSerializer.Deserialize<List<string>>(reader.GetString(11), MessageJson) ?? [],
+        };
 }
 
 /// <summary>The links of runs on Studio's schema.</summary>

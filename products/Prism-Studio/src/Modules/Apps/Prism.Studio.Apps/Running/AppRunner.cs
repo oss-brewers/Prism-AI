@@ -35,6 +35,10 @@ public sealed record Caller(CallerKind Kind, Principal Principal)
 {
     /// <summary>The apps a key may run, besides apps whose access is by key; empty for every key app.</summary>
     public IReadOnlyList<Guid> KeyScope { get; init; } = [];
+
+    /// <summary>The visitor of an embedded or shared app, by the identifier of their cookie or the embedding site's assertion (L07, section 2);
+    /// their sessions are theirs while they hold it. Null for every other caller.</summary>
+    public string? Visitor { get; init; }
 }
 
 /// <summary>An app by its identifier or its slug.</summary>
@@ -53,6 +57,10 @@ public sealed record AppInput(string Text)
 {
     /// <summary>Fields of a form, for a flow.</summary>
     public JsonElement Fields { get; init; } = Plans.PlanJson.EmptyObject;
+
+    /// <summary>The chat's attachments the turn names (T9.1): each the caller's, for the app, and unbound or of this session. They are bound to the
+    /// session and handed to the run as files.</summary>
+    public IReadOnlyList<Guid> Attachments { get; init; } = [];
 }
 
 /// <summary>A request to run an app (L07, section 1).</summary>
@@ -117,7 +125,7 @@ public interface IWorkspaceStates
 /// session's conversation variables and its recent turns, and who asked.</summary>
 public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkStore links, IRunIdempotency idempotency, IWorkspaceStates workspaces,
     IAgentPlane agents, TimeProvider time, Following.IRunFollowing? following = null, Infrastructure.Limits.IRateLimiter? limiter = null,
-    IPermissionService? permissions = null, Design.IDesignVersions? versions = null, IRunPlane? runs = null) : IAppRunner
+    IPermissionService? permissions = null, Design.IDesignVersions? versions = null, IRunPlane? runs = null, IAttachmentStore? attachments = null) : IAppRunner
 {
     /// <summary>The status of a link whose run did not start.</summary>
     public const string FailedToStart = "failed_to_start";
@@ -259,7 +267,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         if (request.Session is { } sessionId)
         {
             var found = await sessions.GetAsync(workspace, sessionId, ct);
-            if (found is null || found.App != app.Id || !SameParty(found.Party, principal.Value))
+            if (found is null || found.App != app.Id || found.Party != PartyOf(request.Caller, principal.Value))
             {
                 await ForgetAsync(request, app, ct);
                 return StudioErrors.Create(StudioErrors.NotFound, "There is no such session.");
@@ -270,8 +278,22 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         else
         {
             // A new session is added in the link's transaction.
-            session = new Session(Guid.CreateVersion7(time.GetUtcNow()), workspace, app.Id, PartyOf(principal.Value)) { CreatedAt = time.GetUtcNow() };
+            session = new Session(Guid.CreateVersion7(time.GetUtcNow()), workspace, app.Id, PartyOf(request.Caller, principal.Value)) { CreatedAt = time.GetUtcNow() };
             created = session;
+        }
+
+        // 5a. The turn's attachments (T9.1): bound to this session, so that no other session can hand them to a run.
+        IReadOnlyList<ChatAttachment> files = [];
+        if (request.Input.Attachments.Count > 0)
+        {
+            var bound = attachments is null ? null : await attachments.BindAsync(workspace, app.Id, session.Party, session.Id, request.Input.Attachments, ct);
+            if (bound is null)
+            {
+                await ForgetAsync(request, app, ct);
+                return StudioErrors.Create(StudioErrors.NotFound, "There is no such attachment.");
+            }
+
+            files = bound;
         }
 
         // 6. The link and the user's message, with the session taken, in one transaction.
@@ -289,7 +311,8 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             StartedBy = principal.Value.Subject,
             StartedAt = time.GetUtcNow(),
         };
-        if (!await links.BeginAsync(link, new Message(Guid.CreateVersion7(time.GetUtcNow()), session.Id, "user", request.Input.Text), created, ct))
+        var userMessage = new Message(Guid.CreateVersion7(time.GetUtcNow()), session.Id, "user", request.Input.Text) { Attachments = [.. files.Select(f => f.AsMessage())] };
+        if (!await links.BeginAsync(link, userMessage, created, ct))
         {
             await ForgetAsync(request, app, ct);
             return StudioErrors.Create(StudioErrors.SessionBusy, "The session is busy with another run.");
@@ -304,7 +327,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         StudioInstruments.AppOverhead.Record(time.GetElapsedTime(measure.Began).TotalSeconds, new KeyValuePair<string, object?>(StudioInstruments.AppKindAttribute, measure.Kind));
         if (component == RunComponent.Workflow)
         {
-            return await StartFlowAsync(request, app, entry.Value, run, session, principal.Value, ct);
+            return await StartFlowAsync(request, app, entry.Value, run, session, principal.Value, files, ct);
         }
 
         var componentSession = session.ComponentSession ?? ("ses_" + Guid.CreateVersion7(time.GetUtcNow()).ToString("N"));
@@ -313,7 +336,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         {
             started = await agents.StartRunAsync(principal.Value, new AgentRunStart(entry.Value.Name, entry.Value.Version, run)
             {
-                Input = [new ChatMessage(ChatRole.User, request.Input.Text)],
+                Input = [await UserInputAsync(workspace, request.Input.Text, files, ct)],
                 Session = componentSession,
                 IdempotencyKey = run.Value,
                 User = principal.Value.Kind == PrincipalKind.User ? principal.Value.Subject : null,
@@ -353,7 +376,8 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
 
     // A flow's run (T7.6): an instance of the flow's artefact with the run's identifier as its key and the run's input as its context; the link
     // records the instance, and the follower writes the turn.
-    private async Task<Result<StartedRun>> StartFlowAsync(AppRunRequest request, App app, AppEntry entry, RunId run, Session session, Principal principal, CancellationToken ct)
+    private async Task<Result<StartedRun>> StartFlowAsync(AppRunRequest request, App app, AppEntry entry, RunId run, Session session, Principal principal,
+        IReadOnlyList<ChatAttachment> files, CancellationToken ct)
     {
         var workspace = app.Workspace;
         FlowRunStarted started;
@@ -361,7 +385,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         {
             started = await runs!.StartAsync(principal, new FlowRunStart(entry.Name, entry.Version, run)
             {
-                Context = await FlowContextAsync(request, session, principal, ct, run),
+                Context = await FlowContextAsync(request, session, principal, ct, run, files),
                 CorrelationId = session.Id.ToString(),
                 Initiator = principal.Subject,
             }, ct);
@@ -385,7 +409,8 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
 
     /// <summary>The input of a flow's run (L07, section 1; the shape the node pack's Begin reads): the text, the form's fields, the session's
     /// conversation variables and its recent turns, and who asked.</summary>
-    public async ValueTask<JsonElement> FlowContextAsync(AppRunRequest request, Session session, Principal principal, CancellationToken ct, RunId? run = null)
+    public async ValueTask<JsonElement> FlowContextAsync(AppRunRequest request, Session session, Principal principal, CancellationToken ct, RunId? run = null,
+        IReadOnlyList<ChatAttachment>? files = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(session);
@@ -402,7 +427,23 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             variables = session.Variables,
             userId = principal.Kind == PrincipalKind.User ? principal.Subject : null,
             session = session.Id,
+            files = (files ?? []).Select(f => new { id = f.Id, name = f.Name, mediaType = f.MediaType, sizeBytes = f.SizeBytes, blob = f.Hash }).ToList(),
         }, ContextJson);
+    }
+
+    // The user's message to an agent (T9.1): the text, and each attached file's bytes with its media type and name.
+    private async ValueTask<ChatMessage> UserInputAsync(WorkspaceId workspace, string text, IReadOnlyList<ChatAttachment> files, CancellationToken ct)
+    {
+        var message = new ChatMessage(ChatRole.User, text);
+        foreach (var file in files)
+        {
+            if (await attachments!.ReadAsync(workspace, file.Hash, ct) is { } bytes)
+            {
+                message.Contents.Add(new DataContent(bytes, file.MediaType) { Name = file.Name });
+            }
+        }
+
+        return message;
     }
 
     private static readonly JsonSerializerOptions ContextJson = new(JsonSerializerDefaults.Web);
@@ -520,7 +561,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             case CallerKind.Member:
                 return StudioErrors.Create(StudioErrors.AuthForbidden, $"The app '{app.Slug}' is not open to every member.");
             case CallerKind.ApiKey when app.Access == AppAccess.Key || caller.KeyScope.Contains(app.Id):
-            case CallerKind.Embed when caller.KeyScope.Contains(app.Id):
+            case CallerKind.Embed when app.Access == AppAccess.Link && caller.KeyScope.Contains(app.Id):
                 return AppPrincipal(app);
             default:
                 return StudioErrors.Create(StudioErrors.AuthForbidden, $"The app '{app.Slug}' cannot be used with this key.");
@@ -550,13 +591,23 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         return new Principal(app.Workspace, $"app:{app.Id}", PrincipalKind.App).WithPermissions(PermissionMap.Components.SelectMany(PermissionMap.ForApp));
     }
 
-    private static SessionParty PartyOf(Principal principal) =>
-        principal.Kind == PrincipalKind.User && Guid.TryParse(principal.Subject.StartsWith("user:", StringComparison.Ordinal) ? principal.Subject[5..] : principal.Subject, out var user)
+    /// <summary>Whose a session is (L07, sections 2 and 8): a member's own; a visitor's while they hold their identifier; otherwise the principal's,
+    /// such as a key's.</summary>
+    public static SessionParty PartyOf(Caller caller, Principal principal)
+    {
+        ArgumentNullException.ThrowIfNull(caller);
+        ArgumentNullException.ThrowIfNull(principal);
+        if (caller.Visitor is { Length: > 0 } visitor)
+        {
+            return new SessionParty.Visitor("visitor:" + visitor);
+        }
+
+        return principal.Kind == PrincipalKind.User && Guid.TryParse(principal.Subject.StartsWith("user:", StringComparison.Ordinal) ? principal.Subject[5..] : principal.Subject, out var user)
             ? new SessionParty.User(user)
             : new SessionParty.Visitor(principal.Subject);
-
-    private static bool SameParty(SessionParty party, Principal principal) => party == PartyOf(principal);
+    }
 
     private static string Hash(AppRunRequest request) =>
-        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{request.Input.Text}\n{request.Input.Fields.GetRawText()}\n{request.Session}\n{request.Version}\n{request.Mode}")));
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
+            $"{request.Input.Text}\n{request.Input.Fields.GetRawText()}\n{request.Session}\n{request.Version}\n{request.Mode}{(request.Input.Attachments.Count == 0 ? string.Empty : "\n" + string.Join(',', request.Input.Attachments))}")));
 }

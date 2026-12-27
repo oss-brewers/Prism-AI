@@ -39,7 +39,20 @@ public sealed record Session(Guid Id, WorkspaceId Workspace, Guid App, SessionPa
 
     /// <summary>When it was last used.</summary>
     public DateTimeOffset LastActivityAt { get; init; }
+
+    /// <summary>Whether its user pinned it, which lists it first (T9.1).</summary>
+    public bool Pinned { get; init; }
+
+    /// <summary>Whether its title is its user's, which no title made after the first turn replaces (T9.1).</summary>
+    public bool TitleByUser { get; init; }
 }
+
+/// <summary>A file a message carries: an attachment of the chat app (T9.1), or a file the run made.</summary>
+/// <param name="Id">The attachment, or the file's identifier in the run.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="MediaType">Its media type.</param>
+/// <param name="SizeBytes">Its size.</param>
+public sealed record MessageAttachment(string Id, string Name, string MediaType, long SizeBytes);
 
 /// <summary>A message of a session's transcript.</summary>
 /// <param name="Id">The message.</param>
@@ -56,6 +69,24 @@ public sealed record Message(Guid Id, Guid Session, string Role, string Text)
 
     /// <summary>When it was written.</summary>
     public DateTimeOffset CreatedAt { get; init; }
+
+    /// <summary>The files it carries (T9.1): the user's attachments, or the files an answer gave.</summary>
+    public IReadOnlyList<MessageAttachment> Attachments { get; init; } = [];
+
+    /// <summary>An answer's citations as the run's <c>message.completed</c> gave them; null without any.</summary>
+    public System.Text.Json.JsonElement? Citations { get; init; }
+
+    /// <summary>An answer's usage; null when not known.</summary>
+    public System.Text.Json.JsonElement? Usage { get; init; }
+
+    /// <summary>The user's rating of an answer: 1 or -1; null without one.</summary>
+    public int? Feedback { get; init; }
+
+    /// <summary>The comment with the rating.</summary>
+    public string? FeedbackComment { get; init; }
+
+    /// <summary>The follow-up questions suggested after an answer, where the app asks for them.</summary>
+    public IReadOnlyList<string> Suggestions { get; init; } = [];
 }
 
 /// <summary>The link of a run (L02, section 6): Studio's record of a run the components hold, written before the run starts.</summary>

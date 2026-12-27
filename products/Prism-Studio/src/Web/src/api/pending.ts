@@ -390,14 +390,18 @@ export interface ChatSession {
   state: 'idle' | 'running' | 'waiting';
 }
 
-/** A message of a conversation, as GET …/messages gives it (L09, section 3.1). */
+/** A message of a conversation, as GET …/messages gives it (L09, section 3.1; served since T9.1): a notice is what the run asked, or why it
+ * ended without an answer. */
 export interface ChatMessage {
   id: string;
-  role: 'user' | 'assistant';
+  role: 'user' | 'assistant' | 'notice' | 'system';
   text: string;
   at: string;
-  runId?: string;
-  attachments?: { blob: string; name: string }[];
+  runId?: string | null;
+  attachments?: { blob: string; name: string; mediaType?: string; sizeBytes?: number | string }[] | null;
+  citations?: unknown;
+  feedback?: { rating: string; comment?: string | null } | null;
+  suggestions?: string[] | null;
 }
 
 /** An uploaded attachment, for a chat turn's `attachments` (L09, section 3.1). */
@@ -586,27 +590,6 @@ export interface pendingPaths {
   };
 
   // Apps and runs (design 08, section 2.4)
-  '/api/v1/workspaces/{workspace}/apps/{app}/sessions': {
-    parameters: Params<Ws & { app: string }>;
-    get: Read<Params<Ws & { app: string }, PageQuery>, Page<ChatSession>>;
-  };
-  '/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/messages': {
-    parameters: Params<Ws & { app: string; session: string }>;
-    get: Read<Params<Ws & { app: string; session: string }, PageQuery>, Page<ChatMessage>>;
-    post: Stream<Params<Ws & { app: string; session: string }>, ChatTurn>;
-  };
-  '/api/v1/workspaces/{workspace}/apps/{app}/attachments': {
-    parameters: Params<Ws & { app: string }>;
-    post: Write<Params<Ws & { app: string }>, Record<string, never>, Attachment, 201>;
-  };
-  '/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}:cancel': {
-    parameters: Params<Ws & { app: string; session: string }>;
-    post: Act<Params<Ws & { app: string; session: string }>>;
-  };
-  '/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/feedback': {
-    parameters: Params<Ws & { app: string; session: string }>;
-    post: Write<Params<Ws & { app: string; session: string }>, { messageId: string; rating: 'up' | 'down'; comment?: string }, Item, 201>;
-  };
   '/api/v1/workspaces/{workspace}/runs': {
     parameters: Params<Ws>;
     get: Read<Params<Ws, PageQuery & { app?: string; status?: string }>, Page<RunSummary>>;
@@ -707,11 +690,6 @@ export const pendingRoutes = [
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings/{binding}:check', servedBy: 'T10.1' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps/{app}/sessions', servedBy: 'T9.1' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/messages', servedBy: 'T9.1' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/messages', servedBy: 'T9.1' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}:cancel', servedBy: 'T9.1' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/feedback', servedBy: 'T9.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/runs', servedBy: 'T11.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/runs/{run}/trace', servedBy: 'T11.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/inbox/events', servedBy: 'T11.2' },
@@ -723,7 +701,6 @@ export const pendingRoutes = [
   { method: 'GET', path: '/api/v1/public/apps/{token}', servedBy: 'T9.2' },
   { method: 'POST', path: '/api/v1/public/apps/{token}/messages', servedBy: 'T9.2' },
   { method: 'POST', path: '/api/v1/public/apps/{token}/attachments', servedBy: 'T9.2' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/apps/{app}/attachments', servedBy: 'T9.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/usage', servedBy: 'T11.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/usage/sums', servedBy: 'T11.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets', servedBy: 'T11.5' },

@@ -1217,6 +1217,22 @@ for (const served of servedByT9_3) {
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
+// T9.1 serves the chat routes; the mock keeps answering them in mock mode, as it did while they were pending.
+const servedByT9_1 = [
+  'GET /api/v1/workspaces/{workspace}/apps/{app}/sessions',
+  'GET /api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/messages',
+  'POST /api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/messages',
+  'POST /api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}:cancel',
+  'POST /api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/feedback',
+  'POST /api/v1/workspaces/{workspace}/apps/{app}/attachments',
+] as const;
+for (const served of servedByT9_1) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy: 'T9.1' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
 // T5.3 serves the node catalogue and the capabilities; the mock keeps answering them in mock mode, from tests/fixtures/canvas.
 const servedByT5_3 = ['GET /api/v1/workspaces/{workspace}/catalog/nodes', 'GET /api/v1/workspaces/{workspace}/catalog/capabilities'] as const;
 for (const served of servedByT5_3) {

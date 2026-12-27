@@ -68,7 +68,7 @@ public enum FollowOutcome
 /// <summary>Writes the end of a turn from a run's Studio events (L07, section 5): the assistant's message, a notice for a question, an approval or a
 /// failure, the session released and the link's final status and cost. Each row has an identifier made from the run and the event, so that a
 /// follower that is replaced writes each once.</summary>
-public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, TimeProvider time)
+public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, TimeProvider time, Chat.IAfterTurn? afterTurn = null)
 {
     /// <summary>Writes what one event asks; true when the run has ended.</summary>
     public async ValueTask<bool> ApplyAsync(FollowedRun run, StudioEvent item, TurnState state, CancellationToken ct)
@@ -80,6 +80,10 @@ public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, T
         {
             case "usage":
                 state.Cost = item.Data.TryGetProperty("cost", out var cost) && cost.ValueKind == JsonValueKind.Number ? cost.GetDecimal() : null;
+                state.Usage = item.Data.Clone();
+                return false;
+            case "citations":
+                state.Citations = item.Data.Clone();
                 return false;
             case "input.requested":
                 await NoticeAsync(run, item, Text(item.Data, "question") ?? "The agent asks a question.", ct);
@@ -92,7 +96,17 @@ public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, T
                 await sessions.SetVariablesAsync(run.Workspace, holder, Merge(await sessions.GetAsync(run.Workspace, holder, ct), variables), ct);
                 return false;
             case "message.completed" when Text(item.Data, "text") is { Length: > 0 } text && run.Session is { } session:
-                await sessions.AppendOnceAsync(run.Workspace, new Message(IdOf(run, item.Id), session, "assistant", text) { Run = run.Run }, ct);
+                // The answer's row (L07, section 3): its text without markers, its citations, the files it gave and the run's usage.
+                state.Answer = IdOf(run, item.Id);
+                await sessions.AppendOnceAsync(run.Workspace, new Message(state.Answer.Value, session, "assistant", text)
+                {
+                    Run = run.Run,
+                    Citations = item.Data.TryGetProperty("citations", out var citations) && citations.ValueKind is JsonValueKind.Array or JsonValueKind.Object
+                        ? citations.Clone()
+                        : state.Citations,
+                    Attachments = Files(item.Data),
+                    Usage = state.Usage,
+                }, ct);
                 return false;
             case "run.completed" or "run.failed" or "run.cancelled":
                 if (item.Type != "run.completed")
@@ -101,6 +115,12 @@ public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, T
                 }
 
                 await EndAsync(run, item.Type["run.".Length..], state.Cost, ct);
+                if (item.Type == "run.completed" && run.Session is { } ended && afterTurn is not null)
+                {
+                    // The title after the first turn and the follow-up questions are the background lane's (T9.1).
+                    await afterTurn.TurnEndedAsync(new Chat.EndedTurn(run.Workspace, run.App, ended, run.Run, state.Answer), ct);
+                }
+
                 return true;
             default:
                 return false;
@@ -154,6 +174,19 @@ public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, T
         return JsonSerializer.SerializeToElement(merged);
     }
 
+    // The files an answer gave, as message.completed names them.
+    private static IReadOnlyList<MessageAttachment> Files(JsonElement data)
+    {
+        if (!data.TryGetProperty("attachments", out var list) || list.ValueKind != JsonValueKind.Array)
+        {
+            return [];
+        }
+
+        return [.. list.EnumerateArray().Where(a => a.ValueKind == JsonValueKind.Object).Select(a => new MessageAttachment(
+            Text(a, "id") ?? Text(a, "link") ?? Text(a, "name") ?? string.Empty, Text(a, "name") ?? "file", Text(a, "mediaType") ?? "application/octet-stream",
+            a.TryGetProperty("sizeBytes", out var size) && size.ValueKind == JsonValueKind.Number ? size.GetInt64() : 0))];
+    }
+
     private static string? Text(JsonElement data, string name) =>
         data.ValueKind == JsonValueKind.Object && data.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 }
@@ -163,6 +196,15 @@ public sealed class TurnState
 {
     /// <summary>The run's cost, from its usage.</summary>
     public decimal? Cost { get; set; }
+
+    /// <summary>The run's usage, as its <c>usage</c> event gave it.</summary>
+    public JsonElement? Usage { get; set; }
+
+    /// <summary>The run's citations, as its <c>citations</c> event gave them.</summary>
+    public JsonElement? Citations { get; set; }
+
+    /// <summary>The answer's message, once written.</summary>
+    public Guid? Answer { get; set; }
 }
 
 /// <summary>Follows one run: projects its events with content, and writes its turn.</summary>

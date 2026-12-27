@@ -87,9 +87,9 @@ public sealed class PartitionMaintenance(StudioDataSource source)
 }
 
 /// <summary>Runs the apps role's periodic work under leases, so that one instance does each: reconciling open links and sweeping the runs left by
-/// their users every minute, and the partitions every hour.</summary>
+/// their users every minute, and the partitions and the retention of sessions (T9.1) every hour.</summary>
 public sealed partial class AppsMaintenanceService(ILeaseStore leases, RunReconciler reconciler, LeaveCanceller leaving, PartitionMaintenance partitions,
-    TimeProvider time, ILogger<AppsMaintenanceService> logger) : BackgroundService
+    TimeProvider time, ILogger<AppsMaintenanceService> logger, Chat.SessionRetention? retention = null) : BackgroundService
 {
     private readonly string _holder = $"{Environment.MachineName}/{Guid.NewGuid():N}";
 
@@ -108,6 +108,11 @@ public sealed partial class AppsMaintenanceService(ILeaseStore leases, RunReconc
                     if (time.GetUtcNow() - lastPartitions > TimeSpan.FromHours(1))
                     {
                         await partitions.RunOnceAsync(stoppingToken);
+                        if (retention is not null)
+                        {
+                            await retention.RunOnceAsync(stoppingToken);
+                        }
+
                         lastPartitions = time.GetUtcNow();
                     }
                 }

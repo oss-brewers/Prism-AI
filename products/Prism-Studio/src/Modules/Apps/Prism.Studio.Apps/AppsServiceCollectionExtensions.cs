@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Prism.Studio.Apps.Stores;
+using Prism.Studio.Infrastructure.Api;
 using Prism.Studio.Planes;
 
 namespace Prism.Studio.Apps;
@@ -31,6 +32,14 @@ public static class AppsServiceCollectionExtensions
         services.TryAddSingleton<Infrastructure.Tenancy.ISystemScopeAuditor, Infrastructure.Tenancy.LoggingSystemScopeAuditor>();
         services.TryAddSingleton<Infrastructure.Tenancy.SystemScope>();
         services.TryAddSingleton<Following.LeaveCanceller>();
+
+        // The chat app's back end (T9.1).
+        services.TryAddSingleton<IConversationStore, PostgreSqlConversationStore>();
+        services.TryAddSingleton<IAttachmentStore, PostgreSqlAttachmentStore>();
+        services.TryAddSingleton<Chat.IAfterTurn, Chat.AfterTurnQueue>();
+        services.TryAddSingleton<Chat.ChatService>();
+        services.TryAddSingleton<Chat.ChatRoutes>();
+        services.AddEndpointModule<Chat.ChatEndpoints>();
         return services;
     }
 
@@ -46,7 +55,10 @@ public static class AppsServiceCollectionExtensions
         services.TryAddSingleton<Following.RunReconciler>();
         services.TryAddSingleton<Following.PartitionMaintenance>();
         services.AddHostedService<Following.RunFollowerService>();
+        services.TryAddSingleton<Chat.AfterTurnWorker>();
+        services.TryAddSingleton<Chat.SessionRetention>();
         services.AddHostedService<Following.AppsMaintenanceService>();
+        services.AddHostedService<Chat.AfterTurnService>();
         return services;
     }
 }

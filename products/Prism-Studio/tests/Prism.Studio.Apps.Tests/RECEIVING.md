@@ -14,3 +14,10 @@ adapting package moves it into place.
 ## Received (Prism-RAG C3.3, 2026-12-27)
 
 Moved by `git mv` from `products/Prism-RAG/Prism-RAG`. `Received/PrismRag.Conversations.Tests`: the Conversations module's tests; `Received/OpenAICompat`: the API host's tests of the OpenAI-compatible routes; `Received/PrismRag.AI.Tests/Agents` and `/Conversations`: the agent runtime's and the conversation history's tests. Their project, lock and public-API files were not moved: a moved project file would fail this tree's rule that every project is in `Prism.Studio.slnx`, and the adapting package writes its own. Namespaces are as they were. Nothing here is compiled (`Received/**`).
+
+## Adapted by T9.1 (2026-12-27)
+
+The moved tests of the conversations, the transcript, feedback, attachments, titles and retention are rewritten against the new code
+(`ChatTurnTests`, `AttachmentTests`, `AccessTests`, `SessionDeletionTests`, `TitleTests`, `ConversationStoreTests`, `ChatRouteTests` in the
+server's tests); those of the deleted answer loop, the assistants and the conversation history are deleted. Left for their packages:
+`PrismRag.Conversations.Tests/PublishingTests.cs` (T9.2), the search app's (T10.6), `OpenAICompat` (T9.5) and `PrismRag.AI.Tests/Agents`.

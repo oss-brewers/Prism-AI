@@ -149,7 +149,7 @@ export function Conversation({ transport, session: initialSession, history = [],
   const stream = useRunStream(transport.resume);
   const { state } = stream;
   const [session, setSession] = useState(initialSession);
-  const [turns, setTurns] = useState<Turn[]>(() => history.map((m) => ({ role: m.role, text: m.text, messageId: m.id, ...(m.attachments ? { attachments: m.attachments } : {}) })));
+  const [turns, setTurns] = useState<Turn[]>(() => history.map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', text: m.text, messageId: m.id, ...(m.attachments ? { attachments: m.attachments } : {}) })));
   const [text, setText] = useState('');
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [lastTurn, setLastTurn] = useState<ChatTurn | null>(null);

@@ -2090,6 +2090,652 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/apps/{app}/sessions": {
+      "get": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "The caller\u0027s sessions of a chat app: pinned first, then the most recent.",
+        "operationId": "ListChatSessions",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSessionPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}": {
+      "patch": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Renames or pins a session of the caller\u0027s.",
+        "operationId": "ChangeChatSession",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ChatSessionChange"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSessionView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Deletes a session of the caller\u0027s, with its transcript, its attachments and the component\u0027s session.",
+        "operationId": "DeleteChatSession",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/messages": {
+      "get": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "A page of a session\u0027s transcript, oldest first.",
+        "operationId": "ListChatMessages",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMessagePage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "A turn of a chat (the session may be new): the run\u0027s event stream, or 202 with Accept: application/json.",
+        "operationId": "SendChatMessage",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ChatTurnBody"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatTurnAccepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}:cancel": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Stops the run that holds a session of the caller\u0027s.",
+        "operationId": "CancelChatSession",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/feedback": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Rates an answer of a session of the caller\u0027s, or takes the rating back.",
+        "operationId": "RateChatAnswer",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ChatFeedbackBody"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatFeedbackResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/apps/{app}/attachments": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Uploads a file, within the app\u0027s type and size limits, for the caller\u0027s next turn.",
+        "operationId": "UploadChatAttachment",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatUploadForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatAttachmentUploaded"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/apps/{app}/runs": {
       "post": {
         "tags": [
@@ -10183,6 +10829,446 @@
         },
         "description": "A request to change the signed-in user\u0027s password."
       },
+      "ChatAttachmentUploaded": {
+        "required": [
+          "blob",
+          "name",
+          "sizeBytes",
+          "mediaType"
+        ],
+        "type": "object",
+        "properties": {
+          "blob": {
+            "type": "string",
+            "description": "Its identifier, which a turn names."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Its size.",
+            "format": "int64"
+          },
+          "mediaType": {
+            "type": "string",
+            "description": "Its media type."
+          }
+        },
+        "description": "An uploaded attachment, for a turn\u0027s \u0060attachments\u0060."
+      },
+      "ChatAttachmentView": {
+        "required": [
+          "blob",
+          "name",
+          "mediaType",
+          "sizeBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "blob": {
+            "type": "string",
+            "description": "The attachment\u0027s identifier."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "mediaType": {
+            "type": "string",
+            "description": "Its media type."
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Its size.",
+            "format": "int64"
+          }
+        },
+        "description": "A file a message carries."
+      },
+      "ChatFeedbackBody": {
+        "required": [
+          "messageId",
+          "rating"
+        ],
+        "type": "object",
+        "properties": {
+          "messageId": {
+            "type": "string",
+            "description": "The answer.",
+            "format": "uuid"
+          },
+          "rating": {
+            "type": "string",
+            "description": "\u0060up\u0060, \u0060down\u0060, or \u0060none\u0060 to take a rating back."
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the person says with it."
+          }
+        },
+        "description": "The body of \u0060POST \u2026/sessions/{session}/feedback\u0060."
+      },
+      "ChatFeedbackResult": {
+        "required": [
+          "id",
+          "rating",
+          "comment"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The answer.",
+            "format": "uuid"
+          },
+          "rating": {
+            "type": "string",
+            "description": "\u0060up\u0060, \u0060down\u0060 or \u0060none\u0060."
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The comment kept with it."
+          }
+        },
+        "description": "A rating as it was kept."
+      },
+      "ChatFeedbackView": {
+        "required": [
+          "rating",
+          "comment"
+        ],
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "string",
+            "description": "\u0060up\u0060 or \u0060down\u0060."
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What they said with it."
+          }
+        },
+        "description": "A person\u0027s rating of an answer."
+      },
+      "ChatMessagePage": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessageView"
+            },
+            "description": "The messages."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The next page\u0027s cursor; left out on the last."
+          }
+        },
+        "description": "A page of a transcript."
+      },
+      "ChatMessageRole": {
+        "enum": [
+          "user",
+          "assistant",
+          "notice",
+          "system"
+        ],
+        "description": "Who wrote a message of a transcript."
+      },
+      "ChatMessageView": {
+        "required": [
+          "id",
+          "role",
+          "text",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The message.",
+            "format": "uuid"
+          },
+          "role": {
+            "description": "Who wrote it.",
+            "$ref": "#/components/schemas/ChatMessageRole"
+          },
+          "text": {
+            "type": "string",
+            "description": "Its text, without citation markers."
+          },
+          "at": {
+            "type": "string",
+            "description": "When it was written.",
+            "format": "date-time"
+          },
+          "runId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The run it belongs to."
+          },
+          "attachments": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ChatAttachmentView"
+            },
+            "description": "The files it carries."
+          },
+          "citations": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "An answer\u0027s citations, as its run gave them.",
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "feedback": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The person\u0027s rating of an answer.",
+                "$ref": "#/components/schemas/ChatFeedbackView"
+              }
+            ]
+          },
+          "suggestions": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Follow-up questions suggested after an answer."
+          }
+        },
+        "description": "A message of a transcript, as \u0060GET \u2026/messages\u0060 gives it."
+      },
+      "ChatSessionChange": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A new title; left out to keep it."
+          },
+          "pinned": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether it is pinned; left out to keep it."
+          }
+        },
+        "description": "The body of \u0060PATCH \u2026/sessions/{session}\u0060."
+      },
+      "ChatSessionPage": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatSessionView"
+            },
+            "description": "The sessions."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The next page\u0027s cursor; left out on the last."
+          }
+        },
+        "description": "A page of sessions."
+      },
+      "ChatSessionStatus": {
+        "enum": [
+          "idle",
+          "running",
+          "waiting"
+        ],
+        "description": "Whether a run holds a session."
+      },
+      "ChatSessionView": {
+        "required": [
+          "id",
+          "title",
+          "startedAt",
+          "lastMessageAt",
+          "state",
+          "pinned",
+          "messageCount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The session.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "Its title: its person\u0027s, the one made after its first turn, or \u0022New conversation\u0022."
+          },
+          "startedAt": {
+            "type": "string",
+            "description": "When it started.",
+            "format": "date-time"
+          },
+          "lastMessageAt": {
+            "type": "string",
+            "description": "When its last message was written.",
+            "format": "date-time"
+          },
+          "state": {
+            "description": "Whether a run holds it.",
+            "$ref": "#/components/schemas/ChatSessionStatus"
+          },
+          "pinned": {
+            "type": "boolean",
+            "description": "Whether it is pinned."
+          },
+          "messageCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many messages it has.",
+            "format": "int32"
+          }
+        },
+        "description": "A session as the chat lists it."
+      },
+      "ChatTurnAccepted": {
+        "required": [
+          "runId",
+          "sessionId",
+          "events"
+        ],
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "description": "The run."
+          },
+          "sessionId": {
+            "type": "string",
+            "description": "The session.",
+            "format": "uuid"
+          },
+          "events": {
+            "type": "string",
+            "description": "The run\u0027s events."
+          }
+        },
+        "description": "The answer of a turn with \u0060Accept: application/json\u0060: where its events are."
+      },
+      "ChatTurnAttachment": {
+        "required": [
+          "blob",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "blob": {
+            "type": "string",
+            "description": "The attachment\u0027s identifier."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its name, as the client shows it."
+          }
+        },
+        "description": "A file of a turn, by the identifier its upload gave (L09, section 3.1)."
+      },
+      "ChatTurnBody": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the person wrote."
+          },
+          "attachments": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ChatTurnAttachment"
+            },
+            "description": "The files it carries, each uploaded first to \u0060\u2026/attachments\u0060."
+          },
+          "fields": {
+            "description": "The fields asked before the first turn, or a form\u0027s answer.",
+            "$ref": "#/components/schemas/JsonElement"
+          }
+        },
+        "description": "The body of \u0060POST \u2026/sessions/{session}/messages\u0060 (L09, section 3.1)."
+      },
+      "ChatUploadForm": {
+        "required": [
+          "file"
+        ],
+        "type": "object",
+        "properties": {
+          "file": {
+            "description": "The file.",
+            "$ref": "#/components/schemas/IFormFile"
+          }
+        },
+        "description": "The form of \u0060POST \u2026/attachments\u0060: the file as \u0060file\u0060."
+      },
       "ComponentItem": {
         "required": [
           "id",
@@ -11599,6 +12685,10 @@
           "unhealthy"
         ],
         "description": "How well a part of the system is."
+      },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
       },
       "InboxAnswerBody": {
         "type": "object",
@@ -16361,6 +17451,9 @@
     },
     {
       "name": "Catalogue"
+    },
+    {
+      "name": "Chat"
     },
     {
       "name": "Design"
