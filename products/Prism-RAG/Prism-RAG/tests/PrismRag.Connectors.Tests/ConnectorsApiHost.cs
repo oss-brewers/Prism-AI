@@ -56,6 +56,7 @@ public sealed class ConnectorsApiHost : IAsyncLifetime
         var server = await ConnectorsServer.ServerAsync();
         _host = await ApiTestHost.StartAsync(server, new ApiTestHostOptions
         {
+            MapSourcePrincipals = true,
             Plugins = [typeof(Plugins.Parsing.Text.ParsingTextPlugin).Assembly, typeof(Plugins.Chunking.ChunkingPlugin).Assembly, typeof(Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly],
             Settings = new Dictionary<string, string?>
             {

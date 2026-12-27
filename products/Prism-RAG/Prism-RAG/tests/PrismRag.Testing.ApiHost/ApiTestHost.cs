@@ -49,6 +49,12 @@ public sealed class ApiTestHostOptions
     public bool PostgresSearch { get; init; }
 
     /// <summary>
+    /// Supply a source-principal directory that maps the email a source reports to the registered test user who has it
+    /// (<see cref="TestIdentities.Directory"/>), as a host maps its identity provider's users; the default maps no one.
+    /// </summary>
+    public bool MapSourcePrincipals { get; init; }
+
+    /// <summary>
     /// A database another host made and migrated, to start on instead of a new one: one more replica of the same
     /// deployment, or the deployment started again after all its hosts stopped.
     /// </summary>
@@ -73,8 +79,9 @@ public sealed class ApiTestHost : IAsyncDisposable
 
     private string? _contentRoot;
 
-    private ApiTestHost(WebApplication app, string database, Uri address)
+    private ApiTestHost(WebApplication app, string database, Uri address, TestIdentities identities)
     {
+        Identities = identities;
         App = app;
         Database = database;
         Address = address;
@@ -84,7 +91,7 @@ public sealed class ApiTestHost : IAsyncDisposable
     public WebApplication App { get; }
 
     /// <summary>The users the tests act as, with their tenants and roles, and the tokens the host trusts for them.</summary>
-    public TestIdentities Identities { get; } = new();
+    public TestIdentities Identities { get; }
 
     /// <summary>The connection string of the host's database.</summary>
     public string Database { get; }
@@ -159,9 +166,15 @@ public sealed class ApiTestHost : IAsyncDisposable
         }
 
         builder.Configuration.AddInMemoryCollection(options.Settings);
+        var identities = new TestIdentities();
+        if (options.MapSourcePrincipals)
+        {
+            builder.Services.AddSingleton(identities.Directory);
+        }
+
         builder.AddPrismRagApi(PluginCatalog.FromAssemblies([typeof(InMemoryPlugin).Assembly, .. options.Plugins, .. (options.PostgresSearch ? new[] { typeof(PrismRag.Plugins.Search.Postgres.SearchPostgresPlugin).Assembly } : [])]));
         options.Configure?.Invoke(builder);
-        var host = new ApiTestHost(builder.Build(), database, address) { _contentRoot = contentRoot };
+        var host = new ApiTestHost(builder.Build(), database, address, identities) { _contentRoot = contentRoot };
         try
         {
             await host.RunAsync(cancellationToken).ConfigureAwait(false);

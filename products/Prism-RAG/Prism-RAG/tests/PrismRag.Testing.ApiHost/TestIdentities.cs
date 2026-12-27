@@ -3,6 +3,8 @@ using System.Net.Http.Headers;
 using System.Text;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using PrismRag.Abstractions.Connectors;
+using PrismRag.Abstractions.Hosting;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Testing.ApiHost;
@@ -137,10 +139,33 @@ public sealed class TestIdentities
     }
 
     /// <summary>
+    /// A source-principal directory over the registered users: a source's <c>user:&lt;email&gt;</c> of a user who is a member
+    /// of the tenant becomes <c>user:&lt;id&gt;</c>, as a host's directory maps its identity provider's users (C6.3); every
+    /// other principal is returned as it is, and so maps to no one.
+    /// </summary>
+    public IPrincipalDirectory Directory => new SourceDirectory(this);
+
+    /// <summary>
     /// A handler that sends each request with a token for the user in the tenant its <c>X-Workspace-Id</c> header names, or
     /// in their own; a request that carries its own credential, such as an API key, goes as it is.
     /// </summary>
     public DelegatingHandler Handler(TestUser user, HttpMessageHandler inner) => new TokenHandler(this, user) { InnerHandler = inner };
+
+    private sealed class SourceDirectory(TestIdentities identities) : IPrincipalDirectory
+    {
+        public ValueTask<IReadOnlyList<string>> ResolveAsync(WorkspaceId tenant, IReadOnlyCollection<string> sourcePrincipals, CancellationToken cancellationToken)
+        {
+            ArgumentNullException.ThrowIfNull(sourcePrincipals);
+            return ValueTask.FromResult<IReadOnlyList<string>>([.. sourcePrincipals.Select(principal => Map(tenant, principal))]);
+        }
+
+        private string Map(WorkspaceId tenant, string principal) =>
+            principal.StartsWith(SourcePrincipals.UserPrefix, StringComparison.OrdinalIgnoreCase)
+            && identities._users.TryGetValue(principal[SourcePrincipals.UserPrefix.Length..], out var user)
+            && identities._roles.ContainsKey((user.Id, tenant.ToString()))
+                ? SourcePrincipals.UserPrefix + user.Id
+                : principal;
+    }
 
     private static string NewTenant() => StronglyTypedId.New<WorkspaceId>().ToString();
 
