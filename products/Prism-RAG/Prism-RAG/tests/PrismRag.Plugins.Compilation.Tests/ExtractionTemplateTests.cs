@@ -9,11 +9,11 @@ namespace PrismRag.Plugins.Compilation.Tests;
 /// <summary>An extraction that answers from a script and records what it was asked.</summary>
 internal sealed class ScriptedExtraction(Func<IReadOnlyList<Chunk>, object?> answer) : ICompilerExtraction
 {
-    public List<(string Template, IReadOnlyDictionary<string, string> Placeholders, int Chunks)> Calls { get; } = [];
+    public List<(string Template, IReadOnlyDictionary<string, string> Placeholders, int Chunks, string? Ontology)> Calls { get; } = [];
 
-    public Task<IReadOnlyList<CompilerExtractionItem>?> ExtractAsync(string template, IReadOnlyList<Chunk> chunks, IReadOnlyDictionary<string, string> placeholders, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<CompilerExtractionItem>?> ExtractAsync(string template, IReadOnlyList<Chunk> chunks, IReadOnlyDictionary<string, string> placeholders, string? ontology, CancellationToken cancellationToken)
     {
-        Calls.Add((template, placeholders, chunks.Count));
+        Calls.Add((template, placeholders, chunks.Count, ontology));
         IReadOnlyList<CompilerExtractionItem>? items = answer(chunks) switch
         {
             null => null,
@@ -182,5 +182,67 @@ public sealed class ExtractionTemplateTests
         claims.Should().OnlyContain(claim => claim.SourceChunkIds.Count == 1 && claim.Fields["chunk_id"] == claim.SourceChunkIds[0]);
         outcome.Warnings!.Where(warning => warning.Code == TreeCompiler.UnsupportedClaimWarning).Should().HaveCount(2 * extraction.Calls.Count, "each group has a claim with no quote in the text and one whose quote is in another chunk than its source");
         extraction.Calls.Should().OnlyContain(call => call.Template == TreeCompiler.ClaimsTemplate);
+    }
+}
+
+/// <summary>The graph compiler under an ontology (C4.10, <c>GraphOntologyTests</c>).</summary>
+[Trait("Category", "Unit")]
+public sealed class GraphOntologyTests
+{
+    private static readonly DocumentId _document = DocumentId.New();
+
+    private static IReadOnlyList<Chunk> Chunks() =>
+    [
+        new()
+        {
+            Id = Chunk.ComputeId(_document, ChunkKind.Text, 0, "Acme Ltd supplies the master agreement."),
+            Kind = ChunkKind.Text,
+            Ordinal = 0,
+            Text = "Acme Ltd supplies the master agreement.",
+            TokenCount = 6,
+            Fields = new Dictionary<string, object?>(StringComparer.Ordinal) { ["document_id"] = _document.ToString() },
+        },
+    ];
+
+    // What the extraction gives once its ontology classified it: the ontology's types, which no default type list holds.
+    private static object Classified(IReadOnlyList<Chunk> chunks) => new
+    {
+        entities = new object[]
+        {
+            new { name = "Acme Ltd", type = "Supplier", description = "A supplier.", chunk = chunks[0].Id },
+            new { name = "Master agreement", type = "Contract", description = "The agreement.", chunk = chunks[0].Id },
+        },
+        relations = new object[] { new { source = "Acme Ltd", target = "Master agreement", type = "PARTY_TO", chunk = chunks[0].Id } },
+    };
+
+    private static async Task<(KitCompilationContext Context, CompilationOutcome Outcome)> CompileAsync(ICompilerExtraction? extraction)
+    {
+        var context = new KitCompilationContext(WorkspaceId.New(), DatasetId.New(), null, JsonSerializer.SerializeToElement(new { ontology = "supplier-contracts@1" }), new RuleChatClient(), Chunks(), new CompilationPlan([_document], []))
+        {
+            Extractions = extraction,
+        };
+        var outcome = await new GraphCompiler().CompileAsync(context, TestContext.Current.CancellationToken);
+        return (context, outcome);
+    }
+
+    [Fact]
+    public async Task The_ontology_goes_to_the_extraction__and_the_graph_holds_its_types_and_relations()
+    {
+        var extraction = new ScriptedExtraction(Classified);
+
+        var (context, _) = await CompileAsync(extraction);
+
+        extraction.Calls.Should().ContainSingle().Which.Ontology.Should().Be("supplier-contracts@1");
+        context.Written.Where(artifact => artifact.Key.StartsWith("entity/", StringComparison.Ordinal)).Select(entity => (entity.Title, entity.Fields["type"]))
+            .Should().BeEquivalentTo([("Acme Ltd", "Supplier"), ("Master agreement", "Contract")]);
+        context.Edges.Should().ContainSingle().Which.Relation.Should().Be("PARTY_TO");
+    }
+
+    [Fact]
+    public async Task Without_the_extraction_service__the_ontology_cannot_apply__and_says_so()
+    {
+        var (_, outcome) = await CompileAsync(null);
+
+        outcome.Warnings.Should().Contain(warning => warning.Code == GraphCompiler.OntologyUnavailableWarning);
     }
 }

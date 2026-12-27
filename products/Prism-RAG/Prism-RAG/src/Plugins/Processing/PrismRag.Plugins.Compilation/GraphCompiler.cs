@@ -39,6 +39,9 @@ public sealed class GraphCompiler : IKnowledgeCompiler
     /// <summary>The extraction template the map step runs where the host gives extraction (C4.8).</summary>
     public const string EntitiesTemplate = "builtin/entities-and-relations@1";
 
+    /// <summary>The code of the warning for an ontology a host without extraction cannot apply (C4.10).</summary>
+    public const string OntologyUnavailableWarning = "compilation.ontology-unavailable";
+
     /// <summary>The code of the warning for a relation whose end is not an entity.</summary>
     public const string UnresolvedRelationWarning = "compilation.relation-unresolved";
 
@@ -64,7 +67,8 @@ public sealed class GraphCompiler : IKnowledgeCompiler
               "similarity":{"type":"number","minimum":0.5,"maximum":1,"default":0.92,"title":"Merge similarity","description":"The similarity of names from which two entities of a type are one"},
               "batch":{"type":"integer","minimum":1,"maximum":100,"default":10,"title":"Chunks per call"},
               "prompt":{"type":"string","maxLength":{{{{CompilerCalls.MaximumPromptLength}}}},"description":"The extraction prompt, with {{ entities }}, {{ relations }}, {{ passages }} and {{ rules }}"},
-              "globalRules":{"type":"string"}
+              "globalRules":{"type":"string"},
+              "ontology":{"type":"string","maxLength":300,"title":"Ontology","description":"An ontology template's reference: the graph holds only its entity types and the relations it allows"}
             },"additionalProperties":false}
             """)),
     };
@@ -109,9 +113,15 @@ public sealed class GraphCompiler : IKnowledgeCompiler
 
             // A prompt of the dataset's own wins over the extraction template, which runs where the host gives one.
             var extraction = CompilerCalls.Text(context.Settings, "prompt") is null ? context.Extraction : null;
+            var ontology = CompilerCalls.Text(context.Settings, "ontology");
+            if (ontology is not null && extraction is null)
+            {
+                warnings.Add(new StageWarning(OntologyUnavailableWarning, $"The ontology '{ontology}' is applied by the extraction service, which this host does not give (or the dataset's own prompt replaces); the entity types of the settings are used instead."));
+                ontology = null;
+            }
             foreach (var (document, documentChunks) in byDocument.Where(entry => changed.Contains(entry.Key)).OrderBy(entry => entry.Key, StringComparer.Ordinal))
             {
-                var contribution = await ExtractAsync(context, chat, prompt, extraction, documentChunks, batch, entityTypes, relationTypes, warnings, cancellationToken).ConfigureAwait(false);
+                var contribution = await ExtractAsync(context, chat, prompt, extraction, ontology, documentChunks, batch, entityTypes, relationTypes, warnings, cancellationToken).ConfigureAwait(false);
                 contributions[document] = contribution;
                 await context.WriteArtifactAsync(new CompiledArtifact
                 {
@@ -221,7 +231,7 @@ public sealed class GraphCompiler : IKnowledgeCompiler
 
     private static string TypeName(string line) => line.Split(':', 2)[0].Split(" (", 2)[0].Trim();
 
-    private static async Task<Contribution> ExtractAsync(CompilationContext context, Microsoft.Extensions.AI.IChatClient chat, string prompt, ICompilerExtraction? extraction, List<Chunk> chunks, int batch, IReadOnlyList<string> entityTypes, IReadOnlyList<string> relationTypes, List<StageWarning> warnings, CancellationToken cancellationToken)
+    private static async Task<Contribution> ExtractAsync(CompilationContext context, Microsoft.Extensions.AI.IChatClient chat, string prompt, ICompilerExtraction? extraction, string? ontology, List<Chunk> chunks, int batch, IReadOnlyList<string> entityTypes, IReadOnlyList<string> relationTypes, List<StageWarning> warnings, CancellationToken cancellationToken)
     {
         var allowedEntities = entityTypes.Select(TypeName).ToDictionary(type => EntityResolver.Normalise(type), type => type, StringComparer.Ordinal);
         var allowedRelations = relationTypes.Select(TypeName).ToDictionary(type => EntityResolver.Normalise(type), type => type, StringComparer.Ordinal);
@@ -239,7 +249,7 @@ public sealed class GraphCompiler : IKnowledgeCompiler
             {
                 // The extraction template (C4.8): one item for the group, its sources the group's chunks.
                 values["rules"] = CompilerCalls.Text(context.Settings, "globalRules") ?? string.Empty;
-                var items = await extraction.ExtractAsync(EntitiesTemplate, part, values, cancellationToken).ConfigureAwait(false);
+                var items = await extraction.ExtractAsync(EntitiesTemplate, part, values, ontology, cancellationToken).ConfigureAwait(false);
                 answers.AddRange((items ?? []).Select(item => (item.Value, item.Sources)));
             }
             else
@@ -262,8 +272,9 @@ public sealed class GraphCompiler : IKnowledgeCompiler
             {
                 foreach (var item in Items(json, "entities"))
                 {
-                    if (Cited(item, part, sources) is { Count: > 0 } cited && Text(item, "name") is { Length: > 0 } entityName
-                        && allowedEntities.TryGetValue(EntityResolver.Normalise(Text(item, "type")), out var type))
+                    // Under an ontology the extraction has classified each type already: the graph holds the ontology's types.
+                    var type = ontology is not null ? Text(item, "type") : allowedEntities.GetValueOrDefault(EntityResolver.Normalise(Text(item, "type")));
+                    if (Cited(item, part, sources) is { Count: > 0 } cited && Text(item, "name") is { Length: > 0 } entityName && type is { Length: > 0 })
                     {
                         entities.Add(new ContributedEntity(entityName, type, Text(item, "description"), cited));
                     }
@@ -272,7 +283,7 @@ public sealed class GraphCompiler : IKnowledgeCompiler
                 foreach (var item in Items(json, "relations"))
                 {
                     var relation = Text(item, "type");
-                    var known = allowedRelations.Count == 0 ? relation.Trim().Replace(' ', '_') : allowedRelations.GetValueOrDefault(EntityResolver.Normalise(relation));
+                    var known = ontology is not null ? relation : allowedRelations.Count == 0 ? relation.Trim().Replace(' ', '_') : allowedRelations.GetValueOrDefault(EntityResolver.Normalise(relation));
                     var from = Text(item, "from") is { Length: > 0 } written ? written : Text(item, "source");
                     var to = Text(item, "to") is { Length: > 0 } ended ? ended : Text(item, "target");
                     if (Cited(item, part, sources) is { Count: > 0 } cited && known is { Length: > 0 } && from.Length > 0 && to.Length > 0)

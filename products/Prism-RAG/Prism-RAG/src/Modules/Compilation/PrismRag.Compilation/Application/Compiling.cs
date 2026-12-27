@@ -557,13 +557,13 @@ internal sealed class TemplateCompilerExtraction(PrismRag.Templates.Contracts.IE
     public static ICompilerExtraction? For(IServiceProvider services, DocumentId? document) =>
         services.GetService(typeof(PrismRag.Templates.Contracts.IExtractionService)) is PrismRag.Templates.Contracts.IExtractionService service ? new TemplateCompilerExtraction(service, document) : null;
 
-    public async Task<IReadOnlyList<CompilerExtractionItem>?> ExtractAsync(string template, IReadOnlyList<Chunk> chunks, IReadOnlyDictionary<string, string> placeholders, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<CompilerExtractionItem>?> ExtractAsync(string template, IReadOnlyList<Chunk> chunks, IReadOnlyDictionary<string, string> placeholders, string? ontology, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(chunks);
         var sources = chunks.Where(chunk => (chunk.IndexText ?? chunk.Text).Trim().Length > 0)
             .Select(chunk => new PrismRag.Templates.Contracts.ExtractionSource(chunk.Id, chunk.IndexText ?? chunk.Text) { Pages = chunk.Pages, HeadingPath = chunk.HeadingPath })
             .ToList();
-        var outcome = await service.ExtractAsync(new PrismRag.Templates.Contracts.ExtractionRequest(template, sources) { ResourceId = document?.ToString(), Placeholders = placeholders }, cancellationToken).ConfigureAwait(false);
+        var outcome = await service.ExtractAsync(new PrismRag.Templates.Contracts.ExtractionRequest(template, sources) { ResourceId = document?.ToString(), Placeholders = placeholders, Ontology = ontology }, cancellationToken).ConfigureAwait(false);
         return outcome.IsFailure
             ? null
             : [.. outcome.Value.Items.Select(item => new CompilerExtractionItem(JsonSerializer.SerializeToElement(item.Value), item.Sources))];

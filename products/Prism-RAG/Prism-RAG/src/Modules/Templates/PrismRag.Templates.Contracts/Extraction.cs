@@ -69,6 +69,9 @@ public sealed record ExtractionRequest(string Template, IReadOnlyList<Extraction
 
     /// <summary>Whether to keep the prompts the model is given, for a test's editors.</summary>
     public bool KeepPrompts { get; init; }
+
+    /// <summary>An ontology to classify by in place of the template's, such as a graph compiler's <c>ontology</c> option.</summary>
+    public string? Ontology { get; init; }
 }
 
 /// <summary>An item an extraction gives, with the sources it came from.</summary>
@@ -113,6 +116,12 @@ public sealed record ExtractionOutcome(string Template, string Identity, string 
 
     /// <summary>The prompts the model was given, each as its messages, when the request kept them.</summary>
     public IReadOnlyList<string> Prompts { get; init; } = [];
+
+    /// <summary>The entities and relations whose type the ontology mapped from an alias or to its other type (<c>ontology.mapped</c>).</summary>
+    public int OntologyMapped { get; init; }
+
+    /// <summary>The entities and relations the ontology did not allow (<c>ontology.dropped</c>).</summary>
+    public int OntologyDropped { get; init; }
 }
 
 /// <summary>The error codes of extraction.</summary>

@@ -53,6 +53,17 @@ internal sealed class ExtractionRunner(ITemplateResolver templates, ISkillLibrar
         }
 
         var template = new ExtractionTemplate(resolved.Value, request.Schema);
+        if ((request.Ontology ?? template.OntologyReference) is { } ontologyReference)
+        {
+            var ontology = await templates.ResolveAsync(TemplateKind.Ontology, ontologyReference, forNewPin: false, cancellationToken).ConfigureAwait(false);
+            if (ontology.IsFailure)
+            {
+                return ontology.Error;
+            }
+
+            template.ApplyOntology(OntologyModel.From(JsonNode.Parse(ontology.Value.Document.GetRawText())!.AsObject()), ontology.Value.Identity);
+        }
+
         var instructions = template.Skill is { } skill
             ? (await skills.BuildPromptAsync(skill, SkillBudget, cancellationToken).ConfigureAwait(false))?.Prompt
               ?? throw new InvalidOperationException($"The skill '{skill}' of '{template.Name}' cannot be read.")
@@ -103,6 +114,8 @@ internal sealed class ExtractionRunner(ITemplateResolver templates, ISkillLibrar
             OutputTokens = tally.Output,
             RefusedCalls = tally.Refused,
             Prompts = tally.Prompts,
+            OntologyMapped = tally.Mapped,
+            OntologyDropped = tally.DroppedByOntology,
         };
     }
 
@@ -292,14 +305,14 @@ internal sealed class ExtractionRunner(ITemplateResolver templates, ISkillLibrar
         var client = await models.ChatAsync(new ModelUse(ModelFeatures.Extract(template.Name), request.ResourceId) { Lane = ModelLane.Background, RunId = request.RunId }, request.Model ?? template.Model, cancellationToken).ConfigureAwait(false);
         var answer = await CallAsync(client, template, schema, messages, toolList, context, tally, warnings, cancellationToken).ConfigureAwait(false);
         var result = Parse(answer);
-        var findings = result is null ? ["The answer is not a JSON object."] : await ProcessAsync(template, result, context, warnings, cancellationToken).ConfigureAwait(false);
+        var findings = result is null ? ["The answer is not a JSON object."] : await ProcessAsync(template, result, context, tally, warnings, cancellationToken).ConfigureAwait(false);
         if (findings.Count > 0 && template.OnInvalid == "repair-once")
         {
             messages.Add(new ChatMessage(ChatRole.Assistant, answer ?? string.Empty));
             messages.Add(new ChatMessage(ChatRole.User, "The result is not valid: " + string.Join(" ", findings.Take(5)) + "\nReturn a corrected result."));
             answer = await CallAsync(client, template, schema, messages, [], context, tally, warnings, cancellationToken).ConfigureAwait(false);
             result = Parse(answer);
-            findings = result is null ? ["The answer is not a JSON object."] : await ProcessAsync(template, result, context, warnings, cancellationToken).ConfigureAwait(false);
+            findings = result is null ? ["The answer is not a JSON object."] : await ProcessAsync(template, result, context, tally, warnings, cancellationToken).ConfigureAwait(false);
         }
 
         if (findings.Count > 0)
@@ -387,8 +400,21 @@ internal sealed class ExtractionRunner(ITemplateResolver templates, ISkillLibrar
     }
 
     // Map (section 1.5) then validate: the findings of the schema and of the template's validators.
-    private async Task<List<string>> ProcessAsync(ExtractionTemplate template, JsonObject result, FunctionContext context, List<ExtractionWarning> warnings, CancellationToken cancellationToken)
+    private async Task<List<string>> ProcessAsync(ExtractionTemplate template, JsonObject result, FunctionContext context, Tally tally, List<ExtractionWarning> warnings, CancellationToken cancellationToken)
     {
+        if (template.Ontology is { } ontology && template.Target == "graph")
+        {
+            // The ontology first (C4.10): the types are mapped to the declared names before the narrowed schema is checked,
+            // and what it does not allow is dropped; under its rule 'fail', an unknown type makes the result invalid.
+            var classified = await OntologyClassification.ApplyAsync(ontology, result, (reference, value) => invoker.InvokeAsync(reference, new JsonObject { ["value"] = value }, context, cancellationToken).AsTask(), cancellationToken).ConfigureAwait(false);
+            tally.Ontology(classified.Mapped, classified.Dropped);
+            warnings.AddRange(classified.Warnings);
+            if (classified.Failure is { } failure)
+            {
+                return [$"The result has {failure}, which the ontology does not allow."];
+            }
+        }
+
         foreach (var (path, references) in template.Map)
         {
             foreach (var (parent, member) in Locate(result, path))
@@ -509,7 +535,7 @@ internal sealed class ExtractionRunner(ITemplateResolver templates, ISkillLibrar
 
     private static string CacheKey(ExtractionTemplate template, IReadOnlyList<ExtractionSource> selected, ExtractionRequest request)
     {
-        var text = new StringBuilder("x:").Append(template.Identity).Append('|').Append(template.Model ?? "default").Append('|');
+        var text = new StringBuilder("x:").Append(template.Identity).Append('|').Append(template.Model ?? "default").Append('|').Append(template.OntologyIdentity ?? "-").Append('|');
         foreach (var source in selected)
         {
             text.Append(source.Id).Append(':').Append(ContentHash.OfString(source.Text).ToHex()).Append('|');
@@ -571,6 +597,19 @@ internal sealed class ExtractionRunner(ITemplateResolver templates, ISkillLibrar
         public void DroppedUnit() => Interlocked.Increment(ref _dropped);
 
         public void RefusedCall() => Interlocked.Increment(ref _refused);
+
+        private int _mapped;
+        private int _droppedByOntology;
+
+        public int Mapped => _mapped;
+
+        public int DroppedByOntology => _droppedByOntology;
+
+        public void Ontology(int mapped, int dropped)
+        {
+            Interlocked.Add(ref _mapped, mapped);
+            Interlocked.Add(ref _droppedByOntology, dropped);
+        }
 
         private readonly List<string> _prompts = [];
 
@@ -637,7 +676,7 @@ internal sealed class ExtractionTemplate
         MaxOutputTokens = Int(limits["maxOutputTokens"]);
         TimeoutSeconds = Math.Clamp(Int(limits["timeoutSeconds"]) ?? 60, 1, 600);
         Required = document["required"] is JsonValue required && required.TryGetValue<bool>(out var flag) && flag;
-        OntologyBlock = Text(document["ontologyBlock"]);
+        OntologyReference = Text(document["ontology"]);
     }
 
     public string Name { get; }
@@ -658,7 +697,7 @@ internal sealed class ExtractionTemplate
 
     public string? RecordKind { get; }
 
-    public JsonObject Schema { get; }
+    public JsonObject Schema { get; private set; }
 
     public IReadOnlyList<(string Path, List<string> Functions)> Map { get; }
 
@@ -678,8 +717,32 @@ internal sealed class ExtractionTemplate
 
     public bool Required { get; }
 
-    /// <summary>The ontology's type block, when the caller wrote one in (C4.10 names it from the template's ontology).</summary>
-    public string? OntologyBlock { get; }
+    /// <summary>The ontology's type block, given to the model before the instructions (C4.10).</summary>
+    public string? OntologyBlock { get; private set; }
+
+    /// <summary>The ontology the template names, as written: a reference to an ontology template.</summary>
+    public string? OntologyReference { get; }
+
+    /// <summary>The ontology the run classifies by, once resolved.</summary>
+    public OntologyModel? Ontology { get; private set; }
+
+    /// <summary>The ontology's identity, which the cache key holds.</summary>
+    public string? OntologyIdentity { get; private set; }
+
+    /// <summary>
+    /// Runs the template under an ontology (L04, section 1.5): the model is given its type block, and a graph template's
+    /// schema keeps the types to the declared names.
+    /// </summary>
+    public void ApplyOntology(OntologyModel ontology, string identity)
+    {
+        Ontology = ontology;
+        OntologyIdentity = identity;
+        OntologyBlock = ontology.PromptBlock();
+        if (Target == "graph")
+        {
+            Schema = ontology.NarrowGraphSchema(Schema);
+        }
+    }
 
     private static string? Text(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 

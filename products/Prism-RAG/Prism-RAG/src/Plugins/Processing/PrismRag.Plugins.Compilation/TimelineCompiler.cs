@@ -73,7 +73,7 @@ public sealed class TimelineCompiler : IKnowledgeCompiler
             if (extraction is not null)
             {
                 var values = new Dictionary<string, string>(StringComparer.Ordinal) { ["rules"] = CompilerCalls.Text(context.Settings, "globalRules") ?? string.Empty };
-                foreach (var answer in await extraction.ExtractAsync(EventsTemplate, part, values, cancellationToken).ConfigureAwait(false) ?? [])
+                foreach (var answer in await extraction.ExtractAsync(EventsTemplate, part, values, null, cancellationToken).ConfigureAwait(false) ?? [])
                 {
                     found.AddRange(Events(answer.Value).Select(item => (item, answer.Sources)));
                 }

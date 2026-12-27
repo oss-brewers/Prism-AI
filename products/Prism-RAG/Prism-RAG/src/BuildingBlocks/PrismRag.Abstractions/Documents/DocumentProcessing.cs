@@ -826,8 +826,9 @@ public interface ICompilerExtraction
     /// <param name="template">The extraction template's reference.</param>
     /// <param name="chunks">The chunks, in order.</param>
     /// <param name="placeholders">The values of the skill's placeholders, such as <c>entities</c>.</param>
+    /// <param name="ontology">An ontology template's reference to classify by, such as the graph compiler's <c>ontology</c> option; null for the template's own.</param>
     /// <param name="cancellationToken">Cancels it.</param>
-    Task<IReadOnlyList<CompilerExtractionItem>?> ExtractAsync(string template, IReadOnlyList<Chunk> chunks, IReadOnlyDictionary<string, string> placeholders, CancellationToken cancellationToken);
+    Task<IReadOnlyList<CompilerExtractionItem>?> ExtractAsync(string template, IReadOnlyList<Chunk> chunks, IReadOnlyDictionary<string, string> placeholders, string? ontology, CancellationToken cancellationToken);
 }
 
 /// <summary>An item an extraction gave a compiler, with the chunks it came from.</summary>

@@ -10,6 +10,7 @@ using PrismRag.Infrastructure.Functions;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Templates.Contracts;
+using PrismRag.Templates.Engine;
 using PrismRag.Templates.Extraction;
 
 namespace PrismRag.Templates.Tests;
@@ -48,6 +49,8 @@ internal sealed class RunnerRig
 {
     public ScriptedChat Chat { get; init; } = new(_ => ScriptedChat.Text("{}"));
 
+    public string? OntologyYaml { get; init; }
+
     public string TemplateJson { get; init; } = """{"template":"prism.rag/1.0","kind":"extraction","scope":"document","instructions":"Find the date.","output":{"target":"metadata","schema":{"type":"object","properties":{"date":{"type":"string"}},"required":["date"]}}}""";
 
     public ExtractionRunner Build()
@@ -56,6 +59,13 @@ internal sealed class RunnerRig
         var document = (JsonObject)JsonNode.Parse(TemplateJson)!;
         resolver.ResolveAsync(TemplateKind.Extraction, Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<Result<ResolvedTemplate>>(new ResolvedTemplate(TemplateVersionId.New(), TemplateKind.Extraction, "dates", 1, TemplateCanonical.Identity(document), JsonSerializer.SerializeToElement(document))));
+        if (OntologyYaml is { } ontologyYaml)
+        {
+            var ontology = TemplateReader.Read(ontologyYaml).Root;
+            resolver.ResolveAsync(TemplateKind.Ontology, Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult<Result<ResolvedTemplate>>(new ResolvedTemplate(TemplateVersionId.New(), TemplateKind.Ontology, "supplier-contracts", 1, TemplateCanonical.Identity(ontology), JsonSerializer.SerializeToElement(ontology))));
+        }
+
         var skills = Substitute.For<ISkillLibrary>();
         var models = Substitute.For<IModelResolver>();
         models.ChatAsync(Arg.Any<ModelUse>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(ValueTask.FromResult<IChatClient>(Chat));

@@ -192,7 +192,7 @@ public sealed class TreeCompiler : IKnowledgeCompiler
     private static async Task<IReadOnlyList<Proposed>?> ExtractClaimsAsync(CompilationContext context, ICompilerExtraction extraction, IReadOnlyList<Chunk> group, CancellationToken cancellationToken)
     {
         var values = new Dictionary<string, string>(StringComparer.Ordinal) { ["rules"] = CompilerCalls.Text(context.Settings, "globalRules") ?? string.Empty };
-        if (await extraction.ExtractAsync(ClaimsTemplate, group, values, cancellationToken).ConfigureAwait(false) is not { } items)
+        if (await extraction.ExtractAsync(ClaimsTemplate, group, values, null, cancellationToken).ConfigureAwait(false) is not { } items)
         {
             return null;
         }

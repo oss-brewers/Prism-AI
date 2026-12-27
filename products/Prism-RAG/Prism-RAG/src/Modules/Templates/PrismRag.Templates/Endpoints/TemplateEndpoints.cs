@@ -72,6 +72,8 @@ internal sealed class TemplateEndpointModule : IEndpointModule
             .Produces<TemplateKindsCatalogue>().RequirePermission(Permission.Read, ReadScope);
         catalogue.MapGet("/functions", (TemplateCatalogue c, HttpContext h) => Tagged(c, h, c.Functions)).WithName("ListFunctions").WithSummary("The supporting functions templates may name, with their schemas.")
             .Produces<IReadOnlyList<FunctionCatalogueItem>>().RequirePermission(Permission.Read, ReadScope);
+        catalogue.MapGet("/ontologies", OntologiesAsync).WithName("ListOntologies").WithSummary("The ontologies templates may name: the built-in ones and the current version of each of the tenant's, with their types.")
+            .Produces<IReadOnlyList<OntologyCatalogueItem>>().RequirePermission(Permission.Read, ReadScope);
         catalogue.MapGet("/capabilities", (TemplateCatalogue c, HttpContext h) => Tagged(c, h, c.Capabilities)).WithName("ListCapabilities").WithSummary("The strategies, functions and host capabilities templates may name.")
             .Produces<CapabilitiesCatalogue>().RequirePermission(Permission.Read, ReadScope);
 
@@ -215,6 +217,35 @@ internal sealed class TemplateEndpointModule : IEndpointModule
         var report = await validator.ValidateAsync(kind, name: null, document, stage.Value, context.RequestAborted).ConfigureAwait(false);
         return Results.Ok(new ValidateTemplateResponse(report.Findings, report.Identity is null ? null : TemplateService.IdentityPrefix + report.Identity,
             report.Resolved is null ? null : JsonSerializer.SerializeToElement(report.Resolved)));
+    }
+
+    private static async Task<IResult> OntologiesAsync(TemplateService templates, ResolvedTemplateCache cache, HttpContext context)
+    {
+        static OntologyCatalogueItem Item(string reference, string identity, JsonElement document, bool builtIn)
+        {
+            var node = JsonNode.Parse(document.GetRawText())!.AsObject();
+            var model = OntologyModel.From(node);
+            return new OntologyCatalogueItem(reference, TemplateService.IdentityPrefix + identity, node["description"]?.GetValue<string>(), builtIn,
+                [.. model.EntityTypes.Select(type => new OntologyEntityItem(type.Name, type.Description, type.Aliases, [.. type.Attributes.Select(attribute => attribute.Name)]))],
+                [.. model.RelationTypes.Select(relation => new OntologyRelationItem(relation.Name, relation.From, relation.To, relation.Symmetric))]);
+        }
+
+        var items = cache.BuiltIn.Where(template => template.Kind == TemplateKind.Ontology)
+            .OrderBy(template => template.Name, StringComparer.Ordinal)
+            .Select(template => Item($"{template.Name}@{template.Version}", template.Identity, template.Document, builtIn: true))
+            .ToList();
+        foreach (var summary in (await templates.ListAsync(TemplateKind.Ontology, null, context.RequestAborted).ConfigureAwait(false))
+            .Where(summary => !summary.Name.StartsWith(TemplateReference.BuiltInPrefix, StringComparison.Ordinal) && (summary.CurrentVersion ?? summary.LatestVersion) is not null))
+        {
+            var version = await templates.GetVersionAsync(TemplateKind.Ontology, summary.Name, (summary.CurrentVersion ?? summary.LatestVersion)!.Value, source: false, context.RequestAborted).ConfigureAwait(false);
+            if (version.IsSuccess)
+            {
+                var identity = version.Value.Identity.StartsWith(TemplateService.IdentityPrefix, StringComparison.Ordinal) ? version.Value.Identity[TemplateService.IdentityPrefix.Length..] : version.Value.Identity;
+                items.Add(Item($"{summary.Name}@{version.Value.Version}", identity, version.Value.Document, builtIn: false));
+            }
+        }
+
+        return Results.Ok(items);
     }
 
     private static async Task<IResult> ExportAsync(ExportTemplatesRequest request, TemplateArchive archive, HttpContext context)

@@ -41,3 +41,26 @@ public sealed record TemplateKindSchema(string Kind, JsonElement Schema);
 /// <param name="Functions">The supporting functions.</param>
 /// <param name="Host">What the host supplies.</param>
 public sealed record CapabilitiesCatalogue(IReadOnlyList<StrategyInfo> Strategies, IReadOnlyList<FunctionCatalogueItem> Functions, HostCapabilities Host);
+
+/// <summary>An entity type of an ontology, as the catalogue lists it.</summary>
+/// <param name="Name">Its name.</param>
+/// <param name="Description">What it is.</param>
+/// <param name="Aliases">The other names it is found by.</param>
+/// <param name="Attributes">Its attributes' names.</param>
+public sealed record OntologyEntityItem(string Name, string? Description, IReadOnlyList<string> Aliases, IReadOnlyList<string> Attributes);
+
+/// <summary>A relation type of an ontology, as the catalogue lists it.</summary>
+/// <param name="Name">Its name.</param>
+/// <param name="From">The entity types it starts at; any when empty.</param>
+/// <param name="To">The entity types it ends at; any when empty.</param>
+/// <param name="Symmetric">Whether it holds both ways.</param>
+public sealed record OntologyRelationItem(string Name, IReadOnlyList<string> From, IReadOnlyList<string> To, bool Symmetric);
+
+/// <summary>An ontology a template may name (<c>GET /catalog/ontologies</c>, C4.10): a built-in one or the tenant's current version.</summary>
+/// <param name="Reference">Its reference, such as <c>builtin/legal@1</c> or <c>contracts@3</c>.</param>
+/// <param name="Identity">Its identity, <c>sha256:…</c>.</param>
+/// <param name="Description">What it is for.</param>
+/// <param name="BuiltIn">Whether it is built in.</param>
+/// <param name="EntityTypes">Its entity types.</param>
+/// <param name="RelationTypes">Its relation types.</param>
+public sealed record OntologyCatalogueItem(string Reference, string Identity, string? Description, bool BuiltIn, IReadOnlyList<OntologyEntityItem> EntityTypes, IReadOnlyList<OntologyRelationItem> RelationTypes);
