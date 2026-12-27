@@ -44,7 +44,8 @@ internal static partial class Named
         if (value.ValueKind == JsonValueKind.String)
         {
             var text = value.GetString()!;
-            return text == "default" ? $"default:{kind}"
+            return text.Length == 0 ? null
+                : text == "default" ? $"default:{kind}"
                 : text.Contains('/', StringComparison.Ordinal) || text.StartsWith("route:", StringComparison.Ordinal) || text.StartsWith("default:", StringComparison.Ordinal) ? text
                 : $"route:{text}";
         }
