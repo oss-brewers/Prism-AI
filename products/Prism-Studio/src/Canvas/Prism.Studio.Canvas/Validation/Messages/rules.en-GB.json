@@ -1,0 +1,241 @@
+{
+  "language": "en-GB",
+  "rules": {
+    "CNV-101": {
+      "message": "The document isn't in the form a design takes.",
+      "fix": "Open the design in the editor and save it again, or restore an earlier version."
+    },
+    "CNV-102": {
+      "message": "This document's schema version ({{version}}) can't be read.",
+      "fix": "Open the design so that it's upgraded, then save it."
+    },
+    "CNV-103": {
+      "message": "The id {{id}} is used twice, is reserved, or isn't a valid id.",
+      "fix": "Give the step an id that starts with a letter and is used nowhere else."
+    },
+    "CNV-104": {
+      "message": "The design is larger than a design may be.",
+      "fix": "Split the design into smaller ones, or move steps into a subflow."
+    },
+    "CNV-105": {
+      "message": "The variable {{key}} is declared twice or has an invalid name.",
+      "fix": "Give the variable a name that starts with a letter or _, used once."
+    },
+    "CNV-106": {
+      "message": "The environment entry {{key}} must name a credential if it's secret, and hold no value.",
+      "fix": "Choose a credential for a secret entry, or clear its secret setting."
+    },
+    "CNV-107": {
+      "message": "The design's settings don't fit its kind: check {{fault}}.",
+      "fix": "Correct the design's settings."
+    },
+    "CNV-201": {
+      "message": "This connection leads to a step that isn't there.",
+      "fix": "Delete the connection, or connect it to a step that exists."
+    },
+    "CNV-202": {
+      "message": "This step has no port {{port}}.",
+      "fix": "Connect from one of the step's ports."
+    },
+    "CNV-203": {
+      "message": "Nothing leads into this step.",
+      "fix": "Connect a step into this one."
+    },
+    "CNV-204": {
+      "message": "Only one {{type}} is allowed.",
+      "fix": "Delete the extra step."
+    },
+    "CNV-205": {
+      "message": "A flow needs exactly one Start, with nothing leading into it.",
+      "fix": "Keep one Start, and remove what leads into it."
+    },
+    "CNV-206": {
+      "message": "Nothing from the Start reaches this step, so it never runs.",
+      "fix": "Connect the step to the flow, or delete it."
+    },
+    "CNV-207": {
+      "message": "This connection makes a loop. Use a Loop step to repeat.",
+      "fix": "Remove the connection, and repeat with a Loop step instead."
+    },
+    "CNV-208": {
+      "message": "This container has no steps inside it.",
+      "fix": "Add steps inside the container, with one first step."
+    },
+    "CNV-209": {
+      "message": "Nothing the person sees comes out of this conversation.",
+      "fix": "Add a Message or an agent whose answer is shown."
+    },
+    "CNV-210": {
+      "message": "An agent design needs exactly one agent.",
+      "fix": "Keep one agent node."
+    },
+    "CNV-211": {
+      "message": "Connect this to the agent, on its own side, and to nothing else.",
+      "fix": "Connect it to the agent's matching side only."
+    },
+    "CNV-212": {
+      "message": "The agent can have only one {{port}}.",
+      "fix": "Remove the extra attachment."
+    },
+    "CNV-220": {
+      "message": "This doesn't fit the team's pattern.",
+      "fix": "Change the members or the pattern so that they match."
+    },
+    "CNV-221": {
+      "message": "The lead or the entry can't reach this member.",
+      "fix": "Connect the member from the lead or the entry."
+    },
+    "CNV-230": {
+      "message": "A connection can't cross from ingestion to retrieval.",
+      "fix": "Remove the connection between the lanes."
+    },
+    "CNV-231": {
+      "message": "Along a route the stages go parse, chunk, enrich, extract, compile, embed, index, each once; parse, chunk and index are needed.",
+      "fix": "Put the stages in order, each once, with parse, chunk and index."
+    },
+    "CNV-232": {
+      "message": "Of a dataset's routes, exactly one has no condition, and it comes last.",
+      "fix": "Leave the condition off the last route only."
+    },
+    "CNV-233": {
+      "message": "A context layer needs a dataset, and every route starts at one.",
+      "fix": "Add a dataset, and start every route from one."
+    },
+    "CNV-301": {
+      "message": "{{type}} isn't a step this kind of design can use.",
+      "fix": "Replace the step with one this kind of design offers."
+    },
+    "CNV-302": {
+      "message": "This needs {{capability}}, which the deployment doesn't have.",
+      "fix": "Ask an administrator for the capability, or remove the step."
+    },
+    "CNV-303": {
+      "message": "Check the setting {{field}}.",
+      "fix": "Correct the setting in the step's panel."
+    },
+    "CNV-304": {
+      "message": "This step's own check failed: {{fault}}.",
+      "fix": "Correct the step's settings."
+    },
+    "CNV-305": {
+      "message": "The error handling isn't complete: check retries, the delay, and that a branch has somewhere to go.",
+      "fix": "Complete the error handling, or connect its error port."
+    },
+    "CNV-306": {
+      "message": "This deployment's runtime can't run version {{version}} of {{type}}.",
+      "fix": "Choose another version of the step, or ask an administrator to update the runtime."
+    },
+    "CNV-401": {
+      "message": "{{reference}} never runs before this step.",
+      "fix": "Refer to a step that runs before this one."
+    },
+    "CNV-402": {
+      "message": "{{reference}} may be empty on some paths to this step.",
+      "fix": "Add a default, or merge the branches with Merge branches first."
+    },
+    "CNV-403": {
+      "message": "{{reference}} doesn't always run before this container.",
+      "fix": "Move the step before the container."
+    },
+    "CNV-404": {
+      "message": "A step can't use its own result.",
+      "fix": "Refer to an earlier step instead."
+    },
+    "CNV-405": {
+      "message": "{{reference}} is inside a container this step isn't in.",
+      "fix": "Use the container's own output instead."
+    },
+    "CNV-406": {
+      "message": "{{reference}} is on another branch of this parallel step.",
+      "fix": "Read the other branch's result after the parallel step."
+    },
+    "CNV-407": {
+      "message": "{{reference}} names something that step doesn't give.",
+      "fix": "Pick a value the step gives, from the picker."
+    },
+    "CNV-408": {
+      "message": "A secret can be used only where a credential is asked for.",
+      "fix": "Move the secret to a field that asks for a credential."
+    },
+    "CNV-409": {
+      "message": "A reference here can't be read: check the braces and filters.",
+      "fix": "Fix the braces, the filter or the rule."
+    },
+    "CNV-410": {
+      "message": "{{reference}} isn't declared.",
+      "fix": "Declare the variable, or pick one that exists."
+    },
+    "CNV-411": {
+      "message": "{{reference}} works only inside a container that provides it.",
+      "fix": "Move the step inside the container, or refer to something else."
+    },
+    "CNV-501": {
+      "message": "{{design}} isn't a design of this solution you can use here.",
+      "fix": "Choose a design of this solution, of a kind the field takes."
+    },
+    "CNV-502": {
+      "message": "This makes a design contain itself: {{cycle}}.",
+      "fix": "Remove the reference that closes the circle."
+    },
+    "CNV-503": {
+      "message": "{{item}} isn't a {{kind}} of the catalogue you can use.",
+      "fix": "Choose an item of the catalogue you may use."
+    },
+    "CNV-504": {
+      "message": "{{item}} has no version {{version}}.",
+      "fix": "Choose a version that exists."
+    },
+    "CNV-505": {
+      "message": "The agent would see the name {{name}} twice.",
+      "fix": "Remove one of the tools, or rename it."
+    },
+    "CNV-506": {
+      "message": "{{tool}} needs a credential of the kind {{kind}}.",
+      "fix": "Set a credential of the right kind for the tool."
+    },
+    "CNV-507": {
+      "message": "{{skill}} runs scripts, so the agent needs a sandbox.",
+      "fix": "Attach a sandbox to the agent, or choose another skill."
+    },
+    "CNV-508": {
+      "message": "There's no secret or credential called {{secret}}.",
+      "fix": "Create the secret, or name one that exists."
+    },
+    "CNV-509": {
+      "message": "{{design}} has no published version and isn't in this release.",
+      "fix": "Publish that design first, or publish them together."
+    },
+    "CNV-601": {
+      "message": "The workspace's policy doesn't allow this model.",
+      "fix": "Choose a model the policy allows, or ask an administrator."
+    },
+    "CNV-602": {
+      "message": "The workspace's policy doesn't allow this tool, or its risk.",
+      "fix": "Choose another tool, or ask an administrator to allow it."
+    },
+    "CNV-603": {
+      "message": "The workspace's policy doesn't allow this MCP server's host.",
+      "fix": "Choose an allowed MCP server, or ask an administrator."
+    },
+    "CNV-604": {
+      "message": "This sandbox profile is outside the workspace's policy.",
+      "fix": "Choose a sandbox profile within the policy."
+    },
+    "CNV-605": {
+      "message": "These limits are above the workspace's ceiling.",
+      "fix": "Lower the limits to the ceiling."
+    },
+    "CNV-606": {
+      "message": "The workspace requires the guardrail {{guardrail}}; it's added when the agent is published.",
+      "fix": "Nothing to do: the guardrail is added for you."
+    },
+    "CNV-607": {
+      "message": "The workspace's policy doesn't allow this context layer or its binding.",
+      "fix": "Choose an allowed context layer, or ask an administrator."
+    },
+    "CNV-608": {
+      "message": "The workspace's policy doesn't allow requests to {{host}}.",
+      "fix": "Address an allowed host, or ask an administrator."
+    }
+  }
+}

@@ -72,7 +72,12 @@ public static class CanvasReader
     /// <summary>Reads a document from JSON already parsed. The node is not changed; a 1.0 document is upgraded in a copy.</summary>
     /// <param name="json">The JSON.</param>
     /// <param name="context">What an upgrade of a 1.0 context layer needs; see <see cref="UpgradeContext"/>.</param>
-    public static CanvasReading Read(JsonNode? json, UpgradeContext? context = null)
+    public static CanvasReading Read(JsonNode? json, UpgradeContext? context = null) => Read(json, context, upgrade: true);
+
+    /// <summary>Reads a document of the current schema only, as validation reads one: another version is <c>CNV-102</c>, not upgraded.</summary>
+    internal static CanvasReading ReadCurrent(JsonNode? json) => Read(json, null, upgrade: false);
+
+    private static CanvasReading Read(JsonNode? json, UpgradeContext? context, bool upgrade)
     {
         if (json is not JsonObject document)
         {
@@ -84,21 +89,21 @@ public static class CanvasReader
             return Unreadable(document, "CNV-102", "/schemaVersion", "The document has no schema version.");
         }
 
-        if (!Versions.Contains(version, StringComparer.Ordinal))
+        if (!Versions.Contains(version, StringComparer.Ordinal) || (!upgrade && version != CanvasDocument.CurrentSchemaVersion))
         {
             return Unreadable(document, "CNV-102", "/schemaVersion",
-                string.Format(CultureInfo.InvariantCulture, "The schema version {0} is not one this release reads; it reads {1}.", version, string.Join(", ", Versions)));
+                string.Format(CultureInfo.InvariantCulture, "The schema version {0} is not one this release reads; it reads {1}.", version, upgrade ? string.Join(", ", Versions) : CanvasDocument.CurrentSchemaVersion));
         }
 
         if (version != CanvasDocument.CurrentSchemaVersion)
         {
-            var upgrade = CanvasUpgrade.ToCurrent(document, context);
-            if (upgrade.Problem is not null)
+            var upgraded = CanvasUpgrade.ToCurrent(document, context);
+            if (upgraded.Problem is not null)
             {
-                return Unreadable(document, upgrade.Problem.Code, upgrade.Problem.Pointer, upgrade.Problem.Message);
+                return Unreadable(document, upgraded.Problem.Code, upgraded.Problem.Pointer, upgraded.Problem.Message);
             }
 
-            return Read(upgrade.Document!, context) with { Upgrade = upgrade };
+            return Read(upgraded.Document!, context) with { Upgrade = upgraded };
         }
 
         JsonElement element;

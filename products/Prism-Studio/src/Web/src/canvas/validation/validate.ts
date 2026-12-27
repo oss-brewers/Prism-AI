@@ -145,9 +145,9 @@ function pass2(document: CanvasDocument, catalogue: Catalogue, f: Findings): voi
     if (document.kind !== 'team' && document.kind !== 'agent') {
       graph.nodes.forEach((node, i) => {
         const descriptor = catalogue.get(node.type);
-        if (descriptor && hasInput(descriptor) && !graph.edges.some((e) => e.to === node.id) && node.type !== beginType) {
-          // The first steps of a container's body take their input from the container.
-          if (owner !== null && !graph.edges.some((e) => e.to === node.id) && graph.nodes.indexOf(node) === 0) return;
+        // A node of a body with no edge into it is one of the body's entries, which take their input from the container (CNV-208 for a
+        // body that may have only one).
+        if (owner === null && descriptor && hasInput(descriptor) && !graph.edges.some((e) => e.to === node.id) && node.type !== beginType) {
           f.add('CNV-203', { nodeId: node.id, pointer: `${prefix}/nodes/${i}` });
         }
       });
@@ -179,7 +179,9 @@ function flowStructure(graph: CanvasGraphDocument, prefix: string, owner: Canvas
       }
     }
   } else {
-    entry = graph.nodes[0]?.id;
+    // A run begins once: a begin inside a body is one more.
+    graph.nodes.forEach((n, i) => { if (n.type === beginType) f.add('CNV-205', { nodeId: n.id, pointer: `${prefix}/nodes/${i}` }); });
+    entry = entriesOf(graph)[0] ?? graph.nodes[0]?.id;
   }
   // A cycle is allowed only inside a loop's body.
   const loopBody = owner !== null && hint(catalogue.get(owner.type), 'bodyScope') === 'loop';
@@ -201,8 +203,17 @@ function flowStructure(graph: CanvasGraphDocument, prefix: string, owner: Canvas
     for (const i of [...closing].sort((a, b) => a - b)) f.add('CNV-207', { nodeId: graph.edges[i]!.from, pointer: `${prefix}/edges/${i}` });
   }
   graph.nodes.forEach((node, i) => {
-    if (visualType(catalogue.get(node.type)) === 'container' && (node.body?.nodes.length ?? 0) === 0) f.add('CNV-208', { nodeId: node.id, pointer: `${prefix}/nodes/${i}` });
+    const descriptor = catalogue.get(node.type);
+    if (visualType(descriptor) !== 'container') return;
+    if ((node.body?.nodes.length ?? 0) === 0) f.add('CNV-208', { nodeId: node.id, pointer: `${prefix}/nodes/${i}` });
+    else if (hint(descriptor, 'bodyScope') !== undefined && entriesOf(node.body!).length > 1) f.add('CNV-208', { nodeId: node.id, pointer: `${prefix}/nodes/${i}` });
   });
+}
+
+/** The entries of a body: its nodes no edge enters, in document order (L03, section 2.3). */
+function entriesOf(graph: CanvasGraphDocument): string[] {
+  const g = graphOf(graph);
+  return graph.nodes.filter((n) => (g.predecessors.get(n.id) ?? []).length === 0).map((n) => n.id);
 }
 
 function agentStructure(document: CanvasDocument, catalogue: Catalogue, f: Findings): void {
@@ -334,6 +345,8 @@ function checkConfig(schema: Schema, value: Record<string, unknown>, pointer: st
   for (const [name, property] of Object.entries(schema.properties ?? {})) {
     const v = value[name];
     if (v === undefined || name === 'onError') continue;
+    // A whole reference keeps its type; whether the field takes it is pass 4's, not a string against the schema's type.
+    if (typeof v === 'string' && parseText(v).whole) continue;
     const bad = !typeMatches(property.type, v)
       || (property.enum !== undefined && !property.enum.includes(v))
       || (typeof v === 'number' && ((property.minimum !== undefined && v < property.minimum) || (property.maximum !== undefined && v > property.maximum)));
@@ -376,14 +389,16 @@ function pass4(document: CanvasDocument, catalogue: Catalogue, f: Findings): voi
   const env = new Map((document.variables?.environment ?? []).map((v) => [v.key, v]));
   const located = locate(document);
   const where = new Map(located.map((l) => [l.node.id, l]));
-  const analysis = new Map<string, { idom: Map<string, string>; g: ReturnType<typeof graphOf> }>();
+  const analysis = new Map<string, { idom: Map<string, string>; g: ReturnType<typeof graphOf>; branches: { idom: Map<string, string>; reach: Set<string> }[] }>();
   const analyse = (graphPointer: string) => {
     let a = analysis.get(graphPointer);
     if (!a) {
       const graph = graphPointer === '' ? document : graphAt(document, graphPointer);
       const g = graphOf(graph);
-      const entry = graphPointer === '' ? graph.nodes.find((n) => n.type === beginType)?.id : graph.nodes[0]?.id;
-      a = { g, idom: entry ? dominators(g, entry) : new Map() };
+      const entries = graphPointer === '' ? [graph.nodes.find((n) => n.type === beginType)?.id].filter((e): e is string => e !== undefined)
+        : entriesOf(graph).length > 0 ? entriesOf(graph) : [graph.nodes[0]?.id].filter((e): e is string => e !== undefined);
+      const branches = entries.map((entry) => ({ idom: dominators(g, entry), reach: reachableFrom(g, entry) }));
+      a = { g, idom: branches[0]?.idom ?? new Map(), branches };
       analysis.set(graphPointer, a);
     }
     return a;
@@ -429,8 +444,11 @@ function pass4(document: CanvasDocument, catalogue: Catalogue, f: Findings): voi
         const target = where.get(ref.root);
         if (!target) { f.add('CNV-401', { nodeId: node.id, pointer: at, arguments: { reference: ref.text }, }); continue; }
         if (target.graphPointer === l.graphPointer) {
-          const { g, idom } = analyse(l.graphPointer);
-          if (dominates(idom, target.node.id, node.id)) {
+          const { g, branches } = analyse(l.graphPointer);
+          // A parallel's branches are analysed apart: one cannot read another's nodes (CNV-406).
+          if (branches.length > 1 && !branches.some((b) => b.reach.has(target.node.id) && b.reach.has(node.id))) { f.add('CNV-406', { nodeId: node.id, pointer: at, arguments: { reference: ref.text } }); continue; }
+          const reaching = branches.filter((b) => b.idom.has(node.id));
+          if (reaching.length > 0 && reaching.every((b) => dominates(b.idom, target.node.id, node.id))) {
             const values = descriptorValues(catalogue, target.node);
             if (values.length > 0 && key !== '' && !values.includes(key)) f.add('CNV-407', { nodeId: node.id, pointer: at, arguments: { reference: ref.text } });
           } else if (reachableFrom(g, target.node.id).has(node.id)) f.add('CNV-402', { nodeId: node.id, pointer: at, arguments: { reference: ref.text } });
@@ -439,8 +457,9 @@ function pass4(document: CanvasDocument, catalogue: Catalogue, f: Findings): voi
         }
         const enclosing = ancestors(l).find((a) => a.graphPointer === target.graphPointer);
         if (enclosing) {
-          const { idom } = analyse(target.graphPointer);
-          if (!dominates(idom, target.node.id, enclosing.node.id)) f.add('CNV-403', { nodeId: node.id, pointer: at, arguments: { reference: ref.text } });
+          const { branches } = analyse(target.graphPointer);
+          const reaching = branches.filter((b) => b.idom.has(enclosing.node.id));
+          if (!(reaching.length > 0 && reaching.every((b) => dominates(b.idom, target.node.id, enclosing.node.id)))) f.add('CNV-403', { nodeId: node.id, pointer: at, arguments: { reference: ref.text } });
           continue;
         }
         f.add('CNV-405', { nodeId: node.id, pointer: at, arguments: { reference: ref.text } });

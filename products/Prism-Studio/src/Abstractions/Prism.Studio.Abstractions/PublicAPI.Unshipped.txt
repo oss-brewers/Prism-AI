@@ -202,6 +202,15 @@ Prism.Studio.Canvas.Validation.FindingSeverity
 Prism.Studio.Canvas.Validation.FindingSeverity.Error = 0 -> Prism.Studio.Canvas.Validation.FindingSeverity
 Prism.Studio.Canvas.Validation.FindingSeverity.Info = 2 -> Prism.Studio.Canvas.Validation.FindingSeverity
 Prism.Studio.Canvas.Validation.FindingSeverity.Warning = 1 -> Prism.Studio.Canvas.Validation.FindingSeverity
+Prism.Studio.Canvas.Validation.IPolicyJudge
+Prism.Studio.Canvas.Validation.IPolicyJudge.Context(string! binding) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>!
+Prism.Studio.Canvas.Validation.IPolicyJudge.Host(string! host) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>!
+Prism.Studio.Canvas.Validation.IPolicyJudge.Limits(Prism.Studio.Canvas.LimitSettings! limits) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>!
+Prism.Studio.Canvas.Validation.IPolicyJudge.McpServer(string! host) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>!
+Prism.Studio.Canvas.Validation.IPolicyJudge.Model(string! target) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>!
+Prism.Studio.Canvas.Validation.IPolicyJudge.RequiredGuardrails.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Canvas.Validation.IPolicyJudge.Sandbox(string! profile, string! isolation, System.Text.Json.JsonElement limits) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>!
+Prism.Studio.Canvas.Validation.IPolicyJudge.Tool(string! name, string! risk) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>!
 Prism.Studio.DesignId
 Prism.Studio.DesignId.Deconstruct(out System.Guid Value) -> void
 Prism.Studio.DesignId.DesignId() -> void

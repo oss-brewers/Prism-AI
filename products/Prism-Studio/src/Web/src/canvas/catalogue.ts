@@ -46,7 +46,8 @@ export function outputPorts(descriptor: NodeDescriptor | undefined, config: Reco
     const items = pointerGet(config ?? {}, descriptor.configuredOutputs);
     if (Array.isArray(items)) {
       items.forEach((item, i) => {
-        const name = item !== null && typeof item === 'object' && typeof (item as { port?: unknown }).port === 'string' ? (item as { port: string }).port : `case-${i + 1}`;
+        const record = item !== null && typeof item === 'object' ? (item as { port?: unknown; name?: unknown }) : {};
+        const name = typeof record.port === 'string' ? record.port : typeof record.name === 'string' ? record.name : `case-${i + 1}`;
         if (!ports.includes(name)) ports.unshift(name);
       });
     }

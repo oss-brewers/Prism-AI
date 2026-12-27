@@ -24,6 +24,7 @@ public static partial class PolicyCheck
         LimitExceedsCeiling = "policy.limits.exceed_ceiling",
         ContextNotAllowed = "policy.context.not_allowed",
         ContextBindingNotAllowed = "policy.context.binding_not_allowed",
+        McpHostNotAllowed = "policy.mcp.host_not_allowed",
         ApprovalRequired = "policy.approval.required";
 
     /// <summary>Every rule's findings over an agent plan, in the order of the rules.</summary>
@@ -197,6 +198,17 @@ public static partial class PolicyCheck
             {
                 yield return Found(ContextBindingNotAllowed, $"/context/{i}/binding", ("rule", "context.allowedBindings"), ("binding", binding.Binding), ("allowed", Join(policy.AllowedBindings)));
             }
+        }
+    }
+
+    /// <summary>The hosts of MCP servers: a server a design attaches is on one the policy allows (T5.5, validation pass 6).</summary>
+    public static IEnumerable<Finding> McpHost(string host, EffectivePolicy policy)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(policy);
+        if (!Patterns.Allows(policy.McpHosts, host))
+        {
+            yield return Found(McpHostNotAllowed, "/mcp", ("rule", "mcp.hosts"), ("host", host), ("allowed", Join(policy.McpHosts)));
         }
     }
 

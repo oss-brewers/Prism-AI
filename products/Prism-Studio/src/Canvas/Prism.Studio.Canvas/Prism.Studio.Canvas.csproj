@@ -10,6 +10,8 @@
     <EmbeddedResource Include="Documents/Schemas/*.schema.json" LogicalName="Prism.Studio.Canvas.Schemas.%(Filename)%(Extension)" />
     <!-- The descriptors of the node types Studio draws itself, one file for each kind (T5.3). -->
     <EmbeddedResource Include="Nodes/Descriptors/*.json" LogicalName="Prism.Studio.Canvas.Nodes.%(Filename)%(Extension)" />
+    <!-- The messages and fixes of the rule catalogue, one file for each language of the client (T5.5). -->
+    <EmbeddedResource Include="Validation/Messages/*.json" LogicalName="Prism.Studio.Canvas.Messages.%(Filename)%(Extension)" WithCulture="false" />
   </ItemGroup>
   <ItemGroup>
     <!-- The moved compiler, which built an Agent Framework workflow straight from a canvas: set aside, referenced by nothing and never

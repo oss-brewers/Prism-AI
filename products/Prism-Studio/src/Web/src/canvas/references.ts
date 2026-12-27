@@ -1,5 +1,6 @@
 // References in a node's configuration (L03, section 2.1): `{{ root.path[0] | filter:arg }}`. The parser gives each reference with its
 // root, path and position, and the errors with theirs; a text that is exactly one reference without a filter is "whole" and keeps its type.
+import { templateFilters } from './validation/rules.generated';
 
 export interface Reference {
   root: string;
@@ -22,10 +23,8 @@ export interface ParsedText {
   isTemplate: boolean;
 }
 
-/** The filters of the moved list (L03, section 2.5). */
-export const knownFilters: ReadonlySet<string> = new Set([
-  'upcase', 'downcase', 'capitalize', 'strip', 'truncate', 'default', 'join', 'first', 'last', 'size', 'json', 'date', 'replace', 'split', 'escape', 'url_encode', 'round',
-]);
+/** The filters of the moved list (L03, section 2.5), from the server's rule catalogue. */
+export const knownFilters: ReadonlySet<string> = new Set(templateFilters);
 
 const nodeIdPattern = /^[A-Za-z][A-Za-z0-9_-]*$/;
 const namePattern = /^[A-Za-z_][A-Za-z0-9_]*$/;

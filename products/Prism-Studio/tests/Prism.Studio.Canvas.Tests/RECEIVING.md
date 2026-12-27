@@ -26,5 +26,6 @@ removed from `Received/`. The rest wait for the package that takes in what they 
 | `ReferenceParserEdgeTests.cs`, `TemplateAndConditionTests.cs`, `ConditionCoercionTests.cs` | Taken in by T5.4 into `References/` |
 | `SecretHandlingTests.cs` (redaction in the variable store) | T7.1 |
 | `NodeReferenceTests.cs` | T12.2 |
-| `CanvasValidatorTests` and the catalogue case (in `CanvasTests.cs`), `ValidatorAgentTests.cs`, `CanvasEdgeTests.cs` | T5.3 and T5.5 |
+| `CanvasValidatorTests` (in `CanvasTests.cs`), `ValidatorAgentTests.cs` | Replaced by T5.5's `Validation/RuleTests` (a document and a neighbour for every code) and `ValidatorParityTests`; deleted here. What they checked that Studio's rules keep is a case there: a whole reference's type (CNV-407), a begin inside a body (CNV-205), reach and scopes (CNV-401 to CNV-411), error policies (CNV-305), duplicate ids (CNV-103) |
+| `CanvasEdgeTests.cs` | Its variable store and compiler cases T7.1 and T7.2; its parser cases are in `References/` |
 | The compiler and executor cases of `CanvasTests.cs`, `CompilerRoutingTests.cs`, `StepLimitTests.cs`, `ErrorPolicyTests.cs`, `VariableTests.cs`, `CanvasHarness.cs`, `Stubs.cs`, `Golden/*.mmd` | T6 and T7 (T6.2, T7.1, T7.2) |

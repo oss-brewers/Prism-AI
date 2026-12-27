@@ -160,11 +160,17 @@ public sealed record ValidationContext
     public required NodeCatalogue Nodes { get; init; }           // descriptors by type, for the document's kind
     public SolutionIndex? Solution { get; init; }                // designs of the solution: slug, kind, has a published version, references
     public CatalogueIndex? Catalogue { get; init; }              // tools, MCP servers, skills, prompts, guardrails, sandboxes, context bindings, secret names
-    public EffectivePolicy? Policy { get; init; }
+    public IPolicyJudge? Policy { get; init; }                  // the policy in force, answered by PolicyCheck's own rules (PolicyJudge)
     public IReadOnlySet<string> Capabilities { get; init; } = FrozenSet<string>.Empty;
+    public IReadOnlySet<string>? WorkspaceCapabilities { get; init; }   // CNV-302: what the workspace may use; a warning in a draft
     public PublicationStage Stage { get; init; }                 // Draft, Test, Publish: decides the severity of passes 6 and 7
+    public bool TestsObeyPolicy { get; init; } = true;
+    public IReadOnlyDictionary<string, IReadOnlySet<string>>? SupportedTypeVersions { get; init; }   // CNV-306
+    public IReadOnlyDictionary<string, Func<CanvasNode, IReadOnlyList<string>>> NodeChecks { get; init; }   // CNV-304, from T7.1
 }
 ```
+
+The canvas library references no module, so the policy reaches it as `IPolicyJudge` (in the Abstractions, beside `Finding`): one question for each rule of pass 6. The Workspaces module's `PolicyJudge` answers each from the rule of `PolicyCheck` that judges a published plan, over a plan that holds only what the question names, so that a draft and its plan are judged by one function (T5.5).
 
 | Property | Rule |
 |---|---|
@@ -193,9 +199,9 @@ Pass 2 — Structure
 |---|---|---|
 | CNV-201 | All | Every edge's `from` and `to` exist in the same graph |
 | CNV-202 | All | An edge's port is one the source node has, by its descriptor and configuration |
-| CNV-203 | All | A node's required input is connected; an input that does not allow several has one edge |
+| CNV-203 | All but agent and team | A node's required input is connected. A node of a body with no edge into it is an entry of the body, which takes its input from the container |
 | CNV-204 | All | A node type marked not repeatable appears once |
-| CNV-205 | Flow | Exactly one `begin`, with no incoming edge |
+| CNV-205 | Flow | Exactly one `begin`, at the top and never in a body, with no incoming edge |
 | CNV-206 | Flow | Every node is reachable from `begin` (a warning: unreachable nodes are not compiled) |
 | CNV-207 | Flow | No cycle outside a `loop` body |
 | CNV-208 | Flow | A container has a body with at least one node; an `iteration` and a `loop` body has one entry |
@@ -225,7 +231,7 @@ Pass 4 — References
 
 | Code | Checks |
 |---|---|
-| CNV-401 to CNV-407 | Section 2.3 and 2.4 |
+| CNV-401 to CNV-407 | Section 2.3 and 2.4. CNV-407 is also a whole reference whose type the field's schema does not take; such a reference is not a string against the field's type (CNV-303) |
 | CNV-408 | A secret is used only in a field that accepts a credential |
 | CNV-409 | A reference parses; a filter exists; a rule's operator fits its operand types |
 | CNV-410 | A `conv` or `env` key is declared; a `sys` key exists |
@@ -251,7 +257,7 @@ Pass 6 — Policy (L08, section 4, defines `EffectivePolicy`)
 |---|---|
 | CNV-601 | A model target is permitted, and a route or default named exists in the workspace's model settings |
 | CNV-602 | A tool is allowed, and its risk is at or below the ceiling |
-| CNV-603 | An MCP server is registered, enabled, on an allowed host, and its tool list is the accepted one |
+| CNV-603 | An MCP server is registered, enabled, on an allowed host, and its tool list is the accepted one (registration and the tool list are CNV-503's) |
 | CNV-604 | A sandbox profile's isolation is at or above the least allowed, and its limits within the widest |
 | CNV-605 | Limits are within the ceiling |
 | CNV-606 | Every guardrail the workspace requires is present on every agent (an info finding: the compiler adds them) |
