@@ -28,6 +28,7 @@ public sealed class SchemaVersionPinTests
         ("1.26", "20261227150000_TemplateStore"),
         ("1.27", "20261227160000_DatasetTemplatePins"),
         ("1.28", "20261227170000_SkillLibrary"),
+        ("1.29", "20261227185148_EvaluationByStrategy"),
     ];
 
     // Migrations of modules that left Prism-RAG (C3.4): their versions were raised, and their files are gone.

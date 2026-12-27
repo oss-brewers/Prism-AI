@@ -17,7 +17,8 @@ public sealed record EvaluationRun(EvaluationReport Report, bool Ingested);
 /// <param name="target">What the suite runs against.</param>
 /// <param name="judge">The judge of statements.</param>
 /// <param name="mode">How the models were reached, for the report.</param>
-public sealed class EvaluationRunner(IEvaluationTarget target, IStatementJudge judge, string mode)
+/// <param name="strategy">The retrieval strategy the run evaluates, named in its report (C5.9).</param>
+public sealed class EvaluationRunner(IEvaluationTarget target, IStatementJudge judge, string mode, string strategy = "hybrid")
 {
     public async Task<EvaluationRun> RunAsync(EvaluationSuite suite, Corpus corpus, CancellationToken cancellationToken)
     {
@@ -31,9 +32,13 @@ public sealed class EvaluationRunner(IEvaluationTarget target, IStatementJudge j
         }
 
         IEvaluator[] answers = [new GroundednessEvaluator(judge), new CitationPrecisionEvaluator(judge), new CitationCoverageEvaluator()];
+        long tokens = 0;
+        var answered = 0;
         foreach (var item in corpus.Answers)
         {
             var answer = await target.AnswerAsync(item.Question, cancellationToken).ConfigureAwait(false);
+            tokens += answer.Tokens;
+            answered++;
             var metrics = await EvaluateAsync(answers, item.Question, answer, cancellationToken).ConfigureAwait(false);
             results.Add(new CaseResult(item.Id, "answer", item.Question, metrics, answer.Text));
         }
@@ -42,11 +47,19 @@ public sealed class EvaluationRunner(IEvaluationTarget target, IStatementJudge j
         foreach (var item in corpus.Unanswerable)
         {
             var answer = await target.AnswerAsync(item.Question, cancellationToken).ConfigureAwait(false);
+            tokens += answer.Tokens;
+            answered++;
             var metrics = await EvaluateAsync(declines, item.Question, answer, cancellationToken).ConfigureAwait(false);
             results.Add(new CaseResult(item.Id, "unanswerable", item.Question, metrics, answer.Text));
         }
 
-        return new EvaluationRun(EvaluationReport.Of(suite.Name, mode, judge.Name, corpus.Hash(), suite.K, results), ingested);
+        var cost = new Dictionary<string, double>(StringComparer.Ordinal)
+        {
+            ["cost.answers"] = answered,
+            ["cost.answer_tokens"] = tokens,
+            ["cost.answer_tokens_mean"] = answered == 0 ? 0 : Math.Round((double)tokens / answered, 1),
+        };
+        return new EvaluationRun(EvaluationReport.Of(suite.Name, mode, judge.Name, corpus.Hash(), suite.K, results) with { Strategy = strategy, Cost = cost }, ingested);
     }
 
     private async Task<CaseResult> RetrievalAsync(RetrievalCase item, int k, CancellationToken cancellationToken)

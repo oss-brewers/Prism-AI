@@ -98,6 +98,18 @@ public sealed class EvaluationHost : IAsyncDisposable
             throw new ArgumentException($"The search store is memory, postgres or qdrant, not {search}.", nameof(search));
         }
 
+        // A live provider's models through Prism Gateway (C2.3): one connection, main, and the defaults. Offline and in a
+        // replay the test host's scripted connection serves, as the in-memory plugin configures it.
+        if (provider.BaseUrl is { } endpoint)
+        {
+            stores["Prism:Gateway:Connections:main:Provider"] = Prism.Gateway.Providers.OpenAI.OpenAICompatibleModelProvider.ProviderId;
+            stores["Prism:Gateway:Connections:main:Endpoint"] = endpoint.ToString();
+            stores["Prism:Gateway:Connections:main:Credential"] = provider.ApiKey;
+            stores["Prism:Gateway:Connections:main:AllowInsecureTransport"] = "true";
+            stores["Prism:Gateway:Defaults:Chat"] = $"main/{provider.ChatModel}";
+            stores["Prism:Gateway:Defaults:Embedding"] = $"main/{provider.EmbeddingModel}";
+        }
+
         var host = await ApiTestHost.StartAsync(
             server,
             new ApiTestHostOptions
@@ -113,13 +125,6 @@ public sealed class EvaluationHost : IAsyncDisposable
                     ["Prism:Rag:Plugins:Load:Enabled:4"] = "parsing.pdf",
                     ["Prism:Rag:Plugins:Load:Enabled:5"] = "chunking.builtin",
                     ["Prism:Rag:Plugins:Load:Enabled:6"] = "analysis.standard",
-                    // The provider's models through Prism Gateway (C2.3): one connection, main, and the defaults.
-                    ["Prism:Gateway:Connections:main:Provider"] = Prism.Gateway.Providers.OpenAI.OpenAICompatibleModelProvider.ProviderId,
-                    ["Prism:Gateway:Connections:main:Endpoint"] = provider.BaseUrl?.ToString(),
-                    ["Prism:Gateway:Connections:main:Credential"] = provider.ApiKey,
-                    ["Prism:Gateway:Connections:main:AllowInsecureTransport"] = "true",
-                    ["Prism:Gateway:Defaults:Chat"] = $"main/{provider.ChatModel}",
-                    ["Prism:Gateway:Defaults:Embedding"] = $"main/{provider.EmbeddingModel}",
 
                     // The CJK analyser serves the Chinese suite's dataset (WP-5.14); it serves no other language.
                     ["Prism:Rag:Plugins:Load:Enabled:9"] = "analysis.cjk",

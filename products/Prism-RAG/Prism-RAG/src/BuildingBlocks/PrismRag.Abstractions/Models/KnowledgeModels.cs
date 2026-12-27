@@ -277,6 +277,9 @@ public static class ModelFeatures
     /// <summary>The answer check: whether each sentence of an answer is supported by its sources (C5.3).</summary>
     public const string AnswersCheck = "answers.check";
 
+    /// <summary>The grader of an evaluation run's answers (C5.9).</summary>
+    public const string EvaluationGrade = "evaluation.grade";
+
     /// <summary>Extracting memory items from messages.</summary>
     public const string MemoryExtract = "memory.extract";
 
@@ -316,7 +319,7 @@ public static class ModelFeatures
     [
         IngestionEmbed, IngestionVision, RetrievalRewrite, RetrievalExpand, RetrievalFilter, RetrievalRerank, RetrievalEmbed,
         RetrievalSql, RetrievalTags, AnswersCite, AnswersGenerate, AnswersCheck, MemoryExtract, MemoryEmbed, KnowledgeEmbeddingCheck,
-        IngestionTranscribe, IngestionOcr, CompilationEmbed,
+        IngestionTranscribe, IngestionOcr, CompilationEmbed, EvaluationGrade,
     ];
 
     /// <summary>The prefixes of the features built by <see cref="Enrich"/> and <see cref="Compilation"/>.</summary>

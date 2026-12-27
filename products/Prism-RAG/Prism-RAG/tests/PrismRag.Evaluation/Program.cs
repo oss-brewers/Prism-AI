@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Globalization;
 
 namespace PrismRag.Evaluation;
@@ -10,7 +11,14 @@ namespace PrismRag.Evaluation;
 /// <param name="Reports">The folder the reports go to.</param>
 /// <param name="UpdateBaseline">Whether the run's scores become the suite's baseline, for a reviewed change.</param>
 /// <param name="Search">The search store the platform runs on, as <see cref="SearchStores"/> names it.</param>
-public sealed record RunOptions(string Suite, EvaluationMode Mode, string Recordings, string Baseline, string Reports, bool UpdateBaseline, string Search = SearchStores.Memory);
+public sealed record RunOptions(string Suite, EvaluationMode Mode, string Recordings, string Baseline, string Reports, bool UpdateBaseline, string Search = SearchStores.Memory)
+{
+    /// <summary>The retrieval strategy the run evaluates (C5.9); <c>hybrid</c> by default, gated against the requirements and its baseline.</summary>
+    public string Strategy { get; init; } = "hybrid";
+
+    /// <summary>The retrieval template the run evaluates, if any (C5.9).</summary>
+    public string? Template { get; init; }
+}
 
 /// <summary>
 /// The commands of the harness: <c>run</c> evaluates a suite and compares it with the baseline, failing on a regression
@@ -30,7 +38,8 @@ public static class EvaluationCommand
         var search = options.Search != SearchStores.Memory ? options.Search : suite.Search ?? SearchStores.Memory;
         await using (var host = await EvaluationHost.StartAsync(session.Models, session.Provider, cancellationToken, search).ConfigureAwait(false))
         {
-            var runner = new EvaluationRunner(new ApiEvaluationTarget(host.Client, TimeProvider.System), session.Judge, session.ModeName);
+            var target = new ApiEvaluationTarget(host.Client, TimeProvider.System, options.Strategy == "hybrid" && options.Template is null ? null : options.Strategy, options.Template);
+            var runner = new EvaluationRunner(target, session.Judge, session.ModeName, options.Strategy);
             run = await runner.RunAsync(suite, corpus, cancellationToken).ConfigureAwait(false);
         }
 
@@ -45,9 +54,9 @@ public static class EvaluationCommand
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(output);
         var baselines = BaselineFile.Load(options.Baseline);
-        var comparison = baselines.Suites.TryGetValue(report.Suite, out var baseline) ? BaselineComparer.Compare(baseline, report) : null;
+        var comparison = baselines.Suites.TryGetValue(report.BaselineKey, out var baseline) ? BaselineComparer.Compare(baseline, report) : null;
         var (json, html) = report.Write(options.Reports, comparison);
-        output.WriteLine($"Suite {report.Suite}, mode {report.Mode}, judge {report.Judge}: {report.Cases.Count} cases.");
+        output.WriteLine($"Suite {report.Suite}, strategy {report.Strategy}, mode {report.Mode}, judge {report.Judge}: {report.Cases.Count} cases.");
         foreach (var (metric, value) in report.Metrics)
         {
             var target = report.Targets.TryGetValue(metric, out var goal) ? string.Create(CultureInfo.InvariantCulture, $" (target {goal:0.00})") : string.Empty;
@@ -59,17 +68,22 @@ public static class EvaluationCommand
             output.WriteLine($"Below its target: {below}.");
         }
 
+        foreach (var (figure, value) in report.Cost)
+        {
+            output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  {figure}: {value}"));
+        }
+
         output.WriteLine($"Reports: {json}, {html}.");
         if (options.UpdateBaseline)
         {
-            baselines.With(report.Suite, SuiteBaseline.Of(report)).Save(options.Baseline);
-            output.WriteLine($"The baseline of {report.Suite} in {options.Baseline} is now this run's.");
+            baselines.With(report.BaselineKey, SuiteBaseline.Of(report)).Save(options.Baseline);
+            output.WriteLine($"The baseline of {report.BaselineKey} in {options.Baseline} is now this run's.");
             return true;
         }
 
         if (comparison is null)
         {
-            output.WriteLine($"{options.Baseline} has no baseline for {report.Suite}; write one with --update-baseline.");
+            output.WriteLine($"{options.Baseline} has no baseline for {report.BaselineKey}; write one with --update-baseline.");
             return true;
         }
 
@@ -120,7 +134,11 @@ public static class EvaluationCommand
             Path.GetFullPath(Value("--baseline", Path.Combine("tests", "eval", "baseline.json"))),
             Path.GetFullPath(Value("--reports", Path.Combine("artifacts", "eval"))),
             arguments.Contains("--update-baseline"),
-            Value("--search", SearchStores.Memory));
+            Value("--search", SearchStores.Memory))
+        {
+            Strategy = Value("--strategy", "hybrid"),
+            Template = arguments.Contains("--template") ? Value("--template", string.Empty) : null,
+        };
     }
 }
 
@@ -136,13 +154,28 @@ public static class Program
             {
                 case "run":
                     return await EvaluationCommand.RunAsync(EvaluationCommand.Parse(args), Console.Out, CancellationToken.None).ConfigureAwait(false) ? 0 : 1;
+                case "compare":
+                    if (args.Length < 3)
+                    {
+                        throw new ArgumentException("compare needs two report files.");
+                    }
+
+                    var first = JsonSerializer.Deserialize<EvaluationReport>(await File.ReadAllTextAsync(args[1]).ConfigureAwait(false), EvaluationSuite.Json)!;
+                    var second = JsonSerializer.Deserialize<EvaluationReport>(await File.ReadAllTextAsync(args[2]).ConfigureAwait(false), EvaluationSuite.Json)!;
+                    foreach (var line in EvaluationComparison.Of(first, second).Lines())
+                    {
+                        await Console.Out.WriteLineAsync(line).ConfigureAwait(false);
+                    }
+
+                    return 0;
                 case "generate-corpus":
                     var folder = Path.GetFullPath(args.Length > 2 && args[1] == "--out" ? args[2] : Path.Combine("tests", "fixtures", "corpus"));
                     CorpusGenerator.Write(folder);
                     await Console.Out.WriteLineAsync($"Wrote the corpus to {folder}.").ConfigureAwait(false);
                     return 0;
                 default:
-                    await Console.Error.WriteLineAsync("Usage: run [--suite file] [--mode offline|record|replay] [--recordings folder] [--baseline file] [--reports folder] [--update-baseline] [--search memory|postgres|qdrant]").ConfigureAwait(false);
+                    await Console.Error.WriteLineAsync("Usage: run [--suite file] [--mode offline|record|replay] [--recordings folder] [--baseline file] [--reports folder] [--update-baseline] [--search memory|postgres|qdrant] [--strategy name] [--template reference]").ConfigureAwait(false);
+                    await Console.Error.WriteLineAsync("       compare first-report.json second-report.json").ConfigureAwait(false);
                     await Console.Error.WriteLineAsync("       generate-corpus [--out folder]").ConfigureAwait(false);
                     return 2;
             }

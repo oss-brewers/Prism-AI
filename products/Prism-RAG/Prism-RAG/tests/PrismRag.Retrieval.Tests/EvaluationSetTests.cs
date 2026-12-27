@@ -135,6 +135,23 @@ public sealed class EvaluationSetTests(RetrievalApiHost fixture) : IClassFixture
     }
 
     [Fact]
+    public async Task A_run_under_a_template__uses_its_strategy__and_answers_with_measures_and_cost_when_asked()
+    {
+        using var owner = await fixture.OwnerAsync(fixture.Team);
+        var set = await SetAsync(owner);
+
+        var (status, structured) = await RetrievalApiHost.SendAsync(owner, HttpMethod.Post, $"{Sets}/{set}/runs", new { settings = Loose, template = "builtin/structured" });
+        var (_, named) = await RetrievalApiHost.SendAsync(owner, HttpMethod.Post, $"{Sets}/{set}/runs", new { settings = Loose, strategy = "sql" });
+        var (_, plain) = await RetrievalApiHost.SendAsync(owner, HttpMethod.Post, $"{Sets}/{set}/runs", new { settings = Loose });
+
+        status.Should().Be(HttpStatusCode.Created, structured.ToString());
+        (structured.GetProperty("strategy").GetString(), structured.GetProperty("template").GetString()).Should().Be(("sql", "builtin/structured"));
+        named.GetProperty("strategy").GetString().Should().Be("sql");
+        plain.GetProperty("strategy").GetString().Should().Be("hybrid");
+        plain.GetProperty("cost").GetProperty("cases").GetInt32().Should().Be(3);
+    }
+
+    [Fact]
     public async Task Two_runs__are_compared_with_each_case_s_rank_delta__and_the_history_keeps_both()
     {
         using var owner = await fixture.OwnerAsync(fixture.Team);

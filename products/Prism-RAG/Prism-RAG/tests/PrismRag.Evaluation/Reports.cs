@@ -72,6 +72,15 @@ public sealed record EvaluationReport(string Suite, string Mode, string Judge, s
         return new EvaluationReport(suite, mode, judge, corpusHash, metrics, targets, cases);
     }
 
+    /// <summary>The retrieval strategy the run evaluated (C5.9).</summary>
+    public string Strategy { get; init; } = "hybrid";
+
+    /// <summary>What the run cost (C5.9): the answers' tokens in all and on average; kept apart from the metrics, which the baseline gates.</summary>
+    public IReadOnlyDictionary<string, double> Cost { get; init; } = new Dictionary<string, double>(StringComparer.Ordinal);
+
+    /// <summary>The run's section of the baseline file: the suite's name for <c>hybrid</c>, <c>suite@strategy</c> for another strategy.</summary>
+    public string BaselineKey => Strategy == "hybrid" ? Suite : $"{Suite}@{Strategy}";
+
     /// <summary>The metrics below their targets.</summary>
     public IReadOnlyList<string> BelowTarget => [.. Targets.Where(target => Metrics[target.Key] < target.Value).Select(target => target.Key)];
 
@@ -79,8 +88,8 @@ public sealed record EvaluationReport(string Suite, string Mode, string Judge, s
     public (string Json, string Html) Write(string folder, BaselineComparison? comparison = null)
     {
         Directory.CreateDirectory(folder);
-        var json = Path.Combine(folder, $"{Suite}.json");
-        var html = Path.Combine(folder, $"{Suite}.html");
+        var json = Path.Combine(folder, $"{BaselineKey.Replace('@', '-')}.json");
+        var html = Path.Combine(folder, $"{BaselineKey.Replace('@', '-')}.html");
         File.WriteAllText(json, JsonSerializer.Serialize(this, EvaluationSuite.Json));
         File.WriteAllText(html, Html(comparison));
         return (json, html);
@@ -95,7 +104,7 @@ public sealed record EvaluationReport(string Suite, string Mode, string Judge, s
         page.Append("<!doctype html><html lang=\"en-GB\"><head><meta charset=\"utf-8\"><title>Evaluation: ").Append(E(Suite)).Append("</title>")
             .Append("<style>body{font-family:sans-serif;margin:2rem}table{border-collapse:collapse}td,th{border:1px solid #999;padding:.25rem .5rem;text-align:left}.fail{color:#a00}</style></head><body>")
             .Append("<h1>Evaluation: ").Append(E(Suite)).Append("</h1>")
-            .Append("<p>Mode ").Append(E(Mode)).Append(", judge ").Append(E(Judge)).Append(", corpus ").Append(E(CorpusHash[..Math.Min(12, CorpusHash.Length)])).Append(".</p>")
+            .Append("<p>Strategy ").Append(E(Strategy)).Append(", mode ").Append(E(Mode)).Append(", judge ").Append(E(Judge)).Append(", corpus ").Append(E(CorpusHash[..Math.Min(12, CorpusHash.Length)])).Append(".</p>")
             .Append("<table><caption>Metrics</caption><tr><th>Metric</th><th>Value</th><th>Target</th><th>Baseline</th></tr>");
         foreach (var (key, value) in Metrics)
         {
@@ -215,5 +224,63 @@ public static class BaselineComparer
         }
 
         return new BaselineComparison(baseline.Metrics, regressions, improvements, missing, cases);
+    }
+}
+
+/// <summary>A metric of two runs of one suite side by side.</summary>
+/// <param name="Metric">The metric.</param>
+/// <param name="First">Its value in the first run; null where it has none.</param>
+/// <param name="Second">Its value in the second run; null where it has none.</param>
+public sealed record ComparedMetric(string Metric, double? First, double? Second)
+{
+    /// <summary>The second run's value less the first's, when both have one.</summary>
+    public double? Delta => First is { } first && Second is { } second ? Math.Round(second - first, 4) : null;
+}
+
+/// <summary>Two runs of one suite compared (C5.9): each metric, each case's scores, and the cost, side by side.</summary>
+/// <param name="First">The first run's strategy.</param>
+/// <param name="Second">The second run's strategy.</param>
+/// <param name="Metrics">The metrics.</param>
+/// <param name="Cases">Each case's metrics, by the case's id.</param>
+/// <param name="Cost">The cost figures.</param>
+public sealed record EvaluationComparison(string First, string Second, IReadOnlyList<ComparedMetric> Metrics, IReadOnlyDictionary<string, IReadOnlyList<ComparedMetric>> Cases, IReadOnlyList<ComparedMetric> Cost)
+{
+    /// <summary>Compares two reports of one suite.</summary>
+    /// <exception cref="ArgumentException">The reports are of different suites or corpora.</exception>
+    public static EvaluationComparison Of(EvaluationReport first, EvaluationReport second)
+    {
+        ArgumentNullException.ThrowIfNull(first);
+        ArgumentNullException.ThrowIfNull(second);
+        if (first.Suite != second.Suite || first.CorpusHash != second.CorpusHash)
+        {
+            throw new ArgumentException($"The reports are of different runs: {first.Suite} ({first.CorpusHash[..Math.Min(12, first.CorpusHash.Length)]}) and {second.Suite} ({second.CorpusHash[..Math.Min(12, second.CorpusHash.Length)]}).", nameof(second));
+        }
+
+        static IReadOnlyList<ComparedMetric> Side(IReadOnlyDictionary<string, double> a, IReadOnlyDictionary<string, double> b) =>
+            [.. a.Keys.Union(b.Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(key => new ComparedMetric(key, a.TryGetValue(key, out var x) ? x : null, b.TryGetValue(key, out var y) ? y : null))];
+
+        var secondCases = second.Cases.ToDictionary(result => result.Id, StringComparer.Ordinal);
+        var cases = first.Cases.Where(result => secondCases.ContainsKey(result.Id))
+            .ToDictionary(result => result.Id, result => Side(result.Metrics, secondCases[result.Id].Metrics), StringComparer.Ordinal);
+        return new EvaluationComparison(first.Strategy, second.Strategy, Side(first.Metrics, second.Metrics), cases, Side(first.Cost, second.Cost));
+    }
+
+    /// <summary>The comparison as lines of text: the metrics, the cost, and the cases that changed.</summary>
+    public IEnumerable<string> Lines()
+    {
+        static string N(double? value) => value?.ToString("0.0000", CultureInfo.InvariantCulture) ?? "-";
+        yield return $"{First} against {Second}";
+        foreach (var metric in Metrics.Concat(Cost))
+        {
+            yield return $"  {metric.Metric}: {N(metric.First)} -> {N(metric.Second)} ({N(metric.Delta)})";
+        }
+
+        foreach (var (id, metrics) in Cases)
+        {
+            foreach (var metric in metrics.Where(metric => metric.Delta is { } delta && Math.Abs(delta) > 1e-9))
+            {
+                yield return $"  case {id}: {metric.Metric} {N(metric.First)} -> {N(metric.Second)}";
+            }
+        }
     }
 }

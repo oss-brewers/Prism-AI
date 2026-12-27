@@ -8,7 +8,11 @@ namespace PrismRag.Evaluation;
 /// <param name="Text">The answer.</param>
 /// <param name="Citations">Its cited spans.</param>
 /// <param name="Supplied">The passages retrieval supplied for it.</param>
-public sealed record EvaluatedAnswer(string Text, IReadOnlyList<Citation> Citations, IReadOnlyList<string> Supplied);
+public sealed record EvaluatedAnswer(string Text, IReadOnlyList<Citation> Citations, IReadOnlyList<string> Supplied)
+{
+    /// <summary>The tokens the answer's model call reported, input and output, for the run's cost.</summary>
+    public long Tokens { get; init; }
+}
 
 /// <summary>What an evaluation runs against: the corpus prepared once, then retrieval and answers.</summary>
 public interface IEvaluationTarget
@@ -28,12 +32,14 @@ public interface IEvaluationTarget
 
 /// <summary>
 /// The platform as a client sees it: the corpus is uploaded to a dataset named by its hash, parsed and indexed; retrieval
-/// is the retrieval route; answers come from an assistant on the dataset, through the completion route. A dataset whose
-/// name carries the corpus's hash is the corpus ingested before, and is reused.
+/// is the retrieval route and answers the answer route (C5.9), under the strategy or template the run names, if any. A
+/// dataset whose name carries the corpus's hash is the corpus ingested before, and is reused.
 /// </summary>
 /// <param name="client">A signed-in client in the workspace to evaluate in.</param>
 /// <param name="timeProvider">The clock of the waits.</param>
-public sealed class ApiEvaluationTarget(PrismRagClient client, TimeProvider timeProvider) : IEvaluationTarget
+/// <param name="strategy">The retrieval strategy the run evaluates; the dataset's default when null.</param>
+/// <param name="template">The retrieval template the run evaluates; none when null.</param>
+public sealed class ApiEvaluationTarget(PrismRagClient client, TimeProvider timeProvider, string? strategy = null, string? template = null) : IEvaluationTarget
 {
     /// <summary>The most files one upload request takes.</summary>
     public const int UploadBatch = 30;
@@ -42,7 +48,6 @@ public sealed class ApiEvaluationTarget(PrismRagClient client, TimeProvider time
     public static TimeSpan IngestionLimit { get; } = TimeSpan.FromMinutes(10);
 
     private string _dataset = string.Empty;
-    private string _assistant = string.Empty;
     private Dictionary<string, string> _names = new(StringComparer.Ordinal);
 
     /// <inheritdoc />
@@ -74,30 +79,29 @@ public sealed class ApiEvaluationTarget(PrismRagClient client, TimeProvider time
         }
 
         _names = await SettledAsync(corpus.Documents.Count, cancellationToken).ConfigureAwait(false);
-        _assistant = await AssistantAsync(name, cancellationToken).ConfigureAwait(false);
         return ingested;
     }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<RetrievedPassage>> RetrieveAsync(string question, int k, CancellationToken cancellationToken)
     {
-        var response = await SendAsync(HttpMethod.Post, "api/v1/retrieval", new { question, datasets = new[] { _dataset }, settings = new { topN = k, rerankCandidates = Math.Max(64, k) } }, cancellationToken).ConfigureAwait(false);
+        var response = await SendAsync(HttpMethod.Post, "api/v1/retrieval", new { question, datasets = new[] { _dataset }, strategy, template, settings = new { topN = k, rerankCandidates = Math.Max(64, k) } }, cancellationToken).ConfigureAwait(false);
         return [.. response.GetProperty("chunks").EnumerateArray().Select(chunk => new RetrievedPassage(_names.GetValueOrDefault(chunk.GetProperty("document").GetString()!, string.Empty), chunk.GetProperty("text").GetString() ?? string.Empty))];
     }
 
     /// <inheritdoc />
     public async Task<EvaluatedAnswer> AnswerAsync(string question, CancellationToken cancellationToken)
     {
-        var response = await SendAsync(HttpMethod.Post, $"api/v1/assistants/{_assistant}/completions", new { question, stream = false }, cancellationToken).ConfigureAwait(false);
-        var answer = response.GetProperty("answer");
-        var passages = answer.GetProperty("references").EnumerateArray().ToDictionary(reference => reference.GetProperty("id").GetInt32(), reference => reference.TryGetProperty("text", out var text) && text.ValueKind == JsonValueKind.String ? text.GetString()! : string.Empty);
+        var answer = await SendAsync(HttpMethod.Post, "api/v1/answers", new { question, datasets = new[] { _dataset }, strategy, template, stream = false, answer = new { emptyResponse = EmptyResponse } }, cancellationToken).ConfigureAwait(false);
+        var passages = answer.GetProperty("sources").EnumerateArray().ToDictionary(source => source.GetProperty("id").GetInt32(), source => source.TryGetProperty("text", out var text) && text.ValueKind == JsonValueKind.String ? text.GetString()! : string.Empty);
         var citations = answer.GetProperty("citations").EnumerateArray()
             .Select(citation => new Citation(citation.GetProperty("start").GetInt32(), citation.GetProperty("end").GetInt32(), [.. citation.GetProperty("sources").EnumerateArray().Select(source => passages.GetValueOrDefault(source.GetInt32(), string.Empty))]))
             .ToList();
 
-        // The passages the model was given are those retrieval returns for the question with the assistant's settings.
+        // The passages the model was given are those retrieval returns for the question under the run's strategy.
         var supplied = await RetrieveAsync(question, 8, cancellationToken).ConfigureAwait(false);
-        return new EvaluatedAnswer(answer.GetProperty("content").GetString() ?? string.Empty, citations, [.. supplied.Select(passage => passage.Text)]);
+        var tokens = answer.TryGetProperty("usage", out var usage) && usage.ValueKind == JsonValueKind.Object ? usage.GetProperty("inputTokens").GetInt64() + usage.GetProperty("outputTokens").GetInt64() : 0;
+        return new EvaluatedAnswer(answer.GetProperty("text").GetString() ?? string.Empty, citations, [.. supplied.Select(passage => passage.Text)]) { Tokens = tokens };
     }
 
     private async Task UploadAsync(IEnumerable<string> files, CancellationToken cancellationToken)
@@ -142,18 +146,6 @@ public sealed class ApiEvaluationTarget(PrismRagClient client, TimeProvider time
         }
     }
 
-    private async Task<string> AssistantAsync(string name, CancellationToken cancellationToken)
-    {
-        var assistants = await GetAsync("api/v1/assistants?limit=200", cancellationToken).ConfigureAwait(false);
-        var existing = assistants.GetProperty("items").EnumerateArray().FirstOrDefault(item => item.GetProperty("name").GetString() == name);
-        if (existing.ValueKind != JsonValueKind.Undefined)
-        {
-            return existing.GetProperty("id").GetString()!;
-        }
-
-        var created = await SendAsync(HttpMethod.Post, "api/v1/assistants", new { name, datasets = new[] { _dataset }, emptyResponse = EmptyResponse }, cancellationToken).ConfigureAwait(false);
-        return created.GetProperty("id").GetString()!;
-    }
 
     private async Task<JsonElement> GetAsync(string path, CancellationToken cancellationToken)
     {

@@ -40,6 +40,9 @@ internal sealed partial class AnswerService(IRetrievalService retrieval, IModelR
     public const int DefaultWindow = 8192;
 
     /// <inheritdoc />
+    // Sentences the answer check removed as unsupported (C5.9), under the Retrieval module's meter.
+    private static readonly System.Diagnostics.Metrics.Counter<long> _unsupported = new System.Diagnostics.Metrics.Meter(Pipeline.RetrievalMetrics.MeterName).CreateCounter<long>("prism.rag.answers.unsupported", description: "Sentences the answer check removed as unsupported.");
+
     public async IAsyncEnumerable<AnswerEvent> AnswerAsync(AnswerRequest request, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -210,6 +213,7 @@ internal sealed partial class AnswerService(IRetrievalService retrieval, IModelR
             {
                 cited = revised.Answer with { Sources = [.. revised.Answer.Sources.Select(source => source with { Ref = source.ChunkId is { } chunk ? refs.GetValueOrDefault(chunk) : null })] };
                 unsupported = revised.Removed;
+                _unsupported.Add(unsupported.Count);
                 yield return new AnswerRevised(settings.CitationMode == AnswerCitationModes.Inline ? Inline(cited.Text, cited.Citations) : cited.Text, cited.Citations, unsupported) { Sequence = ++sequence };
             }
         }

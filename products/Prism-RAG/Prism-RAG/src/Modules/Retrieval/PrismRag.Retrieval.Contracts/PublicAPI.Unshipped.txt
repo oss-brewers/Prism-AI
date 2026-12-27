@@ -62,6 +62,23 @@ PrismRag.Retrieval.Contracts.AnswerHttpRequest.Stream.get -> bool
 PrismRag.Retrieval.Contracts.AnswerHttpRequest.Stream.init -> void
 PrismRag.Retrieval.Contracts.AnswerHttpRequest.Template.get -> string?
 PrismRag.Retrieval.Contracts.AnswerHttpRequest.Template.init -> void
+PrismRag.Retrieval.Contracts.AnswerMeasures
+PrismRag.Retrieval.Contracts.AnswerMeasures.<Clone>$() -> PrismRag.Retrieval.Contracts.AnswerMeasures!
+PrismRag.Retrieval.Contracts.AnswerMeasures.AnswerMeasures(double? Groundedness, double? CitationPrecision, double? CitationCoverage, double? Unanswerable, double? Statements, string! Grader) -> void
+PrismRag.Retrieval.Contracts.AnswerMeasures.CitationCoverage.get -> double?
+PrismRag.Retrieval.Contracts.AnswerMeasures.CitationCoverage.init -> void
+PrismRag.Retrieval.Contracts.AnswerMeasures.CitationPrecision.get -> double?
+PrismRag.Retrieval.Contracts.AnswerMeasures.CitationPrecision.init -> void
+PrismRag.Retrieval.Contracts.AnswerMeasures.Deconstruct(out double? Groundedness, out double? CitationPrecision, out double? CitationCoverage, out double? Unanswerable, out double? Statements, out string! Grader) -> void
+PrismRag.Retrieval.Contracts.AnswerMeasures.Equals(PrismRag.Retrieval.Contracts.AnswerMeasures? other) -> bool
+PrismRag.Retrieval.Contracts.AnswerMeasures.Grader.get -> string!
+PrismRag.Retrieval.Contracts.AnswerMeasures.Grader.init -> void
+PrismRag.Retrieval.Contracts.AnswerMeasures.Groundedness.get -> double?
+PrismRag.Retrieval.Contracts.AnswerMeasures.Groundedness.init -> void
+PrismRag.Retrieval.Contracts.AnswerMeasures.Statements.get -> double?
+PrismRag.Retrieval.Contracts.AnswerMeasures.Statements.init -> void
+PrismRag.Retrieval.Contracts.AnswerMeasures.Unanswerable.get -> double?
+PrismRag.Retrieval.Contracts.AnswerMeasures.Unanswerable.init -> void
 PrismRag.Retrieval.Contracts.AnswerOverrides
 PrismRag.Retrieval.Contracts.AnswerOverrides.<Clone>$() -> PrismRag.Retrieval.Contracts.AnswerOverrides!
 PrismRag.Retrieval.Contracts.AnswerOverrides.AnswerOverrides() -> void
@@ -321,6 +338,8 @@ PrismRag.Retrieval.Contracts.DocumentMatch.Name.get -> string!
 PrismRag.Retrieval.Contracts.DocumentMatch.Name.init -> void
 PrismRag.Retrieval.Contracts.EvaluationCase
 PrismRag.Retrieval.Contracts.EvaluationCase.<Clone>$() -> PrismRag.Retrieval.Contracts.EvaluationCase!
+PrismRag.Retrieval.Contracts.EvaluationCase.Answer.get -> string?
+PrismRag.Retrieval.Contracts.EvaluationCase.Answer.init -> void
 PrismRag.Retrieval.Contracts.EvaluationCase.Deconstruct(out string! Question, out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>? Documents, out System.Collections.Generic.IReadOnlyList<string!>? Passages) -> void
 PrismRag.Retrieval.Contracts.EvaluationCase.Documents.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>?
 PrismRag.Retrieval.Contracts.EvaluationCase.Documents.init -> void
@@ -330,13 +349,19 @@ PrismRag.Retrieval.Contracts.EvaluationCase.Passages.get -> System.Collections.G
 PrismRag.Retrieval.Contracts.EvaluationCase.Passages.init -> void
 PrismRag.Retrieval.Contracts.EvaluationCase.Question.get -> string!
 PrismRag.Retrieval.Contracts.EvaluationCase.Question.init -> void
+PrismRag.Retrieval.Contracts.EvaluationCase.Statements.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Retrieval.Contracts.EvaluationCase.Statements.init -> void
 PrismRag.Retrieval.Contracts.EvaluationCaseResult
 PrismRag.Retrieval.Contracts.EvaluationCaseResult.<Clone>$() -> PrismRag.Retrieval.Contracts.EvaluationCaseResult!
+PrismRag.Retrieval.Contracts.EvaluationCaseResult.Answer.get -> string?
+PrismRag.Retrieval.Contracts.EvaluationCaseResult.Answer.init -> void
 PrismRag.Retrieval.Contracts.EvaluationCaseResult.Case.get -> int
 PrismRag.Retrieval.Contracts.EvaluationCaseResult.Case.init -> void
 PrismRag.Retrieval.Contracts.EvaluationCaseResult.Deconstruct(out int Case, out string! Question, out int? Rank, out double Recall, out double ReciprocalRank, out double Ndcg, out System.Collections.Generic.IReadOnlyList<string!>! Results) -> void
 PrismRag.Retrieval.Contracts.EvaluationCaseResult.Equals(PrismRag.Retrieval.Contracts.EvaluationCaseResult? other) -> bool
 PrismRag.Retrieval.Contracts.EvaluationCaseResult.EvaluationCaseResult(int Case, string! Question, int? Rank, double Recall, double ReciprocalRank, double Ndcg, System.Collections.Generic.IReadOnlyList<string!>! Results) -> void
+PrismRag.Retrieval.Contracts.EvaluationCaseResult.Measures.get -> PrismRag.Retrieval.Contracts.AnswerMeasures?
+PrismRag.Retrieval.Contracts.EvaluationCaseResult.Measures.init -> void
 PrismRag.Retrieval.Contracts.EvaluationCaseResult.Ndcg.get -> double
 PrismRag.Retrieval.Contracts.EvaluationCaseResult.Ndcg.init -> void
 PrismRag.Retrieval.Contracts.EvaluationCaseResult.Question.get -> string!
@@ -349,6 +374,8 @@ PrismRag.Retrieval.Contracts.EvaluationCaseResult.ReciprocalRank.get -> double
 PrismRag.Retrieval.Contracts.EvaluationCaseResult.ReciprocalRank.init -> void
 PrismRag.Retrieval.Contracts.EvaluationCaseResult.Results.get -> System.Collections.Generic.IReadOnlyList<string!>!
 PrismRag.Retrieval.Contracts.EvaluationCaseResult.Results.init -> void
+PrismRag.Retrieval.Contracts.EvaluationCaseResult.Tokens.get -> long?
+PrismRag.Retrieval.Contracts.EvaluationCaseResult.Tokens.init -> void
 PrismRag.Retrieval.Contracts.EvaluationComparisonDto
 PrismRag.Retrieval.Contracts.EvaluationComparisonDto.<Clone>$() -> PrismRag.Retrieval.Contracts.EvaluationComparisonDto!
 PrismRag.Retrieval.Contracts.EvaluationComparisonDto.Base.get -> System.Guid
@@ -364,6 +391,19 @@ PrismRag.Retrieval.Contracts.EvaluationComparisonDto.Other.get -> System.Guid
 PrismRag.Retrieval.Contracts.EvaluationComparisonDto.Other.init -> void
 PrismRag.Retrieval.Contracts.EvaluationComparisonDto.OtherMetrics.get -> PrismRag.Retrieval.Contracts.EvaluationMetrics!
 PrismRag.Retrieval.Contracts.EvaluationComparisonDto.OtherMetrics.init -> void
+PrismRag.Retrieval.Contracts.EvaluationCost
+PrismRag.Retrieval.Contracts.EvaluationCost.<Clone>$() -> PrismRag.Retrieval.Contracts.EvaluationCost!
+PrismRag.Retrieval.Contracts.EvaluationCost.AnswerTokens.get -> long
+PrismRag.Retrieval.Contracts.EvaluationCost.AnswerTokens.init -> void
+PrismRag.Retrieval.Contracts.EvaluationCost.Cases.get -> int
+PrismRag.Retrieval.Contracts.EvaluationCost.Cases.init -> void
+PrismRag.Retrieval.Contracts.EvaluationCost.Deconstruct(out int Cases, out long AnswerTokens, out long GraderTokens, out long Milliseconds) -> void
+PrismRag.Retrieval.Contracts.EvaluationCost.Equals(PrismRag.Retrieval.Contracts.EvaluationCost? other) -> bool
+PrismRag.Retrieval.Contracts.EvaluationCost.EvaluationCost(int Cases, long AnswerTokens, long GraderTokens, long Milliseconds) -> void
+PrismRag.Retrieval.Contracts.EvaluationCost.GraderTokens.get -> long
+PrismRag.Retrieval.Contracts.EvaluationCost.GraderTokens.init -> void
+PrismRag.Retrieval.Contracts.EvaluationCost.Milliseconds.get -> long
+PrismRag.Retrieval.Contracts.EvaluationCost.Milliseconds.init -> void
 PrismRag.Retrieval.Contracts.EvaluationErrors
 PrismRag.Retrieval.Contracts.EvaluationMetrics
 PrismRag.Retrieval.Contracts.EvaluationMetrics.<Clone>$() -> PrismRag.Retrieval.Contracts.EvaluationMetrics!
@@ -380,8 +420,12 @@ PrismRag.Retrieval.Contracts.EvaluationMetrics.Recall.get -> double
 PrismRag.Retrieval.Contracts.EvaluationMetrics.Recall.init -> void
 PrismRag.Retrieval.Contracts.EvaluationRunDto
 PrismRag.Retrieval.Contracts.EvaluationRunDto.<Clone>$() -> PrismRag.Retrieval.Contracts.EvaluationRunDto!
+PrismRag.Retrieval.Contracts.EvaluationRunDto.Answers.get -> PrismRag.Retrieval.Contracts.AnswerMeasures?
+PrismRag.Retrieval.Contracts.EvaluationRunDto.Answers.init -> void
 PrismRag.Retrieval.Contracts.EvaluationRunDto.Cases.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.EvaluationCaseResult!>!
 PrismRag.Retrieval.Contracts.EvaluationRunDto.Cases.init -> void
+PrismRag.Retrieval.Contracts.EvaluationRunDto.Cost.get -> PrismRag.Retrieval.Contracts.EvaluationCost?
+PrismRag.Retrieval.Contracts.EvaluationRunDto.Cost.init -> void
 PrismRag.Retrieval.Contracts.EvaluationRunDto.Deconstruct(out System.Guid Id, out System.Guid Set, out PrismRag.Abstractions.Retrieval.RetrievalSettings! Settings, out PrismRag.Retrieval.Contracts.EvaluationMetrics! Metrics, out System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.EvaluationCaseResult!>! Cases, out System.DateTimeOffset RanAt) -> void
 PrismRag.Retrieval.Contracts.EvaluationRunDto.Equals(PrismRag.Retrieval.Contracts.EvaluationRunDto? other) -> bool
 PrismRag.Retrieval.Contracts.EvaluationRunDto.EvaluationRunDto(System.Guid Id, System.Guid Set, PrismRag.Abstractions.Retrieval.RetrievalSettings! Settings, PrismRag.Retrieval.Contracts.EvaluationMetrics! Metrics, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.EvaluationCaseResult!>! Cases, System.DateTimeOffset RanAt) -> void
@@ -395,8 +439,14 @@ PrismRag.Retrieval.Contracts.EvaluationRunDto.Set.get -> System.Guid
 PrismRag.Retrieval.Contracts.EvaluationRunDto.Set.init -> void
 PrismRag.Retrieval.Contracts.EvaluationRunDto.Settings.get -> PrismRag.Abstractions.Retrieval.RetrievalSettings!
 PrismRag.Retrieval.Contracts.EvaluationRunDto.Settings.init -> void
+PrismRag.Retrieval.Contracts.EvaluationRunDto.Strategy.get -> string!
+PrismRag.Retrieval.Contracts.EvaluationRunDto.Strategy.init -> void
+PrismRag.Retrieval.Contracts.EvaluationRunDto.Template.get -> string?
+PrismRag.Retrieval.Contracts.EvaluationRunDto.Template.init -> void
 PrismRag.Retrieval.Contracts.EvaluationRunRequest
 PrismRag.Retrieval.Contracts.EvaluationRunRequest.<Clone>$() -> PrismRag.Retrieval.Contracts.EvaluationRunRequest!
+PrismRag.Retrieval.Contracts.EvaluationRunRequest.Answers.get -> bool
+PrismRag.Retrieval.Contracts.EvaluationRunRequest.Answers.init -> void
 PrismRag.Retrieval.Contracts.EvaluationRunRequest.Deconstruct(out PrismRag.Abstractions.Retrieval.RetrievalSettings? Settings, out int? K) -> void
 PrismRag.Retrieval.Contracts.EvaluationRunRequest.Equals(PrismRag.Retrieval.Contracts.EvaluationRunRequest? other) -> bool
 PrismRag.Retrieval.Contracts.EvaluationRunRequest.EvaluationRunRequest(PrismRag.Abstractions.Retrieval.RetrievalSettings? Settings = null, int? K = null) -> void
@@ -404,6 +454,10 @@ PrismRag.Retrieval.Contracts.EvaluationRunRequest.K.get -> int?
 PrismRag.Retrieval.Contracts.EvaluationRunRequest.K.init -> void
 PrismRag.Retrieval.Contracts.EvaluationRunRequest.Settings.get -> PrismRag.Abstractions.Retrieval.RetrievalSettings?
 PrismRag.Retrieval.Contracts.EvaluationRunRequest.Settings.init -> void
+PrismRag.Retrieval.Contracts.EvaluationRunRequest.Strategy.get -> string?
+PrismRag.Retrieval.Contracts.EvaluationRunRequest.Strategy.init -> void
+PrismRag.Retrieval.Contracts.EvaluationRunRequest.Template.get -> string?
+PrismRag.Retrieval.Contracts.EvaluationRunRequest.Template.init -> void
 PrismRag.Retrieval.Contracts.EvaluationSetDto
 PrismRag.Retrieval.Contracts.EvaluationSetDto.<Clone>$() -> PrismRag.Retrieval.Contracts.EvaluationSetDto!
 PrismRag.Retrieval.Contracts.EvaluationSetDto.Cases.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.EvaluationCase!>!
@@ -841,6 +895,9 @@ override PrismRag.Retrieval.Contracts.AnswerFailed.ToString() -> string!
 override PrismRag.Retrieval.Contracts.AnswerHttpRequest.Equals(object? obj) -> bool
 override PrismRag.Retrieval.Contracts.AnswerHttpRequest.GetHashCode() -> int
 override PrismRag.Retrieval.Contracts.AnswerHttpRequest.ToString() -> string!
+override PrismRag.Retrieval.Contracts.AnswerMeasures.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.AnswerMeasures.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.AnswerMeasures.ToString() -> string!
 override PrismRag.Retrieval.Contracts.AnswerOverrides.Equals(object? obj) -> bool
 override PrismRag.Retrieval.Contracts.AnswerOverrides.GetHashCode() -> int
 override PrismRag.Retrieval.Contracts.AnswerOverrides.ToString() -> string!
@@ -914,6 +971,9 @@ override PrismRag.Retrieval.Contracts.EvaluationCaseResult.ToString() -> string!
 override PrismRag.Retrieval.Contracts.EvaluationComparisonDto.Equals(object? obj) -> bool
 override PrismRag.Retrieval.Contracts.EvaluationComparisonDto.GetHashCode() -> int
 override PrismRag.Retrieval.Contracts.EvaluationComparisonDto.ToString() -> string!
+override PrismRag.Retrieval.Contracts.EvaluationCost.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.EvaluationCost.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.EvaluationCost.ToString() -> string!
 override PrismRag.Retrieval.Contracts.EvaluationMetrics.Equals(object? obj) -> bool
 override PrismRag.Retrieval.Contracts.EvaluationMetrics.GetHashCode() -> int
 override PrismRag.Retrieval.Contracts.EvaluationMetrics.ToString() -> string!
@@ -1022,6 +1082,8 @@ static PrismRag.Retrieval.Contracts.AnswerFailed.operator !=(PrismRag.Retrieval.
 static PrismRag.Retrieval.Contracts.AnswerFailed.operator ==(PrismRag.Retrieval.Contracts.AnswerFailed? left, PrismRag.Retrieval.Contracts.AnswerFailed? right) -> bool
 static PrismRag.Retrieval.Contracts.AnswerHttpRequest.operator !=(PrismRag.Retrieval.Contracts.AnswerHttpRequest? left, PrismRag.Retrieval.Contracts.AnswerHttpRequest? right) -> bool
 static PrismRag.Retrieval.Contracts.AnswerHttpRequest.operator ==(PrismRag.Retrieval.Contracts.AnswerHttpRequest? left, PrismRag.Retrieval.Contracts.AnswerHttpRequest? right) -> bool
+static PrismRag.Retrieval.Contracts.AnswerMeasures.operator !=(PrismRag.Retrieval.Contracts.AnswerMeasures? left, PrismRag.Retrieval.Contracts.AnswerMeasures? right) -> bool
+static PrismRag.Retrieval.Contracts.AnswerMeasures.operator ==(PrismRag.Retrieval.Contracts.AnswerMeasures? left, PrismRag.Retrieval.Contracts.AnswerMeasures? right) -> bool
 static PrismRag.Retrieval.Contracts.AnswerOverrides.operator !=(PrismRag.Retrieval.Contracts.AnswerOverrides? left, PrismRag.Retrieval.Contracts.AnswerOverrides? right) -> bool
 static PrismRag.Retrieval.Contracts.AnswerOverrides.operator ==(PrismRag.Retrieval.Contracts.AnswerOverrides? left, PrismRag.Retrieval.Contracts.AnswerOverrides? right) -> bool
 static PrismRag.Retrieval.Contracts.AnswerReasoningDelta.operator !=(PrismRag.Retrieval.Contracts.AnswerReasoningDelta? left, PrismRag.Retrieval.Contracts.AnswerReasoningDelta? right) -> bool
@@ -1069,6 +1131,8 @@ static PrismRag.Retrieval.Contracts.EvaluationCaseResult.operator !=(PrismRag.Re
 static PrismRag.Retrieval.Contracts.EvaluationCaseResult.operator ==(PrismRag.Retrieval.Contracts.EvaluationCaseResult? left, PrismRag.Retrieval.Contracts.EvaluationCaseResult? right) -> bool
 static PrismRag.Retrieval.Contracts.EvaluationComparisonDto.operator !=(PrismRag.Retrieval.Contracts.EvaluationComparisonDto? left, PrismRag.Retrieval.Contracts.EvaluationComparisonDto? right) -> bool
 static PrismRag.Retrieval.Contracts.EvaluationComparisonDto.operator ==(PrismRag.Retrieval.Contracts.EvaluationComparisonDto? left, PrismRag.Retrieval.Contracts.EvaluationComparisonDto? right) -> bool
+static PrismRag.Retrieval.Contracts.EvaluationCost.operator !=(PrismRag.Retrieval.Contracts.EvaluationCost? left, PrismRag.Retrieval.Contracts.EvaluationCost? right) -> bool
+static PrismRag.Retrieval.Contracts.EvaluationCost.operator ==(PrismRag.Retrieval.Contracts.EvaluationCost? left, PrismRag.Retrieval.Contracts.EvaluationCost? right) -> bool
 static PrismRag.Retrieval.Contracts.EvaluationMetrics.operator !=(PrismRag.Retrieval.Contracts.EvaluationMetrics? left, PrismRag.Retrieval.Contracts.EvaluationMetrics? right) -> bool
 static PrismRag.Retrieval.Contracts.EvaluationMetrics.operator ==(PrismRag.Retrieval.Contracts.EvaluationMetrics? left, PrismRag.Retrieval.Contracts.EvaluationMetrics? right) -> bool
 static PrismRag.Retrieval.Contracts.EvaluationRunDto.operator !=(PrismRag.Retrieval.Contracts.EvaluationRunDto? left, PrismRag.Retrieval.Contracts.EvaluationRunDto? right) -> bool

@@ -49,6 +49,18 @@ internal sealed class EvaluationRun : IWorkspaceOwned
 
     public List<EvaluationCaseResult> Cases { get; set; } = [];
 
+    /// <summary>The strategy the run retrieved with (C5.9).</summary>
+    public string Strategy { get; set; } = "hybrid";
+
+    /// <summary>The retrieval template the run named, if any (C5.9).</summary>
+    public string? Template { get; set; }
+
+    /// <summary>The answer measures, when the run answered its cases (C5.9).</summary>
+    public AnswerMeasures? Answers { get; set; }
+
+    /// <summary>What the run cost (C5.9).</summary>
+    public EvaluationCost? Cost { get; set; }
+
     public DateTimeOffset RanAt { get; set; }
 }
 
@@ -130,6 +142,10 @@ internal sealed class EvaluationRunConfiguration : IEntityTypeConfiguration<Eval
         builder.Property(run => run.Settings).AsJson();
         builder.Property(run => run.Metrics).AsJson();
         builder.Property(run => run.Cases).AsJson();
+        builder.Property(run => run.Strategy).HasMaxLength(64).HasDefaultValue("hybrid");
+        builder.Property(run => run.Template).HasMaxLength(300);
+        builder.Property(run => run.Answers!).AsJson();
+        builder.Property(run => run.Cost!).AsJson();
         builder.HasOne<EvaluationSet>().WithMany().HasForeignKey(run => run.SetId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(run => new { run.SetId, run.RanAt });
     }

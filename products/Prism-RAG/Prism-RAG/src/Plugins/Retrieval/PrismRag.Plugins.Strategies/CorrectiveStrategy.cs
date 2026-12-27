@@ -40,6 +40,11 @@ public sealed class CorrectiveStrategy : IRetrievalStrategy
 
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
 
+    // The instruments of corrective retrieval (C5.9), under the Retrieval module's meter.
+    private static readonly System.Diagnostics.Metrics.Meter _meter = new("Prism.Rag.Retrieval");
+    private static readonly System.Diagnostics.Metrics.Counter<long> _corrections = _meter.CreateCounter<long>("prism.rag.retrieval.corrections", description: "Correction rounds of corrective retrieval: a rewritten query searched again.");
+    private static readonly System.Diagnostics.Metrics.Counter<long> _gradeCount = _meter.CreateCounter<long>("prism.rag.retrieval.grades", description: "Passages graded by corrective retrieval, by grade.");
+
     /// <inheritdoc />
     public StrategyDescriptor Descriptor { get; } = new(Id, "Corrective")
     {
@@ -140,6 +145,7 @@ public sealed class CorrectiveStrategy : IRetrievalStrategy
                 }
             }
 
+            _corrections.Add(1);
             var rewritten = await RewriteAsync(context, question, history, kept.Values, decision, cancellationToken).ConfigureAwait(false);
             if (rewritten is null)
             {
@@ -223,6 +229,18 @@ public sealed class CorrectiveStrategy : IRetrievalStrategy
         {
             return [];
         }
+
+        var graded = await GradeAllAsync(context, settings, question, passages, state, cancellationToken).ConfigureAwait(false);
+        foreach (var chunk in graded)
+        {
+            _gradeCount.Add(1, new KeyValuePair<string, object?>("grade", chunk.Grade?.Grade ?? "ungraded"));
+        }
+
+        return graded;
+    }
+
+    private static async Task<IReadOnlyList<RankedChunk>> GradeAllAsync(StrategyContext context, CorrectiveSettings settings, string question, IReadOnlyList<RankedChunk> passages, GraderState state, CancellationToken cancellationToken)
+    {
 
         var results = passages.ToDictionary(passage => passage.Id, passage => passage with { Grade = Cached(settings.Grader, question, passage) ?? new ChunkGrade(Partial, passage.Relevance) { Ungraded = true } }, StringComparer.Ordinal);
         var misses = passages.Where(passage => results[passage.Id].Grade!.Ungraded).ToList();

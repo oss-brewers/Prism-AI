@@ -160,13 +160,14 @@ public sealed class EmbeddingRecorder
 }
 
 /// <summary>
-/// The models of a run, put in place of the host's: the answer model (for the feature the completions use) and the
-/// embedding model, each as it is, recorded, or replayed (design 10 §7.1: recorded model sessions and embeddings).
+/// The models of a run, put in front of the host's (Prism Gateway's, since C2.3): the answer model (for the feature the
+/// answer service uses) and the embedding model, each as it is, recorded, or replayed (design 10 §7.1: recorded model
+/// sessions and embeddings).
 /// </summary>
 public sealed class EvaluationModels
 {
-    /// <summary>The feature the completion service counts its model calls against.</summary>
-    public const string CompletionFeature = "chat.completion";
+    /// <summary>The feature the answer service counts its generation against (C5.2).</summary>
+    public const string CompletionFeature = PrismRag.Abstractions.Models.ModelFeatures.AnswersGenerate;
 
     /// <summary>The answer model; the extractive one offline.</summary>
     public Func<IChatClient, IChatClient> Answers { get; init; } = _ => new ExtractiveChatClient();
@@ -177,40 +178,40 @@ public sealed class EvaluationModels
     /// <summary>How the models describe themselves, given the provider's description; a replay gives the recorded vectors' width.</summary>
     public Func<ModelDescriptor, ModelDescriptor> Describe { get; init; } = descriptor => descriptor;
 
-    /// <summary>Replaces the host's model resolver with one that gives these models.</summary>
+    /// <summary>Puts these models in front of the host's model resolver.</summary>
     public void Configure(WebApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
         var services = builder.Services;
-        var resolver = services.Last(descriptor => descriptor.ServiceType == typeof(IScriptedModelResolver));
+        var resolver = services.Last(descriptor => descriptor.ServiceType == typeof(PrismRag.Abstractions.Models.IModelResolver));
         services.Remove(resolver);
-        services.AddScoped<IScriptedModelResolver>(provider => new Resolver((IScriptedModelResolver)ActivatorUtilities.CreateInstance(provider, resolver.ImplementationType!), this));
-        services.AddScoped<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IScriptedModelResolver>());
+        services.AddScoped<PrismRag.Abstractions.Models.IModelResolver>(provider => new Resolver(Inner(provider, resolver), this));
     }
 
-    private sealed class Resolver(IScriptedModelResolver inner, EvaluationModels models) : IScriptedModelResolver
+    // The host's resolver as it was registered.
+    private static PrismRag.Abstractions.Models.IModelResolver Inner(IServiceProvider provider, ServiceDescriptor descriptor) =>
+        (PrismRag.Abstractions.Models.IModelResolver)(descriptor.ImplementationFactory?.Invoke(provider)
+            ?? descriptor.ImplementationInstance
+            ?? ActivatorUtilities.CreateInstance(provider, descriptor.ImplementationType!));
+
+    private sealed class Resolver(PrismRag.Abstractions.Models.IModelResolver inner, EvaluationModels models) : PrismRag.Abstractions.Models.IModelResolver
     {
-        public async ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default)
+        public async ValueTask<IChatClient> ChatAsync(ModelUse use, string? target, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(use);
-            var client = await inner.GetChatClientAsync(model, use, cancellationToken).ConfigureAwait(false);
+            var client = await inner.ChatAsync(use, target, cancellationToken).ConfigureAwait(false);
             return use.Feature == CompletionFeature ? models.Answers(client) : client;
         }
 
-        public async ValueTask<IEmbeddingGenerator<string, Embedding<float>>> GetEmbeddingGeneratorAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
-            models.Embeddings(await inner.GetEmbeddingGeneratorAsync(model, use, cancellationToken).ConfigureAwait(false));
+        public async ValueTask<IEmbeddingGenerator<string, Embedding<float>>> EmbeddingAsync(ModelUse use, string? target, CancellationToken cancellationToken = default) =>
+            models.Embeddings(await inner.EmbeddingAsync(use, target, cancellationToken).ConfigureAwait(false));
 
-        public async ValueTask<ModelDescriptor> DescribeAsync(ModelRef model, CancellationToken cancellationToken = default) =>
-            models.Describe(await inner.DescribeAsync(model, cancellationToken).ConfigureAwait(false));
+        public ValueTask<IReranker> RerankerAsync(ModelUse use, string? target, CancellationToken cancellationToken = default) => inner.RerankerAsync(use, target, cancellationToken);
 
-        public ValueTask<IReranker> GetRerankerAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => inner.GetRerankerAsync(model, use, cancellationToken);
-
-        public ValueTask<ISpeechToText> GetSpeechToTextAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => inner.GetSpeechToTextAsync(model, use, cancellationToken);
-
-        public ValueTask<ITextToSpeech> GetTextToSpeechAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => inner.GetTextToSpeechAsync(model, use, cancellationToken);
-
-        public ValueTask<IDocumentOcr> GetDocumentOcrAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => inner.GetDocumentOcrAsync(model, use, cancellationToken);
-
-        public ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default) => inner.ResolveDefaultAsync(capability, cancellationToken);
+        public async ValueTask<ModelFacts> DescribeAsync(string? target, ModelKind kind, CancellationToken cancellationToken = default)
+        {
+            var facts = await inner.DescribeAsync(target, kind, cancellationToken).ConfigureAwait(false);
+            return facts with { Descriptor = models.Describe(facts.Descriptor) };
+        }
     }
 }
