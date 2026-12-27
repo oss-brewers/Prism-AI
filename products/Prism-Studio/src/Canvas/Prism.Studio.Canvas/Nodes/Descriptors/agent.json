@@ -119,6 +119,12 @@
                 "minimum": 1
               }
             }
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt of the catalogue, placed before the instructions",
+            "x-accepts": "catalogue:prompt",
+            "x-advanced": true
           }
         }
       },
@@ -199,10 +205,11 @@
             "title": "Tool",
             "x-accepts": "catalogue:tool"
           },
-          "timeoutMs": {
+          "timeoutSeconds": {
             "type": "integer",
-            "minimum": 100,
-            "maximum": 600000
+            "minimum": 1,
+            "maximum": 600,
+            "title": "Timeout, in seconds (only lower than the tool's)"
           },
           "maxResultBytes": {
             "type": "integer",
@@ -216,6 +223,11 @@
             ],
             "default": "policy",
             "title": "Approval"
+          },
+          "credential": {
+            "type": "string",
+            "title": "Credential",
+            "x-accepts": "credential"
           }
         },
         "required": [

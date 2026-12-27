@@ -201,7 +201,7 @@ public sealed class GoldenFindingsTests
     private static readonly string Folder = ValidatorParityTests.Source("tests", "fixtures", "canvases");
 
     public static TheoryData<string> Names => [.. Directory.GetFiles(Folder, "*.json")
-        .Select(Path.GetFileName).Where(n => !n!.Contains(".canonical.", StringComparison.Ordinal) && !n.Contains(".findings.", StringComparison.Ordinal))
+        .Select(Path.GetFileName).Where(n => !n!.Contains(".canonical.", StringComparison.Ordinal) && !n.Contains(".findings.", StringComparison.Ordinal) && !n.Contains(".plan.", StringComparison.Ordinal))
         .Select(n => n![..^".json".Length]).Order(StringComparer.Ordinal)];
 
     [Theory]

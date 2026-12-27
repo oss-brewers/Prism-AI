@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Prism.Studio.Canvas.Compilation;
 using Prism.Studio.Canvas.Nodes;
 using Prism.Studio.Canvas.References;
 using Prism.Studio.Nodes;
@@ -38,38 +39,8 @@ internal static partial class Named
     }
 
     /// <summary>A model target as Prism Gateway reads it: <c>connection/model</c>, <c>route:name</c> or <c>default:kind</c>.</summary>
-    public static string? ModelTarget(JsonElement value, AcceptsSpec accepts)
-    {
-        var kind = accepts.Arguments.Count > 0 ? accepts.Arguments[0] : "chat";
-        if (value.ValueKind == JsonValueKind.String)
-        {
-            var text = value.GetString()!;
-            return text.Length == 0 ? null
-                : text == "default" ? $"default:{kind}"
-                : text.Contains('/', StringComparison.Ordinal) || text.StartsWith("route:", StringComparison.Ordinal) || text.StartsWith("default:", StringComparison.Ordinal) ? text
-                : $"route:{text}";
-        }
-
-        if (value.ValueKind == JsonValueKind.Object)
-        {
-            if (value.TryGetProperty("route", out var route) && route.ValueKind == JsonValueKind.String)
-            {
-                return $"route:{route.GetString()}";
-            }
-
-            if (value.TryGetProperty("target", out var target) && target.ValueKind == JsonValueKind.String)
-            {
-                return target.GetString();
-            }
-
-            if (value.TryGetProperty("default", out var defaults) && defaults.ValueKind == JsonValueKind.String)
-            {
-                return $"default:{defaults.GetString()}";
-            }
-        }
-
-        return null;
-    }
+    public static string? ModelTarget(JsonElement value, AcceptsSpec accepts) =>
+        ModelTargets.Of(value, accepts.Arguments.Count > 0 ? accepts.Arguments[0] : "chat");
 
     /// <summary>The values at a field pointer (<c>*</c> for an array's items), each with its pointer in the document.</summary>
     public static IEnumerable<(string Pointer, JsonElement Value)> Values(JsonElement value, string fieldPointer, string prefix)

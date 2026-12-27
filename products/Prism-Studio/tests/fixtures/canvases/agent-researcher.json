@@ -48,7 +48,7 @@
       "id": "kb",
       "type": "knowledge",
       "config": {
-        "context": "handbook",
+        "layer": "handbook",
         "mode": "provider"
       }
     },

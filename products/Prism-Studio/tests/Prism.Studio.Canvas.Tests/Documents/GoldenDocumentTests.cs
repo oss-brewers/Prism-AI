@@ -10,7 +10,7 @@ public sealed class GoldenDocumentTests
 
     public static TheoryData<string> Names => [.. Directory.GetFiles(Folder, "*.json")
         .Select(Path.GetFileName)
-        .Where(name => !name!.EndsWith(".canonical.json", StringComparison.Ordinal))
+        .Where(name => !name!.EndsWith(".canonical.json", StringComparison.Ordinal) && !name.EndsWith(".plan.json", StringComparison.Ordinal))
         .Select(name => name![..^".json".Length])
         .Order(StringComparer.Ordinal)];
 
