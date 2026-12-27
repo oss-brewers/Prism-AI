@@ -287,6 +287,15 @@ public sealed class PinTests
     }
 
     [Fact]
+    public void A_stored_null_reads_as_empty_pins()
+    {
+        var pins = Pins.Read("null");
+
+        pins.Designs.Should().BeEmpty();
+        pins.Hash().Should().Be(new Pins().Hash());
+    }
+
+    [Fact]
     public void Pins_are_written_in_key_order_whatever_the_order_they_were_found_in()
     {
         var a = new Pins { Tools = new Dictionary<string, string> { ["b"] = "2", ["a"] = "1" } };

@@ -12145,7 +12145,7 @@
         "properties": {
           "secondApprover": {
             "type": "boolean",
-            "description": "Whether setting a version live needs a second person."
+            "description": "Whether publishing a design (T6.6) and setting a version live (T9) need a second person."
           },
           "approvers": {
             "type": "array",
