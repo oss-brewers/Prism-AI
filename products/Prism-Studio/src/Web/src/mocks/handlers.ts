@@ -1221,6 +1221,7 @@ const servedByT9_3 = [
   'DELETE /api/v1/workspaces/{workspace}/apps/{app}',
   'PUT /api/v1/workspaces/{workspace}/apps/{app}/live',
   'GET /api/v1/workspaces/{workspace}/apps/{app}/live/history',
+  'POST /api/v1/workspaces/{workspace}/policy:preview',
 ] as const;
 for (const served of servedByT9_3) {
   const [method, path] = served.split(' ') as [Method, string];

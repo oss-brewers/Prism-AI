@@ -536,10 +536,6 @@ export interface pendingPaths {
     get: Read<Params<Ws>, Retention>;
     put: Write<Params<Ws>, Retention, Retention>;
   };
-  '/api/v1/workspaces/{workspace}/policy:preview': {
-    parameters: Params<Ws>;
-    post: Write<Params<Ws>, Record<string, unknown>, { affected: { app: string; version: number; rule: string }[] }>;
-  };
 
   // Design (design 08, section 2.2)
   '/api/v1/workspaces/{workspace}/solutions:from-template': {
@@ -643,7 +639,6 @@ export const pendingRoutes = [
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/retention', servedBy: 'T11.6' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:sample', servedBy: 'T10.3' },
   { method: 'PUT', path: '/api/v1/workspaces/{workspace}/retention', servedBy: 'T11.6' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/policy:preview', servedBy: 'T9.3' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions:from-template', servedBy: 'T12.2' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/gallery', servedBy: 'T12.2' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}:export', servedBy: 'T12.1' },

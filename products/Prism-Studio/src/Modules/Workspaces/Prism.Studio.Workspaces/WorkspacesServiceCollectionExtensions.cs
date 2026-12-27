@@ -76,6 +76,7 @@ public static class WorkspacesServiceCollectionExtensions
         services.TryAddSingleton<PostgreSqlPolicyStore>();
         services.TryAddSingleton<IPolicyReader>(sp => sp.GetRequiredService<PostgreSqlPolicyStore>());
         services.TryAddSingleton<PolicyService>();
+        services.TryAddSingleton<PolicyPreview>();
         services.AddEndpointModule<PolicyEndpoints>();
 
         // The projection of the policy into the components (T4.6): the wanted versions rise in the transaction of a change, the screens read

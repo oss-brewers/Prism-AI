@@ -162,6 +162,10 @@ public sealed class PolicyEndpoints : IEndpointModule
         policy.MapGet("/history", async (PolicyService service, int? limit, CancellationToken ct) => (await service.HistoryAsync(limit ?? 50, ct)).ToHttpResult())
             .WithName("GetPolicyHistory").WithSummary("Every version of the workspace's policy, newest first.")
             .Produces<IReadOnlyList<PolicyVersion>>().ProducesProblem(StatusCodes.Status403Forbidden);
+        endpoints.MapWorkspaceGroup("policy:preview", "Policy").MapPost("/", async (PolicyPreview preview, [FromBody] WorkspacePolicy? body, CancellationToken ct) =>
+                (await preview.PreviewAsync(body, ct)).ToHttpResult())
+            .WithName("PreviewPolicy").WithSummary("The apps whose live version a policy about to be saved would refuse, with the findings over what each runs.")
+            .Produces<PolicyPreviewView>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden);
     }
 
     private static IResult WithVersion(HttpContext http, Result<PolicyView> result)

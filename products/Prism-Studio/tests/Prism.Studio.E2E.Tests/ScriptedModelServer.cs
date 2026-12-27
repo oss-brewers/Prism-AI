@@ -39,6 +39,9 @@ public sealed class ScriptedModelServer : IAsyncDisposable
     /// <summary>The Authorization header of each cancellation, in order: what a tool's credential placed.</summary>
     public ConcurrentQueue<string> CancelAuthorizations { get; } = new();
 
+    /// <summary>The order identifiers looked up.</summary>
+    public ConcurrentQueue<string> Lookups { get; } = new();
+
     /// <summary>Adds turns to the script.</summary>
     public ScriptedModelServer Then(params Turn[] turns)
     {
@@ -69,7 +72,11 @@ public sealed class ScriptedModelServer : IAsyncDisposable
             server.Cancelled.Enqueue(id);
             return Results.Json(new { id, status = "cancelled" });
         });
-        app.MapGet("/orders/{id}", (string id) => Results.Json(new { id, status = "shipped" }));
+        app.MapGet("/orders/{id}", (string id) =>
+        {
+            server.Lookups.Enqueue(id);
+            return Results.Json(new { id, status = "shipped" });
+        });
         await app.StartAsync();
         return server;
     }

@@ -45,6 +45,7 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         [$"PATCH {Ws}/apps/{{app}}/sessions/{{session:guid}}"] = (null, "a person's own conversation: its title and whether it is pinned"),
         [$"DELETE {Ws}/apps/{{app}}/sessions/{{session:guid}}"] = (null, "a person deletes their own conversation; Prism-Agents records data.delete of its session"),
         [$"POST {Ws}/apps/{{app}}/attachments"] = (null, "a file for the person's own next turn, kept with their conversation and deleted with it"),
+        [$"POST {Ws}/policy:preview"] = (null, "a preview reads the live versions' plans and saves nothing; the change itself is recorded when it is saved"),
         [$"POST {Ws}/runs/{{run}}/rerun"] = (null, "a new run, or a flow taken up again, which Prism-Agents or Prism AI Workflow records with the caller as it records a start"),
         // The public routes of shared and embedded apps (T9.2): a visitor's, under an embed token.
         ["POST /api/v1/public/apps/{token}/messages"] = (null, "a visitor's turn is a run, which Prism-Agents or Prism AI Workflow records with each of its steps as the app's principal"),
