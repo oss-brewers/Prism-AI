@@ -14,8 +14,10 @@ public enum CanonicalForm
 
     /// <summary>A canvas document: RFC 8785, after sorting the arrays whose order never decides behaviour (<c>nodes</c> by <c>id</c>;
     /// <c>edges</c> by <c>from</c>, then the port with null as <c>default</c>, then <c>to</c>; <c>variables.conversation</c> and
-    /// <c>variables.environment</c> by <c>key</c>; the same in every <c>body</c>) and leaving out <c>layout</c> and the extension data whose
-    /// name starts with <c>x-ui</c>.</summary>
+    /// <c>variables.environment</c> by <c>key</c>; the same in every <c>body</c>) and leaving out <c>layout</c>, the extension data whose
+    /// name starts with <c>x-ui</c> at any depth, and the members a reader gives their value when absent (an empty <c>settings</c>,
+    /// <c>variables</c>, <c>edges</c> or <c>config</c>, a variable's <c>type</c> of <c>string</c>, <c>secret</c> false, the port
+    /// <c>default</c>).</summary>
     CanvasDocument,
 }
 
@@ -275,33 +277,96 @@ public static class Canonical
 
         var copy = (JsonObject)document.DeepClone();
         copy.Remove("layout");
-        foreach (var name in copy.Select(p => p.Key).Where(k => k.StartsWith("x-ui", StringComparison.Ordinal)).ToList())
-        {
-            copy.Remove(name);
-        }
+        WithoutUiData(copy);
 
         if (copy["variables"] is JsonObject variables)
         {
             SortBy(variables, "conversation", n => Key(n, "key"));
             SortBy(variables, "environment", n => Key(n, "key"));
+            foreach (var entry in Items(variables, "conversation"))
+            {
+                RemoveIf(entry, "type", v => IsString(v, "string"));
+            }
+
+            foreach (var entry in Items(variables, "environment"))
+            {
+                RemoveIf(entry, "secret", v => v is JsonValue b && b.GetValueKind() == JsonValueKind.False);
+            }
+
+            RemoveIf(variables, "conversation", IsEmptyArray);
+            RemoveIf(variables, "environment", IsEmptyArray);
         }
 
+        RemoveIf(copy, "variables", IsEmptyObject);
+        RemoveIf(copy, "settings", IsEmptyObject);
         SortGraph(copy);
         return copy;
+    }
+
+    // The members a reader gives their value when they are absent, which the canonical form leaves out so that a document written back from
+    // the typed model hashes as the document it was read from: an empty settings, variables, edges or config, a variable of type string, an
+    // entry that is not secret, and the port default. A default of a node's configuration schema is not one of them (L03, section 1).
+    private static IEnumerable<JsonObject> Items(JsonObject parent, string member) =>
+        parent[member] is JsonArray array ? array.OfType<JsonObject>() : [];
+
+    private static void RemoveIf(JsonObject parent, string member, Func<JsonNode?, bool> isDefault)
+    {
+        if (parent.TryGetPropertyValue(member, out var value) && isDefault(value))
+        {
+            parent.Remove(member);
+        }
+    }
+
+    private static bool IsString(JsonNode? node, string text) =>
+        node is JsonValue v && v.GetValueKind() == JsonValueKind.String && v.GetValue<string>() == text;
+
+    private static bool IsEmptyArray(JsonNode? node) => node is JsonArray { Count: 0 };
+
+    private static bool IsEmptyObject(JsonNode? node) => node is JsonObject { Count: 0 };
+
+    // The extension data of the editor (names that start with x-ui) is presentation, as the layout is: left out at every depth.
+    private static void WithoutUiData(JsonNode? node)
+    {
+        switch (node)
+        {
+            case JsonObject obj:
+                foreach (var name in obj.Select(p => p.Key).Where(k => k.StartsWith("x-ui", StringComparison.Ordinal)).ToList())
+                {
+                    obj.Remove(name);
+                }
+
+                foreach (var (_, member) in obj)
+                {
+                    WithoutUiData(member);
+                }
+
+                break;
+            case JsonArray array:
+                foreach (var item in array)
+                {
+                    WithoutUiData(item);
+                }
+
+                break;
+        }
     }
 
     private static void SortGraph(JsonObject graph)
     {
         SortBy(graph, "nodes", n => Key(n, "id"));
         SortBy(graph, "edges", n => string.Join('\u0000', Key(n, "from"), Key(n, "port") is { Length: > 0 } p ? p : CanvasEdge.DefaultPort, Key(n, "to")));
-        if (graph["nodes"] is JsonArray nodes)
+        foreach (var edge in Items(graph, "edges"))
         {
-            foreach (var node in nodes.OfType<JsonObject>())
+            RemoveIf(edge, "port", v => IsString(v, CanvasEdge.DefaultPort));
+        }
+
+        RemoveIf(graph, "edges", IsEmptyArray);
+        foreach (var node in Items(graph, "nodes"))
+        {
+            RemoveIf(node, "config", IsEmptyObject);
+            if (node["body"] is JsonObject body)
             {
-                if (node["body"] is JsonObject body)
-                {
-                    SortGraph(body);
-                }
+                SortGraph(body);
             }
         }
     }

@@ -141,12 +141,26 @@ public sealed class CanonicalTests
     }
 
     [Fact]
-    public void An_explicit_default_port_is_still_a_property()
+    public void What_a_reader_fills_in_is_left_out_of_a_documents_form()
     {
-        // L03, section 1: a property that equals its schema's default is still a property; only the sort treats a missing port as default.
-        var explicitPort = JsonNode.Parse("""{"nodes":[],"edges":[{"from":"a","to":"b","port":"default"}]}""");
-        var implicitPort = JsonNode.Parse("""{"nodes":[],"edges":[{"from":"a","to":"b"}]}""");
-        Canonical.Hash(explicitPort, CanonicalForm.CanvasDocument).Should().NotBe(Canonical.Hash(implicitPort, CanonicalForm.CanvasDocument));
+        // T5.1: the members a reader gives their value when absent (the port default, an empty config, settings, variables or edges, a
+        // variable of type string, an entry that is not secret) are left out, so that a document written back from the typed model hashes as
+        // the document it was read from.
+        var explicitPort = JsonNode.Parse("""{"nodes":[{"id":"a","type":"t","config":{}}],"edges":[{"from":"a","to":"b","port":"default"}],"settings":{},"variables":{"conversation":[{"key":"k","type":"string"}],"environment":[{"key":"e","secret":false}]}}""");
+        var implicitPort = JsonNode.Parse("""{"nodes":[{"id":"a","type":"t"}],"edges":[{"from":"a","to":"b"}],"variables":{"conversation":[{"key":"k"}],"environment":[{"key":"e"}]}}""");
+        Canonical.Hash(explicitPort, CanonicalForm.CanvasDocument).Should().Be(Canonical.Hash(implicitPort, CanonicalForm.CanvasDocument));
+        Canonical.Text(JsonNode.Parse("""{"nodes":[],"edges":[]}"""), CanonicalForm.CanvasDocument).Should().Be("""{"nodes":[]}""");
+    }
+
+    [Fact]
+    public void A_default_of_a_nodes_configuration_is_still_a_property()
+    {
+        // L03, section 1: a property that equals its schema's default is still a property; the compilers apply defaults.
+        var explicitValue = JsonNode.Parse("""{"nodes":[{"id":"a","type":"t","config":{"retries":0,"mode":"conversational"}}]}""");
+        var implicitValue = JsonNode.Parse("""{"nodes":[{"id":"a","type":"t","config":{"mode":"conversational"}}]}""");
+        Canonical.Hash(explicitValue, CanonicalForm.CanvasDocument).Should().NotBe(Canonical.Hash(implicitValue, CanonicalForm.CanvasDocument));
+        Canonical.Text(JsonNode.Parse("""{"edges":[{"from":"a","to":"b","port":"other"}],"variables":{"conversation":[{"key":"k","type":"number"}],"environment":[{"key":"e","secret":true}]}}"""), CanonicalForm.CanvasDocument)
+            .Should().Contain("\"port\":\"other\"").And.Contain("\"type\":\"number\"").And.Contain("\"secret\":true");
     }
 
     [Fact]

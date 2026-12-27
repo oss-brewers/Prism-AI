@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.studio/schemas/canvas/2.0/settings/flow",
+  "title": "The settings of a flow design (L01, section 2.1)",
+  "type": "object",
+  "properties": {
+    "limits": { "$ref": "#/$defs/limits" }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "limits": {
+      "type": "object",
+      "properties": {
+        "maxSteps": { "type": "integer", "minimum": 1, "default": 500 },
+        "maxTokens": { "type": "integer", "minimum": 1 },
+        "maxCost": { "type": "number", "minimum": 0 },
+        "maxActiveTime": { "type": "string", "pattern": "^(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$", "default": "00:30:00" },
+        "maxDepth": { "type": "integer", "minimum": 0 },
+        "maxAgents": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    }
+  }
+}

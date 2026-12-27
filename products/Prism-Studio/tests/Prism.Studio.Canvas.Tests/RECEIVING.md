@@ -14,3 +14,15 @@ adapting package moves it into place.
 ## Received (Prism-RAG C3.2, 2026-12-27)
 
 Moved by `git mv` from `products/Prism-RAG/Prism-RAG`. `Received/Canvas`: the canvas tests of `tests/PrismRag.AI.Tests/Canvas`, with their golden graphs, namespaces as they were. Their project, lock and public-API files were not moved: a moved project file would fail this tree's rule that every project is in `Prism.Studio.slnx`, and the adapting package writes its own. Nothing here is compiled (`Received/**`).
+
+## Taken in by T5.1 (2026-12-27)
+
+`CanvasSerializerTests` (in `CanvasTests.cs`) is adapted for schema 2.0 as `Documents/CanvasDocumentTests` and `DocumentHashTests`, and
+removed from `Received/`. The rest wait for the package that takes in what they test:
+
+| Moved tests | Package |
+|---|---|
+| `CanvasImportCompatibilityTests.cs` (imports of 1.0) | T5.2; its checkpoint cases T7.1 |
+| `NodeReferenceTests.cs`, `ReferenceParserEdgeTests.cs`, `TemplateAndConditionTests.cs`, `ConditionCoercionTests.cs`, `SecretHandlingTests.cs` | T5.4 |
+| `CanvasValidatorTests` and the catalogue case (in `CanvasTests.cs`), `ValidatorAgentTests.cs`, `CanvasEdgeTests.cs` | T5.3 and T5.5 |
+| The compiler and executor cases of `CanvasTests.cs`, `CompilerRoutingTests.cs`, `StepLimitTests.cs`, `ErrorPolicyTests.cs`, `VariableTests.cs`, `CanvasHarness.cs`, `Stubs.cs`, `Golden/*.mmd` | T6 and T7 (T6.2, T7.1, T7.2) |

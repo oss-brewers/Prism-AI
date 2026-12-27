@@ -2,4 +2,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Canvas\Prism.Studio.Canvas\Prism.Studio.Canvas.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The golden documents of T5.1 and the documents of schema 1.0 of T5.2. -->
+    <None Include="..\fixtures\canvases\**\*" Link="fixtures\canvases\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

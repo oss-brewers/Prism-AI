@@ -15,3 +15,16 @@ adapting package moves it into place.
 ## Received (Prism-RAG C3.2, 2026-12-27)
 
 Moved by `git mv` from `products/Prism-RAG/Prism-RAG`. `Received/Canvas`: the canvas library of `PrismRag.AI/Canvas` (19 source files: model, serializer, validator, compiler, references, node catalogue, executor base, condition evaluator, templates, variables), with its namespaces as they were (`PrismRag.AI.Canvas`). Its thirteen built-in pipeline documents stayed in Prism-RAG as test fixtures (`tests/fixtures/pipelines`). Their project, lock and public-API files were not moved: a moved project file would fail this tree's rule that every project is in `Prism.Studio.slnx`, and the adapting package writes its own. Nothing here is compiled (`Received/**`).
+
+## Taken in by T5.1 (2026-12-27)
+
+| Moved file | Where it went, or which package takes it |
+|---|---|
+| `CanvasModel.cs` | Replaced by the 2.0 document in `Prism.Studio.Abstractions/Canvas` (L01, section 2); deleted here |
+| `CanvasSerializer.cs` (with `CanvasUpgrader`) | Replaced by `Documents/CanvasReader.cs`, `CanvasWriter.cs` and `CanvasSchema.cs`; the upgrade chain is T5.2's `CanvasUpgrade`; deleted here |
+| `CanvasCompiler.cs` | Set aside in `Legacy/`, which is never compiled and nothing references: T6 writes the compilers to plans, T7.2 takes its builder half into the runtime |
+| `NodeCatalog.cs` | T5.3 |
+| `References.cs`, `NodeReference.cs`, `ReferenceResolver.cs`, `ReferenceValidator.cs`, `TemplateRenderer.cs`, `ConditionEvaluator.cs` | T5.4 |
+| `CanvasValidator.cs` | T5.5 |
+| `BuiltInPipelines.cs` | T5.2, as fixtures of schema 1.0 |
+| `NodeExecutor.cs`, `Variables.cs` (`VariableStore`), `ErrorPolicy.cs`, `ItemBodies.cs`, `RunInputExecutor.cs`, `RunStepCounter.cs`, `DebugSeedNode.cs`, `AgentRuns.cs` | T7.1, into `Prism.Studio.Nodes`; out of this project's build until then |

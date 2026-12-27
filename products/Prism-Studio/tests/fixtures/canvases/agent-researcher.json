@@ -1,0 +1,99 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "agent",
+  "settings": {},
+  "variables": {
+    "conversation": [
+      {
+        "key": "topic",
+        "type": "string",
+        "default": "general"
+      }
+    ],
+    "environment": [
+      {
+        "key": "searchKey",
+        "secret": true,
+        "credential": "search-api"
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "researcher",
+      "type": "agent",
+      "name": "Researcher",
+      "config": {
+        "instructions": "Research {{conv.topic}} and cite sources.",
+        "model": {
+          "route": "reasoning"
+        },
+        "limits": {
+          "maxSteps": 40
+        }
+      }
+    },
+    {
+      "id": "web",
+      "type": "mcp-server",
+      "config": {
+        "server": "web-search",
+        "tools": [
+          "search",
+          "fetch"
+        ]
+      }
+    },
+    {
+      "id": "kb",
+      "type": "knowledge",
+      "config": {
+        "context": "handbook",
+        "mode": "provider"
+      }
+    },
+    {
+      "id": "box",
+      "type": "sandbox",
+      "config": {
+        "profile": "standard",
+        "runCode": true
+      }
+    },
+    {
+      "id": "writer",
+      "type": "delegate",
+      "config": {
+        "design": "writer-agent",
+        "description": "Writes the report.",
+        "shareConversation": false
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "web",
+      "to": "researcher",
+      "port": "tools"
+    },
+    {
+      "from": "kb",
+      "to": "researcher",
+      "port": "context"
+    },
+    {
+      "from": "box",
+      "to": "researcher",
+      "port": "sandbox"
+    },
+    {
+      "from": "writer",
+      "to": "researcher",
+      "port": "delegates"
+    }
+  ],
+  "layout": {},
+  "x-ui-collapsed": [
+    "kb"
+  ]
+}

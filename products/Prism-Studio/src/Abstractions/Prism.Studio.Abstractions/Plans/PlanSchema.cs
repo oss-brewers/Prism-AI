@@ -21,9 +21,10 @@ public sealed class PlanFormatException(string schema, IReadOnlyList<PlanError> 
 }
 
 /// <summary>The JSON Schemas of the plans, embedded, and the validator of the keywords they use: <c>type</c>, <c>required</c>,
-/// <c>properties</c>, <c>items</c>, <c>enum</c>, <c>const</c>, <c>pattern</c>, <c>minLength</c>, <c>minimum</c>, <c>maximum</c> and local
-/// <c>$ref</c>. A member whose value is null counts as missing, as the canonical form has it (L03, section 1); members the schema does not
-/// name are allowed, so that a plan of a later minor revision reads.</summary>
+/// <c>properties</c>, <c>items</c>, <c>enum</c>, <c>const</c>, <c>pattern</c>, <c>minLength</c>, <c>minimum</c>, <c>maximum</c>,
+/// <c>additionalProperties</c> when false, and local <c>$ref</c>. A member whose value is null counts as missing, as the canonical form has
+/// it (L03, section 1). Members the schema does not name are allowed unless it sets <c>additionalProperties</c> to false (the plans never
+/// do, so that a plan of a later minor revision reads; a canvas's settings do).</summary>
 public static class PlanSchema
 {
     private static readonly Dictionary<string, JsonElement> Schemas = new(StringComparer.Ordinal);
@@ -143,14 +144,22 @@ public static class PlanSchema
             }
         }
 
-        if (schema.TryGetProperty("properties", out var properties))
+        var hasProperties = schema.TryGetProperty("properties", out var properties);
+        var closed = schema.TryGetProperty("additionalProperties", out var additional) && additional.ValueKind == JsonValueKind.False;
+        foreach (var member in value.EnumerateObject())
         {
-            foreach (var member in value.EnumerateObject())
+            if (member.Value.ValueKind == JsonValueKind.Null)
             {
-                if (member.Value.ValueKind != JsonValueKind.Null && properties.TryGetProperty(member.Name, out var memberSchema))
-                {
-                    Check(root, memberSchema, member.Value, $"{path}.{member.Name}", errors);
-                }
+                continue;
+            }
+
+            if (hasProperties && properties.TryGetProperty(member.Name, out var memberSchema))
+            {
+                Check(root, memberSchema, member.Value, $"{path}.{member.Name}", errors);
+            }
+            else if (closed)
+            {
+                errors.Add(new PlanError($"{path}.{member.Name}", "is not a member the schema knows"));
             }
         }
     }

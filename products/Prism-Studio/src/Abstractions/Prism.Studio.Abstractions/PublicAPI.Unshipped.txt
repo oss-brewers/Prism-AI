@@ -55,11 +55,34 @@ Prism.Studio.Canvas.Canonical
 Prism.Studio.Canvas.CanonicalForm
 Prism.Studio.Canvas.CanonicalForm.CanvasDocument = 1 -> Prism.Studio.Canvas.CanonicalForm
 Prism.Studio.Canvas.CanonicalForm.Plain = 0 -> Prism.Studio.Canvas.CanonicalForm
+Prism.Studio.Canvas.CanvasDocument
+Prism.Studio.Canvas.CanvasDocument.<Clone>$() -> Prism.Studio.Canvas.CanvasDocument!
+Prism.Studio.Canvas.CanvasDocument.CanvasDocument() -> void
+Prism.Studio.Canvas.CanvasDocument.Edges.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.CanvasEdge!>!
+Prism.Studio.Canvas.CanvasDocument.Edges.init -> void
+Prism.Studio.Canvas.CanvasDocument.Equals(Prism.Studio.Canvas.CanvasDocument? other) -> bool
+Prism.Studio.Canvas.CanvasDocument.Extra.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>?
+Prism.Studio.Canvas.CanvasDocument.Extra.init -> void
+Prism.Studio.Canvas.CanvasDocument.Graph.get -> Prism.Studio.Canvas.CanvasGraph!
+Prism.Studio.Canvas.CanvasDocument.Kind.get -> Prism.Studio.Canvas.CanvasKind
+Prism.Studio.Canvas.CanvasDocument.Kind.init -> void
+Prism.Studio.Canvas.CanvasDocument.Layout.get -> System.Text.Json.JsonElement?
+Prism.Studio.Canvas.CanvasDocument.Layout.init -> void
+Prism.Studio.Canvas.CanvasDocument.Nodes.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.CanvasNode!>!
+Prism.Studio.Canvas.CanvasDocument.Nodes.init -> void
+Prism.Studio.Canvas.CanvasDocument.SchemaVersion.get -> string!
+Prism.Studio.Canvas.CanvasDocument.SchemaVersion.init -> void
+Prism.Studio.Canvas.CanvasDocument.Settings.get -> System.Text.Json.JsonElement
+Prism.Studio.Canvas.CanvasDocument.Settings.init -> void
+Prism.Studio.Canvas.CanvasDocument.Variables.get -> Prism.Studio.Canvas.CanvasVariables!
+Prism.Studio.Canvas.CanvasDocument.Variables.init -> void
 Prism.Studio.Canvas.CanvasEdge
 Prism.Studio.Canvas.CanvasEdge.<Clone>$() -> Prism.Studio.Canvas.CanvasEdge!
 Prism.Studio.Canvas.CanvasEdge.CanvasEdge(string! From, string! To) -> void
 Prism.Studio.Canvas.CanvasEdge.Deconstruct(out string! From, out string! To) -> void
 Prism.Studio.Canvas.CanvasEdge.Equals(Prism.Studio.Canvas.CanvasEdge? other) -> bool
+Prism.Studio.Canvas.CanvasEdge.Extra.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>?
+Prism.Studio.Canvas.CanvasEdge.Extra.init -> void
 Prism.Studio.Canvas.CanvasEdge.From.get -> string!
 Prism.Studio.Canvas.CanvasEdge.From.init -> void
 Prism.Studio.Canvas.CanvasEdge.Port.get -> string?
@@ -74,12 +97,47 @@ Prism.Studio.Canvas.CanvasEnvironmentVariable.Credential.get -> string?
 Prism.Studio.Canvas.CanvasEnvironmentVariable.Credential.init -> void
 Prism.Studio.Canvas.CanvasEnvironmentVariable.Deconstruct(out string! Key, out bool Secret) -> void
 Prism.Studio.Canvas.CanvasEnvironmentVariable.Equals(Prism.Studio.Canvas.CanvasEnvironmentVariable? other) -> bool
+Prism.Studio.Canvas.CanvasEnvironmentVariable.Extra.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>?
+Prism.Studio.Canvas.CanvasEnvironmentVariable.Extra.init -> void
 Prism.Studio.Canvas.CanvasEnvironmentVariable.Key.get -> string!
 Prism.Studio.Canvas.CanvasEnvironmentVariable.Key.init -> void
 Prism.Studio.Canvas.CanvasEnvironmentVariable.Secret.get -> bool
 Prism.Studio.Canvas.CanvasEnvironmentVariable.Secret.init -> void
 Prism.Studio.Canvas.CanvasEnvironmentVariable.Value.get -> string?
 Prism.Studio.Canvas.CanvasEnvironmentVariable.Value.init -> void
+Prism.Studio.Canvas.CanvasGraph
+Prism.Studio.Canvas.CanvasGraph.<Clone>$() -> Prism.Studio.Canvas.CanvasGraph!
+Prism.Studio.Canvas.CanvasGraph.CanvasGraph(System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.CanvasNode!>! Nodes, System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.CanvasEdge!>! Edges) -> void
+Prism.Studio.Canvas.CanvasGraph.Deconstruct(out System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.CanvasNode!>! Nodes, out System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.CanvasEdge!>! Edges) -> void
+Prism.Studio.Canvas.CanvasGraph.Edges.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.CanvasEdge!>!
+Prism.Studio.Canvas.CanvasGraph.Edges.init -> void
+Prism.Studio.Canvas.CanvasGraph.Equals(Prism.Studio.Canvas.CanvasGraph? other) -> bool
+Prism.Studio.Canvas.CanvasGraph.Extra.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>?
+Prism.Studio.Canvas.CanvasGraph.Extra.init -> void
+Prism.Studio.Canvas.CanvasGraph.Nodes.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.CanvasNode!>!
+Prism.Studio.Canvas.CanvasGraph.Nodes.init -> void
+Prism.Studio.Canvas.CanvasKind
+Prism.Studio.Canvas.CanvasKind.Agent = 0 -> Prism.Studio.Canvas.CanvasKind
+Prism.Studio.Canvas.CanvasKind.Context = 3 -> Prism.Studio.Canvas.CanvasKind
+Prism.Studio.Canvas.CanvasKind.Flow = 2 -> Prism.Studio.Canvas.CanvasKind
+Prism.Studio.Canvas.CanvasKind.Team = 1 -> Prism.Studio.Canvas.CanvasKind
+Prism.Studio.Canvas.CanvasNode
+Prism.Studio.Canvas.CanvasNode.<Clone>$() -> Prism.Studio.Canvas.CanvasNode!
+Prism.Studio.Canvas.CanvasNode.Body.get -> Prism.Studio.Canvas.CanvasGraph?
+Prism.Studio.Canvas.CanvasNode.Body.init -> void
+Prism.Studio.Canvas.CanvasNode.CanvasNode(string! Id, string! Type) -> void
+Prism.Studio.Canvas.CanvasNode.Config.get -> System.Text.Json.JsonElement
+Prism.Studio.Canvas.CanvasNode.Config.init -> void
+Prism.Studio.Canvas.CanvasNode.Deconstruct(out string! Id, out string! Type) -> void
+Prism.Studio.Canvas.CanvasNode.Equals(Prism.Studio.Canvas.CanvasNode? other) -> bool
+Prism.Studio.Canvas.CanvasNode.Extra.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>?
+Prism.Studio.Canvas.CanvasNode.Extra.init -> void
+Prism.Studio.Canvas.CanvasNode.Id.get -> string!
+Prism.Studio.Canvas.CanvasNode.Id.init -> void
+Prism.Studio.Canvas.CanvasNode.Name.get -> string?
+Prism.Studio.Canvas.CanvasNode.Name.init -> void
+Prism.Studio.Canvas.CanvasNode.Type.get -> string!
+Prism.Studio.Canvas.CanvasNode.Type.init -> void
 Prism.Studio.Canvas.CanvasVariable
 Prism.Studio.Canvas.CanvasVariable.<Clone>$() -> Prism.Studio.Canvas.CanvasVariable!
 Prism.Studio.Canvas.CanvasVariable.CanvasVariable(string! Key, string! Type = "string", System.Text.Json.JsonElement? Default = null) -> void
@@ -87,6 +145,8 @@ Prism.Studio.Canvas.CanvasVariable.Deconstruct(out string! Key, out string! Type
 Prism.Studio.Canvas.CanvasVariable.Default.get -> System.Text.Json.JsonElement?
 Prism.Studio.Canvas.CanvasVariable.Default.init -> void
 Prism.Studio.Canvas.CanvasVariable.Equals(Prism.Studio.Canvas.CanvasVariable? other) -> bool
+Prism.Studio.Canvas.CanvasVariable.Extra.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>?
+Prism.Studio.Canvas.CanvasVariable.Extra.init -> void
 Prism.Studio.Canvas.CanvasVariable.Key.get -> string!
 Prism.Studio.Canvas.CanvasVariable.Key.init -> void
 Prism.Studio.Canvas.CanvasVariable.Type.get -> string!
@@ -99,6 +159,8 @@ Prism.Studio.Canvas.CanvasVariables.Conversation.init -> void
 Prism.Studio.Canvas.CanvasVariables.Environment.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.CanvasEnvironmentVariable!>!
 Prism.Studio.Canvas.CanvasVariables.Environment.init -> void
 Prism.Studio.Canvas.CanvasVariables.Equals(Prism.Studio.Canvas.CanvasVariables? other) -> bool
+Prism.Studio.Canvas.CanvasVariables.Extra.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>?
+Prism.Studio.Canvas.CanvasVariables.Extra.init -> void
 Prism.Studio.Canvas.LimitSettings
 Prism.Studio.Canvas.LimitSettings.<Clone>$() -> Prism.Studio.Canvas.LimitSettings!
 Prism.Studio.Canvas.LimitSettings.Equals(Prism.Studio.Canvas.LimitSettings? other) -> bool
@@ -761,6 +823,7 @@ Prism.Studio.Planes.IAgentPlane.DeleteTenantAsync(Prism.Studio.Principal! by, Sy
 Prism.Studio.Planes.IAgentPlane.DeleteUserDataAsync(Prism.Studio.Principal! by, string! subject, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.OperationRef!>
 Prism.Studio.Planes.IAgentPlane.EnsureTenantAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 Prism.Studio.Planes.IAgentPlane.ExportAuditAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AuditRange! range, System.IO.Stream! destination, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IAgentPlane.GetOperationAsync(Prism.Studio.Principal! by, string! operation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.OperationRef?>
 Prism.Studio.Planes.IAgentPlane.GetPendingAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
 Prism.Studio.Planes.IAgentPlane.GetRunAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AgentRunInfo?>
 Prism.Studio.Planes.IAgentPlane.GetTenantSettingsAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.Versioned<Prism.Studio.Planes.AgentTenantSettings!>!>
@@ -769,9 +832,11 @@ Prism.Studio.Planes.IAgentPlane.ProbeSandboxAsync(Prism.Studio.Principal! by, Pr
 Prism.Studio.Planes.IAgentPlane.QueryAuditAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AuditQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AuditPage!>
 Prism.Studio.Planes.IAgentPlane.ReadEventsAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, long afterSequence, bool follow, bool includeTree, System.Threading.CancellationToken ct) -> System.Collections.Generic.IAsyncEnumerable<Prism.Studio.Planes.ComponentEvent!>!
 Prism.Studio.Planes.IAgentPlane.ResumeAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IAgentPlane.ResumeTenantAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 Prism.Studio.Planes.IAgentPlane.RunInSandboxAsync(Prism.Studio.Principal! by, Prism.Studio.Plans.SandboxPlan! sandbox, Prism.Studio.Planes.SandboxRunRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.SandboxRunResult!>
 Prism.Studio.Planes.IAgentPlane.StartRunAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AgentRunStart! start, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AgentRunStarted!>
 Prism.Studio.Planes.IAgentPlane.SuspendAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IAgentPlane.SuspendTenantAsync(Prism.Studio.Principal! by, string! reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 Prism.Studio.Planes.IAgentPlane.UpdateApprovalPolicyAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AgentApprovalPolicy! policy, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 Prism.Studio.Planes.IAgentPlane.UpdateTenantSettingsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AgentTenantSettings! settings, int expectedVersion, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.Versioned<Prism.Studio.Planes.AgentTenantSettings!>!>
 Prism.Studio.Planes.IAgentPlane.VerifyAuditAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AuditRange! range, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AuditVerification!>
@@ -1677,6 +1742,8 @@ Prism.Studio.SolutionId.SolutionId(System.Guid Value) -> void
 Prism.Studio.SolutionId.Value.get -> System.Guid
 Prism.Studio.SolutionId.Value.init -> void
 Prism.Studio.StudioErrors
+Prism.Studio.Telemetry.StudioInstruments
+Prism.Studio.Telemetry.StudioTelemetry
 Prism.Studio.WorkspaceId
 Prism.Studio.WorkspaceId.Equals(Prism.Studio.WorkspaceId other) -> bool
 Prism.Studio.WorkspaceId.IsEmpty.get -> bool
@@ -1688,7 +1755,9 @@ Prism.Studio.WorkspaceIdJsonConverter.WorkspaceIdJsonConverter() -> void
 const Prism.Studio.Artefacts.ArtefactNames.MaxDesignSlug = 36 -> int
 const Prism.Studio.Artefacts.ArtefactNames.MaxLength = 64 -> int
 const Prism.Studio.Artefacts.ArtefactNames.MaxSolutionSlug = 24 -> int
+const Prism.Studio.Canvas.CanvasDocument.CurrentSchemaVersion = "2.0" -> string!
 const Prism.Studio.Canvas.CanvasEdge.DefaultPort = "default" -> string!
+const Prism.Studio.Canvas.CanvasEdge.ErrorPort = "error" -> string!
 const Prism.Studio.Planes.SettingsEdit.Attempts = 3 -> int
 const Prism.Studio.Plans.AgentPlan.Schema = "prism.studio/agent/1" -> string!
 const Prism.Studio.Plans.FlowPlan.Schema = "prism.studio/flow/1" -> string!
@@ -1713,6 +1782,7 @@ const Prism.Studio.StudioErrors.DesignUnreadable = "studio.design.unreadable" ->
 const Prism.Studio.StudioErrors.ImportUnmapped = "studio.import.unmapped" -> string!
 const Prism.Studio.StudioErrors.InboxAlreadyDecided = "studio.inbox.already_decided" -> string!
 const Prism.Studio.StudioErrors.InboxNotAssigned = "studio.inbox.not_assigned" -> string!
+const Prism.Studio.StudioErrors.InvitationInvalid = "studio.invitation.invalid" -> string!
 const Prism.Studio.StudioErrors.McpToolsChanged = "studio.mcp.tools_changed" -> string!
 const Prism.Studio.StudioErrors.ModelBadTarget = "studio.model.bad_target" -> string!
 const Prism.Studio.StudioErrors.NotFound = "studio.not_found" -> string!
@@ -1729,7 +1799,26 @@ const Prism.Studio.StudioErrors.SessionBusy = "studio.session.busy" -> string!
 const Prism.Studio.StudioErrors.SessionWaiting = "studio.session.waiting" -> string!
 const Prism.Studio.StudioErrors.WebhookReplay = "studio.webhook.replay" -> string!
 const Prism.Studio.StudioErrors.WebhookSignature = "studio.webhook.signature" -> string!
+const Prism.Studio.StudioErrors.WorkspaceLastOwner = "studio.workspace.last_owner" -> string!
 const Prism.Studio.StudioErrors.WorkspaceNotActive = "studio.workspace.not_active" -> string!
+const Prism.Studio.Telemetry.StudioInstruments.AppKindAttribute = "prism.studio.app.kind" -> string!
+const Prism.Studio.Telemetry.StudioInstruments.CacheHitAttribute = "prism.studio.cache_hit" -> string!
+const Prism.Studio.Telemetry.StudioInstruments.CodeAttribute = "prism.studio.code" -> string!
+const Prism.Studio.Telemetry.StudioInstruments.KindAttribute = "prism.studio.kind" -> string!
+const Prism.Studio.Telemetry.StudioInstruments.Ok = "ok" -> string!
+const Prism.Studio.Telemetry.StudioInstruments.OperationAttribute = "prism.studio.operation" -> string!
+const Prism.Studio.Telemetry.StudioInstruments.OutcomeAttribute = "outcome" -> string!
+const Prism.Studio.Telemetry.StudioInstruments.PlaneAttribute = "prism.studio.plane" -> string!
+const Prism.Studio.Telemetry.StudioInstruments.ReaderAttribute = "prism.studio.reader" -> string!
+const Prism.Studio.Telemetry.StudioTelemetry.AppAttribute = "prism.studio.app" -> string!
+const Prism.Studio.Telemetry.StudioTelemetry.DesignAttribute = "prism.studio.design" -> string!
+const Prism.Studio.Telemetry.StudioTelemetry.RunAttribute = "prism.run.id" -> string!
+const Prism.Studio.Telemetry.StudioTelemetry.ServiceName = "prism-studio" -> string!
+const Prism.Studio.Telemetry.StudioTelemetry.ServiceNamespace = "prism" -> string!
+const Prism.Studio.Telemetry.StudioTelemetry.SessionAttribute = "prism.session.id" -> string!
+const Prism.Studio.Telemetry.StudioTelemetry.TenantAttribute = "prism.tenant.id" -> string!
+const Prism.Studio.Telemetry.StudioTelemetry.TraceAttribute = "trace.id" -> string!
+const Prism.Studio.Telemetry.StudioTelemetry.VersionAttribute = "prism.studio.version" -> string!
 override Prism.Studio.AppId.GetHashCode() -> int
 override Prism.Studio.AppId.ToString() -> string!
 override Prism.Studio.Artefacts.ArtefactRef.Equals(object? obj) -> bool
@@ -1738,12 +1827,21 @@ override Prism.Studio.Artefacts.ArtefactRef.ToString() -> string!
 override Prism.Studio.Artefacts.PublishedArtefact.Equals(object? obj) -> bool
 override Prism.Studio.Artefacts.PublishedArtefact.GetHashCode() -> int
 override Prism.Studio.Artefacts.PublishedArtefact.ToString() -> string!
+override Prism.Studio.Canvas.CanvasDocument.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.CanvasDocument.GetHashCode() -> int
+override Prism.Studio.Canvas.CanvasDocument.ToString() -> string!
 override Prism.Studio.Canvas.CanvasEdge.Equals(object? obj) -> bool
 override Prism.Studio.Canvas.CanvasEdge.GetHashCode() -> int
 override Prism.Studio.Canvas.CanvasEdge.ToString() -> string!
 override Prism.Studio.Canvas.CanvasEnvironmentVariable.Equals(object? obj) -> bool
 override Prism.Studio.Canvas.CanvasEnvironmentVariable.GetHashCode() -> int
 override Prism.Studio.Canvas.CanvasEnvironmentVariable.ToString() -> string!
+override Prism.Studio.Canvas.CanvasGraph.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.CanvasGraph.GetHashCode() -> int
+override Prism.Studio.Canvas.CanvasGraph.ToString() -> string!
+override Prism.Studio.Canvas.CanvasNode.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.CanvasNode.GetHashCode() -> int
+override Prism.Studio.Canvas.CanvasNode.ToString() -> string!
 override Prism.Studio.Canvas.CanvasVariable.Equals(object? obj) -> bool
 override Prism.Studio.Canvas.CanvasVariable.GetHashCode() -> int
 override Prism.Studio.Canvas.CanvasVariable.ToString() -> string!
@@ -2071,10 +2169,17 @@ static Prism.Studio.Canvas.Canonical.Bytes(System.Text.Json.Nodes.JsonNode? valu
 static Prism.Studio.Canvas.Canonical.Hash(System.Text.Json.Nodes.JsonNode? value, Prism.Studio.Canvas.CanonicalForm form = Prism.Studio.Canvas.CanonicalForm.Plain) -> string!
 static Prism.Studio.Canvas.Canonical.HashFor(Prism.Studio.WorkspaceId workspace, System.Text.Json.Nodes.JsonNode? value, Prism.Studio.Canvas.CanonicalForm form = Prism.Studio.Canvas.CanonicalForm.Plain) -> string!
 static Prism.Studio.Canvas.Canonical.Text(System.Text.Json.Nodes.JsonNode? value, Prism.Studio.Canvas.CanonicalForm form = Prism.Studio.Canvas.CanonicalForm.Plain) -> string!
+static Prism.Studio.Canvas.CanvasDocument.operator !=(Prism.Studio.Canvas.CanvasDocument? left, Prism.Studio.Canvas.CanvasDocument? right) -> bool
+static Prism.Studio.Canvas.CanvasDocument.operator ==(Prism.Studio.Canvas.CanvasDocument? left, Prism.Studio.Canvas.CanvasDocument? right) -> bool
+static Prism.Studio.Canvas.CanvasEdge.IsContainerPort(string? port) -> bool
 static Prism.Studio.Canvas.CanvasEdge.operator !=(Prism.Studio.Canvas.CanvasEdge? left, Prism.Studio.Canvas.CanvasEdge? right) -> bool
 static Prism.Studio.Canvas.CanvasEdge.operator ==(Prism.Studio.Canvas.CanvasEdge? left, Prism.Studio.Canvas.CanvasEdge? right) -> bool
 static Prism.Studio.Canvas.CanvasEnvironmentVariable.operator !=(Prism.Studio.Canvas.CanvasEnvironmentVariable? left, Prism.Studio.Canvas.CanvasEnvironmentVariable? right) -> bool
 static Prism.Studio.Canvas.CanvasEnvironmentVariable.operator ==(Prism.Studio.Canvas.CanvasEnvironmentVariable? left, Prism.Studio.Canvas.CanvasEnvironmentVariable? right) -> bool
+static Prism.Studio.Canvas.CanvasGraph.operator !=(Prism.Studio.Canvas.CanvasGraph? left, Prism.Studio.Canvas.CanvasGraph? right) -> bool
+static Prism.Studio.Canvas.CanvasGraph.operator ==(Prism.Studio.Canvas.CanvasGraph? left, Prism.Studio.Canvas.CanvasGraph? right) -> bool
+static Prism.Studio.Canvas.CanvasNode.operator !=(Prism.Studio.Canvas.CanvasNode? left, Prism.Studio.Canvas.CanvasNode? right) -> bool
+static Prism.Studio.Canvas.CanvasNode.operator ==(Prism.Studio.Canvas.CanvasNode? left, Prism.Studio.Canvas.CanvasNode? right) -> bool
 static Prism.Studio.Canvas.CanvasVariable.operator !=(Prism.Studio.Canvas.CanvasVariable? left, Prism.Studio.Canvas.CanvasVariable? right) -> bool
 static Prism.Studio.Canvas.CanvasVariable.operator ==(Prism.Studio.Canvas.CanvasVariable? left, Prism.Studio.Canvas.CanvasVariable? right) -> bool
 static Prism.Studio.Canvas.CanvasVariables.operator !=(Prism.Studio.Canvas.CanvasVariables? left, Prism.Studio.Canvas.CanvasVariables? right) -> bool
@@ -2303,48 +2408,6 @@ static Prism.Studio.SolutionId.operator ==(Prism.Studio.SolutionId left, Prism.S
 static Prism.Studio.StudioErrors.Catalogue.get -> System.Collections.Generic.IReadOnlyDictionary<string!, (Prism.Studio.ErrorKind Kind, bool Retryable)>!
 static Prism.Studio.StudioErrors.Create(string! code, string! message) -> Prism.Studio.Error!
 static Prism.Studio.StudioErrors.StatusOf(Prism.Studio.ErrorKind kind) -> int
-static Prism.Studio.WorkspaceId.IsValid(string? value) -> bool
-static Prism.Studio.WorkspaceId.TryParse(string? text, out Prism.Studio.WorkspaceId id) -> bool
-static Prism.Studio.WorkspaceId.operator !=(Prism.Studio.WorkspaceId left, Prism.Studio.WorkspaceId right) -> bool
-static Prism.Studio.WorkspaceId.operator ==(Prism.Studio.WorkspaceId left, Prism.Studio.WorkspaceId right) -> bool
-virtual Prism.Studio.Planes.AuditRange.<Clone>$() -> Prism.Studio.Planes.AuditRange!
-virtual Prism.Studio.Planes.AuditRange.EqualityContract.get -> System.Type!
-virtual Prism.Studio.Planes.AuditRange.Equals(Prism.Studio.Planes.AuditRange? other) -> bool
-virtual Prism.Studio.Planes.AuditRange.PrintMembers(System.Text.StringBuilder! builder) -> bool
-virtual Prism.Studio.Planes.UsageFilter.<Clone>$() -> Prism.Studio.Planes.UsageFilter!
-virtual Prism.Studio.Planes.UsageFilter.EqualityContract.get -> System.Type!
-virtual Prism.Studio.Planes.UsageFilter.Equals(Prism.Studio.Planes.UsageFilter? other) -> bool
-virtual Prism.Studio.Planes.UsageFilter.PrintMembers(System.Text.StringBuilder! builder) -> bool
-~override Prism.Studio.AppId.Equals(object obj) -> bool
-~override Prism.Studio.DesignId.Equals(object obj) -> bool
-~override Prism.Studio.DesignVersionId.Equals(object obj) -> bool
-~override Prism.Studio.RunId.Equals(object obj) -> bool
-~override Prism.Studio.SessionId.Equals(object obj) -> bool
-~override Prism.Studio.SolutionId.Equals(object obj) -> bool
-~override Prism.Studio.WorkspaceId.Equals(object obj) -> bool
-Prism.Studio.Planes.IAgentPlane.SuspendTenantAsync(Prism.Studio.Principal! by, string! reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
-Prism.Studio.Planes.IAgentPlane.ResumeTenantAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
-Prism.Studio.Planes.IAgentPlane.GetOperationAsync(Prism.Studio.Principal! by, string! operation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.OperationRef?>
-Prism.Studio.Telemetry.StudioInstruments
-Prism.Studio.Telemetry.StudioTelemetry
-const Prism.Studio.Telemetry.StudioInstruments.AppKindAttribute = "prism.studio.app.kind" -> string!
-const Prism.Studio.Telemetry.StudioInstruments.CacheHitAttribute = "prism.studio.cache_hit" -> string!
-const Prism.Studio.Telemetry.StudioInstruments.CodeAttribute = "prism.studio.code" -> string!
-const Prism.Studio.Telemetry.StudioInstruments.KindAttribute = "prism.studio.kind" -> string!
-const Prism.Studio.Telemetry.StudioInstruments.Ok = "ok" -> string!
-const Prism.Studio.Telemetry.StudioInstruments.OperationAttribute = "prism.studio.operation" -> string!
-const Prism.Studio.Telemetry.StudioInstruments.OutcomeAttribute = "outcome" -> string!
-const Prism.Studio.Telemetry.StudioInstruments.PlaneAttribute = "prism.studio.plane" -> string!
-const Prism.Studio.Telemetry.StudioInstruments.ReaderAttribute = "prism.studio.reader" -> string!
-const Prism.Studio.Telemetry.StudioTelemetry.AppAttribute = "prism.studio.app" -> string!
-const Prism.Studio.Telemetry.StudioTelemetry.DesignAttribute = "prism.studio.design" -> string!
-const Prism.Studio.Telemetry.StudioTelemetry.RunAttribute = "prism.run.id" -> string!
-const Prism.Studio.Telemetry.StudioTelemetry.ServiceName = "prism-studio" -> string!
-const Prism.Studio.Telemetry.StudioTelemetry.ServiceNamespace = "prism" -> string!
-const Prism.Studio.Telemetry.StudioTelemetry.SessionAttribute = "prism.session.id" -> string!
-const Prism.Studio.Telemetry.StudioTelemetry.TenantAttribute = "prism.tenant.id" -> string!
-const Prism.Studio.Telemetry.StudioTelemetry.TraceAttribute = "trace.id" -> string!
-const Prism.Studio.Telemetry.StudioTelemetry.VersionAttribute = "prism.studio.version" -> string!
 static Prism.Studio.Telemetry.StudioTelemetry.Begin(string? tenant, string? run = null) -> System.IDisposable!
 static Prism.Studio.Telemetry.StudioTelemetry.CurrentRun.get -> string?
 static Prism.Studio.Telemetry.StudioTelemetry.CurrentTenant.get -> string?
@@ -2353,6 +2416,10 @@ static Prism.Studio.Telemetry.StudioTelemetry.LogScope(string! tenant, string? r
 static Prism.Studio.Telemetry.StudioTelemetry.SourceNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
 static Prism.Studio.Telemetry.StudioTelemetry.Start(System.Diagnostics.ActivitySource! source, string! name, System.Diagnostics.ActivityKind kind = System.Diagnostics.ActivityKind.Internal) -> System.Diagnostics.Activity?
 static Prism.Studio.Telemetry.StudioTelemetry.UseTenantSource(System.Func<string?>! source) -> void
+static Prism.Studio.WorkspaceId.IsValid(string? value) -> bool
+static Prism.Studio.WorkspaceId.TryParse(string? text, out Prism.Studio.WorkspaceId id) -> bool
+static Prism.Studio.WorkspaceId.operator !=(Prism.Studio.WorkspaceId left, Prism.Studio.WorkspaceId right) -> bool
+static Prism.Studio.WorkspaceId.operator ==(Prism.Studio.WorkspaceId left, Prism.Studio.WorkspaceId right) -> bool
 static readonly Prism.Studio.Telemetry.StudioInstruments.AppFirstEvent -> System.Diagnostics.Metrics.Histogram<double>!
 static readonly Prism.Studio.Telemetry.StudioInstruments.AppOverhead -> System.Diagnostics.Metrics.Histogram<double>!
 static readonly Prism.Studio.Telemetry.StudioInstruments.AppRequests -> System.Diagnostics.Metrics.Counter<long>!
@@ -2372,5 +2439,18 @@ static readonly Prism.Studio.Telemetry.StudioTelemetry.Meter -> System.Diagnosti
 static readonly Prism.Studio.Telemetry.StudioTelemetry.Planes -> System.Diagnostics.ActivitySource!
 static readonly Prism.Studio.Telemetry.StudioTelemetry.Publishing -> System.Diagnostics.ActivitySource!
 static readonly Prism.Studio.Telemetry.StudioTelemetry.Runtime -> System.Diagnostics.ActivitySource!
-const Prism.Studio.StudioErrors.InvitationInvalid = "studio.invitation.invalid" -> string!
-const Prism.Studio.StudioErrors.WorkspaceLastOwner = "studio.workspace.last_owner" -> string!
+virtual Prism.Studio.Planes.AuditRange.<Clone>$() -> Prism.Studio.Planes.AuditRange!
+virtual Prism.Studio.Planes.AuditRange.EqualityContract.get -> System.Type!
+virtual Prism.Studio.Planes.AuditRange.Equals(Prism.Studio.Planes.AuditRange? other) -> bool
+virtual Prism.Studio.Planes.AuditRange.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Prism.Studio.Planes.UsageFilter.<Clone>$() -> Prism.Studio.Planes.UsageFilter!
+virtual Prism.Studio.Planes.UsageFilter.EqualityContract.get -> System.Type!
+virtual Prism.Studio.Planes.UsageFilter.Equals(Prism.Studio.Planes.UsageFilter? other) -> bool
+virtual Prism.Studio.Planes.UsageFilter.PrintMembers(System.Text.StringBuilder! builder) -> bool
+~override Prism.Studio.AppId.Equals(object obj) -> bool
+~override Prism.Studio.DesignId.Equals(object obj) -> bool
+~override Prism.Studio.DesignVersionId.Equals(object obj) -> bool
+~override Prism.Studio.RunId.Equals(object obj) -> bool
+~override Prism.Studio.SessionId.Equals(object obj) -> bool
+~override Prism.Studio.SolutionId.Equals(object obj) -> bool
+~override Prism.Studio.WorkspaceId.Equals(object obj) -> bool

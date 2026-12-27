@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.studio/schemas/canvas/2.0/settings/context",
+  "title": "The settings of a context layer (L01, section 2.1)",
+  "description": "The binding is required to publish; a draft without one is reported by the checklist (L03, section 5, step 6), so it is not required here.",
+  "type": "object",
+  "properties": {
+    "binding": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$" }
+  },
+  "additionalProperties": false
+}

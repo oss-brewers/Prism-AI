@@ -1,0 +1,1 @@
+{"edges":[{"from":"s","to":"a"}],"kind":"context","nodes":[{"config":{"instructions":"Cite every claim."},"id":"a","type":"answer-settings"},{"config":{"dataset":"faq"},"id":"ds","type":"dataset"},{"config":{"datasets":["faq"],"strategy":"agentic"},"id":"s","type":"strategy"}],"schemaVersion":"2.0"}

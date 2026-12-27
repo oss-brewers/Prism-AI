@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.studio/schemas/canvas/2.0/settings/agent",
+  "title": "The settings of an agent design (L01, section 2.1)",
+  "description": "An agent's settings are its agent node's configuration: the document's settings are an empty object.",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}

@@ -21,9 +21,10 @@ public static class Canonical
 | Arrays | In their own order. Three arrays are sorted first, because their order never decides behaviour: `nodes` by `id`; `edges` by `from`, then the port with null as `default`, then `to`; `variables.conversation` and `variables.environment` by `key`. The same applies inside every `body` |
 | Numbers | The shortest form that reads back to the same IEEE 754 double, as RFC 8785 specifies. An integer has no fraction and no exponent |
 | Strings | Minimal JSON escaping, as RFC 8785 specifies. No normalisation of the text itself: two strings that differ only in Unicode form are different |
-| Left out of a document's hash | `layout`, and the extension data whose name starts with `x-ui` |
+| Left out of a document's hash | `layout`, and the extension data whose name starts with `x-ui`, at any depth |
+| Members a reader fills in | Left out when they hold the value a reader gives them when absent: an empty `settings`, `variables`, `edges` or `config`, a variable's `type` of `string`, an entry's `secret` of false, an edge's `port` of `default`. A document written back from the typed model then hashes as the document it was read from (T5.1) |
 | Kept in it | A node's `name`: it appears in a run's events and in the model's view of a delegate |
-| A default | Is not written in: a property that equals its schema's default is still a property. The compilers, not the canonical form, apply defaults |
+| A default | Of a node's configuration schema, is not written in: a property that equals its schema's default is still a property. The compilers, not the canonical form, apply defaults |
 
 Because the compilers iterate nodes and edges in canonical order, two documents with the same hash give the same plans, however their arrays were ordered on the canvas.
 

@@ -1,0 +1,1 @@
+{"kind":"agent","nodes":[{"config":{"instructions":"Answer briefly.","model":"default"},"id":"agent","type":"agent"}],"schemaVersion":"2.0"}

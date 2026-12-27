@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "context",
+  "settings": {},
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "ds",
+      "type": "dataset",
+      "config": {
+        "dataset": "faq"
+      }
+    },
+    {
+      "id": "s",
+      "type": "strategy",
+      "config": {
+        "strategy": "agentic",
+        "datasets": [
+          "faq"
+        ]
+      }
+    },
+    {
+      "id": "a",
+      "type": "answer-settings",
+      "config": {
+        "instructions": "Cite every claim."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "s",
+      "to": "a"
+    }
+  ],
+  "layout": {}
+}
