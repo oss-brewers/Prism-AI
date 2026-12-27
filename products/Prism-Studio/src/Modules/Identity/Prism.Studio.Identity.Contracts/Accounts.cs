@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Prism.Studio.Kernel.Ids;
 
 namespace Prism.Studio.Identity.Contracts;
@@ -23,6 +24,7 @@ public sealed record BootstrapRequest(string Code, string Email, string Password
 
 /// <summary>A request for a password-reset email.</summary>
 /// <param name="Email">The email address of the account.</param>
+[ExcludeFromCodeCoverage(Justification = "A data contract of the code that waits in Received (account deletion, password reset); nothing compiled uses it yet.")]
 public sealed record PasswordResetRequestRequest(string Email);
 
 /// <summary>A request to set a new password with the token of a reset email.</summary>
@@ -67,6 +69,7 @@ public sealed record ResendConfirmationRequest(string Email);
 /// </summary>
 /// <param name="Email">The account's email address, as a confirmation.</param>
 /// <param name="Password">The password, for an account that signs in with one.</param>
+[ExcludeFromCodeCoverage(Justification = "A data contract of the code that waits in Received (account deletion, password reset); nothing compiled uses it yet.")]
 public sealed record DeleteAccountRequest(string Email, string? Password = null);
 
 /// <summary>An external identity provider the sign-in page offers (FR-ID-003).</summary>
@@ -78,6 +81,7 @@ public sealed record ExternalProviderResponse(string Id, string DisplayName, str
 /// <summary>The anti-forgery token a state-changing request carries, and the header it goes in.</summary>
 /// <param name="Token">The token.</param>
 /// <param name="HeaderName">The request header that carries it.</param>
+[ExcludeFromCodeCoverage(Justification = "A data contract of the code that waits in Received (account deletion, password reset); nothing compiled uses it yet.")]
 public sealed record AntiforgeryResponse(string Token, string HeaderName);
 
 /// <summary>
@@ -88,6 +92,7 @@ public sealed record AntiforgeryResponse(string Token, string HeaderName);
 /// <param name="Email">The normalised email address.</param>
 /// <param name="DisplayName">The name.</param>
 /// <param name="IsPlatformAdmin">Whether the user is the platform administrator of a bootstrap.</param>
+[ExcludeFromCodeCoverage(Justification = "A data contract of the code that waits in Received (account deletion, password reset); nothing compiled uses it yet.")]
 public sealed record UserRegistered(UserId UserId, string Email, string DisplayName, bool IsPlatformAdmin)
 {
     /// <inheritdoc />
@@ -99,6 +104,7 @@ public sealed record UserRegistered(UserId UserId, string Email, string DisplayN
 /// personal data any more, and each module removes or anonymises what it keeps of the user when it receives it.
 /// </summary>
 /// <param name="UserId">The user, whose id stays as the author of what remains in shared workspaces.</param>
+[ExcludeFromCodeCoverage(Justification = "A data contract of the code that waits in Received (account deletion, password reset); nothing compiled uses it yet.")]
 public sealed record UserDeleted(UserId UserId)
 {
     /// <inheritdoc />

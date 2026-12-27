@@ -250,7 +250,8 @@ function Get-SourceProjects {
     param([Parameter(Mandatory)] [string] $Root)
     Get-ChildItem (Join-Path $Root 'src') -Recurse -Filter *.csproj | Where-Object {
         -not (Select-String -LiteralPath $_.FullName -Pattern '<PrismStudioReceiving>true</PrismStudioReceiving>' -Quiet) -and
-        @(Get-ChildItem $_.DirectoryName -Recurse -Filter *.cs | Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' }).Count -gt 0
+        # Moved code that waits in Received/ is never compiled (Directory.Build.targets), so it makes no project a source project.
+        @(Get-ChildItem $_.DirectoryName -Recurse -Filter *.cs | Where-Object { $_.FullName -notmatch '[\\/](bin|obj|Received)[\\/]' }).Count -gt 0
     } | ForEach-Object { $_.BaseName }
 }
 
@@ -259,7 +260,7 @@ function Merge-Coverage {
     param([Parameter(Mandatory)] [string] $Root)
     # A report older than the newest change of the code it measures would put lines that moved in the merge as uncovered ones: it is left out.
     $sources = @(Get-ChildItem (Join-Path $Root 'src'), (Join-Path $Root 'hosts') -Recurse -Filter '*.cs' -ErrorAction SilentlyContinue |
-        Where-Object { $_.FullName -notmatch '[\\/](obj|bin)[\\/]' })
+        Where-Object { $_.FullName -notmatch '[\\/](obj|bin|Received)[\\/]' })
     $newest = if ($sources.Count -gt 0) { ($sources | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum } else { [datetime]::MinValue }
     $all = @(Get-ChildItem (Join-Path $Root 'TestResults') -Recurse -Filter '*.cobertura.xml' -ErrorAction SilentlyContinue)
     $stale = @($all | Where-Object { $_.LastWriteTimeUtc -lt $newest })

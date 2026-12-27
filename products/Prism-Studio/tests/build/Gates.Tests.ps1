@@ -24,6 +24,15 @@ Describe 'the coverage gate' {
     It 'fails a project with no coverage recorded' {
         @(Test-CoverageRecorded -Summary @() -Thresholds $thresholds).Count | Should Be 3
     }
+
+    It 'counts no project as a source project for the code that waits in its Received folder' {
+        New-Item -ItemType Directory -Force (Join-Path $TestDrive 'src/Waiting/Received'), (Join-Path $TestDrive 'src/Live') | Out-Null
+        Set-Content (Join-Path $TestDrive 'src/Waiting/Waiting.csproj') '<Project />'
+        Set-Content (Join-Path $TestDrive 'src/Waiting/Received/Moved.cs') 'class Moved {}'
+        Set-Content (Join-Path $TestDrive 'src/Live/Live.csproj') '<Project />'
+        Set-Content (Join-Path $TestDrive 'src/Live/Own.cs') 'class Own {}'
+        @(Get-SourceProjects -Root $TestDrive) | Should Be @('Live')
+    }
 }
 
 Describe 'the licence gate' {
