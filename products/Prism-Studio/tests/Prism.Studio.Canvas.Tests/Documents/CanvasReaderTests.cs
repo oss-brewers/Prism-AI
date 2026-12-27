@@ -15,7 +15,8 @@ public sealed class CanvasReaderTests
         { "null", "CNV-101", "" },
         { """{"kind":"flow","nodes":[],"edges":[]}""", "CNV-102", "/schemaVersion" },
         { """{"schemaVersion":2,"kind":"flow","nodes":[],"edges":[]}""", "CNV-102", "/schemaVersion" },
-        { """{"schemaVersion":"1.0","kind":"agent","nodes":[],"edges":[]}""", "CNV-102", "/schemaVersion" },
+        { """{"schemaVersion":"1.0","kind":"robot","nodes":[{"id":"a"}],"edges":[]}""", "CNV-101", "/kind" },
+        { """{"schemaVersion":"1.1","kind":"agent","nodes":[],"edges":[]}""", "CNV-102", "/schemaVersion" },
         { """{"schemaVersion":"3.0","kind":"flow","nodes":[],"edges":[]}""", "CNV-102", "/schemaVersion" },
         { """{"schemaVersion":"2.0","kind":"robot","nodes":[],"edges":[]}""", "CNV-101", "/kind" },
         { """{"schemaVersion":"2.0","kind":"Flow","nodes":[],"edges":[]}""", "CNV-101", "/kind" },
@@ -107,9 +108,9 @@ public sealed class CanvasReaderTests
     }
 
     [Fact]
-    public void The_reader_reads_only_schema_two()
+    public void The_reader_reads_schema_two_and_upgrades_one()
     {
-        CanvasReader.Versions.Should().Equal("2.0");
+        CanvasReader.Versions.Should().Equal("1.0", "2.0");
         JsonSerializer.Serialize(CanvasKind.Context).Should().Be("\"context\"");
     }
 }

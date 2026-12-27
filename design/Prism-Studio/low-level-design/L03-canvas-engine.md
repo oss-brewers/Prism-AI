@@ -302,9 +302,15 @@ Layout is not compared.
 ```csharp
 public static class CanvasUpgrade
 {
-    public static UpgradeResult ToCurrent(JsonNode document);    // the upgraded document, the steps applied, and what needs the builder's attention
+    public static UpgradeResult ToCurrent(JsonNode document, UpgradeContext? context = null);
+        // the upgraded document, the steps applied, the pending designs, and what needs the builder's attention;
+        // or CNV-102 for a version no step reads. It never throws for a malformed document.
 }
+
+public sealed record UpgradeContext { public string? Dataset { get; init; } public string? Binding { get; init; } }   // steps 5 and 6
 ```
+
+`CanvasReader.Read` upgrades a 1.0 document before it reads it, and the reading carries the `UpgradeResult` (its `FromVersion` is the `upgradedFrom` the API answers). What needs attention is said by key: `upgrade.dataset_unbound`, `upgrade.binding_missing`, `upgrade.team_created` and `upgrade.agent_created`, each with the node and a pointer.
 
 An upgrade is a chain of pure steps, each from one schema version to the next. Only one step exists.
 
@@ -314,9 +320,9 @@ An upgrade is a chain of pure steps, each from one schema version to the next. O
 |---|---|
 | 1 | `schemaVersion` becomes `2.0`; `settings` is added as `{}` |
 | 2 | `kind` `agent` becomes `flow`; `pipeline` becomes `context` |
-| 3 | Flow: a `multi-agent` node becomes a `team` node. Its inline members cannot stay inline, so the result carries a `PendingDesign` for each: a team design, and an agent design for each member, which the Design module creates in the same solution when it saves the upgraded draft |
+| 3 | Flow: a `multi-agent` node becomes a `team` node. Its inline members cannot stay inline, so the result carries a `PendingDesign` for each: a team design, and an agent design for each member, which the Design module creates in the same solution when it saves the upgraded draft. The team's pattern is the node's `mode` (`sequential`, `concurrent` with a `combine` node, `handoff` with the first member as `entry`); an agent design names the 1.0 agent it stands for in `x-upgraded-from` and needs the builder's instructions |
 | 4 | Flow: an `agent` node keeps its inline configuration, which 2.0 still allows |
-| 5 | Context: `begin` becomes a `dataset` node bound to the dataset the pipeline was used with, or an unbound one that the checklist flags; `parser` becomes `parse`; `chunker.token` and `chunker.title` become `chunk` with `"chunker": "token"` or `"title"` in its configuration; `transformer` becomes `enrich`; `compiler` becomes `compile`; `indexer` becomes `embed` followed by `index`, with the indexer's embedding settings on the first |
+| 5 | Context: `begin` becomes a `dataset` node bound to the dataset the pipeline was used with, or an unbound one that the checklist flags; `parser` becomes `parse`; `chunker.token` and `chunker.title` become `chunk` with `"chunker": "token"` or `"title"` in its configuration; `transformer` becomes `enrich`; `compiler` becomes `compile`; `indexer` becomes `embed` followed by `index`, with the indexer's embedding settings (`embedding`, `embeddingModel`, `model`, `dimensions`) on the first. No `route` is added: a dataset without routes is one route |
 | 6 | Context: `settings.binding` is set to the workspace's only binding, or left for the checklist |
 | 7 | Environment entries get `credential` set to their own key where `secret` is true, which is where their value was looked up in 1.0 |
 

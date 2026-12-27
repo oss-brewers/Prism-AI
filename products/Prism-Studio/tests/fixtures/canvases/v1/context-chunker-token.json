@@ -1,0 +1,68 @@
+{
+  "description": "A 1.0 pipeline with a chunker.token node, upgraded with the dataset it was used with and the workspace binding.",
+  "context": {
+    "dataset": "handbook",
+    "binding": "main"
+  },
+  "document": {
+    "schemaVersion": "1.0",
+    "kind": "pipeline",
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin"
+      },
+      {
+        "id": "stage",
+        "type": "chunker.token",
+        "config": {
+          "size": 256
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "stage"
+      }
+    ]
+  },
+  "expected": {
+    "schemaVersion": "2.0",
+    "kind": "context",
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "dataset",
+        "config": {
+          "dataset": "handbook"
+        }
+      },
+      {
+        "id": "stage",
+        "type": "chunk",
+        "config": {
+          "size": 256,
+          "chunker": "token"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "stage"
+      }
+    ],
+    "settings": {
+      "binding": "main"
+    }
+  },
+  "steps": [
+    "1.0-2.0/1 schemaVersion 2.0 and settings",
+    "1.0-2.0/2 kind renamed",
+    "1.0-2.0/5 pipeline nodes became stages",
+    "1.0-2.0/6 settings.binding"
+  ],
+  "attention": [],
+  "pendingDesigns": []
+}

@@ -1,0 +1,114 @@
+{
+  "description": "Prism-RAG's built-in pipeline 'email', upgraded without a dataset or a binding: both are points for the checklist.",
+  "document": {
+    "schemaVersion": "1.0",
+    "kind": "pipeline",
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin"
+      },
+      {
+        "id": "parse",
+        "type": "parser"
+      },
+      {
+        "id": "chunk",
+        "type": "chunker.token"
+      },
+      {
+        "id": "enrich",
+        "type": "transformer"
+      },
+      {
+        "id": "index",
+        "type": "indexer"
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "parse"
+      },
+      {
+        "from": "parse",
+        "to": "chunk"
+      },
+      {
+        "from": "chunk",
+        "to": "enrich"
+      },
+      {
+        "from": "enrich",
+        "to": "index"
+      }
+    ]
+  },
+  "expected": {
+    "schemaVersion": "2.0",
+    "kind": "context",
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "dataset",
+        "config": {}
+      },
+      {
+        "id": "parse",
+        "type": "parse"
+      },
+      {
+        "id": "chunk",
+        "type": "chunk",
+        "config": {
+          "chunker": "token"
+        }
+      },
+      {
+        "id": "enrich",
+        "type": "enrich"
+      },
+      {
+        "id": "index-embed",
+        "type": "embed"
+      },
+      {
+        "id": "index",
+        "type": "index"
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "parse"
+      },
+      {
+        "from": "parse",
+        "to": "chunk"
+      },
+      {
+        "from": "chunk",
+        "to": "enrich"
+      },
+      {
+        "from": "enrich",
+        "to": "index-embed"
+      },
+      {
+        "from": "index-embed",
+        "to": "index"
+      }
+    ],
+    "settings": {}
+  },
+  "steps": [
+    "1.0-2.0/1 schemaVersion 2.0 and settings",
+    "1.0-2.0/2 kind renamed",
+    "1.0-2.0/5 pipeline nodes became stages"
+  ],
+  "attention": [
+    "upgrade.dataset_unbound",
+    "upgrade.binding_missing"
+  ],
+  "pendingDesigns": []
+}

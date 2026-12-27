@@ -22,6 +22,10 @@ public sealed record CanvasReading
     /// <summary>The JSON object the document was read from, as sent; null when the text was not a JSON object.</summary>
     public JsonObject? Json { get; init; }
 
+    /// <summary>The upgrade that brought a document of an earlier schema to the current one; null for a document of the current schema.
+    /// Its <see cref="UpgradeResult.FromVersion"/> is the version the document was stored in (<c>upgradedFrom</c>).</summary>
+    public UpgradeResult? Upgrade { get; init; }
+
     /// <summary>Why it is unreadable, when it is.</summary>
     public CanvasReadProblem? Problem { get; init; }
 
@@ -35,14 +39,17 @@ public sealed record CanvasReading
 }
 
 /// <summary>Reads a design's document (T5.1). It never throws: what cannot be read is answered with its reason. A property this release
-/// does not know is kept, at every level, and written back by <see cref="CanvasWriter"/>.</summary>
+/// does not know is kept, at every level, and written back by <see cref="CanvasWriter"/>. A document of schema 1.0 is upgraded first
+/// (T5.2), and the reading carries the upgrade.</summary>
 public static class CanvasReader
 {
     /// <summary>The schema versions this library reads.</summary>
-    public static IReadOnlyList<string> Versions { get; } = [CanvasDocument.CurrentSchemaVersion];
+    public static IReadOnlyList<string> Versions { get; } = [.. CanvasUpgrade.From, CanvasDocument.CurrentSchemaVersion];
 
     /// <summary>Reads a document from its JSON text.</summary>
-    public static CanvasReading Read(string? json)
+    /// <param name="json">The text.</param>
+    /// <param name="context">What an upgrade of a 1.0 context layer needs; see <see cref="UpgradeContext"/>.</param>
+    public static CanvasReading Read(string? json, UpgradeContext? context = null)
     {
         if (json is null)
         {
@@ -59,11 +66,13 @@ public static class CanvasReader
             return Unreadable(null, "CNV-101", string.Empty, $"The document is not JSON: {exception.Message}");
         }
 
-        return Read(node);
+        return Read(node, context);
     }
 
-    /// <summary>Reads a document from JSON already parsed. The node is not changed.</summary>
-    public static CanvasReading Read(JsonNode? json)
+    /// <summary>Reads a document from JSON already parsed. The node is not changed; a 1.0 document is upgraded in a copy.</summary>
+    /// <param name="json">The JSON.</param>
+    /// <param name="context">What an upgrade of a 1.0 context layer needs; see <see cref="UpgradeContext"/>.</param>
+    public static CanvasReading Read(JsonNode? json, UpgradeContext? context = null)
     {
         if (json is not JsonObject document)
         {
@@ -79,6 +88,17 @@ public static class CanvasReader
         {
             return Unreadable(document, "CNV-102", "/schemaVersion",
                 string.Format(CultureInfo.InvariantCulture, "The schema version {0} is not one this release reads; it reads {1}.", version, string.Join(", ", Versions)));
+        }
+
+        if (version != CanvasDocument.CurrentSchemaVersion)
+        {
+            var upgrade = CanvasUpgrade.ToCurrent(document, context);
+            if (upgrade.Problem is not null)
+            {
+                return Unreadable(document, upgrade.Problem.Code, upgrade.Problem.Pointer, upgrade.Problem.Message);
+            }
+
+            return Read(upgrade.Document!, context) with { Upgrade = upgrade };
         }
 
         JsonElement element;
