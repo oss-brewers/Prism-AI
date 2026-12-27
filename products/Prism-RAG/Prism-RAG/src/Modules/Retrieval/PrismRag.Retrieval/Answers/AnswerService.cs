@@ -1,3 +1,6 @@
+using PrismRag.Templates.Contracts;
+using PrismRag.Abstractions.Retrieval;
+using System.Text.Json;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -18,7 +21,8 @@ namespace PrismRag.Retrieval.Answers;
 /// <param name="models">Models.</param>
 /// <param name="citations">The citation service.</param>
 /// <param name="counters">Token counters, when the host has them; an estimate otherwise.</param>
-internal sealed partial class AnswerService(IRetrievalService retrieval, IModelResolver models, ICitationService citations, ITokenCounterProvider? counters = null) : IAnswerService
+/// <param name="templates">The template store, for a retrieval template's answer settings (C5.2).</param>
+internal sealed partial class AnswerService(IRetrievalService retrieval, IModelResolver models, ICitationService citations, ITokenCounterProvider? counters = null, ITemplateResolver? templates = null) : IAnswerService
 {
     /// <summary>The instruction that tells the model how to use and cite the sources (the platform's, unchanged).</summary>
     public static string CitationInstruction { get; } = Resource("citation-instruction.en.txt");
@@ -39,9 +43,15 @@ internal sealed partial class AnswerService(IRetrievalService retrieval, IModelR
     public async IAsyncEnumerable<AnswerEvent> AnswerAsync(AnswerRequest request, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var settings = request.Settings ?? new AnswerSettings();
         long sequence = 0;
+        var resolvedSettings = await SettingsAsync(request, cancellationToken).ConfigureAwait(false);
+        if (resolvedSettings.IsFailure)
+        {
+            yield return new AnswerFailed(resolvedSettings.Error) { Sequence = ++sequence };
+            yield break;
+        }
 
+        var settings = resolvedSettings.Value;
         var retrieved = await retrieval.RetrieveAsync(request.Retrieval, cancellationToken).ConfigureAwait(false);
         if (retrieved.IsFailure)
         {
@@ -56,15 +66,19 @@ internal sealed partial class AnswerService(IRetrievalService retrieval, IModelR
             DocumentName = chunk.DocumentName,
             Dataset = chunk.Dataset,
             Pages = chunk.Pages,
+            Positions = chunk.Positions,
             Score = chunk.Relevance,
+            SourceUrl = chunk.SourceUrl,
         }).ToList();
+        var refs = retrieved.Value.Chunks.Where(chunk => chunk.Ref is not null).GroupBy(chunk => chunk.Id, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First().Ref!, StringComparer.Ordinal);
+        var completeness = retrieved.Value.Completeness;
 
         // Nothing found and an empty response set: the answer is that response, without a model call.
         if (sources.Count == 0 && settings.EmptyResponse is { } empty)
         {
-            yield return new AnswerRetrievalCompleted(0, 0) { Sequence = ++sequence };
+            yield return new AnswerRetrievalCompleted(0, 0) { Sequence = ++sequence, Strategy = retrieved.Value.Strategy, Completeness = completeness, Identity = retrieved.Value.Identity };
             yield return new AnswerContentDelta(empty) { Sequence = ++sequence };
-            yield return new AnswerCompleted(empty, "empty") { Sequence = ++sequence };
+            yield return new AnswerCompleted(empty, "empty") { Sequence = ++sequence, Completeness = completeness };
             yield break;
         }
 
@@ -75,7 +89,15 @@ internal sealed partial class AnswerService(IRetrievalService retrieval, IModelR
             yield break;
         }
 
-        yield return new AnswerRetrievalCompleted(sources.Count, prepared.Included.Count) { Sequence = ++sequence };
+        var given = prepared.Included.Select(source => Ref(source, refs)).ToList();
+        yield return new AnswerRetrievalCompleted(sources.Count, prepared.Included.Count)
+        {
+            Sequence = ++sequence,
+            Strategy = retrieved.Value.Strategy,
+            Completeness = completeness,
+            Identity = retrieved.Value.Identity,
+            Sources = given,
+        };
 
         var text = new StringBuilder();
         var buffer = new MarkerBuffer();
@@ -125,6 +147,14 @@ internal sealed partial class AnswerService(IRetrievalService retrieval, IModelR
                 output += usage.Details.OutputTokenCount ?? 0;
             }
 
+            foreach (var reasoning in update.Contents.OfType<TextReasoningContent>())
+            {
+                if (request.Stream && reasoning.Text is { Length: > 0 } thought)
+                {
+                    yield return new AnswerReasoningDelta(Clean(thought)) { Sequence = ++sequence };
+                }
+            }
+
             if (update.Text is { Length: > 0 } raw && Clean(raw) is { Length: > 0 } piece)
             {
                 text.Append(piece);
@@ -143,17 +173,151 @@ internal sealed partial class AnswerService(IRetrievalService retrieval, IModelR
         var cited = await citations.AttributeAsync(
             text.ToString(),
             prepared.Included,
-            new CitationOptions { Enabled = settings.Citations && prepared.Included.Count > 0, EmbeddingModel = retrieved.Value.EmbeddingModel },
+            new CitationOptions { Enabled = settings.Citations && settings.CitationMode != AnswerCitationModes.None && prepared.Included.Count > 0, EmbeddingModel = retrieved.Value.EmbeddingModel },
             cancellationToken).ConfigureAwait(false);
+        cited = cited with { Sources = [.. cited.Sources.Select(source => source with { Ref = source.ChunkId is { } chunk ? refs.GetValueOrDefault(chunk) : null })] };
+        var final = settings.CitationMode == AnswerCitationModes.Inline ? Inline(cited.Text, cited.Citations) : cited.Text;
         if (!request.Stream)
         {
-            yield return new AnswerContentDelta(cited.Text) { Sequence = ++sequence };
+            yield return new AnswerContentDelta(final) { Sequence = ++sequence };
         }
 
         yield return new AnswerCitations(cited) { Sequence = ++sequence };
         yield return new AnswerUsage(input, output) { Sequence = ++sequence };
-        yield return new AnswerCompleted(cited.Text, finish) { Sequence = ++sequence };
+        yield return new AnswerCompleted(final, finish) { Sequence = ++sequence, Citations = cited.Citations, Sources = cited.Sources, Completeness = completeness };
     }
+
+    /// <summary>
+    /// The answer's settings (C5.2): the retrieval template's <c>answer</c> section when the retrieval names one, otherwise
+    /// the request's settings or the defaults; then the request's overrides, which with a template may only make the
+    /// answer smaller.
+    /// </summary>
+    internal async Task<Result<AnswerSettings>> SettingsAsync(AnswerRequest request, CancellationToken cancellationToken)
+    {
+        var settings = request.Settings ?? new AnswerSettings();
+        var templated = false;
+        if (request.Retrieval.Template is { } reference && templates is not null)
+        {
+            var template = await templates.ResolveAsync(TemplateKind.Retrieval, reference, forNewPin: false, cancellationToken).ConfigureAwait(false);
+            if (template.IsFailure)
+            {
+                return template.Error;
+            }
+
+            settings = FromTemplate(template.Value.Document);
+            templated = true;
+        }
+
+        return Override(settings, request.Overrides, templated);
+    }
+
+    /// <summary>The answer settings a retrieval template's <c>answer</c> section gives.</summary>
+    internal static AnswerSettings FromTemplate(JsonElement document)
+    {
+        var settings = new AnswerSettings();
+        if (!document.TryGetProperty("answer", out var answer) || answer.ValueKind != JsonValueKind.Object)
+        {
+            return settings;
+        }
+
+        string? Text(JsonElement element, string name) => element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+        int? Number(JsonElement element, string name) => element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : null;
+        settings = settings with
+        {
+            Model = Text(answer, "model"),
+            Instructions = Text(answer, "instructions"),
+            MaxOutputTokens = Number(answer, "maxOutputTokens") ?? settings.MaxOutputTokens,
+            EmptyResponse = Text(answer, "emptyResponse"),
+            HistoryTurns = Number(answer, "historyTurns") ?? settings.HistoryTurns,
+        };
+        if (answer.TryGetProperty("citations", out var citations))
+        {
+            settings = citations.ValueKind switch
+            {
+                JsonValueKind.False => settings with { Citations = false, CitationMode = AnswerCitationModes.None },
+                JsonValueKind.String when AnswerCitationModes.All.Contains(citations.GetString()) => settings with { CitationMode = citations.GetString()!, Citations = citations.GetString() != AnswerCitationModes.None },
+                JsonValueKind.Object => settings with
+                {
+                    Citations = !(citations.TryGetProperty("markers", out var markers) && markers.ValueKind == JsonValueKind.False),
+                    CitationMode = Text(citations, "mode") is { } mode && AnswerCitationModes.All.Contains(mode) ? mode : settings.CitationMode,
+                },
+                _ => settings,
+            };
+        }
+
+        return settings;
+    }
+
+    /// <summary>The settings with the request's overrides; with a template, a widening is refused with the setting named.</summary>
+    internal static Result<AnswerSettings> Override(AnswerSettings settings, AnswerOverrides? overrides, bool templated)
+    {
+        if (overrides is null)
+        {
+            return settings;
+        }
+
+        static Error Widened(string setting, string rule) =>
+            Error.Validation(StrategyErrorCodes.TemplateWidened, $"answer.{setting} {rule}: a request that names a template may only narrow its answer.").WithMetadata("setting", "answer." + setting);
+        if (overrides.Citations is { } mode && !AnswerCitationModes.All.Contains(mode))
+        {
+            return Error.Validation(RetrievalErrors.Invalid, $"answer.citations: one of {string.Join(", ", AnswerCitationModes.All)}.");
+        }
+
+        if (templated && overrides.Model is not null)
+        {
+            return Widened("model", "is the template's");
+        }
+
+        if (templated && overrides.Instructions is not null)
+        {
+            return Widened("instructions", "are the template's");
+        }
+
+        if (templated && overrides.MaxOutputTokens > settings.MaxOutputTokens)
+        {
+            return Widened("maxOutputTokens", "may only be lowered");
+        }
+
+        if (templated && overrides.HistoryTurns > settings.HistoryTurns)
+        {
+            return Widened("historyTurns", "may only be lowered");
+        }
+
+        return settings with
+        {
+            Model = overrides.Model ?? settings.Model,
+            Instructions = overrides.Instructions ?? settings.Instructions,
+            MaxOutputTokens = overrides.MaxOutputTokens ?? settings.MaxOutputTokens,
+            HistoryTurns = overrides.HistoryTurns ?? settings.HistoryTurns,
+            EmptyResponse = overrides.EmptyResponse ?? settings.EmptyResponse,
+            CitationMode = overrides.Citations ?? settings.CitationMode,
+            Citations = overrides.Citations is { } chosen ? chosen != AnswerCitationModes.None : settings.Citations,
+        };
+    }
+
+    /// <summary>The text with <c>[n]</c> at the end of each cited span, for <c>citations: inline</c> (L10, section 4).</summary>
+    internal static string Inline(string text, IReadOnlyList<CitationSpan> citations)
+    {
+        var result = new StringBuilder(text);
+        foreach (var span in citations.Where(span => span.Sources.Count > 0 && span.End >= 0 && span.End <= text.Length).OrderByDescending(span => span.End))
+        {
+            var end = span.End;
+            while (end > span.Start && end > 0 && char.IsPunctuation(text[end - 1]) && text[end - 1] is '.' or '!' or '?' or ';' or ':')
+            {
+                end--;
+            }
+
+            result.Insert(end, " " + string.Join(string.Empty, span.Sources.Select(source => $"[{source}]")));
+        }
+
+        return result.ToString();
+    }
+
+    private static SourceRef Ref(SuppliedSource source, IReadOnlyDictionary<string, string> refs) =>
+        new(source.Id, source.Kind, source.ChunkId, source.Document, source.DocumentName, source.Dataset, source.Pages, source.Positions, source.Score, source.SourceUrl, null)
+        {
+            Ref = source.ChunkId is { } chunk ? refs.GetValueOrDefault(chunk) : null,
+        };
 
     private async Task<(Prepared Prepared, IChatClient Client, Error? Failure)> ResolveAsync(AnswerRequest request, AnswerSettings settings, IReadOnlyList<SuppliedSource> sources, CancellationToken cancellationToken)
     {

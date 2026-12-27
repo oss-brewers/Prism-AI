@@ -168,7 +168,7 @@ Events (`text/event-stream`):
 | `answer.completed` | `{ "text", "citations", "sources", "unsupported": [], "completeness" }` |
 | `error` | A problem object (section 7) |
 
-With `"stream": false` the answer is `answer.completed`'s data, with `usage` beside it. With `"citations": "inline"`, `text` carries `[n]` markers at span ends.
+With `"stream": false` the answer is `answer.completed`'s data, with `usage` beside it. With `"citations": "inline"`, `text` carries `[n]` markers at span ends. As built in C5.2: completeness is `{ "partial", "bound" }`; `usage` has the answer call's tokens without `byFeature`; `answer.revised` and `unsupported` arrive with the answer check (C5.3).
 
 `POST /citations:attribute`
 

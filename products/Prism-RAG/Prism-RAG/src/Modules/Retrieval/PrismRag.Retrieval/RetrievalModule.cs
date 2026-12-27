@@ -84,11 +84,12 @@ public static class RetrievalModule
         services.TryAddSingleton(provider => provider.GetRequiredService<IOptions<RetrievalOptions>>().Value.Reading);
         services.TryAddScoped<IChunkReader, Reading.ChunkReader>();
         services.TryAddScoped<IRetrievalToolset, RetrievalToolset>();
-        services.TryAddScoped<IAnswerService>(provider => new Answers.AnswerService(provider.GetRequiredService<IRetrievalService>(), provider.GetRequiredService<PrismRag.Abstractions.Models.IModelResolver>(), provider.GetRequiredService<ICitationService>(), provider.GetService<PrismRag.Abstractions.Models.ITokenCounterProvider>()));
+        services.TryAddScoped<IAnswerService>(provider => new Answers.AnswerService(provider.GetRequiredService<IRetrievalService>(), provider.GetRequiredService<PrismRag.Abstractions.Models.IModelResolver>(), provider.GetRequiredService<ICitationService>(), provider.GetService<PrismRag.Abstractions.Models.ITokenCounterProvider>(), provider.GetService<PrismRag.Templates.Contracts.ITemplateResolver>()));
         services.AddDataProtection();
         services.TryAddScoped<IPassageRefs, Reading.PassageRefService>();
         services.TryAddScoped<IDatasetDirectory, DatasetDirectory>();
         services.AddEndpointModule<Endpoints.RetrievalEndpointModule>();
+        services.AddEndpointModule<Endpoints.AnswerEndpointModule>();
         services.AddEndpointModule<Endpoints.EvaluationEndpointModule>();
 
         // Citations (WP-4.5).

@@ -116,7 +116,11 @@ public sealed record CitationSpan(int Start, int End, IReadOnlyList<int> Sources
 /// <param name="Score">Its relevance when it was retrieved.</param>
 /// <param name="SourceUrl">Where it came from.</param>
 /// <param name="Text">The passage as the model was given it, which a reader sees beside the citation (FR-CHAT-007).</param>
-public sealed record SourceRef(int Id, string Kind, string? ChunkId, DocumentId? Document, string? DocumentName, DatasetId? Dataset, IReadOnlyList<int> Pages, object? Positions, double? Score, Uri? SourceUrl, string? Text);
+public sealed record SourceRef(int Id, string Kind, string? ChunkId, DocumentId? Document, string? DocumentName, DatasetId? Dataset, IReadOnlyList<int> Pages, object? Positions, double? Score, Uri? SourceUrl, string? Text)
+{
+    /// <summary>The passage's signed handle, for a passage retrieval gave.</summary>
+    public string? Ref { get; init; }
+}
 
 /// <summary>An answer with its citations as a structure beside its text, which carries no markers (design document 06, section 13).</summary>
 /// <param name="Text">The answer without its markers.</param>
