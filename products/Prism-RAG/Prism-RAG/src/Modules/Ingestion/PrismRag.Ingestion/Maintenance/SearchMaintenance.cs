@@ -628,7 +628,7 @@ internal sealed class SearchMaintenance(
             var generation = old.EmbeddingDimensions == dimensions ? document.ActiveGeneration + 1 : document.ActiveGeneration;
             if (generation != document.ActiveGeneration)
             {
-                await documents.BeginGenerationAsync(document.Id, generation, EffectiveConfiguration.From(found.ParsingMode).ConfigHash, cancellationToken).ConfigureAwait(false);
+                await documents.BeginGenerationAsync(document.Id, generation, EffectiveConfiguration.Of(found).ConfigHash, cancellationToken).ConfigureAwait(false);
             }
 
             planned.Add((document, old with { EmbeddingModel = name, EmbeddingDimensions = dimensions }, old, generation));

@@ -555,6 +555,8 @@ PrismRag.Abstractions.Documents.EnricherDescriptor.ProducesFields.get -> System.
 PrismRag.Abstractions.Documents.EnricherDescriptor.ProducesFields.init -> void
 PrismRag.Abstractions.Documents.EnricherDescriptor.RequiredCapabilities.get -> PrismRag.Abstractions.Models.ModelCapabilities
 PrismRag.Abstractions.Documents.EnricherDescriptor.RequiredCapabilities.init -> void
+PrismRag.Abstractions.Documents.EnricherDescriptor.Skills.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+PrismRag.Abstractions.Documents.EnricherDescriptor.Skills.init -> void
 PrismRag.Abstractions.Documents.EnricherDescriptor.WholeDocument.get -> bool
 PrismRag.Abstractions.Documents.EnricherDescriptor.WholeDocument.init -> void
 PrismRag.Abstractions.Documents.EnrichmentContext
@@ -1157,6 +1159,8 @@ PrismRag.Abstractions.Hosting.IPrincipalAccessor
 PrismRag.Abstractions.Hosting.IPrincipalAccessor.Current.get -> PrismRag.Abstractions.Access.KnowledgePrincipal?
 PrismRag.Abstractions.Hosting.IPrincipalDirectory
 PrismRag.Abstractions.Hosting.IPrincipalDirectory.ResolveAsync(PrismRag.SharedKernel.Ids.WorkspaceId tenant, System.Collections.Generic.IReadOnlyCollection<string!>! sourcePrincipals, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<string!>!>
+PrismRag.Abstractions.Hosting.ISkillScriptRunner
+PrismRag.Abstractions.Hosting.ISkillScriptRunner.RunAsync(PrismRag.Abstractions.Hosting.SkillScriptRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Text.Json.Nodes.JsonNode?>!
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.<Clone>$() -> PrismRag.Abstractions.Hosting.KnowledgeAuditRecord!
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.Action.get -> string!
@@ -1186,6 +1190,25 @@ PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.Tenant.get -> PrismRag.Shared
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.Tenant.init -> void
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.TraceId.get -> string?
 PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.TraceId.init -> void
+PrismRag.Abstractions.Hosting.SkillScriptRequest
+PrismRag.Abstractions.Hosting.SkillScriptRequest.<Clone>$() -> PrismRag.Abstractions.Hosting.SkillScriptRequest!
+PrismRag.Abstractions.Hosting.SkillScriptRequest.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Tenant, out string! Skill, out string! Version, out string! Path, out System.Text.Json.Nodes.JsonNode? Input) -> void
+PrismRag.Abstractions.Hosting.SkillScriptRequest.Equals(PrismRag.Abstractions.Hosting.SkillScriptRequest? other) -> bool
+PrismRag.Abstractions.Hosting.SkillScriptRequest.Input.get -> System.Text.Json.Nodes.JsonNode?
+PrismRag.Abstractions.Hosting.SkillScriptRequest.Input.init -> void
+PrismRag.Abstractions.Hosting.SkillScriptRequest.OpenFile.get -> System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.IO.Stream!>!>?
+PrismRag.Abstractions.Hosting.SkillScriptRequest.OpenFile.init -> void
+PrismRag.Abstractions.Hosting.SkillScriptRequest.Path.get -> string!
+PrismRag.Abstractions.Hosting.SkillScriptRequest.Path.init -> void
+PrismRag.Abstractions.Hosting.SkillScriptRequest.Skill.get -> string!
+PrismRag.Abstractions.Hosting.SkillScriptRequest.Skill.init -> void
+PrismRag.Abstractions.Hosting.SkillScriptRequest.SkillScriptRequest(PrismRag.SharedKernel.Ids.WorkspaceId Tenant, string! Skill, string! Version, string! Path, System.Text.Json.Nodes.JsonNode? Input) -> void
+PrismRag.Abstractions.Hosting.SkillScriptRequest.Tenant.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Hosting.SkillScriptRequest.Tenant.init -> void
+PrismRag.Abstractions.Hosting.SkillScriptRequest.Timeout.get -> System.TimeSpan
+PrismRag.Abstractions.Hosting.SkillScriptRequest.Timeout.init -> void
+PrismRag.Abstractions.Hosting.SkillScriptRequest.Version.get -> string!
+PrismRag.Abstractions.Hosting.SkillScriptRequest.Version.init -> void
 PrismRag.Abstractions.Messaging.DeadLetter
 PrismRag.Abstractions.Messaging.DeadLetter.<Clone>$() -> PrismRag.Abstractions.Messaging.DeadLetter!
 PrismRag.Abstractions.Messaging.DeadLetter.Attempts.get -> int
@@ -3018,6 +3041,9 @@ override PrismRag.Abstractions.Functions.FunctionDescriptor.ToString() -> string
 override PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.GetHashCode() -> int
 override PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.ToString() -> string!
+override PrismRag.Abstractions.Hosting.SkillScriptRequest.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Hosting.SkillScriptRequest.GetHashCode() -> int
+override PrismRag.Abstractions.Hosting.SkillScriptRequest.ToString() -> string!
 override PrismRag.Abstractions.Messaging.DeadLetter.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Messaging.DeadLetter.GetHashCode() -> int
 override PrismRag.Abstractions.Messaging.DeadLetter.ToString() -> string!
@@ -3514,6 +3540,8 @@ static PrismRag.Abstractions.Functions.FunctionDescriptor.operator !=(PrismRag.A
 static PrismRag.Abstractions.Functions.FunctionDescriptor.operator ==(PrismRag.Abstractions.Functions.FunctionDescriptor? left, PrismRag.Abstractions.Functions.FunctionDescriptor? right) -> bool
 static PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.operator !=(PrismRag.Abstractions.Hosting.KnowledgeAuditRecord? left, PrismRag.Abstractions.Hosting.KnowledgeAuditRecord? right) -> bool
 static PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.operator ==(PrismRag.Abstractions.Hosting.KnowledgeAuditRecord? left, PrismRag.Abstractions.Hosting.KnowledgeAuditRecord? right) -> bool
+static PrismRag.Abstractions.Hosting.SkillScriptRequest.operator !=(PrismRag.Abstractions.Hosting.SkillScriptRequest? left, PrismRag.Abstractions.Hosting.SkillScriptRequest? right) -> bool
+static PrismRag.Abstractions.Hosting.SkillScriptRequest.operator ==(PrismRag.Abstractions.Hosting.SkillScriptRequest? left, PrismRag.Abstractions.Hosting.SkillScriptRequest? right) -> bool
 static PrismRag.Abstractions.Messaging.DeadLetter.operator !=(PrismRag.Abstractions.Messaging.DeadLetter? left, PrismRag.Abstractions.Messaging.DeadLetter? right) -> bool
 static PrismRag.Abstractions.Messaging.DeadLetter.operator ==(PrismRag.Abstractions.Messaging.DeadLetter? left, PrismRag.Abstractions.Messaging.DeadLetter? right) -> bool
 static PrismRag.Abstractions.Messaging.EnqueueOptions.operator !=(PrismRag.Abstractions.Messaging.EnqueueOptions? left, PrismRag.Abstractions.Messaging.EnqueueOptions? right) -> bool
@@ -3545,6 +3573,7 @@ static PrismRag.Abstractions.Models.ModelFacts.operator ==(PrismRag.Abstractions
 static PrismRag.Abstractions.Models.ModelFeatures.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
 static PrismRag.Abstractions.Models.ModelFeatures.Compilation(string! kind) -> string!
 static PrismRag.Abstractions.Models.ModelFeatures.Enrich(string! enricher) -> string!
+static PrismRag.Abstractions.Models.ModelFeatures.Extract(string! template) -> string!
 static PrismRag.Abstractions.Models.ModelFeatures.IsKnown(string! feature) -> bool
 static PrismRag.Abstractions.Models.ModelFeatures.Prefixes.get -> System.Collections.Generic.IReadOnlyList<string!>!
 static PrismRag.Abstractions.Models.ModelTarget.IsStoredReference(string? text) -> bool
@@ -3843,6 +3872,7 @@ virtual PrismRag.Abstractions.Documents.CompilationContext.EmbeddingModel.get ->
 virtual PrismRag.Abstractions.Documents.CompilationContext.Plan.get -> PrismRag.Abstractions.Documents.CompilationPlan?
 virtual PrismRag.Abstractions.Documents.CompilationContext.ReadArtifactsAsync(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Abstractions.Documents.CompiledArtifact!>!
 virtual PrismRag.Abstractions.Documents.CompilationContext.WriteEdgeAsync(PrismRag.Abstractions.Documents.CompiledEdge! edge, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+virtual PrismRag.Abstractions.Documents.EnrichmentContext.Instructions.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 virtual PrismRag.Abstractions.Retrieval.RetrievalDelegate.Invoke(PrismRag.Abstractions.Retrieval.RetrievalContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 virtual PrismRag.Abstractions.Search.Filter.EqualityContract.get -> System.Type!
 virtual PrismRag.Abstractions.Search.Filter.Equals(PrismRag.Abstractions.Search.Filter? other) -> bool

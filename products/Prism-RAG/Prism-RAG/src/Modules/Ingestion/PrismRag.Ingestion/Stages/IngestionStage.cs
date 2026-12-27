@@ -22,6 +22,8 @@ internal static class IngestionStageTypes
     /// <summary>Enriches chunks with a model.</summary>
     public const string Transformer = "transformer";
 
+    public const string Extractor = "extractor";
+
     /// <summary>Compiles knowledge artifacts.</summary>
     public const string Compiler = "compiler";
 

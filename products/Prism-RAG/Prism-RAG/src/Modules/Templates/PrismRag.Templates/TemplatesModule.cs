@@ -45,6 +45,8 @@ public static class TemplatesModule
         services.AddScoped<TemplateValidator>();
         services.AddScoped<TemplateCatalogue>();
         services.AddScoped<TemplateService>();
+        services.AddScoped<Extraction.ExtractionRunner>();
+        services.TryAddScoped<IExtractionService>(provider => provider.GetRequiredService<Extraction.ExtractionRunner>());
         foreach (var rule in typeof(ITemplateRule).Assembly.GetTypes().Where(type => type is { IsClass: true, IsAbstract: false } && typeof(ITemplateRule).IsAssignableFrom(type)))
         {
             services.AddScoped(typeof(ITemplateRule), rule);

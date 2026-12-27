@@ -111,7 +111,7 @@ internal sealed class IngestionJobHandler(
             return JobOutcome.Cancelled;
         }
 
-        var configuration = EffectiveConfiguration.From(document.ParsingMode);
+        var configuration = EffectiveConfiguration.Of(document);
         var pipelineRef = pipelines.RefFor(configuration);
         if (pipelines.Plan(configuration) is not { } plan || !stageRegistry.Covers(plan))
         {

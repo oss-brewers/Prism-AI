@@ -202,10 +202,59 @@ internal static class BuiltInStagePlan
             return null;
         }
 
-        return [.. StageTypes.Select(type => new PlannedStage(IdOf(type), type, Settings(type, mode) ?? EmptySettings))];
+        var plan = StageTypes.Select(type => new PlannedStage(IdOf(type), type, Settings(type, mode) ?? EmptySettings)).ToList();
+        if (configuration.Extractions.Count > 0)
+        {
+            // The extract stage (C4.7) runs after the enrichments and before the index, with the templates the ingestion
+            // template names, and the schema of the dataset's metadata fields for builtin/metadata-fields.
+            var extract = new JsonObject { ["templates"] = new JsonArray([.. configuration.Extractions.Select(reference => (JsonNode?)JsonValue.Create(reference))]) };
+            if (MetadataSchema(mode.Enrichment) is { } schema)
+            {
+                extract["metadataSchema"] = schema;
+            }
+
+            plan.Insert(plan.FindIndex(stage => stage.NodeType == IngestionStageTypes.Indexer), new PlannedStage("extract", IngestionStageTypes.Extractor, JsonSerializer.SerializeToElement(extract)));
+        }
+
+        return plan;
     }
 
     private static JsonElement EmptySettings { get; } = JsonSerializer.SerializeToElement(new JsonObject());
+
+    /// <summary>The output schema of <c>builtin/metadata-fields</c> for a dataset: an object of its metadata fields, each typed and described.</summary>
+    public static JsonObject? MetadataSchema(EnrichmentSettings? enrichment)
+    {
+        if (enrichment?.MetadataFields is not { Count: > 0 } fields)
+        {
+            return null;
+        }
+
+        var properties = new JsonObject();
+        foreach (var field in fields)
+        {
+            var property = field.Type switch
+            {
+                "number" => new JsonObject { ["type"] = "number" },
+                "boolean" => new JsonObject { ["type"] = "boolean" },
+                "list" => new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" } },
+                _ => new JsonObject { ["type"] = "string" },
+            };
+            if (field.Description is { Length: > 0 } description)
+            {
+                property["description"] = description;
+            }
+
+            if (field.Values is { Count: > 0 } values && field.Type is "text" or "list")
+            {
+                var target = field.Type == "list" ? (JsonObject)property["items"]! : property;
+                target["enum"] = new JsonArray([.. values.Select(value => (JsonNode?)JsonValue.Create(value))]);
+            }
+
+            properties[field.Name] = property;
+        }
+
+        return new JsonObject { ["type"] = "object", ["properties"] = properties };
+    }
 
     // The stage's id, as the built-in pipelines named their nodes.
     private static string IdOf(string type) => type switch

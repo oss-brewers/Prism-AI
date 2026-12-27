@@ -582,7 +582,11 @@ public enum DocumentIngestionStatus
 /// <param name="ParsingMode">Its dataset's parsing settings, with the document's own parser settings in place of its dataset's (FR-ING-008).</param>
 /// <param name="EmbeddingModel">Its dataset's embedding model.</param>
 /// <param name="StorageKey">The blob key of its content in the blob store.</param>
-public sealed record IngestibleDocument(DocumentId Id, DatasetId Dataset, string Name, string MediaType, long SizeBytes, string Sha256, string Status, int ActiveGeneration, ParsingMode ParsingMode, string EmbeddingModel, string StorageKey);
+public sealed record IngestibleDocument(DocumentId Id, DatasetId Dataset, string Name, string MediaType, long SizeBytes, string Sha256, string Status, int ActiveGeneration, ParsingMode ParsingMode, string EmbeddingModel, string StorageKey)
+{
+    /// <summary>The extraction templates its ingestion template names, pinned (C4.7); empty for a dataset that ingests with its parsing mode.</summary>
+    public IReadOnlyList<string> Extractions { get; init; } = [];
+}
 
 /// <summary>
 /// The documents as ingestion sees them (WP-3.10): it reads them, mirrors the state of their latest run on them, and

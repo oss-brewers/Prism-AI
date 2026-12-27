@@ -296,6 +296,10 @@ public static class ModelFeatures
     /// <param name="enricher">The enricher's id.</param>
     public static string Enrich(string enricher) => $"ingestion.enrich.{enricher}";
 
+    /// <summary>The feature of an extraction by a template (L06, section 1.4).</summary>
+    /// <param name="template">The extraction template's name.</param>
+    public static string Extract(string template) => $"ingestion.extract.{template}";
+
     /// <summary>The feature of a compiler: <c>compilation.&lt;kind&gt;</c>.</summary>
     /// <param name="kind">The compiled artifact's kind.</param>
     public static string Compilation(string kind) => $"compilation.{kind}";

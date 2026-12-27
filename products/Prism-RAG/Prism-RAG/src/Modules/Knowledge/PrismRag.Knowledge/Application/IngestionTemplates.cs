@@ -526,7 +526,7 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
         var oldModes = new List<string>();
         foreach (var document in before)
         {
-            oldModes.Add(IngestionTemplateMapping.Canonical(await EffectiveModeAsync(dataset.Id, dataset.ParsingMode, document, cancellationToken).ConfigureAwait(false)));
+            oldModes.Add(Fingerprint(await EffectiveAsync(dataset.Id, dataset.ParsingMode, document, cancellationToken).ConfigureAwait(false)));
         }
 
         var existing = await context.DatasetTemplatePins.Where(pin => pin.DatasetId == dataset.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -546,8 +546,8 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
         var affected = 0;
         for (var index = 0; index < before.Count; index++)
         {
-            var mode = await EffectiveModeAsync(dataset.Id, dataset.ParsingMode, before[index], cancellationToken).ConfigureAwait(false);
-            affected += IngestionTemplateMapping.Canonical(mode) == oldModes[index] ? 0 : 1;
+            var effective = await EffectiveAsync(dataset.Id, dataset.ParsingMode, before[index], cancellationToken).ConfigureAwait(false);
+            affected += Fingerprint(effective) == oldModes[index] ? 0 : 1;
         }
 
         return new DatasetTemplatesResponse([.. resolved.Select((template, index) => Dto(index, template))], affected);
@@ -557,12 +557,16 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
     /// The parsing mode a document ingests as (L05, section 1): its own pin, else the first of its dataset's pins whose
     /// <c>match</c> accepts it (the last when none does), else its dataset's parsing mode.
     /// </summary>
-    public async Task<ParsingMode> EffectiveModeAsync(DatasetId dataset, ParsingMode legacy, DocumentForMatch document, CancellationToken cancellationToken)
+    public async Task<ParsingMode> EffectiveModeAsync(DatasetId dataset, ParsingMode legacy, DocumentForMatch document, CancellationToken cancellationToken) =>
+        (await EffectiveAsync(dataset, legacy, document, cancellationToken).ConfigureAwait(false)).Mode;
+
+    /// <summary>The parsing mode a document ingests as, and the extraction templates its ingestion template names (C4.7).</summary>
+    public async Task<(ParsingMode Mode, IReadOnlyList<string> Extractions)> EffectiveAsync(DatasetId dataset, ParsingMode legacy, DocumentForMatch document, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(document);
         if (document.TemplateVersionId is { } own && await templates.GetAsync(new TemplateVersionId(own), cancellationToken).ConfigureAwait(false) is { IsSuccess: true } pinned)
         {
-            return ModeOf(pinned.Value);
+            return (ModeOf(pinned.Value), ExtractionsOf(pinned.Value));
         }
 
         var pins = await PinsAsync(dataset, cancellationToken).ConfigureAwait(false);
@@ -583,8 +587,17 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
             }
         }
 
-        return chosen is null ? legacy : ModeOf(chosen);
+        return chosen is null ? (legacy, []) : (ModeOf(chosen), ExtractionsOf(chosen));
     }
+
+    // What decides a document's configuration: its mode and the extractions, as text to compare.
+    private static string Fingerprint((ParsingMode Mode, IReadOnlyList<string> Extractions) effective) =>
+        IngestionTemplateMapping.Canonical(effective.Mode) + "|" + string.Join(',', effective.Extractions);
+
+    private static IReadOnlyList<string> ExtractionsOf(ResolvedTemplate template) =>
+        template.Document.TryGetProperty("stages", out var stages) && stages.TryGetProperty("extract", out var extract) && extract.ValueKind == JsonValueKind.Array
+            ? [.. extract.EnumerateArray().Where(reference => reference.ValueKind == JsonValueKind.String).Select(reference => reference.GetString()!)]
+            : [];
 
     /// <inheritdoc />
     public async Task<TemplateDataset?> FindAsync(string nameOrId, CancellationToken cancellationToken)

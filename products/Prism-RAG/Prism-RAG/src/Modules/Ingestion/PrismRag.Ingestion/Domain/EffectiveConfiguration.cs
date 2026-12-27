@@ -26,7 +26,28 @@ internal sealed record EffectiveConfiguration(ParsingMode Mode)
     private static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web);
 
     /// <summary>The hash: SHA-256 of the canonical JSON of the mode, in lower-case hexadecimal.</summary>
-    public string ConfigHash { get; } = Hash(Mode);
+    /// <summary>The extraction templates the document's ingestion template names, pinned (C4.7).</summary>
+    public IReadOnlyList<string> Extractions { get; init; } = [];
+
+    /// <summary>
+    /// The hash of the configuration: of the mode, as it always was, and of the extractions when there are any, so that a
+    /// configuration without them keeps its hash.
+    /// </summary>
+    public string ConfigHash => Extractions.Count == 0 ? Hash(Mode) : HashJson(WithExtractions(Mode, Extractions));
+
+    /// <summary>The configuration a document ingests with.</summary>
+    public static EffectiveConfiguration Of(IngestibleDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        return From(document.ParsingMode) with { Extractions = document.Extractions };
+    }
+
+    private static JsonNode WithExtractions(ParsingMode mode, IReadOnlyList<string> extractions)
+    {
+        var node = JsonSerializer.SerializeToNode(mode, _options)!;
+        node["extract"] = new JsonArray([.. extractions.Select(reference => (JsonNode?)JsonValue.Create(reference))]);
+        return node;
+    }
 
     /// <summary>The dataset's mode with the document's overrides applied.</summary>
     public static EffectiveConfiguration From(ParsingMode dataset, DocumentOverrides? document = null)

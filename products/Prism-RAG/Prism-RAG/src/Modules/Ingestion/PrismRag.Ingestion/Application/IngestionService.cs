@@ -220,7 +220,7 @@ internal sealed class IngestionService(
         var created = new List<IngestionRun>();
         foreach (var document in found)
         {
-            var configuration = EffectiveConfiguration.From(document.ParsingMode);
+            var configuration = EffectiveConfiguration.Of(document);
             var run = IngestionRun.Queue(_ids.NewGuid(), current, dataset, document.Id, trigger, pipelines.RefFor(configuration), configuration.ConfigHash, document.ActiveGeneration + 1, now);
             Context.Runs.Add(run);
             recorder.Log(run, "info", null, $"Queued ({trigger}).", now);
@@ -276,7 +276,7 @@ internal sealed class IngestionService(
         {
             foreach (var document in await documents.FindAsync(dataset, batch, cancellationToken).ConfigureAwait(false))
             {
-                if (EffectiveConfiguration.From(document.ParsingMode).ConfigHash != latest[document.Id])
+                if (EffectiveConfiguration.Of(document).ConfigHash != latest[document.Id])
                 {
                     changed.Add(document.Id);
                 }

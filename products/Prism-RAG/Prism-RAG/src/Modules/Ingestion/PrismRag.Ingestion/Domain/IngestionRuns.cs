@@ -52,6 +52,7 @@ internal static class IngestionStages
     public const string Parse = "parse";
     public const string Chunk = "chunk";
     public const string Enrich = "enrich";
+    public const string Extract = "extract";
     public const string Compile = "compile";
     public const string Index = "index";
 
@@ -61,6 +62,7 @@ internal static class IngestionStages
         "begin" => Begin,
         "parser" => Parse,
         "transformer" => Enrich,
+        "extractor" => Extract,
         "compiler" => Compile,
         "indexer" => Index,
         _ when nodeType.StartsWith("chunker", StringComparison.Ordinal) => Chunk,

@@ -41,6 +41,7 @@ public static class IngestionModule
         services.AddSingleton<IIngestionStage>(new ChunkStage(IngestionStageTypes.TokenChunker, "token"));
         services.AddSingleton<IIngestionStage>(new ChunkStage(IngestionStageTypes.TitleChunker, "title"));
         services.AddSingleton<IIngestionStage>(new EnrichStage());
+        services.AddSingleton<IIngestionStage>(new ExtractStage());
         services.AddSingleton<IIngestionStage>(new CompileStage());
         services.AddSingleton<IIngestionStage>(new IndexStage());
         services.TryAddSingleton(provider => new Stages.IngestionStageRegistry(provider.GetServices<Stages.IIngestionStage>()));
