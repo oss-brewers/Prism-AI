@@ -187,14 +187,17 @@ public sealed class TeamCompiler : IDesignCompiler
         var members = document.Nodes.Where(n => RoleOf(input, n) == "member").OrderBy(n => n.Id, StringComparer.Ordinal).ToList();
         var combine = document.Nodes.FirstOrDefault(n => RoleOf(input, n) == "combine");
         var branches = members.Select(m => new FlowPlanNode(m.Id, "agent", "1") { Config = JsonSerializer.SerializeToElement(AgentConfig(Member(input, m), "{{sys.query}}")), References = [Ref(Member(input, m))] });
-        builder.Node("begin", "begin", new { mode = "task" })
-            .Node("members", "parallel", new { waitFor = "all" }, body: FlowPlanBuilder.Body(branches, []))
-            .Edge("begin", "members");
-        var outputs = string.Join("\n\n", members.Select(m => $"{m.Id}: {{{{members.results.{m.Id}.text}}}}"));
         var rule = combine is null ? "concatenate" : AgentCompiler.Text(combine.Config, "rule") ?? "concatenate";
-        if (combine is not null && AgentCompiler.Text(combine.Config, "design") is { Length: > 0 })
+        var judged = combine is not null && AgentCompiler.Text(combine.Config, "design") is { Length: > 0 };
+
+        // The members' outputs are read where they are, inside the Parallel; with the rule first it goes on at the first answer.
+        builder.Node("begin", "begin", new { mode = "task" })
+            .Node("members", "parallel", new { waitFor = !judged && rule == "first" ? "first" : "all" }, body: FlowPlanBuilder.Body(branches, []))
+            .Edge("begin", "members");
+        var outputs = string.Join("\n\n", members.Select(m => $"{m.Id}: {{{{{m.Id}.text}}}}"));
+        if (judged)
         {
-            var judge = Member(input, combine);
+            var judge = Member(input, combine!);
             builder.Node("combine", "agent", AgentConfig(judge, outputs), [Ref(judge)]);
         }
         else
@@ -202,10 +205,12 @@ public sealed class TeamCompiler : IDesignCompiler
             switch (rule)
             {
                 case "first":
-                    builder.Node("combine", "variable-aggregator", new { sources = members.Select(m => $"{{{{members.results.{m.Id}.text}}}}").ToArray() });
+                    builder.Node("combine", "variable-aggregator", new { sources = members.Select(m => $"{{{{{m.Id}.text}}}}").ToArray() })
+                        .Node("result", "message", new { text = "{{combine.value}}" }).Edge("combine", "result");
                     break;
                 case "vote":
-                    builder.Node("combine", "list-operations", new { operation = "mode", input = "{{members.results}}" });
+                    builder.Node("combine", "list-operations", new { operation = "mode", items = members.Select(m => $"{{{{{m.Id}.text}}}}").ToArray() })
+                        .Node("result", "message", new { text = "{{combine.first}}" }).Edge("combine", "result");
                     break;
                 default:
                     builder.Node("combine", "text", new { operation = "merge", text = outputs });
@@ -217,6 +222,10 @@ public sealed class TeamCompiler : IDesignCompiler
         return builder.Build();
     }
 
+    // A group's transcript starts with the task.
+    private static readonly string[] OpeningTranscript = ["{{sys.query}}"];
+
+    // STU-DEP-9: the group pattern runs as a Studio flow until Prism-Agents has it as a tested orchestration.
     private static FlowPlan Group(CompilationInput input)
     {
         var document = input.Document;
@@ -226,13 +235,15 @@ public sealed class TeamCompiler : IDesignCompiler
         var manager = document.Nodes.FirstOrDefault(n => RoleOf(input, n) == "manager");
         builder.Variables = new CanvasVariables
         {
-            Conversation = [new CanvasVariable("transcript", NodeValueTypes.Array), new CanvasVariable("turn", NodeValueTypes.Number), new CanvasVariable("done", NodeValueTypes.Boolean)],
+            Conversation = [new CanvasVariable("transcript", NodeValueTypes.Array), new CanvasVariable("turn", NodeValueTypes.Number)],
         };
 
-        // The body: the manager names the next speaker; a switch sends the turn to that member; the transcript and the turn are updated.
+        // The body: the manager names the next speaker (round-robin without one); a switch sends the turn to that member, whose
+        // answer is appended to the transcript as the turn is counted. A manager agent answers with the fields speaker and done.
         var body = new List<FlowPlanNode>();
         var edges = new List<CanvasEdge>();
         var managerDesign = manager is not null && AgentCompiler.Text(manager.Config, "design") is { Length: > 0 } ? Member(input, manager) : null;
+        var said = managerDesign is null ? "next" : "next.structured";
         body.Add(managerDesign is null
             ? new FlowPlanNode("next", "data-operations", "1") { Config = JsonSerializer.SerializeToElement(new { operation = "round-robin", over = members.Select(m => m.Id).ToArray(), turn = "{{conv.turn}}" }) }
             : new FlowPlanNode("next", "agent", "1")
@@ -242,32 +253,32 @@ public sealed class TeamCompiler : IDesignCompiler
             });
         body.Add(new FlowPlanNode("speaker", "switch", "1")
         {
-            Config = JsonSerializer.SerializeToElement(new { cases = members.Select(m => new { name = m.Id, rule = new { left = "{{next.speaker}}", @operator = "equals", right = m.Id } }).ToArray() }),
+            Config = JsonSerializer.SerializeToElement(new { cases = members.Select(m => new { name = m.Id, rule = new { left = $"{{{{{said}.speaker}}}}", @operator = "equals", right = m.Id } }).ToArray() }),
         });
         edges.Add(new CanvasEdge("next", "speaker"));
         foreach (var member in members)
         {
             var design = Member(input, member);
+            var record = $"record-{member.Id}";
             body.Add(new FlowPlanNode(member.Id, "agent", "1") { Config = JsonSerializer.SerializeToElement(AgentConfig(design, "{{conv.transcript | json}}")), References = [Ref(design)] });
+            body.Add(new FlowPlanNode(record, "variable-assigner", "1")
+            {
+                Config = JsonSerializer.SerializeToElement(new
+                {
+                    assignments = new object[]
+                    {
+                        new { variable = "conv.transcript", operation = "append", value = $"{{{{{member.Id}.text}}}}" },
+                        new { variable = "conv.turn", operation = "add", value = 1 },
+                    },
+                }),
+            });
             edges.Add(new CanvasEdge("speaker", member.Id) { Port = member.Id });
-            edges.Add(new CanvasEdge(member.Id, "record"));
+            edges.Add(new CanvasEdge(member.Id, record));
         }
 
-        body.Add(new FlowPlanNode("record", "variable-assigner", "1")
-        {
-            Config = JsonSerializer.SerializeToElement(new
-            {
-                assignments = new object[]
-                {
-                    new { variable = "conv.transcript", operation = "append", value = "{{record.input}}" },
-                    new { variable = "conv.turn", operation = "add", value = 1 },
-                    new { variable = "conv.done", operation = "set", value = "{{next.done}}" },
-                },
-            }),
-        });
         builder.Node("begin", "begin", new { mode = "task" })
-            .Node("start", "variable-assigner", new { assignments = new object[] { new { variable = "conv.transcript", operation = "set", value = "{{sys.query}}" }, new { variable = "conv.turn", operation = "set", value = 0 } } })
-            .Node("turns", "loop", new { maxCount = maxTurns, until = new { any = new object[] { new { left = "{{conv.done}}", @operator = "equals", right = true }, new { left = "{{conv.turn}}", @operator = "gte", right = maxTurns } } } },
+            .Node("start", "variable-assigner", new { assignments = new object[] { new { variable = "conv.transcript", operation = "set", value = OpeningTranscript }, new { variable = "conv.turn", operation = "set", value = 0 } } })
+            .Node("turns", "loop", new { maxCount = maxTurns, until = new { any = new object[] { new { left = $"{{{{{said}.done}}}}", @operator = "equals", right = true }, new { left = "{{conv.turn}}", @operator = "gte", right = maxTurns } } } },
                 body: FlowPlanBuilder.Body(body, edges))
             .Node("result", "message", new { text = "{{conv.transcript | last}}" })
             .Edge("begin", "start").Edge("start", "turns").Edge("turns", "result");

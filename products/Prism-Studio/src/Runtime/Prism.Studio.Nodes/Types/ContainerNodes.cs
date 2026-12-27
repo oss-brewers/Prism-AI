@@ -445,7 +445,8 @@ public sealed class ParallelContainerCompiler : IContainerNodeCompiler
         return false;
     }
 
-    // The join: marks the branches each last node ends; when all are done, applies the error policy or writes the outputs.
+    // The join: marks the branches each last node ends; when all are done (with waitFor first, when the first ends well), applies
+    // the error policy or writes the outputs.
     private sealed class Join(string id, CanvasNode parallel, int branches, IReadOnlyDictionary<string, IReadOnlyList<int>> branchesOf, IServiceProvider services, CanvasNodePlacement? placement) : Executor<NodeActivation>(id), IResettableExecutor
     {
         /// <summary>Ready for another run: it keeps nothing of a run but in the workflow's state.</summary>
@@ -455,6 +456,8 @@ public sealed class ParallelContainerCompiler : IContainerNodeCompiler
 
         private readonly ErrorPolicy _policy = ErrorPolicy.FromConfig(parallel.Config);
 
+        private readonly bool _first = parallel.Config.ValueKind == JsonValueKind.Object && parallel.Config.TryGetProperty("waitFor", out var wait) && wait.ValueKind == JsonValueKind.String && wait.GetString() == "first";
+
         public override async ValueTask HandleAsync(NodeActivation message, IWorkflowContext context, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(message);
@@ -462,16 +465,23 @@ public sealed class ParallelContainerCompiler : IContainerNodeCompiler
             var stored = await context.ReadStateAsync<JsonElement>(parallel.Id, StateScope, cancellationToken).ConfigureAwait(false);
             var done = stored.ValueKind == JsonValueKind.Object && stored.TryGetProperty("done", out var list) ? list.EnumerateArray().Select(item => item.GetInt32()).ToHashSet() : [];
             var failed = stored.ValueKind == JsonValueKind.Object && stored.TryGetProperty("failed", out var flag) && flag.GetBoolean();
+            var went = stored.ValueKind == JsonValueKind.Object && stored.TryGetProperty("went", out var gone) && gone.GetBoolean();
             done.UnionWith(branchesOf.GetValueOrDefault(message.FromNodeId, []));
             failed |= message.Port == ErrorPolicy.ErrorPort;
             var complete = done.Count >= branches;
 
+            // With waitFor first the Parallel goes on when the first branch ends well, once; the rest end without it.
+            var go = _first ? !went && (message.Port != ErrorPolicy.ErrorPort || complete) : complete;
+
             // Once complete, the state starts over, so that a Parallel inside a Loop joins its branches again each round.
-            await context.QueueStateUpdateAsync(parallel.Id, JsonSerializer.SerializeToElement(complete ? new { done = Array.Empty<int>(), failed = false } : new { done = done.Order().ToArray(), failed }), StateScope, cancellationToken).ConfigureAwait(false);
-            if (!complete)
+            await context.QueueStateUpdateAsync(parallel.Id, JsonSerializer.SerializeToElement(complete ? new { done = Array.Empty<int>(), failed = false, went = false } : new { done = done.Order().ToArray(), failed, went = went || go }), StateScope, cancellationToken).ConfigureAwait(false);
+            if (!go)
             {
                 return;
             }
+
+            // A first branch that ended well goes on whatever the others do.
+            failed = _first ? message.Port == ErrorPolicy.ErrorPort : failed;
 
             var (variables, references) = Containers.Resolver(context, services, placement);
             if (failed)

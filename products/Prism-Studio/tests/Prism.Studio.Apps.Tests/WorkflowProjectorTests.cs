@@ -135,9 +135,14 @@ public sealed class WorkflowProjectorTests
     {
         var events = await Flows.ProjectAsync(Flows.Tables()["agent"]);
 
-        events.Select(e => e.Type).Should().ContainInOrder("run.started", "node.started", "agent.delegated", "run.suspended", "run.resumed", "node.completed", "run.completed");
+        events.Select(e => e.Type).Should().ContainInOrder("run.started", "node.started", "agent.delegated", "run.suspended", "run.resumed", "node.completed", "agent.returned", "run.completed");
         var delegated = events.Single(e => e.Type == "agent.delegated").Data;
         (delegated.GetProperty("nodeId").GetString(), delegated.GetProperty("childRunId").GetString()).Should().Be(("ask", "wf-abc"));
+
+        // T7.7: the member's return names its run and what it spent, so a team's run shows who did what at what cost.
+        var returned = events.Single(e => e.Type == "agent.returned").Data;
+        (returned.GetProperty("nodeId").GetString(), returned.GetProperty("childRunId").GetString(), returned.GetProperty("status").GetString()).Should().Be(("ask", "wf-abc", "Completed"));
+        (returned.GetProperty("usage").GetProperty("inputTokens").GetInt64(), returned.GetProperty("cost").GetDecimal()).Should().Be((30L, 0.01m));
         events.Single(e => e.Type == "message.completed").Data.GetProperty("text").GetString().Should().Be("The claim is valid.");
     }
 

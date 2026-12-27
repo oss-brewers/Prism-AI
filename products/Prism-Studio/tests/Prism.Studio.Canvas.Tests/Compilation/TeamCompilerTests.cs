@@ -136,7 +136,9 @@ public sealed class TeamCompilerTests
         loop.Body.Nodes.Single(n => n.Id == "speaker").Type.Should().Be("switch");
         loop.Body.Edges.Should().Contain(e => e.From == "speaker" && e.To == "m2" && e.Port == "m2");
         byAgent.Entry!.FlowPlan!.Graph.Nodes.Single(n => n.Id == "turns").Body!.Nodes.Single(n => n.Id == "next").Type.Should().Be("agent");
-        byRule.Entry.FlowPlan.Variables.Conversation.Select(v => v.Key).Should().Equal("transcript", "turn", "done");
+        byRule.Entry.FlowPlan.Variables.Conversation.Select(v => v.Key).Should().Equal("transcript", "turn");
+        loop.Body.Nodes.Single(n => n.Id == "record-m2").Config.GetProperty("assignments")[0].GetProperty("value").GetString().Should().Be("{{m2.text}}");
+        byAgent.Entry.FlowPlan.Graph.Nodes.Single(n => n.Id == "turns").Config.GetProperty("until").GetRawText().Should().Contain("{{next.structured.done}}");
     }
 
     [Fact]

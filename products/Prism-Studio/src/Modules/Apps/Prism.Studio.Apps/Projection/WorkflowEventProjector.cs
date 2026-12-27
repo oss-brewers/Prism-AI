@@ -11,7 +11,7 @@ namespace Prism.Studio.Apps.Projection;
 /// with the identifiers and the resumption rules of <see cref="AgentsEventProjector"/>, so that a client cannot tell from the stream which component
 /// runs its app. The node pack's events (<c>custom.node-*</c>) become <c>node.*</c> and <c>attachment</c>; an agent's updates become content
 /// attributed to their node, with an identifier where the instance stored them, so that a reconnection resumes after the last one it had; a question on <c>input:&lt;node&gt;</c> becomes <c>input.requested</c>; a gate's approval <c>approval.*</c>; an agent
-/// node's run <c>agent.delegated</c>; a park <c>run.suspended</c> with the text so far; the end <c>usage</c>, <c>message.completed</c> and
+/// node's run <c>agent.delegated</c>, and its end <c>agent.returned</c> with what the member spent (T7.7); a park <c>run.suspended</c> with the text so far; the end <c>usage</c>, <c>message.completed</c> and
 /// <c>run.completed</c>, or <c>run.failed</c> or <c>run.cancelled</c>. For a follower (<see cref="ProjectionContext.IncludeInternal"/>) the
 /// conversation variables the run set come as <c>conversation.variables</c> when it parks or ends.
 /// </summary>
@@ -38,6 +38,9 @@ public sealed class WorkflowEventProjector : IEventProjector
         public decimal? Cost { get; set; }
 
         public Dictionary<string, JsonElement> Variables { get; } = new(StringComparer.Ordinal);
+
+        // The agent nodes whose child runs started, by node, with each child's run: a team's members (T7.7).
+        public Dictionary<string, string?> Delegated { get; } = new(StringComparer.Ordinal);
     }
 
     /// <summary>The node a Prism AI Workflow executor or port belongs to: <c>&lt;type&gt;:&lt;node&gt;</c>, <c>&lt;type&gt;:&lt;node&gt;:&lt;role&gt;</c>,
@@ -136,18 +139,33 @@ public sealed class WorkflowEventProjector : IEventProjector
                     }
                 }
 
-                return [("node.completed", Data(new
+                var completedNode = Text(properties, "NodeId");
+                var nodeUsage = usage.ValueKind == JsonValueKind.Object ? new { inputTokens = Number(usage, "InputTokens"), outputTokens = Number(usage, "OutputTokens") } : null;
+                List<(string, JsonElement)> completedEvents =
+                [
+                    ("node.completed", Data(new { nodeId = completedNode, port = Text(properties, "Port"), durationMs = Duration(properties, "Duration"), usage = nodeUsage })),
+                ];
+
+                // A member of a team that comes back: who it was, how it ended and what it spent, so a run shows who did what at what cost.
+                if (completedNode is not null && turn.Delegated.Remove(completedNode, out var childRun))
                 {
-                    nodeId = Text(properties, "NodeId"),
-                    port = Text(properties, "Port"),
-                    durationMs = Duration(properties, "Duration"),
-                    usage = usage.ValueKind == JsonValueKind.Object ? new { inputTokens = Number(usage, "InputTokens"), outputTokens = Number(usage, "OutputTokens") } : null,
-                }))];
+                    var cost = usage.ValueKind == JsonValueKind.Object && usage.TryGetProperty("Cost", out var spent) && spent.ValueKind == JsonValueKind.Number ? spent.GetDecimal() : (decimal?)null;
+                    completedEvents.Add(("agent.returned", Data(new { nodeId = completedNode, childRunId = childRun, status = "Completed", usage = nodeUsage, cost })));
+                }
+
+                return completedEvents;
             case "custom.node-failed":
-                return [("node.failed", Data(new
+                var failedNode = Text(properties, "NodeId");
+                List<(string, JsonElement)> failedEvents =
+                [
+                    ("node.failed", Data(new { nodeId = failedNode, code = Text(properties, "Code"), message = content ? Text(properties, "Message") : null, handled = Flag(properties, "Handled") })),
+                ];
+                if (failedNode is not null && turn.Delegated.Remove(failedNode, out var failedRun))
                 {
-                    nodeId = Text(properties, "NodeId"), code = Text(properties, "Code"), message = content ? Text(properties, "Message") : null, handled = Flag(properties, "Handled"),
-                }))];
+                    failedEvents.Add(("agent.returned", Data(new { nodeId = failedNode, childRunId = failedRun, status = "Failed" })));
+                }
+
+                return failedEvents;
             case "custom.node-attachment":
                 return [("attachment", Data(new
                 {
@@ -172,7 +190,7 @@ public sealed class WorkflowEventProjector : IEventProjector
                 turn.Result = Text(p, "result");
                 return [];
             case "request.pending":
-                return Request(p, content);
+                return Request(p, content, turn);
             case "request.answered" when Text(p, "portId") is { } answered && answered.StartsWith("input:", StringComparison.Ordinal):
                 return [("input.received", Data(new { requestId = Text(p, "requestId"), answeredBy = Text(p, "actor") }))];
             case "approval.requested":
@@ -208,7 +226,7 @@ public sealed class WorkflowEventProjector : IEventProjector
         }
     }
 
-    private static List<(string Type, JsonElement Data)> Request(JsonElement p, bool content)
+    private static List<(string Type, JsonElement Data)> Request(JsonElement p, bool content, Turn turn)
     {
         var port = Text(p, "portId") ?? string.Empty;
         var data = p.ValueKind == JsonValueKind.Object && p.TryGetProperty("data", out var d) ? d : default;
@@ -224,7 +242,14 @@ public sealed class WorkflowEventProjector : IEventProjector
 
         if (port.StartsWith("agent.", StringComparison.Ordinal) && port.EndsWith("/run", StringComparison.Ordinal))
         {
-            return [("agent.delegated", Data(new { nodeId = NodeOf(port), childRunId = Text(data, "run") ?? Text(data, "Run") }))];
+            var member = NodeOf(port);
+            var child = Text(data, "run") ?? Text(data, "Run");
+            if (member is not null)
+            {
+                turn.Delegated[member] = child;
+            }
+
+            return [("agent.delegated", Data(new { nodeId = member, childRunId = child }))];
         }
 
         return [];

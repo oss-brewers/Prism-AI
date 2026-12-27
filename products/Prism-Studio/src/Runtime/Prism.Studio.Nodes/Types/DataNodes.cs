@@ -138,6 +138,23 @@ public sealed class DataOperationsNodeFactory() : FlowNodeFactory(TypeIdValue)
     /// <summary>The node's type.</summary>
     public const string TypeIdValue = "data-operations";
 
+    /// <summary>The operation that names whose turn it is among <c>over</c> at the round <c>turn</c>, for a group team (T7.7).</summary>
+    public const string RoundRobinOperation = "round-robin";
+
+    /// <summary>The member whose turn it is: the item of <paramref name="over"/> at <paramref name="turn"/>, counted round and round; null when there is none.</summary>
+    public static string? RoundRobin(JsonElement over, JsonElement turn)
+    {
+        var members = over.ValueKind == JsonValueKind.Array ? over.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String).Select(item => item.GetString()!).ToList() : [];
+        if (members.Count == 0)
+        {
+            return null;
+        }
+
+        var round = turn.ValueKind == JsonValueKind.Number && turn.TryGetInt64(out var number) ? number
+            : turn.ValueKind == JsonValueKind.String && long.TryParse(turn.GetString(), System.Globalization.CultureInfo.InvariantCulture, out var parsed) ? parsed : 0;
+        return members[(int)(((round % members.Count) + members.Count) % members.Count)];
+    }
+
     /// <summary>The input after an operation.</summary>
     public static JsonElement Apply(string operation, JsonElement input, JsonElement settings)
     {
@@ -228,8 +245,15 @@ public sealed class DataOperationsNodeFactory() : FlowNodeFactory(TypeIdValue)
     {
         protected override ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
+            var operation = Text(execution.Inputs, "operation") ?? "select";
+            if (operation == RoundRobinOperation)
+            {
+                var speaker = RoundRobin(Setting(execution.Inputs, "over"), Setting(execution.Inputs, "turn"));
+                return new(NodeResult.WithOutputs(new { speaker, done = speaker is null, result = speaker }));
+            }
+
             var input = execution.Inputs.TryGetProperty("input", out var given) ? given : default;
-            return new(NodeResult.WithOutputs(new { result = Apply(Text(execution.Inputs, "operation") ?? "select", input, execution.Inputs) }));
+            return new(NodeResult.WithOutputs(new { result = Apply(operation, input, execution.Inputs) }));
         }
     }
 }
@@ -237,7 +261,7 @@ public sealed class DataOperationsNodeFactory() : FlowNodeFactory(TypeIdValue)
 /// <summary>
 /// List operations (FR-AGT-025): on a list, keeps the items that meet conditions (<c>filter</c>), sorts them by a field
 /// or by value (<c>sort</c>), takes the first or last N (<c>take</c>), or keeps each item, or each value of a field, once
-/// (<c>deduplicate</c>). It gives the <c>items</c>, their <c>count</c>, and the <c>first</c> and <c>last</c>.
+/// (<c>deduplicate</c>), or keeps the value given most often (<c>mode</c>, a vote). It gives the <c>items</c>, their <c>count</c>, and the <c>first</c> and <c>last</c>.
 /// </summary>
 public sealed class ListOperationsNodeFactory() : FlowNodeFactory(TypeIdValue)
 {
@@ -270,6 +294,18 @@ public sealed class ListOperationsNodeFactory() : FlowNodeFactory(TypeIdValue)
             case "deduplicate":
                 var seen = new HashSet<string>(StringComparer.Ordinal);
                 return [.. list.Where(item => seen.Add(Of(item).GetRawTextOrEmpty()))];
+            case "mode":
+                // The vote: the value given most often, the earliest of those given as often; a list of it alone.
+                if (list.Count == 0)
+                {
+                    return [];
+                }
+
+                var counts = list.Select((item, index) => (item, index, text: Of(item).GetRawTextOrEmpty()))
+                    .GroupBy(entry => entry.text, StringComparer.Ordinal)
+                    .Select(group => (group.First().item, first: group.First().index, count: group.Count()))
+                    .OrderByDescending(group => group.count).ThenBy(group => group.first);
+                return [counts.First().item];
             default:
                 return list;
         }
