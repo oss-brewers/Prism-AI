@@ -222,6 +222,8 @@ switch ($Target) {
         $result = Invoke-Pester (Join-Path $PSScriptRoot 'tests/build') -PassThru -Quiet
         Write-Host "$($result.PassedCount) passed, $($result.FailedCount) failed"
         if ($result.FailedCount -gt 0) { throw "$($result.FailedCount) build test(s) failed." }
+        # Some build tests run a native command that is meant to fail: its exit code must not become the target's.
+        $global:LASTEXITCODE = 0
     }
     'migrate' {
         Invoke-Step 'migrate' { dotnet run --project hosts/Prism.Studio.Migrator -c $Configuration --nologo -- migrate --all }
