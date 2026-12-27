@@ -8,6 +8,7 @@
     ./build.ps1 feeds                fills build/feeds from Prism Gateway, Prism AI Workflow and Prism-Agents in this repository
     ./build.ps1 restore; build; verify; test-unit
     ./build.ps1 test-unit -Project Prism.Studio.Canvas.Tests
+    ./build.ps1 test-component -NoBuild      runs what the last build produced (after ./build.ps1 build)
     ./build.ps1 format -Fix
 #>
 [CmdletBinding()]
@@ -15,7 +16,8 @@ param(
     [Parameter(Position = 0)] [string] $Target = 'list',
     [string] $Project,
     [string] $Configuration = 'Debug',
-    [switch] $Fix
+    [switch] $Fix,
+    [switch] $NoBuild
 )
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
@@ -81,13 +83,27 @@ function Get-TestExecutable([string] $Name) { Join-Path "tests/$Name/bin/$Config
 
 # Runs test projects' executables with a filter on the trait Category. Exit code 8 means the project has no test of the tier. The tier is
 # also in PRISM_STUDIO_TIER, for a fixture that a filter does not reach: the contract tier's host starts only for that tier.
+# The tests are built once per run of this script: the solution (one walk of the project graph, not one per test project), or the one project
+# that -Project names. -NoBuild skips it, for a run after ./build.ps1 build.
+$script:testsBuilt = $NoBuild.IsPresent
+function Build-Tests {
+    if ($script:testsBuilt) { return }
+    if ($Project) {
+        if (-not (Test-Path "tests/$Project/$Project.csproj")) { throw "There is no test project tests/$Project." }
+        Invoke-Step "build $Project" { dotnet build "tests/$Project" -c $Configuration -v q --nologo | Out-Host }
+    }
+    else { Invoke-Step 'build' { dotnet build $solution -c $Configuration -v q --nologo | Out-Host } }
+    $script:testsBuilt = $true
+}
+
 function Invoke-Tests([string[]] $Arguments, [string] $Label) {
     $failed = @()
+    Build-Tests
     $env:PRISM_STUDIO_TIER = $Label
     try {
         foreach ($testProject in Get-TestProjects) {
             if (-not (Test-Path "tests/$testProject/$testProject.csproj")) { throw "There is no test project tests/$testProject." }
-            Invoke-Step "build $testProject" { dotnet build "tests/$testProject" -c $Configuration -v q --nologo | Out-Host }
+            if (-not (Test-Path (Get-TestExecutable $testProject))) { throw "tests/$testProject is not built: run ./build.ps1 build, or leave out -NoBuild." }
             Write-Host "--- $testProject ($Label)"
             $results = Join-Path $PSScriptRoot "TestResults/$Label"
             & (Get-TestExecutable $testProject) @Arguments --progress off --results-directory $results --coverage --coverage-output-format cobertura --coverage-output "$testProject.$Label.cobertura.xml"
