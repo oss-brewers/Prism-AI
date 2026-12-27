@@ -56,6 +56,12 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         [$"POST {Ws}/invitations"] = ("studio.invitation.sent", null),
         [$"DELETE {Ws}/invitations/{{invitation}}"] = ("studio.invitation.revoked", null),
         ["POST /api/v1/invitations:accept"] = ("studio.member.added", null),
+        // Groups and grants (T4.3).
+        [$"POST {Ws}/groups"] = ("studio.group.added", null),
+        [$"PATCH {Ws}/groups/{{group}}"] = ("studio.group.changed", null),
+        [$"DELETE {Ws}/groups/{{group}}"] = ("studio.group.removed", null),
+        [$"POST {Ws}/grants"] = ("studio.grant.added", null),
+        [$"DELETE {Ws}/grants/{{grant}}"] = ("studio.grant.removed", null),
         ["DELETE /api/v1/admin/workspaces/{workspace}"] = ("studio.workspace.deleted", null),
         ["POST /api/v1/admin/workspaces/{workspace}:suspend"] = ("studio.workspace.suspended", null),
         ["POST /api/v1/admin/workspaces/{workspace}:resume"] = ("studio.workspace.resumed", null),

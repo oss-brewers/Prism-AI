@@ -62,7 +62,7 @@ public sealed class OperateEndpoints : IEndpointModule
 
         endpoints.MapWorkspaceGroup("exports", "Operate").MapGet("/{file}", async (AuditExportStore exports, IWorkspaceContext context, TimeProvider time, string file, CancellationToken ct) =>
             {
-                if (context.Principal is null || context.IsKey || context.Role is not { } role || !role.IsAtLeast(WorkspaceRole.Admin))
+                if (context.Principal is null || !context.Holds(Permission.ReadAudit))
                 {
                     return StudioErrors.Create(context.Principal is null ? StudioErrors.AuthRequired : StudioErrors.AuthForbidden, "Only an administrator or the owner reads an audit export.").ToProblem();
                 }

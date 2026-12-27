@@ -72,7 +72,7 @@ public sealed partial class GuardrailChoiceService(StudioDataSource source, IEnu
             return refused;
         }
 
-        if (body?.Required == true && workspace.Role is not (WorkspaceRole.Admin or WorkspaceRole.Owner))
+        if (body?.Required == true && !workspace.Holds(Permission.ManageCatalogue))
         {
             return StudioErrors.Create(StudioErrors.AuthForbidden, "Only an administrator or the owner requires a guardrail of every agent.");
         }
@@ -183,7 +183,7 @@ public sealed partial class GuardrailChoiceService(StudioDataSource source, IEnu
         ? StudioErrors.Create(StudioErrors.AuthForbidden, "Only a member reads the workspace's guardrails.")
         : null;
 
-    private Error? Builder() => Member() ?? (workspace.Role is not { } role || !role.IsAtLeast(WorkspaceRole.Builder)
+    private Error? Builder() => Member() ?? (!workspace.Holds(Permission.Create)
         ? StudioErrors.Create(StudioErrors.AuthForbidden, "Only a builder, an administrator or the owner chooses guardrails.")
         : null);
 

@@ -46,7 +46,7 @@ public interface IProjectionStateReader
 }
 
 /// <summary>Reads and changes a workspace's policy (L08, section 4.2): a change is stored only when it fits the deployment's, and each one rises
-/// the version and joins the history. Until permissions arrive (T4.3), <c>ManagePolicy</c> is the role administrator or owner.</summary>
+/// the version and joins the history. Changing it and reading its history need <c>ManagePolicy</c> (L08, section 3.2).</summary>
 public sealed class PolicyService(PostgreSqlPolicyStore store, IWorkspaceContext workspace, TimeProvider time, IEnumerable<IProjectionStateReader> projection,
     IEnumerable<Lifecycle.IProjectionTrigger> triggers, Infrastructure.Audit.IStudioAuditor audit)
 {
@@ -79,7 +79,7 @@ public sealed class PolicyService(PostgreSqlPolicyStore store, IWorkspaceContext
     /// deployment's (<c>studio.policy.exceeds_deployment</c>, each rule named), or when <paramref name="expectedVersion"/> is stale.</summary>
     public async Task<Result<PolicyView>> PutAsync(WorkspacePolicy? policy, int? expectedVersion, CancellationToken ct)
     {
-        if (workspace.Principal is not { } principal || workspace.IsKey || workspace.Role is not { } role || !role.IsAtLeast(WorkspaceRole.Admin))
+        if (workspace.Principal is not { } principal || !workspace.Holds(Permission.ManagePolicy))
         {
             return StudioErrors.Create(StudioErrors.AuthForbidden, "Only an administrator or the owner changes the workspace's policy.");
         }
@@ -131,7 +131,7 @@ public sealed class PolicyService(PostgreSqlPolicyStore store, IWorkspaceContext
     /// <summary>Every version, newest first; administrators and the owner only.</summary>
     public async Task<Result<IReadOnlyList<PolicyVersion>>> HistoryAsync(int limit, CancellationToken ct)
     {
-        if (workspace.Role is not { } role || workspace.IsKey || !role.IsAtLeast(WorkspaceRole.Admin))
+        if (!workspace.Holds(Permission.ManagePolicy))
         {
             return StudioErrors.Create(StudioErrors.AuthForbidden, "Only an administrator or the owner reads the policy's history.");
         }

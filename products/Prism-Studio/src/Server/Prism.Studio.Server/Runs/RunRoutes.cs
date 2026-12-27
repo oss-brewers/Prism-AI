@@ -19,7 +19,7 @@ namespace Prism.Studio.Server.Runs;
 /// <summary>The handlers of the run routes (L09, sections 3.2 and 3.3; L07, section 5): each resolves the run's link and app in the request's
 /// workspace, authorises the caller for the app as the runner does, and acts as the principal that the run carries.</summary>
 public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IAppStore apps, IRunLinkStore links, IAgentPlane agents, RunStreams streams,
-    StreamLimits limits, LeaveCanceller leaving, IHostApplicationLifetime lifetime, TimeProvider time)
+    StreamLimits limits, LeaveCanceller leaving, IHostApplicationLifetime lifetime, TimeProvider time, IPermissionService permissions)
 {
     /// <summary>The longest wait a start may ask for.</summary>
     public static readonly TimeSpan MaximumWait = TimeSpan.FromMinutes(2);
@@ -226,11 +226,14 @@ public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IA
             return notFound;
         }
 
-        // A member reads a run as themselves, whatever the app's access, which says who may use it: a viewer the runs they started, a builder and
-        // above every run of the workspace's apps, until ownership arrives (T4.2). A key reads, as the app, the runs of the apps it may use.
+        // A member reads a run as themselves, whatever the app's access, which says who may use it: the runs they started, and those of the apps
+        // on which they hold ReadRuns: their own, or every app for an administrator (L08, section 3.3). A key reads, as the app, the runs of the
+        // apps it may use.
         if (caller.Kind == CallerKind.Member)
         {
-            return link.StartedBy == caller.Principal.Subject || workspace.Role is not (null or WorkspaceRole.Viewer) ? (link, app, caller.Principal) : notFound;
+            return link.StartedBy == caller.Principal.Subject || await permissions.CheckAsync(caller.Principal, Permission.ReadRuns, AppResources.Of(app), ct)
+                ? (link, app, caller.Principal)
+                : notFound;
         }
 
         var principal = AppRunner.Authorise(caller, app);

@@ -56,7 +56,7 @@ public sealed partial class CredentialService(CredentialStore store, StudioDataS
     /// <summary>Makes a key.</summary>
     public async Task<Result<MadeCredential<ApiKeyView>>> CreateKeyAsync(ApiKeyBody? body, CancellationToken ct)
     {
-        if (Admin() is { } refused)
+        if (Keys() is { } refused)
         {
             return refused;
         }
@@ -79,12 +79,12 @@ public sealed partial class CredentialService(CredentialStore store, StudioDataS
 
     /// <summary>The keys.</summary>
     public async Task<Result<IReadOnlyList<ApiKeyView>>> ListKeysAsync(CancellationToken ct) =>
-        Admin() is { } refused ? refused : Result.Success(await store.ListKeysAsync(workspace.RequireWorkspace(), ct));
+        Keys() is { } refused ? refused : Result.Success(await store.ListKeysAsync(workspace.RequireWorkspace(), ct));
 
     /// <summary>Revokes a key.</summary>
     public async Task<Result<bool>> RevokeKeyAsync(Guid id, CancellationToken ct)
     {
-        if (Admin() is { } refused)
+        if (Keys() is { } refused)
         {
             return refused;
         }
@@ -101,7 +101,7 @@ public sealed partial class CredentialService(CredentialStore store, StudioDataS
     /// <summary>Makes an embed token for one app.</summary>
     public async Task<Result<MadeCredential<EmbedTokenView>>> CreateEmbedTokenAsync(EmbedTokenBody? body, CancellationToken ct)
     {
-        if (Builder() is { } refused)
+        if (Publisher() is { } refused)
         {
             return refused;
         }
@@ -134,12 +134,12 @@ public sealed partial class CredentialService(CredentialStore store, StudioDataS
 
     /// <summary>The embed tokens.</summary>
     public async Task<Result<IReadOnlyList<EmbedTokenView>>> ListEmbedTokensAsync(CancellationToken ct) =>
-        Builder() is { } refused ? refused : Result.Success(await store.ListEmbedTokensAsync(workspace.RequireWorkspace(), ct));
+        Publisher() is { } refused ? refused : Result.Success(await store.ListEmbedTokensAsync(workspace.RequireWorkspace(), ct));
 
     /// <summary>Revokes an embed token.</summary>
     public async Task<Result<bool>> RevokeEmbedTokenAsync(Guid id, CancellationToken ct)
     {
-        if (Builder() is { } refused)
+        if (Publisher() is { } refused)
         {
             return refused;
         }
@@ -156,7 +156,7 @@ public sealed partial class CredentialService(CredentialStore store, StudioDataS
     /// <summary>Writes a secret's value, the first or a new one: the value is never echoed, logged or audited, only the name.</summary>
     public async Task<Result<SecretView>> PutSecretAsync(string name, SecretBody? body, CancellationToken ct)
     {
-        if (Admin() is { } refused)
+        if (Catalogue() is { } refused)
         {
             return refused;
         }
@@ -210,12 +210,12 @@ public sealed partial class CredentialService(CredentialStore store, StudioDataS
 
     /// <summary>The secrets' names and kinds.</summary>
     public async Task<Result<IReadOnlyList<SecretView>>> ListSecretsAsync(CancellationToken ct) =>
-        Builder() is { } refused ? refused : Result.Success(await ListSecretsCoreAsync(workspace.RequireWorkspace(), ct));
+        Creator() is { } refused ? refused : Result.Success(await ListSecretsCoreAsync(workspace.RequireWorkspace(), ct));
 
     /// <summary>Deletes a secret; a tool credential that names it stops it.</summary>
     public async Task<Result<bool>> DeleteSecretAsync(string name, CancellationToken ct)
     {
-        if (Admin() is { } refused)
+        if (Catalogue() is { } refused)
         {
             return refused;
         }
@@ -278,13 +278,16 @@ public sealed partial class CredentialService(CredentialStore store, StudioDataS
         }, ct);
     }
 
-    private Error? Admin() => workspace.Principal is null || workspace.IsKey || workspace.Role is not { } role || !role.IsAtLeast(WorkspaceRole.Admin)
-        ? StudioErrors.Create(StudioErrors.AuthForbidden, "Only an administrator or the owner does this.")
-        : null;
+    private Error? Keys() => Refused(Permission.ManageKeys, "Only an administrator or the owner manages API keys.");
 
-    private Error? Builder() => workspace.Principal is null || workspace.IsKey || workspace.Role is not { } role || !role.IsAtLeast(WorkspaceRole.Builder)
-        ? StudioErrors.Create(StudioErrors.AuthForbidden, "Only a builder, an administrator or the owner does this.")
-        : null;
+    private Error? Catalogue() => Refused(Permission.ManageCatalogue, "Only an administrator or the owner writes or deletes a secret.");
+
+    private Error? Publisher() => workspace.HoldsOnOwn(Permission.Publish) ? null
+        : StudioErrors.Create(StudioErrors.AuthForbidden, "Only a builder, an administrator or the owner manages embed tokens.");
+
+    private Error? Creator() => Refused(Permission.Create, "Only a builder, an administrator or the owner reads the secrets' names.");
+
+    private Error? Refused(Permission permission, string message) => workspace.Holds(permission) ? null : StudioErrors.Create(StudioErrors.AuthForbidden, message);
 
     private static bool IsOrigin(string origin) =>
         Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.Scheme is "https" or "http" && uri.AbsolutePath is "/" or "" && string.IsNullOrEmpty(uri.Query);

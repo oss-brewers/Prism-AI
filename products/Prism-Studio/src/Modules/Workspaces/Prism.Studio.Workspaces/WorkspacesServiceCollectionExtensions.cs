@@ -46,6 +46,14 @@ public static class WorkspacesServiceCollectionExtensions
         services.TryAddScoped<Members.AdminWorkspaces>();
         services.AddEndpointModule<Members.WorkspaceEndpoints>();
 
+        // Permissions and grants (T4.3): the check of L08, section 3.1, with the grants read once for a request (kept in the request's items).
+        services.AddHttpContextAccessor();
+        services.TryAddSingleton<Permissions.PermissionService>();
+        services.TryAddSingleton<IPermissionService>(provider => provider.GetRequiredService<Permissions.PermissionService>());
+        services.TryAddScoped<Permissions.GrantService>();
+        services.TryAddScoped<Permissions.GroupService>();
+        services.AddEndpointModule<Permissions.PermissionEndpoints>();
+
         // Keys, embed tokens, secrets and service tokens (T4.7).
         services.AddPrismStudioServiceTokens(tokens);
         services.TryAddSingleton<CredentialStore>();

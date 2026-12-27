@@ -158,7 +158,7 @@ public sealed class LifecycleEndpoints : IEndpointModule
         var workspace = endpoints.MapWorkspaceGroup(string.Empty, "Workspaces");
         workspace.MapDelete("/", async (WorkspaceLifecycle lifecycle, IWorkspaceContext context, Infrastructure.Audit.IStudioAuditor audit, TimeProvider time, CancellationToken ct) =>
             {
-                if (context.Principal is not { } principal || context.IsKey || context.Role != WorkspaceRole.Owner)
+                if (context.Principal is not { } principal || !context.Holds(Permission.DeleteWorkspace))
                 {
                     return StudioErrors.Create(StudioErrors.AuthForbidden, "Only the owner deletes the workspace.").ToProblem();
                 }

@@ -70,6 +70,57 @@ public sealed class PermissionMapTests
         PermissionMap.For(WorkspaceRole.Builder).Should().Contain(["runs.cancel", "gateway.usage.read", "editor"]);
     }
 
+    // What justifies each permission Studio asks of a component (T4.3): the Studio permissions of L08, section 3.2, any one of which a role must
+    // hold for the map to give it the component's. Studio narrows before it calls (a run through its run_links row), so a permission over a
+    // tenant is justified by the permission over what Studio lets the person reach.
+    private static readonly Dictionary<string, Permission[]> Justified = new(StringComparer.Ordinal)
+    {
+        ["runs.start"] = [Permission.UseApps],
+        ["runs.read"] = [Permission.UseApps],
+        ["runs.answer"] = [Permission.UseApps],
+        ["approvals.decide"] = [Permission.DecideAssigned],
+        ["runs.read_content"] = [Permission.ReadRunContent],
+        ["runs.cancel"] = [Permission.ReadRuns, Permission.ControlRuns],
+        ["runs.suspend"] = [Permission.ControlRuns],
+        ["sessions.continue_any"] = [Permission.ControlRuns],
+        ["settings.read"] = [Permission.ManagePolicy],
+        ["settings.write"] = [Permission.ManagePolicy],
+        ["policy.write"] = [Permission.ManagePolicy],
+        ["data.delete"] = [Permission.ManagePolicy],
+        ["audit.read"] = [Permission.ReadAudit],
+        ["audit.export"] = [Permission.ReadAudit],
+        ["audit.verify"] = [Permission.ReadAudit],
+        ["tenants.export"] = [Permission.DeleteWorkspace],
+        ["gateway.usage.read"] = [Permission.ReadRuns, Permission.ViewUsage],
+        ["gateway.settings.read"] = [Permission.ManageCatalogue],
+        ["gateway.settings.write"] = [Permission.ManageCatalogue],
+        ["gateway.connections.check"] = [Permission.ManageCatalogue],
+        ["gateway.tenants.export"] = [Permission.DeleteWorkspace],
+        ["prism.workflow.approve"] = [Permission.DecideAny],
+        ["prism.workflow.erase"] = [Permission.ManagePolicy],
+        ["reader"] = [Permission.Read],
+        ["editor"] = [Permission.Edit],
+        ["owner"] = [Permission.EditAny],
+    };
+
+    [Theory]
+    [InlineData(WorkspaceRole.Viewer)]
+    [InlineData(WorkspaceRole.Builder)]
+    [InlineData(WorkspaceRole.Admin)]
+    [InlineData(WorkspaceRole.Owner)]
+    public void What_a_role_is_given_in_each_component_is_justified_by_its_permissions_in_Studio(WorkspaceRole role)
+    {
+        var held = RolePermissions.Of(role);
+        foreach (var component in PermissionMap.Components)
+        {
+            foreach (var permission in PermissionMap.For(role, component))
+            {
+                Justified.Should().ContainKey(permission, $"{permission} of {component} needs a justification");
+                held.Intersect(Justified[permission]).Should().NotBeEmpty($"{role} is given {permission} in {component}, which {string.Join(" or ", Justified[permission])} justifies");
+            }
+        }
+    }
+
     [Fact]
     public void An_unknown_component_or_reason_is_refused()
     {
@@ -136,6 +187,43 @@ public sealed class PlaneIdentityTests
             caller.Identity!.IsAuthenticated.Should().BeTrue();
         }
     }
+
+    [Theory]
+    [InlineData(WorkspaceRole.Viewer)]
+    [InlineData(WorkspaceRole.Builder)]
+    [InlineData(WorkspaceRole.Admin)]
+    [InlineData(WorkspaceRole.Owner)]
+    public async Task Every_plane_member_hands_its_component_a_caller_with_exactly_the_roles_mapped_permissions(WorkspaceRole role)
+    {
+        var reached = new List<string>();
+        foreach (var plane in PlaneCalls.Planes())
+        {
+            foreach (var member in PlaneCalls.MembersOf(plane.Contract))
+            {
+                var callers = await PlaneCalls.CallAsync(plane, member, For(role));
+                foreach (var caller in callers)
+                {
+                    caller.FindAll(ComponentCallers.PermissionClaim).Select(c => c.Value).Should()
+                        .BeEquivalentTo(PermissionMap.For(role, plane.Component), $"{plane.Contract.Name}.{member.Name} for {role}");
+                    caller.FindFirst(ComponentCallers.TenantClaim)!.Value.Should().Be("acme");
+                    caller.FindFirst("sub")!.Value.Should().Be("user:1");
+                }
+
+                if (callers.Count > 0)
+                {
+                    reached.Add($"{plane.Contract.Name}.{member.Name}");
+                }
+            }
+        }
+
+        // Each plane's members that hand a caller: a member that reaches its component by the tenant alone hands none.
+        reached.Should().Contain(m => m.StartsWith(nameof(IAgentPlane), StringComparison.Ordinal));
+        reached.Should().Contain(m => m.StartsWith(nameof(IModelPlane), StringComparison.Ordinal));
+        reached.Count.Should().BeGreaterThanOrEqualTo(MinimumReached, string.Join(", ", reached));
+    }
+
+    // The members that reach a component with a caller when called with made-up arguments; a plane that stops handing its caller lowers it.
+    private const int MinimumReached = 36;
 
     [Fact]
     public void A_workflow_caller_carries_its_permissions_as_its_component_reads_them_and_its_groups_as_roles()

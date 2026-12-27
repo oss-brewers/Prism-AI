@@ -97,7 +97,8 @@ export interface Group {
   id: string;
   name: string;
   source: 'local' | 'provider';
-  role?: string;
+  /** Absent or null when the group holds no role in the workspace. */
+  role?: string | null;
   members: string[];
 }
 
@@ -582,25 +583,6 @@ type Rename = { name?: string; description?: string };
 
 export interface pendingPaths {
   // Identity and workspaces (design 08, section 2.1)
-  '/api/v1/workspaces/{workspace}/groups': {
-    parameters: Params<Ws>;
-    get: Read<Params<Ws>, Page<Group>>;
-    post: Write<Params<Ws>, { name: string; source?: 'local' | 'provider'; role?: string; members?: string[] }, Group, 201>;
-  };
-  '/api/v1/workspaces/{workspace}/groups/{group}': {
-    parameters: Params<Ws & { group: string }>;
-    patch: Write<Params<Ws & { group: string }>, { role?: string | null; members?: string[] }, Group>;
-    delete: Act<Params<Ws & { group: string }>>;
-  };
-  '/api/v1/workspaces/{workspace}/grants': {
-    parameters: Params<Ws>;
-    get: Read<Params<Ws>, Page<Item>>;
-    post: Write<Params<Ws>, { subject: string; permission: string; resource?: string }, Item, 201>;
-  };
-  '/api/v1/workspaces/{workspace}/grants/{grant}': {
-    parameters: Params<Ws & { grant: string }>;
-    delete: Act<Params<Ws & { grant: string }>>;
-  };
   '/api/v1/workspaces/{workspace}/retention': {
     parameters: Params<Ws>;
     get: Read<Params<Ws>, Retention>;
@@ -905,13 +887,6 @@ export interface PendingRoute {
 }
 
 export const pendingRoutes = [
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/groups', servedBy: 'T4.3' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/groups', servedBy: 'T4.3' },
-  { method: 'PATCH', path: '/api/v1/workspaces/{workspace}/groups/{group}', servedBy: 'T4.3' },
-  { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/groups/{group}', servedBy: 'T4.3' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/grants', servedBy: 'T4.3' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/grants', servedBy: 'T4.3' },
-  { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/grants/{grant}', servedBy: 'T4.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/retention', servedBy: 'T11.6' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:sample', servedBy: 'T10.3' },
   { method: 'PUT', path: '/api/v1/workspaces/{workspace}/retention', servedBy: 'T11.6' },

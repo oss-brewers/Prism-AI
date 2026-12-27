@@ -99,6 +99,7 @@ A design's parent is its solution, and an app's parent is its solution, so a gra
 | `DecideAny` | | | ● | ● |
 | `ManageCatalogue` (models, secrets, MCP, sandboxes, required guardrails) | | | ● | ● |
 | `ManagePolicy`, `ManageMembers`, `ManageKeys`, `ViewUsage`, `ReadAudit` | | | ● | ● |
+| `Grant` (on any resource; on one, its owner or a grant's owner) | | | ● | ● |
 | `DeleteWorkspace`, `TransferOwnership` | | | | ● |
 
 A resource grant gives, on that resource: `reader` → `Read`, `UseApps`; `editor` → those and `Edit`, `RunTests`, `Publish`; `owner` → those and `Delete`, `SetLive`, and granting to others.
@@ -260,6 +261,7 @@ Written through `IAgentPlane.WriteAuditAsync`, or to `audit_outbox` when the des
 | `studio.member.added`, `.removed`, `.role_changed` | `user` | from, to |
 | `studio.invitation.sent`, `.revoked` | `invitation` | role |
 | `studio.grant.added`, `.removed` | The resource | principal, role |
+| `studio.group.added`, `.changed`, `.removed` | `group` | name, role; from, to |
 | `studio.key.created`, `.revoked` | `api_key` | prefix, scope |
 | `studio.workspace.created`, `.suspended`, `.resumed`, `.deleted`, `.exported` | `workspace` | each component's report |
 | `studio.policy.changed` | `workspace` | version, a JSON Patch of the policy |

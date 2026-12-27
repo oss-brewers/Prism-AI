@@ -1091,6 +1091,19 @@ for (const served of servedByT4_2) {
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
+/** Routes T4.3 serves (a workspace's groups, grants on resources): doubles for the tests and dev:mock, as T4.2's are. */
+const servedByT4_3 = [
+  'GET /api/v1/workspaces/{workspace}/groups', 'POST /api/v1/workspaces/{workspace}/groups', 'PATCH /api/v1/workspaces/{workspace}/groups/{group}',
+  'DELETE /api/v1/workspaces/{workspace}/groups/{group}', 'GET /api/v1/workspaces/{workspace}/grants', 'POST /api/v1/workspaces/{workspace}/grants',
+  'DELETE /api/v1/workspaces/{workspace}/grants/{grant}',
+] as const;
+for (const served of servedByT4_3) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy: 'T4.3' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
 /** The identity routes T4.1 serves: their behaviours stay in `identity` as doubles for the tests and dev:mock, for every key that is no
  *  longer a pending route. */
 const pendingKeys = new Set(pendingRoutes.map((r) => `${r.method} ${r.path}`));

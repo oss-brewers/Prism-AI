@@ -107,7 +107,8 @@ public interface IWorkspaceStates
 /// <summary>The app runner for agents (T3.2; L07, sections 1, 2 and 8): load, authorise, admit, choose the entry, take the session, write the link
 /// and the user's message, start through the agent plane, and on a failed start mark the link and release the session. Flows arrive with T7.</summary>
 public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkStore links, IRunIdempotency idempotency, IWorkspaceStates workspaces,
-    IAgentPlane agents, TimeProvider time, Following.IRunFollowing? following = null, Infrastructure.Limits.IRateLimiter? limiter = null) : IAppRunner
+    IAgentPlane agents, TimeProvider time, Following.IRunFollowing? following = null, Infrastructure.Limits.IRateLimiter? limiter = null,
+    IPermissionService? permissions = null) : IAppRunner
 {
     /// <summary>The status of a link whose run did not start.</summary>
     public const string FailedToStart = "failed_to_start";
@@ -166,7 +167,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         }
 
         // 2. Authorise.
-        var principal = Authorise(request.Caller, app);
+        var principal = await AuthoriseAsync(request.Caller, app, permissions, ct);
         if (principal.IsFailure)
         {
             return principal.Error!;
@@ -338,6 +339,22 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             default:
                 return StudioErrors.Create(StudioErrors.AuthForbidden, $"The app '{app.Slug}' cannot be used with this key.");
         }
+    }
+
+    /// <summary>Who runs as whom (L07, section 8), with membership and grants (L08, section 3.1): a member uses an app open to members, and one
+    /// open to named people when they own it, hold a grant on it or its solution, or edit anyone's; without a permission service, only the former.</summary>
+    public static async ValueTask<Result<Principal>> AuthoriseAsync(Caller caller, App app, IPermissionService? permissions, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(caller);
+        ArgumentNullException.ThrowIfNull(app);
+        if (caller.Kind == CallerKind.Member && app.Access == AppAccess.Named && permissions is not null)
+        {
+            return await permissions.CheckAsync(caller.Principal, Permission.UseApps, AppResources.Of(app), ct)
+                ? caller.Principal
+                : StudioErrors.Create(StudioErrors.AuthForbidden, $"The app '{app.Slug}' is open to named people and groups, and the caller is not one of them.");
+        }
+
+        return Authorise(caller, app);
     }
 
     /// <summary>An app's own principal: <c>app:&lt;id&gt;</c>, with the least that running needs.</summary>

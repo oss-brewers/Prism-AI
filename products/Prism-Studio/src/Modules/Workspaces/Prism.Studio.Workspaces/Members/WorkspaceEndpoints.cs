@@ -77,7 +77,7 @@ public sealed class WorkspaceEndpoints : IEndpointModule
             .WithName("RenameWorkspace").WithSummary("Renames the workspace; an administrator or the owner.").Produces<WorkspaceView>();
         workspace.MapPost("/provisioning:retry", async (WorkspaceLifecycle lifecycle, IWorkspaceContext context, CancellationToken ct) =>
             {
-                if (context.IsKey || context.Role is not { } role || !role.IsAtLeast(WorkspaceRole.Admin))
+                if (!context.Holds(Permission.ManagePolicy))
                 {
                     return StudioErrors.Create(StudioErrors.AuthForbidden, "Only an administrator or the owner asks provisioning to try again.").ToProblem();
                 }

@@ -53,6 +53,25 @@ public sealed class MembershipReader(StudioDataSource source, WorkspaceSettings 
     public async Task<Membership?> OfAsync(Guid user, WorkspaceId workspace, CancellationToken ct) =>
         (await OfAsync(user, ct)).FirstOrDefault(membership => membership.Workspace == workspace);
 
+    /// <summary>The names of the person's directory groups, which the components read from their caller: Prism AI Workflow's group assignees and
+    /// Prism-Agents' approval queues (L06, section 2.1).</summary>
+    public async Task<IReadOnlyList<string>> GroupsOfAsync(Guid user, WorkspaceId workspace, CancellationToken ct)
+    {
+        var names = new List<string>();
+        await using var tx = await source.BeginForAsync(workspace, ct);
+        await using var read = tx.Command("""
+            SELECT g.display_name FROM prism_studio.group_members gm JOIN prism_studio.groups g ON g.id = gm.group_id WHERE gm.user_id = @u ORDER BY g.display_name
+            """);
+        read.Parameters.AddWithValue("u", user);
+        await using var reader = await read.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+        {
+            names.Add(reader.GetString(0));
+        }
+
+        return names;
+    }
+
     /// <inheritdoc />
     public async ValueTask<IReadOnlyList<UserWorkspace>> ListAsync(Guid user, CancellationToken cancellationToken) =>
         [.. (await OfAsync(user, cancellationToken)).Select(m => new UserWorkspace(m.Workspace.Value, m.Workspace.Value, m.Name, m.Role.ToWireName()))];
@@ -181,7 +200,7 @@ public sealed class MemberService(StudioDataSource source, IWorkspaceContext con
     /// <summary>Renames the workspace; administrators and the owner.</summary>
     public async Task<Result<WorkspaceView>> RenameAsync(string? name, CancellationToken ct)
     {
-        if (!IsAdmin())
+        if (!context.Holds(Permission.ManagePolicy))
         {
             return StudioErrors.Create(StudioErrors.AuthForbidden, "Only an administrator or the owner renames the workspace.");
         }
@@ -241,7 +260,7 @@ public sealed class MemberService(StudioDataSource source, IWorkspaceContext con
             return StudioErrors.Create(StudioErrors.NotFound, "There is no such member.");
         }
 
-        if ((wanted == WorkspaceRole.Owner || current.Role == WorkspaceRole.Owner) && context.Role != WorkspaceRole.Owner)
+        if ((wanted == WorkspaceRole.Owner || current.Role == WorkspaceRole.Owner) && !context.Holds(Permission.TransferOwnership))
         {
             return StudioErrors.Create(StudioErrors.AuthForbidden, "Only the owner makes or unmakes an owner.");
         }
@@ -291,7 +310,7 @@ public sealed class MemberService(StudioDataSource source, IWorkspaceContext con
             return StudioErrors.Create(StudioErrors.NotFound, "There is no such member.");
         }
 
-        if (current.Role == WorkspaceRole.Owner && !self && context.Role != WorkspaceRole.Owner)
+        if (current.Role == WorkspaceRole.Owner && !self && !context.Holds(Permission.TransferOwnership))
         {
             return StudioErrors.Create(StudioErrors.AuthForbidden, "Only an owner removes an owner.");
         }
@@ -500,7 +519,7 @@ public sealed class MemberService(StudioDataSource source, IWorkspaceContext con
         await audit.RecordAsync(principal.Workspace, new AuditEntry(kind, id, action, targetKind, target, "success", time.GetUtcNow()) { Details = details }, ct);
     }
 
-    private bool IsAdmin() => !context.IsKey && context.Role is { } role && role.IsAtLeast(WorkspaceRole.Admin);
+    private bool IsAdmin() => context.Holds(Permission.ManageMembers);
 
     private Guid? Me() => context.Principal is { Kind: PrincipalKind.User } principal && SessionPrincipals.UserOf(principal) is { } user ? user : null;
 

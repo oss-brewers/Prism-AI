@@ -258,7 +258,7 @@ public sealed class AuditTrailService(IAgentPlane agents, IWorkspaceContext work
             return StudioErrors.Create(StudioErrors.AuthRequired, "Sign in to read the audit trail.");
         }
 
-        return workspace.IsKey || workspace.IsEmbed || workspace.Role is not { } role || !role.IsAtLeast(WorkspaceRole.Admin)
+        return !workspace.Holds(Permission.ReadAudit)
             ? StudioErrors.Create(StudioErrors.AuthForbidden, "Only an administrator or the owner reads the audit trail.")
             : principal;
     }

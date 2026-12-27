@@ -203,7 +203,7 @@ public sealed class AuditExportOperations(AuditExportStore exports, IWorkspaceCo
     /// <inheritdoc />
     public async ValueTask<OperationView?> FindAsync(WorkspaceId workspace, Guid id, CancellationToken ct)
     {
-        if (context.IsKey || context.Role is not { } role || !role.IsAtLeast(WorkspaceRole.Admin))
+        if (!context.Holds(Permission.ReadAudit))
         {
             return null;
         }

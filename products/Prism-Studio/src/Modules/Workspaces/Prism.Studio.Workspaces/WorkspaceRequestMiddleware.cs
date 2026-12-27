@@ -140,7 +140,9 @@ public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenan
             return;
         }
 
-        using (WorkspaceContext.Begin(Members.SessionPrincipals.For(workspace, person), membership.Role))
+        // The person's role gives the permissions in each component (PermissionMap); their directory groups go with them.
+        var groups = await memberships.GroupsOfAsync(person, workspace, context.RequestAborted);
+        using (WorkspaceContext.Begin(Members.SessionPrincipals.For(workspace, person) with { Groups = groups }, membership.Role))
         {
             await next(context);
         }

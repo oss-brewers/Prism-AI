@@ -344,7 +344,7 @@ public sealed partial class SandboxProfileService(StudioDataSource source, IPoli
         }, ct);
     }
 
-    private Error? Admin() => workspace.Principal is null || workspace.IsKey || workspace.IsEmbed || workspace.Role is not { } role || !role.IsAtLeast(WorkspaceRole.Admin)
+    private Error? Admin() => !workspace.Holds(Permission.ManageCatalogue)
         ? StudioErrors.Create(StudioErrors.AuthForbidden, "Only an administrator or the owner manages sandbox profiles.")
         : null;
 

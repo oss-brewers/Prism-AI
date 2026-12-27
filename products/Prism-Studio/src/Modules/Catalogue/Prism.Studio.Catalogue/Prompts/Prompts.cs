@@ -323,7 +323,7 @@ public sealed partial class PromptService(StudioDataSource source, IWorkspaceCon
         ? StudioErrors.Create(StudioErrors.AuthForbidden, "Only a member reads the workspace's prompts.")
         : null;
 
-    private Error? Builder() => Member() ?? (workspace.Role is not { } role || !role.IsAtLeast(WorkspaceRole.Builder)
+    private Error? Builder() => Member() ?? (!workspace.Holds(Permission.Create)
         ? StudioErrors.Create(StudioErrors.AuthForbidden, "Only a builder, an administrator or the owner writes prompts.")
         : null);
 

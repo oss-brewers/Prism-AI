@@ -334,7 +334,7 @@ public sealed class WorkspaceRoutesTests(PostgreSqlFixture postgres)
         return (string?)await command.ExecuteScalarAsync(Ct);
     }
 
-    private static async Task ExecuteAsync(ServerRig rig, string sql, params (string Name, object Value)[] parameters)
+    internal static async Task ExecuteAsync(ServerRig rig, string sql, params (string Name, object Value)[] parameters)
     {
         await using var connection = new NpgsqlConnection(rig.Owner);
         await connection.OpenAsync(Ct);
