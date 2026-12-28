@@ -141,8 +141,8 @@ public sealed class TestIdentities
 
     /// <summary>
     /// A source-principal directory over the registered users: a source's <c>user:&lt;email&gt;</c> of a user who is a member
-    /// of the tenant becomes <c>user:&lt;id&gt;</c>, as a host's directory maps its identity provider's users (C6.3); every
-    /// other principal is returned as it is, and so maps to no one.
+    /// of the tenant becomes <c>user:&lt;id&gt;</c>, as a host's directory maps its identity provider's users (C6.3); any other
+    /// user maps to no one, and a group is returned as it is, as the tokens name it.
     /// </summary>
     public IPrincipalDirectory Directory => new SourceDirectory(this);
 
@@ -157,15 +157,14 @@ public sealed class TestIdentities
         public ValueTask<IReadOnlyList<string>> ResolveAsync(TenantId tenant, IReadOnlyCollection<string> sourcePrincipals, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(sourcePrincipals);
-            return ValueTask.FromResult<IReadOnlyList<string>>([.. sourcePrincipals.Select(principal => Map(tenant, principal))]);
+            return ValueTask.FromResult<IReadOnlyList<string>>([.. sourcePrincipals.Select(principal => Map(tenant, principal)).OfType<string>()]);
         }
 
-        private string Map(TenantId tenant, string principal) =>
-            principal.StartsWith(SourcePrincipals.UserPrefix, StringComparison.OrdinalIgnoreCase)
-            && identities._users.TryGetValue(principal[SourcePrincipals.UserPrefix.Length..], out var user)
-            && identities._roles.ContainsKey((user.Id, tenant.ToString()))
+        private string? Map(TenantId tenant, string principal) =>
+            !principal.StartsWith(SourcePrincipals.UserPrefix, StringComparison.OrdinalIgnoreCase) ? principal
+            : identities._users.TryGetValue(principal[SourcePrincipals.UserPrefix.Length..], out var user) && identities._roles.ContainsKey((user.Id, tenant.ToString()))
                 ? SourcePrincipals.UserPrefix + user.Id
-                : principal;
+                : null;
     }
 
     private static string NewTenant() => TenantId.New().ToString();

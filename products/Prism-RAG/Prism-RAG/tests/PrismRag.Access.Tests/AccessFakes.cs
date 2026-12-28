@@ -35,7 +35,7 @@ internal static class AccessFakes
 
     internal sealed record Item(string OwnerSubject, SharingScope SharingScope) : IShareable;
 
-    internal sealed class Context(TenantId? current, string? user, WorkspaceRole? role) : IWorkspaceContext, IKnowledgeContext
+    internal sealed class Context(TenantId? current, string? user, WorkspaceRole? role, IReadOnlyList<string>? groups = null) : IWorkspaceContext, IKnowledgeContext
     {
         public TenantId? Current => current;
 
@@ -45,7 +45,7 @@ internal static class AccessFakes
 
         public bool IsSystem => false;
 
-        public KnowledgePrincipal? Principal => current is { } tenant && user is { } subject ? new(tenant, subject.ToString(), PrincipalKind.User) : null;
+        public KnowledgePrincipal? Principal => current is { } tenant && user is { } subject ? new(tenant, subject, PrincipalKind.User) { Groups = groups ?? [] } : null;
     }
 
     internal sealed class Accessor(ClaimsPrincipal? principal) : IHttpContextAccessor

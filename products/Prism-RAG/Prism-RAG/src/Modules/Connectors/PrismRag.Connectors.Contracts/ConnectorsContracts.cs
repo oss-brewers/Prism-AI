@@ -190,7 +190,11 @@ public sealed record DatasetLinkRequest(Guid DataSource)
 /// <param name="Skipped">Items unchanged since the last sync, which were not fetched.</param>
 /// <param name="Failed">Items that could not be brought in.</param>
 /// <param name="Permissions">Items whose documents were given a new access list from the source's permissions, without being fetched (FR-CON-011).</param>
-public sealed record SyncCounters(int Added, int Updated, int Removed, int Skipped, int Failed, int Permissions = 0);
+public sealed record SyncCounters(int Added, int Updated, int Removed, int Skipped, int Failed, int Permissions = 0)
+{
+    /// <summary>How many of the source principals the run gave documents map to no one, and so grant nobody (C6.3).</summary>
+    public int Unmapped { get; init; }
+}
 
 /// <summary>A run of a link (FR-CON-007).</summary>
 /// <param name="Id">Its id.</param>

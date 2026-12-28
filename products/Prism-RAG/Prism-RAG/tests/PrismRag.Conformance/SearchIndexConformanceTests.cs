@@ -370,6 +370,41 @@ public abstract class SearchIndexConformanceTests<TFixture>(TFixture fixture) : 
         }
     }
 
+    [Fact]
+    [RequiresCapability(SearchCapabilities.FilterPushdown)]
+    public async Task Filter__document_access__matches_string_principals_exactly__as_the_identity_provider_names_them()
+    {
+        // C6.3: access principals are user:<subject> and group:<group> as a token names them, so a store matches the whole
+        // string, with its case, its spaces and its punctuation, and never a part of it.
+        Requires(Provider.Capabilities, SearchCapabilities.FilterPushdown);
+        await Provider.EnsureCollectionAsync(SearchKit.Spec, Cancellation);
+        var scope = new IndexScope(TenantId.New(), [DatasetId.New()]);
+
+        IndexRecord WithAccess(string id, params string[] principals)
+        {
+            var record = Record(scope, id, $"access {id}");
+            ((Dictionary<string, object?>)record.Fields)[IndexFields.AclPrincipals] = new[] { DocumentAccess.Restricted }.Concat(principals).ToArray();
+            return record;
+        }
+
+        await Index.UpsertAsync(
+            [
+                WithAccess("address", "user:ada.lovelace+docs@example.org"),
+                WithAccess("other-case", "user:Ada.Lovelace+docs@example.org"),
+                WithAccess("spaced-group", "group:Engineering Team"),
+                WithAccess("provider-group", "group:00uabc123/sales:emea"),
+                WithAccess("prefix", "user:ada"),
+                WithAccess("accented", "group:Équipe données"),
+            ],
+            Cancellation);
+
+        var caller = DocumentAccess.Filter(["user:ada.lovelace+docs@example.org", "group:Engineering Team", "group:00uabc123/sales:emea", "group:Équipe données"], []);
+        var partial = DocumentAccess.Filter(["user:ada.lovelace", "group:Engineering"], []);
+
+        (await ScanIdsAsync(new ScanRequest(scope) { Filter = caller })).Should().BeEquivalentTo(["address", "spaced-group", "provider-group", "accented"]);
+        (await ScanIdsAsync(new ScanRequest(scope) { Filter = partial })).Should().BeEmpty("a principal matches whole, never a part of another");
+    }
+
     // ---- Lexical -------------------------------------------------------------------------------------------
 
     [Fact]

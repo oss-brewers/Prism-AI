@@ -205,15 +205,14 @@ public sealed class GrantsAuthorizerTests
     }
 
     [Fact]
-    public async Task The_caller__is_the_user_with_their_groups__and_the_directory_passes_source_principals_through()
+    public async Task The_caller__is_the_knowledge_principal_s_subject_with_its_groups__and_the_directory_passes_source_principals_through()
     {
-        var group = IdFactory.System.NewGuid();
-        var context = new Context(_workspace, _user, WorkspaceRole.Editor);
-        var caller = new HttpPrincipalAccessor(context, context, new Accessor(Token(_user, _workspace, WorkspaceRole.Editor, group)));
+        var context = new Context(_workspace, _user, WorkspaceRole.Editor, ["Sales", "Engineering Team", "Sales"]);
+        var caller = new HttpPrincipalAccessor(context, context, new Accessor(Token(_user, _workspace, WorkspaceRole.Editor)));
 
         var access = await caller.CurrentAsync(Cancellation);
 
-        access.Principals.Should().Equal(PrismRag.Abstractions.Search.DocumentAccess.User(_user), PrismRag.Abstractions.Search.DocumentAccess.Group(group.ToString()));
+        access.Principals.Should().Equal(PrismRag.Abstractions.Search.DocumentAccess.User(_user), PrismRag.Abstractions.Search.DocumentAccess.Group("Engineering Team"), PrismRag.Abstractions.Search.DocumentAccess.Group("Sales"));
         access.Role.Should().Be(WorkspaceRole.Editor);
         caller.Current!.Tenant.Should().Be(_workspace);
         (await new IdentityDirectory().ResolveAsync(_workspace, ["a@example.com"], Cancellation)).Should().Equal("a@example.com");

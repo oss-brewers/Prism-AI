@@ -296,7 +296,7 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
         using var acting = WorkspaceScope.Begin(_team, _alice.User, WorkspaceRole.Owner);
         var set = await scope.ServiceProvider.GetRequiredService<IDocumentSink>().SetAccessAsync(DatasetId.Parse(_dataset), _secret, [$"user:{_alice.Email}"], Cancellation);
         set.IsSuccess.Should().BeTrue(set.IsFailure ? set.Error.Message : string.Empty);
-        set.Value.Should().BeTrue();
+        set.Value.Changed.Should().BeTrue();
     }
 
     // The index records of both documents, as the indexer writes them: the secret one with its principals.

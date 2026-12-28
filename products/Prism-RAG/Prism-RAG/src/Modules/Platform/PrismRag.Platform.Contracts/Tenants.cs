@@ -24,13 +24,21 @@ public static class TenantStates
 /// <param name="State">Its state.</param>
 /// <param name="UpdatedAt">When an operator last changed it; none for a tenant the deployment keeps nothing of.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record TenantResponse(string Tenant, string? DisplayName, string State, DateTimeOffset? UpdatedAt);
+public sealed record TenantResponse(string Tenant, string? DisplayName, string State, DateTimeOffset? UpdatedAt)
+{
+    /// <summary>The tenant's own domains: a source item shared with one of them is open to every reader of its dataset (C6.3).</summary>
+    public IReadOnlyList<string> OwnDomains { get; init; } = [];
+}
 
 /// <summary>A change of a tenant: its name, its state, or both.</summary>
 /// <param name="DisplayName">Its name; unchanged when not given.</param>
 /// <param name="State"><c>active</c> or <c>suspended</c>; unchanged when not given.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record UpdateTenantRequest(string? DisplayName = null, string? State = null);
+public sealed record UpdateTenantRequest(string? DisplayName = null, string? State = null)
+{
+    /// <summary>The tenant's own domains, such as <c>example.org</c>, replacing those it had; unchanged when not given.</summary>
+    public IReadOnlyList<string>? OwnDomains { get; init; }
+}
 
 /// <summary>The stable codes of the tenants' errors.</summary>
 public static class TenantErrorCodes

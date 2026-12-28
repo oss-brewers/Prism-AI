@@ -45,6 +45,15 @@ internal sealed class Tenant
         UpdatedAt = now;
     }
 
+    /// <summary>The most own domains a tenant keeps.</summary>
+    public const int MaximumOwnDomains = 50;
+
+    public void SetOwnDomains(IEnumerable<string> domains, DateTimeOffset now)
+    {
+        OwnDomains = [.. domains.Select(domain => domain.Trim().ToLowerInvariant()).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+        UpdatedAt = now;
+    }
+
     public void Change(string state, DateTimeOffset now)
     {
         State = state;

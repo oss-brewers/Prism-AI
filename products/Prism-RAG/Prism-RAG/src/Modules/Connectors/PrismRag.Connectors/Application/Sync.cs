@@ -279,7 +279,8 @@ internal sealed partial class SyncJobHandler(
 
         record.Permissions = [.. item.AllowedPrincipals];
         record.UpdatedAt = clock.GetUtcNow();
-        if (set.Value)
+        counters.Unmapped += set.Value.Unmapped;
+        if (set.Value.Changed)
         {
             counters.Permissions++;
         }
@@ -465,7 +466,9 @@ internal sealed partial class SyncJobHandler(
 
         public int Permissions { get; set; }
 
-        public SyncCounters ToDto() => new(Added, Updated, Removed, Skipped, Failed, Permissions);
+        public int Unmapped { get; set; }
+
+        public SyncCounters ToDto() => new(Added, Updated, Removed, Skipped, Failed, Permissions) { Unmapped = Unmapped };
     }
 }
 

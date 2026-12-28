@@ -1,5 +1,7 @@
 using PrismRag.Abstractions.Connectors;
+using PrismRag.Abstractions.Hosting;
 using PrismRag.Abstractions.Search;
+using PrismRag.Knowledge.Application;
 using PrismRag.Knowledge.Domain;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
@@ -7,19 +9,20 @@ using PrismRag.Testing.Infrastructure;
 namespace PrismRag.Knowledge.Tests;
 
 /// <summary>
-/// Source principals to platform principals (FR-CON-011; design document 07, section 3.3): users by address without case,
-/// groups by the identity provider's id or name, a principal no one of the platform answers to keeping the document
-/// restricted, anyone and a domain opening it, and the field its index records carry.
+/// Source principals to access principals (FR-CON-011; L05, section 6; L09, section 4; C6.3): users and groups through the
+/// tenant's principal directory, supplied or the default that takes them as the identity provider names them; anyone and
+/// the tenant's own domains opening a document, another domain granting nobody; a principal no one answers to keeping the
+/// document restricted and counted as unmapped; and the field its index records carry.
 /// </summary>
 [Trait("Category", "Unit")]
-public sealed class DocumentAclMappingTests
+public sealed class DocumentAclTests
 {
     private static readonly string _ada = TestSubjects.New();
-    private static readonly Guid _engineering = IdFactory.System.NewGuid();
+    private const string Engineering = "Engineering Team";
 
     private static DirectoryMatches Found() => new(
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["ada@example.org"] = _ada },
-        new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase) { ["engineering@example.org"] = _engineering });
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["engineering@example.org"] = Engineering });
 
     [Fact]
     public void Users_and_groups_the_platform_knows__map_to_its_principals__and_the_rest_are_counted_as_unmapped()
@@ -27,10 +30,10 @@ public sealed class DocumentAclMappingTests
         var acl = DocumentAcl.Map(["user:Ada@Example.org", "group:engineering@example.org", "user:grace@example.org", "group:unknown", "role:reader"], Found());
 
         acl.Should().NotBeNull();
-        acl!.Principals.Should().Equal(DocumentAccess.Group(_engineering.ToString("D")), DocumentAccess.User(_ada));
+        acl!.Principals.Should().Equal(DocumentAccess.Group(Engineering), DocumentAccess.User(_ada));
         acl.Unmapped.Should().Be(3);
         acl.Source.Should().Equal("group:engineering@example.org", "group:unknown", "role:reader", "user:ada@example.org", "user:grace@example.org");
-        acl.IndexField.Should().Equal(DocumentAccess.Restricted, DocumentAccess.Group(_engineering.ToString("D")), DocumentAccess.User(_ada));
+        acl.IndexField.Should().Equal(DocumentAccess.Restricted, DocumentAccess.Group(Engineering), DocumentAccess.User(_ada));
     }
 
     [Fact]
@@ -45,10 +48,52 @@ public sealed class DocumentAclMappingTests
     [Theory]
     [InlineData("anyone")]
     [InlineData("ANYONE")]
+    public void Anyone__opens_the_document_to_every_reader_of_the_dataset(string open) =>
+        DocumentAcl.Map(["user:ada@example.org", open], Found()).Should().BeNull();
+
+    [Theory]
     [InlineData("domain:example.org")]
     [InlineData("Domain:Example.org")]
-    public void Anyone_or_a_domain__opens_the_document_to_every_reader_of_the_dataset(string open) =>
-        DocumentAcl.Map(["user:ada@example.org", open], Found()).Should().BeNull();
+    public void An_own_domain__opens_the_document_to_every_reader_of_the_dataset(string open) =>
+        DocumentAcl.Map(["user:ada@example.org", open], Found(), ["Example.ORG"]).Should().BeNull();
+
+    [Fact]
+    public void A_domain_that_is_not_the_tenant_s_own__grants_nobody__and_is_counted_as_unmapped()
+    {
+        var acl = DocumentAcl.Map(["user:ada@example.org", "domain:elsewhere.example"], Found(), ["example.org"]);
+
+        acl!.Principals.Should().Equal(DocumentAccess.User(_ada));
+        acl.Unmapped.Should().Be(1);
+        DocumentAcl.Map(["domain:example.org"], Found())!.IndexField.Should().Equal([DocumentAccess.Restricted], "a tenant with no own domain opens nothing to a domain");
+    }
+
+    [Fact]
+    public async Task The_default_directory__takes_users_and_groups_as_the_identity_provider_names_them()
+    {
+        var found = await PrincipalResolution.ResolveAsync(new PassThrough(), TenantId.New(), ["ada@example.org"], ["Engineering Team"], TestContext.Current.CancellationToken);
+        var acl = DocumentAcl.Map(["user:ada@example.org", "group:Engineering Team"], found);
+
+        acl!.Principals.Should().Equal(DocumentAccess.Group("Engineering Team"), DocumentAccess.User("ada@example.org"));
+        acl.Unmapped.Should().Be(0);
+        new KnowledgePrincipalProbe("ada@example.org", ["Engineering Team"]).Principals.Should().Contain(acl.Principals, "a caller whose token names that subject and group matches the list");
+    }
+
+    [Fact]
+    public async Task A_supplied_directory__maps_addresses_to_subjects_and_names_to_groups__and_what_it_does_not_know_grants_nobody()
+    {
+        var directory = new Mapping(new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            ["user:ada@example.org"] = [$"user:{_ada}"],
+            ["group:engineering@example.org"] = ["group:eng-7f3a"],
+            ["group:wrong-kind"] = ["user:not-a-group"],
+        });
+
+        var found = await PrincipalResolution.ResolveAsync(directory, TenantId.New(), ["ada@example.org", "grace@example.org"], ["engineering@example.org", "wrong-kind"], TestContext.Current.CancellationToken);
+        var acl = DocumentAcl.Map(["user:ada@example.org", "user:grace@example.org", "group:engineering@example.org", "group:wrong-kind"], found);
+
+        acl!.Principals.Should().Equal(DocumentAccess.Group("eng-7f3a"), DocumentAccess.User(_ada));
+        acl.Unmapped.Should().Be(2);
+    }
 
     [Fact]
     public void No_principal__leaves_the_document_open()
@@ -113,5 +158,23 @@ public sealed class DocumentAclMappingTests
         var many = Enumerable.Range(0, DocumentAcl.MaximumPrincipals + 10).Select(index => $"user:u{index}@example.org").ToList();
 
         DocumentAcl.Map(many, DirectoryMatches.None)!.Source.Should().HaveCount(DocumentAcl.MaximumPrincipals);
+    }
+
+    // The default's behaviour: what the source gives is what the identity provider names.
+    private sealed class PassThrough : IPrincipalDirectory
+    {
+        public ValueTask<IReadOnlyList<string>> ResolveAsync(TenantId tenant, IReadOnlyCollection<string> sourcePrincipals, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<string>>([.. sourcePrincipals]);
+    }
+
+    private sealed class Mapping(IReadOnlyDictionary<string, string[]> map) : IPrincipalDirectory
+    {
+        public ValueTask<IReadOnlyList<string>> ResolveAsync(TenantId tenant, IReadOnlyCollection<string> sourcePrincipals, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<string>>([.. sourcePrincipals.SelectMany(principal => map.GetValueOrDefault(principal) ?? [])]);
+    }
+
+    private sealed record KnowledgePrincipalProbe(string Subject, IReadOnlyList<string> Groups)
+    {
+        public IReadOnlyList<string> Principals => new PrismRag.Abstractions.Access.KnowledgePrincipal(TenantId.New(), Subject, PrismRag.Abstractions.Access.PrincipalKind.User) { Groups = Groups }.AccessPrincipals;
     }
 }

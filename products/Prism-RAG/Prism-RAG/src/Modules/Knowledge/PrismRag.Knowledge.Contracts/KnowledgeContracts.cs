@@ -534,12 +534,18 @@ public interface IDocumentSink
 
     /// <summary>
     /// Gives a document the access list of its item's source principals (FR-CON-011; design document 07, section 3.3): maps
-    /// them to the platform's users and groups, keeps them on the document and, when who may read it changed, writes the
-    /// new principals onto every index record of the document at once, without ingesting it again. No principals opens the
-    /// document to every reader of its dataset. Returns whether who may read it changed.
+    /// them through the tenant's principal directory to subjects and groups, keeps them on the document and, when who may
+    /// read it changed, writes the new principals onto every index record of the document at once, without ingesting it
+    /// again. No principals opens the document to every reader of its dataset. Returns whether who may read it changed,
+    /// and how many of the source's principals map to no one.
     /// </summary>
-    Task<Result<bool>> SetAccessAsync(DatasetId dataset, DocumentId document, IReadOnlyCollection<string> principals, CancellationToken cancellationToken);
+    Task<Result<DocumentAccessUpdate>> SetAccessAsync(DatasetId dataset, DocumentId document, IReadOnlyCollection<string> principals, CancellationToken cancellationToken);
 }
+
+/// <summary>What giving a document its source's access list did (C6.3).</summary>
+/// <param name="Changed">Whether who may read the document changed.</param>
+/// <param name="Unmapped">How many of the source's principals map to no one, and so grant nobody.</param>
+public sealed record DocumentAccessUpdate(bool Changed, int Unmapped);
 
 /// <summary>The kinds of resource of the Knowledge module, by which another module's routes ask for their permission.</summary>
 public static class KnowledgeResources

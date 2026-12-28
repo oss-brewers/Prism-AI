@@ -145,7 +145,7 @@ internal sealed class DocumentSink(KnowledgeDbContext context, IBlobStore blobs,
         }
     }
 
-    public async Task<Result<bool>> SetAccessAsync(DatasetId datasetId, DocumentId document, IReadOnlyCollection<string> principals, CancellationToken cancellationToken)
+    public async Task<Result<DocumentAccessUpdate>> SetAccessAsync(DatasetId datasetId, DocumentId document, IReadOnlyCollection<string> principals, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(principals);
         if (await Datasets.FindAsync(context, datasetId, cancellationToken).ConfigureAwait(false) is not { } dataset)

@@ -199,7 +199,12 @@ internal sealed class HttpPrincipalAccessor(IWorkspaceContext workspace, IKnowle
     /// <inheritdoc />
     public Task<CallerAccess> CurrentAsync(CancellationToken cancellationToken)
     {
-        _current ??= workspace.User is not { } user
+        // Every access filter matches the knowledge principal's access principals (C6.3): its subject and the groups its
+        // credential names, whatever path the request takes. Outside a principal's scope, the workspace's user and the
+        // token's groups stand in.
+        _current ??= knowledge.Principal is { Kind: not PrincipalKind.System } principal
+            ? new CallerAccess(principal.Subject, workspace.Role, [principal.AccessPrincipals[0], .. principal.AccessPrincipals.Skip(1).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)])
+            : workspace.User is not { } user
             ? CallerAccess.Nobody
             : new CallerAccess(user, workspace.Role, [DocumentAccess.User(user), .. CallerClaims.Groups(http.HttpContext?.User).Order(StringComparer.Ordinal).Select(DocumentAccess.Group)]);
         return Task.FromResult(_current);

@@ -68,4 +68,10 @@ public interface ITenantDirectory
 
     /// <summary>Where the tenant stands; a tenant without a row is active.</summary>
     Task<TenantLifecycleState> StateAsync(TenantId tenant, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The tenant's own domains, in lower case: a source item shared with one of them is open to every reader of its
+    /// dataset, and one shared with any other domain grants nobody (L05, section 6). None by default.
+    /// </summary>
+    Task<IReadOnlyList<string>> OwnDomainsAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<string>>([]);
 }

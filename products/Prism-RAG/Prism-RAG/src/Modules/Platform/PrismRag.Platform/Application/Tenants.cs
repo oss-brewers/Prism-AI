@@ -55,6 +55,19 @@ internal sealed class TenantDirectory(IServiceScopeFactory scopes, SystemScope s
         return [.. ids.Where(id => TenantId.IsValid(id)).Select(id => new TenantId(id)).Except(erasing)];
     }
 
+    public async Task<IReadOnlyList<string>> OwnDomainsAsync(TenantId tenant, CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        if (scope.ServiceProvider.GetService<PersistenceOptions>() is null)
+        {
+            return [];
+        }
+
+        var stored = await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().Tenants.AsNoTracking()
+            .Where(row => row.TenantId == tenant).Select(row => row.OwnDomains).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        return stored ?? [];
+    }
+
     public async Task<bool> IsActiveAsync(TenantId tenant, CancellationToken cancellationToken) =>
         await StateAsync(tenant, cancellationToken).ConfigureAwait(false) == TenantLifecycleState.Active;
 
@@ -91,7 +104,7 @@ internal sealed class TenantDirectory(IServiceScopeFactory scopes, SystemScope s
 /// operation and the job that remove its data. The operation is the operator's, in the tenant of the operator's own
 /// credential, so that it outlives the tenant it erases and the operator follows it at <c>/operations/{id}</c>.
 /// </summary>
-internal sealed class TenantAdministration(PlatformDbContext context, IJobScheduler jobs, TenantDirectory directory, IWorkspaceContext caller, TimeProvider clock)
+internal sealed partial class TenantAdministration(PlatformDbContext context, IJobScheduler jobs, TenantDirectory directory, IWorkspaceContext caller, TimeProvider clock)
 {
     public async Task<TenantResponse> GetAsync(TenantId tenant, CancellationToken cancellationToken)
     {
@@ -110,6 +123,11 @@ internal sealed class TenantAdministration(PlatformDbContext context, IJobSchedu
         if (request.DisplayName is { Length: > Tenant.MaximumDisplayNameLength })
         {
             return new ValidationError([new("displayName", $"A name is at most {Tenant.MaximumDisplayNameLength} characters.")]);
+        }
+
+        if (request.OwnDomains is { } domains && OwnDomainProblem(domains) is { } problem)
+        {
+            return new ValidationError([new("ownDomains", problem)]);
         }
 
         var now = clock.GetUtcNow();
@@ -133,6 +151,11 @@ internal sealed class TenantAdministration(PlatformDbContext context, IJobSchedu
         if (request.State is { } changed)
         {
             row.Change(changed, now);
+        }
+
+        if (request.OwnDomains is { } own)
+        {
+            row.SetOwnDomains(own, now);
         }
 
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -175,7 +198,23 @@ internal sealed class TenantAdministration(PlatformDbContext context, IJobSchedu
     }
 
     private static TenantResponse Response(TenantId tenant, Tenant? row) =>
-        new(tenant.ToString(), row?.DisplayName, row?.State ?? TenantStates.Active, row?.UpdatedAt);
+        new(tenant.ToString(), row?.DisplayName, row?.State ?? TenantStates.Active, row?.UpdatedAt) { OwnDomains = row?.OwnDomains ?? [] };
+
+    // A domain is a host name: labels of letters, digits and hyphens, at most 253 characters in all.
+    private static string? OwnDomainProblem(IReadOnlyList<string> domains)
+    {
+        if (domains.Count > Tenant.MaximumOwnDomains)
+        {
+            return $"A tenant has at most {Tenant.MaximumOwnDomains} own domains.";
+        }
+
+        return domains.FirstOrDefault(domain => domain is null || !OwnDomainPattern().IsMatch(domain.Trim())) is { } bad
+            ? $"'{bad}' is not a domain such as example.org."
+            : null;
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^(?=.{1,253}$)([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex OwnDomainPattern();
 }
 
 /// <summary>
