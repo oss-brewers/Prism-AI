@@ -12,8 +12,8 @@ namespace PrismRag.Deployment.Tests;
 /// <param name="Profiles">The Compose profiles switched on.</param>
 public sealed record ComposeConfiguration(string Name, string Folder, IReadOnlyList<string> Files, IReadOnlyList<string> Profiles)
 {
-    /// <summary>The optional profiles of the Standard profile (implementation document 13, section 4.1).</summary>
-    public static IReadOnlyList<string> StandardProfiles { get; } = ["layout", "qdrant", "s3", "valkey", "nats", "sandbox", "observability", "ollama"];
+    /// <summary>The optional profiles of the Standard profile (L11, section 7): the sandbox and the local models are gone.</summary>
+    public static IReadOnlyList<string> StandardProfiles { get; } = ["layout", "qdrant", "s3", "valkey", "nats", "observability"];
 
     /// <summary>
     /// Every file and profile combination: the development dependencies alone and with their profiles; the Minimal

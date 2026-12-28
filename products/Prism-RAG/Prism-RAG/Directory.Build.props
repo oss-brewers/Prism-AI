@@ -32,14 +32,35 @@
   </PropertyGroup>
 
   <!--
+    The engine (C7.3, from C6.6): the modules, their contracts and the infrastructure are packages of their own, under
+    PrismAI.RAG.<name>, so that PrismAI.RAG.Server, which references them, can be packed with them as its dependencies.
+    Their package identifiers are given only when ./build.ps1 pack asks for them (PrismRagPackageIds), with a restore of
+    its own: NuGet records a project reference by its package identifier, so an identifier given always would rewrite the
+    lock file of every project that references the engine.
+  -->
+  <PropertyGroup Label="Engine packages">
+    <IsEngineProject Condition="$(_RelativeProjectDirectory.StartsWith('src/Modules/')) Or '$(MSBuildProjectName)' == 'PrismRag.Infrastructure'">true</IsEngineProject>
+  </PropertyGroup>
+  <PropertyGroup Label="Engine packages" Condition="'$(IsEngineProject)' == 'true'">
+    <IsPackable>true</IsPackable>
+    <PackageId Condition="'$(PrismRagPackageIds)' == 'true'">PrismAI.RAG.$(MSBuildProjectName.Substring(9))</PackageId>
+    <Title>Prism AI RAG - $(MSBuildProjectName.Substring(9))</Title>
+    <Description>Part of the Prism-RAG engine, which PrismAI.RAG.Server composes: $(MSBuildProjectName.Substring(9)).</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageTags>prism-rag;rag;engine</PackageTags>
+  </PropertyGroup>
+
+  <!--
     The container images of the hosts (implementation document 13, section 2; ./build.ps1 images): the SDK's container
     support, no Dockerfile, on the chiselled ASP.NET runtime pinned by digest: its -extra variant, which carries the ICU
     culture data that localisation needs (the plain one runs in globalization-invariant mode, D-R1-32). The image runs as the non-root user
     'app' (uid 1654) that the base image defines. It has no shell, so the API host checks its own health when it is run
-    with the healthcheck argument.
+    with the healthcheck argument. The runtime of .NET 11 is published on Ubuntu 26.04 (resolute): there is no noble image
+    of it. The digest is the multi-platform index of the tag 11.0.1-resolute-chiseled-extra, the servicing release of
+    AspNetCoreVersion, read from the registry on 2026-12-28 (C7.3); change both together.
   -->
   <PropertyGroup Label="Container images" Condition="'$(IsHostProject)' == 'true'">
-    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:11.0-noble-chiseled-extra</ContainerBaseImage>
+    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:11.0.1-resolute-chiseled-extra@sha256:62902a8f21a98ade71a906ba685357939da9c385528ca7b36a3708f04e676e7f</ContainerBaseImage>
     <ContainerImageTags Condition="'$(ContainerImageTags)' == ''">$(VersionPrefix)</ContainerImageTags>
   </PropertyGroup>
 

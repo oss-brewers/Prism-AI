@@ -19,7 +19,8 @@ public sealed partial class ObservabilityAssetsTests
     // The attributes of the instruments, as labels, which an expression names beside the metrics.
     private static readonly HashSet<string> _labels = [.. TelemetryCatalog.Instruments.SelectMany(instrument => instrument.Attributes).Select(attribute => attribute.Replace('.', '_'))];
 
-    public static TheoryData<string> Dashboards => [.. new[] { "requests", "queues", "ingestion", "retrieval", "models", "runs" }];
+    // Cut to knowledge (C7.3): the runs of agents and workflows left with them; the ingestion runs are on the ingestion dashboard.
+    public static TheoryData<string> Dashboards => [.. new[] { "requests", "queues", "ingestion", "retrieval", "sources", "models" }];
 
     [Theory]
     [MemberData(nameof(Dashboards))]
@@ -62,7 +63,7 @@ public sealed partial class ObservabilityAssetsTests
         var alerts = rules.ToDictionary(rule => rule["alert"].ToString(), rule => rule["expr"].ToString(), StringComparer.Ordinal);
 
         // Queue age, error rate, provider breaker open, dead letters, disk and memory (the plan's list).
-        alerts.Keys.Should().Contain(["PrismRagQueueAgeHigh", "PrismRagApiErrorRateHigh", "PrismRagDeadLetters", "PrismRagDiskSpaceLow", "PrismRagMemoryHigh"]);
+        alerts.Keys.Should().Contain(["PrismRagQueueAgeHigh", "PrismRagApiErrorRateHigh", "PrismRagDeadLetters", "PrismRagDiskSpaceLow", "PrismRagMemoryHigh", "PrismRagIngestionFailuresHigh", "PrismRagExtractionFailing"]);
         alerts.Values.SelectMany(Metrics).Should().OnlyContain(metric => _known.Contains(metric));
         rules.Should().OnlyContain(rule => ((YamlMappingNode)rule["labels"]).Children.ContainsKey(new YamlScalarNode("severity")) && ((YamlMappingNode)rule["annotations"]).Children.ContainsKey(new YamlScalarNode("summary")));
     }

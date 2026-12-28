@@ -32,7 +32,7 @@ public static partial class OptionsDocumentation
         ["Prism:Rag:Database:Port"] = ("a whole number, 1 to 65535", "`5432`", "The port of the PostgreSQL server."),
         ["Prism:Rag:Database:Name"] = ("text", "`prismrag`", "The database."),
         ["Prism:Rag:Database:OwnerUser"] = ("text", "none", "The login that owns the schema, which the migrator uses; the hosts use it too when `User` is not set."),
-        ["Prism:Rag:Database:User"] = ("text", "the owner", "The login the API host and the worker connect as; a member of the role `prismrag_app`."),
+        ["Prism:Rag:Database:User"] = ("text", "the owner", "The login the API host and the worker connect as; a member of the role `prism_rag_app`."),
         ["Prism:Rag:Database:PasswordFile"] = ("a file path", "none", "A file holding the login's password, such as a container secret."),
         ["Prism:Rag:Database:Password"] = ("text", "none", "The login's password; prefer `PasswordFile`."),
         ["Prism:Rag:ForwardedHeaders:KnownNetworks:*"] = ("a list of networks in CIDR notation", "none", "The networks of the reverse proxies whose `X-Forwarded-*` headers the API host trusts."),
@@ -70,7 +70,7 @@ public static partial class OptionsDocumentation
         page.Append("# Configuration options\n\n");
         page.Append("**Level:** Reference · **Status:** Available now — generated from the hosts' code; a test fails when this page and the code differ, or when an option has no description\n\n");
         page.Append("## In short\n\n");
-        page.Append("Every key the API host, the worker, the migrator and the sandbox executor read at start-up, with the values it takes, ");
+        page.Append("Every key the API host, the worker and the migrator read at start-up, with the values it takes, ");
         page.Append("its default and what it does. A key is set in `appsettings.json`, as an environment variable with `__` for each colon ");
         page.Append("(`Prism__Rag__Jobs__Queues__ingestion__Concurrency`), or on the command line. A `*` stands for a segment the deployment names: ");
         page.Append("a list's index or a dictionary's key. The settings an administrator changes while the platform runs are not here: see ");

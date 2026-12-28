@@ -1,11 +1,18 @@
-# The container images of the deployments (implementation document 13, section 2; WP-4.12, WP-5.14, WP-8.11, WP-9.7):
-# prismrag/api, prismrag/migrator, prismrag/worker and prismrag/cli, built with the SDK's container support (no
-# Dockerfile) on the chiselled ASP.NET runtime that Directory.Build.props pins by digest. All run as the non-root user 1654 and
-# are loaded into the local Docker; nothing is pushed anywhere. The apps are published portable, so the image's platform
-# takes no runtime-specific restore and the lock files stay as they are.
+# The container images of the deployments (L11, section 7; C7.3):
 #
-#   ./build.ps1 images                      every image, tagged with the version of the build
-#   ./build.ps1 images -Project migrator    one image
+#   prism-rag            the API host, which takes every background role as well when it is given them (Minimal)
+#   prism-rag-parser     the worker host: the background roles, with the parser host and its native libraries
+#   prism-rag-migrator   the migrator, run to completion before the hosts start
+#   prism-rag-cli        the command-line tool, for the one-off jobs of the layout profile (the model pack)
+#
+# Built with the SDK's container support (no Dockerfile) on the chiselled ASP.NET runtime that Directory.Build.props pins by
+# digest. All run as the non-root user 1654 and are loaded into the local Docker; nothing is pushed anywhere. Each is
+# tagged under its own name and under PRISM_RAG_IMAGE_PREFIX (ghcr.io/oss-brewers unless set), the name the Compose
+# files and the Kubernetes manifests take, so that the images built here stand in for the published ones. The apps are
+# published portable, so the image's platform takes no runtime-specific restore and the lock files stay as they are.
+#
+#   ./build.ps1 images                          every image, tagged with the version of the build
+#   ./build.ps1 images -Project prism-rag-migrator   one image
 #
 # PRISM_RAG_IMAGE_PLATFORMS lists the platforms to build, separated by commas (linux-x64, linux-arm64; WP-9.7); without it,
 # PRISM_RAG_IMAGE_PLATFORM or linux-x64. The first platform's image is tagged <version>, the one the Compose files and the
@@ -34,11 +41,13 @@ foreach ($platform in $platforms) {
 }
 
 $images = [ordered]@{
-    api                = 'src/Hosts/PrismRag.Api/PrismRag.Api.csproj'
-    migrator           = 'src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj'
-    worker             = 'src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj'
-    cli                = 'src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj'
+    'prism-rag'          = 'src/Hosts/PrismRag.Api/PrismRag.Api.csproj'
+    'prism-rag-parser'   = 'src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj'
+    'prism-rag-migrator' = 'src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj'
+    'prism-rag-cli'      = 'src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj'
 }
+# The registry and namespace of the published images, which the deployment files name.
+$prefix = if ($env:PRISM_RAG_IMAGE_PREFIX) { $env:PRISM_RAG_IMAGE_PREFIX.TrimEnd('/') } else { 'ghcr.io/oss-brewers' }
 $pins = Get-ToolPins $Context.SolutionRoot
 $artifacts = Join-Path $Context.ArtifactsRoot 'images'
 foreach ($folder in 'sbom', 'scan') { New-Item -ItemType Directory -Force -Path (Join-Path $artifacts $folder) | Out-Null }
@@ -50,8 +59,8 @@ function Get-ArchitectureTag([string]$Platform) { return "$version-$(if ($Platfo
 function Write-BillOfMaterials([string]$Name, [string]$Platform) {
     $tag = Get-ArchitectureTag $Platform
     $archive = Join-Path $artifacts "$Name-$tag.tar"
-    Write-Step "Writing the bill of materials of prismrag/${Name}:$tag"
-    Invoke-Tool docker image save --output $archive "prismrag/${Name}:$tag"
+    Write-Step "Writing the bill of materials of ${Name}:$tag"
+    Invoke-Tool docker image save --output $archive "${Name}:$tag"
     try {
         Invoke-Tool docker run --rm -e SYFT_CHECK_FOR_APP_UPDATE=false -v "${artifacts}:/work" (Get-PinnedImage syft $pins) "docker-archive:/work/$Name-$tag.tar" --quiet --output "spdx-json=/work/sbom/$Name-$tag.spdx.json"
     }
@@ -66,7 +75,7 @@ foreach ($platform in $platforms) {
     $tags = @(Get-ArchitectureTag $platform) + $(if ($platform -eq $platforms[0]) { @($version) } else { @() })
     foreach ($name in $images.Keys) {
         if ($Context.Project -and $Context.Project -ne $name) { continue }
-        Write-Step "Building prismrag/${name}:$($tags -join ', ') ($platform)"
+        Write-Step "Building ${name}:$($tags -join ', ') ($platform)"
         $arguments = @(
             'publish', (Join-Path $Context.SolutionRoot $images[$name]),
             '--configuration', 'Release',
@@ -76,8 +85,10 @@ foreach ($platform in $platforms) {
             "-p:ContainerImageTags=$($tags[0])"
         )
         Invoke-Tool dotnet @arguments
-        # The SDK takes one tag here (a list would need a semicolon the command line cannot carry); the others are added.
-        foreach ($tag in $tags | Select-Object -Skip 1) { Invoke-Tool docker image tag "prismrag/${name}:$($tags[0])" "prismrag/${name}:$tag" }
+        # The SDK takes one tag here (a list would need a semicolon the command line cannot carry); the others are added,
+        # and every tag again under the prefix of the published images.
+        foreach ($tag in $tags | Select-Object -Skip 1) { Invoke-Tool docker image tag "${name}:$($tags[0])" "${name}:$tag" }
+        foreach ($tag in $tags) { Invoke-Tool docker image tag "${name}:$tag" "$prefix/${name}:$tag" }
 
         Write-BillOfMaterials -Name $name -Platform $platform | Out-Host
         $built.Add("$name-$(Get-ArchitectureTag $platform)")

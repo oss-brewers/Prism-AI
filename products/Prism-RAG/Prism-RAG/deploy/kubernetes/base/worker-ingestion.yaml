@@ -38,7 +38,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: wait-for-schema
-          image: prismrag/migrator
+          image: ghcr.io/oss-brewers/prism-rag-migrator
           args: ['--wait', '900']
           envFrom:
             - configMapRef:
@@ -62,7 +62,7 @@ spec:
               mountPath: /tmp
       containers:
         - name: worker
-          image: prismrag/worker
+          image: ghcr.io/oss-brewers/prism-rag-parser
           envFrom:
             - configMapRef:
                 name: prismrag-database

@@ -1,5 +1,11 @@
-# The Minimal profile (implementation document 13, section 3): one application container with every role, and
-# PostgreSQL for the relational store, search, queue and leases; blobs on a named volume. The quick start uses it.
+# The Minimal profile (L11, section 7): one application container, the image prism-rag with every role, and PostgreSQL
+# with pgvector for the relational store, search, queue and leases; a migrator run first; blobs on a named volume. No
+# web client (Prism AI Studio is the suite's) and no sandbox. The API host starts the parser host's processes itself.
+# The quick start uses it.
+#
+# The hosts connect as the owner login and take the database role prism_rag_app on every connection, which the migrator
+# creates: data privileges only, with row-level security forced (L02, section 2). Models come through Prism Gateway, in
+# process: its connections are the operator's settings in models.env (from models.env.example), or each tenant's own.
 #
 #   prism-rag admin compose init deploy/compose     # the secret files, and .env from .env.example
 #   docker compose -f deploy/compose/minimal/compose.yaml up -d --wait
@@ -35,7 +41,7 @@ services:
     network_mode: none
 
   migrator:
-    image: ${PRISM_RAG_IMAGE_PREFIX:-prismrag}/migrator:${PRISM_RAG_VERSION:?set PRISM_RAG_VERSION}
+    image: ${PRISM_RAG_IMAGE_PREFIX:-ghcr.io/oss-brewers}/prism-rag-migrator:${PRISM_RAG_VERSION:?set PRISM_RAG_VERSION}
     restart: 'no'
     depends_on:
       postgres: { condition: service_healthy }
@@ -52,12 +58,16 @@ services:
     networks: [backend]
 
   prismrag:
-    image: ${PRISM_RAG_IMAGE_PREFIX:-prismrag}/api:${PRISM_RAG_VERSION:?set PRISM_RAG_VERSION}
+    image: ${PRISM_RAG_IMAGE_PREFIX:-ghcr.io/oss-brewers}/prism-rag:${PRISM_RAG_VERSION:?set PRISM_RAG_VERSION}
     restart: unless-stopped
     depends_on:
       postgres: { condition: service_healthy }
       migrator: { condition: service_completed_successfully }
       volumes-init: { condition: service_completed_successfully }
+    # Prism Gateway's connections and default models (Prism__Gateway__…), when the operator gives them.
+    env_file:
+      - path: ./models.env
+        required: false
     environment:
       <<: *prismrag-db
       ASPNETCORE_HTTP_PORTS: '8080'

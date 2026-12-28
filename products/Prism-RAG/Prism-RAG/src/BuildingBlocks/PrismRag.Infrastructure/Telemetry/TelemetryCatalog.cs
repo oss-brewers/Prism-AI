@@ -27,7 +27,8 @@ public sealed record TelemetrySourceEntry(string Name, string Description);
 /// <param name="Attributes">The attributes its measurements carry.</param>
 /// <param name="Conditional">
 /// True when it is measured only in a condition the end-to-end suite does not create on purpose: a dropped usage record, a
-/// provider circuit, a secret store that is not the in-memory one. Its meter is still checked.
+/// provider circuit, a secret store that is not the in-memory one, the corrective strategy, an answer's check. Its meter is
+/// still checked.
 /// </param>
 public sealed record TelemetryInstrument(string Meter, string Name, InstrumentKind Kind, string Unit, string Description, IReadOnlyList<string> Attributes, bool Conditional = false)
 {
@@ -128,6 +129,9 @@ public static class TelemetryCatalog
         new(RetrievalMeter, "prism.rag.retrieval.results", InstrumentKind.Histogram, "{chunk}", "How many results a retrieval returned: its hits.", []),
         new(RetrievalMeter, "prism.rag.retrieval.empty", InstrumentKind.Counter, "{retrieval}", "Retrievals that returned no result.", []),
         new(RetrievalMeter, "prism.rag.retrieval.cache.lookups", InstrumentKind.Counter, "{lookup}", "Lookups of the query vectors' cache, by outcome: hit, shared (the second level) or miss.", ["outcome"]),
+        new(RetrievalMeter, "prism.rag.retrieval.corrections", InstrumentKind.Counter, "{round}", "Correction rounds of the corrective strategy: a rewritten query searched again.", [], Conditional: true),
+        new(RetrievalMeter, "prism.rag.retrieval.grades", InstrumentKind.Counter, "{passage}", "Passages the corrective strategy graded, by grade.", ["grade"], Conditional: true),
+        new(RetrievalMeter, "prism.rag.answers.unsupported", InstrumentKind.Counter, "{sentence}", "Sentences the answer check removed as unsupported by the passages.", [], Conditional: true),
         new(HostMeter, "prism.rag.host.memory.used", InstrumentKind.Gauge, "By", "The host process's working set.", []),
         new(HostMeter, "prism.rag.host.memory.limit", InstrumentKind.Gauge, "By", "The memory the process may use: the container's limit, or the machine's memory.", []),
         new(HostMeter, "prism.rag.host.disk.available", InstrumentKind.Gauge, "By", "The free space of the disk the host writes its temporary files to.", ["path"]),

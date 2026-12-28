@@ -29,9 +29,9 @@ resources:
 
 # The release of every Prism-RAG image; an overlay sets the registry and the tag of the release it deploys.
 images:
-  - name: prismrag/api
+  - name: ghcr.io/oss-brewers/prism-rag
     newTag: 0.1.0
-  - name: prismrag/worker
+  - name: ghcr.io/oss-brewers/prism-rag-parser
     newTag: 0.1.0
-  - name: prismrag/migrator
+  - name: ghcr.io/oss-brewers/prism-rag-migrator
     newTag: 0.1.0

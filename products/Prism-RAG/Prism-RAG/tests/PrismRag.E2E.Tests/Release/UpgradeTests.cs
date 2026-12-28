@@ -23,7 +23,7 @@ public sealed class UpgradeComposeFixture : ComposeFixture
         ? from
         : Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "0.1.0";
 
-    private static string Prefix => Environment.GetEnvironmentVariable("PRISM_RAG_IMAGE_PREFIX") is { Length: > 0 } prefix ? prefix : "prismrag";
+    private static string Prefix => Environment.GetEnvironmentVariable("PRISM_RAG_IMAGE_PREFIX") is { Length: > 0 } prefix ? prefix : ImagePrefix;
 
     protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
     {
@@ -43,13 +43,13 @@ public sealed class UpgradeComposeFixture : ComposeFixture
               Prism__Rag__Models__Http__AllowedHosts__0: host.docker.internal
           migrator-next:
             extends: { file: compose.yaml, service: migrator }
-            image: ${PRISM_RAG_IMAGE_PREFIX:-prismrag}/migrator:${PRISM_RAG_NEXT_VERSION:?set PRISM_RAG_NEXT_VERSION}
+            image: ${PRISM_RAG_IMAGE_PREFIX:-ghcr.io/oss-brewers}/prism-rag-migrator:${PRISM_RAG_NEXT_VERSION:?set PRISM_RAG_NEXT_VERSION}
             profiles: [next]
             depends_on: !reset
               postgres: { condition: service_healthy }
           prismrag-next:
             extends: { file: compose.yaml, service: prismrag }
-            image: ${PRISM_RAG_IMAGE_PREFIX:-prismrag}/api:${PRISM_RAG_NEXT_VERSION:?set PRISM_RAG_NEXT_VERSION}
+            image: ${PRISM_RAG_IMAGE_PREFIX:-ghcr.io/oss-brewers}/prism-rag:${PRISM_RAG_NEXT_VERSION:?set PRISM_RAG_NEXT_VERSION}
             profiles: [next]
             depends_on: !reset
               postgres: { condition: service_healthy }
@@ -85,7 +85,7 @@ public sealed class UpgradeComposeFixture : ComposeFixture
 
     public override async ValueTask InitializeAsync()
     {
-        foreach (var image in new[] { "api", "migrator" })
+        foreach (var image in new[] { "prism-rag", "prism-rag-migrator" })
         {
             await EnsureAsync($"{Prefix}/{image}:{Version}", pull: true);
             await EnsureAsync($"{Prefix}/{image}:{Next}", pull: false);

@@ -41,7 +41,7 @@ internal sealed partial class AnswerService(IRetrievalService retrieval, IModelR
 
     /// <inheritdoc />
     // Sentences the answer check removed as unsupported (C5.9), under the Retrieval module's meter.
-    private static readonly System.Diagnostics.Metrics.Counter<long> _unsupported = new System.Diagnostics.Metrics.Meter(Pipeline.RetrievalMetrics.MeterName).CreateCounter<long>("prism.rag.answers.unsupported", description: "Sentences the answer check removed as unsupported.");
+    private static readonly System.Diagnostics.Metrics.Counter<long> _unsupported = new System.Diagnostics.Metrics.Meter(Pipeline.RetrievalMetrics.MeterName).CreateCounter<long>("prism.rag.answers.unsupported", "{sentence}", "Sentences the answer check removed as unsupported.");
 
     public async IAsyncEnumerable<AnswerEvent> AnswerAsync(AnswerRequest request, [EnumeratorCancellation] CancellationToken cancellationToken)
     {

@@ -51,9 +51,12 @@ if ($violations.Count -gt 0) { $problems.Add('shipped npm packages with a licenc
 
 # --- secrets -----------------------------------------------------------------
 
+# The files of this product only (products/Prism-RAG, the folder above the solution): the repository holds the suite's
+# other products too, whose fixtures are theirs to scan (C7.3). The paths are the repository's, as git prints them.
 Write-Step 'Scanning tracked files for secrets'
 $repositoryRoot = (& git -C $Context.SolutionRoot rev-parse --show-toplevel)
-$files = @(& git -C $repositoryRoot ls-files) | Where-Object {
+$productRoot = [System.IO.Path]::GetFullPath((Join-Path $Context.SolutionRoot '..'))
+$files = @(& git -C $productRoot ls-files --full-name -- .) | Where-Object {
     $_ -notmatch '(^|/)(package-lock\.json|packages\.lock\.json|THIRD-PARTY-NOTICES\.md)$' -and
     $_ -notmatch '\.(png|jpg|jpeg|gif|ico|webp|pdf|zip|gz|onnx|woff2?|docx|xlsx|pptx|snk)$'
 }

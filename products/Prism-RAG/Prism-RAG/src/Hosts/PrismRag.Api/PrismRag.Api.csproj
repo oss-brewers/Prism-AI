@@ -6,7 +6,8 @@
   -->
 
   <PropertyGroup>
-    <ContainerRepository>prismrag/api</ContainerRepository>
+    <!-- The image prism-rag (L11, section 7): the API, and every background role besides when it is given them (the Minimal profile). -->
+    <ContainerRepository>prism-rag</ContainerRepository>
     <!-- The host listens on 8080 (ASPNETCORE_HTTP_PORTS of the base image). -->
   </PropertyGroup>
 

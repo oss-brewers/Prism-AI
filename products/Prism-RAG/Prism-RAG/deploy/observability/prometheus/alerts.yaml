@@ -2,7 +2,7 @@
 #
 # The metrics reach the store through an OpenTelemetry collector's Prometheus exporter (the collector of the Compose
 # observability profile exposes it on port 8889): the hosts' instrument names with dots as underscores, their unit
-# appended and counters ending in _total. The catalogue of the instruments is docs/operate/telemetry.md. A host is told
+# appended and counters ending in _total. The catalogue of the instruments is TelemetryCatalog (PrismRag.Infrastructure). A host is told
 # apart by the labels job (its service name) and instance (its service.instance.id). The thresholds are starting points;
 # change them to suit the deployment.
 groups:
@@ -36,6 +36,26 @@ groups:
         annotations:
           summary: 'More than 5% of the requests to {{ $labels.job }} fail'
           description: '{{ $value | humanizePercentage }} of the requests answered with a 5xx status over the last 5 minutes.'
+
+      - alert: PrismRagIngestionFailuresHigh
+        expr: |
+          sum (rate(prism_rag_runs_ended_total{kind="pipeline", status="failed"}[15m]))
+            / sum (rate(prism_rag_runs_ended_total{kind="pipeline"}[15m])) > 0.2
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'More than 20% of the ingestion runs fail'
+          description: '{{ $value | humanizePercentage }} of the ingestion runs that ended over the last 15 minutes failed. The run log of a failed document names the stage and the reason.'
+
+      - alert: PrismRagExtractionFailing
+        expr: sum (rate(prism_rag_runs_node_duration_seconds_count{node_type="extractor", outcome="failed"}[15m])) > 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Extraction stages of ingestion keep failing'
+          description: 'Extraction failed {{ $value }} times a second over the last 15 minutes: the extraction template, its functions or its model.'
 
       - alert: PrismRagModelErrorRateHigh
         expr: |

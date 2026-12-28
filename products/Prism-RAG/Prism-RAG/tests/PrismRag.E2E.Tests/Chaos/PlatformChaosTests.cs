@@ -265,7 +265,7 @@ public sealed class PlatformChaosTests(ChaosComposeFixture fixture)
         // A job of the ingestion queue, written as an enqueue writes it, whose run no handler can read.
         var postgres = await fixture.ContainerAsync("postgres", 1);
         var envelope = $$$"""{"jobId": "{{{poison}}}", "queue": "ingestion", "jobType": "ingestion.run", "routing": {"run": "not-a-run"}}""";
-        var inserted = await ComposeFixture.DockerAsync(["exec", postgres, "psql", "-U", "prismrag_owner", "-d", "prismrag", "-v", "ON_ERROR_STOP=1", "-c",
+        var inserted = await ComposeFixture.DockerAsync(["exec", postgres, "psql", "-U", "prism_rag_owner", "-d", "prismrag", "-v", "ON_ERROR_STOP=1", "-c",
             $"INSERT INTO jobs (queue, job_id, job_type, payload, status, available_at, max_attempts, enqueued_at) VALUES ('ingestion', '{poison}', 'ingestion.run', '{envelope}'::jsonb, 'ready', now(), 2, now())"]);
         inserted.ExitCode.Should().Be(0, inserted.Output);
 
@@ -283,7 +283,7 @@ public sealed class PlatformChaosTests(ChaosComposeFixture fixture)
         letter.GetProperty("attempts").GetInt32().Should().BeGreaterThanOrEqualTo(2);
         var id = letter.GetProperty("id").ToString().Trim('"');
         await Journey.SendAsync(administrator, HttpMethod.Post, $"api/v1/admin/jobs/dead-letters/{id}/redrive");
-        var queued = await ComposeFixture.DockerAsync(["exec", postgres, "psql", "-U", "prismrag_owner", "-d", "prismrag", "-t", "-A", "-c", $"SELECT count(*) FROM jobs WHERE job_id = '{poison}'; SELECT count(*) FROM job_dead_letters WHERE job_id = '{poison}'"]);
+        var queued = await ComposeFixture.DockerAsync(["exec", postgres, "psql", "-U", "prism_rag_owner", "-d", "prismrag", "-t", "-A", "-c", $"SELECT count(*) FROM jobs WHERE job_id = '{poison}'; SELECT count(*) FROM job_dead_letters WHERE job_id = '{poison}'"]);
         TestContext.Current.TestOutputHelper?.WriteLine($"After the re-drive, rows in jobs and in dead letters: {queued.Output.Replace('\n', ' ')}");
 
         // Re-driven, the job runs again and, still poison, is set aside again: it is never lost and never retried for ever.

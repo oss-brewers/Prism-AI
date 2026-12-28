@@ -36,8 +36,8 @@ public sealed class AirGappedComposeFixture : ComposeFixture
     protected override IEnumerable<(string Image, string Project)> Images =>
     [
         .. base.Images,
-        ("worker", "src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj"),
-        ("cli", "src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj"),
+        ("prism-rag-parser", "src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj"),
+        ("prism-rag-cli", "src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj"),
     ];
 
     protected override IReadOnlyList<string> ProfileFiles => ["Caddyfile"];
@@ -112,7 +112,7 @@ public sealed class AirGappedComposeFixture : ComposeFixture
             File.SetUnixFileMode(root, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute);
         }
 
-        if ((await DockerAsync(["image", "inspect", $"prismrag/cli:{Version}"])).ExitCode != 0)
+        if ((await DockerAsync(["image", "inspect", $"{ImagePrefix}/prism-rag-cli:{Version}"])).ExitCode != 0)
         {
             var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = SolutionRoot() };
             foreach (var argument in new[] { "publish", "src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj", "-c", "Release", "-t:PublishContainer", "-p:ContainerRuntimeIdentifier=linux-x64", "-p:UseAppHost=false", $"-p:ContainerImageTags={Version}" })
@@ -125,9 +125,10 @@ public sealed class AirGappedComposeFixture : ComposeFixture
             var output = await publish.StandardOutput.ReadToEndAsync() + await error;
             await publish.WaitForExitAsync();
             publish.ExitCode.Should().Be(0, output);
+            (await DockerAsync(["image", "tag", $"prism-rag-cli:{Version}", $"{ImagePrefix}/prism-rag-cli:{Version}"])).ExitCode.Should().Be(0);
         }
 
-        var made = await DockerAsync(["run", "--rm", "-v", $"{root}:/bundle", $"prismrag/cli:{Version}", "admin", "models", "install", Pack, "--dir", "/bundle"], within: TimeSpan.FromHours(1));
+        var made = await DockerAsync(["run", "--rm", "-v", $"{root}:/bundle", $"{ImagePrefix}/prism-rag-cli:{Version}", "admin", "models", "install", Pack, "--dir", "/bundle"], within: TimeSpan.FromHours(1));
         made.ExitCode.Should().Be(0, made.Output);
         await File.WriteAllTextAsync(complete, made.Output);
     }

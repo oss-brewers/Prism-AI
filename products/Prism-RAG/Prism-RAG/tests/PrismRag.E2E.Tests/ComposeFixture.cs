@@ -20,6 +20,9 @@ public sealed record CommandResult(int ExitCode, string Output);
 /// </summary>
 public class ComposeFixture : IAsyncLifetime
 {
+    /// <summary>The registry and namespace the deployment files take the Prism-RAG images from (C7.3).</summary>
+    public const string ImagePrefix = "ghcr.io/oss-brewers";
+
     /// <summary>The longest the profile may take to become healthy (the acceptance of WP-4.12).</summary>
     public static TimeSpan HealthyWithin { get; } = TimeSpan.FromSeconds(120);
 
@@ -62,8 +65,8 @@ public class ComposeFixture : IAsyncLifetime
     /// <summary>The images of the profile, and the projects they are built from.</summary>
     protected virtual IEnumerable<(string Image, string Project)> Images =>
     [
-        ("api", "src/Hosts/PrismRag.Api/PrismRag.Api.csproj"),
-        ("migrator", "src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj"),
+        ("prism-rag", "src/Hosts/PrismRag.Api/PrismRag.Api.csproj"),
+        ("prism-rag-migrator", "src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj"),
     ];
 
     /// <summary>
@@ -211,21 +214,18 @@ public class ComposeFixture : IAsyncLifetime
         return folder?.FullName ?? throw new InvalidOperationException("The solution folder was not found above the test assembly.");
     }
 
-    // The images of this version, built from this source when they are missing.
+    // The images of this version, built from this source when they are missing, and tagged under the prefix the files name.
     private async Task EnsureImagesAsync()
     {
         foreach (var (image, project) in Images)
         {
-            if ((await DockerAsync(["image", "inspect", $"prismrag/{image}:{Version}"])).ExitCode == 0)
+            if ((await DockerAsync(["image", "inspect", $"{ImagePrefix}/{image}:{Version}"])).ExitCode == 0)
             {
                 continue;
             }
 
-            // The sandbox executor's image adds the interpreters to the runtime, so the build target makes it from its Dockerfile.
-            var start = new ProcessStartInfo(project.EndsWith(".csproj", StringComparison.Ordinal) ? "dotnet" : "pwsh") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = SolutionRoot() };
-            string[] arguments = project.EndsWith(".csproj", StringComparison.Ordinal)
-                ? ["publish", project, "-c", "Release", "-t:PublishContainer", "-p:ContainerRuntimeIdentifier=linux-x64", "-p:UseAppHost=false", $"-p:ContainerImageTags={Version}"]
-                : ["-NoProfile", "-File", "build.ps1", "images", "-Project", project];
+            var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = SolutionRoot() };
+            string[] arguments = ["publish", project, "-c", "Release", "-t:PublishContainer", "-p:ContainerRuntimeIdentifier=linux-x64", "-p:UseAppHost=false", $"-p:ContainerImageTags={Version}"];
             foreach (var argument in arguments)
             {
                 start.ArgumentList.Add(argument);
@@ -235,9 +235,9 @@ public class ComposeFixture : IAsyncLifetime
             var error = publish.StandardError.ReadToEndAsync();
             var output = await publish.StandardOutput.ReadToEndAsync() + await error;
             await publish.WaitForExitAsync();
-            if (publish.ExitCode != 0)
+            if (publish.ExitCode != 0 || (await DockerAsync(["image", "tag", $"{image}:{Version}", $"{ImagePrefix}/{image}:{Version}"])).ExitCode != 0)
             {
-                throw new InvalidOperationException($"The image prismrag/{image} could not be built: {output}");
+                throw new InvalidOperationException($"The image {image} could not be built: {output}");
             }
         }
     }

@@ -64,6 +64,6 @@ public sealed class MetricsInventoryTests(PostgresFixture server) : IAsyncLifeti
         TelemetryCatalog.Instruments.Select(instrument => (instrument.Meter, instrument.Name)).Should().OnlyHaveUniqueItems();
         TelemetryCatalog.Meters.Should().OnlyContain(meter => meter.StartsWith("Prism.Rag.", StringComparison.Ordinal) || meter == TelemetryCatalog.GatewayMeter || meter.StartsWith("Microsoft.", StringComparison.Ordinal));
         TelemetryCatalog.Instruments.Where(instrument => instrument.Conditional).Select(instrument => instrument.Name)
-            .Should().BeEquivalentTo(["prism.gateway.model.errors", "prism.gateway.usage.dropped", "prism.rag.secrets.reveals"]);
+            .Should().BeEquivalentTo(["prism.gateway.model.errors", "prism.gateway.usage.dropped", "prism.rag.secrets.reveals", "prism.rag.retrieval.corrections", "prism.rag.retrieval.grades", "prism.rag.answers.unsupported"]);
     }
 }

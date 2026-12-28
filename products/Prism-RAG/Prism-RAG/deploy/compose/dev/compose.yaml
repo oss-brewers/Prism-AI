@@ -1,5 +1,6 @@
 # Development dependencies (implementation document 13, section 5): for developers who run the hosts from an IDE or with
-# `dotnet run` and do not use the Aspire application model. Every port binds to loopback.
+# `dotnet run`. Every port binds to loopback. Nothing sends mail any more (Prism-RAG keeps no accounts), so there is no
+# mail catcher.
 #
 #   cp deploy/compose/dev/.env.example deploy/compose/dev/.env    # then set DEV_POSTGRES_PASSWORD
 #   docker compose -f deploy/compose/dev/compose.yaml up -d --wait
@@ -19,16 +20,6 @@ services:
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U prism_rag_owner -d prismrag']
-      interval: 5s
-      timeout: 3s
-      retries: 20
-
-  # Catches the mail the hosts send (invitations, password resets): SMTP on 1025, the inbox at http://localhost:8025.
-  mail:
-    image: ${MAILPIT_IMAGE:-axllent/mailpit:v1.27}
-    ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']
-    healthcheck:
-      test: ['CMD', '/mailpit', 'readyz']
       interval: 5s
       timeout: 3s
       retries: 20

@@ -6,8 +6,8 @@
 # and the API is reached through the proxy on the internal front network. The layout model pack is installed from an
 # offline bundle, the folder PRISM_RAG_MODEL_BUNDLE (made on a connected machine with
 # `prism-rag admin models install <pack> --dir <folder>`; the bundle is the pack's folder inside it), with no network at
-# all. Models are served by an endpoint on the backend network, such as the ollama profile's server with its models
-# copied into its volume, or a model server of the site that joins the backend network.
+# all. Models are served by a model server of the site that joins the backend network, named in a Prism Gateway
+# connection (models.env).
 services:
   proxy:
     networks: !override [edge, front]

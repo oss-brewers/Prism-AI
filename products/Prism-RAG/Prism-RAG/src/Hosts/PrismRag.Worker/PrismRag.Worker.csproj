@@ -1,13 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
 
   <!--
-    Runs the background roles (ingestion, compilation, sync, runs, channels, scheduler).
+    Runs the background roles (ingestion, compilation, sync, scheduler).
     It serves no public HTTP, but its health endpoints need the web server, hence the framework reference.
   -->
 
   <PropertyGroup>
-    <!-- The worker of the Standard profile (implementation document 13, section 4). -->
-    <ContainerRepository>prismrag/worker</ContainerRepository>
+    <!--
+      The image prism-rag-parser (L11, section 7): the background roles with the parser host and its native libraries
+      (PDF rendering, the ONNX runtime of layout analysis), which the workers of the Standard profile and Kubernetes run.
+    -->
+    <ContainerRepository>prism-rag-parser</ContainerRepository>
   </PropertyGroup>
 
   <ItemGroup>

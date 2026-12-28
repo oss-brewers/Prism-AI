@@ -37,12 +37,12 @@ usage() { sed -n '3,25p' "$0" >&2; exit 2; }
 stamp() { date -u +%Y%m%dT%H%M%SZ; }
 
 # psql in the postgres service, over its socket, as the owner of the database.
-local_sql() { psql -X -v ON_ERROR_STOP=1 -qAt -U "${POSTGRES_USER:-prismrag_owner}" -d "${POSTGRES_DB:-prismrag}" "$@"; }
+local_sql() { psql -X -v ON_ERROR_STOP=1 -qAt -U "${POSTGRES_USER:-prism_rag_owner}" -d "${POSTGRES_DB:-prismrag}" "$@"; }
 
 # psql in the backup service, over the network, with the password of the secret.
 remote_sql() {
   umask 077
-  printf '%s:5432:%s:%s:%s\n' "${PGHOST:-postgres}" "${PGDATABASE:-prismrag}" "${PGUSER:-prismrag_owner}" "$(cat /run/secrets/postgres_password)" > /tmp/pgpass
+  printf '%s:5432:%s:%s:%s\n' "${PGHOST:-postgres}" "${PGDATABASE:-prismrag}" "${PGUSER:-prism_rag_owner}" "$(cat /run/secrets/postgres_password)" > /tmp/pgpass
   PGPASSFILE=/tmp/pgpass psql -X -v ON_ERROR_STOP=1 -qAt "$@"
 }
 
@@ -66,7 +66,7 @@ SQL
   base)
     name=$(stamp)
     mkdir -p "$BACKUPS/base"
-    pg_basebackup -U "${POSTGRES_USER:-prismrag_owner}" -D "$BACKUPS/base/$name" -Ft -z -X fetch --checkpoint=fast --label "prismrag $name"
+    pg_basebackup -U "${POSTGRES_USER:-prism_rag_owner}" -D "$BACKUPS/base/$name" -Ft -z -X fetch --checkpoint=fast --label "prismrag $name"
     echo "$name"
     ;;
 

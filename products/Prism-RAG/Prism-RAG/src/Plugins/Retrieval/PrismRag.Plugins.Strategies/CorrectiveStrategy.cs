@@ -42,8 +42,8 @@ public sealed class CorrectiveStrategy : IRetrievalStrategy
 
     // The instruments of corrective retrieval (C5.9), under the Retrieval module's meter.
     private static readonly System.Diagnostics.Metrics.Meter _meter = new("Prism.Rag.Retrieval");
-    private static readonly System.Diagnostics.Metrics.Counter<long> _corrections = _meter.CreateCounter<long>("prism.rag.retrieval.corrections", description: "Correction rounds of corrective retrieval: a rewritten query searched again.");
-    private static readonly System.Diagnostics.Metrics.Counter<long> _gradeCount = _meter.CreateCounter<long>("prism.rag.retrieval.grades", description: "Passages graded by corrective retrieval, by grade.");
+    private static readonly System.Diagnostics.Metrics.Counter<long> _corrections = _meter.CreateCounter<long>("prism.rag.retrieval.corrections", "{round}", "Correction rounds of corrective retrieval: a rewritten query searched again.");
+    private static readonly System.Diagnostics.Metrics.Counter<long> _gradeCount = _meter.CreateCounter<long>("prism.rag.retrieval.grades", "{passage}", "Passages graded by corrective retrieval, by grade.");
 
     /// <inheritdoc />
     public StrategyDescriptor Descriptor { get; } = new(Id, "Corrective")

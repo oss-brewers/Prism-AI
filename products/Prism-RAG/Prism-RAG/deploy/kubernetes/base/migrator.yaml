@@ -30,7 +30,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: migrator
-          image: prismrag/migrator
+          image: ghcr.io/oss-brewers/prism-rag-migrator
           envFrom:
             - configMapRef:
                 name: prismrag-database

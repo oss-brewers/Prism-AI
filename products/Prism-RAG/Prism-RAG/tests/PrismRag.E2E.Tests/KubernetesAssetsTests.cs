@@ -15,7 +15,13 @@ namespace PrismRag.E2E.Tests;
 /// </summary>
 public sealed class KubernetesClusterFixture : IAsyncLifetime
 {
-    private static readonly string[] _images = ["api", "worker", "migrator"];
+    // The images of the base and the projects they are built from (C7.3: the workers run the worker host's image).
+    private static readonly (string Image, string Project)[] _images =
+    [
+        ("prism-rag", "src/Hosts/PrismRag.Api/PrismRag.Api.csproj"),
+        ("prism-rag-parser", "src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj"),
+        ("prism-rag-migrator", "src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj"),
+    ];
 
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("prismrag-kind-");
 
@@ -77,10 +83,10 @@ public sealed class KubernetesClusterFixture : IAsyncLifetime
             return;
         }
 
-        foreach (var image in _images)
+        foreach (var (image, _) in _images)
         {
             var archive = Path.Combine(_folder.FullName, $"{image}.tar");
-            await MustAsync(ComposeFixture.DockerAsync(["image", "save", "--output", archive, $"prismrag/{image}:{Version}"]));
+            await MustAsync(ComposeFixture.DockerAsync(["image", "save", "--output", archive, $"{ComposeFixture.ImagePrefix}/{image}:{Version}"]));
             await MustAsync(RunAsync(Kind, "load", "image-archive", archive, "--name", Cluster));
             File.Delete(archive);
         }
@@ -102,7 +108,7 @@ public sealed class KubernetesClusterFixture : IAsyncLifetime
         // The overlay as kustomize renders it, with the images of this run's version (PRISM_RAG_VERSION), which kind holds.
         var rendered = await MustAsync(KubectlAsync("kustomize", Path.Combine(ComposeFixture.SolutionRoot(), "deploy", "kubernetes", "overlays", "local")));
         var manifests = Path.Combine(_folder.FullName, "local.yaml");
-        await File.WriteAllTextAsync(manifests, System.Text.RegularExpressions.Regex.Replace(rendered.Output, @"(image: prismrag/[a-z-]+):\S+", $"$1:{Version}"));
+        await File.WriteAllTextAsync(manifests, System.Text.RegularExpressions.Regex.Replace(rendered.Output, @"(image: ghcr\.io/oss-brewers/prism-rag[a-z-]*):\S+", $"$1:{Version}"));
         Applied = TimeProvider.System.GetUtcNow();
         await MustAsync(KubectlAsync("apply", "-f", manifests));
         await MustAsync(KubectlAsync("-n", "prismrag", "wait", "--for=condition=complete", "job/prismrag-migrator", "--timeout", "10m"));
@@ -134,7 +140,7 @@ public sealed class KubernetesClusterFixture : IAsyncLifetime
 
     /// <summary>Runs SQL in the namespace's PostgreSQL as the owner.</summary>
     public Task<CommandResult> SqlAsync(string sql) =>
-        MustAsync(KubectlAsync("-n", "prismrag", "exec", "deployment/postgres", "--", "psql", "-v", "ON_ERROR_STOP=1", "-U", "prismrag_owner", "-d", "prismrag", "-tAc", sql));
+        MustAsync(KubectlAsync("-n", "prismrag", "exec", "deployment/postgres", "--", "psql", "-v", "ON_ERROR_STOP=1", "-U", "prism_rag_owner", "-d", "prismrag", "-tAc", sql));
 
     private static async Task<CommandResult> MustAsync(Task<CommandResult> command)
     {
@@ -160,12 +166,12 @@ public sealed class KubernetesClusterFixture : IAsyncLifetime
     // The images of this version, built from this source when they are missing.
     private async Task EnsureImagesAsync()
     {
-        foreach (var image in _images)
+        foreach (var (image, project) in _images)
         {
-            if ((await ComposeFixture.DockerAsync(["image", "inspect", $"prismrag/{image}:{Version}"])).ExitCode != 0)
+            if ((await ComposeFixture.DockerAsync(["image", "inspect", $"{ComposeFixture.ImagePrefix}/{image}:{Version}"])).ExitCode != 0)
             {
-                var project = $"src/Hosts/PrismRag.{char.ToUpperInvariant(image[0])}{image[1..]}/PrismRag.{char.ToUpperInvariant(image[0])}{image[1..]}.csproj";
                 await MustAsync(RunAsync("dotnet", "publish", project, "-c", "Release", "-t:PublishContainer", "-p:ContainerRuntimeIdentifier=linux-x64", "-p:UseAppHost=false", $"-p:ContainerImageTags={Version}"));
+                await MustAsync(ComposeFixture.DockerAsync(["image", "tag", $"{image}:{Version}", $"{ComposeFixture.ImagePrefix}/{image}:{Version}"]));
             }
         }
     }

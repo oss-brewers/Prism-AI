@@ -40,8 +40,8 @@ public sealed class StandardComposeFixture : ComposeFixture
     protected override IEnumerable<(string Image, string Project)> Images =>
     [
         .. base.Images,
-        ("worker", "src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj"),
-        ("cli", "src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj"),
+        ("prism-rag-parser", "src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj"),
+        ("prism-rag-cli", "src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj"),
     ];
 
     protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
@@ -116,8 +116,8 @@ public sealed class ComposeStandardSmokeTests(StandardComposeFixture fixture)
             migrator.GetProperty("State").GetProperty("FinishedAt").GetDateTimeOffset().Should().BeBefore(host.GetProperty("State").GetProperty("StartedAt").GetDateTimeOffset());
         }
 
-        api.GetProperty("Config").GetProperty("Image").GetString().Should().StartWith("prismrag/api:");
-        worker.GetProperty("Config").GetProperty("Image").GetString().Should().StartWith("prismrag/worker:");
+        api.GetProperty("Config").GetProperty("Image").GetString().Should().StartWith($"{ComposeFixture.ImagePrefix}/prism-rag:");
+        worker.GetProperty("Config").GetProperty("Image").GetString().Should().StartWith($"{ComposeFixture.ImagePrefix}/prism-rag-parser:");
         Variables(api).Should().Contain("Prism__Rag__Host__Roles=api").And.NotContain(variable => variable.StartsWith("Prism__Rag__Jobs__Queues", StringComparison.Ordinal));
         Variables(worker).Should().Contain("Prism__Rag__Jobs__Queues__ingestion__Concurrency=1");
     }

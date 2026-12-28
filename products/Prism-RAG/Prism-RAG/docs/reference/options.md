@@ -4,7 +4,7 @@
 
 ## In short
 
-Every key the API host, the worker, the migrator and the sandbox executor read at start-up, with the values it takes, its default and what it does. A key is set in `appsettings.json`, as an environment variable with `__` for each colon (`Prism__Rag__Jobs__Queues__ingestion__Concurrency`), or on the command line. A `*` stands for a segment the deployment names: a list's index or a dictionary's key. The settings an administrator changes while the platform runs are not here: see [Configuration](../operate/configuration.md). A plugin's options are given under `Prism:Rag:Plugins:Catalogue:<plugin id>`, or, for the plugin that provides an infrastructure port, under `Prism:Rag:Plugins:<port>:Options`. A dash in the default column marks a key whose default is not a value of an options object: the code that reads it decides, as its description says.
+Every key the API host, the worker and the migrator read at start-up, with the values it takes, its default and what it does. A key is set in `appsettings.json`, as an environment variable with `__` for each colon (`Prism__Rag__Jobs__Queues__ingestion__Concurrency`), or on the command line. A `*` stands for a segment the deployment names: a list's index or a dictionary's key. The settings an administrator changes while the platform runs are not here: see [Configuration](../operate/configuration.md). A plugin's options are given under `Prism:Rag:Plugins:Catalogue:<plugin id>`, or, for the plugin that provides an infrastructure port, under `Prism:Rag:Plugins:<port>:Options`. A dash in the default column marks a key whose default is not a value of an options object: the code that reads it decides, as its description says.
 
 586 keys.
 
@@ -97,7 +97,7 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `Prism:Rag:Database:PasswordFile` | a file path | none | A file holding the login's password, such as a container secret. |
 | `Prism:Rag:Database:Port` | a whole number, 1 to 65535 | `5432` | The port of the PostgreSQL server. |
 | `Prism:Rag:Database:Provider` | text | — | The setting that chooses the relational provider: `Postgres`, the default and only value. |
-| `Prism:Rag:Database:User` | text | the owner | The login the API host and the worker connect as; a member of the role `prismrag_app`. |
+| `Prism:Rag:Database:User` | text | the owner | The login the API host and the worker connect as; a member of the role `prism_rag_app`. |
 
 ## `Prism:Rag:ForwardedHeaders`
 

@@ -10,6 +10,8 @@ metadata:
 data:
   # An overlay names the database by its full name (postgres.<namespace>.svc.cluster.local, or an address outside the
   # cluster): KEDA's operator reads the ingestion queue with this host from its own namespace (D-R1-43).
+  # The hosts log in as the owner and take the database role prism_rag_app on every connection, which the migrator
+  # creates: data privileges only, with row-level security forced (L02, section 2).
   Prism__Rag__Database__Host: postgres
   Prism__Rag__Database__Port: '5432'
   Prism__Rag__Database__Name: prismrag
@@ -78,3 +80,6 @@ data:
   Prism__Rag__Security__AllowPlainHttp: 'false'
   # The window a stopping host keeps serving the requests and the work it has (seconds), within the pods' grace period.
   Prism__Rag__Host__ShutdownDrainSeconds: '30'
+  # The models come through Prism Gateway, inside the hosts: an overlay adds the deployment's connections and default
+  # models, such as Prism__Gateway__Connections__main__Provider, Prism__Gateway__Connections__main__Endpoint and
+  # Prism__Gateway__Defaults__Chat; without them, each tenant configures its own through the gateway's management API.

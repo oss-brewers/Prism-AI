@@ -1,6 +1,7 @@
-# The other background roles: agent runs and completions, chat channels, connector sync, knowledge compilation, and the
+# The other background roles: connector sync, knowledge compilation (graphs, communities, wikis), memory extraction and the
 # scheduler, whose work leases keep to one instance at a time however many replicas run. Two replicas, so that a node
-# lost or drained leaves one.
+# lost or drained leaves one. The image is the worker host's (prism-rag-parser): the API host's image always serves the
+# API as well.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -37,7 +38,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: wait-for-schema
-          image: prismrag/migrator
+          image: ghcr.io/oss-brewers/prism-rag-migrator
           args: ['--wait', '900']
           envFrom:
             - configMapRef:
@@ -61,7 +62,7 @@ spec:
               mountPath: /tmp
       containers:
         - name: worker
-          image: prismrag/worker
+          image: ghcr.io/oss-brewers/prism-rag-parser
           envFrom:
             - configMapRef:
                 name: prismrag-database
@@ -72,12 +73,10 @@ spec:
               value: '8080'
             - name: Prism__Rag__Host__Roles
               value: compilation,sync,scheduler
-              value: '4'
             - name: Prism__Rag__Jobs__Queues__memory__Concurrency
               value: '2'
             - name: Prism__Rag__Jobs__Queues__connectors__Concurrency
               value: '5'
-              value: '4'
             - name: Prism__Rag__Jobs__Queues__webhooks__Concurrency
               value: '4'
           ports:
