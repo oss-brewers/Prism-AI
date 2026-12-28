@@ -60,7 +60,7 @@ internal sealed class StagePipelineChunkingPath(PluginCatalogue catalogue) : IPi
     public async Task<PipelineRun> RunAsync(PipelineCase pipelineCase, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pipelineCase);
-        var mode = (Knowledge.Contracts.ParsingMode)PlatformInternals.DefaultMode(pipelineCase.Pipeline == "enriched" ? "general" : pipelineCase.Pipeline);
+        var mode = (Knowledge.Contracts.IngestionConfiguration)PlatformInternals.DefaultMode(pipelineCase.Pipeline == "enriched" ? "general" : pipelineCase.Pipeline);
         var plan = BuiltInStagePlan.Of(EffectiveConfiguration.From(mode)) ?? throw new InvalidOperationException($"The template {pipelineCase.Pipeline} has no stages.");
         var parse = plan.Single(stage => stage.NodeType == IngestionStageTypes.Parser);
         var chunk = pipelineCase.Pipeline == "enriched"

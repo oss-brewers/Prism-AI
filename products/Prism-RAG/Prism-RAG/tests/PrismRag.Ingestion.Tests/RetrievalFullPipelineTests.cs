@@ -54,14 +54,23 @@ public sealed class RetrievalFullPipelineTests
             ["Prism:Rag:Plugins:Load:Enabled:7"] = "enrichment.builtin",
         }, plugins: [typeof(PrismRag.Plugins.Enrichment.EnrichmentPlugin).Assembly, .. PrismRag.Testing.ApiHost.ScriptedCompletions.Plugins]);
         using var owner = await host.OwnerAsync();
+        var (saved, draft) = await IngestionApiHost.SendAsync(owner, HttpMethod.Put, "api/v1/templates/ingestion/child-chunks/draft", new
+        {
+            baseHash = (string?)null,
+            document = new { template = "prism.rag/1.0", kind = "ingestion", extends = "builtin/general", stages = new { chunk = new { chunker = "token", chunkSize = 512, overlapPercent = 0, delimiters = "\n.", childDelimiters = "." } } },
+        });
+        saved.Should().Be(HttpStatusCode.OK, draft.ToString());
+        var (published, version) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/templates/ingestion/child-chunks:publish", new { draftHash = draft.GetProperty("draftHash").GetString() });
+        published.Should().Be(HttpStatusCode.OK, version.ToString());
+        var (pinned, pins) = await IngestionApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/datasets/{host.Dataset}/templates", new { templates = new[] { "child-chunks" } });
+        pinned.Should().Be(HttpStatusCode.OK, pins.ToString());
         using (var read = await owner.Http.GetAsync(new Uri($"api/v1/datasets/{host.Dataset}", UriKind.Relative), TestContext.Current.CancellationToken))
         {
             using var patch = new HttpRequestMessage(HttpMethod.Patch, new Uri($"api/v1/datasets/{host.Dataset}", UriKind.Relative))
             {
                 Content = System.Net.Http.Json.JsonContent.Create(new
                 {
-                    chunker = new { chunkSize = 512, overlapPercent = 0, delimiters = new[] { "\n", "." }, childDelimiters = "." },
-                    enrichment = new { builtInMetadata = new[] { "file_name" } },
+                    settings = new { builtInMetadata = new[] { "file_name" } },
                 }),
             };
             patch.Headers.IfMatch.Add(read.Headers.ETag!);

@@ -153,13 +153,22 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IKnowledgeAu
                          select new
                          {
                              Context = new DocumentIndexContext(found.Id, found.TenantId, found.DatasetId, found.Name, found.Enabled, dataset.Priority, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, found.ActiveGeneration),
-                             dataset.ParsingMode,
+                             dataset.Settings,
+                             found.MediaType,
+                             found.Name,
+                             found.TemplateVersionId,
                              found.Metadata,
                              found.SourceUrl,
                              found.AccessPrincipals,
                          })
             .AsNoTracking().FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return row is null ? null : row.Context with { Indexer = row.ParsingMode.Indexer, Metadata = row.Metadata, SourceUrl = row.SourceUrl is { } source ? new Uri(source) : null, AclPrincipals = row.AccessPrincipals };
+        if (row is null)
+        {
+            return null;
+        }
+
+        var mode = await templates.EffectiveModeAsync(row.Context.Dataset, row.Settings, new DocumentForMatch(row.MediaType, row.Name, row.Metadata, row.TemplateVersionId), cancellationToken).ConfigureAwait(false);
+        return row.Context with { Indexer = mode.Indexer, Metadata = row.Metadata, SourceUrl = row.SourceUrl is { } source ? new Uri(source) : null, AclPrincipals = row.AccessPrincipals };
     }
 
     public async Task<IReadOnlyList<ChunkOverrideDto>> OverridesAsync(DocumentId document, CancellationToken cancellationToken) =>
@@ -408,11 +417,11 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IKnowledgeAu
 
     private const int MaximumAttempts = 5;
 
-    // The document ingests with its own pin, else its dataset's pins, else its dataset's parsing mode (C4.4); its own parser
+    // The document ingests with its own pin, else its dataset's pins (C4.4, C7.1); its own parser
     // settings take the place of those (FR-ING-008), so they change its configuration hash too.
     private async Task<IngestibleDocument> IngestibleAsync(Row row, CancellationToken cancellationToken)
     {
-        var (mode, extractions) = await templates.EffectiveAsync(row.Dataset, row.ParsingMode, new DocumentForMatch(row.MediaType, row.Name, row.Metadata, row.TemplateVersionId), cancellationToken).ConfigureAwait(false);
+        var (mode, extractions) = await templates.EffectiveAsync(row.Dataset, row.Settings, new DocumentForMatch(row.MediaType, row.Name, row.Metadata, row.TemplateVersionId), cancellationToken).ConfigureAwait(false);
         return new(row.Id, row.Dataset, row.Name, row.MediaType, row.SizeBytes, row.Sha256, DocumentTransitions.Name(row.Status), row.ActiveGeneration, mode with { Parser = DocumentOverrides.Merge(mode.Parser, row.Overrides) }, row.EmbeddingModel, row.StorageKey)
         {
             Extractions = extractions,
@@ -423,7 +432,7 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IKnowledgeAu
         from document in documents
         join dataset in context.Datasets.Live() on document.DatasetId equals dataset.Id
         join blob in context.Blobs on document.BlobId equals blob.Id
-        select new Row(document.Id, document.DatasetId, document.Name, document.MediaType, document.SizeBytes, blob.Sha256, document.Status, document.ActiveGeneration, dataset.ParsingMode, dataset.EmbeddingModel, blob.StorageKey, document.Overrides, document.Metadata, document.TemplateVersionId);
+        select new Row(document.Id, document.DatasetId, document.Name, document.MediaType, document.SizeBytes, blob.Sha256, document.Status, document.ActiveGeneration, dataset.Settings, dataset.EmbeddingModel, blob.StorageKey, document.Overrides, document.Metadata, document.TemplateVersionId);
 
-    private sealed record Row(DocumentId Id, DatasetId Dataset, string Name, string MediaType, long SizeBytes, string Sha256, DocumentStatus Status, int ActiveGeneration, ParsingMode ParsingMode, string EmbeddingModel, string StorageKey, ParserSettings? Overrides, Dictionary<string, System.Text.Json.JsonElement> Metadata, Guid? TemplateVersionId);
+    private sealed record Row(DocumentId Id, DatasetId Dataset, string Name, string MediaType, long SizeBytes, string Sha256, DocumentStatus Status, int ActiveGeneration, DatasetSettings Settings, string EmbeddingModel, string StorageKey, ParserSettings? Overrides, Dictionary<string, System.Text.Json.JsonElement> Metadata, Guid? TemplateVersionId);
 }

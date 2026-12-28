@@ -311,7 +311,7 @@ internal static class BuiltInStagePlan
 
     // The chunker node's settings: the template's chunker with the dataset's size, overlap and delimiters, and its child
     // delimiters and column roles when it sets them.
-    private static JsonObject ChunkerSettings(ParsingMode mode)
+    private static JsonObject ChunkerSettings(IngestionConfiguration mode)
     {
         var settings = new JsonObject
         {
@@ -401,7 +401,7 @@ internal static class BuiltInStagePlan
         return settings;
     }
 
-    private static JsonElement? Settings(string nodeType, ParsingMode mode)
+    private static JsonElement? Settings(string nodeType, IngestionConfiguration mode)
     {
         JsonObject? settings = nodeType switch
         {

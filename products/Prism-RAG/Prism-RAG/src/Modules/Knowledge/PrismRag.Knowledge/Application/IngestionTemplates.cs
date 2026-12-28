@@ -31,7 +31,7 @@ internal static class IngestionTemplateMapping
     public static string TemplateOf(string chunker) => chunker == "token" ? "general" : chunker;
 
     /// <summary>The <c>stages</c> of an ingestion template that ingests as a parsing mode does.</summary>
-    public static JsonObject ToStages(ParsingMode mode)
+    public static JsonObject ToStages(IngestionConfiguration mode)
     {
         ArgumentNullException.ThrowIfNull(mode);
         var parse = new JsonObject { ["parser"] = mode.Parser.ParserId is { Length: > 0 } parser ? parser : "auto" };
@@ -68,7 +68,7 @@ internal static class IngestionTemplateMapping
 
         var chunker = ChunkerOf(mode.Template);
         var chunk = new JsonObject { ["chunker"] = chunker };
-        var defaults = ParsingModeDefaults.For(mode.Template).Chunker;
+        var defaults = IngestionDefaults.For(mode.Template).Chunker;
         var sizedChanged = mode.Chunker.ChunkSize != defaults.ChunkSize || mode.Chunker.OverlapPercent != defaults.OverlapPercent || !mode.Chunker.Delimiters.SequenceEqual(defaults.Delimiters);
         if (_sized.Contains(chunker) || sizedChanged)
         {
@@ -103,14 +103,14 @@ internal static class IngestionTemplateMapping
     }
 
     /// <summary>The parsing mode an ingestion template's resolved <c>stages</c> ingest as; defaults for what they leave out.</summary>
-    public static ParsingMode FromStages(JsonObject stages)
+    public static IngestionConfiguration FromStages(JsonObject stages)
     {
         ArgumentNullException.ThrowIfNull(stages);
         var parse = stages["parse"] as JsonObject ?? [];
         var chunk = stages["chunk"] as JsonObject ?? [];
         var embed = stages["embed"] as JsonObject ?? [];
         var template = TemplateOf(Text(chunk["chunker"]) ?? "token");
-        var defaults = ParsingModeDefaults.For(template);
+        var defaults = IngestionDefaults.For(template);
 
         VisionSettings? vision = parse["vision"] is JsonObject v
             ? new VisionSettings(Bool(v["enabled"]) ?? false, Text(v["model"]), Text(v["prompt"]), Bool(v["tables"]) ?? false)
@@ -130,15 +130,15 @@ internal static class IngestionTemplateMapping
 
         var fields = embed["fields"] is JsonArray list ? list.Select(Text).OfType<string>().ToList() : [.. defaults.Indexer.EmbeddedFields];
         var indexer = new IndexerSettings(Double(embed["filenameWeight"]) ?? defaults.Indexer.FilenameWeight, fields);
-        return new ParsingMode(template, parser, chunker, indexer, Enrichment(stages["enrich"] as JsonArray));
+        return new IngestionConfiguration(template, parser, chunker, indexer, Enrichment(stages["enrich"] as JsonArray));
     }
 
     /// <summary>A mode with an enrichment that turns nothing on written as none, as a template without <c>enrich</c> reads back.</summary>
-    public static ParsingMode Normalise(ParsingMode mode) =>
+    public static IngestionConfiguration Normalise(IngestionConfiguration mode) =>
         mode.Enrichment is { } enrichment && Enrich(enrichment).Count == 0 ? mode with { Enrichment = null } : mode;
 
     /// <summary>A mode as canonical JSON, for comparing two configurations.</summary>
-    public static string Canonical(ParsingMode mode) => TemplateCanonical.Text(JsonSerializer.SerializeToNode(Normalise(mode), _json));
+    public static string Canonical(IngestionConfiguration mode) => TemplateCanonical.Text(JsonSerializer.SerializeToNode(Normalise(mode), _json));
 
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
 
@@ -435,7 +435,11 @@ internal static partial class TemplateMatch
 /// <param name="Path">Its folder path and name.</param>
 /// <param name="Metadata">Its metadata.</param>
 /// <param name="TemplateVersionId">Its own pin, if it has one.</param>
-internal sealed record DocumentForMatch(string MediaType, string Path, IReadOnlyDictionary<string, JsonElement> Metadata, Guid? TemplateVersionId);
+internal sealed record DocumentForMatch(string MediaType, string Path, IReadOnlyDictionary<string, JsonElement> Metadata, Guid? TemplateVersionId)
+{
+    /// <summary>A document that no pin's <c>match</c> selects, so that it takes the last pin: a dataset's default configuration.</summary>
+    public static DocumentForMatch Unmatched { get; } = new(string.Empty, string.Empty, new Dictionary<string, JsonElement>(), null);
+}
 
 /// <summary>
 /// A dataset's ingestion template pins (L04, section 6; L05, section 1; C4.4): setting them, with the checks of the pin,
@@ -532,7 +536,7 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
         var oldModes = new List<string>();
         foreach (var document in before)
         {
-            oldModes.Add(Fingerprint(await EffectiveAsync(dataset.Id, dataset.ParsingMode, document, cancellationToken).ConfigureAwait(false)));
+            oldModes.Add(Fingerprint(await EffectiveAsync(dataset.Id, dataset.Settings, document, cancellationToken).ConfigureAwait(false)));
         }
 
         var existing = await context.DatasetTemplatePins.Where(pin => pin.DatasetId == dataset.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -552,7 +556,7 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
         var affected = 0;
         for (var index = 0; index < before.Count; index++)
         {
-            var effective = await EffectiveAsync(dataset.Id, dataset.ParsingMode, before[index], cancellationToken).ConfigureAwait(false);
+            var effective = await EffectiveAsync(dataset.Id, dataset.Settings, before[index], cancellationToken).ConfigureAwait(false);
             affected += Fingerprint(effective) == oldModes[index] ? 0 : 1;
         }
 
@@ -560,14 +564,48 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
     }
 
     /// <summary>
-    /// The parsing mode a document ingests as (L05, section 1): its own pin, else the first of its dataset's pins whose
-    /// <c>match</c> accepts it (the last when none does), else its dataset's parsing mode.
+    /// The configuration a document ingests with (L05, section 1): its own pin, else the first of its dataset's pins whose
+    /// <c>match</c> accepts it (the last when none does), with its dataset's settings applied.
     /// </summary>
-    public async Task<ParsingMode> EffectiveModeAsync(DatasetId dataset, ParsingMode legacy, DocumentForMatch document, CancellationToken cancellationToken) =>
-        (await EffectiveAsync(dataset, legacy, document, cancellationToken).ConfigureAwait(false)).Mode;
+    public async Task<IngestionConfiguration> EffectiveModeAsync(DatasetId dataset, DatasetSettings settings, DocumentForMatch document, CancellationToken cancellationToken) =>
+        (await EffectiveAsync(dataset, settings, document, cancellationToken).ConfigureAwait(false)).Mode;
 
-    /// <summary>The parsing mode a document ingests as, and the extraction templates its ingestion template names (C4.7).</summary>
-    public async Task<(ParsingMode Mode, IReadOnlyList<string> Extractions)> EffectiveAsync(DatasetId dataset, ParsingMode legacy, DocumentForMatch document, CancellationToken cancellationToken)
+    /// <summary>The configuration a dataset's documents take when no pin's <c>match</c> selects them: its last pin's.</summary>
+    public Task<IngestionConfiguration> DefaultModeAsync(DatasetId dataset, DatasetSettings settings, CancellationToken cancellationToken) =>
+        EffectiveModeAsync(dataset, settings, DocumentForMatch.Unmatched, cancellationToken);
+
+    /// <summary>The configuration a document ingests with, and the extraction templates its ingestion template names (C4.7).</summary>
+    public async Task<(IngestionConfiguration Mode, IReadOnlyList<string> Extractions)> EffectiveAsync(DatasetId dataset, DatasetSettings settings, DocumentForMatch document, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var (mode, extractions) = await TemplateModeAsync(dataset, document, cancellationToken).ConfigureAwait(false);
+        return (WithDataset(mode, settings), extractions);
+    }
+
+    /// <summary>
+    /// A configuration with a dataset's settings in place of its template's: its metadata fields, built-in metadata and
+    /// tag source apply to every document of the dataset, whichever template ingests it.
+    /// </summary>
+    internal static IngestionConfiguration WithDataset(IngestionConfiguration mode, DatasetSettings settings)
+    {
+        if (settings.MetadataFields is null && settings.BuiltInMetadata is null && settings.AutoTags is null)
+        {
+            return mode;
+        }
+
+        var enrichment = mode.Enrichment ?? new EnrichmentSettings();
+        return mode with
+        {
+            Enrichment = enrichment with
+            {
+                MetadataFields = settings.MetadataFields ?? enrichment.MetadataFields,
+                BuiltInMetadata = settings.BuiltInMetadata ?? enrichment.BuiltInMetadata,
+                AutoTags = settings.AutoTags ?? enrichment.AutoTags,
+            },
+        };
+    }
+
+    private async Task<(IngestionConfiguration Mode, IReadOnlyList<string> Extractions)> TemplateModeAsync(DatasetId dataset, DocumentForMatch document, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(document);
         if (document.TemplateVersionId is { } own && await templates.GetAsync(new TemplateVersionId(own), cancellationToken).ConfigureAwait(false) is { IsSuccess: true } pinned)
@@ -593,11 +631,12 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
             }
         }
 
-        return chosen is null ? (legacy, []) : (ModeOf(chosen), ExtractionsOf(chosen));
+        // A dataset always has a pin; one whose pinned versions cannot all be read ingests with the general method's defaults.
+        return chosen is null ? (IngestionDefaults.For(IngestionDefaults.DefaultTemplate), []) : (ModeOf(chosen), ExtractionsOf(chosen));
     }
 
     // What decides a document's configuration: its mode and the extractions, as text to compare.
-    private static string Fingerprint((ParsingMode Mode, IReadOnlyList<string> Extractions) effective) =>
+    private static string Fingerprint((IngestionConfiguration Mode, IReadOnlyList<string> Extractions) effective) =>
         IngestionTemplateMapping.Canonical(effective.Mode) + "|" + string.Join(',', effective.Extractions);
 
     private static IReadOnlyList<string> ExtractionsOf(ResolvedTemplate template) => ExtractionsOf(template.Document);
@@ -630,10 +669,10 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
             .ToListAsync(cancellationToken).ConfigureAwait(false))
             .Select(row => new DocumentForMatch(row.MediaType, row.Name, row.Metadata, row.TemplateVersionId))];
 
-    private static ParsingMode ModeOf(ResolvedTemplate template) => ModeOf(template.Document);
+    private static IngestionConfiguration ModeOf(ResolvedTemplate template) => ModeOf(template.Document);
 
     /// <summary>The parsing mode of a resolved ingestion template's document.</summary>
-    internal static ParsingMode ModeOf(JsonElement document) =>
+    internal static IngestionConfiguration ModeOf(JsonElement document) =>
         IngestionTemplateMapping.FromStages(JsonNode.Parse(document.GetRawText())?["stages"] as JsonObject ?? []);
 
     /// <summary>The extraction templates a resolved ingestion template's document names.</summary>
@@ -650,6 +689,6 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
 /// <summary>The parsing mode and extractions of a resolved ingestion template, for a test of it (C4.9).</summary>
 internal sealed class IngestionTemplateModes : IIngestionTemplateModes
 {
-    public (ParsingMode Mode, IReadOnlyList<string> Extractions) Of(JsonElement resolved) =>
+    public (IngestionConfiguration Mode, IReadOnlyList<string> Extractions) Of(JsonElement resolved) =>
         (DatasetTemplates.ModeOf(resolved), DatasetTemplates.ExtractionsOf(resolved));
 }

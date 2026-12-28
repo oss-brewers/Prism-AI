@@ -234,13 +234,13 @@ public sealed class DatasetCommandsUnitTests : IDisposable
     [Fact]
     public async Task A_dataset_is_named_by_its_id_or_name__and_an_unknown_one_says_where_to_look()
     {
-        using var deployment = Deployment().Json("GET /rag/v1/datasets/ds_1", """{"id":"ds_1","name":"Handbook","embeddingModel":"e@main@openai","parsingMode":{"template":"general"},"stats":{"documents":1,"chunks":2}}""");
+        using var deployment = Deployment().Json("GET /rag/v1/datasets/ds_1", """{"id":"ds_1","name":"Handbook","embeddingModel":"e@main@openai","templates":["builtin/general@sha256:abc"],"stats":{"documents":1,"chunks":2}}""");
         using var cli = await deployment.SignedInAsync();
 
         var byId = await cli.RunAsync("dataset get ds_1");
         var unknown = await cli.RunAsync("dataset get Nothing");
 
-        byId.Output.Should().Contain("Handbook (ds_1)").And.Contain("template         general");
+        byId.Output.Should().Contain("Handbook (ds_1)").And.Contain("templates        builtin/general@sha256:abc");
         unknown.ExitCode.Should().Be(1);
         unknown.Error.Should().Contain("There is no dataset 'Nothing' in the current workspace; see prism-rag dataset list.");
     }

@@ -36,9 +36,9 @@ public sealed class IngestionTemplateMappingTests
     [Fact]
     public void A_built_in_template_s_stages__read_back_as_its_mode_s_defaults()
     {
-        foreach (var template in ParsingModeDefaults.Templates)
+        foreach (var template in IngestionDefaults.Templates)
         {
-            var stages = IngestionTemplateMapping.ToStages(ParsingModeDefaults.For(template));
+            var stages = IngestionTemplateMapping.ToStages(IngestionDefaults.For(template));
 
             // The built-in templates leave out the size, the overlap and the delimiters for a chunker that takes none.
             var chunk = (JsonObject)stages["chunk"]!;
@@ -47,36 +47,36 @@ public sealed class IngestionTemplateMappingTests
                 chunk.ContainsKey("chunkSize").Should().BeFalse(template);
             }
 
-            IngestionTemplateMapping.FromStages(stages).Should().BeEquivalentTo(ParsingModeDefaults.For(template), options => options.ComparingByMembers<ParsingMode>(), template);
+            IngestionTemplateMapping.FromStages(stages).Should().BeEquivalentTo(IngestionDefaults.For(template), options => options.ComparingByMembers<IngestionConfiguration>(), template);
         }
     }
 
     [Fact]
     public void An_enrichment_that_turns_nothing_on__is_written_as_none()
     {
-        var mode = ParsingModeDefaults.For("general") with { Enrichment = new EnrichmentSettings() };
+        var mode = IngestionDefaults.For("general") with { Enrichment = new EnrichmentSettings() };
 
         IngestionTemplateMapping.ToStages(mode).ContainsKey("enrich").Should().BeFalse();
         IngestionTemplateMapping.Canonical(IngestionTemplateMapping.FromStages(IngestionTemplateMapping.ToStages(mode))).Should().Be(IngestionTemplateMapping.Canonical(mode));
     }
 
-    private static IEnumerable<ParsingMode> Modes(string shape)
+    private static IEnumerable<IngestionConfiguration> Modes(string shape)
     {
-        var general = ParsingModeDefaults.For("general");
+        var general = IngestionDefaults.For("general");
         return shape switch
         {
-            "defaults of every template" => ParsingModeDefaults.Templates.Select(ParsingModeDefaults.For),
+            "defaults of every template" => IngestionDefaults.Templates.Select(IngestionDefaults.For),
             "a chunk size and overlap" => [general with { Chunker = general.Chunker with { ChunkSize = 256, OverlapPercent = 15 } }],
             "long delimiters" => [general with { Chunker = general.Chunker with { Delimiters = ["##", "\n", "---"] } }],
-            "parser settings with vision" => [ParsingModeDefaults.For("paper") with { Parser = new ParserSettings("1-3,7", true, new VisionSettings(true, "vision@main@scripted", "Describe it.", Tables: true), "speech@main@scripted", "pdf.layout") }],
+            "parser settings with vision" => [IngestionDefaults.For("paper") with { Parser = new ParserSettings("1-3,7", true, new VisionSettings(true, "vision@main@scripted", "Describe it.", Tables: true), "speech@main@scripted", "pdf.layout") }],
             "every enrichment" => [general with
             {
                 Enrichment = new EnrichmentSettings(5, 3, true, [new MetadataFieldDefinition("year", "number", "The year", null), new MetadataFieldDefinition("kind", "list", null, ["memo", "report"])], ["file_name"],
                     new Dictionary<string, string> { ["keywords"] = "Keywords, please.", ["documentSummary"] = "Sum it up." }, "chat@main@scripted", true, new AutoTagSettings(DatasetId.New(), 4)),
             }],
-            "table column roles" => [ParsingModeDefaults.For("table") with { Chunker = ParsingModeDefaults.For("table").Chunker with { ColumnRoles = new Dictionary<string, string> { ["price"] = "metadata", ["name"] = "both" } } }],
-            "qa with its own chunk size" => [ParsingModeDefaults.For("qa") with { Chunker = ParsingModeDefaults.For("qa").Chunker with { ChunkSize = 1024 } }],
-            "child delimiters" => [ParsingModeDefaults.For("manual") with { Chunker = ParsingModeDefaults.For("manual").Chunker with { ChildDelimiters = "\n" } }],
+            "table column roles" => [IngestionDefaults.For("table") with { Chunker = IngestionDefaults.For("table").Chunker with { ColumnRoles = new Dictionary<string, string> { ["price"] = "metadata", ["name"] = "both" } } }],
+            "qa with its own chunk size" => [IngestionDefaults.For("qa") with { Chunker = IngestionDefaults.For("qa").Chunker with { ChunkSize = 1024 } }],
+            "child delimiters" => [IngestionDefaults.For("manual") with { Chunker = IngestionDefaults.For("manual").Chunker with { ChildDelimiters = "\n" } }],
             _ => [general with { Indexer = new IndexerSettings(0.3, ["text", "questions"]) }],
         };
     }

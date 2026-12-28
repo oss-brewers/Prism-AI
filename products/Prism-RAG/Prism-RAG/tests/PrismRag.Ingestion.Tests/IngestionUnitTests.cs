@@ -7,7 +7,7 @@ namespace PrismRag.Ingestion.Tests;
 
 internal static class Modes
 {
-    public static ParsingMode General(int chunkSize = 512) =>
+    public static IngestionConfiguration General(int chunkSize = 512) =>
         new("general", new ParserSettings(), new ChunkerSettings(chunkSize, 10, ["\n"]), new IndexerSettings(0.1, ["title"]));
 }
 

@@ -35,23 +35,26 @@ public sealed class ImportPlannerTests
 
         var request = DatasetSettingsMapping.Map(TestExports.Dataset(source, SizedSettings), report, out var results);
 
-        request["template"]!.GetValue<string>().Should().Be(template);
+        request["ingestionTemplate"]!["extends"]!.GetValue<string>().Should().Be("builtin/" + template);
+        request["templates"]!.AsArray().Select(pin => pin!.GetValue<string>()).Should().Equal(request["ingestionTemplate"]!["name"]!.GetValue<string>());
+        var stages = request["ingestionTemplate"]!["stages"]!;
         results.Where(result => result.Handling == SettingHandling.Mapped).Select(result => result.Setting).Should().BeEquivalentTo([.. chunking, "auto_keywords", "auto_questions", "filename_embd_weight"]);
         results.Where(result => result.Handling == SettingHandling.NotUsedByTemplate).Select(result => result.Setting).Should().BeEquivalentTo(unused);
-        request["enrichment"]!["keywords"]!.GetValue<int>().Should().Be(5);
-        request["enrichment"]!["questions"]!.GetValue<int>().Should().Be(2);
-        request["indexer"]!["filenameWeight"]!.GetValue<double>().Should().Be(0.3);
-        request["indexer"]!["embeddedFields"]!.AsArray().Select(field => field!.GetValue<string>()).Should().Equal("text");
+        Enricher(stages, "keywords").Should().Be(5);
+        Enricher(stages, "questions").Should().Be(2);
+        stages["embed"]!["filenameWeight"]!.GetValue<double>().Should().Be(0.3);
+        stages["embed"]!["fields"]!.AsArray().Select(field => field!.GetValue<string>()).Should().Equal("text");
         if (chunking.Length > 0)
         {
-            request["chunker"]!["chunkSize"]!.GetValue<int>().Should().Be(300);
-            request["chunker"]!["overlapPercent"]!.GetValue<int>().Should().Be(20);
-            request["chunker"]!["delimiters"]!.AsArray().Select(item => item!.GetValue<string>()).Should().Equal("\n", "!");
-            request["chunker"]!["childDelimiters"]!.GetValue<string>().Should().Be("\n");
+            stages["chunk"]!["chunker"]!.GetValue<string>().Should().Be(template == "general" ? "token" : template);
+            stages["chunk"]!["chunkSize"]!.GetValue<int>().Should().Be(300);
+            stages["chunk"]!["overlapPercent"]!.GetValue<int>().Should().Be(20);
+            stages["chunk"]!["delimiters"]!.GetValue<string>().Should().Be("\n!");
+            stages["chunk"]!["childDelimiters"]!.GetValue<string>().Should().Be("\n");
         }
         else
         {
-            request.ContainsKey("chunker").Should().BeFalse("the template does not chunk by size");
+            stages.AsObject().ContainsKey("chunk").Should().BeFalse("the template does not chunk by size");
         }
 
         report.Unmapped.Should().BeEmpty("every setting of this dataset is in the mapping table");
@@ -98,13 +101,14 @@ public sealed class ImportPlannerTests
             report,
             out _);
 
-        request["chunker"]!["chunkSize"]!.GetValue<int>().Should().Be(8192);
-        request["chunker"]!["overlapPercent"]!.GetValue<int>().Should().Be(50, "a fraction is read as a share and capped at half");
-        request["enrichment"]!["keywords"]!.GetValue<int>().Should().Be(30);
-        request["enrichment"]!["questions"]!.GetValue<int>().Should().Be(10);
-        request["indexer"]!["filenameWeight"]!.GetValue<double>().Should().Be(1);
-        request["parser"]!["pageRanges"]!.GetValue<string>().Should().Be("3-10,20-30");
-        request["parser"]!["ocr"]!.GetValue<bool>().Should().BeFalse("plain text reading is the closest to no layout recognition");
+        var stages = request["ingestionTemplate"]!["stages"]!;
+        stages["chunk"]!["chunkSize"]!.GetValue<int>().Should().Be(8192);
+        stages["chunk"]!["overlapPercent"]!.GetValue<int>().Should().Be(50, "a fraction is read as a share and capped at half");
+        Enricher(stages, "keywords").Should().Be(30);
+        Enricher(stages, "questions").Should().Be(10);
+        stages["embed"]!["filenameWeight"]!.GetValue<double>().Should().Be(1);
+        stages["parse"]!["pageRanges"]!.GetValue<string>().Should().Be("3-10,20-30");
+        stages["parse"]!["ocr"]!.GetValue<bool>().Should().BeFalse("plain text reading is the closest to no layout recognition");
         request["priority"]!.GetValue<int>().Should().Be(100);
         request.ContainsKey("language").Should().BeFalse();
         report.Findings.Where(finding => finding.Kind == FindingKind.Warning).Should().HaveCount(3);
@@ -118,7 +122,8 @@ public sealed class ImportPlannerTests
 
         var request = DatasetSettingsMapping.Map(TestExports.Dataset("knowledge_graph", "{}"), report, out _);
 
-        request["template"]!.GetValue<string>().Should().Be("general");
+        request["templates"]!.AsArray().Select(pin => pin!.GetValue<string>()).Should().Equal("builtin/general");
+        request.ContainsKey("ingestionTemplate").Should().BeFalse("nothing differs from the built-in template");
         report.Unmapped.Should().ContainSingle().Which.Message.Should().Contain("'knowledge_graph'");
     }
 
@@ -161,7 +166,7 @@ public sealed class ImportPlannerTests
 
         var manuals = plan.Steps.OfType<DatasetStep>().First();
         manuals.Request.ToJsonString().Should().Be(
-            """{"name":"Product manuals","description":"Warranty and returns","template":"general","priority":10,"language":"en","chunker":{"chunkSize":256,"overlapPercent":10,"delimiters":["\n","\u3002","##"]},"indexer":{"filenameWeight":0.2,"embeddedFields":["text"]},"parser":{"ocr":false},"sharingScope":"workspace","embeddingModel":"scripted-embed@fixtureai@scripted"}""");
+            """{"name":"Product manuals","description":"Warranty and returns","priority":10,"language":"en","ingestionTemplate":{"template":"prism.rag/1.0","kind":"ingestion","name":"import-kbmanuals","description":"The settings of the imported dataset Product manuals.","extends":"builtin/general","stages":{"parse":{"ocr":false,"parser":"auto"},"chunk":{"chunker":"token","chunkSize":256,"overlapPercent":10,"delimiters":"\n\u3002\u0060##\u0060"},"embed":{"fields":["text"],"filenameWeight":0.2}}},"templates":["import-kbmanuals"],"sharingScope":"workspace","embeddingModel":"scripted-embed@fixtureai@scripted"}""");
         manuals.Uses.Should().Equal(new SoftReference("embeddingModel", "model:2"));
         var bob = plan.Steps.OfType<DatasetStep>().Last();
         bob.Request["language"]!.GetValue<string>().Should().Be("zh");
@@ -270,4 +275,7 @@ public sealed class ImportPlannerTests
         messages.Should().Contain("Unmapped Support assistant (dlg-filter): Its rerank model rerank-x@FixtureAI is not imported; it ranks without one.");
         messages.Should().Contain("Warning Manual helper (cv-orphan): Its tenant is not in the export; it is not imported.");
     }
+
+    private static int Enricher(System.Text.Json.Nodes.JsonNode stages, string enricher) =>
+        stages["enrich"]!.AsArray().Single(item => item!["enricher"]!.GetValue<string>() == enricher)!["count"]!.GetValue<int>();
 }

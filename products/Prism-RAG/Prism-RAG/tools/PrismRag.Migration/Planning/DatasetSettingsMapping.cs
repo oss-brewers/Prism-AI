@@ -98,7 +98,6 @@ internal static class DatasetSettingsMapping
         {
             ["name"] = dataset.Name,
             ["description"] = dataset.Description,
-            ["template"] = template,
             ["priority"] = Math.Clamp(dataset.Priority, 0, 100),
         };
         if (dataset.Priority is < 0 or > 100)
@@ -225,24 +224,62 @@ internal static class DatasetSettingsMapping
             }
         }
 
-        if (chunkerChanged)
-        {
-            request["chunker"] = chunker;
-        }
-
-        if (indexerChanged)
-        {
-            request["indexer"] = indexer;
-        }
-
+        // A dataset is pinned to the built-in template of its method; settings that differ from that template's go in a tenant
+        // template that extends it, which the import publishes before it creates the dataset (C7.1).
+        var stages = new JsonObject();
         if (parser.Count > 0)
         {
-            request["parser"] = parser;
+            parser["parser"] = "auto";
+            stages["parse"] = parser;
+        }
+
+        if (chunkerChanged)
+        {
+            stages["chunk"] = new JsonObject
+            {
+                ["chunker"] = template == "general" ? "token" : template,
+                ["chunkSize"] = chunker["chunkSize"]!.DeepClone(),
+                ["overlapPercent"] = chunker["overlapPercent"]!.DeepClone(),
+                ["delimiters"] = string.Concat(chunker["delimiters"]!.AsArray().Select(item => item!.GetValue<string>()).Select(item => item.Length == 1 ? item : $"`{item}`")),
+            };
+            if (chunker["childDelimiters"] is { } children)
+            {
+                stages["chunk"]!["childDelimiters"] = children.DeepClone();
+            }
         }
 
         if (enrichment.Count > 0)
         {
-            request["enrichment"] = enrichment;
+            stages["enrich"] = new JsonArray([.. enrichment.Select(item => (JsonNode)new JsonObject { ["enricher"] = item.Key, ["count"] = item.Value!.DeepClone() })]);
+        }
+
+        if (indexerChanged)
+        {
+            stages["embed"] = new JsonObject { ["fields"] = indexer["embeddedFields"]!.DeepClone(), ["filenameWeight"] = indexer["filenameWeight"]!.DeepClone() };
+        }
+
+        var builtIn = "builtin/" + template;
+        if (stages.Count > 0)
+        {
+            var name = TemplateName(dataset.Id);
+            request["ingestionTemplate"] = new JsonObject
+            {
+                ["template"] = "prism.rag/1.0",
+                ["kind"] = "ingestion",
+                ["name"] = name,
+                ["description"] = $"The settings of the imported dataset {dataset.Name}.",
+                ["extends"] = builtIn,
+                ["stages"] = stages,
+            };
+            request["templates"] = new JsonArray(name);
+        }
+        else
+        {
+            request["templates"] = new JsonArray(builtIn);
+        }
+
+        if (enrichment.Count > 0)
+        {
             report.Add(FindingKind.Action, "dataset", subject, "It generates keywords or questions with a chat model: the workspace needs a default chat model before its documents are ingested.");
         }
 
@@ -253,6 +290,13 @@ internal static class DatasetSettingsMapping
 
         results = outcome;
         return request;
+    }
+
+    /// <summary>The name of the tenant template that holds an imported dataset's own settings: <c>import-</c> and its source id.</summary>
+    public static string TemplateName(string sourceId)
+    {
+        var id = new string([.. sourceId.ToLowerInvariant().Where(char.IsAsciiLetterOrDigit)]);
+        return "import-" + (id.Length == 0 ? "dataset" : id[..Math.Min(id.Length, 50)]);
     }
 
     /// <summary>

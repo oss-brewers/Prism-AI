@@ -562,9 +562,9 @@ public sealed class DocumentOverrideTests(KnowledgeHost fixture) : IClassFixture
 
         changed.GetProperty("overrides").GetProperty("pageRanges").GetString().Should().Be("2-4");
         bad.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        own.ParsingMode.Parser.PageRanges.Should().Be("2-4");
-        own.ParsingMode.Parser.Ocr.Should().BeFalse();
-        other.ParsingMode.Parser.PageRanges.Should().BeNull();
+        own.Configuration.Parser.PageRanges.Should().Be("2-4");
+        own.Configuration.Parser.Ocr.Should().BeFalse();
+        other.Configuration.Parser.PageRanges.Should().BeNull();
         cleared.GetProperty("overrides").ValueKind.Should().Be(JsonValueKind.Null);
     }
 }

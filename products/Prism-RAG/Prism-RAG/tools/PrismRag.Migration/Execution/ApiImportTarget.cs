@@ -69,7 +69,9 @@ internal sealed class ApiImportTarget(PrismRagClient client) : IImportTarget
             case DatasetStep dataset:
                 var update = context.WithoutMissingModels(step, dataset.Request, dataset.Uses);
                 update.Remove("embeddingModel");
+                var pins = await PinsAsync(update, context.Resolve(dataset.WorkspaceKey), cancellationToken).ConfigureAwait(false);
                 await SendAsync(HttpMethod.Patch, $"rag/v1/datasets/{target}", update, context.Resolve(dataset.WorkspaceKey), cancellationToken).ConfigureAwait(false);
+                await SendAsync(HttpMethod.Put, $"rag/v1/datasets/{target}/templates", new JsonObject { ["templates"] = pins }, context.Resolve(dataset.WorkspaceKey), cancellationToken).ConfigureAwait(false);
                 return true;
             case AssistantStep assistant:
                 await SendAsync(HttpMethod.Put, $"rag/v1/assistants/{target}", AssistantRequest(assistant, context), context.Resolve(assistant.WorkspaceKey), cancellationToken).ConfigureAwait(false);
@@ -233,8 +235,27 @@ internal sealed class ApiImportTarget(PrismRagClient client) : IImportTarget
     private async Task<string> CreateDatasetAsync(DatasetStep step, StepContext context, CancellationToken cancellationToken)
     {
         var request = context.WithoutMissingModels(step, step.Request, step.Uses);
-        var created = await SendAsync(HttpMethod.Post, "rag/v1/datasets", request, context.Resolve(step.WorkspaceKey), cancellationToken).ConfigureAwait(false);
+        var workspace = context.Resolve(step.WorkspaceKey);
+        request["templates"] = await PinsAsync(request, workspace, cancellationToken).ConfigureAwait(false);
+        var created = await SendAsync(HttpMethod.Post, "rag/v1/datasets", request, workspace, cancellationToken).ConfigureAwait(false);
         return Text(created?["id"]) ?? throw new ImportTargetException("The deployment made the dataset without saying its id.");
+    }
+
+    // A dataset's pins: its method's built-in template, or the tenant template that holds its own settings, which is published
+    // first (publishing what is already the latest version gives that version again). Both leave the request.
+    private async Task<JsonArray> PinsAsync(JsonObject request, string? workspace, CancellationToken cancellationToken)
+    {
+        var pins = request["templates"] as JsonArray ?? new JsonArray("builtin/general");
+        request.Remove("templates");
+        if (request["ingestionTemplate"] is JsonObject template)
+        {
+            request.Remove("ingestionTemplate");
+            var name = Text(template["name"])!;
+            var draft = await SendAsync(HttpMethod.Put, $"rag/v1/templates/ingestion/{name}/draft", new JsonObject { ["document"] = template }, workspace, cancellationToken).ConfigureAwait(false);
+            await SendAsync(HttpMethod.Post, $"rag/v1/templates/ingestion/{name}:publish", new JsonObject { ["draftHash"] = draft?["draftHash"]?.DeepClone() }, workspace, cancellationToken).ConfigureAwait(false);
+        }
+
+        return pins;
     }
 
     private async Task<string> UploadAsync(DocumentStep step, StepContext context, CancellationToken cancellationToken)

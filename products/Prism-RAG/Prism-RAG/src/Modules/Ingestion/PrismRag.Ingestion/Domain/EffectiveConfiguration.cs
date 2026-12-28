@@ -21,7 +21,7 @@ internal sealed record DocumentOverrides(string? Template = null, ParserSettings
 /// the document sets for itself taking precedence, and a hash of it that is the same however the settings are ordered and
 /// changes with any value, by which the result of a stage is found again (FR-ING-012).
 /// </summary>
-internal sealed record EffectiveConfiguration(ParsingMode Mode)
+internal sealed record EffectiveConfiguration(IngestionConfiguration Mode)
 {
     private static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web);
 
@@ -38,10 +38,10 @@ internal sealed record EffectiveConfiguration(ParsingMode Mode)
     public static EffectiveConfiguration Of(IngestibleDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        return From(document.ParsingMode) with { Extractions = document.Extractions };
+        return From(document.Configuration) with { Extractions = document.Extractions };
     }
 
-    private static JsonNode WithExtractions(ParsingMode mode, IReadOnlyList<string> extractions)
+    private static JsonNode WithExtractions(IngestionConfiguration mode, IReadOnlyList<string> extractions)
     {
         var node = JsonSerializer.SerializeToNode(mode, _options)!;
         node["extract"] = new JsonArray([.. extractions.Select(reference => (JsonNode?)JsonValue.Create(reference))]);
@@ -49,7 +49,7 @@ internal sealed record EffectiveConfiguration(ParsingMode Mode)
     }
 
     /// <summary>The dataset's mode with the document's overrides applied.</summary>
-    public static EffectiveConfiguration From(ParsingMode dataset, DocumentOverrides? document = null)
+    public static EffectiveConfiguration From(IngestionConfiguration dataset, DocumentOverrides? document = null)
     {
         ArgumentNullException.ThrowIfNull(dataset);
         var overrides = document ?? DocumentOverrides.None;
@@ -63,7 +63,7 @@ internal sealed record EffectiveConfiguration(ParsingMode Mode)
     }
 
     /// <summary>The hash of a mode.</summary>
-    public static string Hash(ParsingMode mode)
+    public static string Hash(IngestionConfiguration mode)
     {
         ArgumentNullException.ThrowIfNull(mode);
         return HashJson(JsonSerializer.SerializeToNode(mode, _options));

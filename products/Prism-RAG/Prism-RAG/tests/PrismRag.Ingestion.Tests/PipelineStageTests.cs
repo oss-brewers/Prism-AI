@@ -174,14 +174,14 @@ internal sealed class StageHarness : IAsyncDisposable
     }
 
     /// <summary>Stores content as a document's and answers the document.</summary>
-    public async Task<IngestibleDocument> DocumentAsync(string content, string name = "report.txt", string template = "general", ParsingMode? mode = null)
+    public async Task<IngestibleDocument> DocumentAsync(string content, string name = "report.txt", string template = "general", IngestionConfiguration? mode = null)
     {
         var bytes = Encoding.UTF8.GetBytes(content);
         var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
         var key = BlobKey.ContentAddressed(Harness.Workspace, PrismRag.SharedKernel.ContentHash.OfString(content));
         await Blobs.PutAsync(key, new MemoryStream(bytes), null, TestContext.Current.CancellationToken);
         var document = Harness.Documents.Add(Harness.Dataset, template, name, "text/plain", hash, bytes.Length, key.ToString());
-        return mode is null ? document : Harness.Documents.Add(document with { ParsingMode = mode with { Template = template } });
+        return mode is null ? document : Harness.Documents.Add(document with { Configuration = mode with { Template = template } });
     }
 
     /// <summary>Starts a run of a document and runs its job.</summary>
@@ -258,7 +258,7 @@ public sealed class BuiltInStagePlanTests
     [Fact]
     public void The_datasets_settings__fill_the_settings_of_its_stages()
     {
-        var mode = new ParsingMode("general", new ParserSettings("1-3"), new ChunkerSettings(256, 20, ["\n", "##"]), new IndexerSettings(0.3, ["title", "keywords"]));
+        var mode = new IngestionConfiguration("general", new ParserSettings("1-3"), new ChunkerSettings(256, 20, ["\n", "##"]), new IndexerSettings(0.3, ["title", "keywords"]));
 
         var canvas = BuiltInStagePlan.Of(EffectiveConfiguration.From(mode))!;
         var parser = canvas.Single(stage => stage.NodeType == IngestionStageTypes.Parser).Config;

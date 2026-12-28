@@ -118,7 +118,7 @@ internal sealed class DatasetConfiguration : IEntityTypeConfiguration<Dataset>
         builder.Property(dataset => dataset.Language).HasMaxLength(35);
         builder.Property(dataset => dataset.SharingScope).HasConversion<string>().HasMaxLength(20);
         builder.Property(dataset => dataset.EmbeddingModel).HasMaxLength(500);
-        builder.Property(dataset => dataset.ParsingMode).AsJson();
+        builder.Property(dataset => dataset.Settings).HasColumnName("settings").AsJson();
         builder.Property(dataset => dataset.Stats).AsJson();
 
         // A name is unique among the owner's datasets that are not deleted, whatever its case (FR-DS-001).
@@ -411,7 +411,7 @@ internal sealed class KnowledgeEventMapper : IIntegrationEventMapper
                 yield return OutgoingEvent.Of(new DatasetCreated(opened.Dataset, opened.Workspace, opened.Owner, opened.EmbeddingModel, opened.EmbeddingDimensions), opened.Workspace);
                 break;
             case DatasetChanged changed:
-                yield return OutgoingEvent.Of(new DatasetUpdated(changed.Dataset, changed.Workspace, changed.Scope, changed.SharingChanged, changed.ParsingChanged), changed.Workspace);
+                yield return OutgoingEvent.Of(new DatasetUpdated(changed.Dataset, changed.Workspace, changed.Scope, changed.SharingChanged, changed.SettingsChanged), changed.Workspace);
                 break;
             case DatasetRemoved removed:
                 yield return OutgoingEvent.Of(new DatasetDeleted(removed.Dataset, removed.Workspace), removed.Workspace);

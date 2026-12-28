@@ -11,7 +11,7 @@ namespace PrismRag.Knowledge.Application;
 /// The datasets and documents of the current workspace as retrieval needs them (<see cref="IDatasetCatalog"/>): the
 /// datasets the caller may read, by the rule the dataset routes use, and the names of documents.
 /// </summary>
-internal sealed class DatasetCatalog(KnowledgeDbContext context, IKnowledgeAuthorizer permissions) : IDatasetCatalog
+internal sealed class DatasetCatalog(KnowledgeDbContext context, IKnowledgeAuthorizer permissions, DatasetTemplates templates) : IDatasetCatalog
 {
     public async Task<IReadOnlyList<SearchableDataset>> ReadableAsync(IReadOnlyCollection<DatasetId> datasets, CancellationToken cancellationToken)
     {
@@ -24,15 +24,24 @@ internal sealed class DatasetCatalog(KnowledgeDbContext context, IKnowledgeAutho
 
         var found = await (await ReadableDatasets.FilterAsync(permissions, context.Datasets.Live().Where(dataset => ids.Contains(dataset.Id)), cancellationToken).ConfigureAwait(false))
             .AsNoTracking()
-            .Select(dataset => new { Searchable = new SearchableDataset(dataset.Id, dataset.TenantId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority), dataset.ParsingMode, dataset.OwnerSubject })
+            .Select(dataset => new { Searchable = new SearchableDataset(dataset.Id, dataset.TenantId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority), dataset.Settings, dataset.OwnerSubject })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-        return [.. found.Select(dataset => dataset.Searchable with
+
+        // What a dataset's documents are taken to be, for filters and the strategies: the configuration of its last pin.
+        var readable = new List<SearchableDataset>(found.Count);
+        foreach (var dataset in found)
         {
-            Owner = dataset.OwnerSubject,
-            MetadataFields = MetadataFieldsOf(dataset.ParsingMode.Enrichment),
-            Template = dataset.ParsingMode.Template,
-            TagSource = dataset.ParsingMode.Enrichment?.AutoTags?.TagSource,
-        })];
+            var mode = await templates.DefaultModeAsync(dataset.Searchable.Id, dataset.Settings, cancellationToken).ConfigureAwait(false);
+            readable.Add(dataset.Searchable with
+            {
+                Owner = dataset.OwnerSubject,
+                MetadataFields = MetadataFieldsOf(mode.Enrichment),
+                Template = mode.Template,
+                TagSource = mode.Enrichment?.AutoTags?.TagSource,
+            });
+        }
+
+        return readable;
     }
 
     public async Task<IReadOnlyList<SearchableDataset>> ReadableByNameAsync(IReadOnlyCollection<string> names, CancellationToken cancellationToken)

@@ -7,26 +7,6 @@ using PrismRag.Testing.Models;
 
 namespace PrismRag.Ingestion.Tests;
 
-/// <summary>The template catalogue (FR-CHUNK-011, WP-5.8): every built-in template, with what it does, the formats it suits and an example.</summary>
-[Trait("Category", "Component")]
-public sealed class TemplateCatalogTests
-{
-    [Fact]
-    public async Task The_catalogue__describes_every_template_in_order()
-    {
-        await using var host = await IngestionApiHost.StartAsync();
-        using var owner = await host.OwnerAsync();
-
-        var (status, body) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, "api/v1/catalog/parsing-modes");
-
-        status.Should().Be(HttpStatusCode.OK, body.ToString());
-        var templates = body.EnumerateArray().ToList();
-        templates.Select(template => template.GetProperty("id").GetString()).Should().Equal(PrismRag.Ingestion.Stages.BuiltInStagePlan.Templates);
-        templates.Should().OnlyContain(template => template.GetProperty("description").GetString()!.Length > 0 && template.GetProperty("example").GetString()!.Length > 0 && template.GetProperty("formats").GetArrayLength() > 0);
-        templates.Single(template => template.GetProperty("id").GetString() == "table").GetProperty("formats").EnumerateArray().Select(format => format.GetString()).Should().Contain("xlsx");
-    }
-}
-
 /// <summary>
 /// The exit criterion of the template work (WP-5.8): a document of each built-in template, uploaded to a dataset of that
 /// template, is parsed, chunked by the template's chunker and indexed, and ends <c>succeeded</c> with the chunks expected.
@@ -82,7 +62,7 @@ public sealed class TemplateEndToEndTests
             ("book", "book.txt", Text("Contents\n\nChapter 1 Arrival 1\n\nChapter 2 Departure 7\n\nChapter 1 Arrival\n\nThe train was late.\n\nChapter 2 Departure\n\nShe left a week later.\n\nChapter 3 Return\n\nYears passed.\n"), null, chunks => chunks.Count >= 1 && chunks.All(chunk => !chunk.GetProperty("text").GetString()!.Contains("Arrival 1", StringComparison.Ordinal)) && string.Join('\n', chunks.Select(chunk => chunk.GetProperty("text").GetString())).Contains("Years passed.", StringComparison.Ordinal), "the chapters, without the contents"),
             ("laws", "law.txt", Text("Chapter 1 General\n\nArticle 1 Subject\n\nThis law protects data.\n\nArticle 2 Scope\n\nIt applies to automated processing.\n"), null, chunks => chunks.Count == 2 && chunks[1].GetProperty("text").GetString()!.StartsWith("Chapter 1 General > Article 2 Scope", StringComparison.Ordinal), "a chunk per article under its path"),
             ("presentation", "deck.pptx", await File.ReadAllBytesAsync(Fixture("poi-sample.pptx"), TestContext.Current.CancellationToken), null, chunks => chunks.Count >= 2 && chunks.All(chunk => chunk.GetProperty("kind").GetString() == "slide"), "a chunk per slide"),
-            ("picture", "plant.docx", await File.ReadAllBytesAsync(Fixture("image-header-footer.docx"), TestContext.Current.CancellationToken), new { vision = new { enabled = true } }, chunks => chunks.Count == 1 && chunks[0].GetProperty("kind").GetString() == "figure" && chunks[0].GetProperty("text").GetString()!.Contains("cooling loop", StringComparison.Ordinal), "a chunk of the picture's description"),
+            ("picture", "plant.docx", await File.ReadAllBytesAsync(Fixture("image-header-footer.docx"), TestContext.Current.CancellationToken), new { parser = "auto", vision = new { enabled = true } }, chunks => chunks.Count == 1 && chunks[0].GetProperty("kind").GetString() == "figure" && chunks[0].GetProperty("text").GetString()!.Contains("cooling loop", StringComparison.Ordinal), "a chunk of the picture's description"),
             ("one", "report.pdf", await File.ReadAllBytesAsync(Fixture("report.pdf"), TestContext.Current.CancellationToken), null, chunks => chunks.Count == 1 && chunks[0].GetProperty("kind").GetString() == "whole", "one chunk"),
             ("audio", "meeting.wav", Wave(), null, chunks => chunks.Count == 1 && chunks[0].GetProperty("text").GetString() == "Welcome.\nThe release is on schedule.", "the transcript"),
             ("email", "note.eml", await File.ReadAllBytesAsync(Fixture("plain-text.eml"), TestContext.Current.CancellationToken), null, chunks => chunks.Count >= 2, "the headers and the body"),
@@ -91,7 +71,18 @@ public sealed class TemplateEndToEndTests
         var documents = new Dictionary<string, (string Dataset, string Document)>(StringComparer.Ordinal);
         foreach (var (template, name, content, parser, _, _) in cases)
         {
-            var (status, dataset) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = $"Template {template}", template, parser, embeddingModel = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
+            // A dataset of a method is pinned to its built-in template; parser settings of its own are a template that extends it.
+            var pin = "builtin/" + template;
+            if (parser is not null)
+            {
+                pin = $"{template}-own-parser";
+                var (saved, draft) = await IngestionApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/templates/ingestion/{pin}/draft", new { baseHash = (string?)null, document = new { template = "prism.rag/1.0", kind = "ingestion", extends = $"builtin/{template}", stages = new { parse = parser } } });
+                saved.Should().Be(HttpStatusCode.OK, draft.ToString());
+                var (published, version) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/templates/ingestion/{pin}:publish", new { draftHash = draft.GetProperty("draftHash").GetString() });
+                published.Should().Be(HttpStatusCode.OK, version.ToString());
+            }
+
+            var (status, dataset) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = $"Template {template}", templates = new[] { pin }, embeddingModel = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
             status.Should().Be(HttpStatusCode.Created, dataset.ToString());
             var id = dataset.GetProperty("id").GetString()!;
             documents[template] = (id, (await host.UploadFilesAsync(owner, [(name, content)], dataset: id))[name]);

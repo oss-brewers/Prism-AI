@@ -77,7 +77,7 @@ internal static class DatasetCommands
         var name = new Option<string>("--name") { Description = "The dataset's name.", Required = true };
         var description = new Option<string?>("--description") { Description = "What the dataset holds." };
         var model = new Option<string?>("--embedding-model") { Description = "model@instance@provider; the workspace's default embedding model when not given." };
-        var template = new Option<string?>("--template") { Description = "How documents are chunked: general (the default) or one." };
+        var template = new Option<string[]>("--template") { Description = "An ingestion template to pin, such as builtin/general (the default) or supplier-contracts@3; repeat it for several, the last taking every document. A bare built-in method such as one stands for builtin/one.", AllowMultipleArgumentsPerToken = false };
         var language = new Option<string?>("--language") { Description = "The language of the documents, such as English." };
         var command = new Command("create", "Create a dataset.") { name, description, model, template, language };
         command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
@@ -87,7 +87,10 @@ internal static class DatasetCommands
             Put(body, "description", context.Parsed.GetValue(description));
             Put(body, "embeddingModel", context.Parsed.GetValue(model));
             Put(body, "language", context.Parsed.GetValue(language));
-            Put(body, "template", context.Parsed.GetValue(template));
+            if (context.Parsed.GetValue(template) is { Length: > 0 } templates)
+            {
+                body["templates"] = templates.Select(TemplateReference).ToArray();
+            }
 
             var created = await api.SendAsync(HttpMethod.Post, "rag/v1/datasets", body, cancellationToken: cancellationToken);
             context.Output.Result(created, $"Created the dataset {Text(created, "name")} ({Text(created, "id")}).");
@@ -95,6 +98,19 @@ internal static class DatasetCommands
         }));
         return command;
     }
+
+    // A built-in method named alone, as the option was written before templates, stands for its built-in template.
+    private static string TemplateReference(string name) => BuiltInMethods.Contains(name) ? "builtin/" + name : name;
+
+    private static readonly HashSet<string> BuiltInMethods = new(StringComparer.Ordinal)
+    {
+        "general", "qa", "manual", "table", "paper", "book", "laws", "presentation", "picture", "one", "audio", "email", "enriched",
+    };
+
+    private static string Templates(System.Text.Json.JsonElement dataset) =>
+        dataset.TryGetProperty("templates", out var pins) && pins.ValueKind == System.Text.Json.JsonValueKind.Array
+            ? string.Join(", ", pins.EnumerateArray().Select(pin => pin.GetString()))
+            : "-";
 
     private static Command GetDataset(CliEnvironment environment)
     {
@@ -104,14 +120,13 @@ internal static class DatasetCommands
         {
             using var api = Api.Connect(context);
             var found = await api.SendAsync(HttpMethod.Get, $"rag/v1/datasets/{await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken)}", cancellationToken: cancellationToken);
-            var mode = found.GetProperty("parsingMode");
             context.Output.Result(
                 found,
                 string.Join(
                     Environment.NewLine,
                     $"{Text(found, "name")} ({Text(found, "id")})",
                     $"  embedding model  {Text(found, "embeddingModel")}",
-                    $"  template         {Text(mode, "template")}",
+                    $"  templates        {Templates(found)}",
                     $"  documents        {Number(found.GetProperty("stats"), "documents")}",
                     $"  chunks           {Number(found.GetProperty("stats"), "chunks")}"));
             return CliExitCodes.Success;

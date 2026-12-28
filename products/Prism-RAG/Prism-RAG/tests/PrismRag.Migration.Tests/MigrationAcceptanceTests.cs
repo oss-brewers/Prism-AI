@@ -109,7 +109,7 @@ public sealed class MigrationAcceptanceTests : IAsyncLifetime
         dataset!["name"]!.GetValue<string>().Should().Be("Product manuals");
         dataset["priority"]!.GetValue<int>().Should().Be(10);
         dataset["sharingScope"]!.GetValue<string>().Should().Be("workspace");
-        dataset["parsingMode"]!.ToJsonString().Should().Contain("\"chunkSize\":256").And.Contain("\"overlapPercent\":10").And.Contain("\"filenameWeight\":0.2");
+        dataset["templates"]!.AsArray().Select(pin => pin!.GetValue<string>()).Should().ContainSingle().Which.Should().StartWith("import-", "its own chunk size, overlap and name weight are a template that extends its method's");
         await IngestedAsync(operatorClient, manuals, alice, 2);
 
         foreach (var (question, document, passage) in _questions)

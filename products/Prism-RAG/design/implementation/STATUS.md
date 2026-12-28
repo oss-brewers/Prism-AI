@@ -122,11 +122,11 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
-| C7.1 | One baseline | M | C4, C5, C6.1, C6.5 | Not started | |
-| C7.2 | The index schema on every provider | S | C5.4, C5.6, C6.3 | Not started | |
-| C7.3 | Deployment assets and images | S | C6.6 | Not started | |
+| C7.1 | One baseline | M | C4, C5, C6.1, C6.5 | In progress |  |
+| C7.2 | The index schema on every provider | S | C5.4, C5.6, C6.3 | In progress |  |
+| C7.3 | Deployment assets and images | S | C6.6 | In progress |  |
 | C7.4 | The requirement suites | L | C7.1 to C7.3 | Not started | |
-| C7.5 | Documents | M | C6.6 | Not started | |
+| C7.5 | Documents | M | C6.6 | In progress |  |
 | C7.6 | Release 1.0 | M | C7.4, C7.5 | Not started | |
 
 ## 4. Target rules

@@ -130,6 +130,9 @@ public sealed class ApiImportTargetTests : IDisposable
         _transport.Answer(HttpMethod.Patch, "/rag/v1/workspaces/ws_1", HttpStatusCode.OK, "{}");
         _transport.Answer(HttpMethod.Put, "/rag/v1/default-models/chat", HttpStatusCode.OK, "{}");
         _transport.Answer(HttpMethod.Patch, "/rag/v1/datasets/ds_1", HttpStatusCode.OK, "{}");
+        _transport.Answer(HttpMethod.Put, "/rag/v1/templates/ingestion/import-kbmanuals/draft", HttpStatusCode.OK, """{"draftHash":"h1"}""");
+        _transport.Answer(HttpMethod.Post, "/rag/v1/templates/ingestion/import-kbmanuals:publish", HttpStatusCode.OK, "{}");
+        _transport.Answer(HttpMethod.Put, "/rag/v1/datasets/ds_1/templates", HttpStatusCode.OK, "{}");
         _transport.Answer(HttpMethod.Put, "/rag/v1/assistants/as_1", HttpStatusCode.OK, "{}");
         _transport.Answer(HttpMethod.Put, "/rag/v1/agents/ag_1/draft", HttpStatusCode.OK, "{}");
 
@@ -143,7 +146,10 @@ public sealed class ApiImportTargetTests : IDisposable
 
         JsonNode.Parse(_transport.Bodies["PATCH /rag/v1/workspaces/ws_1"])!["name"]!.GetValue<string>().Should().Be("Bob's space");
         _transport.Bodies["PUT /rag/v1/default-models/chat"].Should().Be("""{"model":"scripted-chat@fixtureai@scripted"}""");
-        _transport.Bodies["PATCH /rag/v1/datasets/ds_1"].Should().NotContain("embeddingModel", "a dataset with chunks keeps its embedding model").And.Contain("\"chunkSize\":256");
+        _transport.Bodies["PATCH /rag/v1/datasets/ds_1"].Should().NotContain("embeddingModel", "a dataset with chunks keeps its embedding model").And.NotContain("templates");
+        _transport.Bodies["PUT /rag/v1/templates/ingestion/import-kbmanuals/draft"].Should().Contain("\"chunkSize\":256", "its own settings are a template, published again");
+        _transport.Bodies["POST /rag/v1/templates/ingestion/import-kbmanuals:publish"].Should().Be("""{"draftHash":"h1"}""");
+        _transport.Bodies["PUT /rag/v1/datasets/ds_1/templates"].Should().Be("""{"templates":["import-kbmanuals"]}""");
         _transport.Bodies["PUT /rag/v1/assistants/as_1"].Should().Contain("\"datasets\":[\"id-dataset-kb-manuals\"]");
         _transport.Bodies["PUT /rag/v1/agents/ag_1/draft"].Should().Contain("\"datasets\":[\"id-dataset-kb-manuals\"]", "a draft names its datasets by id");
         _transport.Headers["PUT /rag/v1/agents/ag_1/draft"].Should().Be("id-workspace-u-alice");
@@ -152,8 +158,14 @@ public sealed class ApiImportTargetTests : IDisposable
     [Fact]
     public async Task Datasets__documents__assistants_and_agents_are_made_in_their_workspace()
     {
+        _transport.Answer(HttpMethod.Put, "/rag/v1/templates/ingestion/import-kbbob/draft", HttpStatusCode.OK, """{"draftHash":"h2"}""");
+        _transport.Answer(HttpMethod.Post, "/rag/v1/templates/ingestion/import-kbbob:publish", HttpStatusCode.OK, "{}");
+        _transport.Answer(HttpMethod.Put, "/rag/v1/templates/ingestion/import-kbfaq/draft", HttpStatusCode.OK, """{"draftHash":"h3"}""");
+        _transport.Answer(HttpMethod.Post, "/rag/v1/templates/ingestion/import-kbfaq:publish", HttpStatusCode.OK, "{}");
         _transport.Answer(HttpMethod.Post, "/rag/v1/datasets", HttpStatusCode.Created, """{"id":"ds_new"}""");
         (await CreateAsync("dataset:kb-bob")).Should().Be("ds_new");
+        JsonNode.Parse(_transport.Bodies["POST /rag/v1/datasets"])!["templates"]!.ToJsonString().Should().Be("""["import-kbbob"]""");
+        _transport.Headers["PUT /rag/v1/templates/ingestion/import-kbbob/draft"].Should().Be("id-workspace-u-bob");
         _transport.Headers["POST /rag/v1/datasets"].Should().Be("id-workspace-u-bob");
 
         _transport.Answer(HttpMethod.Post, "/rag/v1/assistants", HttpStatusCode.Created, """{"id":"as_new"}""");
@@ -202,11 +214,20 @@ public sealed class ApiImportTargetTests : IDisposable
         _transport.AnswerOnce(HttpMethod.Patch, "/rag/v1/datasets/ds_1", HttpStatusCode.PreconditionRequired, """{"title":"Send the entity tag.","code":"precondition.required"}""");
         _transport.Answer(HttpMethod.Get, "/rag/v1/datasets/ds_1", HttpStatusCode.OK, """{"id":"ds_1"}""", "\"7\"");
         _transport.Answer(HttpMethod.Patch, "/rag/v1/datasets/ds_1", HttpStatusCode.OK, "{}");
+        _transport.Answer(HttpMethod.Put, "/rag/v1/templates/ingestion/import-kbmanuals/draft", HttpStatusCode.OK, """{"draftHash":"h1"}""");
+        _transport.Answer(HttpMethod.Post, "/rag/v1/templates/ingestion/import-kbmanuals:publish", HttpStatusCode.OK, "{}");
+        _transport.Answer(HttpMethod.Put, "/rag/v1/datasets/ds_1/templates", HttpStatusCode.OK, "{}");
 
         (await _target.UpdateAsync(Step<DatasetStep>("dataset:kb-manuals"), "ds_1", _context, TestContext.Current.CancellationToken)).Should().BeTrue();
 
-        _transport.Requests.Should().Equal("PATCH /rag/v1/datasets/ds_1", "GET /rag/v1/datasets/ds_1", "PATCH /rag/v1/datasets/ds_1");
-        _transport.IfMatch.Should().Equal(null, null, "\"7\"");
+        _transport.Requests.Should().Equal(
+            "PUT /rag/v1/templates/ingestion/import-kbmanuals/draft",
+            "POST /rag/v1/templates/ingestion/import-kbmanuals:publish",
+            "PATCH /rag/v1/datasets/ds_1",
+            "GET /rag/v1/datasets/ds_1",
+            "PATCH /rag/v1/datasets/ds_1",
+            "PUT /rag/v1/datasets/ds_1/templates");
+        _transport.IfMatch.Should().Equal(null, null, null, null, "\"7\"", null);
 
         _transport.AnswerOnce(HttpMethod.Put, "/rag/v1/assistants/as_1", HttpStatusCode.PreconditionRequired, "{}");
         _transport.Answer(HttpMethod.Get, "/rag/v1/assistants/as_1", HttpStatusCode.NotFound, """{"title":"Not found."}""");

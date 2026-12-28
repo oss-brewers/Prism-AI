@@ -34,8 +34,8 @@ internal sealed class MetadataCatalog(KnowledgeDbContext context, ISearchIndexPr
         }
 
         var held = await context.Documents.AsNoTracking().Where(document => document.DatasetId == datasetId).Select(document => document.Metadata).ToListAsync(cancellationToken).ConfigureAwait(false);
-        var configured = (dataset.ParsingMode.Enrichment?.MetadataFields ?? []).ToDictionary(field => field.Name, StringComparer.Ordinal);
-        var builtIn = dataset.ParsingMode.Enrichment?.BuiltInMetadata ?? [];
+        var configured = (dataset.Settings.MetadataFields ?? []).ToDictionary(field => field.Name, StringComparer.Ordinal);
+        var builtIn = dataset.Settings.BuiltInMetadata ?? [];
         var names = configured.Keys.Concat(builtIn).Concat(held.SelectMany(metadata => metadata.Keys)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
         var fields = new List<MetadataFieldSummary>();
         foreach (var name in names)
@@ -105,7 +105,7 @@ internal sealed class MetadataCatalog(KnowledgeDbContext context, ISearchIndexPr
             return Datasets.NotFound;
         }
 
-        var enrichment = dataset.ParsingMode.Enrichment ?? new EnrichmentSettings();
+        var enrichment = EnrichmentOf(dataset.Settings);
         if ((enrichment.MetadataFields ?? []).Any(existing => existing.Name == field.Name))
         {
             return new ValidationError([new("name", $"The dataset has a field {field.Name} already.")], KnowledgeErrors.MetadataInvalid);
@@ -127,7 +127,7 @@ internal sealed class MetadataCatalog(KnowledgeDbContext context, ISearchIndexPr
             return Datasets.NotFound;
         }
 
-        var enrichment = dataset.ParsingMode.Enrichment ?? new EnrichmentSettings();
+        var enrichment = EnrichmentOf(dataset.Settings);
         var fields = (enrichment.MetadataFields ?? []).ToList();
         var definition = fields.FirstOrDefault(field => field.Name == name);
         var builtIn = EnrichmentRules.BuiltIn.Contains(name, StringComparer.Ordinal);
@@ -183,7 +183,7 @@ internal sealed class MetadataCatalog(KnowledgeDbContext context, ISearchIndexPr
             return Datasets.NotFound;
         }
 
-        var enrichment = dataset.ParsingMode.Enrichment ?? new EnrichmentSettings();
+        var enrichment = EnrichmentOf(dataset.Settings);
         var configured = (enrichment.MetadataFields ?? []).Any(field => field.Name == name);
         var builtIn = (enrichment.BuiltInMetadata ?? []).Contains(name, StringComparer.Ordinal);
         var holders = await context.Documents.Where(document => document.DatasetId == datasetId).ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -264,6 +264,10 @@ internal sealed class MetadataCatalog(KnowledgeDbContext context, ISearchIndexPr
         return changed;
     }
 
+    // A dataset's settings as the enrichment rules read them, which hold for the fields wherever they are kept.
+    private static EnrichmentSettings EnrichmentOf(DatasetSettings settings) =>
+        new(MetadataFields: settings.MetadataFields, BuiltInMetadata: settings.BuiltInMetadata, AutoTags: settings.AutoTags);
+
     private async Task<Result> SaveFieldsAsync(Dataset dataset, EnrichmentSettings enrichment, CancellationToken cancellationToken)
     {
         var problems = EnrichmentRules.Check(enrichment).ToList();
@@ -272,7 +276,7 @@ internal sealed class MetadataCatalog(KnowledgeDbContext context, ISearchIndexPr
             return new ValidationError(problems, KnowledgeErrors.MetadataInvalid);
         }
 
-        var updated = dataset.Update(null, null, null, null, null, dataset.ParsingMode with { Enrichment = enrichment }, timeProvider.GetUtcNow());
+        var updated = dataset.Update(null, null, null, null, null, new DatasetSettings(enrichment.MetadataFields, enrichment.BuiltInMetadata, enrichment.AutoTags), timeProvider.GetUtcNow());
         if (updated.IsFailure)
         {
             return updated.Error;

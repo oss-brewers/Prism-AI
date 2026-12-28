@@ -24,7 +24,7 @@ public sealed class DatasetTests
             "embed@main@scripted",
             dimensions,
             priority,
-            ParsingModeDefaults.For("general"),
+            null,
             _time.GetUtcNow());
 
     private static IReadOnlyCollection<string> FieldsOf(Error error) => ((ValidationError)error).Errors.Keys.ToList();
@@ -66,53 +66,47 @@ public sealed class DatasetTests
     [Fact]
     public void The_vision_and_speech_models__must_be_references_and_the_prompt_short()
     {
-        var bad = ParsingModeDefaults.Resolve(null, new ParserSettings(Vision: new VisionSettings(true, "gpt-4o", new string('x', 4001)), SpeechModel: "whisper"), null, null);
-        var good = ParsingModeDefaults.Resolve(null, new ParserSettings(Ocr: false, Vision: new VisionSettings(true, "gpt-4o@main@openai", "Describe it."), SpeechModel: "whisper@main@openai"), null, null);
+        var bad = ParserRules.Check(new ParserSettings(Vision: new VisionSettings(true, "gpt-4o", new string('x', 4001)), SpeechModel: "whisper"), "parser");
+        var good = ParserRules.Check(new ParserSettings(Ocr: false, Vision: new VisionSettings(true, "gpt-4o@main@openai", "Describe it."), SpeechModel: "whisper@main@openai"), "parser");
 
-        bad.Error.Should().BeOfType<ValidationError>().Which.Errors.Select(error => error.Key).Should().BeEquivalentTo(["parser.vision.model", "parser.vision.prompt", "parser.speechModel"]);
-        good.IsSuccess.Should().BeTrue();
-        good.Value.Parser.Ocr.Should().BeFalse();
-        ParsingModeDefaults.Resolve(null, new ParserSettings(ParserId: "Vision PDF"), null, null).Error.Should().BeOfType<ValidationError>().Which.Errors.Keys.Should().Equal("parser.parserId");
-        ParsingModeDefaults.Resolve(null, new ParserSettings(ParserId: "document-intelligence.layout"), null, null).IsSuccess.Should().BeTrue();
+        bad.Select(error => error.Key).Should().BeEquivalentTo(["parser.vision.model", "parser.vision.prompt", "parser.speechModel"]);
+        good.Should().BeEmpty();
+        ParserRules.Check(new ParserSettings(ParserId: "Vision PDF"), "parser").Select(error => error.Key).Should().Equal("parser.parserId");
+        ParserRules.Check(new ParserSettings(ParserId: "document-intelligence.layout"), "parser").Should().BeEmpty();
     }
 
     [Fact]
-    public void Child_delimiters_and_column_roles__are_checked__and_the_catalogue_describes_every_template()
+    public void Page_ranges__are_checked()
     {
-        var bad = ParsingModeDefaults.Resolve("table", null, new ChunkerSettings(512, 0, ["\n"], ChildDelimiters: new string('.', 101), ColumnRoles: new Dictionary<string, string> { ["Price"] = "filter" }), null);
-        var good = ParsingModeDefaults.Resolve("table", null, new ChunkerSettings(512, 0, ["\n"], ChildDelimiters: "。", ColumnRoles: new Dictionary<string, string> { ["Price"] = "metadata" }), null);
-
-        bad.Error.Should().BeOfType<ValidationError>().Which.Errors.Keys.Should().BeEquivalentTo(["chunker.childDelimiters", "chunker.columnRoles"]);
-        good.Value.Chunker.ColumnRoles!["Price"].Should().Be("metadata");
-        ParsingModeDefaults.Resolve(null, null, new ChunkerSettings(512, 0, ["\n"], ChildDelimiters: string.Empty), null).IsFailure.Should().BeTrue();
-        ParsingModeDefaults.Catalog.Select(template => template.Id).Should().Equal(ParsingModeDefaults.Templates);
+        ParserRules.Check(new ParserSettings("10-2"), "parser").Select(error => error.Key).Should().Equal("parser.pageRanges");
+        ParserRules.Check(new ParserSettings("1-10, 15"), "parser").Should().BeEmpty();
+        ParserRules.Check(new ParserSettings("0"), "parser").Should().NotBeEmpty();
+        ParserRules.Check(new ParserSettings("1-2-3"), "parser").Should().NotBeEmpty();
+        ParserRules.Check(new ParserSettings("a-b"), "parser").Should().NotBeEmpty();
     }
 
     [Fact]
-    public void The_enrichment_settings__are_checked_field_by_field__and_kept_when_a_template_is_kept()
+    public void A_datasets_settings__are_checked_field_by_field()
     {
-        var bad = ParsingModeDefaults.Resolve(null, null, null, null, enrichment: new EnrichmentSettings(
-            Keywords: 31,
-            Questions: -1,
-            MetadataFields: [new MetadataFieldDefinition("file_name", "text"), new MetadataFieldDefinition("2nd", "colour")],
-            BuiltInMetadata: ["author"],
-            Prompts: new Dictionary<string, string> { ["sentiment"] = "Judge it." },
-            Model: "gpt-4o"));
-        var good = new EnrichmentSettings(Keywords: 5, Questions: 2, Summary: true, MetadataFields: [new MetadataFieldDefinition("department", "text", "Who wrote it", ["Finance"])], BuiltInMetadata: ["file_name"], Prompts: new Dictionary<string, string> { ["keywords"] = "Keywords: {{ chunks }}" }, Model: "gpt-4o@main@openai", Required: true);
-        var accepted = ParsingModeDefaults.Resolve(null, null, null, null, enrichment: good);
-        var kept = ParsingModeDefaults.Resolve(null, null, new ChunkerSettings(256, 0, ["\n"]), null, accepted.Value);
+        var refused = Dataset.Create(
+            DatasetId.New(new IdFactory(_time)), TenantId.New(new IdFactory(_time)), TestSubjects.New(), "Handbooks", null, null, SharingScope.Private, "embed@main@scripted", 64, null,
+            new DatasetSettings([new MetadataFieldDefinition("file_name", "text"), new MetadataFieldDefinition("2nd", "colour")], ["author"]),
+            _time.GetUtcNow());
+        var good = new DatasetSettings([new MetadataFieldDefinition("department", "text", "Who wrote it", ["Finance"])], ["file_name"]);
+        var accepted = Dataset.Create(
+            DatasetId.New(new IdFactory(_time)), TenantId.New(new IdFactory(_time)), TestSubjects.New(), "Handbooks", null, null, SharingScope.Private, "embed@main@scripted", 64, null, good, _time.GetUtcNow());
 
-        bad.Error.Should().BeOfType<ValidationError>().Which.Errors.Keys.Should().BeEquivalentTo(["enrichment.keywords", "enrichment.questions", "enrichment.metadataFields", "enrichment.builtInMetadata", "enrichment.prompts", "enrichment.model"]);
-        accepted.Value.Enrichment.Should().Be(good);
-        kept.Value.Enrichment.Should().Be(good, "changing the chunker keeps the enrichment");
-        ParsingModeDefaults.Resolve(null, null, null, null, enrichment: new EnrichmentSettings(MetadataFields: [new MetadataFieldDefinition("a", "text"), new MetadataFieldDefinition("a", "number")])).IsFailure.Should().BeTrue("two fields of one name");
+        FieldsOf(refused.Error).Should().BeEquivalentTo(["settings.metadataFields", "settings.builtInMetadata"]);
+        accepted.Value.Settings.Should().Be(good);
+        accepted.Value.Update(null, null, null, null, null, new DatasetSettings([new MetadataFieldDefinition("a", "text"), new MetadataFieldDefinition("a", "number")]), _time.GetUtcNow())
+            .IsFailure.Should().BeTrue("two fields of one name");
+        Create().Value.Settings.Should().Be(DatasetSettings.None);
     }
 
     [Fact]
-    public void Defaults__are_applied_per_template()
+    public void Defaults__are_those_of_the_method()
     {
-        var general = ParsingModeDefaults.Resolve(null, null, null, null).Value;
-        var one = ParsingModeDefaults.Resolve("one", null, new ChunkerSettings(1024, 10, ["\n"]), null).Value;
+        var general = IngestionDefaults.For(IngestionDefaults.DefaultTemplate);
 
         general.Template.Should().Be("general");
         general.Chunker.ChunkSize.Should().Be(512);
@@ -120,37 +114,7 @@ public sealed class DatasetTests
         general.Chunker.Delimiters.Should().StartWith("\n");
         general.Indexer.FilenameWeight.Should().Be(0.1);
         general.Indexer.EmbeddedFields.Should().Equal("text");
-        one.Template.Should().Be("one");
-        one.Chunker.ChunkSize.Should().Be(1024);
-        one.Indexer.Should().BeEquivalentTo(general.Indexer, "a setting not given takes the template's default");
-    }
-
-    [Fact]
-    public void Settings_out_of_range_and_unknown_templates__are_refused_field_by_field()
-    {
-        ParsingModeDefaults.Resolve("novel", null, null, null).Error.Code.Should().Be(KnowledgeErrors.TemplateUnknown);
-        var refused = ParsingModeDefaults.Resolve(
-            "general",
-            new ParserSettings("10-2"),
-            new ChunkerSettings(32, 60, []),
-            new IndexerSettings(1.5, ["text", "pictures"]));
-
-        FieldsOf(refused.Error).Should().BeEquivalentTo(["parser.pageRanges", "chunker.chunkSize", "chunker.overlapPercent", "chunker.delimiters", "indexer.filenameWeight", "indexer.embeddedFields"]);
-        ParsingModeDefaults.Resolve("general", new ParserSettings("1-10, 15"), null, null).IsSuccess.Should().BeTrue();
-        ParsingModeDefaults.Resolve("general", new ParserSettings("0"), null, null).IsFailure.Should().BeTrue();
-        ParsingModeDefaults.Resolve("general", new ParserSettings("1-2-3"), null, null).IsFailure.Should().BeTrue();
-        ParsingModeDefaults.Resolve("general", new ParserSettings("a-b"), null, null).IsFailure.Should().BeTrue();
-        FieldsOf(ParsingModeDefaults.Resolve("general", null, null, new IndexerSettings(0.1, null!)).Error).Should().Equal("indexer.embeddedFields");
-        FieldsOf(ParsingModeDefaults.Resolve("general", null, new ChunkerSettings(512, 0, null!), new IndexerSettings(0.1, [])).Error).Should().BeEquivalentTo(["chunker.delimiters", "indexer.embeddedFields"]);
-    }
-
-    [Fact]
-    public void Keeping_the_template__keeps_its_settings__and_a_new_template_starts_from_its_defaults()
-    {
-        var current = ParsingModeDefaults.Resolve("general", null, new ChunkerSettings(256, 20, ["\n"]), null).Value;
-
-        ParsingModeDefaults.Resolve(null, null, null, new IndexerSettings(0.2, ["text"]), current).Value.Chunker.ChunkSize.Should().Be(256);
-        ParsingModeDefaults.Resolve("one", null, null, null, current).Value.Chunker.ChunkSize.Should().Be(512);
+        IngestionDefaults.For("one").Template.Should().Be("one");
     }
 
     [Fact]
@@ -173,17 +137,17 @@ public sealed class DatasetTests
     }
 
     [Fact]
-    public void Changing_the_parsing_mode__does_not_touch_the_counts()
+    public void Changing_the_settings__does_not_touch_the_counts()
     {
         var dataset = Create().Value;
         dataset.RecordStats(new DatasetStats(3, 30, 900, 4096));
         dataset.TakeDomainEvents();
 
-        dataset.Update(null, null, null, null, null, ParsingModeDefaults.For("one"), _time.GetUtcNow()).IsSuccess.Should().BeTrue();
+        dataset.Update(null, null, null, null, null, new DatasetSettings(BuiltInMetadata: ["file_name"]), _time.GetUtcNow()).IsSuccess.Should().BeTrue();
 
         dataset.Stats.Should().Be(new DatasetStats(3, 30, 900, 4096));
-        dataset.ParsingMode.Template.Should().Be("one");
-        dataset.DomainEvents.OfType<DatasetChanged>().Single().ParsingChanged.Should().BeTrue();
+        dataset.Settings.BuiltInMetadata.Should().Equal("file_name");
+        dataset.DomainEvents.OfType<DatasetChanged>().Single().SettingsChanged.Should().BeTrue();
     }
 
     [Fact]
@@ -198,7 +162,7 @@ public sealed class DatasetTests
 
         var changes = dataset.DomainEvents.OfType<DatasetChanged>().ToList();
         changes.Select(change => change.SharingChanged).Should().Equal(true, false);
-        changes.Should().OnlyContain(change => !change.ParsingChanged);
+        changes.Should().OnlyContain(change => !change.SettingsChanged);
         dataset.SharingScope.Should().Be(SharingScope.Workspace);
         dataset.Name.Should().Be("Shared handbooks");
         dataset.Update(new string('n', 129), null, null, null, null, null, _time.GetUtcNow()).IsFailure.Should().BeTrue();

@@ -25,8 +25,8 @@ public sealed class CreateDatasetTests(KnowledgeHost fixture) : IClassFixture<Kn
         dataset.GetProperty("embeddingDimensions").GetInt32().Should().Be(64);
         dataset.GetProperty("sharingScope").GetString().Should().Be("workspace");
         dataset.GetProperty("priority").GetInt32().Should().Be(10);
-        dataset.GetProperty("parsingMode").GetProperty("template").GetString().Should().Be("general");
-        dataset.GetProperty("parsingMode").GetProperty("chunker").GetProperty("chunkSize").GetInt32().Should().Be(512);
+        dataset.GetProperty("templates").EnumerateArray().Select(pin => pin.GetString()).Should().ContainSingle().Which.Should().StartWith("builtin/general@sha256:");
+        dataset.GetProperty("settings").GetProperty("metadataFields").ValueKind.Should().Be(JsonValueKind.Null);
         dataset.GetProperty("stats").GetProperty("documents").GetInt64().Should().Be(0);
         dataset.GetProperty("id").GetString().Should().StartWith("ds_");
         etag.Should().StartWith("\"");
@@ -53,19 +53,18 @@ public sealed class CreateDatasetTests(KnowledgeHost fixture) : IClassFixture<Kn
     {
         using var owner = await fixture.OwnerAsync();
 
-        var (dataset, _) = await CreateAsync(owner, new { name = UniqueName("Named"), embeddingModel = EmbeddingModel, template = "one", chunker = new { chunkSize = 256, overlapPercent = 10, delimiters = new[] { "\n" } } });
+        var (dataset, _) = await CreateAsync(owner, new { name = UniqueName("Named"), embeddingModel = EmbeddingModel, templates = new[] { "builtin/one" } });
         using var notAReference = await SendRawAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = UniqueName("Bad"), embeddingModel = "not a reference" });
         using var chatModel = await SendRawAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = UniqueName("Chat"), embeddingModel = $"{ScriptedModelProvider.ChatModel}@{Instance}@{ScriptedModelProvider.ProviderId}" });
-        using var badTemplate = await SendRawAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = UniqueName("Novel"), template = "novel" });
+        using var badTemplate = await SendRawAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = UniqueName("Novel"), templates = new[] { "novel" } });
         using var badScope = await SendRawAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = UniqueName("Scope"), sharingScope = "everyone" });
 
-        dataset.GetProperty("parsingMode").GetProperty("template").GetString().Should().Be("one");
-        dataset.GetProperty("parsingMode").GetProperty("chunker").GetProperty("chunkSize").GetInt32().Should().Be(256);
+        dataset.GetProperty("templates").EnumerateArray().Single().GetString().Should().StartWith("builtin/one@sha256:");
         notAReference.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await notAReference.Content.ReadAsStringAsync(Cancellation)).Should().Contain(ModelsErrorCodes.ReferenceInvalid);
         ((int)chatModel.StatusCode).Should().Be(422);
         (await chatModel.Content.ReadAsStringAsync(Cancellation)).Should().Contain(ModelsErrorCodes.CapabilityMissing);
-        (await badTemplate.Content.ReadAsStringAsync(Cancellation)).Should().Contain(KnowledgeErrors.TemplateUnknown);
+        ((int)badTemplate.StatusCode).Should().BeInRange(400, 499, "a template that does not exist cannot be pinned");
         badScope.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
@@ -148,13 +147,13 @@ public sealed class UpdateDatasetTests(KnowledgeHost fixture) : IClassFixture<Kn
         var (dataset, etag) = await CreateAsync(owner, new { name = UniqueName("Shared"), sharingScope = "workspace" });
         var path = $"api/v1/datasets/{dataset.GetProperty("id").GetString()}";
 
-        var edited = await SendAsync<JsonElement>(editor, HttpMethod.Patch, path, new { description = "Edited", template = "one" }, ifMatch: etag);
+        var edited = await SendAsync<JsonElement>(editor, HttpMethod.Patch, path, new { description = "Edited", settings = new { builtInMetadata = new[] { "file_name" } } }, ifMatch: etag);
         using var tagged = await SendRawAsync(editor, HttpMethod.Get, path);
         using var unshare = await SendRawAsync(editor, HttpMethod.Patch, path, new { sharingScope = "private" }, tagged.Headers.ETag!.Tag);
         using var delete = await SendRawAsync(editor, HttpMethod.Delete, path);
 
         edited.GetProperty("description").GetString().Should().Be("Edited");
-        edited.GetProperty("parsingMode").GetProperty("template").GetString().Should().Be("one");
+        edited.GetProperty("settings").GetProperty("builtInMetadata").EnumerateArray().Single().GetString().Should().Be("file_name");
         unshare.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         delete.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
@@ -170,7 +169,7 @@ public sealed class UpdateDatasetTests(KnowledgeHost fixture) : IClassFixture<Kn
 
         using var clash = await SendRawAsync(owner, HttpMethod.Patch, path, new { name = taken }, etag);
         using var invalidPriority = await SendRawAsync(owner, HttpMethod.Patch, path, new { priority = 500 }, etag);
-        using var invalidChunker = await SendRawAsync(owner, HttpMethod.Patch, path, new { chunker = new { chunkSize = 1, overlapPercent = 0, delimiters = new[] { "\n" } } }, etag);
+        using var invalidSettings = await SendRawAsync(owner, HttpMethod.Patch, path, new { settings = new { builtInMetadata = new[] { "author" } } }, etag);
         var renamed = await SendAsync<JsonElement>(owner, HttpMethod.Patch, path, new { name = "  Renamed  ", embeddingModel = EmbeddingModel, sharingScope = "workspace" }, ifMatch: etag);
         var stats = await SendAsync<JsonElement>(owner, HttpMethod.Get, $"{path}/stats");
         await SendAsync<JsonElement>(owner, HttpMethod.Delete, path, expected: HttpStatusCode.NoContent);
@@ -180,7 +179,7 @@ public sealed class UpdateDatasetTests(KnowledgeHost fixture) : IClassFixture<Kn
         clash.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await clash.Content.ReadAsStringAsync(Cancellation)).Should().Contain(KnowledgeErrors.DatasetNameTaken);
         (await invalidPriority.Content.ReadAsStringAsync(Cancellation)).Should().Contain("\"priority\"");
-        (await invalidChunker.Content.ReadAsStringAsync(Cancellation)).Should().Contain("chunker.chunkSize");
+        (await invalidSettings.Content.ReadAsStringAsync(Cancellation)).Should().Contain("settings.builtInMetadata");
         renamed.GetProperty("name").GetString().Should().Be("Renamed");
         renamed.GetProperty("sharingScope").GetString().Should().Be("workspace");
         stats.GetProperty("chunks").GetInt64().Should().Be(0);

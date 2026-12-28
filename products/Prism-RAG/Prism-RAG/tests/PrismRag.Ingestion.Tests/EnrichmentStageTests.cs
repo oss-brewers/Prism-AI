@@ -65,7 +65,7 @@ public sealed class TransformerStageExecutorTests
 {
     private static readonly string _lines = string.Join('\n', Enumerable.Range(1, 40).Select(index => $"line {index}")) + "\n";
 
-    private static ParsingMode Mode(EnrichmentSettings enrichment) => Modes.General() with { Enrichment = enrichment };
+    private static IngestionConfiguration Mode(EnrichmentSettings enrichment) => Modes.General() with { Enrichment = enrichment };
 
     private static async Task<List<Chunk>> EnrichedAsync(StageHarness stages)
     {

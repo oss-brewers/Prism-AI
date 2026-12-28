@@ -54,14 +54,6 @@ public sealed record ParserSettings(string? PageRanges = null, bool? Ocr = null,
 /// <param name="OptionsSchema">The JSON Schema of its settings.</param>
 public sealed record ParserCatalogItem(string Id, string DisplayName, string Version, IReadOnlyList<string> Formats, string Isolation, bool ProducesPositions, IReadOnlyList<string> RequiredModels, bool Available, string? Reason, System.Text.Json.JsonElement OptionsSchema);
 
-/// <summary>A built-in template, as the template catalogue describes it beside the template selector (FR-CHUNK-011).</summary>
-/// <param name="Id">The template's id, as a dataset's parsing mode names it.</param>
-/// <param name="DisplayName">Its name for people.</param>
-/// <param name="Description">What it does with a document.</param>
-/// <param name="Formats">The formats it suits, as file extensions.</param>
-/// <param name="Example">A document it suits, and what becomes of it.</param>
-public sealed record TemplateCatalogItem(string Id, string DisplayName, string Description, IReadOnlyList<string> Formats, string Example);
-
 /// <summary>Vision enhancement (FR-PARSE-030): a vision model describes each figure, and each table when asked, and the description joins the chunk's text.</summary>
 /// <param name="Enabled">Whether it runs.</param>
 /// <param name="Model">The vision model (<c>model@instance@provider</c>); the workspace's default vision model when not given.</param>
@@ -83,14 +75,15 @@ public sealed record ChunkerSettings(int ChunkSize, int OverlapPercent, IReadOnl
 public sealed record IndexerSettings(double FilenameWeight, IReadOnlyList<string> EmbeddedFields);
 
 /// <summary>
-/// How a dataset turns its documents into chunks (FR-DS-006): a built-in template with its settings.
+/// The stage settings a document ingests with, as its ingestion template resolves them (L05, section 1), with its dataset's
+/// settings and its own parser settings applied. A dataset holds no such settings itself: its template pins decide them.
 /// </summary>
-/// <param name="Template">The built-in template, such as <c>general</c> or <c>one</c>.</param>
+/// <param name="Template">The chunking method of the template, such as <c>general</c> or <c>one</c>.</param>
 /// <param name="Parser">The parser's settings.</param>
 /// <param name="Chunker">The chunker's settings.</param>
 /// <param name="Indexer">The indexer's settings.</param>
 /// <param name="Enrichment">The enrichment of the chunks; none when not given.</param>
-public sealed record ParsingMode(string Template, ParserSettings Parser, ChunkerSettings Chunker, IndexerSettings Indexer, EnrichmentSettings? Enrichment = null);
+public sealed record IngestionConfiguration(string Template, ParserSettings Parser, ChunkerSettings Chunker, IndexerSettings Indexer, EnrichmentSettings? Enrichment = null);
 
 /// <summary>
 /// How a dataset's chunks are enriched by a model before they are indexed (FR-ENR-001, 002, 004…007, FR-DS-012; design
@@ -120,6 +113,22 @@ public sealed record EnrichmentSettings(
 /// <param name="TagSource">The tag-source dataset whose tagged chunks are the examples (FR-DS-010).</param>
 /// <param name="Count">The most tags a chunk is given, 1 to 10.</param>
 public sealed record AutoTagSettings(DatasetId TagSource, int Count = 3);
+
+/// <summary>
+/// What a dataset keeps beside its template pins (L02, section 3): its metadata fields, the built-in metadata and its tag
+/// source. They apply to every document of the dataset, whichever template ingests it.
+/// </summary>
+/// <param name="MetadataFields">The document metadata a model fills in; none when not given (FR-DS-012).</param>
+/// <param name="BuiltInMetadata">The built-in metadata filled without a model: <c>file_name</c>, <c>update_time</c>.</param>
+/// <param name="AutoTags">The tags each chunk is given from a tag set (FR-ENR-003); none when not given.</param>
+public sealed record DatasetSettings(
+    IReadOnlyList<MetadataFieldDefinition>? MetadataFields = null,
+    IReadOnlyList<string>? BuiltInMetadata = null,
+    AutoTagSettings? AutoTags = null)
+{
+    /// <summary>A dataset with none of them.</summary>
+    public static DatasetSettings None { get; } = new();
+}
 
 /// <summary>A tag of a tag set with the number of chunks that carry it.</summary>
 /// <param name="Tag">The tag.</param>
@@ -203,7 +212,8 @@ public sealed record DatasetStats(long Documents, long Chunks, long Tokens, long
 /// <param name="EmbeddingModel">Its embedding model, <c>model@instance@provider</c>.</param>
 /// <param name="EmbeddingDimensions">The dimensions of its vectors, captured when the model was chosen.</param>
 /// <param name="Priority">Its retrieval priority, 0 to 100 (FR-DS-005).</param>
-/// <param name="ParsingMode">How its documents are parsed and chunked.</param>
+/// <param name="Templates">Its ingestion template pins, in order, as pinned (<c>name@sha256:…</c>); the last takes every document.</param>
+/// <param name="Settings">What it keeps beside its pins: metadata fields, built-in metadata, tag source.</param>
 /// <param name="Stats">Its counts.</param>
 /// <param name="CreatedAt">When it was created.</param>
 /// <param name="UpdatedAt">When it last changed.</param>
@@ -217,7 +227,8 @@ public sealed record DatasetDto(
     string EmbeddingModel,
     int EmbeddingDimensions,
     int Priority,
-    ParsingMode ParsingMode,
+    IReadOnlyList<string> Templates,
+    DatasetSettings Settings,
     DatasetStats Stats,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt)
@@ -233,11 +244,8 @@ public sealed record DatasetDto(
 /// <param name="SharingScope"><c>private</c> (the default) or <c>workspace</c>.</param>
 /// <param name="EmbeddingModel">Its embedding model; the workspace's default embedding model when not given.</param>
 /// <param name="Priority">Its retrieval priority, 0 to 100; 0 by default.</param>
-/// <param name="Template">Its built-in template; <c>general</c> by default.</param>
-/// <param name="Parser">Settings of the template's parser to change.</param>
-/// <param name="Chunker">Settings of the template's chunker to change.</param>
-/// <param name="Indexer">Settings of the template's indexer to change.</param>
-/// <param name="Enrichment">How the chunks are enriched; none when not given.</param>
+/// <param name="Templates">Its ingestion templates, in order, each <c>name</c>, <c>name@version</c> or <c>name@sha256:…</c>; the last takes every document. <c>builtin/general</c> when not given.</param>
+/// <param name="Settings">Its metadata fields, built-in metadata and tag source; none when not given.</param>
 public sealed record CreateDatasetRequest(
     string Name,
     string? Description = null,
@@ -245,24 +253,17 @@ public sealed record CreateDatasetRequest(
     string? SharingScope = null,
     string? EmbeddingModel = null,
     int? Priority = null,
-    string? Template = null,
-    ParserSettings? Parser = null,
-    ChunkerSettings? Chunker = null,
-    IndexerSettings? Indexer = null,
-    EnrichmentSettings? Enrichment = null);
+    IReadOnlyList<string>? Templates = null,
+    DatasetSettings? Settings = null);
 
-/// <summary>A change to a dataset; a field left out is kept.</summary>
+/// <summary>A change to a dataset; a field left out is kept. Its templates change with <c>PUT /datasets/{id}/templates</c>.</summary>
 /// <param name="Name">A new name.</param>
 /// <param name="Description">A new description.</param>
 /// <param name="Language">A new primary language.</param>
 /// <param name="SharingScope">A new sharing scope, which only its owner, or the workspace's owners and admins, may set.</param>
 /// <param name="EmbeddingModel">A new embedding model, which only a dataset without chunks may take.</param>
 /// <param name="Priority">A new retrieval priority.</param>
-/// <param name="Template">A new built-in template; its defaults replace the settings not given with it.</param>
-/// <param name="Parser">New parser settings.</param>
-/// <param name="Chunker">New chunker settings.</param>
-/// <param name="Indexer">New indexer settings.</param>
-/// <param name="Enrichment">New enrichment settings.</param>
+/// <param name="Settings">New metadata fields, built-in metadata and tag source, in place of the old.</param>
 public sealed record UpdateDatasetRequest(
     string? Name = null,
     string? Description = null,
@@ -270,11 +271,7 @@ public sealed record UpdateDatasetRequest(
     string? SharingScope = null,
     string? EmbeddingModel = null,
     int? Priority = null,
-    string? Template = null,
-    ParserSettings? Parser = null,
-    ChunkerSettings? Chunker = null,
-    IndexerSettings? Indexer = null,
-    EnrichmentSettings? Enrichment = null);
+    DatasetSettings? Settings = null);
 
 /// <summary>A dataset was created.</summary>
 /// <param name="DatasetId">The dataset.</param>
@@ -293,8 +290,8 @@ public sealed record DatasetCreated(DatasetId DatasetId, TenantId TenantId, stri
 /// <param name="TenantId">Its workspace.</param>
 /// <param name="SharingScope">Its sharing scope after the change.</param>
 /// <param name="SharingChanged">True when the change was to its sharing scope.</param>
-/// <param name="ParsingChanged">True when its parsing mode changed, which applies to documents parsed from now on (FR-DS-007).</param>
-public sealed record DatasetUpdated(DatasetId DatasetId, TenantId TenantId, SharingScope SharingScope, bool SharingChanged, bool ParsingChanged) : IIntegrationEventPayload
+/// <param name="SettingsChanged">True when its settings changed, which apply to documents ingested from now on (FR-DS-007).</param>
+public sealed record DatasetUpdated(DatasetId DatasetId, TenantId TenantId, SharingScope SharingScope, bool SharingChanged, bool SettingsChanged) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "knowledge.dataset_updated";
@@ -585,10 +582,10 @@ public enum DocumentIngestionStatus
 /// <param name="Sha256">The SHA-256 of its content, in lower-case hexadecimal.</param>
 /// <param name="Status">Its ingestion state, as the API names it.</param>
 /// <param name="ActiveGeneration">The generation of its index records that search uses; zero before the first.</param>
-/// <param name="ParsingMode">Its dataset's parsing settings, with the document's own parser settings in place of its dataset's (FR-ING-008).</param>
+/// <param name="Configuration">The stage settings it ingests with: its template's, with its dataset's settings and its own parser settings in place of the template's (FR-ING-008).</param>
 /// <param name="EmbeddingModel">Its dataset's embedding model.</param>
 /// <param name="StorageKey">The blob key of its content in the blob store.</param>
-public sealed record IngestibleDocument(DocumentId Id, DatasetId Dataset, string Name, string MediaType, long SizeBytes, string Sha256, string Status, int ActiveGeneration, ParsingMode ParsingMode, string EmbeddingModel, string StorageKey)
+public sealed record IngestibleDocument(DocumentId Id, DatasetId Dataset, string Name, string MediaType, long SizeBytes, string Sha256, string Status, int ActiveGeneration, IngestionConfiguration Configuration, string EmbeddingModel, string StorageKey)
 {
     /// <summary>The extraction templates its ingestion template names, pinned (C4.7); empty for a dataset that ingests with its parsing mode.</summary>
     public IReadOnlyList<string> Extractions { get; init; } = [];
@@ -1195,7 +1192,7 @@ public sealed record SetDatasetTemplatesRequest(IReadOnlyList<string> Templates)
 public sealed record DatasetTemplatePinDto(int Position, string Name, int Version, string Identity, System.Text.Json.JsonElement? Match);
 
 /// <summary>A dataset's pins, and how many of its documents' configuration a change of them changes.</summary>
-/// <param name="Pins">The pins, in order; empty when the dataset ingests with its parsing mode.</param>
+/// <param name="Pins">The pins, in order; the last takes every document.</param>
 /// <param name="AffectedDocuments">How many documents' effective configuration the change made differs; 0 when only read.</param>
 public sealed record DatasetTemplatesResponse(IReadOnlyList<DatasetTemplatePinDto> Pins, int AffectedDocuments);
 
@@ -1207,7 +1204,7 @@ public interface IIngestionTemplateModes
 {
     /// <summary>The mode and the extractions of the resolved template's document.</summary>
     /// <param name="resolved">The resolved document of an ingestion template.</param>
-    (ParsingMode Mode, IReadOnlyList<string> Extractions) Of(JsonElement resolved);
+    (IngestionConfiguration Mode, IReadOnlyList<string> Extractions) Of(JsonElement resolved);
 }
 
 /// <summary>

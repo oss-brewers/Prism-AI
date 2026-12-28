@@ -17,9 +17,9 @@ internal static class PlatformInternals
     private static readonly Assembly _ingestion = typeof(Ingestion.IngestionModule).Assembly;
     private static readonly Assembly _knowledge = typeof(Knowledge.KnowledgeModule).Assembly;
 
-    /// <summary>The parsing mode a dataset of the template starts with (<c>ParsingModeDefaults.For</c>).</summary>
-    public static ParsingMode DefaultMode(string template) =>
-        (ParsingMode)Static(_knowledge, "PrismRag.Knowledge.Domain.ParsingModeDefaults", "For", template)!;
+    /// <summary>The parsing mode a dataset of the template starts with (<c>IngestionDefaults.For</c>).</summary>
+    public static IngestionConfiguration DefaultMode(string template) =>
+        (IngestionConfiguration)Static(_knowledge, "PrismRag.Knowledge.Domain.IngestionDefaults", "For", template)!;
 
     /// <summary>The search record of a chunk, as the indexer writes it (<c>IndexRecordMapper.Map</c>).</summary>
     public static IndexRecord MapRecord(Chunk chunk, float[] vector, DocumentIndexContext document, int generation, DateTimeOffset now) =>

@@ -9,10 +9,10 @@ using PrismRag.SharedKernel.Ids;
 namespace PrismRag.Knowledge.Domain;
 
 /// <summary>
-/// The built-in templates of FR-CHUNK-010, the settings each starts with, and the catalogue that describes them (FR-CHUNK-011).
-/// Each has its built-in pipeline (WP-3.11, WP-5.8).
+/// The chunking methods of the built-in ingestion templates (FR-CHUNK-010) and the settings each starts with: what an
+/// ingestion template's stages are read against, and what a document ingests with when no template resolves.
 /// </summary>
-internal static class ParsingModeDefaults
+internal static class IngestionDefaults
 {
     /// <summary>The template a dataset starts with when none is chosen.</summary>
     public const string DefaultTemplate = "general";
@@ -41,7 +41,7 @@ internal static class ParsingModeDefaults
     public static IReadOnlyList<string> Delimiters { get; } = ["\n", "。", "！", "？", ".", "!", "?"];
 
     /// <summary>The settings a template starts with. Every template shares them in this release; later ones add their own.</summary>
-    public static ParsingMode For(string template) => new(
+    public static IngestionConfiguration For(string template) => new(
         template,
         new ParserSettings(),
         new ChunkerSettings(ChunkSize, OverlapPercent: 0, Delimiters),
@@ -57,92 +57,9 @@ internal static class ParsingModeDefaults
 
     /// <summary>The roles a column may have.</summary>
     public static IReadOnlyList<string> ColumnRoles { get; } = ["auto", "indexing", "metadata", "both"];
-
-    /// <summary>The templates as the catalogue describes them, in the order of <see cref="Templates"/>.</summary>
-    public static IReadOnlyList<TemplateCatalogItem> Catalog { get; } =
-    [
-        new("general", "General", "Splits any document into chunks of about the chosen size, at the delimiters, keeping tables and figures whole.", ["pdf", "docx", "doc", "pptx", "xlsx", "txt", "md", "html", "csv", "json", "epub", "eml", "msg"], "A report of twenty pages becomes about forty chunks of 512 tokens."),
-        new("qa", "Q&A", "One chunk per question and its answer; the question is also searched on its own.", ["xlsx", "xls", "csv", "tsv", "txt", "md", "docx"], "A sheet with a Question and an Answer column gives a chunk per row: \"Question: … Answer: …\"."),
-        new("manual", "Manual", "Chunks by section, merging small sections under the same heading up to the chunk size; tables and figures stay in their section.", ["pdf", "docx", "md", "html", "txt"], "A printer manual gives a chunk per section, such as Setup > Paper."),
-        new("table", "Table", "One chunk per row, its columns as \"column: value\" lines; each column's role sets whether it is searched, filtered on, or both.", ["xlsx", "xls", "csv", "tsv", "json", "jsonl", "html", "docx"], "A product list gives a chunk per product, with its price and date as typed filters."),
-        new("paper", "Paper", "Keeps the title, the authors and the abstract together, chunks the sections by their headings, and ranks the references lower.", ["pdf", "docx", "md", "html"], "A research paper gives its abstract as one chunk and a chunk per section."),
-        new("book", "Book", "Removes the table of contents and chunks by chapter and section.", ["pdf", "docx", "epub", "txt", "md"], "A novel gives chunks under Chapter 1, Chapter 2 and so on, without the contents pages."),
-        new("laws", "Laws", "Finds parts, chapters, sections and articles by their numbering and makes a chunk of each article, its full path before its text.", ["pdf", "docx", "txt", "html"], "A regulation gives \"Chapter 2 > Article 5 …\" chunks, one per article."),
-        new("presentation", "Presentation", "One chunk per slide or page, with its picture.", ["pptx", "ppt", "pdf"], "A deck of twelve slides gives twelve chunks."),
-        new("picture", "Picture", "One chunk per image, from its recognised text and its description.", ["png", "jpg", "jpeg", "webp", "tiff", "bmp", "gif"], "A scanned invoice gives one chunk of its text."),
-        new("one", "One", "The whole document as one chunk.", ["pdf", "docx", "txt", "md", "html"], "A one-page policy is found and cited as a whole."),
-        new("audio", "Audio", "Chunks the transcript, each chunk with the time it starts and ends.", ["wav", "mp3", "m4a", "ogg", "flac", "webm"], "A one-hour meeting gives chunks of a few minutes each, with their times."),
-        new("email", "Email", "A chunk of the headers, the body by size, and each attachment chunked under the subject.", ["eml", "msg"], "A message with a contract attached gives its headers, its body and the contract's chunks."),
-    ];
-
-    /// <summary>
-    /// The parsing mode a request asks for: the template's defaults, with the settings the request gives in their
-    /// place; or the failures of the fields that are wrong.
-    /// </summary>
-    public static Result<ParsingMode> Resolve(string? template, ParserSettings? parser, ChunkerSettings? chunker, IndexerSettings? indexer, ParsingMode? current = null, EnrichmentSettings? enrichment = null)
-    {
-        var chosen = template ?? current?.Template ?? DefaultTemplate;
-        if (!IsTemplate(chosen))
-        {
-            return Error.Validation(KnowledgeErrors.TemplateUnknown, $"There is no built-in template '{chosen}'. The templates are: {string.Join(", ", Templates)}.");
-        }
-
-        // A new template starts from its own defaults; the same template keeps what the dataset had.
-        var start = current is not null && current.Template == chosen ? current : For(chosen);
-        var mode = start with
-        {
-            Parser = parser ?? start.Parser,
-            Chunker = chunker ?? start.Chunker,
-            Indexer = indexer ?? start.Indexer,
-            Enrichment = enrichment ?? start.Enrichment,
-        };
-        var failures = new List<KeyValuePair<string, string>>();
-        if (mode.Chunker.ChunkSize is < MinimumChunkSize or > MaximumChunkSize)
-        {
-            failures.Add(new("chunker.chunkSize", $"The chunk size is {MinimumChunkSize} to {MaximumChunkSize} tokens."));
-        }
-
-        if (mode.Chunker.OverlapPercent is < 0 or > MaximumOverlapPercent)
-        {
-            failures.Add(new("chunker.overlapPercent", $"The overlap is 0 to {MaximumOverlapPercent} per cent of the chunk size."));
-        }
-
-        if (mode.Chunker.Delimiters is not { Count: > 0 } delimiters || delimiters.Any(string.IsNullOrEmpty))
-        {
-            failures.Add(new("chunker.delimiters", "Give at least one delimiter, none of them empty."));
-        }
-
-        if (mode.Chunker.ChildDelimiters is { } child && (child.Length is 0 or > MaximumChildDelimitersLength))
-        {
-            failures.Add(new("chunker.childDelimiters", $"Give 1 to {MaximumChildDelimitersLength} characters of child delimiters, or none."));
-        }
-
-        if (mode.Chunker.ColumnRoles is { } roles && (roles.Count > MaximumColumnRoles || roles.Any(role => role.Key.Length is 0 or > 200 || !ColumnRoles.Contains(role.Value, StringComparer.Ordinal))))
-        {
-            failures.Add(new("chunker.columnRoles", $"Name up to {MaximumColumnRoles} columns, each with one of the roles: {string.Join(", ", ColumnRoles)}."));
-        }
-
-        if (mode.Enrichment is { } enrich)
-        {
-            failures.AddRange(EnrichmentRules.Check(enrich));
-        }
-
-        if (mode.Indexer.FilenameWeight is < 0 or > 1 || double.IsNaN(mode.Indexer.FilenameWeight))
-        {
-            failures.Add(new("indexer.filenameWeight", "The filename weight is 0 to 1."));
-        }
-
-        if (mode.Indexer.EmbeddedFields is not { Count: > 0 } fields || fields.Any(field => !EmbeddableFields.Contains(field, StringComparer.Ordinal)))
-        {
-            failures.Add(new("indexer.embeddedFields", $"Embed one or more of: {string.Join(", ", EmbeddableFields)}."));
-        }
-
-        failures.AddRange(ParserRules.Check(mode.Parser, "parser"));
-        return failures.Count > 0 ? new ValidationError(failures, KnowledgeErrors.DatasetInvalid) : mode;
-    }
 }
 
-/// <summary>The checks of parser settings, a dataset's or a document's own (FR-PARSE-013, FR-ING-008).</summary>
+/// <summary>The checks of parser settings, a document's own (FR-PARSE-013, FR-ING-008).</summary>
 internal static class ParserRules
 {
     /// <summary>The problems of the settings, each under the prefix given.</summary>
@@ -315,7 +232,8 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, ITenantOwned, IShareab
 
     public int Priority { get; private set; }
 
-    public ParsingMode ParsingMode { get; private set; } = ParsingModeDefaults.For(ParsingModeDefaults.DefaultTemplate);
+    /// <summary>What it keeps beside its template pins: metadata fields, built-in metadata, tag source (L02, section 3).</summary>
+    public DatasetSettings Settings { get; private set; } = DatasetSettings.None;
 
     public DatasetStats Stats { get; private set; } = DatasetStats.Empty;
 
@@ -340,7 +258,7 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, ITenantOwned, IShareab
         string embeddingModel,
         int embeddingDimensions,
         int? priority,
-        ParsingMode parsingMode,
+        DatasetSettings? settings,
         DateTimeOffset now)
     {
         var failures = new List<KeyValuePair<string, string>>();
@@ -348,6 +266,7 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, ITenantOwned, IShareab
         CheckDescription(description, failures);
         CheckLanguage(language, failures);
         CheckPriority(priority, failures);
+        CheckSettings(settings, failures);
         if (embeddingDimensions <= 0)
         {
             failures.Add(new("embeddingModel", "The embedding model does not say the dimensions of its vectors."));
@@ -371,7 +290,7 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, ITenantOwned, IShareab
             EmbeddingModel = embeddingModel,
             EmbeddingDimensions = embeddingDimensions,
             Priority = priority ?? 0,
-            ParsingMode = parsingMode,
+            Settings = settings ?? DatasetSettings.None,
             CreatedAt = at,
             UpdatedAt = at,
         };
@@ -380,29 +299,30 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, ITenantOwned, IShareab
     }
 
     /// <summary>Changes the settings given; the counts never change here (FR-DS-007).</summary>
-    public Result Update(string? name, string? description, string? language, SharingScope? scope, int? priority, ParsingMode? parsingMode, DateTimeOffset now)
+    public Result Update(string? name, string? description, string? language, SharingScope? scope, int? priority, DatasetSettings? settings, DateTimeOffset now)
     {
         var failures = new List<KeyValuePair<string, string>>();
         var checkedName = name is null ? Name : CheckName(name, failures);
         CheckDescription(description, failures);
         CheckLanguage(language, failures);
         CheckPriority(priority, failures);
+        CheckSettings(settings, failures);
         if (failures.Count > 0)
         {
             return new ValidationError(failures, KnowledgeErrors.DatasetInvalid);
         }
 
         var sharingChanged = scope is { } newScope && newScope != SharingScope;
-        var parsingChanged = parsingMode is not null && !Same(parsingMode, ParsingMode);
+        var settingsChanged = settings is not null && !Same(settings, Settings);
         Name = checkedName;
         NameKey = Normalise(checkedName);
         Description = description is null ? Description : Blank(description);
         Language = language?.Trim() ?? Language;
         SharingScope = scope ?? SharingScope;
         Priority = priority ?? Priority;
-        ParsingMode = parsingMode ?? ParsingMode;
+        Settings = settings ?? Settings;
         UpdatedAt = Stored(now);
-        AddDomainEvent(new DatasetChanged(Id, TenantId, SharingScope, sharingChanged, parsingChanged, UpdatedAt));
+        AddDomainEvent(new DatasetChanged(Id, TenantId, SharingScope, sharingChanged, settingsChanged, UpdatedAt));
         return Result.Success();
     }
 
@@ -513,7 +433,7 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, ITenantOwned, IShareab
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     // Two modes are the same when every setting is, lists included, which the records' own equality does not see into.
-    private static bool Same(ParsingMode left, ParsingMode right) =>
+    private static bool Same(DatasetSettings left, DatasetSettings right) =>
         System.Text.Json.JsonSerializer.Serialize(left) == System.Text.Json.JsonSerializer.Serialize(right);
 
     private static string CheckName(string? name, List<KeyValuePair<string, string>> failures)
@@ -547,6 +467,15 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, ITenantOwned, IShareab
         }
     }
 
+    private static void CheckSettings(DatasetSettings? settings, List<KeyValuePair<string, string>> failures)
+    {
+        if (settings is not null)
+        {
+            failures.AddRange(EnrichmentRules.Check(new EnrichmentSettings(MetadataFields: settings.MetadataFields, BuiltInMetadata: settings.BuiltInMetadata, AutoTags: settings.AutoTags))
+                .Select(failure => new KeyValuePair<string, string>(failure.Key.Replace("enrichment.", "settings.", StringComparison.Ordinal), failure.Value)));
+        }
+    }
+
     private static void CheckPriority(int? priority, List<KeyValuePair<string, string>> failures)
     {
         if (priority is < 0 or > MaximumPriority)
@@ -560,7 +489,7 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, ITenantOwned, IShareab
 internal sealed record DatasetOpened(DatasetId Dataset, TenantId Workspace, string Owner, string EmbeddingModel, int EmbeddingDimensions, DateTimeOffset OccurredAt) : IDomainEvent;
 
 /// <summary>A dataset's settings changed.</summary>
-internal sealed record DatasetChanged(DatasetId Dataset, TenantId Workspace, SharingScope Scope, bool SharingChanged, bool ParsingChanged, DateTimeOffset OccurredAt) : IDomainEvent;
+internal sealed record DatasetChanged(DatasetId Dataset, TenantId Workspace, SharingScope Scope, bool SharingChanged, bool SettingsChanged, DateTimeOffset OccurredAt) : IDomainEvent;
 
 /// <summary>Documents were added to a dataset.</summary>
 internal sealed record DocumentsAdded(DatasetId Dataset, TenantId Workspace, IReadOnlyList<DocumentId> Documents, bool AutoParse, DateTimeOffset OccurredAt) : IDomainEvent;

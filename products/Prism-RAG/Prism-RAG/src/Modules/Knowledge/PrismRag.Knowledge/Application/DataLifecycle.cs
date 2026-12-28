@@ -222,7 +222,7 @@ internal sealed class KnowledgeExportContributor(KnowledgeDbContext context, ISe
     {
         ArgumentNullException.ThrowIfNull(writer);
         var datasets = await context.Datasets.AsNoTracking().Live().OrderBy(dataset => dataset.CreatedAt).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await writer.WriteJsonAsync("datasets/datasets.json", datasets.Select(Datasets.ToDto).ToList(), cancellationToken).ConfigureAwait(false);
+        await writer.WriteJsonAsync("datasets/datasets.json", await Datasets.ToDtosAsync(context, datasets, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
         var items = datasets.Count;
         foreach (var dataset in datasets)
         {

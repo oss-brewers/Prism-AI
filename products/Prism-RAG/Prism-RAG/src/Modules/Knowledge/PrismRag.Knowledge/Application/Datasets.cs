@@ -49,7 +49,10 @@ internal static class Datasets
     public static Error NameTaken(string name) =>
         new ValidationError([new("name", $"You have a dataset named '{name.Trim()}' already.")], KnowledgeErrors.DatasetNameTaken);
 
-    public static DatasetDto ToDto(Dataset dataset) => new(
+    /// <summary>The template a dataset is created with when none is given.</summary>
+    public const string DefaultTemplate = "builtin/general";
+
+    public static DatasetDto ToDto(Dataset dataset, IReadOnlyList<string> templates) => new(
         dataset.Id,
         dataset.Name,
         dataset.Description,
@@ -59,14 +62,36 @@ internal static class Datasets
         dataset.EmbeddingModel,
         dataset.EmbeddingDimensions,
         dataset.Priority,
-        dataset.ParsingMode,
+        templates,
+        dataset.Settings,
         dataset.Stats,
         dataset.CreatedAt,
         dataset.UpdatedAt)
     { IsTagSource = dataset.IsTagSource };
 
-    public static VersionedDataset Versioned(KnowledgeDbContext context, Dataset dataset) =>
-        new(ToDto(dataset), ConcurrencyToken.Of(context, dataset) ?? 0);
+    public static async Task<VersionedDataset> VersionedAsync(KnowledgeDbContext context, Dataset dataset, CancellationToken cancellationToken)
+    {
+        var pins = await PinsAsync(context, [dataset.Id], cancellationToken).ConfigureAwait(false);
+        return new(ToDto(dataset, pins.GetValueOrDefault(dataset.Id, [])), ConcurrencyToken.Of(context, dataset) ?? 0);
+    }
+
+    /// <summary>The datasets' pins, in order, as pinned.</summary>
+    public static async Task<Dictionary<DatasetId, IReadOnlyList<string>>> PinsAsync(KnowledgeDbContext context, IReadOnlyCollection<DatasetId> datasets, CancellationToken cancellationToken)
+    {
+        var ids = datasets.Distinct().ToList();
+        var pins = await context.DatasetTemplatePins.AsNoTracking().Where(pin => ids.Contains(pin.DatasetId))
+            .Select(pin => new { pin.DatasetId, pin.Position, pin.Reference })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return pins.GroupBy(pin => pin.DatasetId)
+            .ToDictionary(group => group.Key, group => (IReadOnlyList<string>)[.. group.OrderBy(pin => pin.Position).Select(pin => pin.Reference)]);
+    }
+
+    /// <summary>The datasets as the API shows them, with their pins.</summary>
+    public static async Task<List<DatasetDto>> ToDtosAsync(KnowledgeDbContext context, IReadOnlyList<Dataset> datasets, CancellationToken cancellationToken)
+    {
+        var pins = await PinsAsync(context, [.. datasets.Select(dataset => dataset.Id)], cancellationToken).ConfigureAwait(false);
+        return [.. datasets.Select(dataset => ToDto(dataset, pins.GetValueOrDefault(dataset.Id, [])))];
+    }
 
     public static ResourceRef Reference(Dataset dataset) =>
         new(dataset.TenantId, DatasetRefResolver.Kind, dataset.Id.ToString(), dataset.OwnerSubject, dataset.SharingScope);
@@ -109,7 +134,7 @@ internal static class Datasets
         text is null ? (SharingScope?)null : SharingScopes.Parse(text).Map(scope => (SharingScope?)scope);
 }
 
-internal sealed class CreateDatasetHandler(KnowledgeDbContext context, IKnowledgeContext workspace, IModelResolver models, TimeProvider timeProvider) : ICommandHandler<CreateDatasetCommand, VersionedDataset>
+internal sealed class CreateDatasetHandler(KnowledgeDbContext context, IKnowledgeContext workspace, IModelResolver models, DatasetTemplates templates, TimeProvider timeProvider) : ICommandHandler<CreateDatasetCommand, VersionedDataset>
 {
     public async Task<Result<VersionedDataset>> HandleAsync(CreateDatasetCommand command, CancellationToken cancellationToken)
     {
@@ -125,13 +150,6 @@ internal sealed class CreateDatasetHandler(KnowledgeDbContext context, IKnowledg
             return scope.Error;
         }
 
-        var resolved = ParsingModeDefaults.Resolve(request.Template, request.Parser, request.Chunker, request.Indexer, enrichment: request.Enrichment);
-        if (resolved.IsFailure)
-        {
-            return resolved.Error;
-        }
-
-        var mode = resolved;
         var embedding = await Datasets.EmbeddingModelAsync(models, request.EmbeddingModel, cancellationToken).ConfigureAwait(false);
         if (embedding.IsFailure)
         {
@@ -149,13 +167,15 @@ internal sealed class CreateDatasetHandler(KnowledgeDbContext context, IKnowledg
             embedding.Value.Model,
             embedding.Value.Dimensions,
             request.Priority,
-            mode.Value,
+            request.Settings,
             timeProvider.GetUtcNow());
         if (created.IsFailure)
         {
             return created.Error;
         }
 
+        // The dataset and its pins are written together: a dataset never exists without a template to ingest with.
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         context.Datasets.Add(created.Value);
         try
         {
@@ -166,7 +186,14 @@ internal sealed class CreateDatasetHandler(KnowledgeDbContext context, IKnowledg
             return Datasets.NameTaken(request.Name);
         }
 
-        return Datasets.Versioned(context, created.Value);
+        var pinned = await templates.SetAsync(created.Value, request.Templates is { Count: > 0 } named ? named : [Datasets.DefaultTemplate], cancellationToken).ConfigureAwait(false);
+        if (pinned.IsFailure)
+        {
+            return pinned.Error;
+        }
+
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return await Datasets.VersionedAsync(context, created.Value, cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -199,18 +226,6 @@ internal sealed class UpdateDatasetHandler(KnowledgeDbContext context, IKnowledg
             }
         }
 
-        ParsingMode? mode = null;
-        if (request.Template is not null || request.Parser is not null || request.Chunker is not null || request.Indexer is not null || request.Enrichment is not null)
-        {
-            var resolved = ParsingModeDefaults.Resolve(request.Template, request.Parser, request.Chunker, request.Indexer, dataset.ParsingMode, request.Enrichment);
-            if (resolved.IsFailure)
-            {
-                return resolved.Error;
-            }
-
-            mode = resolved.Value;
-        }
-
         var now = timeProvider.GetUtcNow();
         if (request.EmbeddingModel is not null && request.EmbeddingModel != dataset.EmbeddingModel)
         {
@@ -240,7 +255,7 @@ internal sealed class UpdateDatasetHandler(KnowledgeDbContext context, IKnowledg
             }
         }
 
-        var updated = dataset.Update(request.Name, request.Description, request.Language, scope.Value, request.Priority, mode, now);
+        var updated = dataset.Update(request.Name, request.Description, request.Language, scope.Value, request.Priority, request.Settings, now);
         if (updated.IsFailure)
         {
             return updated.Error;
@@ -259,7 +274,7 @@ internal sealed class UpdateDatasetHandler(KnowledgeDbContext context, IKnowledg
             return Datasets.NameTaken(dataset.Name);
         }
 
-        return Datasets.Versioned(context, dataset);
+        return await Datasets.VersionedAsync(context, dataset, cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -284,7 +299,7 @@ internal sealed class GetDatasetHandler(KnowledgeDbContext context) : IQueryHand
 {
     public async Task<Result<VersionedDataset>> HandleAsync(GetDatasetQuery query, CancellationToken cancellationToken) =>
         await Datasets.FindAsync(context, query.Dataset, cancellationToken).ConfigureAwait(false) is { } dataset
-            ? Datasets.Versioned(context, dataset)
+            ? await Datasets.VersionedAsync(context, dataset, cancellationToken).ConfigureAwait(false)
             : Datasets.NotFound;
 }
 
@@ -321,7 +336,7 @@ internal sealed class ListDatasetsHandler(KnowledgeDbContext context, IKnowledge
         var offset = page.Cursor is { } cursor && Cursors.Decode(cursor) is { } decoded && decoded.StartsWith("at:", StringComparison.Ordinal) && int.TryParse(decoded.AsSpan(3), System.Globalization.CultureInfo.InvariantCulture, out var at) ? at : 0;
         var rows = await ordered.Skip(offset).Take(page.Limit + 1).ToListAsync(cancellationToken).ConfigureAwait(false);
         return new Page<DatasetDto>(
-            [.. rows.Take(page.Limit).Select(Datasets.ToDto)],
+            await Datasets.ToDtosAsync(context, [.. rows.Take(page.Limit)], cancellationToken).ConfigureAwait(false),
             rows.Count > page.Limit ? Cursors.Encode("at:" + (offset + page.Limit).ToString(System.Globalization.CultureInfo.InvariantCulture)) : null,
             page.IncludeTotal ? await visible.LongCountAsync(cancellationToken).ConfigureAwait(false) : null);
     }

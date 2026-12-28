@@ -36,7 +36,7 @@ internal sealed class TagSetService(KnowledgeDbContext context, ISearchIndexProv
 
         dataset.DesignateTagSource(enabled, clock.GetUtcNow());
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return Datasets.ToDto(dataset);
+        return (await Datasets.VersionedAsync(context, dataset, cancellationToken).ConfigureAwait(false)).Dataset;
     }
 
     /// <summary>The tags of the tag set, with how many chunks carry each, the most used first.</summary>
@@ -145,7 +145,7 @@ internal sealed class TagSetService(KnowledgeDbContext context, ISearchIndexProv
         }
 
         var others = await context.Datasets.Live().AsNoTracking().Where(dataset => dataset.TenantId == source.TenantId && dataset.Id != id).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return [source, .. others.Where(dataset => dataset.ParsingMode.Enrichment?.AutoTags?.TagSource == id)];
+        return [source, .. others.Where(dataset => dataset.Settings.AutoTags?.TagSource == id)];
     }
 
     // Applies a change to the tags of every chunk that carries one of the tags named: their records and their manual changes.

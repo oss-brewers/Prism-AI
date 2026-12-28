@@ -197,9 +197,17 @@ public sealed class LoadWorkspace
     {
         var datasets = await SendAsync(HttpMethod.Get, $"api/v1/datasets?limit=200&search={Uri.EscapeDataString(name)}", null, cancellationToken).ConfigureAwait(false);
         var found = datasets.GetProperty("items").EnumerateArray().FirstOrDefault(item => item.GetProperty("name").GetString() == name);
-        return found.ValueKind != JsonValueKind.Undefined
-            ? found.GetProperty("id").GetString()!
-            : (await SendAsync(HttpMethod.Post, "api/v1/datasets", new { name, chunker = new { chunkSize = ReferenceCorpus.ChunkSize, overlapPercent = 0, delimiters = new[] { "\n", "!", "?", ";" } } }, cancellationToken).ConfigureAwait(false)).GetProperty("id").GetString()!;
+        if (found.ValueKind != JsonValueKind.Undefined)
+        {
+            return found.GetProperty("id").GetString()!;
+        }
+
+        // The corpus's chunk size is a template that extends the general method's, pinned on the dataset.
+        var template = "load-" + new string([.. name.ToLowerInvariant().Where(char.IsAsciiLetterOrDigit)]);
+        var document = new { template = "prism.rag/1.0", kind = "ingestion", extends = "builtin/general", stages = new { chunk = new { chunker = "token", chunkSize = ReferenceCorpus.ChunkSize, overlapPercent = 0, delimiters = "\n!?;" } } };
+        var draft = await SendAsync(HttpMethod.Put, $"api/v1/templates/ingestion/{template}/draft", new { baseHash = (string?)null, document }, cancellationToken).ConfigureAwait(false);
+        await SendAsync(HttpMethod.Post, $"api/v1/templates/ingestion/{template}:publish", new { draftHash = draft.GetProperty("draftHash").GetString() }, cancellationToken).ConfigureAwait(false);
+        return (await SendAsync(HttpMethod.Post, "api/v1/datasets", new { name, templates = new[] { template } }, cancellationToken).ConfigureAwait(false)).GetProperty("id").GetString()!;
     }
 
     /// <summary>Uploads documents to a dataset, parsed on arrival, in requests of <paramref name="batch"/> files.</summary>
