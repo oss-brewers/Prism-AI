@@ -40,6 +40,9 @@ internal static class ComponentApiComposition
         // Prism Gateway reads the tenant of a call to /v1 from the caller; Studio's callers carry it as tenant_id.
         services.Replace(ServiceDescriptor.Singleton<ITenantFromPrincipal>(new ClaimTenantFromPrincipal(ComponentCallers.TenantClaim)));
         services.AddPrismAgentsServer();
+
+        // A run started over HTTP takes Studio's run identifier, as in process (T12.4).
+        StudioRunIdRunner.Decorate(services);
     }
 
     public static void Map(WebApplication app, bool authenticationInPlace)

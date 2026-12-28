@@ -1,9 +1,11 @@
 using Microsoft.Extensions.Configuration;
 using Prism.Studio.Migrator;
 
-// prism-studio migrate --all [--connection <owner connection string>] [--allow-insecure-transport] [--app-login <name>]
+// prism-studio migrate --all [--connection <owner connection string>] [--allow-insecure-transport] [--app-login <name>] [--management-login <name>]
 // --app-login creates the hosts' login when it is missing and grants it every component's application role; its password, when set, is
-// Prism:Studio:Stores:PostgreSql:AppPassword (from the environment, never the command line).
+// Prism:Studio:Stores:PostgreSql:AppPassword, or the content of the file Prism:Studio:Stores:PostgreSql:AppPasswordFile (from the environment,
+// never the command line). --management-login does the same for Prism-Agents' management login (prism_agents_management: reads across tenants,
+// for its retention pass and a workspace's deletion), with ManagementPassword or ManagementPasswordFile (T12.4).
 // The owner's connection string comes from --connection, or Prism:Studio:Stores:PostgreSql:OwnerConnectionString, or
 // Prism:Studio:Stores:PostgreSql:ConnectionString (appsettings.json beside the tool, then the environment, e.g.
 // Prism__Studio__Stores__PostgreSql__OwnerConnectionString).
@@ -11,7 +13,7 @@ using Prism.Studio.Migrator;
 // writes a hand-written agent plan to the store and makes it the live entry of an API app (T3.1), for tests and the first milestone.
 if (args is not ["migrate", "--all", ..] and not ["dev", "publish-plan", _, ..])
 {
-    await Console.Error.WriteLineAsync("usage: prism-studio migrate --all [--connection <owner connection string>] [--allow-insecure-transport] [--app-login <name>]");
+    await Console.Error.WriteLineAsync("usage: prism-studio migrate --all [--connection <owner connection string>] [--allow-insecure-transport] [--app-login <name>] [--management-login <name>]");
     await Console.Error.WriteLineAsync("       prism-studio dev publish-plan <file> --workspace <slug> [--app <slug>] [--connection <connection string>]");
     return 2;
 }
@@ -82,11 +84,16 @@ foreach (var result in results)
     await Console.Out.WriteLineAsync($"{result.Component} ({result.Schema}): {(result.Applied.Count == 0 ? "up to date" : string.Join(", ", result.Applied))}");
 }
 
-var login = Array.IndexOf(args, "--app-login");
-if (login >= 0 && login + 1 < args.Length)
+if (Option("--app-login") is { } login)
 {
-    await SuiteMigrator.GrantApplicationRolesAsync(connection, args[login + 1], configuration["Prism:Studio:Stores:PostgreSql:AppPassword"], cancellation.Token);
-    await Console.Out.WriteLineAsync($"{args[login + 1]}: granted {string.Join(", ", SuiteMigrator.ApplicationRoles)} where they exist");
+    await SuiteMigrator.GrantApplicationRolesAsync(connection, login, SuiteMigrator.Password(configuration, "AppPassword"), cancellation.Token);
+    await Console.Out.WriteLineAsync($"{login}: granted {string.Join(", ", SuiteMigrator.ApplicationRoles)} where they exist");
+}
+
+if (Option("--management-login") is { } management)
+{
+    await SuiteMigrator.GrantRolesAsync(connection, management, SuiteMigrator.Password(configuration, "ManagementPassword"), SuiteMigrator.ManagementRoles, cancellation.Token);
+    await Console.Out.WriteLineAsync($"{management}: granted {string.Join(", ", SuiteMigrator.ManagementRoles)}");
 }
 
 return 0;

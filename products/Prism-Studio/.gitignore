@@ -6,3 +6,6 @@ build/feeds.log
 build/coverage/
 StrykerOutput/
 artifacts/
+# A deployment's secrets and settings, made by deploy/secrets.ps1 (T12.4): never committed.
+deploy/secrets/
+deploy/*/.env

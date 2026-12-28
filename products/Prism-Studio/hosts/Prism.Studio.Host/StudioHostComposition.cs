@@ -66,11 +66,19 @@ public static class StudioHostComposition
             services.AddSingleton(_ => new NpgsqlDataSourceBuilder(settings.ConnectionString) { Name = "prism-studio" }.Build());
             services.AddPrismStudioStores();
 
+            // The schema's version is checked before any work starts (T12.4; L11, section 6), and the key ring is protected at rest by the
+            // deployment's key-encryption key or certificate, which Production requires.
+            services.Insert(0, ServiceDescriptor.Singleton<IHostedService, StudioSchemaGate>());
+            var keyRing = KeyRingProtection.Add(services, builder.Configuration, builder.Environment.IsProduction());
+
             // Service tokens prove to a component, over HTTP, who Studio acts for, and stand for a run's user (T4.7). The issuer is the design
             // part's public address.
             services.AddPrismStudioServiceTokens(new ServiceTokenOptions { Issuer = Issuer(settings) });
             health.AddCheck<StudioStoreHealthCheck>(StudioStoreHealthCheck.Name, HealthStatus.Unhealthy, [ReadyTag]);
-            if (settings.Has(HostRoles.Design) || settings.Has(HostRoles.Apps))
+
+            // The modules, for every role that works on workspaces: design and apps, which serve their routes, and scheduler and channels, which
+            // run their leased work over the same services and serve no route of their own (T12.4; L11, sections 2 and 3).
+            if (settings.ComposesModules)
             {
                 // Development keys stand in for sign-in and API keys until T4.7; the environment Production refuses them.
                 var (keys, problems) = DevelopmentKeys.Read(builder.Configuration, builder.Environment.IsProduction());
@@ -122,12 +130,25 @@ public static class StudioHostComposition
                 services.AddPrismStudioChannels(builder.Configuration);
             }
 
+            if (settings.Has(HostRoles.Scheduler) && !settings.Has(HostRoles.Apps))
+            {
+                // The role scheduler apart from apps (L11, section 3): the dispatch of schedules and their runs, under the lease schedule-dispatch,
+                // which an apps instance beside it also takes, so a time fires once whichever holds it.
+                services.AddPrismStudioApps();
+                Prism.Studio.Apps.Triggers.TriggersServiceCollectionExtensions.AddPrismStudioTriggerWork(services);
+            }
+
             if (settings.Has(HostRoles.Channels))
             {
                 // The role channels starts and follows the runs of the platforms' messages and holds the connections of the platforms that need
                 // one (L07, section 10).
                 services.AddPrismStudioApps();
                 services.AddPrismStudioChannelsRole(builder.Configuration);
+            }
+
+            if (keyRing.Count > 0)
+            {
+                throw new StudioConfigurationException(keyRing);
             }
         }
 
@@ -229,6 +250,10 @@ public static class StudioHostComposition
 
         var agents = services.AddPrismAgents(configuration);
         agents.AddPostgreSqlStores(configuration, o => o.ConnectionString ??= connection);
+
+        // Prism-Agents' MCP client (T12.4; the item of T8.3): the catalogue's MCP servers are refreshed and their tools given to agents where
+        // Prism-Agents is in process. The hosts a workspace may register a server at are Prism:Agents:Tools:McpServerHosts.
+        agents.AddMcpTools(configuration);
         agents.UsePrismWorkflowHost(configuration, host =>
         {
             host.ConfigureServices(s => s.AddPostgreSqlStores(connection).AddPostgreSqlMessaging());
@@ -320,7 +345,10 @@ public static class StudioHostComposition
     public static WebApplication MapPrismStudioHost(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
-        var serves = app.Services.GetService<StudioTenancyOptions>() is not null;
+        // Studio's routes are served by design and apps; scheduler and channels compose the modules for their work and serve none (T12.4).
+        var hostSettings = app.Services.GetService<StudioHostSettings>();
+        var serves = app.Services.GetService<StudioTenancyOptions>() is not null
+                     && (hostSettings is null || hostSettings.Has(HostRoles.Design) || hostSettings.Has(HostRoles.Apps));
         var webClient = app.Services.GetService<StudioHostSettings>()?.Has(HostRoles.Design) == true ? StudioWebClient.Locate(app.Configuration) : null;
         if (serves)
         {

@@ -10,6 +10,8 @@
     ./build.ps1 test-unit -Project Prism.Studio.Canvas.Tests
     ./build.ps1 test-component -NoBuild      runs what the last build produced (after ./build.ps1 build)
     ./build.ps1 format -Fix
+    ./build.ps1 images [-Registry ghcr.io/oss-brewers -Tag 1.0.0]     the images prism-studio and prism-studio-migrator
+    ./build.ps1 test-deployment              the profiles' Compose files and manifests against the images (after ./build.ps1 images)
 #>
 [CmdletBinding()]
 param(
@@ -17,7 +19,10 @@ param(
     [string] $Project,
     [string] $Configuration = 'Debug',
     [switch] $Fix,
-    [switch] $NoBuild
+    [switch] $NoBuild,
+    # The images' repository and tag (./build.ps1 images): prism-studio/prism-studio:dev by default; a release passes ghcr.io/oss-brewers and its version.
+    [string] $Registry = 'prism-studio',
+    [string] $Tag = 'dev'
 )
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
@@ -56,12 +61,13 @@ $targets = [ordered]@{
     'status'               = @{ Does = 'Check the plan and regenerate its matrix (tools/prism-studio-plan.py at the repository root)'; From = 'T0.2'; Ready = $true }
     'migrate'              = @{ Does = "Apply every component's migrations, then Studio's, to a database"; From = 'T0.4'; Ready = $true }
     'pack'                 = @{ Does = 'Pack the packages into artifacts/packages and check them against build/packages.txt (PackageSetTests)'; From = 'T12.1'; Ready = $true }
-    'images'               = @{ Does = 'Build the container images'; From = 'T12.4'; Ready = $false }
+    'images'               = @{ Does = 'Build the images prism-studio (the host, the web client, the components) and prism-studio-migrator, reproducibly'; From = 'T12.4'; Ready = $true }
+    'test-deployment'      = @{ Does = "Tests of the tier Deployment: each profile's Compose file or manifests against the built images"; From = 'T12.4'; Ready = $true }
     'release-check'        = @{ Does = 'The release criteria'; From = 'T12.7'; Ready = $false }
 }
 
 # The test tiers other than Unit, as values of the trait Category (document 00, section 4).
-$tiers = 'Component', 'Runtime', 'Contract', 'E2E', 'Security', 'Load'
+$tiers = 'Component', 'Runtime', 'Contract', 'E2E', 'Security', 'Load', 'Deployment'
 
 function Invoke-Step([string] $Name, [scriptblock] $Body) {
     Write-Host "==> $Name"
@@ -152,6 +158,47 @@ function Invoke-Web([string[]] $Scripts) {
     finally { Pop-Location }
 }
 
+# The images of L11, section 7.1 (T12.4). Each is published into artifacts/images/<image>/app (Release, deterministic, without an apphost, the
+# commit recorded), with the licence, the notice and the generated third-party notices in licenses/, then built from that folder alone, its
+# files' times set to the commit's (SOURCE_DATE_EPOCH), so that one commit gives the same layers wherever it is built.
+function Build-Images {
+    $revision = (git rev-parse HEAD 2>$null) ?? ''
+    $epoch = (git log -1 --format=%ct 2>$null) ?? '0'
+    $version = [string](([xml](Get-Content (Join-Path $PSScriptRoot 'Directory.Build.props') -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1)
+    Invoke-Web 'build'
+    $stage = Join-Path $PSScriptRoot 'artifacts/images'
+    $notices = Join-Path ([System.IO.Path]::GetTempPath()) "prism-studio-notices-$PID.txt"
+    Invoke-Step 'notices' { Write-Notices -Root $PSScriptRoot -Solution $solution -Path $notices }
+    try {
+        foreach ($image in @(
+                @{ Name = 'prism-studio'; Project = 'hosts/Prism.Studio.Host/Prism.Studio.Host.csproj'; Extra = @('-p:PrismStudioContext=true') },
+                @{ Name = 'prism-studio-migrator'; Project = 'hosts/Prism.Studio.Migrator/Prism.Studio.Migrator.csproj'; Extra = @() })) {
+            $root = Join-Path $stage $image.Name
+            if (Test-Path $root) { Remove-Item $root -Recurse -Force }
+            $app = Join-Path $root 'app'
+            Invoke-Step "publish $($image.Name)" {
+                dotnet publish $image.Project -c Release -o $app --nologo -v q -nodeReuse:false -p:ContinuousIntegrationBuild=true -p:UseAppHost=false `
+                    -p:SourceRevisionId=$revision -p:GenerateDocumentationFile=false @($image.Extra) | Out-Host
+            }
+            $licences = New-Item -ItemType Directory -Force (Join-Path $root 'licenses')
+            Copy-Item (Join-Path $PSScriptRoot '../../LICENSE'), (Join-Path $PSScriptRoot 'NOTICE') $licences
+            Copy-Item $notices (Join-Path $licences 'THIRD-PARTY-NOTICES.txt')
+            if ($image.Name -eq 'prism-studio' -and -not (Test-Path (Join-Path $app 'web/index.html'))) { throw "The published host holds no web client (web/index.html)." }
+            # Every staged file takes the commit's time, so that the layers' bytes do not depend on when the build ran; BuildKit takes the same
+            # time for the image's own dates from SOURCE_DATE_EPOCH.
+            $when = [DateTimeOffset]::FromUnixTimeSeconds([long]$epoch).UtcDateTime
+            Get-ChildItem $root -Recurse -Force | ForEach-Object { $_.LastWriteTimeUtc = $when }
+            # Not $name: Invoke-Step's own $Name would shadow it inside the step.
+            $reference = "$Registry/$($image.Name):$Tag"
+            Invoke-Step "image $reference" {
+                docker buildx build -f (Join-Path $PSScriptRoot "images/$($image.Name)/Dockerfile") --build-arg "VERSION=$version" --build-arg "SOURCE_REVISION=$revision" `
+                    --build-arg "SOURCE_DATE_EPOCH=$epoch" --provenance=false --load -t $reference $root | Out-Host
+            }
+        }
+    }
+    finally { Remove-Item $notices -ErrorAction SilentlyContinue }
+}
+
 function Invoke-UnitTests {
     $exclude = $tiers | ForEach-Object { '--filter-not-trait'; "Category=$_" }
     Invoke-Tests $exclude 'unit'
@@ -194,6 +241,14 @@ switch ($Target) {
     'test-contract' { Invoke-Tier 'Contract' }
     'test-e2e' { Invoke-Tier 'E2E' }
     'test-security' { Invoke-Tier 'Security' }
+    'test-deployment' {
+        # The profiles against the images ./build.ps1 images made (PRISM_STUDIO_IMAGE_PREFIX and PRISM_STUDIO_VERSION name others).
+        $env:PRISM_STUDIO_IMAGE_PREFIX ??= $Registry
+        $env:PRISM_STUDIO_VERSION ??= $Tag
+        $Project = 'Prism.Studio.E2E.Tests'
+        Invoke-Tier 'Deployment'
+    }
+    'images' { Build-Images }
     'test-without-context' {
         # Every tier but Contract and E2E, with the context plane absent (STU-PLT-4): the tests read PRISM_STUDIO_CONTEXT and, when it is
         # 'absent', register no context package and assert that none is loaded.

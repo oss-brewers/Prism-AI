@@ -36,6 +36,13 @@
   <ItemGroup Condition="'$(PrismStudioContext)' == 'true'">
     <ProjectReference Include="..\..\src\Planes\Prism.Studio.Planes.Context\Prism.Studio.Planes.Context.csproj" />
   </ItemGroup>
+  <!-- The web client's build (src/Web/dist, from npm run build) is published as web/ beside the assemblies, where StudioWebClient finds it (T12.4):
+       ./build.ps1 images builds the client first, so the image holds it. A build of the host copies nothing, so that the tests' hosts serve the API
+       alone unless a test installs a client; -p:PrismStudioWebClient=false publishes without it. -->
+  <ItemGroup Condition="'$(PrismStudioWebClient)' != 'false' And Exists('..\..\src\Web\dist\index.html')">
+    <Content Include="..\..\src\Web\dist\**\*" Exclude="..\..\src\Web\dist\mockServiceWorker.js" Link="web\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="PrismAI.Gateway" />
     <PackageReference Include="PrismAI.Gateway.Stores.PostgreSql" />

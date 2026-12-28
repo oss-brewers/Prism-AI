@@ -96,7 +96,8 @@ public abstract class AgentPlaneContract
 {
     protected abstract IPlaneBinding Binding { get; }
 
-    /// <summary>Whether a started run keeps the identifier Studio made; over HTTP Prism-Agents makes its own (T12.3).</summary>
+    /// <summary>Whether a started run keeps the identifier Studio made: in process, and over HTTP from Studio's runtime host, which gives Prism-Agents'
+    /// API Studio's identifier (T12.4); a binding to a host that makes its own says false.</summary>
     protected virtual bool KeepsStudiosRunId => true;
 
     /// <summary>Whether the binding reads the audit chain; over HTTP it is not offered (L06, section 9).</summary>

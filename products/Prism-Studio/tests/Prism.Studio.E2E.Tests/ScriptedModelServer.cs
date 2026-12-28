@@ -53,18 +53,19 @@ public sealed class ScriptedModelServer : IAsyncDisposable
         return this;
     }
 
-    /// <summary>Starts the server on a free loopback port.</summary>
-    public static async Task<ScriptedModelServer> StartAsync()
+    /// <summary>Starts the server on a free loopback port; with <paramref name="forContainers"/>, on every interface, at the address containers on this
+    /// machine reach it by (<c>host.docker.internal</c>), for the deployment tier (T12.4).</summary>
+    public static async Task<ScriptedModelServer> StartAsync(bool forContainers = false)
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         listener.Stop();
         var builder = WebApplication.CreateSlimBuilder();
-        builder.WebHost.UseUrls($"http://127.0.0.1:{port}");
+        builder.WebHost.UseUrls(forContainers ? $"http://0.0.0.0:{port}" : $"http://127.0.0.1:{port}");
         builder.Logging.ClearProviders();
         var app = builder.Build();
-        var server = new ScriptedModelServer(app, new Uri($"http://127.0.0.1:{port}/"));
+        var server = new ScriptedModelServer(app, new Uri(forContainers ? $"http://host.docker.internal:{port}/" : $"http://127.0.0.1:{port}/"));
         app.MapPost("/v1/chat/completions", server.ChatAsync);
         app.MapPost("/orders/{id}/cancel", (string id, HttpContext http) =>
         {

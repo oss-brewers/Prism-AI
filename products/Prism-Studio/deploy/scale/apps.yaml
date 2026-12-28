@@ -1,0 +1,124 @@
+# The role apps (L11, section 2): the app, session, run, hook, public and OpenAI routes, and the event streams. Scaled on open streams and on
+# request rate (L11, section 7.3), the instruments prism.studio.streams.open and prism.studio.app.requests as Prometheus exposes them through
+# the Prometheus adapter. A stream resumes on any instance, so no session is sticky.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prism-studio-apps
+  labels:
+    app.kubernetes.io/name: prism-studio-apps
+    app.kubernetes.io/component: apps
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prism-studio-apps
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: prism-studio-apps
+        app.kubernetes.io/component: apps
+    spec:
+      serviceAccountName: prism-studio
+      automountServiceAccountToken: false
+      # The host lets the work it holds finish within Prism:Studio:Host:ShutdownGrace (30 seconds) and releases its leases.
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: apps
+          image: ghcr.io/oss-brewers/prism-studio
+          envFrom:
+            - configMapRef: { name: prism-studio-settings }
+            - configMapRef: { name: prism-studio-planes }
+          env:
+            - name: Prism__Studio__Host__Roles
+              value: apps
+          ports:
+            - name: http
+              containerPort: 8080
+          startupProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /health/ready/apps, port: http }
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 10
+            failureThreshold: 6
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          resources:
+            requests: { cpu: 500m, memory: 512Mi }
+            limits: { memory: 2Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: secrets, mountPath: /run/secrets, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: secrets
+          secret: { secretName: prism-studio-secrets, defaultMode: 0440 }
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: prism-studio-apps
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prism-studio-apps
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prism-studio-apps
+  labels:
+    app.kubernetes.io/name: prism-studio-apps
+    app.kubernetes.io/component: apps
+spec:
+  selector:
+    app.kubernetes.io/name: prism-studio-apps
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: prism-studio-apps
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: prism-studio-apps }
+  minReplicas: 2
+  maxReplicas: 20
+  metrics:
+    # Prism:Studio:Host:MaxOpenStreams is 2,000 an instance; a new one is added well before that.
+    - type: Pods
+      pods:
+        metric: { name: prism_studio_streams_open }
+        target: { type: AverageValue, averageValue: '1000' }
+    - type: Pods
+      pods:
+        metric: { name: prism_studio_app_requests_per_second }
+        target: { type: AverageValue, averageValue: '50' }

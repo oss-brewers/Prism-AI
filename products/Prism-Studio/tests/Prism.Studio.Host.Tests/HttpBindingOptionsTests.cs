@@ -95,15 +95,15 @@ public sealed class HttpBindingOptionsTests
     }
 }
 
-/// <summary>T12.3, L11, section 2: a part of the Compose file of the parts apart composes alone with every plane over HTTP, and loads no component. The
-/// channels role alone does not compose yet: the Apps module's routes it carries need the Workspaces module, which only design and apps add (an open
-/// item of T12.4).</summary>
+/// <summary>T12.3, T12.4, L11, section 2: a part of the Compose file of the parts apart composes alone with every plane over HTTP, and loads no
+/// component. The scheduler and channels roles compose Studio's modules for their leased work and serve no route of Studio's.</summary>
 public sealed class PartsCompositionTests
 {
     [Theory]
     [InlineData("design")]
     [InlineData("apps")]
     [InlineData("scheduler")]
+    [InlineData("channels")]
     public void A_part_composes_alone_with_its_planes_over_HTTP(string role)
     {
         var builder = HostCompositionTests.Builder(
@@ -117,5 +117,24 @@ public sealed class PartsCompositionTests
         using var host = builder.Build();
         host.Services.GetService(typeof(Prism.Agents.IAgentRunner)).Should().BeNull();
         host.Services.GetService(typeof(Planes.IAgentPlane)).Should().BeOfType<Planes.Http.HttpAgentPlane>();
+    }
+
+    [Fact]
+    public async Task The_scheduler_part_dispatches_schedules_and_serves_no_route_of_studios()
+    {
+        var builder = HostCompositionTests.Builder(
+            ("Prism:Studio:Host:Roles", "scheduler"),
+            ("Prism:Studio:Host:PublicAddress", "https://studio.example"),
+            ("Prism:Studio:Stores:PostgreSql:ConnectionString", "Host=db.invalid;Database=prism;Username=u;Password=p"),
+            ("Prism:Studio:Planes:Model:Binding", "Http"), ("Prism:Studio:Planes:Model:Address", "http://runtime:8080/"),
+            ("Prism:Studio:Planes:Agent:Binding", "Http"), ("Prism:Studio:Planes:Agent:Address", "http://runtime:8080/"),
+            ("Prism:Studio:Planes:Run:Binding", "Http"), ("Prism:Studio:Planes:Run:Address", "http://runtime:8080/"));
+        builder.AddPrismStudioHost();
+        builder.Services.Should().Contain(d => d.ImplementationType == typeof(Apps.Triggers.TriggerWorkService));
+        await using var host = builder.Build();
+        host.MapPrismStudioHost();
+        var endpoints = ((Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)host).DataSources.SelectMany(s => s.Endpoints).OfType<Microsoft.AspNetCore.Routing.RouteEndpoint>()
+            .Select(e => e.RoutePattern.RawText ?? string.Empty).ToList();
+        endpoints.Should().NotContain(p => p.StartsWith("/api", StringComparison.Ordinal)).And.Contain("/health/ready/scheduler");
     }
 }

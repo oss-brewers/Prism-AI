@@ -1,0 +1,29 @@
+# Two names: people and builders reach design at studio.example; apps' callers (API keys, embedded chat, webhooks, the OpenAI form) reach apps at
+# apps.studio.example. Event streams pass unbuffered and stay open for an hour. Set the names and the TLS secret to the deployment's.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: prism-studio
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-buffering: 'off'
+    nginx.ingress.kubernetes.io/proxy-read-timeout: '3600'
+    nginx.ingress.kubernetes.io/proxy-body-size: 64m
+spec:
+  tls:
+    - hosts: [studio.example, apps.studio.example]
+      secretName: prism-studio-tls
+  rules:
+    - host: studio.example
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: prism-studio-design, port: { name: http } }
+    - host: apps.studio.example
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: prism-studio-apps, port: { name: http } }

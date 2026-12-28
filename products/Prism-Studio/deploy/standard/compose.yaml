@@ -1,0 +1,148 @@
+# The Standard profile of Prism AI Studio (T12.4; L11, section 7.3): two instances of design with apps (and the scheduler and channels roles,
+# whose leases decide which instance works) behind a load balancer, two instances of runtime, PostgreSQL, and Prism-RAG at an address when the
+# deployment has context layers. The runtime instances hold Prism Gateway, Prism AI Workflow and Prism-Agents and serve their APIs to the planes
+# of the studio instances, which reach them over HTTP with Studio's service tokens; artefacts are read from PostgreSQL. Sticky sessions are not
+# needed: a stream resumes on any instance. The load balancer does not buffer event streams and keeps a streaming connection open for as long as
+# the run streams.
+#
+#   ./deploy/secrets.ps1                                               # once: deploy/secrets/ and standard/.env
+#   docker compose -f deploy/standard/compose.yaml up -d --wait        # from products/Prism-Studio
+#
+# The upgrade's order is migrator, runtime, then studio (deploy/upgrade.ps1); the first operator signs in with the bootstrap code in a studio
+# instance's log, as in the Minimal profile.
+name: ${COMPOSE_PROJECT_NAME:-prism-studio-standard}
+
+x-hardening: &hardening
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+
+x-host: &host
+  image: ${PRISM_STUDIO_IMAGE_PREFIX:-ghcr.io/oss-brewers}/prism-studio:${PRISM_STUDIO_VERSION:?set PRISM_STUDIO_VERSION}
+  restart: unless-stopped
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+  env_file:
+    - path: ./models.env
+      required: false
+  secrets: [pgpass, key_ring_key]
+  healthcheck:
+    test: ['CMD', 'dotnet', '/app/Prism.Studio.Host.dll', 'probe']
+    interval: 5s
+    timeout: 5s
+    retries: 36
+    start_period: 20s
+  # A stopping instance lets the work it holds finish (Prism:Studio:Host:ShutdownGrace, 30 seconds) before Compose kills it.
+  stop_grace_period: 40s
+  <<: *hardening
+  networks: [backend]
+
+x-environment: &environment
+  ASPNETCORE_ENVIRONMENT: ${PRISM_STUDIO_ENVIRONMENT:-Production}
+  # Every instance names the public address as the issuer of service tokens, which the runtime instances check.
+  Prism__Studio__Host__PublicAddress: ${PRISM_STUDIO_PUBLIC_URL:-http://localhost:8080}
+  Prism__Studio__Stores__PostgreSql__ConnectionString: Host=${PRISM_STUDIO_DB_HOST:-db};Database=prism;Username=prism_app;Passfile=/run/secrets/pgpass
+  Prism__Studio__Host__KeyRing__KeyFile: /run/secrets/key_ring_key
+  Prism__Gateway__Stores__PostgreSql__AllowInsecureTransport: ${PRISM_STUDIO_DB_ALLOW_INSECURE:-true}
+  Prism__Agents__Stores__PostgreSql__AllowInsecureTransport: ${PRISM_STUDIO_DB_ALLOW_INSECURE:-true}
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+
+services:
+  db:
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: prism
+      POSTGRES_USER: prism_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/owner_password
+    secrets: [owner_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U prism_owner -d prism']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [backend]
+
+  migrate:
+    image: ${PRISM_STUDIO_IMAGE_PREFIX:-ghcr.io/oss-brewers}/prism-studio-migrator:${PRISM_STUDIO_VERSION:?set PRISM_STUDIO_VERSION}
+    restart: 'no'
+    command: ['migrate', '--all', '--app-login', 'prism_app', '--management-login', 'prism_mgmt', '${PRISM_STUDIO_DB_TRANSPORT:---allow-insecure-transport}']
+    environment:
+      Prism__Studio__Stores__PostgreSql__OwnerConnectionString: Host=${PRISM_STUDIO_DB_HOST:-db};Database=prism;Username=prism_owner;Passfile=/run/secrets/pgpass
+      Prism__Studio__Stores__PostgreSql__AppPasswordFile: /run/secrets/app_password
+      Prism__Studio__Stores__PostgreSql__ManagementPasswordFile: /run/secrets/management_password
+    secrets: [pgpass, app_password, management_password]
+    depends_on:
+      db: { condition: service_healthy }
+    <<: *hardening
+    networks: [backend]
+
+  # Prism Gateway, Prism AI Workflow, Prism-Agents and the runtime pack; their APIs for the studio instances' planes. Prism-Agents' retention pass,
+  # which carries out a workspace's deletion, runs here with its management login.
+  runtime:
+    <<: *host
+    deploy:
+      replicas: 2
+    environment:
+      <<: *environment
+      Prism__Studio__Host__Roles: runtime
+      Prism__Studio__Runtime__ServeComponentApis: 'true'
+      Prism__Agents__Stores__PostgreSql__ManagementConnectionString: Host=${PRISM_STUDIO_DB_HOST:-db};Database=prism;Username=prism_mgmt;Passfile=/run/secrets/pgpass
+
+  # Studio's API, the web client, the apps' routes and streams; the scheduler's and the channels' leases.
+  studio:
+    <<: *host
+    deploy:
+      replicas: 2
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      runtime: { condition: service_healthy }
+    environment:
+      <<: *environment
+      Prism__Studio__Host__Roles: design,apps,scheduler,channels
+      Prism__Studio__Planes__Model__Binding: Http
+      Prism__Studio__Planes__Model__Address: http://runtime:8080
+      Prism__Studio__Planes__Agent__Binding: Http
+      Prism__Studio__Planes__Agent__Address: http://runtime:8080
+      Prism__Studio__Planes__Run__Binding: Http
+      Prism__Studio__Planes__Run__Address: http://runtime:8080
+      # Context layers: Prism-RAG's own deployment at an address, which a workspace's binding names (L11, section 7.3).
+      Prism__Studio__Planes__Context__Enabled: ${PRISM_STUDIO_CONTEXT_ENABLED:-false}
+      Prism__Studio__Planes__Context__AllowedEndpoints__0: ${PRISM_RAG_URL:-http://prism-rag.invalid}
+
+  # The load balancer: both studio instances, found by name and refreshed, round robin, no buffering of event streams.
+  balancer:
+    image: ${CADDY_IMAGE:-caddy:2.11-alpine}
+    restart: unless-stopped
+    depends_on:
+      studio: { condition: service_healthy }
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    ports:
+      - '${PRISM_STUDIO_HTTP_PORT:-8080}:8080'
+    read_only: true
+    tmpfs: [/tmp, /data, /config]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    networks: [backend]
+
+volumes:
+  pgdata:
+
+networks:
+  backend:
+
+secrets:
+  owner_password:
+    file: ${PRISM_STUDIO_SECRETS:-../secrets}/owner_password
+  app_password:
+    file: ${PRISM_STUDIO_SECRETS:-../secrets}/app_password
+  management_password:
+    file: ${PRISM_STUDIO_SECRETS:-../secrets}/management_password
+  pgpass:
+    file: ${PRISM_STUDIO_SECRETS:-../secrets}/pgpass
+  key_ring_key:
+    file: ${PRISM_STUDIO_SECRETS:-../secrets}/key_ring_key

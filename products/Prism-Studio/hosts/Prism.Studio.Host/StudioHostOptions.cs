@@ -150,6 +150,10 @@ public sealed class StudioHostSettings
     /// <summary>Whether a role of this host reaches the components through planes: every role but runtime and context.</summary>
     public bool UsesPlanes => (Roles & (HostRoles.Design | HostRoles.Apps | HostRoles.Scheduler | HostRoles.Channels)) != 0;
 
+    /// <summary>Whether a role of this host works on workspaces through Studio's modules: design and apps, which serve their routes, and scheduler
+    /// and channels, which run leased work over the same services.</summary>
+    public bool ComposesModules => UsesPlanes;
+
     /// <summary>Whether any plane a role of this host uses is bound over HTTP.</summary>
     public bool UsesHttpPlanes => UsesPlanes && (Model.Binding == PlaneBinding.Http || Agent.Binding == PlaneBinding.Http || Run.Binding == PlaneBinding.Http);
 

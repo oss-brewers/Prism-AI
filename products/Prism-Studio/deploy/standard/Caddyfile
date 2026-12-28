@@ -1,0 +1,25 @@
+# The load balancer of the Standard profile (deploy/standard/compose.yaml): every studio instance, found by its service's name and refreshed so
+# that a replaced instance joins, in turn. Event streams pass through unbuffered (flush_interval -1) and stay open as long as the run streams.
+# TLS belongs in front of this in a deployment reached over a network: set the site's address to the public name, and Caddy obtains a certificate.
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	reverse_proxy {
+		dynamic a studio 8080 {
+			refresh 5s
+		}
+		lb_policy round_robin
+		lb_try_duration 10s
+		fail_duration 10s
+		health_uri /health/ready
+		health_interval 5s
+		flush_interval -1
+		transport http {
+			read_timeout 0
+			write_timeout 0
+		}
+	}
+}

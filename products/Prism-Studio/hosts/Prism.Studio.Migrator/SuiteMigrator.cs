@@ -28,6 +28,34 @@ public sealed class SuiteMigrator(TimeProvider time)
     public async Task<IReadOnlyList<ComponentMigration>> MigrateAllAsync(string ownerConnectionString, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ownerConnectionString);
+
+        // The whole suite under one advisory lock of its own (T12.4), beside each component's: two migrators started together (two deployments'
+        // jobs, a retried job) run one after the other, and the second finds every schema current.
+        await using var held = new NpgsqlConnection(ownerConnectionString);
+        await held.OpenAsync(ct);
+        await using (var take = new NpgsqlCommand("SELECT pg_advisory_lock(@key)", held))
+        {
+            take.Parameters.AddWithValue("key", SuiteLockKey);
+            await take.ExecuteNonQueryAsync(ct);
+        }
+
+        try
+        {
+            return await MigrateEachAsync(ownerConnectionString, ct);
+        }
+        finally
+        {
+            await using var release = new NpgsqlCommand("SELECT pg_advisory_unlock(@key)", held);
+            release.Parameters.AddWithValue("key", SuiteLockKey);
+            await release.ExecuteNonQueryAsync(CancellationToken.None);
+        }
+    }
+
+    /// <summary>The key of the suite's advisory lock: "prismsui".</summary>
+    public const long SuiteLockKey = 0x7072_6973_6d73_7569;
+
+    private async Task<IReadOnlyList<ComponentMigration>> MigrateEachAsync(string ownerConnectionString, CancellationToken ct)
+    {
         var results = new List<ComponentMigration>();
         var gateway = await GatewayMigrator.MigrateAsync(ownerConnectionString, time.GetUtcNow(), ct);
         results.Add(new("prism-gateway", "prism_gateway", gateway.Applied));
@@ -44,10 +72,33 @@ public sealed class SuiteMigrator(TimeProvider time)
     /// the tables and nothing else).</summary>
     public static readonly IReadOnlyList<string> ApplicationRoles = ["prism_gateway_app", "prism_workflow_app", "prism_agents_app", "prism_studio_app"];
 
+    /// <summary>Prism-Agents' role of reads across tenants, which its retention pass and the deletion of a tenant need (T4.5; T12.4).</summary>
+    public static readonly IReadOnlyList<string> ManagementRoles = ["prism_agents_management"];
+
+    /// <summary>A login's password from configuration: <c>Prism:Studio:Stores:PostgreSql:&lt;name&gt;</c>, or the content of the file that
+    /// <c>&lt;name&gt;File</c> names (a secret mounted into the container); null when neither is set.</summary>
+    public static string? Password(Microsoft.Extensions.Configuration.IConfiguration configuration, string name)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        const string section = "Prism:Studio:Stores:PostgreSql:";
+        if (configuration[section + name] is { Length: > 0 } password)
+        {
+            return password;
+        }
+
+        return configuration[section + name + "File"] is { Length: > 0 } file ? File.ReadAllText(file).Trim() : null;
+    }
+
     /// <summary>Creates the hosts' login when it does not exist (without superuser, bypass of row-level security, or the right to create
     /// roles or databases), sets its password when one is given, and grants it every application role that the migrations created.</summary>
-    public static async Task GrantApplicationRolesAsync(string ownerConnectionString, string login, string? password, CancellationToken ct)
+    public static Task GrantApplicationRolesAsync(string ownerConnectionString, string login, string? password, CancellationToken ct) =>
+        GrantRolesAsync(ownerConnectionString, login, password, ApplicationRoles, ct);
+
+    /// <summary>Creates a login when it does not exist (without superuser, bypass of row-level security, or the right to create roles or
+    /// databases), sets its password when one is given, and grants it each of the roles that exists.</summary>
+    public static async Task GrantRolesAsync(string ownerConnectionString, string login, string? password, IReadOnlyList<string> roles, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(roles);
         ArgumentException.ThrowIfNullOrWhiteSpace(login);
         if (!System.Text.RegularExpressions.Regex.IsMatch(login, "^[a-z_][a-z0-9_]{0,62}$"))
         {
@@ -73,7 +124,7 @@ public sealed class SuiteMigrator(TimeProvider time)
             await alter.ExecuteNonQueryAsync(ct);
         }
 
-        foreach (var role in ApplicationRoles)
+        foreach (var role in roles)
         {
             await using var check = new NpgsqlCommand("SELECT 1 FROM pg_roles WHERE rolname = @role", connection);
             check.Parameters.AddWithValue("role", role);

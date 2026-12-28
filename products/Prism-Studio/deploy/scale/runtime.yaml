@@ -1,0 +1,139 @@
+# The role runtime (L11, section 2): Prism Gateway, Prism AI Workflow, Prism-Agents and the runtime pack, and their APIs for the other roles'
+# planes. Prism Gateway's host here is the single point of egress to model providers. Prism-Agents' retention pass, which carries out a
+# workspace's deletion, runs here with its management login. Scaled on the age of the oldest pending workflow instance (KEDA).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prism-studio-runtime
+  labels:
+    app.kubernetes.io/name: prism-studio-runtime
+    app.kubernetes.io/component: runtime
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prism-studio-runtime
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: prism-studio-runtime
+        app.kubernetes.io/component: runtime
+    spec:
+      serviceAccountName: prism-studio
+      automountServiceAccountToken: false
+      # The host lets the work it holds finish within Prism:Studio:Host:ShutdownGrace (30 seconds) and releases its leases.
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: runtime
+          image: ghcr.io/oss-brewers/prism-studio
+          envFrom:
+            - configMapRef: { name: prism-studio-settings }
+          env:
+            - name: Prism__Studio__Host__Roles
+              value: runtime
+            - name: Prism__Studio__Runtime__ServeComponentApis
+              value: 'true'
+            - name: Prism__Agents__Stores__PostgreSql__ManagementConnectionString
+              value: Host=postgres;Database=prism;Username=prism_mgmt;Passfile=/run/secrets/pgpass;SSL Mode=VerifyFull
+          ports:
+            - name: http
+              containerPort: 8080
+          startupProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /health/ready/runtime, port: http }
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 10
+            failureThreshold: 6
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          resources:
+            requests: { cpu: 500m, memory: 1Gi }
+            limits: { memory: 3Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: secrets, mountPath: /run/secrets, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: secrets
+          secret: { secretName: prism-studio-secrets, defaultMode: 0440 }
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: prism-studio-runtime
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prism-studio-runtime
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prism-studio-runtime
+  labels:
+    app.kubernetes.io/name: prism-studio-runtime
+    app.kubernetes.io/component: runtime
+spec:
+  selector:
+    app.kubernetes.io/name: prism-studio-runtime
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+# KEDA reads the age, in seconds, of the oldest workflow instance that waits to be picked up, with the owner's connection (the secret
+# prism-studio-keda): above 30 seconds on average, another instance is added.
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: prism-studio-runtime
+spec:
+  secretTargetRef:
+    - parameter: connection
+      name: prism-studio-keda
+      key: connection
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: prism-studio-runtime
+spec:
+  scaleTargetRef: { name: prism-studio-runtime }
+  minReplicaCount: 2
+  maxReplicaCount: 12
+  pollingInterval: 15
+  cooldownPeriod: 300
+  triggers:
+    - type: postgresql
+      authenticationRef: { name: prism-studio-runtime }
+      metadata:
+        targetQueryValue: '30'
+        query: >-
+          SELECT coalesce(extract(epoch FROM now() - min(created_at)), 0)::int FROM prism_workflow.instances
+          WHERE status = 'Pending' AND (lease_expires_at IS NULL OR lease_expires_at < now())

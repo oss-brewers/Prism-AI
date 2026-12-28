@@ -83,8 +83,6 @@ public sealed class HttpAgentPlaneContract(InProcessBinding host) : AgentPlaneCo
 {
     protected override IPlaneBinding Binding { get; } = new HttpBinding(host);
 
-    protected override bool KeepsStudiosRunId => false;
-
     protected override bool ReadsAudit => false;
 
     [Fact]

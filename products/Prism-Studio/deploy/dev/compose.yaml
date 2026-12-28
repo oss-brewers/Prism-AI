@@ -1,6 +1,7 @@
 # The development environment of Prism AI Studio (document 00, section 7): PostgreSQL, the migrator, and the host with every role.
 #   docker compose -f deploy/dev/compose.yaml up --build     (from products/Prism-Studio, after ./build.ps1 feeds)
-# The images are built from the repository until T12.4 publishes them. Credentials here are for a local database only.
+# It runs the sources, for development; the images and the profiles that run them are deploy/minimal, standard and scale (deploy/README.md).
+# Credentials here are for a local database only.
 name: prism-studio-dev
 services:
   db:
