@@ -22,14 +22,15 @@ public sealed class NodeEdgeTests
             ActivityStopped = span => spans.Enqueue(span),
         };
         System.Diagnostics.ActivitySource.AddActivityListener(listener);
-        var canvas = Flow([Begin(new { }), Node("say", "message", new { text = "Hello." })], [Edge("begin", "say")]);
+        var canvas = Flow([Begin(new { }), Node("span-probe", "message", new { text = "Hello." })], [Edge("begin", "span-probe")]);
 
         await RunAsync(canvas, new AgentRunInput());
 
-        var say = spans.Where(s => s.OperationName == "studio.node.execute" && (string?)s.GetTagItem("prism.studio.node.id") == "say").Should().ContainSingle().Subject;
+        var say = spans.Where(s => s.OperationName == "studio.node.execute" && (string?)s.GetTagItem("prism.studio.node.id") == "span-probe").Should().ContainSingle().Subject;
         ((int)say.GetTagItem("prism.studio.node.step")!).Should().BeGreaterThan(0);
         say.GetTagItem("prism.studio.node.executor").Should().NotBeNull();
         say.GetTagItem("prism.studio.node.port").Should().Be(CanvasEdge.DefaultPort);
+        // Other tests run flows beside this one and their spans reach the same listener: the probe's id is this test's alone.
         spans.Should().Contain(s => s.OperationName == "studio.node.execute" && (string?)s.GetTagItem("prism.studio.node.id") == "begin");
     }
 

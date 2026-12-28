@@ -46,6 +46,7 @@
     "react-router": "8.5.5",
     "recharts": "3.11.3",
     "rehype-sanitize": "6.0.0",
+    "remark-gfm": "4.0.1",
     "shiki": "4.8.2",
     "tinykeys": "4.0.1",
     "zod": "4.6.7",
