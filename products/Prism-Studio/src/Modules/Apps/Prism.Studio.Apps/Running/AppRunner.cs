@@ -29,6 +29,9 @@ public enum CallerKind
 
     /// <summary>A schedule, a webhook or a domain event (T9.4): the run carries the app's own principal.</summary>
     Trigger,
+    /// <summary>A person on a chat platform, through a channel (T9.6): a visitor of the app, or a member where the workspace linked the platform's
+    /// directory.</summary>
+    Channel,
 }
 
 /// <summary>Who asks for a run, as the request's authentication found them.</summary>
@@ -592,6 +595,9 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             case CallerKind.Embed when app.Access == AppAccess.Link && caller.KeyScope.Contains(app.Id):
             case CallerKind.Trigger when caller.Principal.Workspace == app.Workspace:
                 return AppPrincipal(app);
+            case CallerKind.Channel when app.Kind == AppKind.Channel:
+                // L07, sections 8 and 10: a visitor runs as the app; a member of a linked directory as themselves.
+                return caller.Principal.Kind == PrincipalKind.User ? caller.Principal : AppPrincipal(app);
             default:
                 return StudioErrors.Create(StudioErrors.AuthForbidden, $"The app '{app.Slug}' cannot be used with this key.");
         }

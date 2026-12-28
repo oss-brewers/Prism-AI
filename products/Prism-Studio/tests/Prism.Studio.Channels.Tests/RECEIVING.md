@@ -14,3 +14,10 @@ adapting package moves it into place.
 ## Received (Prism-RAG C3.3, 2026-12-27)
 
 Moved by `git mv` from `products/Prism-RAG/Prism-RAG`. `Received/PrismRag.Channels.Tests`: the Channels module's tests. Their project, lock and public-API files were not moved: a moved project file would fail this tree's rule that every project is in `Prism.Studio.slnx`, and the adapting package writes its own. Namespaces are as they were. Nothing here is compiled (`Received/**`).
+
+## Adapted by T9.6 (2026-12-27)
+
+Switched on. The moved module tests (`ChannelContractTests`: the EF Core model against its migration, the routes against the API description, the
+audited routes, the runtime as a hosted service) are deleted: Studio's module has no EF Core model; its routes are in the API description
+(`ApiDescriptionTests`, `openapi/v1.json`) and their audit in `AuditCoverageTests` and `ChannelRouteTests` (Server tests); the role's connections are
+`ChannelConnectionTests`. The moved plugin tests are `ChannelPlatformTests`, `FakePlatforms` and the fixtures of `ChannelConformance` (TCK-CHANNEL).

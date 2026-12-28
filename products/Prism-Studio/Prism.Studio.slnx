@@ -17,6 +17,7 @@
       <Project Path="src/Modules/Workspaces/Prism.Studio.Workspaces/Prism.Studio.Workspaces.csproj" />
     </Folder>
     <Folder Name="/src/Plugins/">
+      <Project Path="src/Plugins/Channels/Prism.Studio.Plugins.Channels/Prism.Studio.Plugins.Channels.csproj" />
       <Project Path="src/Plugins/Tools/Prism.Studio.Plugins.Tools.Email/Prism.Studio.Plugins.Tools.Email.csproj" />
       <Project Path="src/Plugins/Tools/Prism.Studio.Plugins.Tools.Scholar/Prism.Studio.Plugins.Tools.Scholar.csproj" />
       <Project Path="src/Plugins/Tools/Prism.Studio.Plugins.Tools.Sql/Prism.Studio.Plugins.Tools.Sql.csproj" />

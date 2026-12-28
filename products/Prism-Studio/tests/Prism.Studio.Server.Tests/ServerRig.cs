@@ -14,6 +14,7 @@ using Prism.Studio.Apps.Stores;
 using Prism.Studio.Apps.Streams;
 using Prism.Studio.Artefacts;
 using Prism.Studio.Catalogue;
+using Prism.Studio.Channels;
 using Prism.Studio.Design.Designs;
 using Prism.Studio.Identity;
 using Prism.Studio.Kernel;
@@ -129,6 +130,9 @@ public sealed class ServerRig : IAsyncDisposable
         }
 
         services.AddPrismStudioApps();
+        services.AddPrismStudioChannels();
+        services.AddSingleton(new Prism.Studio.Infrastructure.Http.GuardedHttpClientFactory(new Prism.Studio.Infrastructure.Http.OutboundHttpOptions { AllowPrivateNetworks = true }));
+        new Prism.Studio.Plugins.Channels.TelegramPlugin().Register(new Prism.Studio.Extensions.StudioPluginBuilder(services));
         services.AddPrismStudioServer();
         services.AddPrismStudioOperate();
         services.AddPrismStudioCatalogue();

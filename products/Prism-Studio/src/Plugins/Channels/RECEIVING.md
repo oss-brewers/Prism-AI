@@ -16,3 +16,13 @@ This folder holds no project yet: each moved plugin keeps its own project, renam
 ## Received (Prism-RAG C3.3, 2026-12-27)
 
 Moved by `git mv` from `products/Prism-RAG/Prism-RAG`. `Received/PrismRag.Plugins.Channels`: the channel plugin (Slack, Microsoft Teams, Telegram, Discord and WhatsApp, in one project as it was), and `Received/PrismRag.Plugins.Channels.Tests`, its tests. Their project, lock and public-API files were not moved: a moved project file would fail this tree's rule that every project is in `Prism.Studio.slnx`, and the adapting package writes its own. Namespaces are as they were. Nothing here is compiled (`Received/**`).
+
+## Adapted by T9.6 (2026-12-27)
+
+Re-seated on Studio's channel port as one project, `Prism.Studio.Plugins.Channels`, as they were moved (they share their support code), each
+platform with its own `IStudioPlugin`: Slack (Events API and Socket Mode), Microsoft Teams, Telegram (webhook and long polling), Discord and
+WhatsApp. A platform is given its secret settings in `ChannelConfig.Secrets` instead of reading a secret store; every HTTP call and socket goes through
+the guarded client; failures are `ChannelFailureException`. New: a sent message is named so that it can be edited (Slack, Teams, Telegram, Discord),
+a request's buttons are links (Slack, Teams, Telegram, Discord; WhatsApp writes them into the text), and Slack gives a sender's address for a
+workspace that links its directory. Their tests, adapted, are in `tests/Prism.Studio.Channels.Tests`, with TCK-CHANNEL over every platform. Deleted
+from `Received/`: the moved plugin and its tests.

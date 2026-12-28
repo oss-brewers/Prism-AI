@@ -575,7 +575,6 @@ export interface pendingPaths {
     parameters: Params<Ws>;
     get: Events<Params<Ws>>;
   };
-  '/api/v1/workspaces/{workspace}/channels': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<Item>> };
 
   // Operate (design 08, section 2.5)
   '/api/v1/workspaces/{workspace}/usage': {
@@ -633,7 +632,6 @@ export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings/{binding}:check', servedBy: 'T10.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/inbox/events', servedBy: 'T11.2' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/channels', servedBy: 'T9.6' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/usage', servedBy: 'T11.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/usage/sums', servedBy: 'T11.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets', servedBy: 'T11.5' },

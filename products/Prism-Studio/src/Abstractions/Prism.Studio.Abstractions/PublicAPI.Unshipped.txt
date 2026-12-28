@@ -293,6 +293,80 @@ Prism.Studio.Extensions.BuiltinTool.Settings.get -> System.Text.Json.JsonElement
 Prism.Studio.Extensions.BuiltinTool.Settings.init -> void
 Prism.Studio.Extensions.BuiltinTool.Slug.get -> string!
 Prism.Studio.Extensions.BuiltinTool.Slug.init -> void
+Prism.Studio.Extensions.ChannelButton
+Prism.Studio.Extensions.ChannelButton.<Clone>$() -> Prism.Studio.Extensions.ChannelButton!
+Prism.Studio.Extensions.ChannelButton.ChannelButton(string! Label, System.Uri! Url) -> void
+Prism.Studio.Extensions.ChannelButton.Deconstruct(out string! Label, out System.Uri! Url) -> void
+Prism.Studio.Extensions.ChannelButton.Equals(Prism.Studio.Extensions.ChannelButton? other) -> bool
+Prism.Studio.Extensions.ChannelButton.Label.get -> string!
+Prism.Studio.Extensions.ChannelButton.Label.init -> void
+Prism.Studio.Extensions.ChannelButton.Url.get -> System.Uri!
+Prism.Studio.Extensions.ChannelButton.Url.init -> void
+Prism.Studio.Extensions.ChannelConfig
+Prism.Studio.Extensions.ChannelConfig.<Clone>$() -> Prism.Studio.Extensions.ChannelConfig!
+Prism.Studio.Extensions.ChannelConfig.ChannelConfig(string! ChannelId, System.Text.Json.JsonElement Settings) -> void
+Prism.Studio.Extensions.ChannelConfig.ChannelId.get -> string!
+Prism.Studio.Extensions.ChannelConfig.ChannelId.init -> void
+Prism.Studio.Extensions.ChannelConfig.Deconstruct(out string! ChannelId, out System.Text.Json.JsonElement Settings) -> void
+Prism.Studio.Extensions.ChannelConfig.Equals(Prism.Studio.Extensions.ChannelConfig? other) -> bool
+Prism.Studio.Extensions.ChannelConfig.Secrets.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Extensions.ChannelConfig.Secrets.init -> void
+Prism.Studio.Extensions.ChannelConfig.Settings.get -> System.Text.Json.JsonElement
+Prism.Studio.Extensions.ChannelConfig.Settings.init -> void
+Prism.Studio.Extensions.ChannelDescriptor
+Prism.Studio.Extensions.ChannelDescriptor.<Clone>$() -> Prism.Studio.Extensions.ChannelDescriptor!
+Prism.Studio.Extensions.ChannelDescriptor.ChannelDescriptor() -> void
+Prism.Studio.Extensions.ChannelDescriptor.ConfigSchema.get -> System.Text.Json.JsonElement
+Prism.Studio.Extensions.ChannelDescriptor.ConfigSchema.init -> void
+Prism.Studio.Extensions.ChannelDescriptor.DisplayName.get -> string!
+Prism.Studio.Extensions.ChannelDescriptor.DisplayName.init -> void
+Prism.Studio.Extensions.ChannelDescriptor.Equals(Prism.Studio.Extensions.ChannelDescriptor? other) -> bool
+Prism.Studio.Extensions.ChannelDescriptor.Id.get -> string!
+Prism.Studio.Extensions.ChannelDescriptor.Id.init -> void
+Prism.Studio.Extensions.ChannelDescriptor.MaximumMessageLength.get -> int
+Prism.Studio.Extensions.ChannelDescriptor.MaximumMessageLength.init -> void
+Prism.Studio.Extensions.ChannelDescriptor.SupportsButtons.get -> bool
+Prism.Studio.Extensions.ChannelDescriptor.SupportsButtons.init -> void
+Prism.Studio.Extensions.ChannelDescriptor.SupportsMarkdown.get -> bool
+Prism.Studio.Extensions.ChannelDescriptor.SupportsMarkdown.init -> void
+Prism.Studio.Extensions.ChannelDescriptor.SupportsMessageEdit.get -> bool
+Prism.Studio.Extensions.ChannelDescriptor.SupportsMessageEdit.init -> void
+Prism.Studio.Extensions.ChannelDescriptor.Transport.get -> Prism.Studio.Extensions.ChannelTransport
+Prism.Studio.Extensions.ChannelDescriptor.Transport.init -> void
+Prism.Studio.Extensions.ChannelFailureException
+Prism.Studio.Extensions.ChannelFailureException.ChannelFailureException() -> void
+Prism.Studio.Extensions.ChannelFailureException.ChannelFailureException(Prism.Studio.Extensions.ChannelFailureKind kind, string! message, System.Exception? inner = null) -> void
+Prism.Studio.Extensions.ChannelFailureException.ChannelFailureException(string! message) -> void
+Prism.Studio.Extensions.ChannelFailureException.ChannelFailureException(string! message, System.Exception! inner) -> void
+Prism.Studio.Extensions.ChannelFailureException.IsRetryable.get -> bool
+Prism.Studio.Extensions.ChannelFailureException.Kind.get -> Prism.Studio.Extensions.ChannelFailureKind
+Prism.Studio.Extensions.ChannelFailureException.RetryAfter.get -> System.TimeSpan?
+Prism.Studio.Extensions.ChannelFailureException.RetryAfter.init -> void
+Prism.Studio.Extensions.ChannelFailureKind
+Prism.Studio.Extensions.ChannelFailureKind.Authentication = 3 -> Prism.Studio.Extensions.ChannelFailureKind
+Prism.Studio.Extensions.ChannelFailureKind.Permanent = 2 -> Prism.Studio.Extensions.ChannelFailureKind
+Prism.Studio.Extensions.ChannelFailureKind.Throttled = 1 -> Prism.Studio.Extensions.ChannelFailureKind
+Prism.Studio.Extensions.ChannelFailureKind.Transient = 0 -> Prism.Studio.Extensions.ChannelFailureKind
+Prism.Studio.Extensions.ChannelIssue
+Prism.Studio.Extensions.ChannelIssue.<Clone>$() -> Prism.Studio.Extensions.ChannelIssue!
+Prism.Studio.Extensions.ChannelIssue.ChannelIssue(string! Field, string! Message) -> void
+Prism.Studio.Extensions.ChannelIssue.Deconstruct(out string! Field, out string! Message) -> void
+Prism.Studio.Extensions.ChannelIssue.Equals(Prism.Studio.Extensions.ChannelIssue? other) -> bool
+Prism.Studio.Extensions.ChannelIssue.Field.get -> string!
+Prism.Studio.Extensions.ChannelIssue.Field.init -> void
+Prism.Studio.Extensions.ChannelIssue.Message.get -> string!
+Prism.Studio.Extensions.ChannelIssue.Message.init -> void
+Prism.Studio.Extensions.ChannelTransport
+Prism.Studio.Extensions.ChannelTransport.LongLived = 1 -> Prism.Studio.Extensions.ChannelTransport
+Prism.Studio.Extensions.ChannelTransport.Webhook = 0 -> Prism.Studio.Extensions.ChannelTransport
+Prism.Studio.Extensions.ChannelValidation
+Prism.Studio.Extensions.ChannelValidation.<Clone>$() -> Prism.Studio.Extensions.ChannelValidation!
+Prism.Studio.Extensions.ChannelValidation.ChannelValidation(System.Collections.Generic.IReadOnlyList<Prism.Studio.Extensions.ChannelIssue!>! Issues) -> void
+Prism.Studio.Extensions.ChannelValidation.Deconstruct(out System.Collections.Generic.IReadOnlyList<Prism.Studio.Extensions.ChannelIssue!>! Issues) -> void
+Prism.Studio.Extensions.ChannelValidation.Equals(Prism.Studio.Extensions.ChannelValidation? other) -> bool
+Prism.Studio.Extensions.ChannelValidation.IsValid.get -> bool
+Prism.Studio.Extensions.ChannelValidation.Issues.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Extensions.ChannelIssue!>!
+Prism.Studio.Extensions.ChannelValidation.Issues.init -> void
 Prism.Studio.Extensions.GuardrailActivation
 Prism.Studio.Extensions.GuardrailActivation.<Clone>$() -> Prism.Studio.Extensions.GuardrailActivation!
 Prism.Studio.Extensions.GuardrailActivation.Deconstruct(out Prism.Studio.WorkspaceId Workspace, out System.IServiceProvider! Services) -> void
@@ -310,6 +384,18 @@ Prism.Studio.Extensions.GuardrailActivation.Services.get -> System.IServiceProvi
 Prism.Studio.Extensions.GuardrailActivation.Services.init -> void
 Prism.Studio.Extensions.GuardrailActivation.Workspace.get -> Prism.Studio.WorkspaceId
 Prism.Studio.Extensions.GuardrailActivation.Workspace.init -> void
+Prism.Studio.Extensions.IChannelConnection
+Prism.Studio.Extensions.IChannelConnection.Completion.get -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.IChannelInbox
+Prism.Studio.Extensions.IChannelInbox.DeliverAsync(Prism.Studio.Extensions.InboundMessage! message, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.IChatChannel
+Prism.Studio.Extensions.IChatChannel.ConnectAsync(Prism.Studio.Extensions.ChannelConfig! config, Prism.Studio.Extensions.IChannelInbox! inbox, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.IAsyncDisposable!>!
+Prism.Studio.Extensions.IChatChannel.Descriptor.get -> Prism.Studio.Extensions.ChannelDescriptor!
+Prism.Studio.Extensions.IChatChannel.EditAsync(Prism.Studio.Extensions.ChannelConfig! config, Prism.Studio.Extensions.SentMessage! sent, Prism.Studio.Extensions.OutboundMessage! message, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.IChatChannel.HandleWebhookAsync(Prism.Studio.Extensions.ChannelConfig! config, Prism.Studio.Extensions.InboundHttpRequest! request, Prism.Studio.Extensions.IChannelInbox! inbox, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Prism.Studio.Extensions.WebhookReply!>!
+Prism.Studio.Extensions.IChatChannel.SendAsync(Prism.Studio.Extensions.ChannelConfig! config, Prism.Studio.Extensions.OutboundMessage! message, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Prism.Studio.Extensions.SentMessage!>!
+Prism.Studio.Extensions.IChatChannel.SenderEmailAsync(Prism.Studio.Extensions.ChannelConfig! config, string! senderId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string?>!
+Prism.Studio.Extensions.IChatChannel.ValidateAsync(Prism.Studio.Extensions.ChannelConfig! config, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Prism.Studio.Extensions.ChannelValidation!>!
 Prism.Studio.Extensions.IGuardrailFactory
 Prism.Studio.Extensions.IGuardrailFactory.Create(System.Text.Json.JsonElement settings, Prism.Studio.Extensions.GuardrailActivation! activation) -> object!
 Prism.Studio.Extensions.IGuardrailFactory.DisplayName.get -> string!
@@ -328,6 +414,61 @@ Prism.Studio.Extensions.IToolSource.CreateAsync(Prism.Studio.Plans.ToolPlan! too
 Prism.Studio.Extensions.IToolSource.Kind.get -> string!
 Prism.Studio.Extensions.IToolSource.SettingsSchema.get -> System.Text.Json.JsonElement
 Prism.Studio.Extensions.IToolSource.TestAsync(Prism.Studio.Plans.ToolPlan! tool, Prism.Studio.Extensions.ToolActivation! activation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Extensions.ToolTestResult!>
+Prism.Studio.Extensions.InboundHttpRequest
+Prism.Studio.Extensions.InboundHttpRequest.<Clone>$() -> Prism.Studio.Extensions.InboundHttpRequest!
+Prism.Studio.Extensions.InboundHttpRequest.Body.get -> System.ReadOnlyMemory<byte>
+Prism.Studio.Extensions.InboundHttpRequest.Body.init -> void
+Prism.Studio.Extensions.InboundHttpRequest.Deconstruct(out string! Method, out string! Path, out System.ReadOnlyMemory<byte> Body) -> void
+Prism.Studio.Extensions.InboundHttpRequest.Equals(Prism.Studio.Extensions.InboundHttpRequest? other) -> bool
+Prism.Studio.Extensions.InboundHttpRequest.Headers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Extensions.InboundHttpRequest.Headers.init -> void
+Prism.Studio.Extensions.InboundHttpRequest.InboundHttpRequest(string! Method, string! Path, System.ReadOnlyMemory<byte> Body) -> void
+Prism.Studio.Extensions.InboundHttpRequest.Method.get -> string!
+Prism.Studio.Extensions.InboundHttpRequest.Method.init -> void
+Prism.Studio.Extensions.InboundHttpRequest.Path.get -> string!
+Prism.Studio.Extensions.InboundHttpRequest.Path.init -> void
+Prism.Studio.Extensions.InboundHttpRequest.Query.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Extensions.InboundHttpRequest.Query.init -> void
+Prism.Studio.Extensions.InboundMessage
+Prism.Studio.Extensions.InboundMessage.<Clone>$() -> Prism.Studio.Extensions.InboundMessage!
+Prism.Studio.Extensions.InboundMessage.ConversationKey.get -> string!
+Prism.Studio.Extensions.InboundMessage.ConversationKey.init -> void
+Prism.Studio.Extensions.InboundMessage.Equals(Prism.Studio.Extensions.InboundMessage? other) -> bool
+Prism.Studio.Extensions.InboundMessage.InboundMessage() -> void
+Prism.Studio.Extensions.InboundMessage.IsAddressedToAssistant.get -> bool
+Prism.Studio.Extensions.InboundMessage.IsAddressedToAssistant.init -> void
+Prism.Studio.Extensions.InboundMessage.MessageId.get -> string!
+Prism.Studio.Extensions.InboundMessage.MessageId.init -> void
+Prism.Studio.Extensions.InboundMessage.ReceivedAt.get -> System.DateTimeOffset
+Prism.Studio.Extensions.InboundMessage.ReceivedAt.init -> void
+Prism.Studio.Extensions.InboundMessage.SenderId.get -> string!
+Prism.Studio.Extensions.InboundMessage.SenderId.init -> void
+Prism.Studio.Extensions.InboundMessage.SenderName.get -> string?
+Prism.Studio.Extensions.InboundMessage.SenderName.init -> void
+Prism.Studio.Extensions.InboundMessage.Text.get -> string!
+Prism.Studio.Extensions.InboundMessage.Text.init -> void
+Prism.Studio.Extensions.OutboundMessage
+Prism.Studio.Extensions.OutboundMessage.<Clone>$() -> Prism.Studio.Extensions.OutboundMessage!
+Prism.Studio.Extensions.OutboundMessage.Buttons.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Extensions.ChannelButton!>!
+Prism.Studio.Extensions.OutboundMessage.Buttons.init -> void
+Prism.Studio.Extensions.OutboundMessage.ConversationKey.get -> string!
+Prism.Studio.Extensions.OutboundMessage.ConversationKey.init -> void
+Prism.Studio.Extensions.OutboundMessage.Deconstruct(out string! ConversationKey, out string! Text) -> void
+Prism.Studio.Extensions.OutboundMessage.Equals(Prism.Studio.Extensions.OutboundMessage? other) -> bool
+Prism.Studio.Extensions.OutboundMessage.OutboundMessage(string! ConversationKey, string! Text) -> void
+Prism.Studio.Extensions.OutboundMessage.ReplyToMessageId.get -> string?
+Prism.Studio.Extensions.OutboundMessage.ReplyToMessageId.init -> void
+Prism.Studio.Extensions.OutboundMessage.Text.get -> string!
+Prism.Studio.Extensions.OutboundMessage.Text.init -> void
+Prism.Studio.Extensions.SentMessage
+Prism.Studio.Extensions.SentMessage.<Clone>$() -> Prism.Studio.Extensions.SentMessage!
+Prism.Studio.Extensions.SentMessage.ConversationKey.get -> string!
+Prism.Studio.Extensions.SentMessage.ConversationKey.init -> void
+Prism.Studio.Extensions.SentMessage.Deconstruct(out string! ConversationKey, out string? MessageId) -> void
+Prism.Studio.Extensions.SentMessage.Equals(Prism.Studio.Extensions.SentMessage? other) -> bool
+Prism.Studio.Extensions.SentMessage.MessageId.get -> string?
+Prism.Studio.Extensions.SentMessage.MessageId.init -> void
+Prism.Studio.Extensions.SentMessage.SentMessage(string! ConversationKey, string? MessageId) -> void
 Prism.Studio.Extensions.SolutionTemplate
 Prism.Studio.Extensions.SolutionTemplate.<Clone>$() -> Prism.Studio.Extensions.SolutionTemplate!
 Prism.Studio.Extensions.SolutionTemplate.Deconstruct(out string! Id, out string! Name, out string! Description) -> void
@@ -344,6 +485,7 @@ Prism.Studio.Extensions.SolutionTemplate.Requires.get -> System.Collections.Gene
 Prism.Studio.Extensions.SolutionTemplate.Requires.init -> void
 Prism.Studio.Extensions.SolutionTemplate.SolutionTemplate(string! Id, string! Name, string! Description) -> void
 Prism.Studio.Extensions.StudioPluginBuilder
+Prism.Studio.Extensions.StudioPluginBuilder.AddChannel<T>() -> Prism.Studio.Extensions.StudioPluginBuilder!
 Prism.Studio.Extensions.StudioPluginBuilder.AddGuardrail<T>() -> Prism.Studio.Extensions.StudioPluginBuilder!
 Prism.Studio.Extensions.StudioPluginBuilder.AddTemplates<T>() -> Prism.Studio.Extensions.StudioPluginBuilder!
 Prism.Studio.Extensions.StudioPluginBuilder.AddToolSource<T>() -> Prism.Studio.Extensions.StudioPluginBuilder!
@@ -375,6 +517,17 @@ Prism.Studio.Extensions.ToolTestResult.Status.init -> void
 Prism.Studio.Extensions.ToolTestResult.Succeeded.get -> bool
 Prism.Studio.Extensions.ToolTestResult.Succeeded.init -> void
 Prism.Studio.Extensions.ToolTestResult.ToolTestResult(bool Succeeded, string! Message) -> void
+Prism.Studio.Extensions.WebhookReply
+Prism.Studio.Extensions.WebhookReply.<Clone>$() -> Prism.Studio.Extensions.WebhookReply!
+Prism.Studio.Extensions.WebhookReply.Body.get -> string?
+Prism.Studio.Extensions.WebhookReply.Body.init -> void
+Prism.Studio.Extensions.WebhookReply.ContentType.get -> string?
+Prism.Studio.Extensions.WebhookReply.ContentType.init -> void
+Prism.Studio.Extensions.WebhookReply.Deconstruct(out int StatusCode, out string? Body, out string? ContentType) -> void
+Prism.Studio.Extensions.WebhookReply.Equals(Prism.Studio.Extensions.WebhookReply? other) -> bool
+Prism.Studio.Extensions.WebhookReply.StatusCode.get -> int
+Prism.Studio.Extensions.WebhookReply.StatusCode.init -> void
+Prism.Studio.Extensions.WebhookReply.WebhookReply(int StatusCode, string? Body = null, string? ContentType = null) -> void
 Prism.Studio.FieldError
 Prism.Studio.FieldError.<Clone>$() -> Prism.Studio.FieldError!
 Prism.Studio.FieldError.Code.get -> string!
@@ -2204,9 +2357,36 @@ override Prism.Studio.Error.ToString() -> string!
 override Prism.Studio.Extensions.BuiltinTool.Equals(object? obj) -> bool
 override Prism.Studio.Extensions.BuiltinTool.GetHashCode() -> int
 override Prism.Studio.Extensions.BuiltinTool.ToString() -> string!
+override Prism.Studio.Extensions.ChannelButton.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.ChannelButton.GetHashCode() -> int
+override Prism.Studio.Extensions.ChannelButton.ToString() -> string!
+override Prism.Studio.Extensions.ChannelConfig.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.ChannelConfig.GetHashCode() -> int
+override Prism.Studio.Extensions.ChannelConfig.ToString() -> string!
+override Prism.Studio.Extensions.ChannelDescriptor.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.ChannelDescriptor.GetHashCode() -> int
+override Prism.Studio.Extensions.ChannelDescriptor.ToString() -> string!
+override Prism.Studio.Extensions.ChannelIssue.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.ChannelIssue.GetHashCode() -> int
+override Prism.Studio.Extensions.ChannelIssue.ToString() -> string!
+override Prism.Studio.Extensions.ChannelValidation.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.ChannelValidation.GetHashCode() -> int
+override Prism.Studio.Extensions.ChannelValidation.ToString() -> string!
 override Prism.Studio.Extensions.GuardrailActivation.Equals(object? obj) -> bool
 override Prism.Studio.Extensions.GuardrailActivation.GetHashCode() -> int
 override Prism.Studio.Extensions.GuardrailActivation.ToString() -> string!
+override Prism.Studio.Extensions.InboundHttpRequest.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.InboundHttpRequest.GetHashCode() -> int
+override Prism.Studio.Extensions.InboundHttpRequest.ToString() -> string!
+override Prism.Studio.Extensions.InboundMessage.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.InboundMessage.GetHashCode() -> int
+override Prism.Studio.Extensions.InboundMessage.ToString() -> string!
+override Prism.Studio.Extensions.OutboundMessage.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.OutboundMessage.GetHashCode() -> int
+override Prism.Studio.Extensions.OutboundMessage.ToString() -> string!
+override Prism.Studio.Extensions.SentMessage.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.SentMessage.GetHashCode() -> int
+override Prism.Studio.Extensions.SentMessage.ToString() -> string!
 override Prism.Studio.Extensions.SolutionTemplate.Equals(object? obj) -> bool
 override Prism.Studio.Extensions.SolutionTemplate.GetHashCode() -> int
 override Prism.Studio.Extensions.SolutionTemplate.ToString() -> string!
@@ -2216,6 +2396,9 @@ override Prism.Studio.Extensions.ToolActivation.ToString() -> string!
 override Prism.Studio.Extensions.ToolTestResult.Equals(object? obj) -> bool
 override Prism.Studio.Extensions.ToolTestResult.GetHashCode() -> int
 override Prism.Studio.Extensions.ToolTestResult.ToString() -> string!
+override Prism.Studio.Extensions.WebhookReply.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.WebhookReply.GetHashCode() -> int
+override Prism.Studio.Extensions.WebhookReply.ToString() -> string!
 override Prism.Studio.FieldError.Equals(object? obj) -> bool
 override Prism.Studio.FieldError.GetHashCode() -> int
 override Prism.Studio.FieldError.ToString() -> string!
@@ -2586,14 +2769,39 @@ static Prism.Studio.Error.operator !=(Prism.Studio.Error? left, Prism.Studio.Err
 static Prism.Studio.Error.operator ==(Prism.Studio.Error? left, Prism.Studio.Error? right) -> bool
 static Prism.Studio.Extensions.BuiltinTool.operator !=(Prism.Studio.Extensions.BuiltinTool? left, Prism.Studio.Extensions.BuiltinTool? right) -> bool
 static Prism.Studio.Extensions.BuiltinTool.operator ==(Prism.Studio.Extensions.BuiltinTool? left, Prism.Studio.Extensions.BuiltinTool? right) -> bool
+static Prism.Studio.Extensions.ChannelButton.operator !=(Prism.Studio.Extensions.ChannelButton? left, Prism.Studio.Extensions.ChannelButton? right) -> bool
+static Prism.Studio.Extensions.ChannelButton.operator ==(Prism.Studio.Extensions.ChannelButton? left, Prism.Studio.Extensions.ChannelButton? right) -> bool
+static Prism.Studio.Extensions.ChannelConfig.operator !=(Prism.Studio.Extensions.ChannelConfig? left, Prism.Studio.Extensions.ChannelConfig? right) -> bool
+static Prism.Studio.Extensions.ChannelConfig.operator ==(Prism.Studio.Extensions.ChannelConfig? left, Prism.Studio.Extensions.ChannelConfig? right) -> bool
+static Prism.Studio.Extensions.ChannelDescriptor.operator !=(Prism.Studio.Extensions.ChannelDescriptor? left, Prism.Studio.Extensions.ChannelDescriptor? right) -> bool
+static Prism.Studio.Extensions.ChannelDescriptor.operator ==(Prism.Studio.Extensions.ChannelDescriptor? left, Prism.Studio.Extensions.ChannelDescriptor? right) -> bool
+static Prism.Studio.Extensions.ChannelIssue.operator !=(Prism.Studio.Extensions.ChannelIssue? left, Prism.Studio.Extensions.ChannelIssue? right) -> bool
+static Prism.Studio.Extensions.ChannelIssue.operator ==(Prism.Studio.Extensions.ChannelIssue? left, Prism.Studio.Extensions.ChannelIssue? right) -> bool
+static Prism.Studio.Extensions.ChannelValidation.Invalid(params Prism.Studio.Extensions.ChannelIssue![]! issues) -> Prism.Studio.Extensions.ChannelValidation!
+static Prism.Studio.Extensions.ChannelValidation.Valid.get -> Prism.Studio.Extensions.ChannelValidation!
+static Prism.Studio.Extensions.ChannelValidation.operator !=(Prism.Studio.Extensions.ChannelValidation? left, Prism.Studio.Extensions.ChannelValidation? right) -> bool
+static Prism.Studio.Extensions.ChannelValidation.operator ==(Prism.Studio.Extensions.ChannelValidation? left, Prism.Studio.Extensions.ChannelValidation? right) -> bool
 static Prism.Studio.Extensions.GuardrailActivation.operator !=(Prism.Studio.Extensions.GuardrailActivation? left, Prism.Studio.Extensions.GuardrailActivation? right) -> bool
 static Prism.Studio.Extensions.GuardrailActivation.operator ==(Prism.Studio.Extensions.GuardrailActivation? left, Prism.Studio.Extensions.GuardrailActivation? right) -> bool
+static Prism.Studio.Extensions.InboundHttpRequest.operator !=(Prism.Studio.Extensions.InboundHttpRequest? left, Prism.Studio.Extensions.InboundHttpRequest? right) -> bool
+static Prism.Studio.Extensions.InboundHttpRequest.operator ==(Prism.Studio.Extensions.InboundHttpRequest? left, Prism.Studio.Extensions.InboundHttpRequest? right) -> bool
+static Prism.Studio.Extensions.InboundMessage.operator !=(Prism.Studio.Extensions.InboundMessage? left, Prism.Studio.Extensions.InboundMessage? right) -> bool
+static Prism.Studio.Extensions.InboundMessage.operator ==(Prism.Studio.Extensions.InboundMessage? left, Prism.Studio.Extensions.InboundMessage? right) -> bool
+static Prism.Studio.Extensions.OutboundMessage.operator !=(Prism.Studio.Extensions.OutboundMessage? left, Prism.Studio.Extensions.OutboundMessage? right) -> bool
+static Prism.Studio.Extensions.OutboundMessage.operator ==(Prism.Studio.Extensions.OutboundMessage? left, Prism.Studio.Extensions.OutboundMessage? right) -> bool
+static Prism.Studio.Extensions.SentMessage.operator !=(Prism.Studio.Extensions.SentMessage? left, Prism.Studio.Extensions.SentMessage? right) -> bool
+static Prism.Studio.Extensions.SentMessage.operator ==(Prism.Studio.Extensions.SentMessage? left, Prism.Studio.Extensions.SentMessage? right) -> bool
 static Prism.Studio.Extensions.SolutionTemplate.operator !=(Prism.Studio.Extensions.SolutionTemplate? left, Prism.Studio.Extensions.SolutionTemplate? right) -> bool
 static Prism.Studio.Extensions.SolutionTemplate.operator ==(Prism.Studio.Extensions.SolutionTemplate? left, Prism.Studio.Extensions.SolutionTemplate? right) -> bool
 static Prism.Studio.Extensions.ToolActivation.operator !=(Prism.Studio.Extensions.ToolActivation? left, Prism.Studio.Extensions.ToolActivation? right) -> bool
 static Prism.Studio.Extensions.ToolActivation.operator ==(Prism.Studio.Extensions.ToolActivation? left, Prism.Studio.Extensions.ToolActivation? right) -> bool
 static Prism.Studio.Extensions.ToolTestResult.operator !=(Prism.Studio.Extensions.ToolTestResult? left, Prism.Studio.Extensions.ToolTestResult? right) -> bool
 static Prism.Studio.Extensions.ToolTestResult.operator ==(Prism.Studio.Extensions.ToolTestResult? left, Prism.Studio.Extensions.ToolTestResult? right) -> bool
+static Prism.Studio.Extensions.WebhookReply.Accepted.get -> Prism.Studio.Extensions.WebhookReply!
+static Prism.Studio.Extensions.WebhookReply.Text(string! body, string! contentType = "text/plain") -> Prism.Studio.Extensions.WebhookReply!
+static Prism.Studio.Extensions.WebhookReply.Unauthorized.get -> Prism.Studio.Extensions.WebhookReply!
+static Prism.Studio.Extensions.WebhookReply.operator !=(Prism.Studio.Extensions.WebhookReply? left, Prism.Studio.Extensions.WebhookReply? right) -> bool
+static Prism.Studio.Extensions.WebhookReply.operator ==(Prism.Studio.Extensions.WebhookReply? left, Prism.Studio.Extensions.WebhookReply? right) -> bool
 static Prism.Studio.FieldError.operator !=(Prism.Studio.FieldError? left, Prism.Studio.FieldError? right) -> bool
 static Prism.Studio.FieldError.operator ==(Prism.Studio.FieldError? left, Prism.Studio.FieldError? right) -> bool
 static Prism.Studio.Lookup.Found<T>(T! value) -> Prism.Studio.Lookup<T!>!

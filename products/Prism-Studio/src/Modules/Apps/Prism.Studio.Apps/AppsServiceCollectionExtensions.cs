@@ -59,6 +59,9 @@ public static class AppsServiceCollectionExtensions
         services.TryAddSingleton<OpenAi.OpenAiForm>();
         services.TryAddSingleton<OpenAi.OpenAiRoutes>();
         services.AddEndpointModule<OpenAi.OpenAiEndpoints>();
+
+        // The runner as the Channels module uses it (T9.6).
+        services.TryAddSingleton<IChannelRuns, Running.ChannelRuns>();
         return services;
     }
 

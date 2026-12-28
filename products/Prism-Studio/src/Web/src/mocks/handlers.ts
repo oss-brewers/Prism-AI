@@ -1274,6 +1274,15 @@ for (const served of servedByT9_2) {
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
+// T9.6 serves the channels; the mock keeps answering their list in mock mode, by its path's shape, as it did while it was pending.
+const servedByT9_6 = ['GET /api/v1/workspaces/{workspace}/channels'] as const;
+for (const served of servedByT9_6) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy: 'T9.6' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
 // T5.3 serves the node catalogue and the capabilities; the mock keeps answering them in mock mode, from tests/fixtures/canvas.
 const servedByT5_3 = ['GET /api/v1/workspaces/{workspace}/catalog/nodes', 'GET /api/v1/workspaces/{workspace}/catalog/capabilities'] as const;
 for (const served of servedByT5_3) {

@@ -1,6 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- A receiving project (T0.5; document 00, section 6): see RECEIVING.md. It compiles nothing until its adapting package switches it on. -->
+  <!-- The Channels module's contracts (design 01, section 5): the shapes of its routes. Switched on by T9.6, which adapted the moved code
+       (RECEIVING.md). -->
   <PropertyGroup>
-    <PrismStudioReceiving>true</PrismStudioReceiving>
+    <RootNamespace>Prism.Studio.Channels</RootNamespace>
+    <Description>The contracts of Prism AI Studio's Channels module: channels of apps on chat platforms.</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Kernel\Prism.Studio.Kernel.csproj" />
+  </ItemGroup>
 </Project>

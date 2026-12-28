@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The chat platforms moved from Prism-RAG by its C3.3 and re-seated by Studio's T9.6 on the channel port (L01, section 8; L07, section 10):
+       Slack, Microsoft Teams, Telegram, Discord and WhatsApp, one project as they were moved, each with its own IStudioPlugin. -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Plugins.Channels</RootNamespace>
+    <Description>The chat platforms of Prism AI Studio's channels.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The platforms' tests are with the Channels module's. -->
+    <InternalsVisibleTo Include="Prism.Studio.Channels.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

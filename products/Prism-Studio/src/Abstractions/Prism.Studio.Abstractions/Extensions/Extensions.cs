@@ -119,7 +119,8 @@ public interface IStudioPlugin
     void Register(StudioPluginBuilder builder);
 }
 
-/// <summary>What a plugin can add. Node types, containers and channels join when their contracts arrive (T7.1, T9.6).</summary>
+/// <summary>What a plugin can add: tool sources, guardrails, templates and, from T9.6, chat platforms. Node types and containers join when their
+/// contracts arrive (T7.1).</summary>
 public sealed class StudioPluginBuilder(IServiceCollection services)
 {
     /// <summary>The host's services.</summary>
@@ -138,6 +139,14 @@ public sealed class StudioPluginBuilder(IServiceCollection services)
         where T : class, IGuardrailFactory
     {
         Services.AddSingleton<IGuardrailFactory, T>();
+        return this;
+    }
+
+    /// <summary>Adds a chat platform (T9.6; L07, section 10).</summary>
+    public StudioPluginBuilder AddChannel<T>()
+        where T : class, IChatChannel
+    {
+        Services.AddSingleton<IChatChannel, T>();
         return this;
     }
 

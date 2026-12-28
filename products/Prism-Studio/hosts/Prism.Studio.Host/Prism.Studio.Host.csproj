@@ -25,6 +25,8 @@
     <ProjectReference Include="..\..\src\Modules\Design\Prism.Studio.Design\Prism.Studio.Design.csproj" />
     <ProjectReference Include="..\..\src\Modules\Publishing\Prism.Studio.Publishing\Prism.Studio.Publishing.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\Prism.Studio.Identity\Prism.Studio.Identity.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Channels\Prism.Studio.Channels\Prism.Studio.Channels.csproj" />
+    <ProjectReference Include="..\..\src\Plugins\Channels\Prism.Studio.Plugins.Channels\Prism.Studio.Plugins.Channels.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="PrismAI.Gateway" />

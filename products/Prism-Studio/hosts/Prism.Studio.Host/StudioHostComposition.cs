@@ -9,7 +9,9 @@ using Prism.Gateway;
 using Prism.Gateway.Diagnostics;
 using Prism.Studio.Apps;
 using Prism.Studio.Catalogue;
+using Prism.Studio.Channels;
 using Prism.Studio.Design.Designs;
+using Prism.Studio.Extensions;
 using Prism.Studio.Identity;
 using Prism.Studio.Infrastructure.Http;
 using Prism.Studio.Operate;
@@ -95,6 +97,17 @@ public static class StudioHostComposition
             {
                 // The apps role serves apps and follows their runs (L07); its runs reach the components through the agent plane.
                 services.AddPrismStudioAppsRole();
+
+                // Channels (T9.6): their routes and the platforms' webhooks, where apps are served.
+                services.AddPrismStudioChannels(builder.Configuration);
+            }
+
+            if (settings.Has(HostRoles.Channels))
+            {
+                // The role channels starts and follows the runs of the platforms' messages and holds the connections of the platforms that need
+                // one (L07, section 10).
+                services.AddPrismStudioApps();
+                services.AddPrismStudioChannelsRole(builder.Configuration);
             }
         }
 
@@ -108,6 +121,25 @@ public static class StudioHostComposition
             {
                 services.AddPrismStudioWorkspaceSaga();
             }
+        }
+
+        // The chat platforms moved from Prism-RAG (T9.6), where channels are served or followed; their HTTP calls go through the guarded client, the
+        // runtime pack's where it runs, else one with the same outbound settings.
+        if (settings.ConnectionString is not null && (settings.Has(HostRoles.Apps) || settings.Has(HostRoles.Channels)))
+        {
+            var platforms = new StudioPluginBuilder(services);
+            foreach (var plugin in new IStudioPlugin[]
+                     {
+                         new Prism.Studio.Plugins.Channels.SlackPlugin(), new Prism.Studio.Plugins.Channels.TeamsPlugin(), new Prism.Studio.Plugins.Channels.TelegramPlugin(),
+                         new Prism.Studio.Plugins.Channels.DiscordPlugin(), new Prism.Studio.Plugins.Channels.WhatsAppPlugin(),
+                     })
+            {
+                plugin.Register(platforms);
+            }
+
+            var outbound = new OutboundHttpOptions();
+            builder.Configuration.GetSection(OutboundHttpOptions.Section).Bind(outbound);
+            services.TryAddSingleton(_ => new GuardedHttpClientFactory(outbound));
         }
 
         // Prism-RAG is optional (STU-CTX-1): until a deployment binds it (T10.1), the context plane is the null one, and nothing of Prism-RAG

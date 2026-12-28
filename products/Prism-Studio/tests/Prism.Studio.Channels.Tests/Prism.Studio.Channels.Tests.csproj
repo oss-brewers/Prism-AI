@@ -1,6 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- A receiving project (T0.5; document 00, section 6): see RECEIVING.md. It compiles nothing until its adapting package switches it on. -->
-  <PropertyGroup>
-    <PrismStudioReceiving>true</PrismStudioReceiving>
-  </PropertyGroup>
+  <!-- The Channels module's tests and its platforms' (T9.6): the moved module and plugin tests adapted to the runner, the inbound and outbound
+       paths, the identity of a sender, and TCK-CHANNEL over the five platforms. The platforms are a local scripted server; none is called for
+       real. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Channels\Prism.Studio.Channels\Prism.Studio.Channels.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Apps\Prism.Studio.Apps\Prism.Studio.Apps.csproj" />
+    <ProjectReference Include="..\..\src\Plugins\Channels\Prism.Studio.Plugins.Channels\Prism.Studio.Plugins.Channels.csproj" />
+    <ProjectReference Include="..\Prism.Studio.TestSupport\Prism.Studio.TestSupport.csproj" />
+    <ProjectReference Include="..\..\src\Testing\Prism.Studio.Testing\Prism.Studio.Testing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
 </Project>

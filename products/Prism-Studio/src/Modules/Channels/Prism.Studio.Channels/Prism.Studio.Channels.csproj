@@ -1,6 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- A receiving project (T0.5; document 00, section 6): see RECEIVING.md. It compiles nothing until its adapting package switches it on. -->
+  <!-- The Channels module (T9.6; L07, section 10; L02, section 6): channels of apps of kind 'channel' on chat platforms, the platforms' webhooks,
+       the jobs that start a run for a message and follow it back to the platform, and the connections the role 'channels' holds. Switched on by
+       T9.6, which rewrote the moved code in Studio's patterns (RECEIVING.md). -->
   <PropertyGroup>
-    <PrismStudioReceiving>true</PrismStudioReceiving>
+    <RootNamespace>Prism.Studio.Channels</RootNamespace>
+    <Description>The Channels module of Prism AI Studio.</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Studio.Channels.Contracts\Prism.Studio.Channels.Contracts.csproj" />
+    <ProjectReference Include="..\..\Apps\Prism.Studio.Apps.Contracts\Prism.Studio.Apps.Contracts.csproj" />
+    <ProjectReference Include="..\..\Workspaces\Prism.Studio.Workspaces.Contracts\Prism.Studio.Workspaces.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Stores\Prism.Studio.Stores.PostgreSql\Prism.Studio.Stores.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
+  </ItemGroup>
 </Project>

@@ -70,6 +70,13 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         ["POST /api/v1/public/apps/{token}/attachments"] = (null, "a file for the visitor's own next turn, kept with their conversation and deleted with it"),
         ["POST /api/v1/public/apps/{token}/sessions/{session:guid}/feedback"] = (null, "a visitor's rating of an answer in their own conversation, kept on the message"),
         ["POST /api/v1/public/apps/{token}/sessions/{session:guid}:cancel"] = (null, "Prism-Agents records run.cancel with the app's principal"),
+        // Channels (T9.6).
+        [$"POST {Ws}/channels"] = ("studio.channel.created", null),
+        [$"PUT {Ws}/channels/{{channel:guid}}"] = ("studio.channel.changed", null),
+        [$"DELETE {Ws}/channels/{{channel:guid}}"] = ("studio.channel.deleted", null),
+        [$"POST {Ws}/channels/{{channel:guid}}:enable"] = ("studio.channel.enabled", null),
+        [$"POST {Ws}/channels/{{channel:guid}}:disable"] = ("studio.channel.disabled", null),
+        ["POST /api/v1/hooks/channels/{channel:guid}"] = (null, "a platform's message, verified by its platform; the run it starts is recorded by Prism-Agents or Prism AI Workflow with each of its steps"),
         [$"POST {Ws}/inbox/{{id}}/decision"] = (null, "Prism-Agents records approval.decide with the decider"),
         [$"POST {Ws}/inbox/{{id}}/answer"] = (null, "Prism-Agents records the answer with the person who gave it"),
         [$"POST {Ws}/tools"] = ("studio.catalogue.changed", null),
