@@ -154,7 +154,8 @@ public sealed class FlowWaitLinker(IServiceProvider services, TimeProvider time,
 
                 var data = NodeWaits.Data(question);
                 if (!string.Equals(NodeWaits.Text(data, "topic"), topic, StringComparison.Ordinal)
-                    || (NodeWaits.Text(data, "correlationKey") is { Length: > 0 } key && !string.Equals(key, correlationKey, StringComparison.Ordinal)))
+                    || (NodeWaits.Text(data, "correlationKey") is { Length: > 0 } key && !string.Equals(key, correlationKey, StringComparison.Ordinal))
+                    || !Matches(data, payload))
                 {
                     continue;
                 }
@@ -167,6 +168,27 @@ public sealed class FlowWaitLinker(IServiceProvider services, TimeProvider time,
         }
 
         return answered;
+    }
+
+    // The wait's rule, with the values it read of the run when it parked (T9.4); a wait without one takes every event of its topic.
+    private static bool Matches(JsonElement data, JsonElement payload)
+    {
+        if (data.ValueKind != JsonValueKind.Object || !data.TryGetProperty("match", out var match) || match.ValueKind != JsonValueKind.Object
+            || !match.TryGetProperty("rule", out var rule))
+        {
+            return true;
+        }
+
+        var kept = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        if (match.TryGetProperty("values", out var values) && values.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var value in values.EnumerateObject())
+            {
+                kept[value.Name] = value.Value;
+            }
+        }
+
+        return FlowRules.EventHolds(rule, kept, payload);
     }
 
     /// <summary>Looks at every instance that waits for input: the sweep that finds a wake a process lost.</summary>

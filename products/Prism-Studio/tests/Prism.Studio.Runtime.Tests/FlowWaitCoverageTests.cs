@@ -124,6 +124,28 @@ public sealed class FlowWaitCoverageTests
     }
 
     [Fact]
+    public async Task An_event_reaches_only_the_waits_whose_rule_it_holds_with_what_each_read_of_its_run_when_it_parked()
+    {
+        _instances.QueryAsync(Arg.Any<InstanceQuery>(), Arg.Any<CancellationToken>()).Returns(new Page<WorkflowInstance>([Instance("w1", InstanceStatus.AwaitingInput)], 1));
+        object Matching(string node, object rule, object values) => Wait(node, new { wait = "event", topic = "order.paid", match = new { rule, values } });
+        var bigOrder = new { all = new object[] { new { left = "{{event.amount}}", @operator = "gt", right = 10 } } };
+        var thisOrder = new { all = new object[] { new { left = "{{event.order}}", @operator = "equals", right = "{{conv.order}}" } } };
+        _requests.ListForInstanceAsync("w1", Arg.Any<CancellationToken>()).Returns(
+        [
+            Request("w1", "big", "wait:big", Matching("big", bigOrder, new { })),
+            Request("w1", "small", "wait:small", Matching("small", new { all = new object[] { new { left = "{{event.amount}}", @operator = "lt", right = 10 } } }, new { })),
+            Request("w1", "mine", "wait:mine", Matching("mine", thisOrder, new Dictionary<string, string> { ["\"{{conv.order}}\""] = "A-7" })),
+            Request("w1", "theirs", "wait:theirs", Matching("theirs", thisOrder, new Dictionary<string, string> { ["\"{{conv.order}}\""] = "B-2" })),
+            Request("w1", "any", "wait:any", Event("any", "order.paid")),
+        ]);
+
+        var answered = await Linker().DeliverAsync(Plans.Acme, "order.paid", null, JsonElement.Parse("""{"amount":12,"order":"A-7"}"""), Ct);
+
+        answered.Should().Be(3);
+        _answers.Select(a => a.Request).Should().Equal("big", "mine", "any");
+    }
+
+    [Fact]
     public async Task A_timer_without_a_due_time_waits_for_its_fire_and_an_event_wait_without_a_timeout_is_not_timed_out()
     {
         _instances.GetAsync("w1", Arg.Any<CancellationToken>()).Returns(Instance("w1", InstanceStatus.AwaitingInput));

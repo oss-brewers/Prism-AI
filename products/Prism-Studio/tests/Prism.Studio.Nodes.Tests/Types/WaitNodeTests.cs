@@ -88,6 +88,31 @@ public sealed class WaitNodeTests
     }
 
     [Fact]
+    public async Task A_wait_for_an_event_keeps_its_rule_with_what_it_reads_of_the_run_resolved_and_what_it_reads_of_the_event_left_for_the_event()
+    {
+        var rule = new { all = new object[] { new { left = "{{event.order}}", @operator = "equals", right = "{{sys.query}}" }, new { left = "{{event.amount}}", @operator = "gt", right = 10 } } };
+        JsonElement? asked = null;
+
+        await RunAsync(Straight("wait", "wait-event", new { topic = "order.paid", match = rule }), reply: question =>
+        {
+            asked = question;
+            return JsonSerializer.SerializeToElement(new { @event = new { } });
+        }, services: new Services(new RecordingTimers()), factories: WithWaits, run: Run, input: new AgentRunInput { Query = "A-7" });
+
+        var match = NodeWaits.Data(asked!.Value).GetProperty("match");
+        match.GetProperty("rule").GetProperty("all").GetArrayLength().Should().Be(2);
+        var values = match.GetProperty("values");
+        values.GetProperty("\"{{sys.query}}\"").GetString().Should().Be("A-7", "what the rule reads of the run is resolved when it parks");
+        values.TryGetProperty("\"{{event.order}}\"", out _).Should().BeFalse("what it reads of the event waits for the event");
+        var kept = values.EnumerateObject().ToDictionary(v => v.Name, v => v.Value.Clone());
+        FlowRules.EventHolds(match.GetProperty("rule"), kept, JsonElement.Parse("""{"order":"A-7","amount":12}""")).Should().BeTrue();
+        FlowRules.EventHolds(match.GetProperty("rule"), kept, JsonElement.Parse("""{"order":"B-2","amount":12}""")).Should().BeFalse();
+        FlowRules.EventHolds(match.GetProperty("rule"), kept, JsonElement.Parse("""{"order":"A-7"}""")).Should().BeFalse("a member the event lacks is nothing");
+        FlowRules.EventHolds(JsonElement.Parse("[]"), kept, JsonElement.Parse("{}")).Should().BeTrue("what is not a rule takes every event");
+        FlowRules.EventHolds(JsonElement.Parse("""{"all":[{"left":"{{event}}","operator":"is_not_empty"}]}"""), kept, JsonElement.Parse("""{"x":1}""")).Should().BeTrue();
+    }
+
+    [Fact]
     public async Task A_wait_for_an_event_without_a_timeout_schedules_nothing()
     {
         var timers = new RecordingTimers();

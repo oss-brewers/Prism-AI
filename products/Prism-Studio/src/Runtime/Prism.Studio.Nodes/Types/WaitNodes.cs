@@ -86,6 +86,7 @@ public sealed class WaitEventNodeFactory() : FlowNodeFactory(TypeIdValue)
     {
         private readonly TimeProvider _time = services.GetService<TimeProvider>() ?? TimeProvider.System;
         private readonly INodeTimers? _timers = services.GetService<INodeTimers>();
+        private readonly JsonElement _config = node.Config;
 
         protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
@@ -100,7 +101,14 @@ public sealed class WaitEventNodeFactory() : FlowNodeFactory(TypeIdValue)
                 expires = Waiting.Iso(due);
             }
 
-            return await Waiting.AskAsync(execution, new { wait = NodeWaits.Event, topic, correlationKey = Text(execution.Inputs, "correlationKey"), expires }, cancellationToken)
+            // The rule an event must hold, as written, with what it reads of the run resolved now: the runtime judges it on each event (T9.4).
+            object? match = null;
+            if (_config.ValueKind == JsonValueKind.Object && _config.TryGetProperty("match", out var written) && written.ValueKind == JsonValueKind.Object)
+            {
+                match = new { rule = written.Clone(), values = await FlowRules.ResolveBesidesEventAsync(written, execution.References, cancellationToken).ConfigureAwait(false) };
+            }
+
+            return await Waiting.AskAsync(execution, new { wait = NodeWaits.Event, topic, correlationKey = Text(execution.Inputs, "correlationKey"), expires, match }, cancellationToken)
                 .ConfigureAwait(false);
         }
 

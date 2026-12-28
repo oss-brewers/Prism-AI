@@ -152,6 +152,8 @@ public static class StudioRuntimeServiceCollectionExtensions
                 : (Prism.Workflows.Core.INotificationSink)Resolve(sp, existing),
             sp.GetRequiredService<Flows.FlowWaitLinker>()));
         services.AddHostedService<Flows.FlowWaitService>();
+        services.TryAddSingleton<Flows.FlowEventSubscriptions>();
+        services.AddHostedService(sp => sp.GetRequiredService<Flows.FlowEventSubscriptions>());
     }
 
     private static object Resolve(IServiceProvider services, ServiceDescriptor descriptor) =>
