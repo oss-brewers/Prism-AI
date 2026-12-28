@@ -110,6 +110,7 @@ public static partial class PrismRagServer
             options.AddDocumentTransformer<PrismRagOpenApiTransformer>();
             options.AddOperationTransformer<AlternateResponseTransformer>();
             options.AddOperationTransformer<PageRequestTransformer>();
+            options.AddOperationTransformer<RouteParameterTransformer>();
             options.AddOperationTransformer<StreamedBodyTransformer>();
             options.AddOperationTransformer<DeprecationTransformer>();
             options.AddSchemaTransformer<StronglyTypedIdSchemaTransformer>();

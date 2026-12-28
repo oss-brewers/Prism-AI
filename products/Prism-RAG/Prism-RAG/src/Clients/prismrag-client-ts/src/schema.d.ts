@@ -7710,7 +7710,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                datasetId: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -7775,7 +7777,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                datasetId: string;
+            };
             cookie?: never;
         };
         requestBody: {
@@ -7846,6 +7850,7 @@ export interface operations {
             header?: never;
             path: {
                 grantId: string;
+                datasetId: string;
             };
             cookie?: never;
         };
@@ -7909,7 +7914,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                memoryId: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -7974,7 +7981,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                memoryId: string;
+            };
             cookie?: never;
         };
         requestBody: {
@@ -8045,6 +8054,7 @@ export interface operations {
             header?: never;
             path: {
                 grantId: string;
+                memoryId: string;
             };
             cookie?: never;
         };
