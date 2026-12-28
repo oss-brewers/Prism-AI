@@ -12,7 +12,7 @@ describe('Context', () => {
   it('lists datasets and a dataset\'s documents with their ingestion following the stream', async () => {
     const encoder = new TextEncoder();
     let push!: (text: string) => void;
-    server.use(http.get(/\/context\/main\/api\/v1\/datasets\/ds_policies\/events$/, () => new Response(new ReadableStream<Uint8Array>({ start(c) { push = (x) => c.enqueue(encoder.encode(x)); } }), { headers: { 'Content-Type': 'text/event-stream' } })));
+    server.use(http.get(/\/context\/main\/rag\/v1\/datasets\/ds_policies\/events$/, () => new Response(new ReadableStream<Uint8Array>({ start(c) { push = (x) => c.enqueue(encoder.encode(x)); } }), { headers: { 'Content-Type': 'text/event-stream' } })));
     const { user } = renderApp('/w/default/context');
     const datasets = await screen.findByRole('list', { name: 'Datasets' });
     expect(datasets).toHaveTextContent('2 documents · 48 chunks');

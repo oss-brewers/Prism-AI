@@ -61,13 +61,13 @@ function Documents({ ws, binding, datasetId }: { ws: string; binding: string; da
   const listKey = key(ws, 'context', binding, datasetId, 'documents');
   const documents = useQuery({
     queryKey: listKey,
-    queryFn: async ({ signal }) => (await rag.GET('/api/v1/datasets/{datasetId}/documents', { signal, params: { path: { datasetId } } })).data!,
+    queryFn: async ({ signal }) => (await rag.GET('/rag/v1/datasets/{datasetId}/documents', { signal, params: { path: { datasetId } } })).data!,
   });
   // Ingestion progress from the dataset's own stream, forwarded: an event names a document and its state.
   const [live, setLive] = useState<Record<string, { status: string; progress?: number }>>({});
   useEffect(() => {
     const stream = openStream<{ documentId?: string; status?: string; progress?: number }>(
-      () => buildRequest(contextPath(ws, binding, `/api/v1/datasets/${encodeURIComponent(datasetId)}/events`), { headers: { Accept: 'text/event-stream' } }),
+      () => buildRequest(contextPath(ws, binding, `/rag/v1/datasets/${encodeURIComponent(datasetId)}/events`), { headers: { Accept: 'text/event-stream' } }),
       {
         onEvent: (e) => {
           const id = e.data.documentId;
@@ -85,7 +85,7 @@ function Documents({ ws, binding, datasetId }: { ws: string; binding: string; da
     for (const file of files) {
       setUploads((u) => ({ ...u, [file.name]: 0 }));
       try {
-        await upload<DocumentDto[]>(`${contextPath(ws, binding, `/api/v1/datasets/${encodeURIComponent(datasetId)}/documents`)}?autoParse=true`, file, (f) => setUploads((u) => ({ ...u, [file.name]: f })));
+        await upload<DocumentDto[]>(`${contextPath(ws, binding, `/rag/v1/datasets/${encodeURIComponent(datasetId)}/documents`)}?autoParse=true`, file, (f) => setUploads((u) => ({ ...u, [file.name]: f })));
         notify.success(t('context.documents.uploaded', { name: file.name }));
       } catch (error) {
         notify.error(error);
@@ -129,8 +129,8 @@ function Artifacts({ ws, binding, datasetId }: { ws: string; binding: string; da
   const { t } = useTranslation();
   const styles = useStyles();
   const rag = useMemo(() => contextClient(ws, binding), [ws, binding]);
-  const artifacts = useQuery({ queryKey: key(ws, 'context', binding, datasetId, 'artifacts'), queryFn: async ({ signal }) => (await rag.GET('/api/v1/datasets/{datasetId}/artifacts', { signal, params: { path: { datasetId } } })).data! });
-  const graph = useQuery({ queryKey: key(ws, 'context', binding, datasetId, 'graph'), queryFn: async ({ signal }) => (await rag.GET('/api/v1/datasets/{datasetId}/artifacts/graph', { signal, params: { path: { datasetId } } })).data! });
+  const artifacts = useQuery({ queryKey: key(ws, 'context', binding, datasetId, 'artifacts'), queryFn: async ({ signal }) => (await rag.GET('/rag/v1/datasets/{datasetId}/artifacts', { signal, params: { path: { datasetId } } })).data! });
+  const graph = useQuery({ queryKey: key(ws, 'context', binding, datasetId, 'graph'), queryFn: async ({ signal }) => (await rag.GET('/rag/v1/datasets/{datasetId}/artifacts/graph', { signal, params: { path: { datasetId } } })).data! });
   const labelOf = (id: string) => graph.data?.nodes.find((n) => n.id === id)?.name ?? id;
   return (
     <div className={styles.grid}>
@@ -184,7 +184,7 @@ function Datasets() {
   const datasets = useQuery({
     queryKey: key(ws, 'context', binding?.id ?? '', 'datasets'),
     enabled: rag !== null,
-    queryFn: async ({ signal }) => (await rag!.GET('/api/v1/datasets', { signal })).data!,
+    queryFn: async ({ signal }) => (await rag!.GET('/rag/v1/datasets', { signal })).data!,
   });
   if (!binding) return null;
   if (datasets.isPending) return <SkeletonRows rows={3} label={t('app.loading')} />;
@@ -210,7 +210,7 @@ function Sources() {
   const styles = useStyles();
   const { ws, binding } = useBinding();
   const rag = useMemo(() => (binding ? contextClient(ws, binding.id) : null), [ws, binding]);
-  const sources = useQuery({ queryKey: key(ws, 'context', binding?.id ?? '', 'sources'), enabled: rag !== null, queryFn: async ({ signal }) => (await rag!.GET('/api/v1/data-sources', { signal })).data! });
+  const sources = useQuery({ queryKey: key(ws, 'context', binding?.id ?? '', 'sources'), enabled: rag !== null, queryFn: async ({ signal }) => (await rag!.GET('/rag/v1/data-sources', { signal })).data! });
   if (sources.isPending) return <SkeletonRows rows={2} label={t('app.loading')} />;
   if (sources.error) return <ErrorState error={sources.error} />;
   if ((sources.data ?? []).length === 0) return <EmptyState title={t('context.sources.none')} compact />;
@@ -231,12 +231,12 @@ function Memories() {
   const styles = useStyles();
   const { ws, binding } = useBinding();
   const rag = useMemo(() => (binding ? contextClient(ws, binding.id) : null), [ws, binding]);
-  const memories = useQuery({ queryKey: key(ws, 'context', binding?.id ?? '', 'memories'), enabled: rag !== null, queryFn: async ({ signal }) => (await rag!.GET('/api/v1/memories', { signal })).data! });
+  const memories = useQuery({ queryKey: key(ws, 'context', binding?.id ?? '', 'memories'), enabled: rag !== null, queryFn: async ({ signal }) => (await rag!.GET('/rag/v1/memories', { signal })).data! });
   const [open, setOpen] = useState<string | null>(null);
   const items = useQuery({
     queryKey: key(ws, 'context', binding?.id ?? '', 'memories', open ?? ''),
     enabled: rag !== null && open !== null,
-    queryFn: async ({ signal }) => (await rag!.GET('/api/v1/memories/{memoryId}/items', { signal, params: { path: { memoryId: open! } } })).data!,
+    queryFn: async ({ signal }) => (await rag!.GET('/rag/v1/memories/{memoryId}/items', { signal, params: { path: { memoryId: open! } } })).data!,
   });
   if (memories.isPending) return <SkeletonRows rows={2} label={t('app.loading')} />;
   if (memories.error) return <ErrorState error={memories.error} />;
@@ -259,7 +259,7 @@ function Memories() {
 function Retrieval() {
   const { ws, binding } = useBinding();
   const rag = useMemo(() => (binding ? contextClient(ws, binding.id) : null), [ws, binding]);
-  const datasets = useQuery({ queryKey: key(ws, 'context', binding?.id ?? '', 'datasets'), enabled: rag !== null, queryFn: async ({ signal }) => (await rag!.GET('/api/v1/datasets', { signal })).data! });
+  const datasets = useQuery({ queryKey: key(ws, 'context', binding?.id ?? '', 'datasets'), enabled: rag !== null, queryFn: async ({ signal }) => (await rag!.GET('/rag/v1/datasets', { signal })).data! });
   if (!binding) return null;
   return <RetrievalTry ws={ws} binding={binding.id} datasets={(datasets.data?.items ?? []).map((d) => d.id)} />;
 }
@@ -273,8 +273,8 @@ function DocumentPage() {
   const passage = params.get('passage');
   const { ws, binding } = useBinding();
   const rag = useMemo(() => (binding ? contextClient(ws, binding.id) : null), [ws, binding]);
-  const doc = useQuery({ queryKey: key(ws, 'context', binding?.id ?? '', documentId), enabled: rag !== null, queryFn: async ({ signal }) => (await rag!.GET('/api/v1/datasets/{datasetId}/documents/{documentId}', { signal, params: { path: { datasetId, documentId } } })).data! });
-  const chunks = useQuery({ queryKey: key(ws, 'context', binding?.id ?? '', documentId, 'chunks'), enabled: rag !== null, queryFn: async ({ signal }) => (await rag!.GET('/api/v1/datasets/{datasetId}/documents/{documentId}/chunks', { signal, params: { path: { datasetId, documentId } } })).data! });
+  const doc = useQuery({ queryKey: key(ws, 'context', binding?.id ?? '', documentId), enabled: rag !== null, queryFn: async ({ signal }) => (await rag!.GET('/rag/v1/datasets/{datasetId}/documents/{documentId}', { signal, params: { path: { datasetId, documentId } } })).data! });
+  const chunks = useQuery({ queryKey: key(ws, 'context', binding?.id ?? '', documentId, 'chunks'), enabled: rag !== null, queryFn: async ({ signal }) => (await rag!.GET('/rag/v1/datasets/{datasetId}/documents/{documentId}/chunks', { signal, params: { path: { datasetId, documentId } } })).data! });
   useEffect(() => {
     if (passage && chunks.data) document.getElementById(`chunk-${passage}`)?.scrollIntoView?.({ block: 'center' });
   }, [passage, chunks.data]);

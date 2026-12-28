@@ -23,6 +23,6 @@ describe('the client uses the public API', () => {
     const forwarded = requestedPaths().filter((r) => context.has(shape(r.path)) && !studio.has(shape(r.path)));
     expect(forwarded.length).toBeGreaterThan(0);
     expect(forwarded.every((r) => /[\\/](features[\\/]context|canvas)[\\/]/.test(r.file))).toBe(true);
-    expect(forwarded.filter((r) => r.path.startsWith('/api/v1/admin/'))).toEqual([]);
+    expect(forwarded.filter((r) => r.path.startsWith('/rag/v1/admin/'))).toEqual([]);
   });
 });

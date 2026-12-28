@@ -97,7 +97,7 @@ export function requestedPaths(): { file: string; path: string }[] {
   const found: { file: string; path: string }[] = [];
   for (const file of sources) {
     const text = readFileSync(file, 'utf8');
-    for (const m of text.matchAll(/(['"`])(\/(?:api|\.well-known)\/[^'"`\s]*)\1/g)) {
+    for (const m of text.matchAll(/(['"`])(\/(?:api|rag|\.well-known)\/[^'"`\s]*)\1/g)) {
       found.push({ file, path: m[2]!.replace(/\$\{[^}]+\}/g, '{}').replace(/\?.*$/, '') });
     }
   }

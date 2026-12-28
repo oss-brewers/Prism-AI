@@ -30,10 +30,10 @@ export function RetrievalTry({ ws, binding, datasets }: { ws: string; binding: s
   const [weight, setWeight] = useState('0.3');
   const [otherWeight, setOtherWeight] = useState('0.7');
   const search = useMutation({
-    mutationFn: async () => (await rag.POST('/api/v1/retrieval', { body: { question, datasets: [...datasets], includeTrace: true, settings: { keywordWeight: Number(weight) } } })).data!,
+    mutationFn: async () => (await rag.POST('/rag/v1/retrieval', { body: { question, datasets: [...datasets], includeTrace: true, settings: { keywordWeight: Number(weight) } } })).data!,
   });
   const compare = useMutation({
-    mutationFn: async () => (await rag.POST('/api/v1/retrieval/comparison', { body: { question, datasets: [...datasets], first: { keywordWeight: Number(weight) }, second: { keywordWeight: Number(otherWeight) } } })).data!,
+    mutationFn: async () => (await rag.POST('/rag/v1/retrieval/comparison', { body: { question, datasets: [...datasets], first: { keywordWeight: Number(weight) }, second: { keywordWeight: Number(otherWeight) } } })).data!,
   });
   return (
     <section className={styles.card} aria-label={t('context.retrieval.title')}>

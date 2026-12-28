@@ -1380,46 +1380,46 @@ async function forwarded(request: Request, binding: string, path: string, url: U
   const m = (pattern: RegExp) => pattern.exec(path);
   const strip = ({ workspace: _w, ...r }: Row) => r;
   let g: RegExpExecArray | null;
-  if (request.method === 'GET' && path === '/api/v1/datasets') return HttpResponse.json({ items: db.list('ragDatasets').map(strip), nextCursor: null, total: db.list('ragDatasets').length });
-  if (request.method === 'GET' && (g = m(/^\/api\/v1\/datasets\/([^/]+)\/documents$/))) {
+  if (request.method === 'GET' && path === '/rag/v1/datasets') return HttpResponse.json({ items: db.list('ragDatasets').map(strip), nextCursor: null, total: db.list('ragDatasets').length });
+  if (request.method === 'GET' && (g = m(/^\/rag\/v1\/datasets\/([^/]+)\/documents$/))) {
     const items = db.list('ragDocuments').filter((d) => d.datasetId === g![1]);
     return HttpResponse.json({ items, nextCursor: null, total: items.length });
   }
-  if (request.method === 'POST' && (g = m(/^\/api\/v1\/datasets\/([^/]+)\/documents$/))) {
+  if (request.method === 'POST' && (g = m(/^\/rag\/v1\/datasets\/([^/]+)\/documents$/))) {
     const form = await request.formData().catch(() => null);
     const file = form?.get('file');
     const name = file instanceof Blob ? ((file as File).name || 'file') : 'file';
     const doc = db.insert('ragDocuments', { datasetId: g[1], name, mediaType: (file as Blob | null)?.type ?? 'application/octet-stream', sizeBytes: (file as Blob | null)?.size ?? 0, status: 'queued', enabled: true, activeGeneration: 0, stats: { pages: 0, chunks: 0, tokens: 0 }, uploadedBy: 'Dana Ilić', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
     return HttpResponse.json([doc], { status: 201 });
   }
-  if (request.method === 'GET' && (g = m(/^\/api\/v1\/datasets\/([^/]+)\/events$/))) return openStreamResponse();
-  if (request.method === 'GET' && (g = m(/^\/api\/v1\/datasets\/([^/]+)\/documents\/([^/]+)$/))) {
+  if (request.method === 'GET' && (g = m(/^\/rag\/v1\/datasets\/([^/]+)\/events$/))) return openStreamResponse();
+  if (request.method === 'GET' && (g = m(/^\/rag\/v1\/datasets\/([^/]+)\/documents\/([^/]+)$/))) {
     const doc = db.find('ragDocuments', g[2]!);
     return doc ? HttpResponse.json(doc) : problem('studio.not_found', 'No such document.');
   }
-  if (request.method === 'GET' && (g = m(/^\/api\/v1\/datasets\/([^/]+)\/documents\/([^/]+)\/chunks$/))) {
+  if (request.method === 'GET' && (g = m(/^\/rag\/v1\/datasets\/([^/]+)\/documents\/([^/]+)\/chunks$/))) {
     const items = db.list('ragChunks').filter((c) => c.document === g![2]).map(({ document: _d, ...c }) => c);
     return HttpResponse.json({ items, nextCursor: null, total: items.length });
   }
-  if (request.method === 'GET' && (g = m(/^\/api\/v1\/datasets\/([^/]+)\/artifacts$/))) {
+  if (request.method === 'GET' && (g = m(/^\/rag\/v1\/datasets\/([^/]+)\/artifacts$/))) {
     const items = db.list('ragArtifacts').filter((a) => a.datasetId === g![1]).map(({ datasetId: _d, ...a }) => a);
     return HttpResponse.json({ items, nextCursor: null, total: items.length });
   }
-  if (request.method === 'GET' && m(/^\/api\/v1\/datasets\/([^/]+)\/artifacts\/graph$/)) {
+  if (request.method === 'GET' && m(/^\/rag\/v1\/datasets\/([^/]+)\/artifacts\/graph$/)) {
     return HttpResponse.json({ nodes: [{ id: 'n1', name: 'Refund', type: 'concept', description: '', sources: 2 }, { id: 'n2', name: 'Damage', type: 'concept', description: '', sources: 1 }, { id: 'n3', name: 'Delivery', type: 'concept', description: '', sources: 1 }], edges: [{ from: 'n2', to: 'n1', relation: 'leads to', weight: 1 }] });
   }
-  if (request.method === 'GET' && path === '/api/v1/memories') return HttpResponse.json(db.list('ragMemories'));
-  if (request.method === 'GET' && (g = m(/^\/api\/v1\/memories\/([^/]+)\/items$/))) {
+  if (request.method === 'GET' && path === '/rag/v1/memories') return HttpResponse.json(db.list('ragMemories'));
+  if (request.method === 'GET' && (g = m(/^\/rag\/v1\/memories\/([^/]+)\/items$/))) {
     const items = db.list('ragMemoryItems').filter((i) => i.memory === g![1]).map(({ memory: _m, ...i }) => i);
     return HttpResponse.json({ items, nextCursor: null, total: items.length });
   }
-  if (request.method === 'GET' && path === '/api/v1/data-sources') return HttpResponse.json(db.list('ragSources'));
-  if (request.method === 'POST' && path === '/api/v1/retrieval') {
+  if (request.method === 'GET' && path === '/rag/v1/data-sources') return HttpResponse.json(db.list('ragSources'));
+  if (request.method === 'POST' && path === '/rag/v1/retrieval') {
     const sent = await body(request) as { question?: string };
     const chunks = db.list('ragChunks').map((c, i) => ({ id: c.id, kind: 'text', text: c.text, highlightedText: null, document: c.document, documentName: db.find('ragDocuments', String(c.document))?.name ?? '', dataset: 'ds_policies', pages: c.pages, positions: [], imageRef: null, headingPath: c.headingPath, metadata: {}, sourceUrl: null, relevance: 0.9 - i * 0.2, keywordSimilarity: 0.5, semanticSimilarity: 0.8 - i * 0.1, featureBoost: 0 }));
     return HttpResponse.json({ chunks, documents: [], total: chunks.length, trace: { query: String(sent.question ?? ''), steps: [{ id: 'keyword', order: 1, durationMs: 4, candidates: 2, notes: [] }, { id: 'semantic', order: 2, durationMs: 11, candidates: 2, notes: [] }, { id: 'fusion', order: 3, durationMs: 1, candidates: 2, notes: ['weighted, keyword 0.3'] }] }, embeddingModel: 'text-embedding-3-small' });
   }
-  if (request.method === 'POST' && path === '/api/v1/retrieval/comparison') {
+  if (request.method === 'POST' && path === '/rag/v1/retrieval/comparison') {
     return HttpResponse.json({ chunks: [{ chunk: 'ch_1', text: 'Refunds are issued within 14 days of the return arriving.', documentName: 'Refund policy.pdf', firstRank: 1, secondRank: 2, delta: -1 }, { chunk: 'ch_2', text: 'Damaged items are refunded in full, including delivery.', documentName: 'Refund policy.pdf', firstRank: 2, secondRank: 1, delta: 1 }] });
   }
   void url;
@@ -1430,7 +1430,7 @@ export function createHandlers(options: MockOptions = {}): HttpHandler[] {
   return [
     http.all('*', async ({ request }) => {
       const url = new URL(request.url);
-      const context = /^\/api\/v1\/workspaces\/[^/]+\/context\/([^/]+)(\/api\/v1\/.*)$/.exec(url.pathname);
+      const context = /^\/api\/v1\/workspaces\/[^/]+\/context\/([^/]+)(\/rag\/v1\/.*)$/.exec(url.pathname);
       if (context) return forwarded(request, decodeURIComponent(context[1]!), context[2]!, url);
       const found = match(request.method, url.pathname);
       const doubled = !found && options.doubles ? double(request.method, url, request) : undefined;
