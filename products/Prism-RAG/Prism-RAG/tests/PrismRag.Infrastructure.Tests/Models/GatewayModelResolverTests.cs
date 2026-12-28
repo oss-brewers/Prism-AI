@@ -124,6 +124,25 @@ public sealed class GatewayModelResolverTests
     }
 
     [Fact]
+    public async Task A_refusal_while_the_model_answers_or_streams__passes_as_the_acquisitions_does()
+    {
+        var refusal = new Gateway.ModelCapabilityException(new Gateway.ModelRef("simulated", "chat"), Gateway.ModelCapabilities.Streaming);
+        var client = await Resolver(new FakeGateway { CallRefusal = refusal }).ChatAsync(new ModelUse(ModelFeatures.AnswersGenerate), null, Cancellation);
+
+        var answer = async () => await client.GetResponseAsync([new ChatMessage(ChatRole.User, "Hello?")], cancellationToken: Cancellation);
+        var stream = async () =>
+        {
+            await foreach (var _ in client.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "Hello?")], cancellationToken: Cancellation))
+            {
+            }
+        };
+
+        // A stream that has begun ends with a code the answer service turns into an error event, not with the gateway's own exception.
+        (await answer.Should().ThrowAsync<ModelUnavailableException>()).Which.Code.Should().Be(Gateway.GatewayErrorCodes.CapabilityMissing);
+        (await stream.Should().ThrowAsync<ModelUnavailableException>()).Which.Error.Metadata["retryable"].Should().Be(false);
+    }
+
+    [Fact]
     public void A_description_of_the_gateway__keeps_the_window_the_dimensions_and_the_capabilities()
     {
         var described = GatewayModelResolver.Describe(new Gateway.ModelDescriptor(new Gateway.ModelRef("openai", "gpt-5"), Gateway.ModelKind.Chat, Gateway.ModelCapabilities.Streaming | Gateway.ModelCapabilities.ImageInput, ContextWindow: 400_000, MaxOutputTokens: 128_000));
@@ -180,11 +199,13 @@ public sealed class GatewayModelResolverTests
 
         public Gateway.ModelException? Refusal { get; init; }
 
+        public Gateway.ModelException? CallRefusal { get; init; }
+
         public string EmbeddingModel { get; set; } = "text-embedding-3";
 
         public bool NoModels { get; init; }
 
-        public ValueTask<IChatClient> GetChatClientAsync(Gateway.ModelRequest request, CancellationToken ct) => Answer<IChatClient>(request, new NoChat());
+        public ValueTask<IChatClient> GetChatClientAsync(Gateway.ModelRequest request, CancellationToken ct) => Answer<IChatClient>(request, CallRefusal is { } refusal ? new RefusingChat(refusal) : new NoChat());
 
         public ValueTask<IEmbeddingGenerator<string, Embedding<float>>> GetEmbeddingGeneratorAsync(Gateway.ModelRequest request, CancellationToken ct) =>
             Answer<IEmbeddingGenerator<string, Embedding<float>>>(request, null!);
@@ -215,6 +236,24 @@ public sealed class GatewayModelResolverTests
         {
             public ValueTask<Gateway.RerankResponse> RerankAsync(string query, IReadOnlyList<string> documents, int? topN, CancellationToken ct) =>
                 ValueTask.FromResult(new Gateway.RerankResponse { Results = [new Gateway.RerankResult(1, 0.9)] });
+        }
+
+        private sealed class RefusingChat(Gateway.ModelException refusal) : IChatClient
+        {
+            public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) => Task.FromException<ChatResponse>(refusal);
+
+            public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+            {
+                yield return new ChatResponseUpdate(ChatRole.Assistant, "Hel");
+                await Task.Yield();
+                throw refusal;
+            }
+
+            public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+            public void Dispose()
+            {
+            }
         }
 
         private sealed class NoChat : IChatClient

@@ -43,7 +43,7 @@ public sealed partial class GatewayModelResolver(
     public async ValueTask<IChatClient> ChatAsync(ModelUse use, string? target, CancellationToken cancellationToken = default)
     {
         var request = Request(use, target, ModelKind.Chat);
-        return await CallAsync(() => gateway.GetChatClientAsync(request, cancellationToken)).ConfigureAwait(false);
+        return new RefusalTranslatingChatClient(await CallAsync(() => gateway.GetChatClientAsync(request, cancellationToken)).ConfigureAwait(false));
     }
 
     /// <inheritdoc />
@@ -200,6 +200,59 @@ public sealed partial class GatewayModelResolver(
             ? Error.NotFound(code, message)
             : retryable ? Error.DependencyFailed(code, message) : Error.Unprocessable(code, message)).WithMetadata("retryable", retryable);
         return new ModelUnavailableException(error, inner);
+    }
+
+    /// <summary>
+    /// A chat client whose calls pass the gateway's refusals as the client's acquisition does: a refusal while the model
+    /// answers or streams (a capability it lacks, a response it could not read) is a <see cref="ModelUnavailableException"/>
+    /// with its code, which the modules catch, and not an exception of the gateway's that ends a stream with no error.
+    /// </summary>
+    private sealed class RefusalTranslatingChatClient(IChatClient inner) : DelegatingChatClient(inner)
+    {
+        public override async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                return await base.GetResponseAsync(messages, options, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Gateway.ModelException refused)
+            {
+                throw Unavailable(refused.Code, refused.Message, refused.Retryable, refused);
+            }
+        }
+
+        public override async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            IAsyncEnumerator<ChatResponseUpdate> updates;
+            try
+            {
+                updates = base.GetStreamingResponseAsync(messages, options, cancellationToken).GetAsyncEnumerator(cancellationToken);
+            }
+            catch (Gateway.ModelException refused)
+            {
+                throw Unavailable(refused.Code, refused.Message, refused.Retryable, refused);
+            }
+
+            await using (updates.ConfigureAwait(false))
+            {
+                while (true)
+                {
+                    try
+                    {
+                        if (!await updates.MoveNextAsync().ConfigureAwait(false))
+                        {
+                            yield break;
+                        }
+                    }
+                    catch (Gateway.ModelException refused)
+                    {
+                        throw Unavailable(refused.Code, refused.Message, refused.Retryable, refused);
+                    }
+
+                    yield return updates.Current;
+                }
+            }
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A stored model reference in the platform's form, {Reference}, is read as {Translated}; save the setting again to write it in the gateway's form.")]

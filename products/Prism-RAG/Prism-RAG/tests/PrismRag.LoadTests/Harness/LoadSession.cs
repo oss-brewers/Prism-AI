@@ -76,7 +76,7 @@ public sealed class LoadSession : IAsyncDisposable
     public async Task<LoadWorkspace> WorkspaceAsync(string name, CancellationToken cancellationToken)
     {
         var id = Deployment.Administrator.Tenant(name);
-        var key = await AdministerAsync(HttpMethod.Post, "rag/v1/api-keys", id, new { name = $"load {name}", scopes = new[] { "datasets:read", "datasets:write" } }, cancellationToken).ConfigureAwait(false);
+        var key = await AdministerAsync(HttpMethod.Post, "rag/v1/api-keys", id, new { name = $"load {name}", scopes = new[] { "datasets:read", "datasets:write", "admin" } }, cancellationToken).ConfigureAwait(false);
         var workspace = new LoadWorkspace(this, id, key.GetProperty("key").GetProperty("id").GetString()!, key.GetProperty("secret").GetString()!);
         _workspaces.Add(workspace);
         return workspace;

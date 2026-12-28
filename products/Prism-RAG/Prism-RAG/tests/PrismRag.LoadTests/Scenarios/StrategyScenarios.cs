@@ -33,12 +33,14 @@ public sealed class CorrectiveLoadScenario(LoadEnvironment environment)
         var recorder = environment.Session.Recorder;
         var model = environment.Deployment.Model;
 
-        // Alone, one retrieval with a round asks the model three times (a grading, a rewrite, a second grading): the
-        // simulated model's answers do make the strategy correct, or the measure below would be of nothing.
+        // Alone, one retrieval with a round asks the model: a grading of what the first retrieval finds above the threshold,
+        // when it finds a passage, a rewrite, and a grading of what the rewritten query finds that was not graded already.
+        // The simulated model's grades make the strategy correct, so at least the rewrite is asked for, or the measure below
+        // would be of nothing.
         var before = model.Completions;
         var probe = await reference.Workspace.RetrieveAsync(reference.Dataset, Marked(questions[0].Text, "probe"), cancellation, "corrective", new { rounds = 1 });
         probe.Kind.Should().Be(OutcomeKind.Ok, "a corrective retrieval answers");
-        (model.Completions - before).Should().BeGreaterThanOrEqualTo(3, "the round grades, rewrites and grades again");
+        (model.Completions - before).Should().BeGreaterThanOrEqualTo(1, "the round rewrites the query, after grading whatever the first retrieval found");
 
         await environment.RunAsync(
             environment.Profile.Users,
@@ -104,8 +106,15 @@ public sealed class TemplateTestLoadScenario(LoadEnvironment environment)
             environment.Profile.Users,
             async (operation, user, iteration, token) =>
             {
+                // No test in the warm-up: it would take the minute's permits, and the measured phase would see refusals only.
+                if (operation is not null)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(1), LoadEnvironment.Time, token);
+                    return;
+                }
+
                 var sample = samples[(int)((user + iteration) % samples.Count)];
-                var outcome = await recorder.MeasureAsync(operation ?? Operation, next => reference.Workspace.TestTemplateAsync(reference.Template, sample, next), token);
+                var outcome = await recorder.MeasureAsync(Operation, next => reference.Workspace.TestTemplateAsync(reference.Template, sample, next), token);
                 if (outcome?.Kind == OutcomeKind.Throttled)
                 {
                     await Task.Delay(TimeSpan.FromSeconds(1), LoadEnvironment.Time, token);
