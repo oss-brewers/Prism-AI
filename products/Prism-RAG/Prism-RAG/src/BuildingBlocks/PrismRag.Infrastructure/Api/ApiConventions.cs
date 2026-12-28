@@ -193,10 +193,8 @@ public sealed class RateLimitingMiddleware : IMiddleware, IDisposable
         }
 
         var path = context.Request.Path;
-        return path.StartsWithSegments("/rag/v1/auth", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Authentication
-            : path.StartsWithSegments("/rag/v1/public", StringComparison.OrdinalIgnoreCase) ? EndpointClass.PublicEmbed
-            : path.StartsWithSegments("/rag/v1/hooks", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Webhook
-            : path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Inference
+        // A route of another class declares it (EndpointClassMetadata); by path only MCP is inference.
+        return path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Inference
             : EndpointClass.Management;
     }
 

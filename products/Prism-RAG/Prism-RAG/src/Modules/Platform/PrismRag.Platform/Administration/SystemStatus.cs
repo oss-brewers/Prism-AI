@@ -11,7 +11,6 @@ using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Plugins;
-using PrismRag.Platform.Endpoints;
 using PrismRag.Platform.Infrastructure;
 using AbstractHealthState = PrismRag.Abstractions.Operations.HealthState;
 using HealthReport = PrismRag.Abstractions.Operations.HealthReport;
