@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Prism.Studio.Infrastructure.Api;
 using Prism.Studio.Infrastructure.Operations;
 using Prism.Studio.Operate.Audit;
+using Prism.Studio.Operate.Evaluation;
 using Prism.Studio.Operate.Health;
 using Prism.Studio.Operate.Inbox;
 using Prism.Studio.Operate.Usage;
@@ -39,6 +40,18 @@ public static class OperateServiceCollectionExtensions
         services.TryAddScoped<UsageService>();
         services.AddEndpointModule<UsageEndpoints>();
         services.AddEndpointModule<OperateEndpoints>();
+
+        // T11.5: evaluation sets, their runs as the job evaluation-run where apps run, and the gate of a live version, which replaces T9.3's.
+        services.TryAddSingleton<EvaluationStore>();
+        services.Replace(ServiceDescriptor.Singleton<Apps.IEvaluationResults, EvaluationResults>());
+        services.TryAddSingleton(sp => new ModelGrader(sp.GetService<Planes.IModelPlane>()));
+        services.TryAddSingleton(sp => new CaseEvaluator(sp.GetService<Apps.IEvaluationCaseRunner>(), sp.GetRequiredService<ModelGrader>(), sp.GetRequiredService<TimeProvider>()));
+        services.TryAddScoped(sp => new EvaluationService(sp.GetRequiredService<EvaluationStore>(), sp.GetRequiredService<Workspaces.IWorkspaceContext>(),
+            sp.GetRequiredService<Design.IDesignDrafts>(), sp.GetRequiredService<Design.IDesignVersions>(), sp.GetRequiredService<Infrastructure.Jobs.IJobQueue>(),
+            sp.GetRequiredService<Infrastructure.Audit.IStudioAuditor>(), sp.GetRequiredService<TimeProvider>(), sp.GetService<Publishing.IDraftTests>(),
+            sp.GetService<Apps.IRunCaseSources>()));
+        services.AddEndpointModule<EvaluationEndpoints>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService, EvaluationWorker>());
         return services;
     }
 }

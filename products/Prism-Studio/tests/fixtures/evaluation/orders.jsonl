@@ -1,0 +1,3 @@
+{"id":"b1","input":"Two."}
+{"id":"b2","input":"Three.","tags":["orders"],"expect":{"status":"completed","tools":{"called":["find_order"],"notCalled":["refund_order"]},"output":{"matches":"order 7","contains":["shipped"]},"maxSteps":2}}
+{"id":"b3","input":"Où est ma commande ?","history":[{"role":"user","text":"Bonjour"},{"role":"assistant","text":"Bonjour !"}],"expect":{"endReason":"completed","citations":{"required":true},"maxCost":0.25,"maxTokens":1500}}

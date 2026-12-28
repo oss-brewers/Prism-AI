@@ -706,8 +706,8 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
       const total = Number(run.total);
       const doneCases = Math.min(total, reads);
       const finished = doneCases === total;
-      db.update('evaluationRuns', run.id, { reads, progress: doneCases / total, passed: doneCases, failed: 0, state: finished ? 'succeeded' : 'running',
-        ...(finished ? { cases: Array.from({ length: total }, (_, i) => ({ id: `c${i + 1}`, input: `Case ${i + 1}`, passed: true, score: 0.9 })) } : {}) });
+      db.update('evaluationRuns', run.id, { reads, progress: doneCases / total, passed: doneCases, failed: 0, state: finished ? 'passed' : 'running',
+        ...(finished ? { cases: Array.from({ length: total }, (_, i) => ({ id: `c${i + 1}`, input: `Case ${i + 1}`, outcome: 'passed', passed: true, score: 4.5 })) } : {}) });
     }
     const { set: _s, reads: _r2, ...view } = db.find('evaluationRuns', p.run!)!;
     return HttpResponse.json(view);
@@ -715,8 +715,13 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
   'GET /api/v1/workspaces/{workspace}/evaluation-sets/{set}/comparison': (_r, _p, url) => {
     const a = db.find('evaluationRuns', url.searchParams.get('from') ?? '');
     const b = db.find('evaluationRuns', url.searchParams.get('to') ?? '');
-    const cases = ((b?.cases ?? []) as { id: string; input: string; passed: boolean }[]).map((c) => ({ id: c.id, input: c.input, to: c.passed, from: ((a?.cases ?? []) as { id: string; passed: boolean }[]).find((x) => x.id === c.id)?.passed ?? false }));
-    return HttpResponse.json({ cases });
+    const rows = ((b?.cases ?? []) as { id: string; input: string; passed: boolean }[]).map((c) => {
+      const from = ((a?.cases ?? []) as { id: string; passed: boolean }[]).find((x) => x.id === c.id)?.passed;
+      const change = from === undefined ? 'added' : from && !c.passed ? 'regressed' : !from && c.passed ? 'fixed' : 'unchanged';
+      return { key: c.id, input: c.input, change, from, to: c.passed };
+    });
+    const rank = { regressed: 0, fixed: 1, added: 2, removed: 3, unchanged: 4 } as Record<string, number>;
+    return HttpResponse.json({ from: a?.id, to: b?.id, cases: rows.sort((x, y) => rank[x.change]! - rank[y.change]!) });
   },
   // Admin (design 12, section 6.13)
   'GET /api/v1/admin/workspaces': (_r, _p, url) => page(db.list('adminWorkspaces'), url),
@@ -1298,6 +1303,22 @@ for (const served of servedByT11_2) {
   const [method, path] = served.split(' ') as [Method, string];
   const resolver = special[served] ?? generic;
   const route = { method, path, servedBy: 'T11.2' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
+// T11.5 serves evaluation; the mock keeps answering its sets, runs and comparison in mock mode, from its seeded rows.
+const servedByT11_5 = [
+  'GET /api/v1/workspaces/{workspace}/evaluation-sets',
+  'POST /api/v1/workspaces/{workspace}/evaluation-sets',
+  'GET /api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs',
+  'POST /api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs',
+  'GET /api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs/{run}',
+  'GET /api/v1/workspaces/{workspace}/evaluation-sets/{set}/comparison',
+] as const;
+for (const served of servedByT11_5) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy: 'T11.5' } as unknown as PendingRoute;
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 

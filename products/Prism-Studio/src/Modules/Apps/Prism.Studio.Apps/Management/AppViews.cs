@@ -46,6 +46,9 @@ public sealed record AppInfoView
 
     /// <summary>Its entity tag, for <c>If-Match</c>.</summary>
     public required string Etag { get; init; }
+
+    /// <summary>The evaluation sets whose latest run against a version must have passed before the version is made live (T11.5).</summary>
+    public IReadOnlyList<Guid> EvaluationGates { get; init; } = [];
 }
 
 /// <summary>The body of <c>POST …/apps</c>.</summary>
@@ -78,6 +81,10 @@ public sealed record UpdateAppBody
 
     /// <summary>Who may use it.</summary>
     public string? Access { get; init; }
+
+    /// <summary>The evaluation sets that gate its live version, by identifier or slug, each of the app's design; an empty list removes the gate.
+    /// Changing them needs the permission to set the live version.</summary>
+    public IReadOnlyList<string>? EvaluationGates { get; init; }
 }
 
 /// <summary>The body of <c>PUT …/apps/{app}/live</c> (L09, section 3.5).</summary>

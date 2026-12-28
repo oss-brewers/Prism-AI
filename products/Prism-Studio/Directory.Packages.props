@@ -39,6 +39,8 @@
     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
     <PackageVersion Include="PrismAI.Agents.Mcp" Version="$(PrismAgentsVersion)" />
     <PackageVersion Include="PrismAI.Agents.Testing" Version="$(PrismAgentsVersion)" />
+    <!-- The evaluation form of Prism-Agents, read by Studio's tests only (T11.5): a module may not reference a component's package. -->
+    <PackageVersion Include="PrismAI.Agents.Evaluation" Version="$(PrismAgentsVersion)" />
     <!-- Hosting -->
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MsExtVersion)" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(MsExtVersion)" />

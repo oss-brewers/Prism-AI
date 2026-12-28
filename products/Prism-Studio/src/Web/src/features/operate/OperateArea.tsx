@@ -9,7 +9,8 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { api } from '@/api/client';
 import { key } from '@/api/keys';
 import { asUsagePoint, asUsageSums } from '@/api/usage';
-import type { EvaluationRun, UsageSum } from '@/api/pending';
+import type { UsageSum } from '@/api/pending';
+import { asEvaluationComparison, asEvaluationRun, asEvaluationSet, hasEnded, type EvaluationRun } from '@/api/evaluation';
 import type { components } from '@/api/schema.gen';
 import { formatDateTime, formatNumber, formatPercent, formatRelative } from '@/lib/format';
 import { atLeast, useRequiredWorkspace } from '@/lib/session';
@@ -170,19 +171,20 @@ function Audit() {
 
 function RunResults({ ws, set, run }: { ws: string; set: string; run: EvaluationRun }) {
   const { t } = useTranslation();
+  const runOf = (r: EvaluationRun) => (r.version === undefined ? t('operate.eval.runOfDraft') : t('operate.eval.runOf', { version: r.version }));
   const styles = useStyles();
   const client = useQueryClient();
   const detail = useQuery({
     queryKey: key(ws, 'evaluation', set, run.id),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs/{run}', { signal, params: { path: { workspace: ws, set, run: run.id } } })).data!,
-    refetchInterval: (q) => (q.state.data?.state === 'running' || q.state.data?.state === 'queued' ? operateTiming.pollMs : false),
+    queryFn: async ({ signal }) => asEvaluationRun((await api.GET('/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs/{run}', { signal, params: { path: { workspace: ws, set, run: run.id } } })).data!),
+    refetchInterval: (q) => (q.state.data && !hasEnded(q.state.data.state) ? operateTiming.pollMs : false),
   });
   const r = detail.data ?? run;
   if (detail.data && detail.data.state !== run.state) void client.invalidateQueries({ queryKey: key(ws, 'evaluation', set, 'runs') });
   return (
-    <section className={styles.card} aria-label={t('operate.eval.runOf', { version: r.version })}>
+    <section className={styles.card} aria-label={runOf(r)}>
       <div className={styles.item}>
-        <Text weight="semibold">{t('operate.eval.runOf', { version: r.version })}</Text>
+        <Text weight="semibold">{runOf(r)}</Text>
         {r.state === 'running' || r.state === 'queued'
           ? <ProgressBar value={r.progress} max={1} aria-label={t('operate.eval.progress')} style={{ maxWidth: 200 }} />
           : <Text>{t('operate.eval.passed', { passed: r.passed, total: r.total, percent: formatPercent(r.total ? r.passed / r.total : 0) })}</Text>}
@@ -203,40 +205,44 @@ function RunResults({ ws, set, run }: { ws: string; set: string; run: Evaluation
 
 function Evaluation() {
   const { t } = useTranslation();
+  const runOf = (r: EvaluationRun) => (r.version === undefined ? t('operate.eval.runOfDraft') : t('operate.eval.runOf', { version: r.version }));
   const styles = useStyles();
   const client = useQueryClient();
   const workspace = useRequiredWorkspace();
   const ws = workspace.slug;
-  const sets = useQuery({ queryKey: key(ws, 'evaluation', 'sets'), queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/evaluation-sets', { signal, params: { path: { workspace: ws } } })).data! });
+  const sets = useQuery({
+    queryKey: key(ws, 'evaluation', 'sets'),
+    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/evaluation-sets', { signal, params: { path: { workspace: ws } } })).data!.items.map(asEvaluationSet),
+  });
   const [chosen, setChosen] = useState<string | null>(null);
-  const set = sets.data?.items.find((s) => s.slug === chosen) ?? sets.data?.items[0];
+  const set = sets.data?.find((s) => s.slug === chosen) ?? sets.data?.[0];
   const runs = useQuery({
     queryKey: key(ws, 'evaluation', set?.slug ?? '', 'runs'),
     enabled: set !== undefined,
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs', { signal, params: { path: { workspace: ws, set: set!.slug } } })).data!,
+    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs', { signal, params: { path: { workspace: ws, set: set!.slug } } })).data!.items.map(asEvaluationRun),
   });
   const [version, setVersion] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const [compare, setCompare] = useState<{ from: string; to: string } | null>(null);
   const start = useMutation({
-    mutationFn: async () => (await api.POST('/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs', { params: { path: { workspace: ws, set: set!.slug } }, body: { version: Number(version) } })).data!,
+    mutationFn: async () => asEvaluationRun((await api.POST('/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs', { params: { path: { workspace: ws, set: set!.slug } }, body: { version: Number(version) } })).data!),
     onSuccess: (run) => { setSelected(run.id); void client.invalidateQueries({ queryKey: key(ws, 'evaluation', set!.slug, 'runs') }); },
   });
   const comparison = useQuery({
     queryKey: key(ws, 'evaluation', set?.slug ?? '', 'comparison', compare?.from ?? '', compare?.to ?? ''),
     enabled: set !== undefined && compare !== null && compare.from !== compare.to,
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/evaluation-sets/{set}/comparison', { signal, params: { path: { workspace: ws, set: set!.slug }, query: compare! } })).data!,
+    queryFn: async ({ signal }) => asEvaluationComparison((await api.GET('/api/v1/workspaces/{workspace}/evaluation-sets/{set}/comparison', { signal, params: { path: { workspace: ws, set: set!.slug }, query: compare! } })).data!),
   });
   if (sets.isPending) return <SkeletonRows rows={2} label={t('app.loading')} />;
   if (sets.error) return <ErrorState error={sets.error} />;
   if (!set) return <EmptyState title={t('operate.eval.none')} compact />;
-  const list = [...(runs.data?.items ?? [])].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  const list = [...(runs.data ?? [])].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   const current = list.find((r) => r.id === selected) ?? list[0];
   return (
     <div className={styles.grid}>
       <Card className={styles.card}>
         <Field label={t('operate.eval.set')}>
-          <Select value={set.slug} onChange={(_, d) => { setChosen(d.value); setSelected(null); setCompare(null); }}>{sets.data!.items.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</Select>
+          <Select value={set.slug} onChange={(_, d) => { setChosen(d.value); setSelected(null); setCompare(null); }}>{sets.data!.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</Select>
         </Field>
         <Caption1>{t('operate.eval.setLine', { design: set.design, cases: set.cases })}</Caption1>
         {atLeast(workspace.role, 'builder') && (
@@ -248,15 +254,15 @@ function Evaluation() {
         <ul className={styles.list} aria-label={t('operate.eval.runs')}>
           {list.map((r) => (
             <li key={r.id} className={styles.item}>
-              <Button appearance={r.id === current?.id ? 'secondary' : 'subtle'} onClick={() => setSelected(r.id)}>{t('operate.eval.runOf', { version: r.version })}</Button>
-              <Caption1>{r.state === 'succeeded' ? `${r.passed}/${r.total}` : t(`operate.eval.state.${r.state}`)} · {formatRelative(r.startedAt)}</Caption1>
+              <Button appearance={r.id === current?.id ? 'secondary' : 'subtle'} onClick={() => setSelected(r.id)}>{runOf(r)}</Button>
+              <Caption1>{r.state === 'passed' || r.state === 'failed' ? `${r.passed}/${r.total} · ${t(`operate.eval.state.${r.state}`)}` : t(`operate.eval.state.${r.state}`)} · {formatRelative(r.startedAt)}</Caption1>
             </li>
           ))}
         </ul>
         {list.length >= 2 && (
           <div className={styles.filters}>
-            <Field label={t('operate.eval.compareFrom')}><Select value={compare?.from ?? list[1]!.id} onChange={(_, d) => setCompare({ from: d.value, to: compare?.to ?? list[0]!.id })}>{list.map((r) => <option key={r.id} value={r.id}>{t('operate.eval.runOf', { version: r.version })}</option>)}</Select></Field>
-            <Field label={t('operate.eval.compareTo')}><Select value={compare?.to ?? list[0]!.id} onChange={(_, d) => setCompare({ from: compare?.from ?? list[1]!.id, to: d.value })}>{list.map((r) => <option key={r.id} value={r.id}>{t('operate.eval.runOf', { version: r.version })}</option>)}</Select></Field>
+            <Field label={t('operate.eval.compareFrom')}><Select value={compare?.from ?? list[1]!.id} onChange={(_, d) => setCompare({ from: d.value, to: compare?.to ?? list[0]!.id })}>{list.map((r) => <option key={r.id} value={r.id}>{runOf(r)}</option>)}</Select></Field>
+            <Field label={t('operate.eval.compareTo')}><Select value={compare?.to ?? list[0]!.id} onChange={(_, d) => setCompare({ from: compare?.from ?? list[1]!.id, to: d.value })}>{list.map((r) => <option key={r.id} value={r.id}>{runOf(r)}</option>)}</Select></Field>
             <Button onClick={() => setCompare({ from: compare?.from ?? list[1]!.id, to: compare?.to ?? list[0]!.id })}>{t('operate.eval.compare')}</Button>
           </div>
         )}
@@ -265,7 +271,7 @@ function Evaluation() {
             {comparison.data.cases.map((c) => (
               <li key={c.id} className={styles.item}>
                 <Text>{c.input}</Text>
-                <Caption1>{c.from === c.to ? t('operate.eval.same', { result: c.to ? t('operate.eval.pass') : t('operate.eval.fail') }) : c.to ? t('operate.eval.nowPasses') : t('operate.eval.nowFails')}</Caption1>
+                <Caption1>{c.change === 'regressed' ? t('operate.eval.nowFails') : c.change === 'fixed' ? t('operate.eval.nowPasses') : c.change === 'unchanged' ? t('operate.eval.same', { result: c.to ? t('operate.eval.pass') : t('operate.eval.fail') }) : t(`operate.eval.change.${c.change === 'added' ? 'added' : 'removed'}`)}</Caption1>
               </li>
             ))}
           </ul>

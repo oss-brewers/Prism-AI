@@ -35,6 +35,7 @@ internal sealed record AppRecord(App App, string? DesignSlug, string? DesignKind
         Access = AppKinds.Name(App.Access),
         UpdatedAt = App.UpdatedAt,
         Etag = Etag,
+        EvaluationGates = Gates,
     };
 }
 
@@ -204,7 +205,8 @@ internal static class AppRecords
 /// <summary>The apps of a workspace (T9.3; design 08, section 2.4): listed with their live version, the latest version of their design and whether
 /// they differ; read; made for a design; renamed, disabled and enabled, given another access; deleted. Each is checked against the app's
 /// permissions and grants (L08, section 3.2); a change of access, a disabling and a deletion are audited.</summary>
-public sealed class AppService(StudioDataSource source, IWorkspaceContext context, IPermissionService permissions, IAppStore apps, IDesignDrafts designs, TimeProvider time)
+public sealed class AppService(StudioDataSource source, IWorkspaceContext context, IPermissionService permissions, IAppStore apps, IDesignDrafts designs, TimeProvider time,
+    IEvaluationResults? evaluations = null)
 {
     /// <summary>The apps the caller may see, by slug.</summary>
     public async Task<Result<Prism.Studio.Kernel.Paging.Page<AppInfoView>>> ListAsync(string? cursor, int limit, CancellationToken ct)
@@ -315,22 +317,43 @@ public sealed class AppService(StudioDataSource source, IWorkspaceContext contex
     /// <summary>The audit action of a change of who may use an app (L08, section 7).</summary>
     public const string AccessChangedAction = "studio.app.access_changed";
 
+    /// <summary>The audit action of a change of the evaluation sets that gate an app's live version (T11.5).</summary>
+    public const string GatesChangedAction = "studio.app.gates_changed";
+
     /// <summary>Renames an app, disables or enables it, or changes who may use it. The live version is not touched: it changes only through
     /// <c>PUT …/live</c>, so that a rename never undoes a version made live meanwhile.</summary>
     public async Task<Result<AppInfoView>> UpdateAsync(string app, UpdateAppBody? body, CancellationToken ct)
     {
-        if (body is null || (body.Name is null && body.Enabled is null && body.Access is null))
+        if (body is null || (body.Name is null && body.Enabled is null && body.Access is null && body.EvaluationGates is null))
         {
-            return AppRecords.Field("name", "Send a name, enabled or access.");
+            return AppRecords.Field("name", "Send a name, enabled, access or evaluationGates.");
         }
 
-        var found = await AppRecords.RequireAsync(source, context, permissions, app, Permission.Edit, ct);
+        var found = await AppRecords.RequireAsync(source, context, permissions, app, body.EvaluationGates is null ? Permission.Edit : Permission.SetLive, ct);
         if (!found.IsSuccess)
         {
             return found.Error!;
         }
 
+        if (body.EvaluationGates is not null && (body.Name is not null || body.Enabled is not null || body.Access is not null)
+            && !await permissions.CheckAsync(context.RequirePrincipal(), Permission.Edit, AppResources.Of(found.Value!.App), ct))
+        {
+            return AppRecords.Forbidden(AppRecords.NameOf(Permission.Edit));
+        }
+
         var current = found.Value!.App;
+        var gates = found.Value.Gates;
+        if (body.EvaluationGates is { } named)
+        {
+            var resolved = await GatesAsync(current, named, ct);
+            if (!resolved.IsSuccess)
+            {
+                return resolved.Error!;
+            }
+
+            gates = resolved.Value!;
+        }
+
         var now = AppRecords.Micro(time.GetUtcNow());
         var name = current.Name;
         if (body.Name is not null)
@@ -360,14 +383,24 @@ public sealed class AppService(StudioDataSource source, IWorkspaceContext contex
                 return StudioErrors.Create(StudioErrors.NotFound, "There is no such app.");
             }
 
-            await using (var update = tx.Command("UPDATE prism_studio.apps SET name = @name, state = @state, access = @access, updated_at = @at WHERE id = @id"))
+            await using (var update = tx.Command("UPDATE prism_studio.apps SET name = @name, state = @state, access = @access, evaluation_gates = @gates, updated_at = @at WHERE id = @id"))
             {
                 update.Parameters.AddWithValue("id", current.Id);
                 update.Parameters.AddWithValue("name", name);
                 update.Parameters.AddWithValue("state", disabled ? "disabled" : "enabled");
                 update.Parameters.AddWithValue("access", AppKinds.Name(access));
+                update.Parameters.AddWithValue("gates", gates.ToArray());
                 update.Parameters.AddWithValue("at", now);
                 await update.ExecuteNonQueryAsync(ct);
+            }
+
+            if (!gates.SequenceEqual(before.Gates))
+            {
+                await AppRecords.AuditAsync(tx, principal, GatesChangedAction, current.Id, new Dictionary<string, string>
+                {
+                    ["from"] = string.Join(',', before.Gates.Select(g => g.ToString("D"))),
+                    ["to"] = string.Join(',', gates.Select(g => g.ToString("D"))),
+                }, now, ct);
             }
 
             if (disabled != before.App.Disabled)
@@ -385,6 +418,39 @@ public sealed class AppService(StudioDataSource source, IWorkspaceContext contex
         }
 
         return (await AppRecords.FindAsync(source, principal.Workspace, current.Id.ToString(), ct))!.View();
+    }
+
+    // The sets an app names in its gate: each one of the workspace's, of the app's design, named once.
+    private async Task<Result<IReadOnlyList<Guid>>> GatesAsync(App app, IReadOnlyList<string> named, CancellationToken ct)
+    {
+        var names = named.Select(n => n?.Trim() ?? string.Empty).ToList();
+        if (names.Count > 20 || names.Any(n => n.Length is 0 or > 100))
+        {
+            return AppRecords.Field("evaluationGates", "evaluationGates names at most 20 evaluation sets, each by its identifier or slug.");
+        }
+
+        var found = names.Count == 0 || evaluations is null ? [] : await evaluations.FindSetsAsync(app.Workspace, names, ct);
+        var gates = new List<Guid>();
+        foreach (var name in names)
+        {
+            var set = found.FirstOrDefault(s => s.Slug == name || (Guid.TryParse(name, out var id) && s.Id == id));
+            if (set is null)
+            {
+                return AppRecords.Field("evaluationGates", $"There is no evaluation set '{name}'.");
+            }
+
+            if (set.Design != app.DesignId)
+            {
+                return AppRecords.Field("evaluationGates", $"The evaluation set '{set.Slug}' evaluates another design than the app's.");
+            }
+
+            if (!gates.Contains(set.Id))
+            {
+                gates.Add(set.Id);
+            }
+        }
+
+        return Result.Success<IReadOnlyList<Guid>>(gates);
     }
 
     /// <summary>Deletes an app, with its sessions and the history of its live version. The records of its runs stay, for the audit of what ran.</summary>

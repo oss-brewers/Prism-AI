@@ -122,7 +122,26 @@ public sealed record StartedRun(RunId Run, Guid? Session, RunComponent Component
 /// <param name="Design">The design.</param>
 /// <param name="Entry">The test publication's entry.</param>
 /// <param name="Text">The message.</param>
-public sealed record DesignTestRun(Principal Principal, Guid Design, ArtefactRef Entry, string Text);
+public sealed record DesignTestRun(Principal Principal, Guid Design, ArtefactRef Entry, string Text)
+{
+    /// <summary>Test from the canvas, or the run of an evaluation's case (T11.5).</summary>
+    public RunMode Mode { get; init; } = RunMode.Test;
+
+    /// <summary>The editor, or an evaluation.</summary>
+    public RunTrigger Trigger { get; init; } = RunTrigger.Editor;
+
+    /// <summary>The conversation before the message, oldest first.</summary>
+    public IReadOnlyList<EvaluationTurn> History { get; init; } = [];
+
+    /// <summary>The design's version the entry is of; null for a draft's test publication.</summary>
+    public Guid? DesignVersion { get; init; }
+
+    /// <summary>The version's number.</summary>
+    public int? Version { get; init; }
+
+    /// <summary>A key that, seen before for the design, returns the run it started instead of starting another.</summary>
+    public string? IdempotencyKey { get; init; }
+}
 
 /// <summary>Starts runs of apps (L07, section 1).</summary>
 public interface IAppRunner
@@ -491,7 +510,17 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         }
 
         var run = RunId.New(time);
-        if (request.Entry.Kind == ArtefactKind.Workflow)
+        var component = request.Entry.Kind == ArtefactKind.Workflow ? RunComponent.Workflow : RunComponent.Agents;
+        if (request.IdempotencyKey is { } key)
+        {
+            var claim = await idempotency.ClaimAsync(workspace, $"design.run:{request.Design:N}", key, key, run, ct);
+            if (claim.Existing is { } existing)
+            {
+                return new StartedRun(existing.Run, null, component) { Duplicate = true, Principal = request.Principal };
+            }
+        }
+
+        if (component == RunComponent.Workflow)
         {
             return await StartFlowTestAsync(request, run, ct);
         }
@@ -499,9 +528,11 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         var link = new RunLink(run, workspace, RunComponent.Agents, run.Value)
         {
             Design = request.Design,
+            DesignVersion = request.DesignVersion,
+            Version = request.Version,
             Artefact = request.Entry,
-            Mode = RunMode.Test,
-            Trigger = RunTrigger.Editor,
+            Mode = request.Mode,
+            Trigger = request.Trigger,
             StartedByKind = request.Principal.Kind.ToString().ToLowerInvariant(),
             StartedBy = request.Principal.Subject,
             StartedAt = time.GetUtcNow(),
@@ -509,18 +540,26 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         await links.BeginAsync(link, null, null, ct);
         try
         {
+            var metadata = new Dictionary<string, string>
+            {
+                ["prism.studio.design"] = request.Design.ToString(),
+                ["prism.studio.mode"] = AppKinds.Name(request.Mode),
+                ["prism.studio.trigger"] = AppKinds.Name(request.Trigger),
+            };
+            if (request.Version is { } number)
+            {
+                metadata["prism.studio.version"] = number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+
             await agents.StartRunAsync(request.Principal, new AgentRunStart(request.Entry.Name, request.Entry.Version, run)
             {
-                Input = [new ChatMessage(ChatRole.User, request.Text)],
+                Input = [.. request.History.Select(t => new ChatMessage(t.Role switch { "assistant" => ChatRole.Assistant, "system" => ChatRole.System, _ => ChatRole.User }, t.Text)),
+                    new ChatMessage(ChatRole.User, request.Text)],
                 Session = "ses_" + Guid.CreateVersion7(time.GetUtcNow()).ToString("N"),
                 IdempotencyKey = run.Value,
                 User = request.Principal.Kind == PrincipalKind.User ? request.Principal.Subject : null,
-                Metadata = new Dictionary<string, string>
-                {
-                    ["prism.studio.design"] = request.Design.ToString(),
-                    ["prism.studio.mode"] = AppKinds.Name(RunMode.Test),
-                    ["prism.studio.trigger"] = AppKinds.Name(RunTrigger.Editor),
-                },
+                Detached = request.Mode == RunMode.Evaluation,
+                Metadata = metadata,
             }, ct);
         }
         catch (PlaneException failure)
@@ -544,9 +583,11 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         var link = new RunLink(run, workspace, RunComponent.Workflow, run.Value)
         {
             Design = request.Design,
+            DesignVersion = request.DesignVersion,
+            Version = request.Version,
             Artefact = request.Entry,
-            Mode = RunMode.Test,
-            Trigger = RunTrigger.Editor,
+            Mode = request.Mode,
+            Trigger = request.Trigger,
             StartedByKind = request.Principal.Kind.ToString().ToLowerInvariant(),
             StartedBy = request.Principal.Subject,
             StartedAt = time.GetUtcNow(),
@@ -556,7 +597,15 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         {
             var started = await runs.StartAsync(request.Principal, new FlowRunStart(request.Entry.Name, request.Entry.Version, run)
             {
-                Context = JsonSerializer.SerializeToElement(new { query = request.Text, userId = request.Principal.Kind == PrincipalKind.User ? request.Principal.Subject : null }, ContextJson),
+                Context = request.History.Count == 0
+                    ? JsonSerializer.SerializeToElement(new { query = request.Text, userId = request.Principal.Kind == PrincipalKind.User ? request.Principal.Subject : null }, ContextJson)
+                    : JsonSerializer.SerializeToElement(new
+                    {
+                        query = request.Text,
+                        history = request.History.Select(t => new { role = t.Role, content = t.Text }).ToList(),
+                        conversationTurns = request.History.Count(t => t.Role == "user"),
+                        userId = request.Principal.Kind == PrincipalKind.User ? request.Principal.Subject : null,
+                    }, ContextJson),
                 Initiator = request.Principal.Subject,
             }, ct);
             await links.SetComponentRefAsync(workspace, run, started.InstanceId, ct);

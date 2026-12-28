@@ -68,6 +68,12 @@ public static class AppsServiceCollectionExtensions
         // The runs the inbox's items wait in (T11.2).
         services.TryAddSingleton<IInboxRuns, Stores.PostgreSqlInboxRuns>();
 
+        // The cases of evaluation sets as runs, and what a run gives a new case (T11.5).
+        services.TryAddSingleton<IEvaluationCaseRunner>(sp => new Running.EvaluationCaseRunner(sp.GetRequiredService<Running.AppRunner>(), sp.GetRequiredService<IAgentPlane>(),
+            sp.GetRequiredService<IRunLinkStore>(), sp.GetRequiredService<TimeProvider>(), sp.GetService<IRunPlane>()));
+        services.TryAddSingleton<IRunCaseSources>(sp => new Running.RunCaseSources(sp.GetRequiredService<IRunLinkStore>(), sp.GetRequiredService<ISessionStore>(),
+            sp.GetRequiredService<IAgentPlane>(), sp.GetService<IRunPlane>()));
+
         // The runs the gateway's ledger names, for usage by app and by design (T11.3).
         services.TryAddSingleton<IUsageRuns, Stores.PostgreSqlUsageRuns>();
 

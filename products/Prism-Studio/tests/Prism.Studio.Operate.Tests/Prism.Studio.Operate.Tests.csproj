@@ -1,6 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <!-- The component's own reader of evaluation sets, to check that Studio's export reads back unchanged (T11.5). -->
+    <PackageReference Include="PrismAI.Agents.Evaluation" />
+    <None Include="..\fixtures\evaluation\**\*" Link="fixtures\evaluation\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Operate\Prism.Studio.Operate\Prism.Studio.Operate.csproj" />

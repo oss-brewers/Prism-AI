@@ -190,27 +190,6 @@ export interface UsageSum {
   unpricedCalls: number;
 }
 
-export interface EvaluationSet {
-  id: string;
-  slug: string;
-  name: string;
-  design: string;
-  cases: number;
-  lastRun?: { id: string; version: number; passed: number; total: number; at: string };
-}
-
-export interface EvaluationRun {
-  id: string;
-  version: number;
-  state: 'queued' | 'running' | 'succeeded' | 'failed';
-  progress: number;
-  passed: number;
-  failed: number;
-  total: number;
-  startedAt: string;
-  cases?: { id: string; input: string; expected?: string; output?: string; passed: boolean; score?: number; note?: string }[];
-}
-
 /** A workspace as the operator sees it (design 12, section 6.13). */
 export interface AdminWorkspace {
   slug: string;
@@ -561,25 +540,7 @@ export interface pendingPaths {
 
   // Apps and runs (design 08, section 2.4)
 
-  // Operate (design 08, section 2.5); usage is served from T11.3
-  '/api/v1/workspaces/{workspace}/evaluation-sets': {
-    parameters: Params<Ws>;
-    get: Read<Params<Ws>, Page<EvaluationSet>>;
-    post: Write<Params<Ws>, { name: string; design: string }, EvaluationSet, 201>;
-  };
-  '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs': {
-    parameters: Params<Ws & { set: string }>;
-    get: Read<Params<Ws & { set: string }>, Page<EvaluationRun>>;
-    post: Write<Params<Ws & { set: string }>, { version: number }, EvaluationRun, 202>;
-  };
-  '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs/{run}': {
-    parameters: Params<Ws & { set: string; run: string }>;
-    get: Read<Params<Ws & { set: string; run: string }>, EvaluationRun>;
-  };
-  '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/comparison': {
-    parameters: Params<Ws & { set: string }, { from: string; to: string }>;
-    get: Read<Params<Ws & { set: string }, { from: string; to: string }>, { cases: { id: string; input: string; from: boolean; to: boolean }[] }>;
-  };
+  // Operate (design 08, section 2.5): usage is served from T11.3, evaluation from T11.5
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
@@ -605,12 +566,6 @@ export const pendingRoutes = [
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings/{binding}:check', servedBy: 'T10.1' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets', servedBy: 'T11.5' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/evaluation-sets', servedBy: 'T11.5' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs', servedBy: 'T11.5' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs', servedBy: 'T11.5' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs/{run}', servedBy: 'T11.5' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/comparison', servedBy: 'T11.5' },
 ] as const satisfies readonly PendingRoute[];
 
 // The compiler holds the list and the interface in step: every (method, path) of one is in the other.

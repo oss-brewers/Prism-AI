@@ -1,0 +1,29 @@
+{
+  // The evaluation set of the support agent: each case a question, and what a good run does (design 13, section 7).
+  "name": "support-orders",
+  "agent": "support",
+  "cases": [
+    {
+      "id": "refund-broken-order",
+      "input": "Order 42 arrived broken. Please refund it.",
+      "tags": ["refunds"],
+      "expect": {
+        "status": "completed",
+        "tools": { "called": ["find_order", "refund_order"], "order": ["find_order", "refund_order"] },
+        "output": { "contains": ["refunded"] },
+        "maxSteps": 3
+      }
+    },
+    {
+      "id": "where-is-my-order",
+      "input": "Where is order 7?",
+      "tags": ["status"],
+      "expect": {
+        "status": "completed",
+        "tools": { "called": ["find_order"], "notCalled": ["refund_order"] },
+        "output": { "matches": "order 7", "contains": ["shipped"] },
+        "maxSteps": 2
+      }
+    }
+  ]
+}

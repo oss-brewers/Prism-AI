@@ -1,0 +1,15 @@
+{
+  // A comment and a trailing comma are allowed.
+  "name": "refunds", "agent": "support", "graders": ["relevance", "Coherence"],
+  "cases": [{
+    "id": "refund-1", "input": "Refund order 42.", "tags": ["refunds", "money"],
+    "history": [{"role": "user", "text": "I bought order 42."}, {"role": "assistant", "text": "Noted."}, {"role": "system", "text": "Be brief."}],
+    "expect": {
+      "status": "completed", "endReason": "step_limit",
+      "tools": {"called": ["refund_order"], "notCalled": ["delete_order"], "order": ["find_order", "refund_order"]},
+      "output": {"equals": "Done.", "contains": ["refund"], "matches": "\\d+", "schema": {"type": "object"}},
+      "citations": {"required": true, "sources": ["https://example.com"]},
+      "maxCost": 0.5, "maxSteps": 4, "maxTokens": 2000,
+    },
+  }],
+}

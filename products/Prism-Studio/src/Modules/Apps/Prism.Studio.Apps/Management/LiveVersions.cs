@@ -11,29 +11,6 @@ using Prism.Studio.Workspaces.Policy;
 
 namespace Prism.Studio.Apps.Management;
 
-/// <summary>The latest run of an evaluation set against an app's version: whether it passed, and its result in words.</summary>
-/// <param name="Passed">Whether the run passed the set's threshold.</param>
-/// <param name="Result">Its result, such as <c>82% of the 90% required</c>.</param>
-public sealed record EvaluationOutcome(bool Passed, string Result)
-{
-    /// <summary>The evaluation run.</summary>
-    public string? Run { get; init; }
-}
-
-/// <summary>The results of evaluation sets, as the gate of a live version reads them. The sets and their runs arrive with T11.5.</summary>
-public interface IEvaluationResults
-{
-    /// <summary>The latest run of a set against a version of an app; null when there is none.</summary>
-    ValueTask<EvaluationOutcome?> LatestAsync(WorkspaceId workspace, Guid set, Guid app, int version, CancellationToken ct);
-}
-
-/// <summary>No evaluation runs, until T11.5: a set an app names has no run against any version, so it holds the gate shut.</summary>
-public sealed class NoEvaluationResults : IEvaluationResults
-{
-    /// <inheritdoc />
-    public ValueTask<EvaluationOutcome?> LatestAsync(WorkspaceId workspace, Guid set, Guid app, int version, CancellationToken ct) => ValueTask.FromResult<EvaluationOutcome?>(null);
-}
-
 /// <summary>What setting a live version came to: the app, applied; or a change that waits for a second approver.</summary>
 /// <param name="App">The app, when the change was applied.</param>
 /// <param name="Pending">The pending change, when it waits.</param>

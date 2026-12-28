@@ -1453,6 +1453,7 @@
       "run": "Run",
       "runs": "Runs",
       "runOf": "Run of version {{version}}",
+      "runOfDraft": "Run of the draft",
       "progress": "Progress",
       "passed": "{{passed}} of {{total}} passed ({{percent}})",
       "cases": "Cases",
@@ -1461,8 +1462,13 @@
       "state": {
         "queued": "Queued",
         "running": "Running",
-        "succeeded": "Finished",
-        "failed": "Failed"
+        "passed": "Passed",
+        "failed": "Failed",
+        "cancelled": "Cancelled"
+      },
+      "change": {
+        "added": "New case",
+        "removed": "No longer in the set"
       },
       "compareFrom": "Compare",
       "compareTo": "with",

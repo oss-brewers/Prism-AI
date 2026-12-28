@@ -82,6 +82,16 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         // The retention and a person's requests (T11.6).
         [$"PUT {Ws}/retention"] = ("studio.retention.changed", null),
         [$"POST {Ws}/privacy/requests"] = ("studio.privacy.requested", null),
+        // Evaluation sets, their cases and runs, and the gate of an app's live version (T11.5).
+        [$"POST {Ws}/evaluation-sets"] = ("studio.evaluation.set_created", null),
+        [$"PATCH {Ws}/evaluation-sets/{{set}}"] = ("studio.evaluation.set_changed", null),
+        [$"DELETE {Ws}/evaluation-sets/{{set}}"] = ("studio.evaluation.set_deleted", null),
+        [$"POST {Ws}/evaluation-sets/{{set}}/cases"] = ("studio.evaluation.cases_changed", null),
+        [$"DELETE {Ws}/evaluation-sets/{{set}}/cases/{{key}}"] = ("studio.evaluation.cases_changed", null),
+        [$"POST {Ws}/evaluation-sets/{{set}}/cases:import"] = ("studio.evaluation.cases_changed", null),
+        [$"POST {Ws}/evaluation-sets/{{set}}/cases:from-run"] = ("studio.evaluation.cases_changed", null),
+        [$"POST {Ws}/evaluation-sets/{{set}}/runs"] = ("studio.evaluation.run_started", null),
+        [$"POST {Ws}/evaluation-sets/{{set}}/runs/{{run:guid}}:cancel"] = ("studio.evaluation.run_cancelled", null),
         // A person's own notifications of the inbox (T11.2).
         [$"POST {Ws}/notifications:read"] = (null, "a person marks their own notifications seen, which changes nothing anyone else sees"),
         [$"PUT {Ws}/notifications/settings"] = (null, "a person's own choice of whether the inbox emails them"),

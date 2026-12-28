@@ -91,6 +91,15 @@ public static class PermissionMap
             [Workflow] = Set(["prism.workflow.erase"]),
             [Rag] = Set([]),
         }.ToFrozenDictionary(),
+        // The cases of an evaluation (T11.5): runs started, read with their content and cancelled for the person who started the evaluation, whose
+        // subject the runs carry, and no more than that.
+        ["evaluation"] = new Dictionary<string, FrozenSet<string>>
+        {
+            [Agents] = Set(["runs.start", "runs.read", "runs.read_content", "runs.cancel"]),
+            [Gateway] = Set([]),
+            [Workflow] = Set([]),
+            [Rag] = Set([]),
+        }.ToFrozenDictionary(),
     }.ToFrozenDictionary();
 
     /// <summary>The components.</summary>
@@ -114,7 +123,7 @@ public static class PermissionMap
     };
 
     /// <summary>A system call's permissions in one component, by its reason: <c>provisioning</c>, <c>offboarding</c>, <c>scheduler</c>, <c>retention</c>,
-    /// <c>catalogue</c>, <c>operator</c>.</summary>
+    /// <c>catalogue</c>, <c>operator</c>, <c>evaluation</c>.</summary>
     public static IReadOnlySet<string> ForSystem(string reason, string component) =>
         Systems.TryGetValue(reason, out var byComponent) && byComponent.TryGetValue(component, out var set)
             ? set
