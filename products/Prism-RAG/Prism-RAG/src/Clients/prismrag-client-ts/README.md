@@ -2,7 +2,7 @@
 
 The TypeScript client of the Prism-RAG API, for browsers and Node.js 22 or later: the types of every route, generated
 from the API's OpenAPI description, a typed fetch client, a reader of server-sent events, and helpers for the common
-tasks of an integration (FR-API-031). The Prism-RAG web client is built on it.
+tasks of an integration.
 
 ```sh
 npm install @prismrag/client
@@ -10,8 +10,9 @@ npm install @prismrag/client
 
 ## Connect
 
-Create an API key in the web client or with `prism-rag key create`, and keep it in configuration or an environment
-variable: never in the code. A key belongs to one workspace; a session's caller names one with `workspace`.
+Create an API key over the API or with `prism-rag key create`, and keep it in configuration or an environment variable:
+never in the code. A key acts in its tenant, as the subject that made it; a token of the deployment's identity provider
+works the same way.
 
 ```ts
 import { createPrismRag } from '@prismrag/client';
@@ -61,8 +62,9 @@ API, such as a dataset's progress, and resumes it with `Last-Event-ID` when its 
 
 ## Quick start
 
-`docs/samples/typescript/quickstart.ts` in the repository uploads a document, waits for its ingestion and asks about it
-in 22 lines: `node quickstart.ts <dataset-id> <assistant-id> <file>`, with `PRISM_RAG_URL` and `PRISM_RAG_API_KEY` set.
+`docs/samples/typescript/quickstart.ts` in the repository uploads a document, waits for its ingestion, retrieves passages
+and streams a cited answer in 28 lines: `node quickstart.ts <dataset-id> <file>`, with `PRISM_RAG_URL` and
+`PRISM_RAG_API_KEY` set.
 
 ## Licence
 

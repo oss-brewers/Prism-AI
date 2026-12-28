@@ -93,6 +93,7 @@ $targets = [ordered]@{
     'evidence-pack'    = @{ Does = 'Assemble the compliance evidence pack under artifacts/evidence-pack from the release commit (Docker)'; From = 'WP-10.7' }
     'release-notes'    = @{ Does = 'Write the release notes from the changes since the previous release tag'; From = 'WP-9.12' }
     'docs-build'       = @{ Does = 'Render the documentation site into artifacts/docs-site'; From = 'WP-9.12' }
+    'api-reference'    = @{ Does = 'Render docs/reference/api.md from openapi/v1.json and the MCP tools (-Check verifies it)'; From = 'C7.5' }
     'layout-assets'    = @{ Does = 'Install the default layout model pack and the fonts of the layout page set in .layout/'; From = 'WP-5.2' }
     'deploy-assets'    = @{ Does = 'Generate Kubernetes assets and validate the Compose files'; From = 'WP-9.7' }
     'verify'           = @{ Does = 'format, web-lint, build, status, deps-check and the contract checks'; From = 'WP-0.1' }

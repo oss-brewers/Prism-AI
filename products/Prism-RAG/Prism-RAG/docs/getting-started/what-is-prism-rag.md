@@ -1,99 +1,76 @@
 # What is Prism-RAG?
 
-**Level:** Beginner · **Status:** The platform core is available now; the knowledge and agent features described here are designed and arrive from release R1 onwards (see [What works today](../current-status.md))
+**Level:** Beginner · **Status:** Phases C0 to C6 of the context layer are built; phase C7 (one baseline, deployment assets, the requirement suites, these documents and release 1.0) is under way (see [What works today](../current-status.md))
 
 ## In short
 
-Prism-RAG lets an organisation ask questions of its own documents and get answers it can check. It reads your files, breaks them into well-formed passages, and indexes them for search. When someone asks a question, it finds the passages that matter and gives them to a language model. The model writes an answer, and every claim links back to the page and passage it came from. On top of that you can build agents: multi-step workflows that search, call tools, run code and ask a person for approval. You run it yourself, on your own servers or cloud, and you can swap out any part of it.
+Prism-RAG is the **context and knowledge layer** of the Prism AI suite: the backend on which retrieval-augmented generation, GraphRAG, corrective RAG and agentic RAG are built. It gets an organisation's content in, understands it under **templates** that name **skills** and supporting functions, and serves what it knows as ranked passages, as a graph, as memory, or as an answer that cites its sources.
+
+It is a backend and nothing more. It has an API, an MCP server and clients, and no screen, no agent, no workflow, no model gateway and no user accounts. Every model comes from Prism Gateway. Prism AI Studio is where people work with it; Prism-Agents and Prism AI Workflow call it for evidence; your own application can call it, or carry it inside.
 
 ## The problem it solves
 
-Language models such as GPT, Gemini, Llama or Mistral write fluent answers, but they know nothing about *your* contracts, manuals, tickets or policies. Ask them anyway and they may invent a plausible answer. Pasting whole documents into a chat does not scale, and nobody can verify the result.
+Language models write fluent answers but know nothing about *your* contracts, manuals, tickets or policies, and an answer nobody can trace to a source is not acted on. Building a knowledge layer that holds up runs into the same problems every time:
 
-Teams that try to build an assistant over their own documents keep running into the same problems:
-
-1. **Extraction quality decides answer quality.** Pulling plain text out of a scanned, multi-column PDF loses the tables, the headings and the reading order. No clever prompt recovers them.
-2. **One way of splitting documents does not fit all.** A contract, a product manual, a FAQ sheet and a price list need different rules.
-3. **Answers must be verifiable.** People will not act on an answer they cannot trace to a source.
-4. **Hard questions need more than one search.** "Compare our 2024 and 2025 travel policies" needs planning and several lookups.
-5. **Knowledge goes stale.** Content lives in other systems (shared drives, wikis, mailboxes) and must be kept in sync, deletions included.
-6. **Assistants turn into workflows.** Real use cases need branching, tools, code, approvals and chat-platform integration.
-7. **Lock-in is expensive.** Model vendors and databases change faster than applications do.
-8. **.NET organisations had no native option.** Platforms in this category are written for Python or Go operations teams.
-
-Prism-RAG is designed to answer each of these.
+1. **Extraction quality decides answer quality.** A scanned, multi-column PDF loses its tables, headings and reading order to naive text extraction.
+2. **One way of reading documents does not fit all.** A contract, a manual, an FAQ and a price list need different rules, and what is extracted from them differs by domain.
+3. **Answers must be verifiable.** Every statement should point at the passage, page and position that supports it.
+4. **Hard questions need more than one search**: about entities and their relations, about a whole corpus, or about something a first search missed.
+5. **Knowledge goes stale.** Content lives in other systems and must be kept in sync, deletions and permissions included.
+6. **Access must follow the source.** A document a user may not read at its source must not reach them through an answer.
+7. **Lock-in is expensive.** Models, search stores and storage change faster than applications do.
 
 ## What "RAG" means
 
-**RAG** stands for *retrieval-augmented generation*: before the model *generates* an answer, the platform *retrieves* relevant passages from your content and *augments* the model's instructions with them. The model is told to answer only from those passages and to cite them.
+**RAG** is *retrieval-augmented generation*: before a model *generates* an answer, the passages that bear on the question are *retrieved* from your content and *augment* its instructions. The model is told to answer from those passages and to cite them.
 
 ![What "RAG" means](images/rag-means.svg)
 
-- **Parsing** turns a file into structured text: paragraphs, headings, tables, figures, page positions.
-- **Chunking** cuts the text into passages (*chunks*) small enough to search and to fit in a model's context, while keeping their meaning.
-- **Embedding** turns each chunk into a list of numbers (a *vector*) that captures its meaning, so that "annual leave" can match "holiday entitlement".
-- **Retrieval** finds the best chunks for a question. Prism-RAG uses *hybrid* retrieval: keyword search and meaning (vector) search, combined.
-- **Generation** gives the question and the chunks to a language model, which writes the answer and cites the chunks it used.
-
-The [core concepts](core-concepts.md) page explains each of these in more depth.
-
-## What Prism-RAG adds
+## What Prism-RAG offers
 
 | Principle | What it means for you |
 |---|---|
-| **Quality in, quality out** | Layout-aware PDF parsing with OCR and table recognition, a choice of chunking *templates* for different kinds of documents, and chunks you can inspect and correct by hand |
-| **Evidence first** | Answers come from retrieved content, each sentence cites the passage that supports it, and the assistant says so when your content does not hold the answer |
-| **Everything is a plugin** | Models, search stores, file storage, queues, parsers, chunkers, connectors, chat channels, tools and sandboxes sit behind stable contracts with shared test suites. You can replace any of them, or write your own in C# |
-| **Small to start, large to grow** | The smallest deployment is one application container and one PostgreSQL database. The same build scales out to separate workers and specialised stores |
-| **Explainable and observable** | Every chunk, retrieval score, model call, tool call and workflow step can be inspected and is traced |
-| **Secure and tenant-safe** | Workspaces are isolated from each other in the application *and* in the database; secrets are encrypted; every privileged action is audited |
-| **API first** | Everything the web client does goes through the public, versioned API, so your own software can do it too |
-| **Proven by tests** | Behaviour is specified as automated tests, with coverage, mutation and retrieval-quality gates that fail the build |
+| **One pipeline in, one pipeline out** | Content enters through one line of idempotent stages; every question leaves through one retrieval pipeline, whatever strategy drives it. Access, generations and scores are the same on every path |
+| **Templates are the configuration** | How a kind of content is ingested, what is extracted from it, what is compiled and how it is retrieved are versioned declarative documents, inherited, validated and tried before they are published |
+| **Architectures and domains are data** | A RAG architecture is a **profile** with parameters; a domain's vocabulary is an **ontology**. Start a dataset from "GraphRAG under a legal ontology" in one call |
+| **Every answer can be checked** | Positions travel from the parser to the citation; an optional answer check removes what the sources do not support |
+| **Bounded by construction** | Every model-driven step has limits on rounds, tokens and time, and reaching one returns what there is |
+| **Access on every path** | Tenants are isolated in the application, the database and the search store; document access lists from the sources apply to retrieval, answers, tools and graph reads alike |
+| **Everything is a port** | Search stores, blob stores, queues, secrets, parsers, chunkers, enrichers, compilers, functions, strategies and connectors are plugins behind contracts with conformance kits |
+| **Small to start** | PostgreSQL alone carries the relational store, the search store (`pgvector` and full text), the queue and the leases; one container is a deployment |
 
-## What you can build with it
+## The four kinds of context
 
-The product specification describes the platform through *journeys*, end-to-end tasks a real person performs:
+| Kind | What it is | Served as |
+|---|---|---|
+| Declarative | What the documents say | Passages with positions; metadata; rows of table datasets |
+| Compiled | What the corpus says as a whole | Summaries, claims, wikis, timelines, the graph of entities and relations, communities and their reports |
+| Episodic | What happened in conversations | Memory search, by end user, agent and session |
+| Procedural | How to do a task | Skills: instructions and their files, for a template's extraction or for any caller |
 
-| Journey | Who | What happens | Release |
-|---|---|---|---|
-| **First cited answer in fifteen minutes** | Operator, knowledge engineer | Start the platform with one command, create the administrator, connect a model provider, upload five files, check the chunks, test retrieval, and ask an assistant a question that comes back with citations | R1 |
-| **Fixing a hard document** | Knowledge engineer | Re-parse a scanned report with layout analysis, choose a better template, correct a chunk by hand, and see retrieval improve | R2 |
-| **Building a support agent** | Assistant builder | Assemble an agent on the canvas from retrieval, a model, tools and a human-approval step; test it, publish it, embed it on a website | R3 |
-| **Embedding answers in a product** | Application developer | Call the REST or OpenAI-compatible API from your own application, or embed a widget | R1–R3 |
-| **Keeping knowledge current** | Knowledge engineer, workspace administrator | Connect a data source (a shared drive, a wiki) that syncs on a schedule, including deletions | R4 |
-| **A question that needs investigation** | End user | Ask a multi-part question; an agent plans, runs several searches, reads, and answers with citations | R4 |
-| **Operating the platform** | Operator | Deploy, upgrade, scale, monitor and back up | R3 |
-| **Proving isolation** | Security officer | Show that no workspace can see another's data, with audit evidence | R3 |
+## Who uses it
 
-The full journeys are in [User journeys and UX](../../../product/04-user-journeys-and-ux.md).
-
-## Who it is for
-
-| Role | Uses Prism-RAG to… |
+| Who | Uses Prism-RAG to… |
 |---|---|
-| **Knowledge engineer** | Ingest documents reliably, tune parsing and chunking, fix bad chunks, verify retrieval |
-| **Assistant builder** | Build chat assistants and workflows without writing code and publish them to users and chat platforms |
-| **Application developer** | Embed retrieval and assistants into products through the APIs; write custom tools and plugins in C# |
-| **Platform operator** | Deploy, upgrade, scale, monitor and back up the platform, and control cost |
-| **Workspace administrator** | Manage members, model providers, sharing and usage |
-| **End user** | Ask questions and get trustworthy, cited answers quickly, in the web client, an embedded widget or a chat platform |
-| **Security and compliance officer** | Verify isolation, auditability, data handling and access control |
+| **A knowledge engineer**, usually through Prism AI Studio | Ingest content reliably, write templates and skills, choose a profile, verify retrieval with evaluation sets |
+| **An application developer** | Retrieve passages and ask cited answers through the API or a client, or embed Prism-RAG in an ASP.NET Core host |
+| **An agent**, of Prism-Agents or any MCP client | Search, read and navigate a corpus with the toolset, remember with memories, read skills |
+| **An operator** | Deploy, configure, scale, monitor, back up, and administer tenants |
 
 ## What it is not
 
-- **Not a model host.** It calls model endpoints, cloud APIs or local servers such as Ollama or vLLM. It does not train or serve large language models. The only models it runs itself are small ONNX models for layout analysis and OCR.
-- **Not a data warehouse or BI tool.** Structured data can be searched and queried with questions, but not used for reporting.
-- **Not a document management system of record.** It keeps copies for processing and search; your source systems stay authoritative.
-- **Not a general no-code application builder.** The canvas builds AI workflows, not arbitrary business applications.
-- **No bundled billing.** Usage is metered and exported; invoicing is up to you.
+- **Not a chat product.** It has no assistants, no conversations and no screens: Prism AI Studio offers those, on top of Prism-RAG.
+- **Not an agent runtime or a workflow engine.** Agents are Prism-Agents'; flows are Prism AI Workflow's. The `agentic` strategy runs a host's agent, not one of its own.
+- **Not a model gateway or a model host.** Prism Gateway reaches the models; Prism-RAG only runs small ONNX models for layout analysis and OCR in its parser host.
+- **Not an identity provider.** Callers are the identity provider's subjects and groups.
+- **Not a system of record.** It keeps copies for processing and search; the sources stay authoritative.
 
 ## How it is built, in one paragraph
 
-Prism-RAG is one .NET 10 application divided into twelve modules with enforced boundaries, a *modular monolith*. It runs in different *roles*: an API host for all web traffic, worker hosts for background work such as ingestion, and a supervised child process for native parsing code. All agent and workflow execution, including ingestion pipelines, runs on **Microsoft Agent Framework**, and every model is reached through **`Microsoft.Extensions.AI`**. External dependencies sit behind **ports** with **plugin** implementations. **PostgreSQL** is the only mandatory dependency: it is the relational store, the default search store (`pgvector` plus full-text search) and the default queue. The web client is a React single-page application that uses only the public API. Read the [system overview](../architecture/system-overview.md) for the full picture.
+Prism-RAG is one .NET 11 application of nine modules with enforced boundaries (Knowledge, Connectors, Templates, Ingestion, Compilation, Retrieval, Memory, Access, Platform), packaged as an engine, a server package and clients. It runs as role-selectable hosts (an API host, workers, a supervised parser host for native code, a migrator) or inside a host of your own. Every model is reached through Prism Gateway and `Microsoft.Extensions.AI`; every other dependency is a port with plugins. PostgreSQL is the only mandatory dependency. Read the [system overview](../architecture/system-overview.md) for the full picture, and [the Prism AI Suite](../Prism-AI/README.md) for where it sits.
 
 ## Where to go next
 
-- [Core concepts](core-concepts.md): workspaces, datasets, chunks, embeddings, assistants, agents, plugins, explained one by one
-- [Run it locally](run-locally.md): start the current build on your machine
-- [What works today](../current-status.md): what you can use now and what is coming
-- [Vision and scope](../../../product/01-vision-and-scope.md): the product's goals, non-goals and success metrics
+- [Quick start](../quickstart.md): a first cited answer from your own document
+- [Core concepts](core-concepts.md): tenants, datasets, templates, strategies, memory, explained one by one
+- [What works today](../current-status.md)

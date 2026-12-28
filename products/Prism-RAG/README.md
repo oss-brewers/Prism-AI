@@ -1,121 +1,90 @@
 # <img src="Prism-RAG/assets/icon.png" alt="" width="40" height="40" align="top"/> Prism-RAG
 
-Prism-RAG is a self-hostable knowledge and agent platform for .NET organisations. It turns documents and connected data sources into a governed, searchable knowledge layer, and lets teams build grounded chat assistants, search experiences and multi-step AI agents on top of it. Answers cite the page and passage they came from, and every external dependency (models, search store, storage, queue, parsers, connectors, chat channels, code sandbox) is a plugin that can be swapped.
+Prism-RAG is the **context and knowledge layer** of the Prism AI suite: the .NET backend on which retrieval-augmented generation, GraphRAG, corrective RAG and agentic RAG are built. It gets an organisation's content in from uploads and connected sources, understands it under versioned **templates** that name **skills** and supporting **functions**, and serves what it knows as ranked passages with their positions, as a graph of entities and communities, as memory, or as an answer that cites its sources.
 
-It is designed for .NET 10 on [Microsoft Agent Framework](https://github.com/microsoft/agent-framework) and `Microsoft.Extensions.AI`, with a React web client.
+It is a backend and nothing more: an API under `/rag/v1`, an MCP server, clients for .NET, TypeScript and Python, a command-line tool, and an embeddable server package for ASP.NET Core hosts. It has no screen, no agent, no workflow, no model gateway and no user accounts. Every model comes from **Prism Gateway**; people work with it through **Prism AI Studio**; **Prism-Agents** and **Prism AI Workflow** call it for evidence. PostgreSQL is its only mandatory dependency.
 
 ## Status
 
-**Built, not yet released.** The code of every planned work package is in [`Prism-RAG/`](Prism-RAG/), and release 1.0 waits for the checks and reviews its exit criteria ask for. [Implementation status](implementation/STATUS.md) shows where each of the 131 work packages stands, what has been verified, and where the build has had to differ from the plan.
+**Re-scoped and being released.** Prism-RAG was built as a full knowledge-and-agent platform and is now the suite's context layer. The plan that made it so has 58 work packages in eight phases, C0 to C7: phases C0 to C6 are done (the fixed point, the seams, models through Prism Gateway, the carve-out of what left, templates with skills and functions, the retrieval strategies and answers, access by identity-provider subjects and groups, and the server package); phase C7 (one baseline, deployment assets, the requirement suites, documents and release 1.0) is under way. The component tests that need PostgreSQL in Docker did not run at the end of C6 and run before the release. [Implementation status](design/implementation/STATUS.md) shows where each package stands and every deviation from the plan.
 
-| Folder | Answers | Start with |
+| Folder | Holds | Start with |
 |---|---|---|
-| [`product/`](product/README.md) | What the product does, and how well it must do it | [Vision and scope](product/01-vision-and-scope.md) |
-| [`design/`](design/README.md) | How it is built, and why | [Architecture overview](design/01-architecture-overview.md) |
-| [`implementation/`](implementation/README.md) | What to build in which order, with the code, tests and coverage for each step | [Implementation plan](implementation/README.md), [status](implementation/STATUS.md) |
-| [`Prism-RAG/`](Prism-RAG/) | The code: the .NET solution and the web workspaces | The section below |
+| [`design/`](design/README.md) | The design set: system requirements, architecture, design, low-level design, the implementation plan and its status | [Design set](design/README.md) |
+| [`Prism-RAG/`](Prism-RAG/) | The code: the .NET solution, the clients, the build scripts, the deployment assets and the documentation | [Documentation](Prism-RAG/docs/README.md) |
+
+The platform's own as-built documents (`product/`, `design/`, `implementation/` of the platform) were removed when the design set moved into the product; they remain at the tag `prism-rag-platform-fixed-point`.
+
+## What it does
+
+| Capability | In short |
+|---|---|
+| **Ingestion** | Uploads (resumable), URL import and connectors (S3, Azure Blob, Google Cloud Storage, WebDAV, sitemaps, RSS, REST, SharePoint, OneDrive, Google Drive, Confluence, Notion, GitHub); layout-aware PDF, OCR, Office, web, e-mail, images and audio; idempotent stages keyed by their inputs; atomic index generations |
+| **Templates** | Six kinds, versioned, inherited, validated and tried before publication: ingestion, extraction, compilation, retrieval, ontology (a domain's entity and relation types) and profile (a whole RAG architecture with parameters) |
+| **Skills and functions** | Instructions a model follows, as versioned folders; deterministic functions that clean a model's output or that it may call |
+| **Compiled knowledge** | Summary trees with claims, page indexes, timelines, wikis, a skills directory, and the graph of entities and relations with community reports |
+| **Retrieval** | One pipeline (hybrid keyword and vector search, fusion, reranking, metadata filters, expansion) under five strategies: `hybrid`, `corrective`, `graph`, `agentic` (run by a host's agent) and `sql` |
+| **Answers** | Cited answers, streamed or whole, with an optional answer check; attribution of a caller's own text; nothing of a question stored |
+| **Tools and MCP** | Grep, keyword-only and meaning-only search, reading chunks, metadata search, navigation and graph neighbours, as routes and as MCP tools beside retrieval, answers, memory and skills |
+| **Memory** | Messages and extracted items, searchable by end user, agent and session; forgetting an end user across a tenant |
+| **Access** | Tenants isolated in the application, the database and the search store; callers as identity-provider subjects and groups with `rag.*` permissions, or `prk_` API keys; grants; document access lists from the sources, applied on every path |
+| **Embedding** | `AddPrismRag`, `UsePrismRag`, `MapPrismRag(groups, policy)`, `MapPrismRagMcp`, with the host's authoriser, directory, audit sink, agentic retriever and script runner |
 
 ## Building
 
-The code needs the .NET SDK 10.0.400, Node.js 22.22.2 or later and PowerShell 7. Run the build from the `Prism-RAG/` folder:
+The code needs the .NET SDK 11.0.100 (a later feature band will do), Node.js 22 or later and PowerShell 7; Docker for the component tests, the images and the Python client. Prism Gateway's packages come from the suite's own feed (`Prism-RAG/build/gateway-feed.ps1`). Run the build from the `Prism-RAG/` folder:
 
 ```powershell
 cd Prism-RAG
-./build.ps1              # lists every target, and marks those that do not exist yet
-./build.ps1 restore      # NuGet packages, npm packages and local tools, exactly as locked
-./build.ps1 verify       # formatting, lint, build with warnings as errors, and the consistency checks
-./build.ps1 test-unit    # .NET and web unit tests with coverage
+./build.ps1                      # lists every target
+./build.ps1 restore              # NuGet packages, npm packages and local tools, exactly as locked
+./build.ps1 verify               # formatting, lint, build with warnings as errors, and the contract checks
+./build.ps1 test-unit            # .NET unit tests with coverage, then the TypeScript client's tests
+./build.ps1 test-component       # component tests, with PostgreSQL in containers
+./build.ps1 openapi-check        # the API description against openapi/v1.json, and the clients generated from it
+./build.ps1 api-reference        # docs/reference/api.md from the description and the MCP tools (-Check verifies it)
+./build.ps1 docs-build           # the documentation site, failing on a link that resolves to nothing
+./build.ps1 images               # the container images of the Compose profiles
+./build.ps1 pack                 # the NuGet packages, the CLI tool and the npm package
 ```
 
-Nothing is published yet, so running the product starts with building its images from this source. The [quick start](Prism-RAG/docs/quickstart.md) goes from there to the first cited answer in about 15 minutes.
+Nothing is published yet, so running Prism-RAG starts with building its images from this source: the [quick start](Prism-RAG/docs/quickstart.md) goes from there to a first cited answer from your own document with `curl`, the .NET client and the TypeScript client. [Run it locally](Prism-RAG/docs/getting-started/run-locally.md) runs the hosts from the source, and [Embedding Prism-RAG in a host](Prism-RAG/docs/guide/embedding-in-a-host.md) carries it inside your own application.
 
 ## Where to start
 
 | If you are | Read |
 |---|---|
-| Deciding what to build and when | [Vision and scope](product/01-vision-and-scope.md), then the [roadmap](product/06-roadmap-and-release-criteria.md), the [architecture overview](design/01-architecture-overview.md), the [decision records](design/09-architecture-decision-records.md) and the [implementation plan](implementation/README.md) |
-| About to build it | The [implementation plan](implementation/README.md), [Solution structure and bootstrap](implementation/00-solution-structure-and-bootstrap.md) and [Phase 0](implementation/01-phase-0-foundations.md), with the [architecture overview](design/01-architecture-overview.md), the [plugin architecture](design/03-plugin-architecture.md) and the [test strategy](design/10-test-strategy-and-quality-gates.md) as background |
-| Writing a plugin | The [plugin architecture](design/03-plugin-architecture.md), then the conformance kit for your port in the [test strategy](design/10-test-strategy-and-quality-gates.md) |
-| Integrating through the API | [API and integration surface](product/05-api-and-integration-surface.md) |
+| Trying it | The [quick start](Prism-RAG/docs/quickstart.md) |
+| Evaluating it | [What is Prism-RAG?](Prism-RAG/docs/getting-started/what-is-prism-rag.md), the [architecture](design/architecture/prism-rag-architecture.md) and the [system requirements](design/product/requirements/system-requirements.md) |
+| Building on it | [APIs, clients and the CLI](Prism-RAG/docs/guide/apis-sdks-and-cli.md), [Templates and skills](Prism-RAG/docs/guide/templates-and-skills.md), [Retrieval strategies](Prism-RAG/docs/guide/retrieval-strategies.md) and the [API and MCP reference](Prism-RAG/docs/reference/api.md) |
+| Writing a plugin | [Extending Prism-RAG](Prism-RAG/docs/extending/README.md) |
+| Operating it | [Operating Prism-RAG](Prism-RAG/docs/operate/README.md) |
+| Working on it | The [implementation plan](design/implementation/README.md) and its [status](design/implementation/STATUS.md), then [Contributing](Prism-RAG/docs/contributing/README.md) |
 
 ## The design in brief
 
-- **One codebase, several ways to run it.** A modular monolith of twelve modules with enforced boundaries, deployed as hosts whose roles are chosen by configuration: one container for a small installation, separate API and worker processes for a larger one.
-- **No agent engine of our own.** Agents, ingestion pipelines and visual workflows all run on Microsoft Agent Framework, with durable checkpoints so that a run survives a restart or waits for a person.
-- **Everything external is a plugin.** Each port has a contract, capability flags and a conformance test kit that every implementation must pass.
-- **PostgreSQL is the only mandatory dependency.** It is the relational store, the default search store (`pgvector` plus full text) and the default queue. Specialised stores and brokers are plugins.
-- **Document quality first.** Layout-aware PDF parsing, OCR and table recognition run in a supervised child process, and re-indexing a document is atomic, so readers never see a half-updated one.
-- **The API is the product surface.** The web client uses only the public, versioned API. An OpenAI-compatible endpoint and a Model Context Protocol server sit beside it.
-- **Quality is gated.** Coverage, mutation, conformance, architecture and retrieval-quality thresholds fail the build.
+- **One pipeline in, one pipeline out.** Content enters through one line of idempotent stages; every question leaves through one retrieval pipeline, whatever strategy drives it, so access, generations and scores are the same on every path.
+- **Templates are the configuration.** How content is ingested, what is extracted, what is compiled and how it is retrieved are declarative documents with stable identities; architectures and domains are data, as profiles and ontologies.
+- **The host supplies the surroundings.** Models come from Prism Gateway. Identity, audit, agentic retrieval and a sandbox for skills' scripts are host interfaces with defaults. No Prism-RAG package references Microsoft Agent Framework, Prism-Agents or Prism AI Workflow; an architecture test holds it.
+- **Nine modules, role-selectable hosts.** Knowledge, Connectors, Templates, Ingestion, Compilation, Retrieval, Memory, Access and Platform, with an acyclic module graph; an API host, workers, a supervised parser host for native code and a migrator.
+- **Everything external is a port.** Search stores, blob stores, queues, secrets, parsers, chunkers, enrichers, compilers, functions, strategies and connectors are plugins with conformance kits.
+- **PostgreSQL is enough.** It is the relational store, the default search store (`pgvector` and full text) and the default queue; specialised stores and brokers are plugins.
+- **Bounded and checkable.** Every model-driven step has limits; positions travel from the parser to the citation.
 
-| Area | Choice |
-|---|---|
-| Runtime | .NET 10 (LTS), C# 14, ASP.NET Core minimal APIs |
-| Agents and workflows | Microsoft Agent Framework for .NET 1.28, stable packages only in the core |
-| Model access | `Microsoft.Extensions.AI` (`IChatClient`, `IEmbeddingGenerator`) |
-| Data | PostgreSQL with `pgvector`, Entity Framework Core 10 |
-| Orchestration and deployment | Aspire for local runs; Docker Compose for the Minimal and Standard profiles; generated Kubernetes assets for the Scale profile |
-| Web client | React 19, TypeScript, Vite |
-| Tests | xUnit v3, Testcontainers and Playwright for .NET; Vitest for the web client |
-
-Pinned versions are in the [technology stack](design/01-architecture-overview.md#10-technology-stack). The reasoning behind each choice is in the [decision records](design/09-architecture-decision-records.md).
-
-## Roadmap
-
-| Release | Theme | Engineering phases |
-|---|---|---|
-| **R1 (MVP)** | Upload a document, ask a question, get a cited answer | 0–4 |
-| **R2** | Document intelligence: layout-aware parsing, OCR, tables, every chunking template | 5 |
-| **R3 (GA)** | Agents and workflows: visual canvas, tools, code sandbox, human-in-the-loop | 6, 9 |
-| **R4** | Agentic retrieval, knowledge compilation, memory, connectors, chat channels | 7, 8 |
-| **R5** | Enterprise hardening: provisioning, fine-grained permissions, quotas, migration toolkit | 10 |
-
-R1, R2 and R3 ship together as release 1.0, the first published release; R4 and R5 follow.
-
-The plan has 131 work packages, sized at roughly 256 engineer-weeks to R5. The figures size the plan; they are not commitments. Exit criteria for each release are in the [roadmap](product/06-roadmap-and-release-criteria.md), and phases and milestones are in the [implementation plan](implementation/README.md).
-
-## How the plan is executed
-
-Every work package names the code to write, the tests to write first, the coverage to reach and the commands that verify it. Each requirement is traced to the work package that delivers it and the tests that prove it in the [traceability matrix](implementation/12-traceability-matrix.md).
-
-Identifiers are stable across the three folders:
+## Identifiers
 
 | Prefix | Meaning | Defined in |
 |---|---|---|
-| `FR-…`, `NFR-…` | Functional and non-functional requirements | `product/` |
-| `ADR-nnn` | Architecture decision | `design/09-architecture-decision-records.md` |
-| `WP-p.n` | Work package *n* of phase *p* | `implementation/` |
-| `TCK-…` | Conformance kit for a port | `design/03-plugin-architecture.md`, `design/10-test-strategy-and-quality-gates.md` |
+| `RAG-…` | System requirements | [`design/product/requirements`](design/product/requirements/system-requirements.md) |
+| `ADR-Rnn` | Architecture decisions of the context layer | [`design/design/10-architecture-decision-records.md`](design/design/10-architecture-decision-records.md) |
+| `C<phase>.<n>` | Work packages of the plan | [`design/implementation`](design/implementation/README.md) |
+| `TPL-nnn` | Template validation findings | [L04, the template engine](design/low-level-design/L04-template-engine.md) |
+| `TCK-…` | Conformance kits of the ports | [`Prism-RAG/docs/extending/conformance-kits.md`](Prism-RAG/docs/extending/conformance-kits.md) |
 
-## Repository layout
+## The reference implementation
 
-```
-product/          product specification
-design/           architecture and design
-implementation/   implementation plan and status
-Prism-RAG/        the code: solution, build scripts, src/, tests/
-references/       local reference material; git-ignored (see below)
-```
-
-Paths in the implementation plan are relative to `Prism-RAG/`. The full layout is in [Solution structure and bootstrap](implementation/00-solution-structure-and-bootstrap.md#2-repository-layout).
-
-## Reference material
-
-`references/` holds local clones of the upstream source that the specifications were written against. It is listed in `.gitignore` and is never committed; clone what you need.
-
-| Folder | Contents | Upstream |
-|---|---|---|
-| `references/agent-framework/` | Microsoft Agent Framework, .NET and Python source. The .NET side is what Prism-RAG builds on. | <https://github.com/microsoft/agent-framework> |
-| `references/microsoft-agent-framework/` | Microsoft Agent Framework, Go SDK. Consulted only for its catalogue of the .NET public API. | <https://github.com/microsoft/agent-framework-go> |
-| A third clone | The *reference implementation*: the open-source platform whose behaviour was analysed to derive the functional scope | Not named in this repository |
-
-The framework clone is for reading API names. The version that counts is the package version the build pins, and work package WP-0.6 compiles a probe against it before any dependent work starts.
-
-Two rules apply to the reference implementation:
-
-1. **It is a behavioural reference only.** Consult it to confirm expected behaviour and defaults (the areas to look at are mapped in the [traceability matrix](implementation/12-traceability-matrix.md#3-reference-behaviour-map)), implement to these specifications, and never copy its code.
-2. **It is not named.** Documents, code and commit messages in this repository call it "the reference implementation".
+The platform's functional scope was derived by analysing an existing open-source platform. Every document, code comment and commit message in this repository calls it "the reference implementation" and never names it. It is a behavioural reference only: its code is never copied, and `./build.ps1 provenance` checks the text this repository has in common with it against the matches reviewed in `Prism-RAG/build/provenance.json`.
 
 ## Licence
 
-[Apache License 2.0](LICENSE). All mandatory dependencies are required to be permissively licensed; copyleft or commercial dependencies are allowed only in optional plugins.
+[Apache License 2.0](LICENSE). Mandatory dependencies are permissively licensed; copyleft or commercial dependencies are allowed only in optional plugins.

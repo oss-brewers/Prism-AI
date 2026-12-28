@@ -10,8 +10,8 @@ namespace PrismRag.Client.Tests;
 /// <summary>
 /// A deployment that programs outside this process reach, for the quick-start samples and the packed clients: the API
 /// host on a port of this machine, ingesting with the shipped text parsers and chunkers, embedding with the scripted
-/// provider and answering with scripted chat clients; an administrator, an API key for a program, a dataset and an
-/// assistant that answers from it.
+/// provider and answering with scripted chat clients; an administrator, an API key for a program, and a dataset the
+/// samples upload to, retrieve from and ask answers of.
 /// </summary>
 public sealed class SampleDeployment : IAsyncDisposable
 {
@@ -19,14 +19,13 @@ public sealed class SampleDeployment : IAsyncDisposable
 
     private readonly PostgresFixture _server;
 
-    private SampleDeployment(PostgresFixture server, ApiTestHost host, ScriptedCompletions script, string key, string dataset, string assistant)
+    private SampleDeployment(PostgresFixture server, ApiTestHost host, ScriptedCompletions script, string key, string dataset)
     {
         _server = server;
         Host = host;
         Script = script;
         Key = key;
         Dataset = dataset;
-        Assistant = assistant;
     }
 
     public ApiTestHost Host { get; }
@@ -37,8 +36,6 @@ public sealed class SampleDeployment : IAsyncDisposable
     public string Key { get; }
 
     public string Dataset { get; }
-
-    public string Assistant { get; }
 
     /// <summary>The solution's root folder, where the samples and the packed artifacts are.</summary>
     public static DirectoryInfo SolutionRoot { get; } = FindSolutionRoot();
@@ -78,9 +75,8 @@ public sealed class SampleDeployment : IAsyncDisposable
         using var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.Identities.Handler(host.Identities.Register(Email, platformAdmin: true), host.CreateHandler()) });
 
         var dataset = (await client.V1.Datasets.PostAsync(new CreateDatasetRequest { Name = "Policies" }, cancellationToken: cancellationToken))!.Id!;
-        var assistant = await SendAsync(client, HttpMethod.Post, "api/v1/assistants", new { name = "Policies", datasets = new[] { dataset } }, cancellationToken);
         var key = await client.V1.ApiKeys.PostAsync(new CreateApiKeyRequest { Name = "samples", Scopes = ["datasets:write"] }, cancellationToken: cancellationToken);
-        return new SampleDeployment(server, host, script, key!.Secret!, dataset, assistant);
+        return new SampleDeployment(server, host, script, key!.Secret!, dataset);
     }
 
     /// <summary>Runs a program to its end and answers its exit code and output; a program that outlives the timeout is killed.</summary>
@@ -134,15 +130,5 @@ public sealed class SampleDeployment : IAsyncDisposable
     {
         await Host.DisposeAsync();
         await _server.DisposeAsync();
-    }
-
-    private static async Task<string> SendAsync(PrismRagClient client, HttpMethod method, string path, object body, CancellationToken cancellationToken)
-    {
-        using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative)) { Content = JsonContent.Create(body) };
-        using var response = await client.Http.SendAsync(request, cancellationToken);
-        var text = await response.Content.ReadAsStringAsync(cancellationToken);
-        response.IsSuccessStatusCode.Should().BeTrue(text);
-        using var document = System.Text.Json.JsonDocument.Parse(text.Length == 0 ? "{}" : text);
-        return document.RootElement.TryGetProperty("id", out var id) ? id.GetString()! : string.Empty;
     }
 }

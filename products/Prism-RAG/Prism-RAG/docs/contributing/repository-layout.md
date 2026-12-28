@@ -1,26 +1,42 @@
 # Repository layout
 
-**Level:** Beginner → Advanced · **Status:** Partly available — the layout is fixed by the plan; the folders and projects of Phases 0 and 1 exist, and the rest are added by the work package that needs them (each one marked below)
+**Level:** Beginner → Advanced · **Status:** Available now — the layout after phases C0 to C6 of the context-layer plan
 
 ## In short
 
-The repository holds two things side by side: the specifications at its root (`product/`, `design/`, `implementation/`) and the code in `Prism-RAG/`, which is the solution root and where every build command runs. Inside the solution, `src/` holds the product in six groups (building blocks, modules, plugins, hosts, web, clients) and `tests/` holds one test project per source project plus a few cross-cutting suites. The full plan has around a hundred projects; about two dozen exist today. This page lists them all and says which.
+Prism-RAG is one product of the Prism AI suite's monorepo. Its folder, `products/Prism-RAG`, holds two things side by side: the design set in `design/` (requirements, architecture, design, low-level design and the implementation plan with its status) and the code in `Prism-RAG/`, which is the solution root and where every build command runs. Inside the solution, `src/` holds the product in six groups (building blocks, modules, plugins, the server package, hosts, clients) and `tests/` holds one test project per source project plus the cross-cutting suites.
 
-## The repository root
+## The monorepo
 
 ```text
-<repository root>
-├─ README.md  LICENSE                   Apache License 2.0
-├─ .gitignore  .gitattributes           apply to the whole repository
-├─ .github/workflows/                   ci.yml, nightly.yml, weekly.yml, release.yml
-├─ product/                             what the product does: FR-… and NFR-… requirements
-├─ design/                              how it is built and why: architecture, ADRs, conformance kits
-├─ implementation/                      build order: work packages, STATUS.md, traceability matrix
-├─ references/                          local clones of upstream source for analysis; git-ignored
+<monorepo root>
+├─ README.md  LICENSE
+├─ .github/workflows/                   one workflow per product: prism-rag.yml runs this product's gates
+├─ design/                              the suite's design: architecture, the change documents, the designs of the other components
+├─ tools/                               the suite's scripts: prism-rag-plan.py (checks the plan), prism-design-diagrams.py (renders the figures)
+└─ products/
+   ├─ Prism-RAG/                        this product
+   ├─ Prism-Gateway/                    the model gateway Prism-RAG obtains every model from
+   ├─ Prism-Agents/  Prism-Workflow/  Prism-Studio/
+```
+
+The reference clones used for analysis sit outside the monorepo, in a `references/` folder beside it; they are never committed and never edited. Prism-RAG uses them for behaviour only.
+
+## The product folder
+
+```text
+products/Prism-RAG/
+├─ README.md  LICENSE  SECURITY.md
+├─ design/                              Prism-RAG's design set (the authority)
+│  ├─ product/requirements/             system requirements: RAG-… identifiers
+│  ├─ architecture/                     the system view
+│  ├─ design/                           eleven design documents, the decision records ADR-R…
+│  ├─ low-level-design/                 L01 to L11: contracts, schema, index, algorithms, wire formats
+│  └─ implementation/                   the plan (phases C0 to C7), STATUS.md, records/, the traceability matrix
 └─ Prism-RAG/                           the solution root
 ```
 
-`references/` is never committed and never edited: it holds read-only clones used to check type names (the Microsoft Agent Framework source, for example) and behaviour. Paths in the implementation plan are relative to `Prism-RAG/` unless they begin with `product/`, `design/`, `implementation/` or `references/`. See [Specifications and work packages](specifications-and-work-packages.md) for how the three specification folders fit together.
+The platform that Prism-RAG was carved from had its own as-built documents in `products/Prism-RAG/docs` (its requirements, design and the status of its 131 work packages). They were removed on 2026-12-26, when the design set moved into the product; they remain at the git tag `prism-rag-platform-fixed-point`, and the design set names the document at that tag where it still relies on one. See [Specifications and work packages](specifications-and-work-packages.md).
 
 ## The solution root
 
@@ -28,137 +44,115 @@ The repository holds two things side by side: the specifications at its root (`p
 Prism-RAG/
 ├─ .config/dotnet-tools.json            local tools: dotnet-ef, reportgenerator, dotnet-stryker, kiota
 ├─ .editorconfig                        formatting, naming and the reviewed analyzer suppressions
-├─ global.json  nuget.config            SDK 10.0.400 (roll-forward latestFeature), Microsoft.Testing.Platform; one package source
-├─ Directory.Build.props/.targets       shared MSBuild settings: analyzers, lock files, test defaults
+├─ global.json  nuget.config            SDK 11.0.100 (roll-forward latestFeature), Microsoft.Testing.Platform; the package sources, Prism Gateway's local feed among them
+├─ Directory.Build.props/.targets       shared MSBuild settings: net11.0, analyzers, lock files, test defaults
 ├─ Directory.Packages.props             central package versions
-├─ package.json  package-lock.json      npm workspaces: src/Web/prismrag-web, src/Clients/prismrag-client-ts
+├─ package.json  package-lock.json      the npm workspace of the TypeScript client
 ├─ .nvmrc .npmrc .prettierrc .prettierignore eslint.config.js tsconfig.base.json
-├─ PrismRag.slnx                        the solution
+├─ PrismRag.slnx                        the solution; PrismRag.Knowledge.slnf a filter of it
 ├─ build.ps1  build.sh                  the build entry point (build.sh calls the same targets)
 ├─ THIRD-PARTY-NOTICES.md               generated by ./build.ps1 notices
 ├─ build/                               targets, gate logic, analyzer lists, thresholds
-├─ openapi/v1.json                      the committed API description
+├─ openapi/v1.json                      the recorded API description, under /rag/v1
+├─ deploy/                              Docker Compose profiles, Kubernetes manifests, dashboards and alerts, backup scripts
 ├─ docs/                                this documentation
-├─ spikes/                              canvas/ and layout/: prototypes and reports of WP-0.8 and WP-0.9
+├─ spikes/layout/                       the layout-analysis spike of the platform
 ├─ src/                                 the product
 ├─ tests/                               the tests
-├─ tools/                               stand-alone operator tools: PrismRag.Migration, the migration toolkit (WP-10.5)
-└─ artifacts/                           build output (git-ignored): test results, coverage, packages, tools
+├─ tools/PrismRag.Migration/            the import tool for a deployment of the reference implementation
+└─ artifacts/                           build output (git-ignored): test results, coverage, packages, the docs site
 ```
-
-`deploy/` holds the Docker Compose profiles (`deploy/compose`, WP-4.12, WP-5.14, WP-8.11, WP-9.7), the Kubernetes manifests of the Scale profile (`deploy/kubernetes`, WP-9.7) and the sandbox executor's image (`deploy/images`, WP-8.11); dashboards and alert rules arrive with WP-9.8.
 
 ### `build/`
 
 | Path | Content |
 |---|---|
 | `build/targets/*.ps1` | One script per build target; `_common.ps1` holds the helpers they share |
-| `build/lib/*.psm1` | The logic of the gates (`Coverage.psm1`, `OpenApiDiff.psm1`, `Scan.psm1`), kept apart so that Pester can test it |
+| `build/lib/*.psm1` | The logic of the gates (`Coverage`, `OpenApiDiff`, `OpenApi30`, `Scan`, `Mutation`, `Provenance`, `EvidencePack`, `Tools`), kept apart so that Pester can test it |
 | `build/analyzers/` | `BannedSymbols.txt` (every project) and `BannedSymbols.Console.txt` (every project except hosts) |
-| `build/eslint/` | `feature-boundary.js`, the local lint rule for the web client |
-| `build/Plugins.props` | The plugin projects compiled into the hosts, grouped by release |
-| `build/PreviewAdapters.txt` | The only projects allowed to resolve pre-release packages (none today) |
-| `build/coverage-thresholds.json` | Coverage thresholds per group of assemblies and for the web workspaces |
-| `build/permitted-licences.txt` | Licences a shipped npm package may carry |
+| `build/Plugins.props` | The plugin projects compiled into the hosts |
+| `build/PreviewAdapters.txt` | The only projects allowed to resolve pre-release packages |
+| `build/coverage-thresholds.json` | Coverage thresholds per group of assemblies and for the TypeScript client |
+| `build/permitted-licences.txt`, `build/gitleaks-ignore.txt`, `build/provenance.json` | The reviewed licences, secret-scan fixtures and text matches |
+| `build/gateway-feed.ps1` | Fills the local feed with Prism Gateway's packages |
+| `build/fixed-point.ps1` | Records the platform's fixed point (C0.2) |
 
 See [Building and testing](building-and-testing.md) and [Quality gates](quality-gates.md).
 
 ## Projects
 
-All .NET projects target `net10.0`. "Exists" means the project is in `PrismRag.slnx` today.
+All .NET projects target `net11.0`.
 
 ### Building blocks (`src/BuildingBlocks`)
 
-| Project | Purpose | Exists |
-|---|---|---|
-| `PrismRag.SharedKernel` | `Result`, `Error`, strongly typed ids, `IClock`, guards, domain-event base, paging | Yes |
-| `PrismRag.Abstractions` | Every port without Agent Framework types; plugin manifest and builder contracts; port exceptions | Yes |
-| `PrismRag.Abstractions.Agents` | Tool provider, node factory and context-provider factory contracts | Yes |
-| `PrismRag.Infrastructure` | EF Core base context and interceptors, tenancy, dispatcher, outbox and inbox, job framework, plugin loader, API conventions, secret redaction, host setup | Yes |
-| `PrismRag.Infrastructure.Migrations.Postgres` | EF Core migrations of every module and the row-level-security helpers | Yes |
-| `PrismRag.Infrastructure.Migrations.MySql` | The relational tier 2: EF Core migrations of every module for MySQL, the model's adaptation and the workspace guard triggers (WP-10.3) | Yes |
-| `PrismRag.AI` | Agent factory, canvas compiler, workflow run service, checkpoints, context providers | Empty project; content from WP-3.5 and Phase 4 |
-| `PrismRag.Plugins.Sdk` | Base class, registration helpers, telemetry names and the project template for plugin authors | Yes |
-| `PrismRag.ServiceDefaults` | OpenTelemetry, health checks, service discovery, default HTTP resilience | Yes |
+| Project | Purpose |
+|---|---|
+| `PrismRag.SharedKernel` | `Result`, `Error`, strongly typed ids, `TenantId`, guards, domain-event base, paging |
+| `PrismRag.Abstractions` | Every port; the host interfaces; the plugin manifest and builder; the retrieval, strategy, function and model-resolver contracts; port exceptions |
+| `PrismRag.Infrastructure` | EF Core base context and interceptors, tenancy, dispatcher, outbox and inbox, the job framework, the plugin loader, the API conventions, the model path through Prism Gateway, secret redaction, localisation, host setup |
+| `PrismRag.Infrastructure.Migrations.Postgres` | The EF Core migrations and the row-level-security helpers |
+| `PrismRag.Plugins.Sdk` | Base class, registration helpers, telemetry names and the project template for plugin authors |
+| `PrismRag.ServiceDefaults` | OpenTelemetry, health checks, default HTTP resilience |
 
 ### Modules (`src/Modules/<Name>`)
 
 Each module is two projects: `PrismRag.<Name>.Contracts` (public commands, queries, DTOs, events and error codes) and `PrismRag.<Name>` (everything else, `internal`). See [Coding conventions](coding-conventions.md).
 
-| Module | Depends on (contracts) | Exists |
+| Module | Owns | Depends on (contracts) |
 |---|---|---|
-| `Identity` | Platform | Yes (WP-1.7 to WP-1.10) |
-| `Platform` | — | Yes (WP-1.11) |
-| `Models` | Identity, Platform | Phase 2 |
-| `Knowledge` | Identity, Models, Platform | Phase 3 |
-| `Ingestion` | Identity, Knowledge, Models, Platform; `PrismRag.AI` | Phase 3 |
-| `Retrieval` | Identity, Knowledge, Models, Platform | Phase 4 |
-| `Conversations` | Identity, Retrieval, Models, Knowledge, Platform; `PrismRag.AI` | Phase 4 |
-| `Agents` | Identity, Retrieval, Models, Memory, Knowledge, Platform; `PrismRag.AI` | Phase 6 |
-| `Compilation` | Identity, Knowledge, Models, Platform; `PrismRag.AI` | Phase 7 |
-| `Memory` | Identity, Models, Platform | Phase 7 |
-| `Connectors` | Identity, Knowledge, Ingestion, Platform | Phase 8 |
-| `Channels` | Identity, Conversations, Agents, Platform | Phase 8 |
+| `Knowledge` | Datasets, the file store, documents and their generations, chunks, metadata, tags, access lists, uploads | Access, Platform |
+| `Connectors` | Data sources, their links to datasets, sync runs | Knowledge, Ingestion |
+| `Templates` | Templates of every kind, the skill library, the function catalogue, the catalogue routes | Knowledge |
+| `Ingestion` | Ingestion runs and stages, the stage runner, the caches, index maintenance | Knowledge, Templates |
+| `Compilation` | Artifacts and their edges, the backlog and its scheduler, the graph and communities | Knowledge, Templates |
+| `Retrieval` | The pipeline, the strategies, answers, citations, the toolset, evaluation | Knowledge, Templates, Compilation's navigation contract |
+| `Memory` | Memories, messages, extracted items, forgetting | Templates |
+| `Access` | The caller's tenant and principal, issuers, API keys, grants | — |
+| `Platform` | Settings, a tenant's limits, erasure and export, outbound webhooks, status | — |
 
 ### Plugins (`src/Plugins/<Family>`)
 
-Plugin projects reference `PrismRag.Plugins.Sdk` only, never a module or `PrismRag.Infrastructure`.
+Plugin projects reference `PrismRag.Plugins.Sdk` only, never a module or `PrismRag.Infrastructure`. The families are `Analysis`, `Cache`, `Connectors`, `Messaging`, `Parsing`, `Processing` (chunking, enrichment, compilation, functions), `Rerank`, `Retrieval` (strategies), `Scanning`, `Search`, `Secrets`, `Storage` and `WebSearch`. Each plugin is listed in the [Port reference](../extending/port-reference.md).
 
-| Family | Exists today | Planned |
-|---|---|---|
-| Messaging | `PrismRag.Plugins.Queue.Postgres` (WP-1.4) | `.Nats`, `.RabbitMq`, `.AzureServiceBus` |
-| Storage | `PrismRag.Plugins.Storage.FileSystem` (WP-1.5) | `.S3`, `.AzureBlob`, `.Gcs` |
-| Secrets | `PrismRag.Plugins.Secrets.DataProtection` (WP-1.6) | `.AzureKeyVault`, `.Vault` |
-| Search | — | `PrismRag.Plugins.Search.Postgres` (WP-3.3), `.Qdrant`, `.Elasticsearch`, `.OpenSearch`, `.AzureAISearch`, `.VectorData` |
-| Cache | — | `PrismRag.Plugins.Cache.Redis` |
-| Models | — | `.OpenAI`, `.OpenAICompatible`, `.AzureOpenAI`, `.Anthropic`, `.Google`, `.Bedrock`, `.Ollama`, `.RerankHttp` |
-| Parsing | — | `.Text`, `.Web`, `.Office`, `.Pdf`, `.Layout.Onnx`, `.Email`, `.Media`, `.Vision`, `.DocumentIntelligence`, `.Docling`, `.MarkItDown` |
-| Processing | — | `PrismRag.Plugins.Chunking`, `.Enrichment`, `.Compilation`, `.Analysis.Standard`, `.Analysis.Cjk` |
-| Agents | — | `PrismRag.Plugins.Nodes`, `.Tools.*`, `.WebSearch.<Provider>` |
-| Sandbox | — | `PrismRag.Plugins.Sandbox.Container`, `.Remote` |
-| Workflow host | — | `PrismRag.Plugins.WorkflowHost.PrismWorkflow` |
-| Connectors, Channels | — | `PrismRag.Plugins.Connectors.<Source>`, `PrismRag.Plugins.Channels.<Platform>` |
+The hosts also compile in the in-memory providers of `tests/PrismRag.Testing` (the "walking skeleton" group of `build/Plugins.props`), which only the development settings enable.
 
-Until the real providers exist, the hosts also compile in the in-memory providers of `tests/PrismRag.Testing` (the "walking skeleton" group of `build/Plugins.props`), which only the development settings enable.
+### Server, hosts and clients
 
-### Hosts, web and clients
+| Project | Kind |
+|---|---|
+| `src/Server/PrismRag.Server` | The composition: `AddPrismRag`, `PrismRagBuilder`, `UsePrismRag`, `MapPrismRag` with route groups, `MapPrismRagMcp`, `MapPrismRagDescription`; the MCP server and the external retrieval API. Package identifier `PrismAI.RAG.Server`, not yet packable. See [Embedding Prism-RAG in a host](../guide/embedding-in-a-host.md) |
+| `src/Hosts/PrismRag.Api` | The reference API host: the server package with every route group, the MCP server and the description |
+| `src/Hosts/PrismRag.Worker` | Background roles (`ingestion`, `compilation`, `sync`, `scheduler`); health endpoints only |
+| `src/Hosts/PrismRag.Migrator` | Applies the migrations, upserts the built-in templates and skills, and exits |
+| `src/Hosts/PrismRag.ParserHost` | The supervised child process for native parsing |
+| `src/Hosts/PrismRag.Cli` | The `prism-rag` tool (package `PrismAI.RAG.Cli`) |
+| `src/Clients/PrismRag.Client` | The .NET client (package `PrismAI.RAG.Client`): the Kiota client in `Generated/` and the upload, ingestion-wait and event-stream helpers |
+| `src/Clients/prismrag-client-ts` | The npm package `@prismrag/client`: types generated from `openapi/v1.json`, a typed fetch client, an event-stream reader, and `datasets.upload`, `documents.waitForIngestion` and `answers.ask` |
+| `src/Clients/prismrag-client-python` | The hand-written part of the Python client; the rest is generated by the target `python-client` |
 
-| Project | Kind | Exists |
-|---|---|---|
-| `src/Hosts/PrismRag.Api` | ASP.NET Core host: the public API, and the web client in a published build | Yes |
-| `src/Hosts/PrismRag.Worker` | Background roles; health endpoints only | Yes |
-| `src/Hosts/PrismRag.Migrator` | Console: applies migrations and exits | Yes |
-| `src/Hosts/PrismRag.ParserHost` | Console: supervised child process for native parsing | Placeholder (exits 64) until WP-5.1 |
-| `src/Hosts/PrismRag.Cli` | Console: the `prismrag` tool | Yes (`auth`, `workspace`, `key`, `admin`) |
-| `src/Hosts/PrismRag.AppHost` | .NET Aspire application model | Yes |
-| `src/Web/prismrag-web` | npm workspace: the React single-page application (TypeScript, Vite) | Yes: the shell, sign-in, registration, bootstrap, members and API-key pages |
-| `src/Clients/prismrag-client-ts` | npm workspace `@prismrag/client`: types generated from `openapi/v1.json`, typed fetch client, server-sent-event helper | Yes |
-| `src/Clients/PrismRag.Client` | .NET client: the Kiota client in `Generated/` plus authentication and streaming helpers | Yes |
-
-The web client's folders are `src/app`, `src/api`, `src/components`, `src/features/<area>`, `src/i18n` and `src/test` today; `src/canvas`, `src/theme`, `src/lib` and `src/embed` are planned.
+Prism-RAG has no web client: the screens it had are Prism AI Studio's now.
 
 ### Tests (`tests`)
 
-| Project | Tier | Exists |
-|---|---|---|
-| `PrismRag.<Project>.Tests` (one per source project) | Unit, Component, and other tiers per class | Yes for SharedKernel, Abstractions, Infrastructure, Identity, Platform, Api, Cli, Client, Migrator and the three plugins |
-| `PrismRag.Testing` | Library: fakes, fixtures, builders, in-memory plugins | Yes, with `PrismRag.Testing.Tests` |
-| `PrismRag.Conformance` | Library: abstract conformance suites | Yes, with `PrismRag.Conformance.Tests` |
-| `PrismRag.Testing.ApiHost` | Library: the API host on a migrated database for client, CLI and browser tests | Yes |
-| `PrismRag.ArchitectureTests` | Unit: dependency and convention rules | Yes |
-| `PrismRag.FrameworkProbe` | Unit: compiles against every Agent Framework member the product uses | Yes |
-| `PrismRag.E2E.Tests` | End-to-end through the Aspire application model | Yes |
-| `PrismRag.Security.Tests` | Isolation suite, authorization matrix, and later SSRF, XSS, sandbox, injection | Yes |
-| `PrismRag.UI.E2E` | Browser journeys with Playwright for .NET | Yes |
-| `tests/fixtures/PrismRag.Fixtures.*` | Projects that seed violations and sample plugins for other tests | Yes |
-| `tests/build/*.Tests.ps1` | Pester tests of the build scripts | Yes |
-| `PrismRag.IntegrationTests` | Cross-module flows on real infrastructure | Not yet; integration-tier classes live in the per-project test projects meanwhile |
-| `PrismRag.Evaluation` and `.Tests` | Evaluation runner | WP-4.11 |
-| `PrismRag.LoadTests` | Load scenarios, benchmarks and the soak, with the reference corpus generator, the load driver and the simulated model ([Performance, load, soak and chaos](../operate/performance.md)) | WP-9.9 |
-| `tests/cassettes/`, `tests/eval/` | Recorded model sessions and evaluation sets | With the work packages that need them |
+| Project | Tier |
+|---|---|
+| `PrismRag.<Project>.Tests` (one per source project) | Unit, and other tiers per class |
+| `PrismRag.Testing` | Library: fakes, fixtures, builders, in-memory plugins (package `PrismAI.RAG.Testing`) |
+| `PrismRag.Conformance` | Library: the conformance kits (package `PrismAI.RAG.Conformance`), with `PrismRag.Conformance.Tests` |
+| `PrismRag.Testing.ApiHost` | Library: the API host on a migrated database, for client, CLI and end-to-end tests |
+| `PrismRag.ArchitectureTests` | Unit: dependency, carve-out and convention rules, and the target rules |
+| `PrismRag.Parity.Tests` | Unit: behaviour against the fixtures recorded at the platform's fixed point |
+| `PrismRag.E2E.Tests` | End-to-end journeys through the public API |
+| `PrismRag.Security.Tests` | Isolation suite, access on every path, authorization matrix, outbound guard, injection |
+| `PrismRag.Deployment.Tests` | The Compose files, Kubernetes manifests and options catalogue against the options classes; the options page; the data-flow inventory |
+| `PrismRag.Evaluation` and `.Tests` | The evaluation runner and its measures |
+| `PrismRag.LoadTests` | Load scenarios, benchmarks, the soak and the scale validation, with a simulated model ([Performance, load, soak and chaos](../operate/performance.md)) |
+| `tests/fixtures/` | Seeded violations, sample plugins, the parity fixtures, the corpora and the layout goldens |
+| `tests/eval/` | Evaluation suites and baselines |
+| `tests/build/*.Tests.ps1` | Pester tests of the build scripts |
 
 ## Related
 
 - [Building and testing](building-and-testing.md) · [Coding conventions](coding-conventions.md) · [Quality gates](quality-gates.md)
-- [Architecture: system overview](../architecture/system-overview.md) · [Extending: writing a plugin](../extending/writing-a-plugin.md)
-- [Solution structure and bootstrap, sections 2 and 3](../../../implementation/00-solution-structure-and-bootstrap.md)
+- [Architecture](../architecture/README.md) · [Extending: writing a plugin](../extending/writing-a-plugin.md)
+- [Design 01 — Solution structure and conventions](../../../design/design/01-solution-structure-and-conventions.md); [implementation plan, document 00](../../../design/implementation/00-baseline-and-bootstrap.md)

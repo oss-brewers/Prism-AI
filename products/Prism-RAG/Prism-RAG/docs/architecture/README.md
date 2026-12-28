@@ -1,43 +1,46 @@
 # Architecture
 
-**Level:** Intermediate → Advanced · **Status:** Reference — each page states how much of what it describes exists in code today
+**Level:** Intermediate → Advanced · **Status:** Reference — phases C0 to C6 of the context layer are built; each page says what is still open in phase C7
 
 ## In short
 
-This section explains how Prism-RAG is built and why. It summarises the design specification for readers who want the shape of the system without reading a megabyte of design documents, and it says plainly which parts exist in code and which are still designs. Start with the system overview; go to the other pages for the area you care about.
+This section explains how Prism-RAG is built and why, for readers who want the shape of the system without reading the whole design set. Prism-RAG is the **context layer** of the Prism AI suite: a backend that gets an organisation's content in, understands it under templates, and serves what it knows as passages, as a graph, as memory or as a cited answer. It has an API, an MCP server, clients and a command-line tool, and no screen, no agent, no workflow, no model gateway and no user accounts.
+
+Start with the system overview; go to the other pages for the area you care about.
 
 ## Pages
 
-| Page | What it covers | Status of the subject |
-|---|---|---|
-| [System overview](system-overview.md) | Drivers, what changes versus the reference implementation, principles, the modular monolith of twelve modules, contracts-only references, role-selectable hosts, the parser host, deployment profiles, the technology stack with pinned versions | Partly available |
-| [Domain and data](domain-and-data.md) | Bounded contexts and aggregates, schema conventions and highlights, tenancy and row-level security, outbox and inbox, queues, the search index and index generations, blob layout | Partly available |
-| [Ingestion pipeline](ingestion-pipeline.md) | Stages, runs and workers, pipelines as workflows, the parsed-document model, parser selection and the parser host, chunking, enrichment, embedding, indexing, compilation and connector sync | Designed (foundations available) |
-| [Retrieval pipeline and chat](retrieval-pipeline.md) | The step pipeline, query analysis, hybrid recall, fusion and ranking formulas, citations, the chat completion, agentic retrieval | Designed (search port and kit available) |
-| [AI runtime](ai-runtime.md) | Model gateway, agents and context providers, canvas compilation, runs, checkpoints and human-in-the-loop, the workflow host port, tools, MCP, sandbox | Designed (framework probe and contracts available) |
-| [Security model](security-model.md) | Authentication, authorization, tenancy enforcement, secrets, the request pipeline, threat-model highlights | Partly available |
-| [Threat-model review](threat-model-review.md) | The review of every module against the threat model (WP-9.10): entry points, assets, threats, mitigations, tests, and the findings, fixed or open | Available now |
-| [Decisions](decisions.md) | A digest of all 28 architecture decision records, with where each stands in code | Reference |
+| Page | What it covers |
+|---|---|
+| [System overview](system-overview.md) | What Prism-RAG is and is not, its principles, the nine modules and their reference rules, the hosts and roles, the embeddable server package, deployment profiles, the technology stack |
+| [Domain and data](domain-and-data.md) | Aggregates and tables, tenancy in the data, the outbox and inbox, the search index and its generations, the blob layout, caches, deletion |
+| [Ingestion pipeline](ingestion-pipeline.md) | Templates and the stage runner: parse, chunk, enrich, extract, compile, embed, index; triggers, durability, the parser host, compilation and connector sync |
+| [Retrieval pipeline](retrieval-pipeline.md) | The step pipeline, ranking and fusion, the strategies `hybrid`, `graph`, `corrective`, `agentic` and `sql`, the answer operation, citations and the toolset |
+| [Models and strategies](models-and-strategies.md) | How every model is obtained from Prism Gateway, the features that name model uses, and how each model-driven step is bounded |
+| [Security model](security-model.md) | The caller as a tenant and a principal from a token or a key, permissions and grants, document access lists, the three layers of tenancy, content as data, outbound calls, secrets, audit |
+| [Threat-model review](threat-model-review.md) | The platform's module-by-module review of 2026-12-07, what of it still applies to the context layer, and what is reviewed again before release |
+| [Decisions](decisions.md) | A digest of the context layer's decision records (`ADR-R01` to `ADR-R14`), and which of the platform's records still stand |
 
-For extension points (ports, plugins, conformance kits) see [Extending Prism-RAG](../extending/README.md).
+For extension points (ports, plugins, conformance kits and host interfaces) see [Extending Prism-RAG](../extending/README.md).
 
-## The system on one page
+## Where the design lives
 
-![The system on one page](images/system-page.svg)
+The pages here summarise the design set in [`products/Prism-RAG/design`](../../../design/README.md), which is the authority when the two disagree:
 
-## What exists today
-
-On 2026-11-26 ([`implementation/STATUS.md`](../../../implementation/STATUS.md)): Phase 0 (foundations) is done or in review, and Phase 1 (platform core) is complete and awaiting review. That means the solution structure, build and quality gates, the shared kernel, every port contract, the plugin loader and SDK, the test toolkit and six conformance kits, persistence with the migrator and two-layer tenancy, the outbox and inbox, the PostgreSQL queue, bus and leases with the job worker, the file-system blob store, the Data Protection secret store, users, workspaces, API keys and embed tokens, authorization, the API conventions and the Platform module, the client libraries, the CLI skeleton and the web shell. Nothing from Phase 2 onwards (models, datasets, ingestion, retrieval, chat, agents) exists in code yet. The phases map to releases R1 to R5 in [`implementation/README.md`](../../../implementation/README.md).
+| Document | Read it for |
+|---|---|
+| [Architecture](../../../design/architecture/prism-rag-architecture.md) | The system view: modules, the two pipelines, deployment, trust, seams |
+| [Design 01 to 11](../../../design/design/README.md) | What the product is made of and why |
+| [Low-level design L01 to L11](../../../design/low-level-design/README.md) | Contracts, the database schema, the index, algorithms, wire formats |
+| [Implementation plan](../../../design/implementation/README.md) and [status](../../../design/implementation/STATUS.md) | How the platform's code became the context layer, package by package |
 
 ## How to read these pages
 
 - Every page opens with **In short**, in plain language, then builds up to exact types, keys and formulas.
-- **Status** lines are honest: *Available now*, *Partly available* (which part) or *Designed — arrives with WP-x.y (release Rn)*.
-- Names are normative. A type or setting in `code` font is the name in the specification and, where it exists, in the code. Where the compiled code differs from a design sketch, the page says so; the code is what exists.
-- The specification documents are the authority. Each page links to the sections it summarises.
+- Names are normative. A type, route or setting in `code` font is the name in the code. Where the code and the design differ, the page says so; the code is what exists.
+- What *left* Prism-RAG (assistants, agents, canvas, channels, accounts and workspaces, the model gateway, the run host, the sandbox) is named only to say where it went.
 
 ## Related
 
-- [Extending Prism-RAG](../extending/README.md), [Glossary](../reference/glossary.md), [Current status](../current-status.md)
-- [Getting started: core concepts](../getting-started/core-concepts.md), [Contributing: specifications and work packages](../contributing/specifications-and-work-packages.md)
-- Specification: [design README](../../../design/README.md), [implementation plan](../../../implementation/README.md), [traceability matrix](../../../implementation/12-traceability-matrix.md)
+- [Extending Prism-RAG](../extending/README.md) · [Glossary](../reference/glossary.md) · [What works today](../current-status.md)
+- [Getting started: core concepts](../getting-started/core-concepts.md) · [The Prism AI suite](../Prism-AI/README.md)

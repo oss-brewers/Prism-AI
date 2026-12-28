@@ -1,6 +1,6 @@
 # Writing a plugin
 
-**Level:** Intermediate · **Status:** Available now — the SDK, the `prismrag-plugin` template and the blob, queue, lease, bus, secret and search kits work today. The template is used from a Prism-RAG source tree: its package mode needs packages that are not published yet
+**Level:** Intermediate · **Status:** Available now — the SDK (contract version 2.2), the `prismrag-plugin` template with six kinds, and the conformance kits. The template is used from a Prism-RAG source tree: its package mode needs packages that are not published yet
 
 ## In short
 
@@ -10,27 +10,22 @@ You create a plugin project from the `prismrag-plugin` template, implement one p
 
 You need:
 
-- the .NET 10 SDK (the repository pins `10.0.400` in [`global.json`](../../global.json));
+- the .NET 11 SDK (the repository pins `11.0.100` in [`global.json`](../../global.json));
 - a clone of the Prism-RAG repository, because the template references the SDK and the conformance kits from source (see [why](#why-the-template-needs-a-source-tree));
 - a read of [the plugin model](README.md), so that *port*, *provider key* and *manifest* mean something.
 
-Pick a port from the [Port reference](port-reference.md). The template has eleven kinds:
+Pick a port from the [Port reference](port-reference.md). The template has six kinds:
 
 | `--kind` | Port | Interface | Kit derived by the generated tests |
 |---|---|---|---|
 | `search-index` | `SearchIndex` | `ISearchIndexProvider` | `TCK-SEARCH` |
 | `blob` (default) | `BlobStore` | `IBlobStore` | `TCK-BLOB` |
 | `queue` | `JobQueue` | `IJobQueue` | `TCK-QUEUE` |
-| `sandbox` | `Sandbox` | `ICodeSandbox` | — (`TCK-SANDBOX` arrives with WP-6.10) |
-| `model` | `ModelProvider` | `IModelProviderPlugin` | — (`TCK-MODEL-*` arrive with WP-2.5) |
-| `parser` | `DocumentParser` | `IDocumentParser` | — (`TCK-PARSER` arrives with WP-3.7) |
-| `chunker` | `Chunker` | `IChunker` | — (`TCK-CHUNKER` arrives with WP-3.7) |
+| `parser` | `DocumentParser` | `IDocumentParser` | `TCK-PARSER` |
+| `chunker` | `Chunker` | `IChunker` | `TCK-CHUNKER` |
 | `connector` | `Connector` | `IDataSourceConnector` (with `IOAuthConnector` for OAuth sign-in); it calls its source through `ConnectorHttp` in `PrismRag.Infrastructure`, whose guarded client maps the source's answers to the port's failures | `TCK-CONNECTOR` |
-| `channel` | `Channel` | `IChatChannel` (a long-lived one returns an `IChannelConnection` from `ConnectAsync`) | `TCK-CHANNEL` |
-| `tool` | `AgentTool` | `IAgentToolProvider` | `TCK-TOOL`: the fixture names the calls that must succeed (the sample tool's `echo`) and, optionally, those that must be refused, the credentials, the client and the settings of a tool that calls out |
-| `node` | `WorkflowNode` | `IWorkflowNodeFactory` | — (`TCK-NODE` arrives with WP-3.11) |
 
-For a kind without a kit yet, the generated test project holds only a manifest test. Note that the platform features that would *use* most of these ports do not exist yet either (see [Current status](../current-status.md)): you can build and unit-test such a plugin today, but nothing will call it until its module arrives.
+The other ports — enrichers, compilers, supporting functions, retrieval strategies, web search, content scanners, text analysers — have no template kind: start from the `blob` kind, change the port in the constructor and the registration, and derive the kit of the port where one exists (`TCK-COMPILER`, `TCK-FUNCTION`, `TCK-STRATEGY`, `TCK-ANALYZER`; see [Conformance kits](conformance-kits.md)). A model provider is not a Prism-RAG plugin at all: models come from Prism Gateway, and a provider is written for the gateway ([Prism Gateway: writing a provider](../../../../Prism-Gateway/docs/guides/writing-a-provider.md)).
 
 ## Step 1 — Install the template
 
@@ -46,8 +41,8 @@ This adds the template, short name `prismrag-plugin`, to your user's template li
 
 | Option | Short | Default | Meaning |
 |---|---|---|---|
-| `--kind` | `-k` | `blob` | The port, one of the eleven kinds above |
-| `--key` | `-ke` | `custom` | The provider key; used by the infrastructure kinds (`search-index`, `blob`, `queue`, `sandbox`) |
+| `--kind` | `-k` | `blob` | The port, one of the six kinds above |
+| `--key` | `-ke` | `custom` | The provider key; used by the infrastructure kinds (`search-index`, `blob`, `queue`) |
 | `--sdk-source` | `-ss` | empty | The folder that holds `PrismRag.slnx`. When given, the projects reference `PrismRag.Plugins.Sdk` and `PrismRag.Conformance` by project; otherwise by package (version `0.1.0`) |
 | `--name` | `-n` | the output folder's name | The project name; the **plugin id is the name in lower case** |
 | `--output` | `-o` | | Where to create it |
@@ -65,7 +60,7 @@ You get:
 Acme.PrismRag.Storage/
 ├── README.md
 ├── Acme.PrismRag.Storage/
-│   ├── Acme.PrismRag.Storage.csproj   net10.0, warnings as errors, references the SDK
+│   ├── Acme.PrismRag.Storage.csproj   net11.0, warnings as errors, references the SDK
 │   ├── PluginEntry.cs                 the entry point and manifest; PluginId = "acme.prismrag.storage", ProviderKey = "acme"
 │   └── Implementation.cs              IBlobStore with every member throwing NotImplementedException
 └── Acme.PrismRag.Storage.Tests/
@@ -86,7 +81,7 @@ dotnet build Acme.sln
 
 ### Why the template needs a source tree
 
-Without `--sdk-source`, the generated projects reference the packages `PrismAI.RAG.Plugins.Sdk` and `PrismAI.RAG.Conformance` at version `0.1.0`. The release workflow publishes them to nuget.org for a release tag (WP-9.4); before the first release, `./build.ps1 pack` produces them, with `PrismRag.Testing` and the contract packages, into `artifacts/packages`, which `dotnet nuget add source` makes a local feed. Otherwise, use `--sdk-source`.
+Without `--sdk-source`, the generated projects reference the packages `PrismAI.RAG.Plugins.Sdk` and `PrismAI.RAG.Conformance` at version `0.1.0`. They are published with the release (C7.6); before then, `./build.ps1 pack` produces them, with `PrismRag.Testing` and the contract packages, into `artifacts/packages`, which `dotnet nuget add source` makes a local feed. Otherwise, use `--sdk-source`.
 
 ## Step 3 — The entry point and manifest
 
@@ -105,10 +100,10 @@ namespace Acme.PrismRag.Storage;
 /// <summary>The entry point: a blob store on a folder, under the provider key <c>acme</c>.</summary>
 public sealed class AcmeStoragePlugin() : PrismRagPluginBase(PluginId, "Acme folder blob store", PortId.BlobStore)
 {
-    /// <summary>The id, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "acme.prismrag.storage";
 
-    /// <summary>The provider key, as it is set in <c>PrismRag:Plugins:BlobStore:Provider</c>.</summary>
+    /// <summary>The provider key, as it is set in <c>Prism:Rag:Plugins:BlobStore:Provider</c>.</summary>
     public const string ProviderKey = "acme";
 
     /// <inheritdoc />
@@ -156,8 +151,8 @@ using System.ComponentModel.DataAnnotations;
 namespace Acme.PrismRag.Storage;
 
 /// <summary>
-/// The settings, read from <c>PrismRag:Plugins:Catalogue:acme.prismrag.storage</c> overlaid by
-/// <c>PrismRag:Plugins:BlobStore:Options</c>.
+/// The settings, read from <c>Prism:Rag:Plugins:Catalogue:acme.prismrag.storage</c> overlaid by
+/// <c>Prism:Rag:Plugins:BlobStore:Options</c>.
 /// </summary>
 public sealed class AcmeBlobOptions
 {
@@ -173,7 +168,7 @@ public sealed class AcmeBlobOptions
 
 How the host treats it (`PluginHost.BindOptions`):
 
-1. It builds your settings: `PrismRag:Plugins:Catalogue:<plugin id>`, then overlays `PrismRag:Plugins:<Port>:Options` for every infrastructure port you implement (a later source wins). You see nothing else.
+1. It builds your settings: `Prism:Rag:Plugins:Catalogue:<plugin id>`, then overlays `Prism:Rag:Plugins:<Port>:Options` for every infrastructure port you implement (a later source wins). You see nothing else.
 2. It creates `AcmeBlobOptions` with its parameterless constructor and binds the settings onto it.
 3. It validates the data annotations of its properties (`Validator.TryValidateObject` with all properties; nested objects are not validated recursively).
 4. It registers **the instance itself** as a singleton of type `AcmeBlobOptions`, so you inject `AcmeBlobOptions`, not `IOptions<AcmeBlobOptions>`.
@@ -181,15 +176,15 @@ How the host treats it (`PluginHost.BindOptions`):
 A failure stops the host and names the full key. These are the real messages for the example:
 
 ```text
-The settings of the plugin 'acme.prismrag.storage' are not valid. PrismRag:Plugins:BlobStore:Options:Root: The Root field is required.
-The settings of the plugin 'acme.prismrag.storage' are not valid. PrismRag:Plugins:BlobStore:Options:BufferSize: The field BufferSize must be between 4096 and 4194304.
+The settings of the plugin 'acme.prismrag.storage' are not valid. Prism:Rag:Plugins:BlobStore:Options:Root: The Root field is required.
+The settings of the plugin 'acme.prismrag.storage' are not valid. Prism:Rag:Plugins:BlobStore:Options:BufferSize: The field BufferSize must be between 4096 and 4194304.
 ```
 
 Never put a production secret in options. Take a `SecretRef` and reveal it through `ISecretStore` (rule 2 of [the plugin model](README.md#rules-every-plugin-follows)); only a plugin that the secret store itself depends on, such as a database connection string for the store's own tables, reads one from settings.
 
 ## Step 5 — Telemetry
 
-The host subscribes to every activity source and meter whose name starts with `PrismRag.` (`ServiceDefaults`), and `PluginTelemetry` names yours `PrismRag.Plugin.<plugin id>`. Keep the source and meter in a class of your own that the container owns, rather than in static fields (rule 3):
+The host subscribes to every activity source and meter whose name starts with `Prism.Rag.` (`ServiceDefaults`), and `PluginTelemetry` names yours `Prism.Rag.Plugin.<plugin id>`. Keep the source and meter in a class of your own that the container owns, rather than in static fields (rule 3):
 
 ```csharp
 using System.Diagnostics;
@@ -199,7 +194,7 @@ using PrismRag.Plugins.Sdk;
 
 namespace Acme.PrismRag.Storage;
 
-/// <summary>The activity source and meter of the plugin, both named <c>PrismRag.Plugin.acme.prismrag.storage</c>.</summary>
+/// <summary>The activity source and meter of the plugin, both named <c>Prism.Rag.Plugin.acme.prismrag.storage</c>.</summary>
 public sealed class AcmeTelemetry : IDisposable
 {
     /// <summary>Creates the telemetry of the plugin.</summary>
@@ -228,7 +223,7 @@ public sealed class AcmeTelemetry : IDisposable
 }
 ```
 
-`PluginTelemetry` also has `Prefix` (`"PrismRag.Plugin."`), `Wildcard` (`"PrismRag.Plugin.*"`) and `SourceName(pluginId)`.
+`PluginTelemetry` also has `Prefix` (`"Prism.Rag.Plugin."`), `Wildcard` (`"Prism.Rag.Plugin.*"`) and `SourceName(pluginId)`.
 
 ## Step 6 — The implementation
 
@@ -512,17 +507,17 @@ Inside the Prism-RAG source tree, add one item to [`build/Plugins.props`](../../
 <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Storage/Acme.PrismRag.Storage/Acme.PrismRag.Storage.csproj" />
 ```
 
-Both hosts import that file. Every item becomes a project reference, and the build writes the assembly name into the host's metadata (`AssemblyMetadata("PrismRag.Plugin", "Acme.PrismRag.Storage")`), which is how `PluginCatalog.FromHost` finds the plugin without scanning the output folder. A plugin compiled in but not enabled is listed as *disabled* and does nothing. The design also allows a plugin shipped as a NuGet package and referenced from `build/Plugins.props`; today the file turns its items into project references only.
+The hosts import that file. Every item becomes a project reference, and the build writes the assembly name into the host's metadata (`AssemblyMetadata("PrismRag.Plugin", "Acme.PrismRag.Storage")`), which is how `PluginCatalog.FromHost` finds the plugin without scanning the output folder. A plugin compiled in but not enabled is listed as *disabled* and does nothing. The design also allows a plugin shipped as a NuGet package and referenced from `build/Plugins.props`; today the file turns its items into project references only.
 
 ### Loaded from disk (opt-in)
 
 1. Publish the plugin: `dotnet publish Acme.PrismRag.Storage/Acme.PrismRag.Storage.csproj -c Release -o publish`. Keep the `.deps.json`: the loader resolves the plugin's own libraries through it.
 2. Create `<DynamicDirectory>/acme.prismrag.storage/` and copy the output there. The folder name must be the plugin id.
 3. Add `plugin.json` to that folder: `{"id":"acme.prismrag.storage","assembly":"Acme.PrismRag.Storage.dll"}`. The `assembly` is a file name only, no path.
-4. Set `PrismRag:Plugins:Load:DynamicDirectory` (relative paths are taken from the host's content root) and put the SHA-256 of the entry assembly on `PrismRag:Plugins:Load:AllowList`. If you start without it, the host refuses and prints the hash:
+4. Set `Prism:Rag:Plugins:Load:DynamicDirectory` (relative paths are taken from the host's content root) and put the SHA-256 of the entry assembly on `Prism:Rag:Plugins:Load:AllowList`. If you start without it, the host refuses and prints the hash:
 
 ```text
-The assembly of the plugin 'acme.prismrag.storage' (Acme.PrismRag.Storage.dll) is not on the allow-list, so it was not loaded. Its SHA-256 is 8b1457b1…; add that to 'PrismRag:Plugins:Load:AllowList' only if you trust the plugin.
+The assembly of the plugin 'acme.prismrag.storage' (Acme.PrismRag.Storage.dll) is not on the allow-list, so it was not loaded. Its SHA-256 is 8b1457b1…; add that to 'Prism:Rag:Plugins:Load:AllowList' only if you trust the plugin.
 ```
 
 The loader hashes the bytes it then loads, so the file cannot be swapped in between. The plugin gets an `AssemblyLoadContext` of its own; any assembly the host already has (the contracts, `Microsoft.Extensions.*`) is taken from the host so that types are identical on both sides, and the rest is read from the plugin folder into memory. A plugin loaded this way runs with the host's full trust: put only plugins you trust on the allow-list. Details are in [Configuration and loading](configuration-and-loading.md#dynamic-loading).
@@ -531,18 +526,18 @@ The loader hashes the bytes it then loads, so the file cannot be swapped in betw
 
 ```json
 {
-  "PrismRag": {
+  "Prism": { "Rag": {
     "Plugins": {
-      "Load": { "Enabled": [ "queue.postgres", "secrets.dataprotection", "testing.memory", "acme.prismrag.storage" ] },
+      "Load": { "Enabled": [ "queue.postgres", "search.postgres", "secrets.dataprotection", "acme.prismrag.storage" ] },
       "BlobStore": { "Provider": "acme", "Options": { "Root": "/var/lib/prismrag/blobs" } }
     }
-  }
+  } }
 }
 ```
 
-Or with environment variables, as the application model does for the first-party plugins: `PrismRag__Plugins__BlobStore__Provider=acme` and `PrismRag__Plugins__BlobStore__Options__Root=/var/lib/prismrag/blobs`. Keep the other required ports selected (the Development settings in [`src/Hosts/PrismRag.Api/appsettings.Development.json`](../../src/Hosts/PrismRag.Api/appsettings.Development.json) show a full set).
+Or with environment variables, as the Compose files do for the first-party plugins: `Prism__Rag__Plugins__BlobStore__Provider=acme` and `Prism__Rag__Plugins__BlobStore__Options__Root=/var/lib/prismrag/blobs`. Keep the other required ports selected (the Development settings in [`src/Hosts/PrismRag.Api/appsettings.Development.json`](../../src/Hosts/PrismRag.Api/appsettings.Development.json) show a full set).
 
-Check the result: `GET /api/v1/system/info` lists every plugin with its status, ports and health, and `prismrag admin status` prints the same.
+Check the result: `GET /rag/v1/system/info` lists every plugin with its status, ports and health, and `prism-rag admin status` prints the same.
 
 ## A plugin with its own tables
 
@@ -554,14 +549,14 @@ Every load failure is a `PluginLoadException` whose message names the plugin and
 
 | You see | Cause | Fix |
 |---|---|---|
-| `The setting 'PrismRag:Plugins:Load:Enabled' names the plugin 'x', which is not compiled into this host, and dynamic loading is switched off. The plugins compiled in are: …` | Typo in the id, or the plugin is not referenced | Correct the id, add it to `build/Plugins.props`, or set `DynamicDirectory` |
+| `The setting 'Prism:Rag:Plugins:Load:Enabled' names the plugin 'x', which is not compiled into this host, and dynamic loading is switched off. The plugins compiled in are: …` | Typo in the id, or the plugin is not referenced | Correct the id, add it to `build/Plugins.props`, or set `DynamicDirectory` |
 | `The plugin 'x' is not compiled into this host and was not found on disk: there is no plugin.json in '<folder>'.` | Dynamic folder missing or misnamed | The folder must be `<DynamicDirectory>/<plugin id>/` with a `plugin.json` |
 | `… is not on the allow-list, so it was not loaded. Its SHA-256 is …` | Hash not allow-listed, or the assembly changed | Add the printed hash if you trust the plugin |
-| `The setting 'PrismRag:Plugins:BlobStore:Provider' is 'acmee', but no enabled plugin registers a BlobStore provider under that key. The available keys are: acme, memory.` | Wrong provider key, or the plugin that has it is not enabled | Use one of the listed keys; enable the plugin |
-| `The setting 'PrismRag:Plugins:SearchIndex:Provider' is not set, and the host needs a SearchIndex provider. …` | A required port has no provider | Select one; see the list of required ports |
+| `The setting 'Prism:Rag:Plugins:BlobStore:Provider' is 'acmee', but no enabled plugin registers a BlobStore provider under that key. The available keys are: acme, memory.` | Wrong provider key, or the plugin that has it is not enabled | Use one of the listed keys; enable the plugin |
+| `The setting 'Prism:Rag:Plugins:SearchIndex:Provider' is not set, and the host needs a SearchIndex provider. …` | A required port has no provider | Select one; see the list of required ports |
 | `The settings of the plugin 'x' are not valid. <key>: <message>` | An options property failed validation | Set the named key |
-| `The plugin 'x' was built against contract version 2.0, and this host implements 1.0. …` | Contract major differs or the plugin's minor is newer | Rebuild against the host's contract version |
-| `The plugin 'x' requires the plugin 'y'; add it to 'PrismRag:Plugins:Load:Enabled'.` | `RequiresPlugins` not satisfied | Enable `y` |
+| `The plugin 'x' was built against contract version 3.0, and this host implements 2.2. …` | Contract major differs or the plugin's minor is newer | Rebuild against the host's contract version |
+| `The plugin 'x' requires the plugin 'y'; add it to 'Prism:Rag:Plugins:Load:Enabled'.` | `RequiresPlugins` not satisfied | Enable `y` |
 | `The plugin 'x' registers an implementation of the BlobStore port, which its manifest does not declare. …` | `Register` and `Implements` disagree | Declare the port in the constructor |
 | `The manifest of the plugin 'x' declares the port SearchIndex, but the plugin registered nothing for it.` | Declared but not registered | Register it, or stop declaring it |
 | `… registers the BlobStore provider 'acme', which the plugin 'y' has already registered. A provider key must be unique for its port.` | Two plugins chose the same key | Change your key |
@@ -571,12 +566,12 @@ Every load failure is a `PluginLoadException` whose message names the plugin and
 | `A plugin that serves a selected infrastructure port is unhealthy, so the host cannot start. …` | Your health check failed at start-up | Fix the dependency it checks |
 | `The plugin entry point … needs a public constructor without parameters.` | Entry point has constructor parameters | Make it parameterless; take dependencies in `Register` |
 
-Two quick diagnostics: `prismrag admin config explain` shows every setting a host on this machine would read and where it comes from (masked when secret), and `GET /api/v1/system/info` shows which plugins loaded.
+Two quick diagnostics: `prism-rag admin config explain` shows every setting a host on this machine would read and where it comes from (masked when secret), and `GET /rag/v1/system/info` shows which plugins loaded.
 
 ## Related
 
 - [The plugin model](README.md), [Port reference](port-reference.md), [Configuration and loading](configuration-and-loading.md), [Conformance kits](conformance-kits.md)
-- [Agent tools, nodes and context providers](agent-tools-nodes-and-context-providers.md) for the `tool` and `node` kinds
+- [Host interfaces](host-interfaces.md), for what a host supplies rather than a plugin
 - [Contributing: building and testing](../contributing/building-and-testing.md), [coding conventions](../contributing/coding-conventions.md)
 - Source: [`PrismRagPluginBase`](../../src/BuildingBlocks/PrismRag.Plugins.Sdk/PrismRagPluginBase.cs), [`PluginTelemetry`](../../src/BuildingBlocks/PrismRag.Plugins.Sdk/PluginTelemetry.cs), [`PluginSchema`](../../src/BuildingBlocks/PrismRag.Plugins.Sdk/PluginSchema.cs), [template](../../src/BuildingBlocks/PrismRag.Plugins.Sdk/templates/prismrag-plugin/.template.config/template.json), [`TemplateTests`](../../tests/PrismRag.Infrastructure.Tests/Plugins/TemplateTests.cs)
-- Specification: [design 03 §4, §8, §13](../../../design/03-plugin-architecture.md#13-worked-examples); [WP-0.5](../../../implementation/01-phase-0-foundations.md)
+- Specification: [design 03 — Ports and plugins](../../../design/design/03-ports-and-plugins.md); the platform's plugin architecture (`docs/design/03-plugin-architecture.md` at the tag `prism-rag-platform-fixed-point`) for what design 03 does not change

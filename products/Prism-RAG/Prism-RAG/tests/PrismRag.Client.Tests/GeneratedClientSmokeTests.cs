@@ -6,7 +6,8 @@ namespace PrismRag.Client.Tests;
 /// The packed TypeScript and Python clients as a reader installs them (FR-API-031, WP-9.4; release tier): the npm
 /// package that <c>./build.ps1 pack</c> wrote installs into a clean Node.js project, and the wheel that
 /// <c>./build.ps1 python-client</c> wrote into a clean virtual environment; each lists the datasets of a deployment on a
-/// port of this machine, and runs its quick-start sample, which uploads a document and streams an assistant's answer.
+/// port of this machine, and runs its quick-start sample, which uploads a document, retrieves passages and streams a
+/// cited answer.
 /// The machine needs Node.js and npm, Python 3.9 or later, and the registries for the packages' own dependencies.
 /// </summary>
 [Trait("Category", "Release")]
@@ -51,7 +52,7 @@ public sealed class GeneratedClientSmokeTests
             await File.WriteAllTextAsync(Path.Combine(folder.FullName, "list.mjs"), """
                 import { createPrismRag } from '@prismrag/client';
                 const prism = createPrismRag({ baseUrl: process.env.PRISM_RAG_URL, apiKey: process.env.PRISM_RAG_API_KEY });
-                const { data } = await prism.api.GET('/api/v1/datasets');
+                const { data } = await prism.api.GET('/rag/v1/datasets');
                 console.log(data.items.map((dataset) => dataset.name).join(','));
                 """, Cancellation);
             var (listed, listOutput, listError) = await SampleDeployment.RunAsync("node", ["list.mjs"], folder.FullName, deployment.SampleEnvironment, _install, Cancellation);
@@ -61,7 +62,7 @@ public sealed class GeneratedClientSmokeTests
             File.Copy(Path.Combine(SampleDeployment.SolutionRoot.FullName, "docs", "samples", "typescript", "quickstart.ts"), Path.Combine(folder.FullName, "quickstart.ts"));
             var document = Path.Combine(folder.FullName, "leave.txt");
             await File.WriteAllTextAsync(document, "Annual leave is twenty-five days.", Cancellation);
-            var (ran, output, error) = await SampleDeployment.RunAsync("node", ["quickstart.ts", deployment.Dataset, deployment.Assistant, document], folder.FullName, deployment.SampleEnvironment, _install, Cancellation);
+            var (ran, output, error) = await SampleDeployment.RunAsync("node", ["quickstart.ts", deployment.Dataset, document], folder.FullName, deployment.SampleEnvironment, _install, Cancellation);
             ran.Should().Be(0, $"{output}{error}");
             output.Should().Contain("leave.txt: succeeded").And.Contain("Annual leave is twenty-five days.");
         }
@@ -102,7 +103,7 @@ public sealed class GeneratedClientSmokeTests
             var sample = Path.Combine(SampleDeployment.SolutionRoot.FullName, "docs", "samples", "python", "quickstart.py");
             var document = Path.Combine(folder.FullName, "leave.txt");
             await File.WriteAllTextAsync(document, "Annual leave is twenty-five days.", Cancellation);
-            var (ran, output, error) = await SampleDeployment.RunAsync(interpreter, ["-I", sample, deployment.Dataset, deployment.Assistant, document], folder.FullName, deployment.SampleEnvironment, _install, Cancellation);
+            var (ran, output, error) = await SampleDeployment.RunAsync(interpreter, ["-I", sample, deployment.Dataset, document], folder.FullName, deployment.SampleEnvironment, _install, Cancellation);
             ran.Should().Be(0, $"{output}{error}");
             output.Should().Contain("leave.txt: succeeded").And.Contain("Annual leave is twenty-five days.");
         }

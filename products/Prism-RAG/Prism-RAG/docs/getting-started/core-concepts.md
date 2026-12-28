@@ -1,167 +1,77 @@
 # Core concepts
 
-**Level:** Beginner → Intermediate · **Status:** Concepts span all releases; each section names the release that delivers it (see [What works today](../current-status.md))
+**Level:** Beginner → Intermediate · **Status:** Describes Prism-RAG as the context layer, as built in phases C0 to C6 (see [What works today](../current-status.md))
 
 ## In short
 
-Everything in Prism-RAG belongs to a **workspace**. A workspace holds **datasets** of **documents**. Each document is cut into **chunks** and indexed. **Assistants** and **agents** answer questions by retrieving those chunks and handing them to a **model**, and the answer cites the chunks it used. Every external dependency, from models and storage to search and parsers, is reached through a **port** and implemented by a **plugin**. This page introduces each idea in the order you meet it; the [glossary](../reference/glossary.md) gives one-line definitions.
+Everything in Prism-RAG belongs to a **tenant**. A tenant holds **datasets** of **documents**; each document is ingested under **templates** into **chunks** in a search index; questions are answered by **retrieval**, with a **strategy**, and optionally by an **answer** that cites its sources. **Memories** keep what conversations taught a caller; **skills** tell a model how to do a task. Callers are **subjects** of an identity provider, with **groups** and **permissions**. Every model comes from **Prism Gateway**, and every other external dependency is a **port** with **plugins**. This page introduces each idea in the order you meet it; the [glossary](../reference/glossary.md) gives one-line definitions.
 
-## The map
+## 1. Tenants and callers
 
-![The map](images/map.svg)
+- **Tenant**: the boundary that owns everything: datasets, templates, skills, memories, sources, keys. Tenants are isolated in the application, in the database (PostgreSQL row-level security on every tenant-owned table) and in every search and blob call, so a fault in one layer cannot leak data across.
+- **Caller**: whoever sends a request, with a bearer token of an identity provider the deployment trusts or with an API key. A credential names the tenant, the **subject** (who), the **groups** and the **permissions** (`rag.knowledge.read`, `rag.knowledge.write`, `rag.knowledge.create`, `rag.templates.publish`, `rag.sources.manage`, `rag.admin.manage`).
+- **Grant**: a role (`reader`, `editor`, `owner`) on one dataset or memory, given to a subject or a group.
+- **Access list**: who may read a document, from its source's permissions; applied on every path.
 
-## 1. Platform, workspaces and people
+Prism-RAG has no user accounts, sessions or screens of its own: the identity provider and Prism AI Studio own those. See [Access and API keys](../guide/access-and-api-keys.md).
 
-*Available now.*
+## 2. Models
 
-- **Platform**: one deployment of Prism-RAG. It has one or more **platform administrators**, who manage settings, the audit log and the deployment as a whole. A new deployment has no usable account until the first administrator is created with a one-time **bootstrap code** that the API host prints to its log.
-- **Workspace**: the boundary that owns everything else: members, model configuration, datasets, assistants, agents and usage. Workspaces are isolated from one another in the application *and* in the database (PostgreSQL row-level security), so a fault in one layer still cannot leak data across. Every user gets a **personal workspace** at sign-up and can be a member of others. You switch the *active* workspace, and every list and operation is scoped to it.
-- **Roles** inside a workspace:
+Prism-RAG neither hosts nor connects to model providers itself. Every chat, embedding and rerank model comes from **Prism Gateway**, run in process, which owns the connections, the catalogue, routes, defaults, credentials, quotas and the ledger of usage. Prism-RAG names a **model target** (`connection/model`, `route:<name>` or `default:<kind>`) and a **feature** (`answers.generate`, `ingestion.embed`, …) for each call. See [Models through Prism Gateway](../guide/models-through-prism-gateway.md).
 
-| Role | Can |
-|---|---|
-| **Viewer** | Read and use shared resources |
-| **Editor** | Also create resources and edit shared ones. The default role for an invitation |
-| **Admin** | Also manage members, sharing and workspace configuration |
-| **Owner** | Everything, including deleting or transferring the workspace |
+## 3. Datasets, documents and ingestion
 
-- **Invitations** are sent by e-mail and grant nothing until accepted; invitees can decline, members can leave.
-- **Sharing scope**: shareable resources (datasets, agents, ingestion pipelines, memories, search apps) are either **Private** (only the creator) or **Workspace** (all members, by role). Chat assistants and their conversations are private to their creator unless shared.
+![What "RAG" means](images/rag-means.svg)
 
-## 2. Credentials
-
-*Available now; embed tokens become usable when publishing arrives in R3.*
-
-| Credential | Who uses it | For |
-|---|---|---|
-| **Session** | A person in the web client or CLI | Everything that person may do |
-| **API key** | Software calling the API | One workspace, limited by its scopes and expiry. Keys are created and revoked from a signed-in session only, and their secret is shown once |
-| **Embed token** | An anonymous visitor of a page that embeds a widget | Exactly one published assistant, agent or search app, from allowed origins only, until it expires |
-
-## 3. Models
-
-*Designed: release R1 (WP-2.1 to WP-2.9).*
-
-Prism-RAG does not ship or host language models; you connect your own.
-
-- A **model provider** is a family of model APIs, such as OpenAI, an OpenAI-compatible server, Azure OpenAI, Anthropic, Google, Amazon Bedrock or Ollama. Each family is one plugin.
-- A **provider instance** is one set of credentials and one endpoint for a provider. A workspace can have several.
-- A model has **capabilities**: chat, embedding, rerank, vision, speech-to-text, text-to-speech, OCR, video understanding, decision.
-- Each workspace picks **default models** per capability, and every feature can override them.
-- All calls go through the **model gateway**, which adds resilience, token budgeting, usage metering and tracing on top of `Microsoft.Extensions.AI`.
-
-See [Model providers](../guide/model-providers.md).
-
-## 4. Datasets, documents and ingestion
-
-*Designed: R1 for the basics (Phase 3), R2 for document intelligence (Phase 5), R3 for custom pipelines (WP-6.13).*
-
-- A **dataset** is a collection of documents processed with one configuration and searched with one **embedding model**.
-- A **document** is one source file in a dataset: uploaded, or synced from a data source.
-- **Ingestion** turns a document into searchable chunks by running an **ingestion pipeline**, a graph of stages:
-
-![Datasets, documents and ingestion](images/datasets-documents-ingestion.svg)
-
-| Stage | Does |
-|---|---|
-| **Parser** | Reads the file into a structured document: blocks of text, headings, tables, figures, and page positions where the format has them. For PDFs, *layout analysis* finds columns, tables and reading order, and OCR reads scanned pages |
-| **Chunker** | Cuts the structured document into **chunks** according to a **template** |
-| **Transformer** | *Enrichment*: asks a model for keywords, likely questions, tags, a summary or metadata per chunk |
-| **Compiler** | *Knowledge compilation* (optional): builds artifacts such as a mind map or a graph from the chunks |
-| **Indexer** | Embeds the chunks and writes them to the search index |
-
-- A **chunking template** is a built-in parsing and chunking method for a kind of document: `general`, `qa`, `manual`, `table`, `paper`, `book`, `laws`, `presentation`, `picture`, `one`, `audio`, `email`. A legal text is split by article, a FAQ by question-and-answer pair, a slide deck by slide. R1 ships `general` and `one`; R2 adds the rest.
-- **Parent-child chunks**: small child chunks are used to *match* a question, and the larger parent they belong to is what the model *reads*.
-- An **index generation** is one complete indexed version of a document. Re-parsing builds a new generation beside the old one and switches over atomically, so search never sees a half-processed document.
-- Every pipeline compiles to a **Microsoft Agent Framework workflow** with durable checkpoints, so a run that is interrupted resumes where it stopped.
+- A **dataset** is a collection of documents ingested under its pinned templates and searched with one **embedding model**.
+- A **document** is one source file in a dataset: uploaded, imported from a URL, linked from the file store, or synced from a **data source**.
+- **Ingestion** turns a document into searchable records through fixed **stages**: parse, chunk, enrich, extract, compile, embed, index. Each stage's result is stored under a key made of its inputs, so a stage that already ran with the same inputs is skipped, and a lost worker's run continues at the first stage without a result.
+- A **chunk** is a passage of a document, with its pages, positions and heading path. Chunks can be inspected, corrected and disabled by hand.
+- A **generation** is one complete indexed version of a document. A re-parse builds a new generation and switches to it in one step: search never sees a half-ingested document.
 
 See [Datasets and documents](../guide/datasets-and-documents.md) and [Parsing and chunking](../guide/parsing-and-chunking.md).
 
-## 5. Retrieval
+## 4. Templates, skills and functions
 
-*Designed: R1 (WP-4.1 to WP-4.5); reranking and metadata filters in R2 (WP-5.10).*
+- A **template** is a versioned declarative document of one of six kinds: **ingestion** (how a kind of content is parsed, chunked, enriched, extracted from and indexed), **extraction** (what a model pulls out, in what shape, into which target), **compilation** (what is built over a dataset), **retrieval** (the strategy, datasets, settings and answer), **ontology** (a domain's entity and relation types) and **profile** (a whole RAG architecture with parameters). Templates inherit, are validated, are tried on samples and are published as immutable versions identified by a hash.
+- A **skill** is a folder with a `SKILL.md` of instructions and the files they mention; a template names it, and its instructions are what the model is told.
+- A **function** is a deterministic, side-effect-free operation (normalise a date, resolve an entity, validate a schema) that a template applies to a model's output, or lets the model call.
 
-- **Embedding**: a vector of numbers that represents the meaning of a text. Two passages about the same thing have vectors that are close together.
-- **Hybrid retrieval** runs two searches and combines them:
-  - **full-text search** finds the exact words and identifiers (a part number, a clause number);
-  - **vector search** finds passages with the same meaning in different words.
-- **Fusion** merges the two result lists into one ranking. **Reranking** optionally re-scores the top candidates with a dedicated relevance model.
-- **Similarity threshold** drops chunks below a minimum relevance; **top N** is how many chunks reach the model. **Retrieval priority** boosts some datasets when several are searched together.
-- **Retrieval testing** lets you type a query and see the ranked chunks with their scores, so you can tune a dataset before anyone chats with it.
+See [Templates and skills](../guide/templates-and-skills.md).
 
-See [Retrieval and search](../guide/retrieval-and-search.md) and the [retrieval pipeline](../architecture/retrieval-pipeline.md) for the formulas.
+## 5. Compiled knowledge
 
-## 6. Assistants, conversations and citations
+**Compilation** builds structured **artifacts** from chunks, per document and per dataset: summary trees with claims, page indexes, mind maps, timelines, wikis, a skills directory, and the **graph** of entities and relations with its **communities** and their reports. Compiled records are searched like chunks, and back navigation, graph retrieval and the graph tools. See [Enrichment and knowledge compilation](../guide/enrichment-and-knowledge-compilation.md).
 
-*Designed: R1 (WP-4.5 to WP-4.10).*
+## 6. Retrieval, strategies and answers
 
-- A **chat assistant** is a configured question-answering application over selected datasets: a model, a prompt, retrieval settings.
-- A **conversation** is one thread of messages with an assistant.
-- A **citation** links a sentence of the answer to the chunk that supports it. In the web client you hover over it to see the passage, or click it to open the source page.
-- **Thinking mode** is chosen per message: **Naive** (one retrieval, then the answer) or **Agentic** (an agent plans, searches several times and reads before answering; R4).
+- **Retrieval** finds the passages that answer a question: keyword and vector search, fused, ranked, filtered by metadata and access, expanded. `POST /rag/v1/retrieval` returns them, each with a signed handle (`ref`) that cites it later.
+- A **strategy** decides how the one pipeline is used: `hybrid`, `corrective` (grade and search again), `graph` (entities, relations and communities), `agentic` (a host's agent investigates) and `sql` (tables). Each is bounded and says whether it finished (**completeness**).
+- An **answer** (`POST /rag/v1/answers`) is written by a chat model from the passages, with **citations**: spans of the text and the sources they rest on. An optional **answer check** removes what the sources do not support. Nothing of a question or an answer is stored: a caller that holds a conversation sends its history.
+- The **toolset** (grep, keyword-only and meaning-only search, reading chunks, metadata search, navigation, graph neighbours) and the **MCP server** let an agent of the caller's investigate itself.
 
-See [Chat assistants](../guide/chat-assistants.md).
+See [Retrieval and search](../guide/retrieval-and-search.md), [Retrieval strategies](../guide/retrieval-strategies.md), [Answers and citations](../guide/answers-and-citations.md) and [Tools and the MCP server](../guide/tools-and-mcp.md).
 
-## 7. Agents and workflows
+## 7. Memory
 
-*Designed: R3 (Phase 6).*
+A **memory** keeps what a caller's conversations taught it: the messages written to it, and the **items** a model extracts from them (facts, events, procedures), searchable by end user, agent, session and time. An end user can be forgotten across every memory of the tenant. See [Memory](../guide/memory.md).
 
-- An **agent** is a workflow built on the **canvas** from **nodes** connected by edges. Nodes include models that reason and call tools, retrieval, routing, loops, code and human input. *Agent* is also the name of the node that lets a model reason and call tools.
-- A **tool** is a function an agent can call: retrieval, web search, HTTP, SQL, code, e-mail, or anything an **MCP** server exposes. MCP (Model Context Protocol) is an open protocol for exposing tools and data to models.
-- The **sandbox** is the isolated environment where code written by a user or a model runs.
-- A **run** is one execution of an agent or pipeline. A **checkpoint** is a saved state from which a run can resume. A run that needs a person, for example an approval, suspends and resumes when the person answers (*human-in-the-loop*).
-- A **session** is an agent's conversational state across runs.
-- Agents have **versions**. A published version can be called through the API, embedded in a website, or bound to a chat platform.
-- Runs are executed by a **workflow host**. The built-in host needs only PostgreSQL; Prism Workflow is an optional alternative.
+## 8. Ports, plugins and host interfaces
 
-See [Agents and workflows](../guide/agents-and-workflows.md) and [Tools, MCP and sandbox](../guide/tools-mcp-and-sandbox.md).
+- A **port** is a contract for an external dependency or an extension point: the search store, the blob store, the queue, the secret store, parsers, chunkers, enrichers, compilers, functions, strategies, connectors, rerankers, web search, content scanners.
+- A **plugin** implements ports. Each port has a **conformance kit**, a shared test suite every implementation must pass. PostgreSQL alone carries the relational store, the default search store (`pgvector` and full text), the queue and the leases.
+- A **host interface** is what a host that embeds Prism-RAG may supply: its authoriser, its directory of principals, its audit sink, an agentic retriever, a runner for skills' scripts. Each has a default.
 
-## 8. Deeper knowledge and wider reach
+See [Extending Prism-RAG](../extending/README.md) and [Host interfaces](../extending/host-interfaces.md).
 
-*Designed: R4 (Phases 7 and 8).*
+## 9. Hosts and roles
 
-| Concept | What it is |
-|---|---|
-| **Agentic retrieval** | An agent plans, searches and reads over several steps, within an **effort level** (Low, Medium, High, Ultra) that caps steps, tool calls and tokens |
-| **Knowledge compilation** | A model builds structured **artifacts** from a dataset's chunks: tree, page index, mind map, graph, timeline, wiki, skills |
-| **Memory** | What assistants and agents learn across conversations: raw, semantic, episodic and procedural items |
-| **Search app** | A search-style application over datasets, with an optional summary, related searches and a mind map |
-| **Data source** | A connection to an external system (storage, wiki, mail, code, tickets) through a **connector**. A **link** binds a data source to a dataset with a sync schedule; **prune** removes documents whose source item has gone |
-| **Channel** | A binding between a published assistant or agent and a messaging platform |
+One build runs as several hosts: `PrismRag.Api` (the API, the MCP server, event streams, uploads; it may run every background role too), `PrismRag.Worker` (the roles `ingestion`, `compilation`, `sync`, `scheduler`), `PrismRag.ParserHost` (native parsing in a supervised child process), `PrismRag.Migrator` (schema migrations, then exits) and the command-line tool `prism-rag`. The smallest deployment is one container and PostgreSQL; the same build scales out to separate workers and specialised stores. Or a host of your own carries it in process ([Embedding Prism-RAG in a host](../guide/embedding-in-a-host.md)). See [Deployment profiles](../operate/deployment-profiles.md).
 
-## 9. Ports and plugins
+## What is not here
 
-*The contracts, loader and SDK are available now; most implementations arrive with the feature that needs them.*
-
-This is the idea that makes Prism-RAG replaceable piece by piece.
-
-- A **port** is a published contract (a C# interface) through which the platform reaches an external dependency or a processing step: the search index, the blob store, the job queue, the secret store, model providers, document parsers, chunkers, connectors, channels, tools, workflow nodes, and more.
-- A **plugin** is a replaceable implementation of one or more ports, packaged as a .NET assembly with a **manifest** (its id, version, the ports it implements, its licence).
-- **Infrastructure ports** have exactly one active provider, chosen by configuration: "use PostgreSQL for search", "use S3 for blobs". **Catalogue ports** can have many active implementations side by side: every parser, every model provider, every tool.
-- A **capability** is a feature a plugin declares so that the platform can adapt. For example, a search store that can fuse results itself is left to do so.
-- A **conformance kit** is the shared test suite every implementation of a port must pass. A plugin is finished when its kit passes.
-
-See [Extending Prism-RAG](../extending/README.md).
-
-## 10. Hosts and roles
-
-*Available now: the API host, the worker, the migrator, the CLI and the local application model. The parser host is a placeholder until its protocol arrives with WP-5.1 (R2); deployment profiles arrive with WP-4.12 and WP-9.7.*
-
-One build runs as several processes:
-
-| Host | Does |
-|---|---|
-| `PrismRag.Api` | All inbound HTTP: the API, streaming, authentication, serving the web client |
-| `PrismRag.Worker` | Background work, by **role**: ingestion, compilation, sync, runs, channels, scheduler |
-| `PrismRag.ParserHost` | A supervised child process for native parsing code (PDF rendering, ONNX models), restarted if it fails |
-| `PrismRag.Migrator` | Applies database migrations, then exits. Hosts refuse to start against a schema they do not match |
-| `prismrag` | The command-line tool |
-
-In the smallest deployment the API host runs every worker role itself, which gives a single application container plus PostgreSQL.
+Assistants, agents, chat and conversations, workspaces with members and invitations, user accounts, model provider management, canvas workflows and the code sandbox were part of the platform Prism-RAG was built from. Each now belongs to another component of the Prism AI suite ([The Prism AI Suite](../Prism-AI/README.md)): the experience to Prism AI Studio, agents to Prism-Agents, models to Prism Gateway, workflows to Prism AI Workflow.
 
 ## Related
 
-- [Glossary](../reference/glossary.md)
-- [What is Prism-RAG?](what-is-prism-rag.md)
-- [System overview](../architecture/system-overview.md)
-- [Product glossary](../../../product/glossary.md) and [functional requirements](../../../product/02-functional-requirements.md)
+- [What is Prism-RAG?](what-is-prism-rag.md) · [Quick start](../quickstart.md) · [Glossary](../reference/glossary.md) · [System overview](../architecture/system-overview.md)

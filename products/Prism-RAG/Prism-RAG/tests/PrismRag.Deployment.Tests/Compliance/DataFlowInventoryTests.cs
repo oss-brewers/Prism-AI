@@ -34,7 +34,7 @@ public sealed class DataFlowInventoryTests
             .Where(key => !DataFlowInventory.Inbound.Contains(key, StringComparer.OrdinalIgnoreCase) && !DataFlowInventory.Entries.Any(entry => DataFlowInventory.Claims(entry, key, _plugins)))
             .ToList();
 
-        endpoints.Should().Contain(["ConnectionStrings:prismrag", "OTEL_EXPORTER_OTLP_ENDPOINT", "Prism:Rag:Plugins:Catalogue:search.qdrant:Endpoint", "Prism:Rag:Identity:Smtp:Host"], "the endpoints are found by their names");
+        endpoints.Should().Contain(["ConnectionStrings:prismrag", "OTEL_EXPORTER_OTLP_ENDPOINT", "Prism:Rag:Plugins:Catalogue:search.qdrant:Endpoint"], "the endpoints are found by their names");
         unclaimed.Should().BeEmpty("each of these keys names where the platform sends or keeps data: add it to an entry of the data-flow inventory, or to its inbound addresses");
     }
 
@@ -47,7 +47,7 @@ public sealed class DataFlowInventoryTests
         _plugins.Should().HaveCountGreaterThan(50, "the plugins compiled into the hosts are found");
         _plugins.Where(plugin => !listed.Contains(plugin.Id) && !plugin.Implements.All(DataFlowInventory.InProcess.Contains)).Select(plugin => plugin.Id)
             .Should().BeEmpty("a plugin that keeps or sends data is listed under its store or destination");
-        flows.Single(flow => flow.Entry.Name == "Remote parsers and converters").Plugins.Should().Equal("parsing.docling", "parsing.document-intelligence", "parsing.office");
+        flows.Single(flow => flow.Entry.Name == "Remote parsers, converters and transcription").Plugins.Should().Equal("parsing.docling", "parsing.document-intelligence", "parsing.media", "parsing.office");
         flows.Single(flow => flow.Entry.Name == "Search store").Plugins.Should().Contain(["search.postgres", "search.qdrant", "search.elasticsearch", "search.opensearch", "search.azure-ai-search"]);
     }
 
@@ -84,6 +84,6 @@ public sealed class DataFlowInventoryTests
 
         page.Should().Be(expected, "the tables of docs/operate/data-flow-inventory.md are generated: run DataFlowInventoryTests with PRISM_RAG_UPDATE_DOCS=1 to write them");
         stores.Should().Contain("| Search store |").And.Contain("`search.qdrant`");
-        destinations.Should().Contain("| Model providers |").And.Contain("`models.openai`");
+        destinations.Should().Contain("| Model providers, through Prism Gateway |").And.NotContain("SMTP");
     }
 }

@@ -4,8 +4,8 @@ namespace PrismRag.Client.Tests;
 
 /// <summary>
 /// The .NET quick-start sample of <c>docs/samples</c> (FR-API-031, WP-9.4): at most 30 lines, it compiles as the
-/// file-based program a reader runs, against this build's client, and uploads a document, waits for its ingestion and
-/// streams an assistant's answer from a deployment on a port of this machine.
+/// file-based program a reader runs, against this build's client, and uploads a document, waits for its ingestion,
+/// retrieves passages and streams a cited answer from a deployment on a port of this machine.
 /// </summary>
 [Trait("Category", "E2E")]
 public sealed class QuickStartSampleTests
@@ -46,7 +46,7 @@ public sealed class QuickStartSampleTests
 
             var (exitCode, output, error) = await SampleDeployment.RunAsync(
                 "dotnet",
-                ["run", "quickstart.cs", "--", deployment.Dataset, deployment.Assistant, document],
+                ["run", "quickstart.cs", "--", deployment.Dataset, document],
                 folder.FullName,
                 deployment.SampleEnvironment,
                 TimeSpan.FromMinutes(5),

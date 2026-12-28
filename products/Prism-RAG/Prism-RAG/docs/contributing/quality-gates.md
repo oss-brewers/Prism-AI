@@ -1,10 +1,10 @@
 # Quality gates
 
-**Level:** Beginner → Advanced · **Status:** Partly available — analyzers, banned APIs, architecture tests, public-API baselines, the OpenAPI and generated-client checks, coverage and changed-line gates, mutation testing, scans, the pre-release check, the tracker check and the `ci`, `nightly` and `weekly` pipelines run today; the evaluation gate (WP-4.11), benchmarks (WP-9.9), image scanning and SBOMs (WP-4.12, WP-9.7) and the full release pipeline (WP-9.12) are designed
+**Level:** Beginner → Advanced · **Status:** Available now — analyzers, banned APIs, architecture and target rules, public-API baselines, the OpenAPI and generated-client checks, coverage and changed-line gates, mutation testing, scans, the parity suite, the evaluation gate and the monorepo's pipeline; the release pipeline arrives with C7.6
 
 ## In short
 
-Quality in Prism-RAG is a set of automated checks that fail the build, not a review checklist. The compiler treats every analyzer warning as an error; architecture tests enforce the module boundaries; the public API of contract projects and the HTTP API are compared with committed baselines; coverage, changed-line coverage and mutation score have thresholds; and every push scans for vulnerable packages, unapproved licences and committed secrets. All of them run in `./build.ps1 verify` or `./build.ps1 ci-pr`, which is exactly what the pipeline runs on every push to `master`.
+Quality in Prism-RAG is a set of automated checks that fail the build, not a review checklist. The compiler treats every analyzer warning as an error; architecture tests enforce the module boundaries; the public API of contract projects and the HTTP API are compared with committed baselines; coverage, changed-line coverage and mutation score have thresholds; and every push scans for vulnerable packages, unapproved licences and committed secrets. All of them run in `./build.ps1 verify` or `./build.ps1 ci-pr`, which is what the pipeline runs.
 
 ## The gates
 
@@ -29,7 +29,7 @@ dotnet_diagnostic.CA1062.severity = none
 
 Never suppress with a `#pragma warning disable` that has no reason. Where a local `#pragma` is unavoidable, it carries the reason on the same line, as in the persistence code.
 
-`format` checks C# formatting with `dotnet format` and web formatting with Prettier.
+`format` checks C# formatting with `dotnet format`, and the TypeScript client and the other text files with Prettier.
 
 ### Banned APIs
 
@@ -41,31 +41,30 @@ The banned-API analyzer reads `build/analyzers/BannedSymbols.txt` (and, outside 
 | `Guid.NewGuid` | `IdFactory`, which makes time-ordered ids from `TimeProvider` |
 | `Task.Wait` (every overload), `Task<T>.Result` | `await` |
 | `new HttpClient(…)` | `IHttpClientFactory`, so that resilience, service discovery and the SSRF guard apply |
-| `IgnoreQueryFilters` | `AcrossWorkspaces()` inside a system scope; it would drop the workspace filter |
+| `IgnoreQueryFilters` | `AcrossWorkspaces()` inside a system scope; it would drop the tenant filter (the method keeps the platform's name) |
 | `System.Console` outside hosts | `ILogger`, or `ITestOutputHelper` in tests |
 
 ### Architecture tests
 
 `PrismRag.ArchitectureTests` (run by `arch` and `test-unit`) asserts, among others:
 
-- modules reference one another only through contracts and only along the designed module graph, without cycles;
-- domain types do not depend on persistence, the web stack or the Agent Framework;
+- the nine modules reference one another only through contracts and only along the designed module graph, without cycles: Knowledge on Access and Platform; Templates on Knowledge; Ingestion and Compilation on Knowledge and Templates; Retrieval on Knowledge, Templates and Compilation's navigation contract; Memory on Templates; Connectors on Knowledge and Ingestion;
+- no project references Microsoft Agent Framework, Prism-Agents or Prism Workflow, and no project constructs a model provider's client: models come from Prism Gateway;
+- domain types do not depend on persistence or the web stack;
 - contract projects expose no framework type and document every public type;
-- a module project makes only its module type public;
 - async methods end with `Async` and take a `CancellationToken`;
-- handlers return `Result` types; repositories take no workspace-context parameter;
-- endpoints and handlers do not open a system scope;
+- handlers return `Result` types; endpoints and handlers do not open a system scope;
 - every test class names its tier or inherits its project's default;
 - only the projects in `build/PreviewAdapters.txt` resolve pre-release packages;
 - every project under `src` is covered by these tests.
 
-Each rule has a test that proves it finds a seeded violation (in `tests/fixtures/PrismRag.Fixtures.Violations`), so a rule cannot pass by matching nothing. `PrismRag.FrameworkProbe` compiles against every Agent Framework member the design uses, at the pinned version.
+Each rule has a test that proves it finds a seeded violation (in `tests/fixtures/PrismRag.Fixtures.Violations`), so a rule cannot pass by matching nothing. The class `TargetRules` holds the rules the plan switched on one by one, each with a committed list of known violations (`TargetRules.Known.json`) that may shorten and never lengthen; a rule whose list is empty is absolute.
 
-Two further rules live in the host and security tests: a route under `/api` that declares no security metadata (`RequirePermission`, `RequireSignedIn` or `AllowAnonymousBecause`) fails, and a workspace-owned entity without an isolation seeder fails.
+Two further rules live in the host and security tests: a route under `/rag/v1` that declares no security metadata (`RequirePermission`, `RequireSignedIn` or `AllowAnonymousBecause`) fails, and a tenant-owned entity without an isolation seeder fails.
 
 ### Public-API baselines
 
-Projects whose public surface is a contract keep their public members in `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`, checked by the public-API analyzer: `PrismRag.SharedKernel`, `PrismRag.Abstractions`, `PrismRag.Abstractions.Agents`, `PrismRag.Plugins.Sdk`, `PrismRag.Client` and every `*.Contracts` project. `api-check` makes sure each has both files, that no removal is hidden, and builds them with the analyzer's rules as errors. A new public member goes into `PublicAPI.Unshipped.txt`.
+Projects whose public surface is a contract keep their public members in `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`, checked by the public-API analyzer: `PrismRag.SharedKernel`, `PrismRag.Abstractions`, `PrismRag.Plugins.Sdk`, `PrismRag.Server`, `PrismRag.Client` and every `*.Contracts` project. `api-check` makes sure each has both files, that no removal is hidden, and builds them with the analyzer's rules as errors. A new public member goes into `PublicAPI.Unshipped.txt`.
 
 ### HTTP API description and generated clients
 
@@ -76,7 +75,7 @@ Projects whose public surface is a contract keep their public members in `Public
 | `web-client-check` | The TypeScript types regenerated from `openapi/v1.json` differ from `src/Clients/prismrag-client-ts/src/schema.d.ts` |
 | The host's own test | The committed description is not the one the host generates |
 
-For an intended API change, `./build.ps1 openapi-check -Update` writes the new description and regenerates both clients; commit all three together.
+For an intended API change, `./build.ps1 openapi-check -Update` writes the new description and regenerates both clients; commit all three together, and regenerate [the API reference](../reference/api.md). The description has been guarded since C6.6; `ApiCompatibilityTests` compares it with the last released description once C7.6 records one.
 
 ### Coverage
 
@@ -85,17 +84,17 @@ For an intended API change, `./build.ps1 openapi-check -Update` writes the new d
 | Scope | Line | Branch |
 |---|---|---|
 | Default (every assembly not in a group) | 85 % | 75 % |
-| Core: `PrismRag.SharedKernel`, `PrismRag.AI`, every module (`PrismRag.Identity`, `PrismRag.Platform`, …), `PrismRag.Plugins.Chunking`, `PrismRag.Plugins.Analysis.Standard`, `PrismRag.Plugins.Nodes` — excluding migrations and `*.Endpoints` namespaces | 95 % | 90 % |
-| Contracts: `PrismRag.Abstractions`, `PrismRag.Abstractions.Agents` | 95 % | 90 % |
+| Core: the assemblies of the `core` group (the shared kernel, the modules, the built-in chunkers, the standard analyser), excluding migrations and `*.Endpoints` namespaces | 95 % | 90 % |
+| Contracts: `PrismRag.Abstractions` | 95 % | 90 % |
 | Plugins: `PrismRag.Plugins.*` | 80 % | 70 % |
-| Web: `prismrag-web/src` and `prismrag-client-ts/src`, excluding tests, test helpers, generated types, `main.tsx` and JSON | 80 % | 70 % |
+| TypeScript client: `src/Clients/prismrag-client-ts/src`, excluding tests, generated types and JSON | 80 % | 70 % |
 | Lines changed since the base commit | 90 % | — |
 
-Excluded throughout: test assemblies, fixtures, migrations, generated files, `Program.cs` and `AppHost.cs`, the generated .NET client, and code marked `[ExcludeFromCodeCoverage]` or `[GeneratedCode]`. An exclusion is reviewed like code.
+Excluded throughout: test assemblies, fixtures, migrations, generated files, `Program.cs`, the generated .NET client, and code marked `[ExcludeFromCodeCoverage]` or `[GeneratedCode]`. An exclusion is reviewed like code.
 
 ### Mutation
 
-`mutation` runs Stryker.NET on each core project that has a test project; a project fails below 70 % of mutants killed (the target is 80 %). Every mutant is tested once a week (`mutation.yml`, and by hand for a release candidate); each night only what changed since that run, with every other result taken from it. `PrismRag.SharedKernel` scored 86.2 % when the gate was introduced. Mutants that only change the argument of `ConfigureAwait` do not count, since they change nothing; a project whose tests "catch" them all the same fails whatever its score is.
+`mutation` runs Stryker.NET on each core project that has a test project; a project fails below 70 % of mutants killed (the target is 80 %). Every mutant is tested once a week (`mutation.yml`, and by hand for a release candidate); each night only what changed since that run, with every other result taken from it. Mutants that only change the argument of `ConfigureAwait` do not count, since they change nothing; a project whose tests "catch" them all the same fails whatever its score is.
 
 ### Supply chain
 
@@ -112,25 +111,23 @@ Excluded throughout: test assemblies, fixtures, migrations, generated files, `Pr
 
 ### Tracker
 
-`status -Check` (part of `verify`) fails when `implementation/STATUS.md` is stale against the phase files or breaks a tracking rule, for example a work package marked done while one it depends on is not. See [Specifications and work packages](specifications-and-work-packages.md).
+`status -Check` (part of `verify`) fails when the summary of [`STATUS.md`](../../../design/implementation/STATUS.md) is stale. The pipeline also runs `tools/prism-rag-plan.py --check` at the root of the monorepo, which checks the plan and its traceability matrix.
+
+### Parity and evaluation
+
+`test-parity` runs `PrismRag.Parity.Tests` against fixtures recorded at the platform's fixed point (C0.3): the built-in ingestion templates give the chunks the platform's pipelines gave, and the other recorded behaviours (metadata extraction, citations, the retrieval tools, rankings) hold. `test-eval` compares each strategy's retrieval and answer measures with `tests/eval/baseline.json`: recall@10 at least 0.85 and nDCG@10 at least 0.70, and no fall of more than 0.02. See [Specifications and work packages](specifications-and-work-packages.md).
 
 ## The pipelines
 
 | Workflow | Trigger | Runs |
 |---|---|---|
-| [`ci.yml`](../../../.github/workflows/ci.yml) | Every push to `master`, every pull request, manual | `./build.ps1 ci-pr -Configuration Release` on `ubuntu-latest` with .NET SDK 10.0.400 and the Node.js of `.nvmrc`; uploads test results and coverage; on a pull request, comments the coverage table |
-| `nightly.yml` | Daily at 02:00 UTC, manual | Each suite of `ci-nightly` in a job of its own (`./build.ps1 ci-nightly -Project <suite>`), `mutation -Changed` in one job for each core project, since the commit of the latest weekly mutation run, then `mutation gate`, which takes the result of every mutant that did not change from that run, whose summary lists every score, and a non-blocking build on the .NET 11 SDK. It does not repeat `ci-pr` |
-| `weekly.yml` | Mondays at 04:00 UTC | A report of packages with newer versions; changes nothing |
-| `mutation.yml` | Saturdays at 00:00 UTC, manual (for each release candidate) | `mutation` in one job for each part of each core project, then `mutation gate`; keeps the reports as the artifact `mutation-baseline` for the nightly runs |
-| `release.yml` | A tag `v*` | `ci-pr`, `pack`, `images`. It stops at `images`, which does not exist yet (WP-4.12), so no release can be cut by accident |
+| [`prism-rag.yml`](../../../../../.github/workflows/prism-rag.yml), at the root of the monorepo | Pushes to `master`, `prism-studio/implementation` and `prism-rag/context-layer`; a nightly schedule | The plan check, Prism Gateway's feed, `./build.ps1 ci-pr` and `test-parity` on `ubuntu-latest`; `ci-nightly` on the schedule; uploads the test results |
 
-Work goes straight to `master`, so `ci.yml` is the gate after the fact: check it after every push.
-
-**Designed but not yet in the pipeline:** the `pr-web`, `pr-eval` and `pr-mutation` jobs (when their targets exist), the evaluation gate (`test-eval`, WP-4.11), image scanning, signing and SBOMs (WP-4.12, WP-9.7), and the release stages: upgrade test and restore drill (WP-9.12). The benchmarks with their 15 % regression gate (`bench`) run in the nightly pipeline, and the load, chaos and soak suites in `performance.yml`, on its weekly schedule and dispatched before a release (WP-9.9, [Performance, load, soak and chaos](../operate/performance.md)). The time budgets are 25 minutes for a pull request and 3 hours for each suite of the nightly run (design document 10, section 10).
+The workflow files under `products/Prism-RAG/.github/workflows` (`ci.yml`, `nightly.yml`, `weekly.yml`, `mutation.yml`, `performance.yml`, `eval.yml`, `release.yml`) are the platform's, from when it was a repository of its own. GitHub runs only the workflows at the root of the monorepo, so they do not run; the release pipeline is part of C7.6.
 
 ## Definition of done
 
-A work package is done when its own "Done when" list holds and all of these hold (design document 10, section 11):
+A work package is done when its own "Done when" list holds and all of these hold:
 
 1. The listed tests exist, were written before the implementation, and pass.
 2. Coverage gates pass for the affected projects, including changed-line coverage.
@@ -140,8 +137,8 @@ A work package is done when its own "Done when" list holds and all of these hold
 6. Telemetry is added for new behaviour, and asserted by a test where it carries a requirement.
 7. Configuration options are validated at start-up and documented.
 8. The security review checklist is completed for changes touching authentication, authorization, secrets, outbound calls, rendering or uploads.
-9. User-visible strings are localisable; UI changes pass the accessibility audit.
-10. The traceability matrix links the requirement ids to the new tests.
+9. Texts a person reads, such as problem titles, are in the resource files of every supported language.
+10. The traceability matrix links the requirement identifiers to the new tests.
 11. Documentation for the feature and any operational procedure is updated.
 12. No new item on the flaky-test list; no skipped test without an issue reference.
 
@@ -149,5 +146,4 @@ A work package is done when its own "Done when" list holds and all of these hold
 
 - [Building and testing](building-and-testing.md) · [Coding conventions](coding-conventions.md) · [Specifications and work packages](specifications-and-work-packages.md)
 - [Extending: conformance kits](../extending/conformance-kits.md)
-- Design document 10, [test strategy and quality gates](../../../design/10-test-strategy-and-quality-gates.md)
-- [Solution structure and bootstrap, sections 4, 7 and 8](../../../implementation/00-solution-structure-and-bootstrap.md)
+- [Design 11 — Traceability, test strategy and plan](../../../design/design/11-traceability-test-strategy-and-plan.md); [implementation plan, document 00](../../../design/implementation/00-baseline-and-bootstrap.md), sections 6 and 7

@@ -1,111 +1,102 @@
 # Specifications and work packages
 
-**Level:** Beginner → Advanced · **Status:** Available now — the three specification folders, the tracker `implementation/STATUS.md` with its generated summary and checks, and the deviations log are in use
+**Level:** Beginner → Advanced · **Status:** Available now — the design set in `products/Prism-RAG/design`, the plan of phases C0 to C7 and its status file are in use
 
 ## In short
 
-Prism-RAG is built from a written plan. `product/` says what the product does and how well, `design/` says how it is built and why, and `implementation/` says in which order it is built, as numbered work packages with the code, tests and coverage each must deliver. `implementation/STATUS.md` records where every work package stands. A contribution normally *is* a work package, or part of one: you write its tests first, then the code, keep the tracker current, and record any difference from the plan in the same commit that makes it.
+Prism-RAG is built from a written plan. Its design set, in `products/Prism-RAG/design`, says what the product does (the requirements), how it is built and why (the architecture, eleven design documents and eleven low-level documents), and in which order it is changed (the implementation plan: 58 work packages in eight phases, C0 to C7). [`STATUS.md`](../../../design/implementation/STATUS.md) records where every work package stands and logs every deviation. A contribution normally *is* a work package, or part of one: you write its tests first, then the code, keep the status current, and record any difference from the plan in the same change that makes it.
 
-## The three folders
+## The design set
 
-![The three folders](images/three-folders.svg)
-
-| Folder | Says | Identifiers |
+| Part | Says | Identifiers |
 |---|---|---|
-| [`product/`](../../../product/README.md) | What the product does and how well: vision, functional and non-functional requirements, journeys, API surface, roadmap | `FR-<AREA>-nnn`, `NFR-<CATEGORY>-nnn`; priorities P0 to P3 |
-| [`design/`](../../../design/README.md) | How it is built and why: architecture, data, plugins, AI runtime, ingestion, retrieval, API and security, front end, decisions, test strategy | Numbered sections; `ADR-nnn` (all in document 09); conformance kits `TCK-…` |
-| [`implementation/`](../../../implementation/README.md) | Build order: one document per phase, each work package with its code, tests, coverage and "Done when" | `WP-p.n` (phase, number) |
+| [Requirements](../../../design/product/requirements/system-requirements.md) | What the product does, for whom, how well, and what it needs of the other components | `RAG-<AREA>-n` (for example `RAG-PERF-1`, `RAG-ONT`, `RAG-PRF`) |
+| [Architecture](../../../design/architecture/prism-rag-architecture.md) | The system view: modules, the two pipelines, deployment, trust, seams | Seams `S2`, `S5`, `S10`, `S14` of the suite |
+| [Design](../../../design/design/README.md) | What the product is made of and why, in eleven documents | Decision records `ADR-R…` in document 10; conformance kits `TCK-…` |
+| [Low-level design](../../../design/low-level-design/README.md) | What to implement from: contracts, the database schema, the index, the algorithms, the wire formats | `L01` to `L11`; template validation codes `TPL-nnn` |
+| [Implementation plan](../../../design/implementation/README.md) | How the existing code becomes the design: each work package with the files it starts from, its code, its tests, its checks and when it is done | `C<phase>.<n>` (for example `C5.3`); each names the package of the change document it carries out (`K<phase>.<n>`) |
 
-### Priorities and releases
+The design set is the authority. Where the plan and the design disagree, the design holds, and the disagreement is logged in `STATUS.md` and corrected. Type, table, route and setting names of the low-level design are normative.
 
-| Priority | Meaning | Release |
-|---|---|---|
-| P0 | Required for the first usable product (MVP) | R1 |
-| P1 | Required for general availability | R2–R3 |
-| P2 | Planned fast-follow after GA | R4 |
-| P3 | Optional; built when a customer need is confirmed | Unscheduled |
+Above it sit the suite's documents at the root of the monorepo: the [suite architecture](../../../../../design/architecture/prism-suite-architecture.md), the [change document for Prism-RAG](../../../../../design/design-changes/prism-rag-changes.md) (what left, what was added) and the [simplification plan](../../../../../design/design-changes/prism-suite-simplification-plan.md).
 
-Phases map to releases: Phases 0 to 4 make R1, Phase 5 makes R2, Phases 6 and 9 make R3 (GA), Phases 7 and 8 make R4, and Phase 10 makes R5 ([implementation/README.md](../../../implementation/README.md)).
+### The platform's documents
+
+Prism-RAG was carved from a platform whose own requirements (`FR-…`, `NFR-…`), design (`ADR-001` to `ADR-028`) and plan (131 work packages `WP-p.n`, releases R1 to R5) lived in `products/Prism-RAG/docs`. They were removed on 2026-12-26; they remain at the git tag `prism-rag-platform-fixed-point`, and the design set names the document at that tag where it still rests on one (the parsers and chunkers, the retrieval pipeline's steps and ranking, the plugin model). Older code comments and records still cite `WP-…` and `FR-…` numbers: they refer to those documents.
+
+### Phases
+
+| Phase | Purpose |
+|---|---|
+| C0 | A verified starting point: the fixed-point tag, parity fixtures, the pipeline, .NET 11, the suite's names, PostgreSQL alone |
+| C1 | Seams: the knowledge side depends on interfaces, not on the modules that leave |
+| C2 | Models through Prism Gateway |
+| C3 | The carve-out: the experience moves to Prism AI Studio; the run host, the sandbox and the adapters are deleted; the Access module replaces identity |
+| C4 | Templates, skills, functions, extraction and domain ontologies |
+| C5 | Retrieval strategies, answers and citations, and RAG profiles |
+| C6 | Access by subjects and groups, and the published contract under `/rag/v1` |
+| C7 | One migration baseline, the index schema on every provider, the deployment assets, the requirement suites, the documents, the release |
 
 ### Decisions
 
-A significant decision is an ADR in [design document 09](../../../design/09-architecture-decision-records.md) (ADR-001 to ADR-028 today). To reverse one, rewrite the ADR and keep the old choice under its rejected alternatives; ADR-016 (the React web client) is the example.
+A significant decision is a record in [design 10](../../../design/design/10-architecture-decision-records.md) (`ADR-R…`). To reverse one, rewrite the record and keep the old choice under its rejected alternatives.
 
 ### Conformance kits
 
-Every port has a conformance kit, `TCK-<PORT>`, an abstract test suite in `tests/PrismRag.Conformance` that every implementation must pass ([design document 03, section 10](../../../design/03-plugin-architecture.md)). See [Extending: conformance kits](../extending/conformance-kits.md).
+Each port that varies between providers has a kit, `TCK-<PORT>`, an abstract test suite in `tests/PrismRag.Conformance` that every implementation must pass. See [Extending: conformance kits](../extending/conformance-kits.md).
 
 ### The traceability matrix
 
-[`implementation/12-traceability-matrix.md`](../../../implementation/12-traceability-matrix.md) maps every requirement to the work package that delivers it and the named tests that prove it. **A requirement without a delivering work package and at least one named test is not considered planned.** Section 3 of the matrix maps each Prism-RAG area to the corresponding area of the reference implementation, the existing open-source platform whose functional scope was analysed; it is used for behaviour only, its code is never copied, and the reference implementation is never named in this repository.
+[`09-traceability-matrix.md`](../../../design/implementation/09-traceability-matrix.md) maps every requirement to the work package that delivers it and the tests that prove it. `tools/prism-rag-plan.py` at the root of the monorepo checks the plan and regenerates the matrix; the pipeline runs it with `--check`.
 
-## Keeping the three consistent
+## Keeping the set consistent
 
-- **A change in behaviour normally touches all three:** the requirement, the design section that satisfies it, the work package that delivers it, and its row in the traceability matrix.
-- **Identifiers are stable.** Never renumber a requirement, ADR or work package. A retired requirement keeps its number and is marked *Withdrawn*.
-- **Names are normative.** Project and namespace names (`PrismRag.*`), npm packages (`@prismrag/client`, `prismrag-web`), the `prismrag` CLI, configuration keys (`PrismRag:…`), environment variables (`PRISMRAG_…`), and every type or member named in a contract sketch or work package. A rename changes every occurrence in all three folders.
-- **Pinned package versions** live in [design document 01, section 10](../../../design/01-architecture-overview.md) and [implementation document 00, section 4](../../../implementation/00-solution-structure-and-bootstrap.md). Change them there.
+- **A change in behaviour normally touches the requirement, the design section, the low-level design and the work package**, and the row of the traceability matrix.
+- **Identifiers are stable.** Never renumber a requirement, a decision or a work package. A retired requirement keeps its number and is marked *Withdrawn*.
+- **Names are normative.** Projects and namespaces (`PrismRag.*`), packages (`PrismAI.RAG.*`, `@prismrag/client`), the `prism-rag` tool, configuration keys (`Prism:Rag:…`), environment variables (`PRISM_RAG_…`), routes (`/rag/v1/…`), and every type or member the low-level design names. A rename changes every occurrence.
+- **The reference implementation is never named.** The functional scope of the platform was derived by analysing an existing open-source platform; every file and commit calls it "the reference implementation", it is used for behaviour only, and its code is never copied (`./build.ps1 provenance` checks text in common).
 - **British English** throughout.
 - **Relative links** must resolve; see [Writing docs](writing-docs.md) for the check.
 
-## The tracker: `implementation/STATUS.md`
+## The status file
 
 | Status | Meaning |
 |---|---|
 | Not started | No work yet |
 | In progress | Work has started; the "Done when" list does not hold yet |
-| In review | Every listed check has passed and the work waits for a review. Used only when a review is asked for |
-| Done | Committed to `master`; "Done when" and the general definition of done hold |
-| Blocked | Cannot proceed; the reason is in the record |
+| In review | Every listed check has passed and the work waits for a review |
+| Done | Committed on the plan's branch; "Done when" holds, and the commit is named as evidence |
 
-Rules the tracker enforces:
-
-1. Edit only the **Status**, **Started**, **Completed** and **Evidence** cells of a row. The summary and the rest of the tables are regenerated from the phase files by `./build.ps1 status`.
-2. Dates are `yyyy-MM-dd`. Evidence names the commit and the checks that passed, and contains no `|`.
-3. A work package cannot be in progress, in review or done while one it depends on is not started or blocked, and cannot be done before its dependencies are done.
-4. A difference from the plan gets a row in the **deviations and decisions log**, and the plan document is corrected in the same commit.
-5. `./build.ps1 status -Check` fails when the file is stale or breaks a rule; it runs in `verify`.
-
-Each started work package also has a **record**: what was delivered and where, how it was verified, what was found on the way, and what is still open. Keep it current *while* working, not only at the end.
+`STATUS.md` also holds what must arrive from outside (Prism Gateway's packages, Prism AI Studio's receiving projects, Prism-Agents' connection package), the open items carried from one package to a later one, and the **deviations log**: every difference between what was built and what the plan or the design says, with the date, the package and what was corrected. `./build.ps1 status` regenerates its summary, and `status -Check` (part of `verify`) fails when it is stale. The records of each phase's end, with the tiers run and their results, are in [`records/`](../../../design/implementation/records).
 
 ## Executing a work package
 
-Work goes straight to `master`: no work-package branches and no pull requests unless a review is asked for (then a branch named `wp-<p>-<n>-<slug>`).
+The plan's own steps are in its [README](../../../design/implementation/README.md#how-to-execute-a-work-package). In short:
 
-| Step | Action | Command |
-|---|---|---|
-| 1 | Check that the dependencies are done; set the work package to *In progress* in `STATUS.md` | — |
-| 2 | Write the listed test classes, every listed case as a failing test | `./build.ps1 test-unit -Project <test project>` → red |
-| 3 | Write the listed types until the tests pass | → green |
-| 4 | Refactor; add the cases you discovered | → green |
-| 5 | Run the tiers the work package names under **Verify** | `./build.ps1 <targets>` |
-| 6 | Check coverage of the affected projects | `./build.ps1 coverage-gate -Projects <projects>` |
-| 7 | Run the solution-wide checks | `./build.ps1 verify` |
-| 8 | Update the traceability matrix, the documentation, and the row and record in `STATUS.md`; log any deviation and correct the plan | `./build.ps1 status` |
-| 9 | Commit to `master` and push | — |
+1. Confirm that everything under **Depends on** is done and that an outside prerequisite it names has arrived. Set the package to *In progress*.
+2. Where the package has a parity fixture, run `./build.ps1 test-parity` before changing anything, to see it pass on the old code.
+3. Write the tests listed under **Tests**, each failing first.
+4. Make the change listed under **Code**. A move to another component is a `git mv` in a commit of its own; a deletion happens only against a parity fixture or a kit.
+5. Run the tiers named under **Verify**, then `./build.ps1 verify` and `./build.ps1 arch`.
+6. Update the package's row with the commit as evidence; log any deviation and correct the plan or the design in the same change.
 
-Before committing, `./build.ps1 verify` and `./build.ps1 test-unit` must be green and the record in `STATUS.md` written. Name the work package in the commit subject, for example `WP-1.11: add the API conventions and the Platform module`. Commit with the git identity already configured for the repository. Then set the row to *Done* with the commit as evidence, commit and push.
-
-**Never force-push.** After pushing, check that the `ci` workflow is green (`gh run list --workflow ci.yml --limit 1`); a failure there is fixed with a new commit, as the WP-1.3 and WP-1.10 records show.
-
-A work package is done when its own "Done when" holds and the general definition of done holds ([Quality gates](quality-gates.md)).
+The work is committed on the monorepo's branch `prism-studio/implementation`, beside Prism AI Studio's (a deviation of 2026-12-26 from the plan's own branch `prism-rag/context-layer`); milestones are merged to `master` at the owner's decision. A commit subject names the work package, as `Prism-RAG C5.3: …`. The repository owner's rules on attribution in commits apply.
 
 ## Reading a work package
 
 ```text
-### WP-p.n — Title
-Requirements · Depends on · Size (S ≤ 3 days, M ≤ 1 week, L ≤ 2 weeks, XL ≤ 3 weeks for one engineer)
-Code        project → types and members to create
-Tests       test project → test class → cases (written first)
-Coverage    thresholds for the projects touched
-Verify      build targets to run
-Done when   observable conditions
+### C p.n — Title
+Requirements · From (the change document's package) · Depends on · Size
+Starts from   the existing files the package reads, changes, moves or deletes
+Code          what is created or changed, with the names the low-level design gives
+Tests         test project → test class → cases
+Verify        build targets to run
+Done when     observable conditions
 ```
 
-Type and member names in a work package are normative; private helpers and file organisation are left to you, within the [coding conventions](coding-conventions.md).
+Paths are relative to `products/Prism-RAG/Prism-RAG/src` unless they start with `tests/` or `build/`. Sizes: S up to 3 days, M up to a week, L up to two weeks.
 
 ## Related
 
-- [Contributing](README.md) · [Quality gates](quality-gates.md) · [Writing docs](writing-docs.md)
-- [Current status](../current-status.md) · [Architecture: decisions](../architecture/decisions.md)
-- [`implementation/README.md`](../../../implementation/README.md) · [`implementation/STATUS.md`](../../../implementation/STATUS.md) · [`product/README.md`](../../../product/README.md) · [`design/README.md`](../../../design/README.md)
+- [Building and testing](building-and-testing.md) · [Quality gates](quality-gates.md) · [Writing docs](writing-docs.md)
+- [Implementation plan](../../../design/implementation/README.md) · [Status](../../../design/implementation/STATUS.md) · [Design set](../../../design/README.md)

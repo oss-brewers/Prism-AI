@@ -1,30 +1,25 @@
 # Quick-start samples
 
-**Level:** Beginner · **Status:** Available (WP-9.4, awaiting review)
+**Level:** Beginner · **Status:** Rewritten for the context layer in C7.5; the .NET sample compiles against this build's client, the TypeScript sample type-checks against it, and the runs against a deployment (`QuickStartSampleTests`, end-to-end tier, and `GeneratedClientSmokeTests`, release tier) need PostgreSQL in Docker
 
-Each sample uploads a document, waits for its ingestion and asks an assistant about it, streaming the answer, in at
-most 30 lines (FR-API-031). Each reads the deployment's address from `PRISM_RAG_URL` and an API key from
-`PRISM_RAG_API_KEY`: create the key in the web client or with `prismrag key create --name quickstart --scope
-datasets:write --scope chat:use`, and keep it out of the code. Each takes the dataset's id, the assistant's id and the
-file to upload.
+Each sample uploads a document to a dataset, waits for its ingestion, prints the passages that `POST /rag/v1/retrieval` ranks for a question about it, and streams the cited answer of `POST /rag/v1/answers`, in at most 30 lines. Each reads the deployment's address from `PRISM_RAG_URL` and an API key from `PRISM_RAG_API_KEY`, and takes the dataset's id and the file to upload.
+
+Make the key with the tenant's first key ([quick start](../quickstart.md), step 5) or with `prism-rag key create --name quickstart --scope datasets:write`, and keep it out of the code: a `write` scope includes reading, which retrieval and answers need.
 
 | Sample | Client | Run |
 |---|---|---|
-| [`dotnet/quickstart.cs`](dotnet/quickstart.cs) | `PrismAI.RAG.Client` (NuGet), .NET 10 | `dotnet run quickstart.cs -- <dataset-id> <assistant-id> <file>` |
-| [`typescript/quickstart.ts`](typescript/quickstart.ts) | `@prismrag/client` (npm), Node.js 22.18 or later | `npm install @prismrag/client`, then `node quickstart.ts <dataset-id> <assistant-id> <file>` |
-| [`python/quickstart.py`](python/quickstart.py) | `prismrag-client` (PyPI), Python 3.9 or later | `pip install prismrag-client`, then `python quickstart.py <dataset-id> <assistant-id> <file>` |
+| [`dotnet/quickstart.cs`](dotnet/quickstart.cs) | `PrismAI.RAG.Client` (NuGet), .NET 11 | `dotnet run quickstart.cs -- <dataset-id> <file>` |
+| [`typescript/quickstart.ts`](typescript/quickstart.ts) | `@prismrag/client` (npm), Node.js 22.18 or later | `npm install @prismrag/client`, then `node quickstart.ts <dataset-id> <file>` |
+| [`python/quickstart.py`](python/quickstart.py) | `prismrag-client` (PyPI), Python 3.9 or later | `pip install prismrag-client`, then `python quickstart.py <dataset-id> <file>` |
 
 ```sh
-export PRISM_RAG_URL=https://rag.example.com
+export PRISM_RAG_URL=http://localhost:8080
 export PRISM_RAG_API_KEY=<your-api-key>
-dotnet run quickstart.cs -- <dataset-id> <assistant-id> handbook.pdf
+dotnet run quickstart.cs -- <dataset-id> handbook.pdf
 ```
 
-The .NET sample is a file-based program: its first line names the package, so no project file is needed. The
-TypeScript sample runs as it is on Node.js, which strips its types. The tests run them against a deployment of the
-build: `QuickStartSampleTests` the .NET one, and `GeneratedClientSmokeTests` (release tier) the others, with the
-packed npm package and the generated Python client installed in clean environments.
+The .NET sample is a file-based program: its first line names the package, so no project file is needed. It reaches retrieval and answers through the generated API (`client.V1.Retrieval`, and `client.PostEventsAsync` for the answer's event stream). The TypeScript sample runs as it is on Node.js, which strips its types; it uses the typed client for retrieval and the helper `answers.ask` for the answer. The Python client is generated from the API description by `./build.ps1 python-client`, so its class and method names follow the description's tags and operation names (`RetrievalApi.retrieve`, `AnswersApi.answer`).
 
 ## Related
 
-- [APIs, SDKs and the CLI](../guide/apis-sdks-and-cli.md#client-libraries)
+- [Quick start](../quickstart.md) · [APIs, clients and the CLI](../guide/apis-sdks-and-cli.md) · [Answers and citations](../guide/answers-and-citations.md)
