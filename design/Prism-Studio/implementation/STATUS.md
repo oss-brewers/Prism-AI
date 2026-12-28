@@ -20,11 +20,11 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T7 Flows at Run Time | 7 | 9 | 0 | 0 | 0 | 7 |
 | T8 The Catalogue | 5 | 5 | 0 | 0 | 0 | 5 |
 | T9 Apps: Delivery | 6 | 7 | 0 | 0 | 0 | 6 |
-| T10 Context Layers | 6 | 8 | 4 | 0 | 0 | 2 |
+| T10 Context Layers | 6 | 8 | 3 | 1 | 0 | 2 |
 | T11 Operate and Evaluate | 6 | 7 | 0 | 0 | 0 | 6 |
 | T12 Release | 7 | 9 | 6 | 1 | 0 | 0 |
 | T13 The Web Client | 13 | 19 | 0 | 0 | 0 | 13 |
-| **Total** | **96** | **112.5** | **10** | **1** | **0** | **85** |
+| **Total** | **96** | **112.5** | **9** | **2** | **0** | **85** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -175,7 +175,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 |---|---|---|---|---|---|
 | T10.1 | The context plane and forwarding | L | T4.7, T4.5; `RAG-CTX` | Done | 08a5e2c2 (built in a worktree). Prism.Studio.Planes.Context: ContextPlane with every member of L06 7.1 over one ContextTransport (token for prism-rag, traceparent, timeouts, retries of reads, a circuit per binding), the in-process PipelineMessageHandler behind IEmbeddedContextHost. Migration 0031_context_bindings.sql; /context-bindings and :check; the forwarding route /context/{binding}/{**path} (allow-list from Prism-RAG's description, administration never, permission by route, limited headers, streams unbuffered); the saga's ensure and erase; ContextPrivacy for T11.6. The host loads the package only when the plane is enabled. ContextPlaneContractTests on both bindings against a recorded host, BindingTests, ContextDownTests, ForwardingTests 15, ContextRouteTests 8, ContextAbsentTests 8, WorkspaceDeletionTests 9 |
 | T10.2 | The context catalogue, the context canvas and pass 7 | M | T10.1, T5.5 | Done | 2e76bc83 (built in a worktree). ContextNodeCatalogueProvider in Planes.Context: each parser, chunker, enricher, compiler, function and strategy of the bound Prism-RAG a choice of its node type with its own settings (x-visible-when), provider prism-rag, lane and column hints, cached by entity tag; INodeCatalogueProvider.CatalogueForAsync by binding; GET /catalog/nodes?binding=. Pass 7 in the validator (warnings in a draft, errors at publication): CNV-701 Prism-RAG's findings landed by ContextFindings.Land on the node of the longest template origin, else on the document; CNV-702 one embedding model per strategy's datasets; CNV-703 a strategy missing or unavailable; IContextTemplateCompiler with the stub NoContextTemplates until T10.3; ContextPassSeven in Publishing. The built-in context.json reshaped to the template's fields. ContextCatalogueTests 10, ContextStructureTests 5, PassSevenMappingTests 22, PassSevenTests 5 |
-| T10.3 | The context compiler and the importer | L | T10.2, T8.4 | Not started | |
+| T10.3 | The context compiler and the importer | L | T10.2, T8.4 | In progress | 8fc1dd49: ContextCompiler by the table of L04 section 6 (dataset, source, memory and skill requests; ingestion, extraction, compilation and retrieval templates with origins for pass 7; dataset pins), FieldSchema both ways, TemplateForm, ContextCanvasImporter (what no field holds kept under config.extra), pass 7 at draft validation, POST draft:sample and draft:try-retrieval, Prism-RAG's 28 built-in templates as fixtures. Its tests and gate fixes are being written |
 | T10.4 | Publication and activation of a context layer | M | T10.3, T6.5 | Not started | |
 | T10.5 | Knowledge and memory on an agent; citations | M | T10.4, T9.2; `AG-RAG` | Not started | |
 | T10.6 | Context nodes of a flow; the search app | M | T10.4, T7.5 | Not started | |
