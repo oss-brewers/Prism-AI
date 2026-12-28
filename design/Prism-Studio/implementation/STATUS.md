@@ -51,7 +51,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | `RAG-C3.5` | T4.8 | Not started |
 | `RAG-CTX` | T10.1 | Not started |
 | `AG-RAG` | T10.5 | Not started |
-| The owner's confirmation of decisions S1 to S10 of the requirements | T0.1 | Open |
+| The owner's confirmation of decisions S1 to S10 of the requirements | T0.1 | Done: confirmed by the owner on 2026-12-28 (S3 with the web client built new) |
 
 ## 3. Work packages
 
@@ -430,7 +430,7 @@ What Studio builds in place of something a component does not have yet (requirem
 
 | Item | Found by | Owner | State |
 |---|---|---|---|
-| Whether the owner confirms decisions S1 to S10 of the requirements, on which every phase rests | Plan | The owner | Open |
+| Whether the owner confirms decisions S1 to S10 of the requirements, on which every phase rests | Plan | The owner | Done: confirmed by the owner on 2026-12-28 (S3 with the web client built new) |
 | Whether Prism-RAG's fixed-point tag exists when T0.6 starts, or T0.6 forks from the head of `master` and re-bases | Plan | T0.6 | Open |
 | Whether the two timed studies of STU-UX-1 and STU-UX-2 are run with people outside the team, and by whom | T12.5 | The owner | Open |
 | The run plane polls Prism AI Workflow's event log to follow an instance; a live in-process reader would remove the delay of up to 250 ms | T1.6 | Prism AI Workflow | Open |
