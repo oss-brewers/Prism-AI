@@ -12,6 +12,7 @@ using Prism.Studio.Identity.Infrastructure;
 using Prism.Studio.Infrastructure.Api;
 using Prism.Studio.Infrastructure.Dispatching;
 using Prism.Studio.Infrastructure.Persistence;
+using Prism.Studio.Stores.PostgreSql;
 namespace Prism.Studio.Identity;
 
 
@@ -51,7 +52,7 @@ public static class IdentityModule
         services.AddSingleton<IBootstrapCode>(provider => provider.GetRequiredService<BootstrapCode>());
         services.AddHostedService(provider => provider.GetRequiredService<BootstrapCode>());
         services.AddSingleton<SessionStore>();
-        services.AddSingleton<SignInThrottle>();
+        services.AddSingleton(sp => new SignInThrottle(sp.GetRequiredService<IdentityModuleOptions>(), sp.GetService<TimeProvider>() ?? TimeProvider.System, sp.GetService<StudioDataSource>()));
 
         // A user's secrets (an authenticator app's) are kept encrypted by the host's Data Protection key ring, which Studio's stores keep in
         // PostgreSQL (T4.7); the session cookie, the forgery token, external sign-in and passkeys use the same key ring.

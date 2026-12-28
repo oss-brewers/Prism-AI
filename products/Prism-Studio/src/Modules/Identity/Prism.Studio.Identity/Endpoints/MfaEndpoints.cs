@@ -234,7 +234,7 @@ internal static class MfaEndpoints
     private static async Task<IResult> SecondFactorAsync(StudioSecondFactorRequest request, HttpContext context, MfaService mfa, SignInThrottle throttle)
     {
         var address = context.Connection.RemoteIpAddress?.ToString();
-        if (throttle.WaitOf(address) is { } wait)
+        if (await throttle.WaitOfAsync(address, context.RequestAborted).ConfigureAwait(false) is { } wait)
         {
             return AuthEndpoints.Throttled(context, wait);
         }
@@ -262,7 +262,7 @@ internal static class MfaEndpoints
 
         if (verified.IsFailure)
         {
-            throttle.Failed(address);
+            await throttle.FailedAsync(address, context.RequestAborted).ConfigureAwait(false);
         }
 
         return await FinishAsync(context, pending, verified).ConfigureAwait(false);

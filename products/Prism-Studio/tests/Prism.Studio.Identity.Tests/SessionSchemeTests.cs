@@ -170,3 +170,39 @@ public sealed class SignInThrottleRouteTests(PostgresFixture server) : IAsyncLif
         held.Headers.RetryAfter.Should().NotBeNull();
     }
 }
+
+/// <summary>The address limit across a deployment's instances (L08, section 1.1; STATUS, an item of T12.3): where the host has Studio's store, two
+/// instances count an address's failures together, and both hold it from its twentieth.</summary>
+[Trait("Category", "Component")]
+[Collection(IdentityDatabaseCollection.Name)]
+public sealed class SharedSignInThrottleTests(PostgresFixture server)
+{
+    [Fact]
+    public async Task Failures_on_two_instances_are_counted_together_and_both_hold_the_address()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (_, app) = await server.CreateMigratedDatabaseAsync();
+        await using var data = Npgsql.NpgsqlDataSource.Create(app);
+        var source = new Prism.Studio.Stores.PostgreSql.StudioDataSource(data);
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 28, 9, 1, 0, TimeSpan.Zero));
+        var one = new SignInThrottle(new IdentityModuleOptions(), time, source);
+        var two = new SignInThrottle(new IdentityModuleOptions(), time, source);
+        const string address = "198.51.100.4";
+
+        for (var i = 0; i < 10; i++)
+        {
+            await one.FailedAsync(address, ct);
+            await two.FailedAsync(address, ct);
+        }
+
+        (await one.WaitOfAsync(address, ct)).Should().Be(TimeSpan.FromMinutes(1), "the twentieth failure, counted across both, holds the address a minute");
+        (await two.WaitOfAsync(address, ct)).Should().Be(TimeSpan.FromMinutes(1));
+        (await one.WaitOfAsync("198.51.100.5", ct)).Should().BeNull("another address is free");
+        await two.FailedAsync(address, ct);
+        (await one.WaitOfAsync(address, ct)).Should().Be(TimeSpan.FromMinutes(2), "the next failure doubles the wait");
+        time.Advance(TimeSpan.FromMinutes(3));
+        (await one.WaitOfAsync(address, ct)).Should().BeNull("the wait has passed");
+        (await one.WaitOfAsync(null, ct)).Should().BeNull();
+        await one.FailedAsync(null, ct);
+    }
+}

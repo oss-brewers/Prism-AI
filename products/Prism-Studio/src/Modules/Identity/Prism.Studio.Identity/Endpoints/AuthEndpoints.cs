@@ -218,7 +218,7 @@ internal static class AuthEndpoints
     private static async Task<IResult> SignInAsync(SignInRequest request, HttpContext context, IDispatcher dispatcher, SignInThrottle throttle)
     {
         var address = context.Connection.RemoteIpAddress?.ToString();
-        if (throttle.WaitOf(address) is { } wait)
+        if (await throttle.WaitOfAsync(address, context.RequestAborted).ConfigureAwait(false) is { } wait)
         {
             return Throttled(context, wait);
         }
@@ -228,7 +228,7 @@ internal static class AuthEndpoints
         {
             if (result.Error.Code == IdentityErrorCodes.InvalidCredentials)
             {
-                throttle.Failed(address);
+                await throttle.FailedAsync(address, context.RequestAborted).ConfigureAwait(false);
             }
 
             return result.Error.ToProblem();
