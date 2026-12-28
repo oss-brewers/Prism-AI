@@ -42,6 +42,7 @@ public sealed class JourneyJ4Tests : IAsyncLifetime
     private readonly ReceivingServer _receiver = new();
     private readonly DirectoryInfo _work = Directory.CreateTempSubdirectory("prismrag-j4-");
     private ApiTestHost? _host;
+    private TestUser? _dana;
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -198,7 +199,8 @@ public sealed class JourneyJ4Tests : IAsyncLifetime
 
     private Task<PrismRagClient> SignedInAsync(bool bootstrap)
     {
-        var user = bootstrap ? _host!.Identities.Register(Email, platformAdmin: true) : _host!.Identities[Email];
+        // A restarted host keeps the identity provider: Dana signs in to it with the same id and tenant.
+        var user = _dana = bootstrap ? _host!.Identities.Register(Email, platformAdmin: true) : _host!.Identities.Adopt(_dana!);
         var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = _host.Address, Transport = _host.Identities.Handler(user, _host.CreateHandler()), MaxRetries = 0 });
         client.Workspace = user.PersonalTenant;
         return Task.FromResult(client);

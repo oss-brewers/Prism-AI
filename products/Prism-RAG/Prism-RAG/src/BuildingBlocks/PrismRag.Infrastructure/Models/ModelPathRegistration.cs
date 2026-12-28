@@ -12,6 +12,8 @@ public static class ModelPathRegistration
     /// <summary>The setting that chooses the gateway's store: <c>postgresql</c> (the default) or <c>memory</c>, for tests.</summary>
     public const string StoreKey = "Prism:Rag:Models:Store";
 
+    private const string GatewayStoreSection = "Prism:Gateway:Stores:PostgreSql";
+
     /// <summary>
     /// Reads <c>Prism:Rag:Models</c>, adds Prism Gateway with its PostgreSQL stores (or the in-memory ones, for tests) and
     /// what Prism-RAG gives it, and makes <see cref="GatewayModelResolver"/> the <see cref="IModelResolver"/>.
@@ -39,11 +41,22 @@ public static class ModelPathRegistration
             .AddModelProvider<Prism.Gateway.Providers.Ollama.OllamaModelProvider>()
             .AddModelProvider<Prism.Gateway.Providers.Anthropic.AnthropicModelProvider>();
         // A host without a database (a check of its configuration, a tool) keeps the gateway's stores in memory.
-        var connection = configuration["Prism:Gateway:Stores:PostgreSql:ConnectionString"] ?? configuration.GetConnectionString(Persistence.PersistenceOptions.ConnectionStringName);
+        var connection = configuration[GatewayStoreSection + ":ConnectionString"] ?? configuration.GetConnectionString(Persistence.PersistenceOptions.ConnectionStringName);
         if (!string.Equals(configuration[StoreKey], "memory", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(connection))
         {
             // The gateway's stores live in Prism-RAG's database, in the gateway's own schema, unless they are given another.
-            gateway.AddPostgreSqlStores(configuration, options => options.ConnectionString ??= configuration.GetConnectionString(Persistence.PersistenceOptions.ConnectionStringName));
+            // On Prism-RAG's own connection, Prism-RAG's transport policy for it governs: the gateway's check of TLS applies
+            // to a database given to the gateway alone, unless the operator sets the check either way.
+            var ownConnection = !string.IsNullOrWhiteSpace(configuration[GatewayStoreSection + ":ConnectionString"]);
+            var transportSet = configuration[GatewayStoreSection + ":AllowInsecureTransport"] is { Length: > 0 };
+            gateway.AddPostgreSqlStores(configuration, options =>
+            {
+                options.ConnectionString ??= configuration.GetConnectionString(Persistence.PersistenceOptions.ConnectionStringName);
+                if (!ownConnection && !transportSet)
+                {
+                    options.AllowInsecureTransport = true;
+                }
+            });
         }
 
         services.TryAddScoped<IModelResolver, GatewayModelResolver>();

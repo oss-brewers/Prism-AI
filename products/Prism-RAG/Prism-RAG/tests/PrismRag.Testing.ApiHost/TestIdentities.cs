@@ -66,6 +66,20 @@ public sealed class TestIdentities
             return user;
         });
 
+    /// <summary>
+    /// Registers a user another host's identities registered, with the same id and tenant, as the same identity provider
+    /// stays behind a host that restarts; answers the one registered under the address when there is one.
+    /// </summary>
+    public TestUser Adopt(TestUser user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        return _users.GetOrAdd(user.Email, _ =>
+        {
+            _roles[(user.Id, user.PersonalTenant)] = "owner";
+            return user;
+        });
+    }
+
     /// <summary>The user registered under the address.</summary>
     public TestUser this[string email] => _users.TryGetValue(email, out var user) ? user : throw new KeyNotFoundException($"No test user is registered as {email}.");
 
