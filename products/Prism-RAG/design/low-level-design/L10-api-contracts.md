@@ -75,6 +75,28 @@ The wire shapes of the routes that are new or changed, the events of an answer a
   "usage": { "inputTokens": 6120, "outputTokens": 240 } }
 ```
 
+### 2.1 Datasets
+
+*As built in C7.1.* A dataset takes ordered ingestion template pins in place of a parsing mode, and keeps only its settings beside them.
+
+`POST /datasets`
+
+```json
+{ "name": "contracts", "language": "en", "sharingScope": "private", "embeddingModel": "route:embedding", "priority": 0,
+  "templates": [ "supplier-contracts@3", "builtin/general" ],
+  "settings": { "metadataFields": [ { "name": "effective_date", "type": "date", "description": "…" } ], "builtInMetadata": ["file_name"],
+                "autoTags": { "tagSource": "0195…", "count": 3 } } }
+```
+
+| Shape | Fields |
+|---|---|
+| `CreateDatasetRequest` | `name`; optional `description`, `language` (`en`), `sharingScope` (`private` or `workspace`; stored as `private` or `tenant`, L02, section 1), `embeddingModel`, `priority`, `templates` (references, each `name`, `name@version` or `name@sha256:…`, in order, the last taking every document; `builtin/general` when left out) and `settings` |
+| `UpdateDatasetRequest` | Every field optional; `settings` replaces the old settings whole. The pins change only by `PUT /datasets/{id}/templates` (section 2) |
+| `DatasetSettings` | `metadataFields` (the metadata a model fills in), `builtInMetadata` (`file_name`, `update_time`), `autoTags` (`tagSource`, `count`); each optional |
+| `DatasetDto` | `id`, `name`, `description`, `language`, `sharingScope`, `ownerSubject`, `embeddingModel`, `embeddingDimensions`, `priority`, `templates` (the pins as pinned, `name@sha256:…`, in order), `settings`, `stats`, `createdAt`, `updatedAt`, `isTagSource` |
+
+Gone in C7.1, with the description and both clients re-recorded at the phase's end (188 paths at C6.6, 184 after; commit 0b00bdbe): `GET /catalog/parsing-modes` (the built-in ingestion templates are listed by `GET /templates?kind=ingestion`); `GET`, `POST /compilation-template-groups` and `GET`, `PUT`, `DELETE /compilation-template-groups/{groupId}`; `GET /compilation-templates/builtins`. A compilation template is a template of kind `compilation`, served by the routes above. The schemas `ParsingMode`, `ChunkerSettings`, `IndexerSettings`, `EnrichmentSettings`, `TemplateGroupDto`, `TemplateGroupRequest`, `TemplateDto`, `TemplateRequest`, `TemplateCatalogItem`, `BuiltinTemplateDto`, `MemoryExtractionDto`, `MemoryExtractionRequest`, `MemoryPromptDto` and `MemoryPromptRequest` left the description with them.
+
 ## 3. Skills and the catalogue
 
 | Route | Shape |
@@ -197,6 +219,8 @@ With `"stream": false` the answer is `answer.completed`'s data, with `usage` bes
 | `GET /datasets/{id}/graph/entities?q=&type=&cursor=` | `{ "items": [ { "key", "name", "type", "description", "sourceDocuments", "degree" } ] }`, each rebuilt for the caller |
 | `GET /datasets/{id}/graph/communities?level=&limit=` | `[ { "dataset", "key", "level", "title", "summary", "rating", "findings": [ { "text", "entities" } ], "members", "children", "parent", "sourceDocuments", "fallback" } ]`, best rated first, only those resting on documents the caller may read (C5.6) |
 | `GET /datasets/{id}/graph/community?key=` | One community of the shape above; `404` when there is none the caller may see. The key holds slashes, so it is a query parameter |
+| `POST /memories`, `PUT /memories/{id}` | `MemoryRequest` gains `extractionTemplate`: the extraction template its items are extracted with, `name`, `name@version` or `name@sha256:…`, pinned when the memory is saved; `builtin/memory-items` when left out. Its per-type `prompts` and `temperature` are gone (C7.1; L07, section 5.1). `MemoryDto.extractionTemplate` is the template as pinned, `name@version` |
+| `POST /admin/search/migrate` | `SearchMigrationRequest` `{ "target"?, "schema"? }`: `target`, the provider key of a store to copy into, is optional since C7.2; with `"schema": true` and no target, the collections of the store the hosts use are brought to the schema of the build (L03, section 3). `202` with an operation, kind `search.migrate` or `search.migrate_schema`; the latter's result is `SearchSchemaMigrationResult` `{ "store", "collections": [ { "collection", "mode": "altered" \| "current" \| "rebuilt", "records" } ] }` |
 | `DELETE /memories/users/{subject}` | The caller's own subject, or a tenant administrator (L07, section 5.3). → `200` `{ "memories": [ { "id", "name", "messages": 41, "items": 9 } ], "total": { "messages": 41, "items": 9 } }`; a second call reports zeros. It runs in the request |
 | `GET /whoami` | `{ "tenant", "kind", "subject", "groups", "permissions", "datasetScope" }` |
 | `POST /api-keys` | `{ "name", "permissions": […], "datasetScope"?: […], "expiresAt"? }` → `{ "key": { … }, "secret": "prk_…", "value": "prk_…" }`: the key, and its value (`value` and `secret` are the same), shown this once |
@@ -276,7 +300,7 @@ The codes for authentication and tenancy stay `access.*`. The suite's shared cod
 
 | Rule | Check |
 |---|---|
-| A minor release adds routes, optional request fields and response fields, and enumeration values where a client is told to tolerate unknown ones (event types, `kind`, `via`, finding codes) | `ApiCompatibilityTests` compares the generated description with the last released one (`openapi/released/*`) and fails on a removal, a rename, a type change, a new required field, or a narrowed enumeration. Seeded cases of each pass today; the comparison with a released description is skipped until the first release (C7.6) records one. `openapi/v1.json` is the recorded description of the build (188 paths at C6.6), from which the .NET client (namespace `Generated.Rag.V1`) and the TypeScript client are generated |
+| A minor release adds routes, optional request fields and response fields, and enumeration values where a client is told to tolerate unknown ones (event types, `kind`, `via`, finding codes) | `ApiCompatibilityTests` compares the generated description with the last released one (`openapi/released/*`) and fails on a removal, a rename, a type change, a new required field, or a narrowed enumeration. Seeded cases of each pass today; the comparison with a released description is skipped until the first release (C7.6) records one. `openapi/v1.json` is the recorded description of the build (188 paths at C6.6, 184 at C7.1), from which the .NET client (namespace `Generated.Rag.V1`) and the TypeScript client are generated |
 | The MCP tool list may grow. A tool's name and its required parameters do not change | The same test, over the generated tool list |
 | The clients follow the description | `ClientContractTests` calls each route group with the .NET client against a test host. The TypeScript client has its own tests over a stub; the Python client is built from the description by the target `python-client` |
 | The template format `prism.rag/1.0` accepts new optional properties in a minor release | A fixture of every published built-in template of earlier releases must still validate and keep its identity |

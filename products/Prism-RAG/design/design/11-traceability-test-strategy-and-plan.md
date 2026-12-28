@@ -161,6 +161,8 @@ The single migration of K7.1 is where these are done, once:
 
 Until K7.1 the work packages add migrations in the ordinary way on top of the platform's, so that every phase leaves a running system.
 
+As built in C7.1 ([phase C7](../implementation/08-phase-c7-baseline-and-release.md)): one migration `Baseline` for each of the ten contexts rather than a single file; the schema name `prism_rag` is deferred to when the database tiers run; the access summary on `artifacts` is not stored, since access to compiled knowledge is decided when it is read (C5.4). The rest is in, and [L02](../low-level-design/L02-database.md), section 1.1 lists where the baseline still differs from the sketches.
+
 ## 5. Risks of the plan
 
 | Risk | Sign | Response |

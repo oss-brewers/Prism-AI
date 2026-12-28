@@ -147,7 +147,7 @@ A change of a document's access: `documents.access_principals` is updated, and `
 | Layer | Mechanism | State |
 |---|---|---|
 | The entity model | Every tenant-owned entity implements `ITenantOwned`, with a `TenantId`. A named query filter compares its tenant with the ambient one. `SaveChanges` refuses an entity whose tenant is not the ambient one | Stays, renamed from `IWorkspaceOwned` |
-| The connection | An interceptor, at the start of each transaction: `SET LOCAL ROLE prismrag_app` (`prism_rag_app` from phase C7, L02, section 2); `set_config('prism.tenant_id', $tenant, true)`; `set_config('prism.system_scope', 'on' or '', true)`. The policy on every tenant-owned table is `tenant_isolation`, forced | Stays; the setting and policy names changed in C6.1 |
+| The connection | An interceptor, when a connection opens: `SET ROLE prism_rag_app`; `set_config('prism.tenant_id', $tenant, false)`; `set_config('prism.system_scope', 'system' or '', false)` (L02, section 2). The policy on the tables under it is `tenant_isolation`, forced | Stays; the setting and policy names changed in C6.1, the role's name in C7.1 |
 | Raw SQL | Goes through the same data source, so the interceptor applies. The SQL strategy's query runs in a read-only transaction with the tenant set, over a common table expression of the dataset's rows | Stays |
 | The search index | `IndexScope(tenant, datasets)` is a constructor argument of every request type. A provider that ignores it fails `TCK-SEARCH` | Stays |
 | The blob store | `TenantBlobStore` wraps the configured store and refuses a key outside `t/{ambient tenant}/` unless the system scope is open | Stays |
@@ -189,8 +189,10 @@ The guard's behaviour is held to the suite contract's test vectors, as a paramet
 | `storage_bytes` | The sum of `blobs.size_bytes` with a reference | Before an upload is accepted: the declared size, then the actual size as it streams |
 | `chunks` | The dataset statistics, summed | Before a run is created: an estimate from the document's size; and at activation, where a run that would pass the limit fails with a clear code |
 | `concurrent_ingestion` | — | When a job is leased: a tenant's running runs are counted |
-| Requests | `rate_counters`, fixed windows of a minute; a token bucket in each instance in front of it | In middleware: management 600 a minute, retrieval and answers 60 a minute and 20 at once, uploads 8 at once, each for a tenant; and half of each for a single key. `429` with `Retry-After` |
+| Requests | In each instance: fixed windows of a minute and concurrency limits (`RateLimitingMiddleware`, `WorkspaceConcurrencyMiddleware`). The design's `rate_counters`, shared across instances, is not in the baseline (L02, section 1.1) | In middleware: management 600 a minute, retrieval and answers 60 a minute and 20 at once, uploads 8 at once, each for a tenant; and half of each for a single key. `429` with `Retry-After` |
 | Sizes of a request | Options | Validation: a question of at most 8,000 characters; at most 50 datasets in a retrieval; `topN` at most 100; a history of at most 50 turns |
+
+The rate limits, the body limits, the `no-store` header and the database's readiness choose the requests they apply to by one list of the API's surfaces: `/rag`, the older root `/api` and `/mcp` (C7.4, `ApiSurfacesTests`). From C6.6 to C7.4 they still chose by `/api` and `/openai`, and so missed the routes under `/rag/v1`.
 
 `ITenantLimits` reads a limit from the tenant's row in `quotas`, else from `Prism:Rag:Limits`, else from the platform's setting `quota.default_*`. Limits are changed through `PUT /admin/tenants/{tenant}/limits`, which replaces the tenant's limits: a kind the request omits loses its row and falls back to the defaults. It takes `datasets` and `memories` besides the kinds of L10, section 5.
 
@@ -223,7 +225,7 @@ POST /admin/tenants/{tenant}:erase                               // rag.admin.ma
 
 EraseTenant(tenant):                                             // the job; under BeginSystem(tenant, "erase")
     tenants.state = 'erasing'                                    // the tenant's callers get 410 access.tenant_erasing; its queued jobs are dropped when leased
-    1. the index: ITenantDataEraser of Store = Index, dataset by dataset (an IndexScope names its datasets)    // counts
+    1. the index: ITenantDataEraser of Store = Index, by the scopes the store's census finds (TenantSearchRecords)    // counts
     2. secrets:   ITenantDataEraser of Store = Secrets (Connectors, Platform): each SecretRef deleted from the store before its row
     3. blobs:     delete under t/{tenant}/, by listing                                                      // count
     4. rows:      ITenantDataEraser of Store = Rows, for each module in TenantErasure.ModuleOrder
@@ -249,14 +251,14 @@ public interface ITenantDataEraser                               // in place of 
 | Topic | Rule |
 |---|---|
 | Resumable | Each step records its progress on the operation. A restarted operation repeats a step safely: every delete is by tenant |
-| Erasers | `TenantRowEraser` erases each module's rows in batches, and retries a batch that a foreign key refused after the rows that hold it are gone. It covers `TenantTables`: the tables under the isolation policy, with `api_keys` and the secrets' tables. `KnowledgeIndexEraser` and `MemoryIndexEraser` erase the index and count what went. Connectors and Platform have secret erasers |
+| Erasers | `TenantRowEraser` erases each module's rows in batches, and retries a batch that a foreign key refused after the rows that hold it are gone. It covers `TenantTables`: the tables under the isolation policy, with `api_keys` and the secrets' tables. `KnowledgeIndexEraser` and `MemoryIndexEraser` erase the index and count what went: they list the collections of their family (`ListCollectionsAsync`) and count the tenant's records in each by dataset (`CountScopesAsync`), so that records of a dataset whose rows are already gone are found and erased on every provider (`TenantSearchRecords`, C7.2); a store that cannot list or count falls back to the datasets the rows name. Connectors and Platform have secret erasers |
 | The secret store | Each `SecretRef` of the tenant is deleted from the store before its row |
 | Prism Gateway | Not Prism-RAG's to erase. A host that offboards a tenant calls the gateway's own operation |
 | Export | `POST /admin/tenants/{tenant}:export`, the job `tenant.export`. `ITenantExportContributor` of each module writes to one archive, whose manifest is `prismrag.tenant-export` with the tenant: datasets and their pins; documents' metadata, and content on request; templates and skills; artifacts; memories; sources without credentials; grants. Memory, Templates, Connectors and Compilation have contributors. An interrupted export restarts from the beginning (open). There is no import route: an archive is imported through the public API, as `ExportTests` does, until the import tool exists (an owner's decision, open) |
-| Verifying | `GET /admin/deletion-check?kind=tenant&tenant=…` reports the remnants of each store |
+| Verifying | `GET /admin/deletion-check?kind=tenant&tenant=…` reports the remnants of each store. The index's deletion probes use the same census, so the completeness check finds a tenant's records on every provider, datasets without rows included (C7.2; `TenantSearchRecordsTests`, and the census case of `ErasureTests`) |
 | Forgetting a user | L07, section 5.3 |
 
-Open: the completeness check finds records of a dataset whose rows are already gone only with the PostgreSQL provider's scan (L03, section 3; C7.2); the Connectors secret eraser has no test at the level of the API.
+Open: the Connectors secret eraser has no test at the level of the API.
 
 ## 10. Security tests
 

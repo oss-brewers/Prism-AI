@@ -14,7 +14,7 @@ The design documents say what Prism-RAG is made of and why. These say exactly ho
 | # | Document | Specifies |
 |---|---|---|
 | L01 | [Contracts](L01-contracts.md) | The ports that stay, the two new ports, the host interfaces, the services other code calls, the principal |
-| L02 | [Database](L02-database.md) | The schema `prism_rag`: every table with its columns, constraints, indexes and row-level security |
+| L02 | [Database](L02-database.md) | The database of the baseline (C7.1): every table with its columns, constraints, indexes and row-level security, and where the baseline as built differs from the sketches |
 | L03 | [Search index and storage](L03-search-index-and-storage.md) | Collections, the record schema, identifiers, the generation protocol, the filter model, blob keys, caches |
 | L04 | [Template engine](L04-template-engine.md) | The template document by kind (the ontology and profile kinds of draft 0.2 included), canonical form and identity, inheritance, references, the validation rules with their codes, the life cycle |
 | L05 | [Ingestion](L05-ingestion.md) | The stage runner, stage keys, each stage, the worker, progress, retries, the parser host, synchronisation |

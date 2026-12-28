@@ -62,6 +62,7 @@ public interface ISearchIndexProvider
     Task DropCollectionAsync(CollectionName name, CancellationToken cancellationToken);
     ISearchIndex GetIndex(CollectionName name);
     Task<CollectionStats> GetStatsAsync(CollectionName name, CancellationToken cancellationToken);
+    Task<IReadOnlyList<CollectionName>> ListCollectionsAsync(CancellationToken cancellationToken);   // C7.2; the default refuses (L03, section 3)
 }
 
 public interface ISearchIndex
@@ -73,6 +74,7 @@ public interface ISearchIndex
     Task<SearchResponse> SearchAsync(SearchRequest request, CancellationToken cancellationToken);
     IAsyncEnumerable<IndexRecord> ScanAsync(ScanRequest request, CancellationToken cancellationToken);
     Task<IReadOnlyList<FacetBucket>> FacetAsync(FacetRequest request, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ScopeRecordCount>> CountScopesAsync(TenantId? tenant, CancellationToken cancellationToken);   // C7.2; the default refuses
 }
 
 public interface IBlobStore { /* Capabilities, PutAsync, OpenReadAsync(key, range), and the rest of the existing interface */ }

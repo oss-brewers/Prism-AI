@@ -27,6 +27,8 @@
 | The Python client built from the description (`python-client`, which needs Docker), and the client contract checked for it | C6.6 | C7.6 |
 | A completeness check of the search index for the providers other than PostgreSQL, for records of datasets whose rows are gone | C6.5 | C7.2 |
 
+Where they stand: the parsing-mode conversion, `ParsingMode` leaving the contracts and the role `prism_rag_app` are done (C7.1, the assets in C7.3); `SchemaGuardTests` as the application's role and the Python client need the database tiers and Docker (C7.4, C7.6); the engine's packages are done (C7.3); the completeness check is done (C7.2); forgetting a user above 10,000 rows remains the owner's choice.
+
 ---
 
 ### C7.1 — One baseline
@@ -41,6 +43,10 @@
 | Verify | Every tier |
 | Done when | An installation is created by one migration into `prism_rag`, and that schema is the one the low-level design describes. A difference between the two found here is fixed in whichever is wrong, and logged |
 
+**As built, and how it differs from the plan.** Datasets take ordered ingestion template pins (`builtin/general` when none are given) and keep only `DatasetSettings` (metadata fields, built-in metadata, tag source), which apply to every document whichever template ingests it; `ParsingMode` leaves the contracts for `IngestionConfiguration` and internal resolved settings, and `GET /catalog/parsing-modes` goes (commit ed7edac3). The parsing-mode conversion lives in the import tool, where datasets of the old form still arrive: it pins `builtin/<method>`, or publishes a tenant template `import-<id>` that extends it with the settings that differ (`ParsingModeMigrationTests`, 9). The compile stage runs from the ingestion template's `stages.compile`: the reference travels with the document, enters the configuration hash and plans a `compile` stage before `index`; compilation template groups, their tables and routes go, and `compile_backlog` and `compile_runs` record `template_version_id` without a chat model (`CompilationTemplatePlanTests` 2, `CompileStagePlanTests` 2; 27e6fe6c). A memory names an extraction template version; its per-type prompts and temperature give way to a tenant template that extends `builtin/memory-items` (FR-MEM-005 by template). Every enumeration property is checked lower-case text by `EnumColumnConvention` (`EnumerationColumnTests`, 20), `sharing` is `private` or `tenant`, `data_sources` has `oauth_pending` and the unique `ux_data_sources_name`, and the role is `prism_rag_app` (334c2354). The 137 migration files are replaced by one migration `Baseline` for each of the ten contexts, not one `0001_Baseline`: the role and its default grants, the partitions of `ingestion_messages`, the template checks and trigger, and forced `tenant_isolation` (`EnableTenantIsolation`) on exactly the tables that had row-level security; `schema_info` starts at 1.0; the migrator refuses a database made before the baseline (`PreBaselineDatabaseTests`; 3478f152). Every module's model equals its baseline.
+
+Deviations: the schema `prism_rag` is not taken: moving every table needs a search path on every connection, the plugin scripts and the in-process gateway store, none of which can be checked without the database tiers, so the tables stay in the connection's schema until Docker answers (open). Template groups and saved queries are not converted and `CompilationTemplateMigrationTests` is not written: a database made before the baseline is refused, so no such rows can reach a converter. The built-in templates and skills are not upserted by the migrator: they are resolved from the embedded files, with ids made from their identities (L04, section 7). `host_data_protection_keys` and `host_heartbeats` stay, although L02, section 9 omitted them; `dataset_templates` keeps its built form (`id`, `reference`, `template_version_id`, `created_at`). The other differences between the baseline and L02's sketches, found when the documents were brought to the code at the phase's end, are listed in [L02](../low-level-design/L02-database.md), section 1.1, to be settled when `BaselineEqualsDesignTests` first runs. Not run (Docker): `PreBaselineDatabaseTests`, `BaselineEqualsDesignTests`, the database half of `EnumerationConstraintTests`, `SchemaGuardTests` as the application's role, and the component and integration suites on a database from the baseline.
+
 ### C7.2 — The index schema on every provider
 
 **Requirements:** RAG-OPS-4, RAG-PLT-8 · **From:** K7.1 · **Depends on:** C5.4, C5.6, C6.3 · **Size:** S
@@ -52,6 +58,10 @@
 | Tests | `TCK-SEARCH` on each of the six providers with the new fields, the string principals and the kinds `entity`, `community`, `wiki` · `SearchSchemaMigrationTests`: a collection of the old schema is migrated and every record keeps its identifier · `search verify` reports nothing after a migration |
 | Verify | `test-conformance`, `test-integration` |
 | Done when | Every shipped search provider carries the schema, and an existing collection reaches it by a command |
+
+**As built, and how it differs from the plan.** `ChunkCollection.Spec` holds the fields of L03, section 2.1 (`acl_documents` added) and the six search plugins map them; the port gains `ISearchIndexProvider.ListCollectionsAsync`, `ISearchIndex.CountScopesAsync` and the capability `AddFields`, with defaults that refuse so that older plugins load, implemented by the six plugins and the in-memory store. `prism-rag admin search migrate --schema` starts the operation `search.migrate_schema` (`SearchMigrationRequest.target` optional, `schema`), which adds the fields in place, or rebuilds a collection through `next_{name}`, resumable through the `search_migrations` cursors. The tenant erasure's eraser and completeness check find a tenant's records on every provider, datasets without rows included (`TenantSearchRecords`). Tests: `TCK-SEARCH` chunk-schema and census cases on the in-memory store and the vector-store bridge, `SearchSchemaMigrationTests` (12), `TenantSearchRecordsTests` (9); commit 273f05ea.
+
+Deviations: the rebuild of a collection a store cannot alter in place copies the collection's own records, with their vectors, to `next_{name}` and back, rather than running the pipelines from stage results: a new run would make a new generation and new record identifiers, and compiled records have no stage results. The port has no aliases, so the switch is a drop and recreate under the same name, run with ingestion stopped; none of the six shipped providers takes that path. Memory collections are included. `search verify` has no schema mode. The sparse field is not declared and its constant is removed, since nothing writes or reads it and two stores refuse such a field. Nothing writes `acl_documents` yet (open: retrieval filters compiled records by `source_documents` in memory). Not run (Docker): `TCK-SEARCH` on the container-backed providers, `SearchSchemaMigrationOnStoresTests`, the census case of `ErasureTests`.
 
 ### C7.3 — Deployment assets and images
 
@@ -65,6 +75,10 @@
 | Verify | `images`, `test-release`, `tests/PrismRag.Deployment.Tests` |
 | Done when | Release criterion 6 holds: the Minimal profile runs from the built assets |
 
+**As built, and how it differs from the plan.** Images `prism-rag` (the API host, which takes every role when given them), `prism-rag-parser` (the worker host, with the parser host and its native libraries, used by both worker groups), `prism-rag-migrator`, and `prism-rag-cli` for the layout profile, under `ghcr.io/oss-brewers`; the base image pinned by digest, `aspnet:11.0.1-resolute-chiseled-extra` (the noble tag the build named never existed for .NET 11). Compose `minimal` as L11, section 7, and `standard` with the profiles `layout`, `qdrant`, `s3`, `valkey`, `nats`, `observability`; no mail catcher; Prism Gateway's connections in an optional `models.env`. Kubernetes: the names, the workers on `prism-rag-parser`, and a repeated key in `worker-background.yaml` fixed. Dashboards: requests, queues, ingestion (with extraction and the compile stage), retrieval (with corrective rounds, grades and unsupported sentences), sources in place of runs, models; two alerts; three instruments added to the telemetry catalogue. The engine's projects are packable as `PrismAI.RAG.<name>`, the identifiers set only by the pack target. The secret scan reads `products/Prism-RAG` only. Tests: `PrismRag.Deployment.Tests` 306 pass, 11 skipped (retired compliance); `TelemetryNamesTests` 3; commit 750e218a.
+
+Deviations: no application host for local orchestration, since the Aspire hosting packages are not pinned or locked and the plan forbids changing versions inside a package (open, for the owner). The engine ships one package for each project, not the single `PrismAI.RAG` of the architecture's section 12. No dashboards for extraction units or communities: the code has no such instruments. A gateway connection's API key cannot be given as a file (`Prism:Gateway:Secrets` is never read; open). Not run (Docker): `MinimalProfileTests`, so release criterion 6 is not yet shown.
+
 ### C7.4 — The requirement suites
 
 **Requirements:** RAG-PERF-1 to RAG-PERF-7, RAG-SCALE-1 to RAG-SCALE-3, RAG-QUAL-1 to RAG-QUAL-8, RAG-REL-1 to RAG-REL-5, RAG-SEC-1 to RAG-SEC-7, RAG-MNT-1, RAG-MNT-2, RAG-OBS-1 to RAG-OBS-4 · **From:** K7.4 · **Depends on:** C7.1 to C7.3 · **Size:** L
@@ -76,6 +90,8 @@
 | Tests | The requirement's own: load tests against RAG-PERF and RAG-SCALE; the evaluation gate against RAG-QUAL, with each strategy's measures recorded; chaos and fault injection against RAG-REL, including "a model is unreachable and retrieval without model steps still works"; the suite's isolation suite and `AccessOnEveryPathTests` against RAG-SEC; coverage, mutation and conformance against RAG-MNT; the trace-shape and inspection tests against RAG-OBS |
 | Verify | `test-load`, `test-scale`, `test-soak`, `test-chaos`, `test-security`, `test-eval`, `coverage-gate`, `mutation`, `test-conformance`, `scan` |
 | Done when | Every quality requirement has a recorded result. One that is not met is fixed, or is brought to the owner with the measured value before the release |
+
+**State: in progress.** Found while writing C7.5 and fixed: the request limits, the rate limits, the `no-store` header and the database's readiness chose requests by `/api` and `/openai` since C6.6, and missed the routes under `/rag/v1`; they now share one list of the API's surfaces (`ApiSurfacesTests`; commit ab1304eb). The suites themselves need Docker, and have not run.
 
 ### C7.5 — Documents
 
@@ -89,6 +105,10 @@
 | Verify | `docs-build`, `release-check` |
 | Done when | A reader of any Prism-RAG document meets the product it has become |
 
+**As built, and how it differs from the plan.** The guides, reference, architecture, operate, deploy, extending, contributing and compliance pages and the suite pages (five components) are rewritten; new pages on templates and skills, the strategies, answers and citations, embedding in a host, tools and MCP, access and keys, models through Prism Gateway, and data sources; `reference/api.md` generated by the new target `api-reference` (188 paths and 16 MCP tools when written; 184 paths since the description was re-recorded at the phase's end, commit 0b00bdbe); the pages on what left are deleted, with pointers; `PRISM_RAG_*` names, no SMTP or invitations, and the data-flow inventory and the quick-start samples rewritten to retrieve and answer. `docs-build` passes (81 pages, no broken link); commit c1aa126c.
+
+Deviations: the platform's product and design documents are not rewritten: they were removed earlier, as logged. The suite pages call the workflow component Prism AI Workflow, as the suite architecture does. The two client READMEs outside `docs/` were rewritten too. Not run (Docker): `QuickStartSampleTests`, `GeneratedClientSmokeTests`.
+
 ### C7.6 — Release 1.0
 
 **Requirements:** RAG-PLT-10, RAG-SEC-7, RAG-API-2 · **From:** K7.4 · **Depends on:** C7.4, C7.5 · **Size:** M
@@ -100,3 +120,5 @@
 | Tests | `release-check` itself, and its own tests in `tests/build` |
 | Verify | `release-check`, `scan`, `scan-history`, `notices -Check`, `test-release` |
 | Done when | The release criteria of the requirements, section 12, hold, and Prism-RAG 1.0, the context layer, is published |
+
+**State: not started.**

@@ -121,7 +121,7 @@ Unchanged.
 
 | Topic | Design |
 |---|---|
-| A memory | Has an embedding model, a chat model for extraction, the types it keeps, a size limit (5 MiB by default and at most), a forgetting policy, and its isolation: shared, or separate for each end user |
+| A memory | Has an embedding model, an extraction template (`builtin/memory-items` unless it names one, in place of its per-type prompts and temperature since C7.1), a chat model for a host without the extraction service, the types it keeps, a size limit (5 MiB by default and at most), a forgetting policy, and its isolation: shared, or separate for each end user |
 | Types | `raw` (the messages themselves, always kept), `semantic` (facts), `episodic` (what happened), `procedural` (how something is done) |
 | A message | A role, content, and who it belongs to: an end user, an agent, a session. A sequence number in its memory |
 | An item | A type, content of at most 4,000 characters, the messages it came from, the same ownership, a time, a validity range, and whether it was forgotten |

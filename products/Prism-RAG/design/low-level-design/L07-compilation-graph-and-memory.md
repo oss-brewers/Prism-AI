@@ -6,7 +6,7 @@ The Compilation and Memory modules at the level of algorithm: compile runs, how 
 
 ### 1.1 The backlog
 
-*Stays*, with the template in place of the template group.
+*Stays*, with the template in place of the template group: since C7.1 `compile_backlog` and `compile_runs` record the compilation template version (`template_version_id`) in place of a template group and a chat model, and the model of a run is the template's `model` (L02, section 6).
 
 ```sql
 -- enqueue: one statement, from the compile stage, from the documents_deleted handler, from a regeneration
@@ -229,7 +229,7 @@ Job `memory.extract`, queue `memory`:
 7. publish memory.items_extracted
 ```
 
-The model is the memory's `chat_model` (a model target), feature `memory.extract`, background lane.
+The model is the extraction template's `model`, feature `memory.extract`, background lane. The template is the memory's (`extraction_template_version_id`, pinned when the memory is saved; C7.1), or `builtin/memory-items`; a tenant template that extends the built-in one carries prompts or a model of its own, in place of the memory's per-type prompts and temperature, which went with C7.1. Only a host without the extraction service asks the memory's `chat_model` directly, with each type's default prompts at temperature 0.
 
 ### 5.2 Forgetting by policy
 

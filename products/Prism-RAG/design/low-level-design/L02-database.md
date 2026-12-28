@@ -1,6 +1,6 @@
 # L02 — Database
 
-The schema `prism_rag` in PostgreSQL: the baseline migration of work package K7.1, written out. Tables that stay keep the columns the code has, with the changes of section 1 applied to all of them. [Design 02](../design/02-domain-and-data-design.md) explains the model.
+The database of Prism-RAG in PostgreSQL: the baseline of work package C7.1 (K7.1), written out. Tables that stay keep the columns the code has, with the changes of section 1 applied to all of them. The sketches name the schema `prism_rag`, the design's; the baseline as built creates its tables in the connection's schema, and taking `prism_rag` waits for the database tiers (section 2). Section 1.1 lists where the baseline as built still differs from the sketches. [Design 02](../design/02-domain-and-data-design.md) explains the model.
 
 ## 1. Conventions
 
@@ -9,41 +9,61 @@ The schema `prism_rag` in PostgreSQL: the baseline migration of work package K7.
 | Keys | `id uuid`, version 7, made by the application, unless a table says otherwise. `xmin` is the concurrency token | Stays |
 | The tenant | `tenant_id character varying(64) NOT NULL` (written `varchar(64)` below) on every tenant-owned table: a `TenantId`, 1 to 64 characters of `[A-Za-z0-9._-]` (L01, section 1) | Changed in C6.1 (schema 2.0): was `workspace_id uuid` |
 | An owner, an actor | `owner_subject text NOT NULL`; actors (`created_by`, `granted_by`, `uploaded_by`, `published_by` …) `text`: a subject of 1 to 200 characters | Changed in C6.2 (schema 3.0): was `owner_user_id uuid`, and `api_keys.user_id` |
-| Enumerations | `text` with a `CHECK`, values in lower case with underscores | Changed: the code has no check constraints, and stores some values in Pascal case |
-| Sharing | `sharing text CHECK (sharing IN ('private','tenant'))` | Changed: was `sharing_scope`, a string on some tables and an integer on others |
+| Enumerations | Text in lower case with underscores, held by a `CHECK` of its values (`ck_<table>_<column>`). `EnumColumnConvention` does it for every enumeration property of every module: the value is the snake-case form of the member's name (`StoredEnum`, which raw SQL uses to name a value, and which still reads the older Pascal-case form). A column with a converter of its own is checked against what it writes; a text column restricted with `IsOneOf` (the connector statuses, kinds and sign-in methods) is checked too. A column the code keeps as a string with constants is not checked (section 1.1) | Changed in C7.1: the code had no check constraints, and stored some values in Pascal case |
+| Sharing | `sharing` (`character varying`), `CHECK (sharing IN ('private','tenant'))`, written by `SharingColumnConverter` | Changed in C7.1: was `sharing_scope`, a string on some tables and an integer on others. The wire still says `private` or `workspace` (L10, section 2.1) |
 | Times | `timestamptz` | Stays |
 | Names that must be unique without regard to case | A `name_key` column beside `name`: the name in normal form and lower case | Stays |
 | Soft deletion | `deleted_at` on `datasets` only. Everything else is deleted | Stays |
 
+### 1.1 The baseline as built
+
+C7.1 replaced the 137 migration files with one migration named `Baseline` for each of the ten contexts (Infrastructure, Access, Platform, Knowledge, Ingestion, Compilation, Memory, Templates, Retrieval, Connectors), generated from the model and completed by hand: the application role and its default grants, `schema_info` read-only to that role, the partitioned `ingestion_messages` with its monthly partitions and a default partition, the template and skill checks and the trigger that keeps a published version immutable, and forced row-level security with the policy `tenant_isolation` (`EnableTenantIsolation`). `schema_info` starts again at 1.0. Every module's model equals its baseline: no context has a pending model change (`MigrationRunnerTests`). The comparison with a listing derived from this document, `BaselineEqualsDesignTests`, waits for the database tiers, and so does the database half of `EnumerationConstraintTests`; the model half is `EnumerationColumnTests`.
+
+Where the baseline differs from the sketches of this document, found when the document was brought to it at the end of phase C7. Each is either kept as built or changed in the code when `BaselineEqualsDesignTests` first runs; until then the baseline decides:
+
+| Topic | The sketch | The baseline |
+|---|---|---|
+| The schema | `prism_rag`, with the functions `current_tenant()` and `is_system()` | The connection's schema; the policy's predicate is written out on each table (section 2). Taking `prism_rag` needs a search path on every connection, the plugin scripts and the in-process gateway store, none of which can be checked without the database tiers (C7.1, open) |
+| Row-level security | Every tenant-owned table | The tables that had it before the baseline, and only those. Without it, beside section 2's list: `api_keys` (found by prefix before the tenant is known), `tenants`, `host_data_protection_keys`, `host_heartbeats` |
+| Built-in templates and skills | Rows of the tenant `$builtin` | Not rows: resolved from the files embedded in the Templates module, a built-in version's id made from its identity, the same in every deployment (L04, section 7). So `dataset_templates.template_version_id` and the other pins of a version have no foreign key to `template_versions` |
+| Template and skill names | `CHECK (name ~ '^(builtin/)?…')`; template kinds `ingestion`, `extraction`, `compilation`, `retrieval` | No `builtin/` prefix in a stored name; the kinds `ontology` and `profile` too (ADR-R14) |
+| Columns kept as strings with constants | Checked | Not checked: `compile_backlog.reason`, `compile_runs.status`, `artifacts.kind`, `ingestion_runs.trigger`, `ingestion_stage_runs.stage`, `grants.resource_kind` and `principal_kind`, `tenants.state`, `files.source`, `chunk_overrides.kind`, `memories.forgetting_policy` and `isolation`, `webhook_deliveries.status` |
+| `datasets` | `profile`; `ux_datasets_name`; `language` null | No `profile`; the unique index is `ix_datasets_owner_name`; `language` not null |
+| `artifacts` | `source_documents`, `access`, `access_principals`, and the index on `source_documents` | None of them: access to compiled knowledge is decided when it is read (L07, section 1.4, as built in C5.4) |
+| `ingestion_runs` | `template_version_id`, `error_code`, `trace_parent` | `pipeline_ref`, which holds the template reference; no `error_code` or `trace_parent` |
+| `api_keys` | `secret_hash`, `permissions`, `dataset_scope uuid[]` | `key_hash`, `scopes`, `resource_scope text[]`, `role` (`viewer`, `editor`, `admin`, `owner`) |
+| `grants` | `role` in `reader`, `editor`, `owner`; `resource_id uuid` | `role` in `viewer`, `editor`, `admin`, `owner`; `resource_id character varying(100)`; `created_at` and `updated_at` |
+| `quotas`, `quota_usage` | `kind` with `storage_bytes` | `kind` with `storage` |
+| Platform tables | `settings`; `rate_counters` | `platform_settings`; no `rate_counters`: request limits are counted in each instance (L09, section 7) |
+| Kept that section 9 omits | — | `host_data_protection_keys` (Access) and `host_heartbeats` (Platform) |
+
 ## 2. Tenancy
 
 ```sql
-CREATE SCHEMA prism_rag;
+-- The design's schema prism_rag is deferred until the database tiers run (section 1.1): the tables are in the
+-- connection's schema, and the policy's predicate is written out on each table.
 
-CREATE FUNCTION prism_rag.current_tenant() RETURNS text LANGUAGE sql STABLE AS
-$$ SELECT nullif(current_setting('prism.tenant_id', true), '') $$;
-CREATE FUNCTION prism_rag.is_system() RETURNS boolean LANGUAGE sql STABLE AS
-$$ SELECT coalesce(current_setting('prism.system_scope', true), '') = 'on' $$;
-
--- applied by the helper EnableTenantRls(table), once for each tenant-owned table
-ALTER TABLE prism_rag.<t> ENABLE ROW LEVEL SECURITY;
-ALTER TABLE prism_rag.<t> FORCE ROW LEVEL SECURITY;
-CREATE POLICY tenant_isolation ON prism_rag.<t>
-    USING      (tenant_id = prism_rag.current_tenant() OR prism_rag.is_system())
-    WITH CHECK (tenant_id = prism_rag.current_tenant() OR prism_rag.is_system());
+-- applied by the helper EnableTenantIsolation(tables) in each context's Baseline, once for each table under the policy
+ALTER TABLE <t> ENABLE ROW LEVEL SECURITY;
+ALTER TABLE <t> FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON <t>;
+CREATE POLICY tenant_isolation ON <t>
+    USING      (tenant_id = NULLIF(current_setting('prism.tenant_id', true), '') OR current_setting('prism.system_scope', true) = 'system')
+    WITH CHECK (tenant_id = NULLIF(current_setting('prism.tenant_id', true), '') OR current_setting('prism.system_scope', true) = 'system');
 ```
 
 | Rule | Detail |
 |---|---|
-| Setting the tenant | The connection interceptor: at the start of each transaction it runs `SET LOCAL ROLE` to the application's role and sets both settings with `set_config(…, true)`, from the ambient scope |
-| The two setting names | `prism.tenant_id` and `prism.system_scope`, the pair Prism-Agents proposes for the suite, held in one constant of `RelationalDialect`. The policy is `tenant_isolation`, forced. The platform's helpers that wrote `workspace_isolation` on `prismrag.workspace_id` and `prismrag.scope` keep their old text, so that the migrations that call them still replay |
-| The application's role | `prismrag_app`: no ownership, so that `FORCE` applies. The migrator's role owns the tables. The design's name for it, `prism_rag_app`, is taken in phase C7: the rename touches the deployment scripts and Prism Gateway's role, and is open until then |
-| Without row-level security | `search_migrations`, `outbox_messages`, `inbox_messages`, `schema_info`, `settings`, and the queue plugin's `jobs`, `job_dead_letters`, `job_fair_keys`, `leases`, `bus_*`. As today. Jobs carry `tenant_id` as data, and the worker opens the scope from it |
-| Built-in templates and skills | Rows whose `tenant_id` is the reserved value `$builtin`. The policy on `templates`, `template_versions`, `skills`, `skill_versions` and `skill_files` also lets every tenant read them: `USING (tenant_id = current_tenant() OR tenant_id = '$builtin' OR is_system())`, with `WITH CHECK` unchanged |
+| Setting the tenant | The connection interceptor: when a connection opens, it runs `SET ROLE` to the application's role and sets both settings with `set_config(…, false)`, from the ambient scope. `prism.system_scope` is `system` while the system scope is open, and empty otherwise |
+| The two setting names | `prism.tenant_id` and `prism.system_scope`, the pair Prism-Agents proposes for the suite, held in constants of `RelationalDialect`. The policy is `tenant_isolation`, forced |
+| The application's role | `prism_rag_app` (`DatabaseRoles.Application`; `PersistenceOptions.ApplicationRole`), renamed from `prismrag_app` in C7.1 with the plugin scripts and the tests, and in the deployment assets in C7.3. The Infrastructure baseline creates it when it does not exist (`NOLOGIN`) and gives it, by default privileges, `SELECT`, `INSERT`, `UPDATE`, `DELETE` on the tables and `USAGE`, `SELECT` on the sequences that the migrator's role creates; `schema_info` is read-only to it. It owns nothing, so that `FORCE` applies; the migrator's role owns the tables. The hosts connect as the owner login and take the role on every connection |
+| Under the policy | The tables of each context that had row-level security before the baseline: Access `grants`; Platform `operations`, `tenant_settings`, `webhook_subscriptions`, `webhook_deliveries`, `quotas`, `quota_usage`; every table of Knowledge, Ingestion (but `search_migrations`), Compilation, Memory, Templates, Retrieval and Connectors |
+| Without row-level security | `search_migrations`, `outbox_messages`, `inbox_messages`, `idempotency_records`, `schema_info`, `platform_settings`, `tenants`, `api_keys`, `host_data_protection_keys`, `host_heartbeats`, and the queue plugin's `jobs`, `job_dead_letters`, `job_fair_keys`, `leases`, `bus_*`. Jobs carry `tenant_id` as data, and the worker opens the scope from it |
+| Built-in templates and skills | Not rows: resolved from the files embedded in the Templates module, each built-in version with an id made from its identity (L04, section 7). The design's rows of the tenant `$builtin`, readable by every tenant through the policy, were not built |
 
 ### 2.1 Moving a database of the platform's form
 
-Until the baseline of C7.1 replaces the migration set, an existing database reaches this form through ordinary migrations, in place and without losing rows.
+*History.* Before the baseline of C7.1 replaced the migration set, an existing database reached this form through ordinary migrations, in place and without losing rows, by the steps below. Those migrations are gone. A database made before the baseline is refused by the migrator, with a message that says to recreate it (drop and create it, then run the migrator) and to bring its data across with the import tool (`PreBaselineDatabaseTests`); the refusal is decided by the Infrastructure context's history holding a migration older than `MigrationsAssembly.Baseline`.
 
 | Step | Schema | How |
 |---|---|---|
@@ -68,18 +88,20 @@ CREATE TABLE prism_rag.datasets (                          -- changed
     embedding_model varchar(500) NOT NULL,                  -- a model target, as the caller wrote it
     embedding_dimensions integer NOT NULL,
     priority integer NOT NULL DEFAULT 0 CHECK (priority BETWEEN 0 AND 100),
-    settings jsonb NOT NULL DEFAULT '{}',                   -- metadata field definitions, tag source, ingestion log retention; was parsing_mode
-    profile varchar(300),                                   -- new in draft 0.2: the profile last applied, pinned (builtin/graph@sha256:…); informative, the pins decide
+    settings jsonb NOT NULL DEFAULT '{}',                   -- DatasetSettings: metadataFields, builtInMetadata, autoTags (C7.1); was parsing_mode
+    profile varchar(300),                                   -- new in draft 0.2: the profile last applied, pinned (builtin/graph@sha256:…); informative, the pins decide. Not in the baseline (section 1.1)
     stats jsonb NOT NULL DEFAULT '{}', is_tag_source boolean NOT NULL DEFAULT false,
     created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL, deleted_at timestamptz);
-CREATE UNIQUE INDEX ux_datasets_name ON prism_rag.datasets (tenant_id, owner_subject, name_key) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX ux_datasets_name ON prism_rag.datasets (tenant_id, owner_subject, name_key) WHERE deleted_at IS NULL;   -- built as ix_datasets_owner_name
 
-CREATE TABLE prism_rag.dataset_templates (                 -- new: the ordered pins
+CREATE TABLE prism_rag.dataset_templates (                 -- new: the ordered pins; as built in C7.1
+    id uuid PRIMARY KEY, tenant_id varchar(64) NOT NULL,
     dataset_id uuid NOT NULL REFERENCES prism_rag.datasets(id) ON DELETE CASCADE,
-    position integer NOT NULL, tenant_id varchar(64) NOT NULL,
-    template_version_id uuid NOT NULL REFERENCES prism_rag.template_versions(id),
-    pinned_by text NOT NULL, pinned_at timestamptz NOT NULL,
-    PRIMARY KEY (dataset_id, position));
+    position integer NOT NULL,                               -- from 0; the last pin takes every document
+    reference varchar(200) NOT NULL,                         -- the reference as the caller wrote it (builtin/general, supplier-contracts@3)
+    template_version_id uuid NOT NULL,                       -- the version it was pinned to; no foreign key, since a built-in version is not a row (section 2)
+    created_at timestamptz NOT NULL);
+CREATE UNIQUE INDEX ix_dataset_templates_dataset_id_position ON prism_rag.dataset_templates (dataset_id, position);
 
 CREATE TABLE prism_rag.documents (                         -- changed: tenant, status casing, the template pin
     id uuid PRIMARY KEY, tenant_id varchar(64) NOT NULL, dataset_id uuid NOT NULL REFERENCES prism_rag.datasets(id),
@@ -104,6 +126,8 @@ CREATE TABLE prism_rag.document_generations (              -- changed: state cas
     stage_results jsonb NOT NULL DEFAULT '[]', created_at timestamptz NOT NULL,
     UNIQUE (document_id, generation));
 ```
+
+`datasets.settings` holds a `DatasetSettings` (L01): the metadata fields a model fills in, the built-in metadata (`file_name`, `update_time`) and the tag source (`autoTags`). They apply to every document of the dataset, whichever template ingests it (L05, section 1). The stage settings that `parsing_mode` held are the pinned templates'. `dataset_templates` keeps the form it was built in (an `id`, the `reference` as written, `created_at`) rather than the design's key of dataset and position with `pinned_by` and `pinned_at`; the unique index on dataset and position serves the same reads (C7.1, logged).
 
 Stay with only the common changes of section 1: `blobs` (`sha256`, `size_bytes`, `media_type`, `storage_key`, `ref_count`, `unreferenced_since`; unique on tenant and hash), `folders`, `files` (`source` in `upload`, `url`, `connector`, `skill`), `upload_sessions`, `quarantined_uploads`, `dataset_rows` (unique on document, generation, row index), `chunk_overrides` (`kind` in `edit`, `add`, `disable`, `delete`; unique on document, chunk and kind).
 
@@ -229,14 +253,14 @@ CREATE INDEX ix_edges_to   ON prism_rag.artifact_edges (dataset_id, to_id, weigh
 
 CREATE TABLE prism_rag.compile_backlog (                   -- changed: the template
     id uuid PRIMARY KEY, tenant_id varchar(64) NOT NULL, dataset_id uuid NOT NULL, document_id uuid, kind text NOT NULL,
-    template_version_id uuid NOT NULL REFERENCES prism_rag.template_versions(id),   -- was template_group_id and chat_model
-    reason text NOT NULL CHECK (reason IN ('added','changed','removed','manual')),
+    template_version_id uuid NOT NULL,                       -- the compilation template version (C7.1); was template_group_id and chat_model; no foreign key (section 2)
+    reason text NOT NULL CHECK (reason IN ('added','changed','removed','manual')),   -- as built: character varying(16), unchecked (section 1.1)
     enqueued_at timestamptz NOT NULL, available_at timestamptz NOT NULL, attempts integer NOT NULL DEFAULT 0,
     claimed_by text, claimed_until timestamptz, again boolean NOT NULL DEFAULT false);
 CREATE UNIQUE INDEX ux_backlog_item ON prism_rag.compile_backlog (dataset_id, kind, document_id) NULLS NOT DISTINCT;
 ```
 
-Stay: `compile_runs` (`status` in `running`, `succeeded`, `failed`; gains `template_version_id` in place of `template_group_id` and `chat_model`), `compilation_cache`. Gone: `compilation_template_groups`, `compilation_templates`.
+Stay: `compile_runs` (`status` in `running`, `succeeded`, `failed`, unchecked; `template_version_id uuid NOT NULL` in place of `template_group_id` and `chat_model`), `compilation_cache`. Gone in C7.1: `compilation_template_groups`, `compilation_templates`, and their routes. The model of a compile run is the compilation template's `model`, not a column. `artifacts` as built has none of the access columns of the sketch (section 1.1).
 
 ## 7. Retrieval, memory, connectors
 
@@ -245,12 +269,12 @@ Stay with the common changes:
 | Table | Notes |
 |---|---|
 | `evaluation_sets` | `cases jsonb`, at most 200. A case gains optional `answer` and `statements` for the answer measures |
-| `evaluation_runs` | Gains `strategy varchar(64)` (default `hybrid`), `template varchar(300)`, `answers jsonb` (the answer measures) and `cost jsonb` as their own columns (migration `EvaluationByStrategy`, schema 1.29; C5.9) |
+| `evaluation_runs` | Gains `strategy varchar(64)` (default `hybrid`), `template varchar(300)`, `answers jsonb` (the answer measures) and `cost jsonb` as their own columns (C5.9; in the baseline since C7.1) |
 | `saved_queries` | — |
-| `memories` | `sharing`; `extraction jsonb` becomes `extraction_template_version_id uuid` (null: the built-in) |
-| `memory_messages` | Unique on memory and sequence. An index on (`tenant_id`, `end_user`), for forgetting a user (migration `MemoryEndUserIndex`, schema 3.1; C6.4) |
+| `memories` | `sharing` (C7.1); `extraction jsonb` became `extraction_template_version_id uuid` in C7.1 (null: `builtin/memory-items`), and with it the per-type prompts and the temperature went: a tenant template that extends `builtin/memory-items` carries them (L07, section 5.1). `chat_model` stays, for a host without the extraction service |
+| `memory_messages` | Unique on memory and sequence. An index on (`tenant_id`, `end_user`), for forgetting a user (C6.4; in the baseline since C7.1) |
 | `memory_items` | The same index |
-| `data_sources` | `status` in `active`, `paused`, `needs_authorization`; `auth_method` in `none`, `api_key`, `basic`, `oauth`, `service_account`; `oauth_pending` (the code's column is `o_auth_pending`). A unique index on (`tenant_id`, name key), which the design asked for and the code lacks |
+| `data_sources` | `status` in `active`, `paused`, `needs_authorization`; `auth_method` in `none`, `api_key`, `basic`, `oauth`, `service_account`, both checked; `oauth_pending jsonb` (was the column `o_auth_pending`; C7.1). The unique index `ux_data_sources_name` on (`tenant_id`, `name_key`), C7.1: a duplicate name is refused before a credential is kept |
 | `data_source_links` | `status` in `active`, `paused`, `awaiting_confirmation` |
 | `sync_runs` | `kind` in `sync`, `prune`, `rebuild`, `permissions`; `status` in `running`, `succeeded`, `failed`, `throttled`, `awaiting_confirmation`. Unique on link where running |
 | `source_items` | Unique on link and external identifier |
@@ -291,7 +315,7 @@ CREATE TABLE prism_rag.quota_usage (
     PRIMARY KEY (tenant_id, kind));
 ```
 
-Stay with the common changes: `tenant_settings` (was `workspace_settings`), `settings`, `operations`, `webhook_subscriptions`, `webhook_deliveries`, `outbox_messages`, `inbox_messages`, `idempotency_records`, `schema_info`. `rate_counters` is added for request limits that must hold across instances (L09, section 7).
+Stay with the common changes: `tenant_settings` (was `workspace_settings`), `settings` (built as `platform_settings`), `operations`, `webhook_subscriptions`, `webhook_deliveries`, `outbox_messages`, `inbox_messages`, `idempotency_records`, `schema_info`, and `host_heartbeats` and `host_data_protection_keys` (section 9). The design adds `rate_counters` for request limits that must hold across instances (L09, section 7); the baseline does not have it, and the limits are counted in each instance.
 
 ## 9. What the baseline does not create
 
@@ -299,11 +323,13 @@ Stay with the common changes: `tenant_settings` (was `workspace_settings`), `set
 |---|---|
 | `pipelines`, `pipeline_versions`, `compilation_template_groups`, `compilation_templates` | Templates |
 | `runs`, `run_events`, `pending_requests`, `workflow_checkpoints`, `run_effects` | No run host |
-| `users`, `user_*`, `scim_*`, `groups`, `group_*`, `workspaces`, `workspace_members`, `invitations`, `embed_tokens`, `host_data_protection_keys` | Identity left |
+| `users`, `user_*`, `scim_*`, `groups`, `group_*`, `workspaces`, `workspace_members`, `invitations`, `embed_tokens` | Identity left |
 | `provider_instances`, `instance_models`, `default_models`, `model_groups`, `usage_events`, `usage_daily` | Prism Gateway |
-| `audit_events`, `host_heartbeats` | The audit sink; status from leases |
+| `audit_events` | The audit sink |
 | Every table of Agents, Conversations and Channels | Prism AI Studio |
 | `metadata_fields`, `tags`, `dataset_commits`, `dataset_commit_items` | Designed by the platform and never built |
+
+The design also left out `host_data_protection_keys` (the hosts' key ring, encrypted in the database) and `host_heartbeats`. The baseline keeps both, in Access and Platform, because the hosts use them: the key ring protects passage handles and the heartbeats feed `GET /admin/status` (C7.1, logged).
 
 ## 10. Queries that must stay fast
 
@@ -313,7 +339,7 @@ Stay with the common changes: `tenant_settings` (was `workspace_settings`), `set
 | One active run for a document | `ix_ingestion_runs_active_document` |
 | A dataset's run changes after a version, for the event stream | `ix_ingestion_runs_dataset_version` |
 | A reference to a template version | The primary key; by identity, `ix_template_versions_identity` |
-| A dataset's pins, in order | The primary key of `dataset_templates` |
+| A dataset's pins, in order | The unique index on (`dataset_id`, `position`) of `dataset_templates` |
 | A principal's grants | `ix_grants_principal`, on the principal's kind and identifier |
 | An entity's neighbours | `ix_edges_from`, `ix_edges_to` |
 | Artifacts that rest on a document, when its access changes or it is removed | `ix_artifacts_source_documents` |
@@ -324,7 +350,7 @@ Stay with the common changes: `tenant_settings` (was `workspace_settings`), `set
 
 | Table | Partition | Kept |
 |---|---|---|
-| `ingestion_messages` | Month | 30 days by default; a tenant's setting may differ; old partitions are dropped |
+| `ingestion_messages` | Month: the baseline creates 24 monthly partitions and a default partition, and the partition job adds the next months | 30 days by default; a tenant's setting may differ; old partitions are dropped |
 | `embedding_cache`, `enrichment_cache`, `compilation_cache` | — | 90 days from creation |
 | `webhook_deliveries` | — | 30 days |
 | `quarantined_uploads` | — | 30 days |

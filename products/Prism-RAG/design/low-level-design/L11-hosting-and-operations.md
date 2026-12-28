@@ -59,7 +59,7 @@ Host interfaces that are not supplied are reported once at the level Information
 
 ## 2. Composition
 
-The project `src/Server/PrismRag.Server` (package identifier `PrismAI.RAG.Server`) holds the composition. It is not packable yet: the modules and the infrastructure it references have no packages of their own, which is open until C7.3 and C7.5.
+The project `src/Server/PrismRag.Server` (package identifier `PrismAI.RAG.Server`) holds the composition. Since C7.3 it can be packed with the engine as its dependencies: the modules, their contracts and the infrastructure are packable, one package for each project, `PrismAI.RAG.<name>` (`PrismAI.RAG.Knowledge`, `PrismAI.RAG.Knowledge.Contracts`, `PrismAI.RAG.Infrastructure` and so on), not the single `PrismAI.RAG` of the sketches (design 01, section 2). The identifiers are given only when `./build.ps1 pack` asks for them (`PrismRagPackageIds`, with a restore of its own), since NuGet records a project reference by its package identifier and an identifier given always would rewrite the lock files.
 
 ```csharp
 namespace PrismRag.Server;
@@ -192,19 +192,19 @@ Model calls are spans of Prism Gateway, under whichever of these made the call, 
 
 `prism.run.id` carries the caller's run where the request has one: a caller sends it in the header `X-Prism-Run-Id` (and the session in `X-Prism-Session-Id`), and Prism-RAG puts both on its spans and passes them to Prism Gateway as tags, so that an agent's run shows the retrievals and model calls made for it.
 
-The instruments are those of designs 05, 06 and 09. Their names, units and attributes are a committed list, and `TelemetryNamesTests` compares what the host registers with it. Content is not in any span, log or metric: a question, a passage and an answer appear only as lengths and hashes, unless a tenant's setting and the deployment both allow capture.
+The instruments are those of designs 05, 06 and 09, with three added in C7.3 for the dashboards: `prism.rag.retrieval.corrections` (`{round}`, the corrective strategy's rounds that searched a rewritten query again), `prism.rag.retrieval.grades` (`{passage}`, by `grade`) and `prism.rag.answers.unsupported` (`{sentence}`, removed by the answer check). There are no instruments for extraction units or communities, so no dashboard shows them. Their names, units and attributes are a committed list, and `TelemetryNamesTests` compares what the host registers with it. Content is not in any span, log or metric: a question, a passage and an answer appear only as lengths and hashes, unless a tenant's setting and the deployment both allow capture.
 
 ## 6. Migrations
 
 | Topic | Rule |
 |---|---|
-| Until the baseline | Each work package of K0 to K6 adds an ordinary migration on top of the platform's, so that the system runs after every package |
-| The baseline | Work package K7.1 replaces the migration set with `0001_baseline` (L02). `PrismRag.Infrastructure.Migrations.Postgres` then holds that and what follows. A development database made before it is recreated, since nothing was released |
-| The search store | Collections are ensured by the indexer when first needed. A change of the record schema (the new fields of L03) is an index migration: `prism-rag admin search migrate --schema`, which adds fields where the provider can and rebuilds from stage results where it cannot |
-| Applying | `PrismRag.Migrator`: under an advisory lock, each file in a transaction, recorded in `schema_info`. It also upserts the built-in templates and skills (L04, section 7) |
+| Until the baseline | Each work package of C0 to C6 added an ordinary migration on top of the platform's, so that the system ran after every package |
+| The baseline | C7.1 replaced the 137 migration files with one migration `Baseline` for each of the ten contexts (L02, section 1.1). `PrismRag.Infrastructure.Migrations.Postgres` holds them and what follows. A database made before them is refused by the migrator, which says to recreate it and bring the data across with the import tool (`PreBaselineDatabaseTests`) |
+| The search store | Collections are ensured by the indexer when first needed. A change of the record schema (the new fields of L03) is an index migration: `prism-rag admin search migrate --schema`, which adds fields where the provider can and otherwise rebuilds each collection from its own records under its name, as a resumable operation run with ingestion stopped (L03, section 3) |
+| Applying | `PrismRag.Migrator`: under an advisory lock, each file in a transaction, recorded in `schema_info`. Built-in templates and skills are not upserted: they are resolved from the embedded files (L04, section 7) |
 | Hosts | Refuse a schema older than they need, with the command to run. Accept a newer compatible one, for rolling upgrades |
-| Roles | The migrator's role owns the schema. The application's role has data privileges only, and row-level security is forced for it; Prism Gateway refuses a role that can bypass row-level security. The role is `prismrag_app` today and becomes `prism_rag_app` in phase C7, with the deployment scripts and the gateway's role (L02, section 2) |
-| Schema versions | 2.0 (C6.1, the tenant as a string), 3.0 (C6.2, subjects as text), 3.1 (C6.4, the end-user index). A major step means a host of the previous major refuses the database (L02, section 2.1) |
+| Roles | The migrator's role owns the schema. The application's role, `prism_rag_app` since C7.1, has data privileges only, and row-level security is forced for it; Prism Gateway refuses a role that can bypass row-level security. The Infrastructure baseline creates it; the hosts connect as the owner login (`prism_rag_owner` in the deployment assets, which the backups use too) and take the role on every connection (L02, section 2) |
+| Schema versions | 1.0 from the baseline of C7.1. Before it: 2.0 (C6.1, the tenant as a string), 3.0 (C6.2, subjects as text), 3.1 (C6.4, the end-user index). A major step means a host of the previous major refuses the database |
 | The first key | `PrismRag.Migrator --bootstrap <tenant>`, or `prism-rag admin bootstrap`, makes a tenant's first API key against the database and prints it once (L09, section 2) |
 | MySQL | `PrismRag.Infrastructure.Migrations.MySql` and the MySQL branch of `RelationalDialect` are removed in K0.4 |
 
@@ -212,33 +212,44 @@ The instruments are those of designs 05, 06 and 09. Their names, units and attri
 
 | Asset | Content | State |
 |---|---|---|
-| `deploy/compose/minimal` | One service, `PrismRag.Api` with `Prism__Rag__Host__Roles=all`; PostgreSQL with `pgvector`; a migrator run | Changed: no web client, no sandbox |
-| `deploy/compose/standard` | API ×2, workers ×2; profiles `layout` (the model pack), `qdrant`, `s3`, `valkey`, `nats`, `observability` | Changed: the profiles `sandbox` and local models go |
-| `deploy/kubernetes` | A base (API, ingress, migrator, network policy, settings, an ingestion worker, a background worker), the component `layout`, overlays `local` and `scale` | Changed: the executor is gone from the base |
+| `deploy/compose/minimal` | One application service, `prismrag` (the image `prism-rag` with `Prism__Rag__Host__Roles=all`); PostgreSQL with `pgvector`; a migrator run; `volumes-init`, which gives the non-root user of the images the named volumes once; Prism Gateway's connections in an optional `models.env` | Changed: no web client, no sandbox (C7.3) |
+| `deploy/compose/standard` | `api` (roles `api`) and `worker` (the image `prism-rag-parser`, roles `ingestion,compilation,sync,scheduler`, replicas by `PRISM_RAG_WORKER_REPLICAS`); profiles `layout` (the model pack, through `prism-rag-cli`), `qdrant`, `s3`, `valkey`, `nats`, `observability` | Changed: the profiles `sandbox` and local models go; no mail catcher in the development profile (C7.3) |
+| `deploy/kubernetes` | A base (API, ingress, migrator, network policy, settings, an ingestion worker and a background worker, both on `prism-rag-parser`), the component `layout`, overlays `local` and `scale` | Changed: the executor is gone from the base |
 | Scaling rules | The ingestion worker by the count of ready jobs in the queue `ingestion` (target 20, 1 to 8 replicas); the API by CPU (2 to 10 replicas at 70 %) | Stays |
-| Images | `prism-rag` (API and worker, by role), `prism-rag-parser` (the parser host with native libraries), `prism-rag-migrator` | Changed: names |
-| Dashboards and alerts | The platform's, cut to knowledge: ingestion, retrieval, sources, compilation, queues, stores | Changed |
+| Images | Under `ghcr.io/oss-brewers`, made by the target `images`: `prism-rag` (the API host, which takes every background role as well when given them, as in Minimal), `prism-rag-parser` (the worker host: the background roles, with the parser host and its native libraries; both worker groups use it), `prism-rag-migrator`, and `prism-rag-cli` (the tool, for the one-off jobs of the layout profile). The base image is pinned by digest: `mcr.microsoft.com/dotnet/aspnet:11.0.1-resolute-chiseled-extra` (`ContainerBaseImage` in `Directory.Build.props`), since the runtime of .NET 11 is published on Ubuntu 26.04 (resolute) and no noble image of it exists | Changed in C7.3: names; the worker on the parser image |
+| Dashboards and alerts | The platform's, cut to knowledge: requests, queues, ingestion (with extraction and the compile stage), retrieval (with corrective rounds, grades and unsupported sentences), sources (in place of runs), models; two alerts added | Changed in C7.3 |
+| Local orchestration | No application host: the Aspire hosting packages are not pinned or locked (open, for the owner) | Open |
 
 ```yaml
-# deploy/compose/minimal
+# deploy/compose/minimal (abridged)
 services:
-  rag:
-    image: ghcr.io/oss-brewers/prism-rag:1.0
+  postgres:
+    image: ${POSTGRES_IMAGE:-pgvector/pgvector:pg17}     # PostgreSQL 16 or later, with the pgvector extension
+    environment: { POSTGRES_DB: prismrag, POSTGRES_USER: prism_rag_owner, POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password }
+  volumes-init:                                       # chown of the named volumes to the images' user, once; no network
+    image: ${BUSYBOX_IMAGE:-busybox:1.37}
+  migrator:
+    image: ${PRISM_RAG_IMAGE_PREFIX:-ghcr.io/oss-brewers}/prism-rag-migrator:${PRISM_RAG_VERSION}
+    environment: &prismrag-db
+      Prism__Rag__Database__Host: postgres
+      Prism__Rag__Database__Name: prismrag
+      Prism__Rag__Database__OwnerUser: prism_rag_owner
+      Prism__Rag__Database__PasswordFile: /run/secrets/postgres_password
+  prismrag:
+    image: ${PRISM_RAG_IMAGE_PREFIX:-ghcr.io/oss-brewers}/prism-rag:${PRISM_RAG_VERSION}
+    depends_on: { migrator: { condition: service_completed_successfully }, volumes-init: { condition: service_completed_successfully } }
+    env_file: [ { path: ./models.env, required: false } ]  # Prism Gateway's connections (Prism__Gateway__…)
     environment:
+      <<: *prismrag-db
       Prism__Rag__Host__Roles: all
-      Prism__Rag__Access__Issuers__0__Authority: https://id.example
-      Prism__Rag__Plugins__SearchIndex__Provider: search.postgres
-      Prism__Rag__Plugins__BlobStore__Provider: storage.filesystem
-      Prism__Rag__Plugins__JobQueue__Provider: queue.postgres
-      Prism__Gateway__Connections__main__Provider: openai-compatible
-      ConnectionStrings__prism: Host=db;Database=prism;Username=prism_rag_app
-    volumes: [ "blobs:/var/lib/prism-rag/blobs" ]
-    depends_on: { migrate: { condition: service_completed_successfully } }
-  migrate:
-    image: ghcr.io/oss-brewers/prism-rag-migrator:1.0
-  db:
-    image: postgres                                  # PostgreSQL 16 or later, with the pgvector extension
+      Prism__Rag__Plugins__SearchIndex__Provider: postgres
+      Prism__Rag__Plugins__JobQueue__Provider: postgres
+      Prism__Rag__Plugins__BlobStore__Provider: filesystem
+      Prism__Rag__Access__Issuers__0__Authority: ${PRISM_RAG_ISSUER_AUTHORITY:-}
+    volumes: [ "blobs:/var/lib/prismrag/blobs", "models:/var/lib/prismrag/models" ]
 ```
+
+The hosts connect as the owner login and take the role `prism_rag_app` on every connection, which the migrator creates. A gateway connection's API key cannot yet be given as a file (`Prism:Gateway:Secrets` is never read; open, C7.3).
 
 The Minimal profile has no parser host container: the API host starts parser children itself. Layout analysis needs the model pack, installed once by `prism-rag admin models install`.
 

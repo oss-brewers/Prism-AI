@@ -29,7 +29,7 @@ Projects and namespaces keep the prefix `PrismRag.`, as the suite decided for na
 | `PrismRag.SharedKernel` | in `PrismAI.RAG.Abstractions` | Stays | Results, errors, identifiers, domain base types |
 | `PrismRag.Abstractions` | `PrismAI.RAG.Abstractions` | Changed | The ports. Gains the template, strategy, function and host interfaces. Loses the sandbox, channel and model-provider ports |
 | `PrismRag.Infrastructure` | in `PrismAI.RAG` | Changed | Persistence, tenancy, jobs, outbox, the parser host protocol, plugin loading, the outbound guard, redaction, telemetry. No longer references the Identity, Platform or Models contracts |
-| `PrismRag.Infrastructure.Migrations.Postgres` | in `PrismAI.RAG` | Changed | One baseline for the schema `prism_rag` |
+| `PrismRag.Infrastructure.Migrations.Postgres` | in `PrismAI.RAG` | Changed | One baseline for each context (C7.1); the schema `prism_rag` waits for the database tiers ([L02](../low-level-design/L02-database.md), section 1.1) |
 | `PrismRag.Plugins.Sdk` | `PrismAI.RAG.Plugins.Sdk` | Stays | The plugin base and its template |
 | `PrismRag.Knowledge` + `.Contracts` | in `PrismAI.RAG` | Stays | Datasets, files, documents, generations, chunks, metadata, tags, access lists |
 | `PrismRag.Templates` + `.Contracts` | in `PrismAI.RAG` | New | Templates, the skill library, the function catalogue |
@@ -56,6 +56,8 @@ Projects and namespaces keep the prefix `PrismRag.`, as the suite decided for na
 | `PrismRag.Infrastructure.Migrations.MySql` | Deleted |
 
 `PrismRag.AI` no longer exists.
+
+As built in C7.3, "in `PrismAI.RAG`" is not one package: the engine ships one package for each project, `PrismAI.RAG.<name>` (`PrismAI.RAG.SharedKernel`, `PrismAI.RAG.Infrastructure`, `PrismAI.RAG.Knowledge`, `PrismAI.RAG.Knowledge.Contracts` and so on), which `PrismAI.RAG.Server` depends on ([L11](../low-level-design/L11-hosting-and-operations.md), section 2). The images are `prism-rag` (the API host), `prism-rag-parser` (the worker host), `prism-rag-migrator` and `prism-rag-cli`.
 
 ## 3. Reference rules
 

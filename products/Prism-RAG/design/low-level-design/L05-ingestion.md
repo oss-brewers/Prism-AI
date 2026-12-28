@@ -5,7 +5,7 @@ The Ingestion module after the change: the stage runner that replaces the canvas
 ## 1. From a document to a configuration
 
 ```csharp
-internal sealed record EffectiveConfiguration(ResolvedTemplate Template, JsonElement Stages, ModelTargets Models, Budgets Budgets)   // changed: was built from ParsingMode
+internal sealed record EffectiveConfiguration(ResolvedTemplate Template, JsonElement Stages, ModelTargets Models, Budgets Budgets)   // the design; as built below
 {
     public string ConfigHash { get; }      // SHA-256 of the canonical JSON of: the template's identity, the document's overrides, TemplateDefaults.Version
 }
@@ -23,6 +23,30 @@ Resolve(document, dataset):
 ```
 
 `match` is evaluated against the document's media type, its folder path and name, and its metadata as they are when the run is created. The chosen version is stored on the run, so that a retry uses the same one even if the dataset's pins changed.
+
+As built in C7.1, the sketch's record is simpler:
+
+```csharp
+public sealed record IngestionConfiguration(string Template, ParserSettings Parser, ChunkerSettings Chunker, IndexerSettings Indexer, EnrichmentSettings? Enrichment = null);   // Knowledge.Contracts; was ParsingMode
+
+internal sealed record EffectiveConfiguration(IngestionConfiguration Mode)   // Ingestion
+{
+    public IReadOnlyList<string> Extractions { get; init; }   // the extraction templates the ingestion template names, pinned
+    public string? Compilation { get; init; }                 // the compilation template it names in stages.compile, pinned; null when none
+    public string ConfigHash { get; }                         // of the canonical JSON of Mode, with extract and compile added when there are any
+}
+```
+
+| Step | As built |
+|---|---|
+| Which template | `IngestionTemplates.EffectiveAsync` in the Knowledge module: the document's own pin (`documents.template_version_id`); else the first of the dataset's pins whose `match` accepts the document's media type, name and metadata; else the last pin. A dataset whose pinned versions cannot all be read ingests with the defaults of `general` |
+| The stage settings | `IngestionConfiguration`, mapped from the chosen template's `stages` (`IngestionTemplateMapping`). `ParsingMode` left the contracts in C7.1: a dataset holds no stage settings |
+| The dataset's settings | Its `DatasetSettings` replace the template's metadata fields, built-in metadata and tag source in the enrichment settings (`WithDataset`), for every document whichever template ingests it |
+| The document's own settings | Its parser, chunker and indexer settings replace the template's (`DocumentOverrides`) |
+| What travels with the document | `IngestibleDocument.Configuration`, `.Extractions` and `.Compilation` |
+| The hash | Unchanged for a configuration without extractions or compilation, so that such documents keep their stage results |
+
+A change of a dataset's pins or settings counts the documents whose effective configuration it changes (`affectedDocuments`), by comparing the configuration, the extractions and the compilation before and after.
 
 ## 2. The stage runner
 
@@ -135,6 +159,8 @@ L06.
 ### 4.5 `compile`
 
 Resolves the compilation template. For each compiler of document scope, calls `IDocumentCompilation.CompileAsync` with the chunks, the extract stage's contributions for that compiler (`artifact:<kind>` and `graph` targets), and the template version. Records it returns (`summary`, `tree_node`, `claim`) join the generation. For each compiler of dataset scope, upserts a `compile_backlog` row for (dataset, kind, document) with the template version and the reason.
+
+As built in C7.1: the stage is planned before `index` when the document's ingestion template names a compilation template in `stages.compile` (`CompileStagePlanTests`). It passes the reference, pinned, as `DocumentCompilationRequest.Template` (a string); the Compilation module resolves it (`CompilationTemplates`), runs its document-scope compilers with each entry's settings and the template's `model`, and queues its dataset-scope compilers with the template version (`CompilationTemplatePlanTests`). A template test compiles nothing: its sample belongs to no dataset. Compilation template groups, their tables and their routes are gone.
 
 ### 4.6 `embed`
 

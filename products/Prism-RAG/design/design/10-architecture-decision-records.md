@@ -112,7 +112,7 @@ All are proposed to the owner with draft 0.1, except where a record says the own
 
 **Context.** The owner decided on 2026-12-23 that PostgreSQL is the SQL backend of the suite. The platform carries a MySQL migration path of 23,800 generated lines, and migrations for tables that leave.
 
-**Decision.** PostgreSQL is the relational store, the default search store, the default queue and the lease provider. The MySQL path is removed. The migrations are replaced by one baseline for the schema `prism_rag`.
+**Decision.** PostgreSQL is the relational store, the default search store, the default queue and the lease provider. The MySQL path is removed. The migrations are replaced by one baseline for the schema `prism_rag`. As built in C7.1: one baseline migration for each context, at schema version 1.0, its tables in the connection's schema until the database tiers allow `prism_rag` to be taken ([L02](../low-level-design/L02-database.md), section 1.1).
 
 **Consequences.** The Minimal profile is one container and PostgreSQL. The baseline is where the tenant column's type, the enumerations' constraints and casing, and the tables the code never used are settled.
 

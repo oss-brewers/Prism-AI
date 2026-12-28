@@ -23,7 +23,7 @@ Every call carries an `IndexScope(tenant, datasets)`. A provider must turn the t
 | Its form | A keyword string, the `TenantId`'s value, in every provider. No provider parses it or assumes a Guid |
 | Point identifiers that include it | Qdrant's point identifiers hash the tenant's bytes with the record's identifier |
 | PostgreSQL collections partitioned by the tenant | Rebuilt by the plugin's own script `20261227_tenant` (L02, section 2.1), since a partition key cannot be altered in place; the database's routine that moves tenant columns leaves them alone |
-| Indexes of the external stores made before C6.1 | Re-indexed from stage results: these stores have no migration mechanism of their own |
+| Indexes of the external stores made before C6.1 | Brought to the schema of the build by `prism-rag admin search migrate --schema` (section 3): these stores have no migration mechanism of their own |
 
 ## 2. The record
 
@@ -58,7 +58,7 @@ public sealed record IndexRecord(string Id, TenantId Tenant, DatasetId Dataset, 
 | `available` | Boolean | Yes | False for a parent of children, and for a disabled chunk. A search filters on it unless it asks for unavailable records | Stays |
 | `is_manual` | Boolean | Yes | Added or edited by hand | Stays |
 | `acl_principals` | Keyword list | Yes | Absent: open. Otherwise `restricted` and principals `user:<subject>`, `group:<group>`, as the credential names them | Changed: subjects and groups are strings, not UUIDs. `TCK-SEARCH` holds the filter with string principals |
-| `acl_documents` | Keyword list | Yes | For a compiled record whose access is by documents: the documents a caller must be able to read | New |
+| `acl_documents` | Keyword list | Yes | For a compiled record whose access is by documents: the documents a caller must be able to read | New: declared in `ChunkCollection.Spec` and mapped by every provider since C7.2. Nothing writes it yet: retrieval keeps a compiled record by its `source_documents`, in memory (L07, section 1.4). Who writes it is open |
 | `entity_type` | Keyword | Yes | For `kind = entity` | New |
 | `level` | Integer | Yes | For `kind = community` | New |
 | `source_documents` | Keyword list | Yes | For a compiled record: the documents it rests on | New |
@@ -99,12 +99,16 @@ record id = base32(sha256(chunkId | generation))[0..26]                         
 | Operation | Used for |
 |---|---|
 | `UpsertAsync` | Writing a generation, in batches of 500 |
-| `DeleteAsync(scope, filter)` | Removing a generation; removing a document; erasing a tenant, dataset by dataset under the system scope, since an `IndexScope` names its datasets (L09, section 9). Records of a dataset whose rows are already gone are found only by the PostgreSQL provider's scan in the completeness check; a check for the other providers is open, for C7.2 |
+| `DeleteAsync(scope, filter)` | Removing a generation; removing a document; erasing a tenant under the system scope, by the scopes `CountScopesAsync` finds, so that records of a dataset whose rows are already gone are found and erased on every provider (`TenantSearchRecords`, C7.2; L09, section 9). A store that cannot count falls back to the datasets the rows name |
 | `PatchAsync(scope, filter, patch)` | A change of `available`, of `acl_principals`, of tags or priority, without re-indexing |
 | `GetAsync` | Reading a parent chunk; reading a named chunk |
 | `SearchAsync` | Only by the retrieval pipeline, and by Memory on its own collections |
 | `ScanAsync` | Reading chunks in order: the chunk reader's listing and grep; a rebuild; a migration |
 | `FacetAsync` | Tag and metadata value counts |
+| `ISearchIndexProvider.ListCollectionsAsync` | The collections the store holds, by the names the platform gave them, whichever datasets the rows still name: what a tenant's erasure, its completeness check and a migration of the schema look in. New in C7.2 |
+| `CountScopesAsync(tenant?)` | The records of a collection counted by tenant and dataset, available or not, for one tenant or every tenant: the one read that names no datasets. Only the system scope asks it. New in C7.2 |
+
+The two new members have defaults that refuse (`CapabilityNotSupportedException`), so that a plugin built before C7.2 still loads; the platform then falls back to the datasets its rows name. The six shipped search plugins and the in-memory store implement both. `CollectionName.TryCreate` reads a name a store lists without throwing on a foreign one.
 
 | Capability | Without it |
 |---|---|
@@ -113,7 +117,10 @@ record id = base32(sha256(chunkId | generation))[0..26]                         
 | `FilterPushdown` | The filter is evaluated in memory over the candidates, with the same typed comparison |
 | `Regex` | The chunk reader's grep scans and matches in the application |
 | `Facets` | Counts are computed by a scan, bounded |
-| `Sparse` | Not used by the shipped pipeline. The constant exists and no collection declares the field |
+| `Sparse` | Not used by the shipped pipeline. No collection declares a sparse field: the unused field constant was removed in C7.2 (decision logged), since two stores refuse such a field in the chunk collection; `SparseQuery` names its default field itself |
+| `AddFields` | Fields other than vectors cannot be added to an existing collection in place. `prism-rag admin search migrate --schema` then rebuilds a collection of an older schema under its own name: it copies the collection's own records, with their vectors, to `next_{name}` with the new schema, drops and recreates the collection, and copies them back, resumable step by step through the cursors of `search_migrations`, with ingestion stopped. The port has no aliases, hence the copy back. The six shipped providers have the capability and never take that path. New in C7.2 |
+
+**Migrating the schema.** `prism-rag admin search migrate --schema` (`POST /admin/search/migrate` with `{ "schema": true }`, `SearchMigrationRequest`) starts the operation `search.migrate_schema` over the store the hosts use, memory collections included. Its result, `SearchSchemaMigrationResult`, names the store and, for each collection, its mode (`altered`: the fields were added in place; `current`: it held them already; `rebuilt`) and the records a rebuild copied back. A rebuild copies records rather than running the pipelines from stage results: a new run would make a new generation and new record identifiers, and compiled records have no stage results. `search verify` shares its comparison with the migration and has no schema mode. `SearchSchemaMigrationTests` holds that every record keeps its identifier.
 
 ## 4. The filter model
 

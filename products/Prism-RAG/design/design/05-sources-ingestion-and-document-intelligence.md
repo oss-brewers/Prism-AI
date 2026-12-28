@@ -131,11 +131,12 @@ The Connectors module is unchanged.
 
 ## 9. Index maintenance
 
-Operations of the Ingestion module, each resumable and reported as an operation resource. Unchanged.
+Operations of the Ingestion module, each resumable and reported as an operation resource. Unchanged, but for `search.migrate_schema` (C7.2).
 
 | Operation | Does |
 |---|---|
 | `search.migrate` | Copies every record to another search provider, dataset by dataset, then switches |
+| `search.migrate_schema` | Brings every collection of the store the hosts use to the record schema of the build (`prism-rag admin search migrate --schema`): adds the fields in place where the store can, and otherwise rebuilds the collection from its own records through `next_{name}`; run with ingestion stopped. Its result names each collection with `altered`, `current` or `rebuilt` and the records copied ([L03](../low-level-design/L03-search-index-and-storage.md), section 3) |
 | `search.verify` | Compares the store with the active generations, and reports what differs |
 | `search.rebuild` | Re-indexes from stage results |
 | `dataset.reembed` | Embeds with a new model into the collection of its dimension, then switches the dataset |

@@ -18,7 +18,7 @@ A port varies with the deployment. A host interface varies with what Prism-RAG i
 
 | Port (`PortId`) | Interface | State | Capabilities it declares |
 |---|---|---|---|
-| `SearchIndex` | `ISearchIndexProvider`, `ISearchIndex` | Stays | Lexical, dense, sparse, server-side fusion, filter push-down, regular expressions, facets |
+| `SearchIndex` | `ISearchIndexProvider`, `ISearchIndex` | Stays; two members added in C7.2 | Lexical, dense, server-side fusion, filter push-down, regular expressions, facets, fields added in place (`AddFields`). `ListCollectionsAsync` and `CountScopesAsync`, with defaults that refuse, find a tenant's records whichever datasets the rows name ([L03](../low-level-design/L03-search-index-and-storage.md), section 3). No collection declares a sparse field |
 | `BlobStore` | `IBlobStore` | Stays | Signed URLs, ranged reads, server-side copy |
 | `JobQueue`, `EventBus`, `Leases` | `IJobQueue`, `IEventBus`, `ILeaseProvider` | Stays | Delayed delivery, dead letters, fair leasing |
 | `Cache` | The distributed cache | Stays | — |
@@ -126,7 +126,7 @@ A provider is accepted when it passes the kit of its port. The kits are xUnit ba
 
 | Kit | Port | State |
 |---|---|---|
-| `TCK-SEARCH` | Search index: scope, filters, the access filter, fusion equivalence, generation visibility, bulk writes | Stays |
+| `TCK-SEARCH` | Search index: scope, filters, the access filter, fusion equivalence, generation visibility, bulk writes; since C7.2 the chunk schema (every field of L03, section 2.1, and the kinds `entity`, `community`, `wiki`), the census (`ListCollectionsAsync`, `CountScopesAsync`) and a store without `AddFields` | Stays, with cases added |
 | `TCK-BLOB` | Blob store: streaming, ranges, copy, listing | Stays |
 | `TCK-QUEUE`, `TCK-LEASE`, `TCK-BUS` | Queue (at-least-once, expiry, deduplication, fairness), leases (fencing), event bus (fan-out, redelivery) | Stays |
 | `TCK-SECRET` | Secret store: rotation | Stays |
@@ -145,6 +145,7 @@ The kits that stay are described in the platform's test strategy (`docs/design/1
 | Task | Steps |
 |---|---|
 | Move the search store from PostgreSQL to Qdrant | Set `Prism:Rag:Plugins:SearchIndex:Provider`; run `prism-rag admin search migrate`. Unchanged from the platform |
+| Bring a store to the record schema of a new build | `prism-rag admin search migrate --schema`, with ingestion stopped: fields are added in place, or each collection is rebuilt from its own records ([L03](../low-level-design/L03-search-index-and-storage.md), section 3) |
 | Add a strategy | A class that implements `IRetrievalStrategy`; a descriptor with its settings schema; `AddRetrievalStrategy<T>()`; pass `TCK-STRATEGY`. It appears in `GET /catalog/strategies` and can be named by a retrieval template |
 | Add a function | A class that implements `IKnowledgeFunction`; pass `TCK-FUNCTION`. A template can name it as `id@version` |
 | Teach an extraction a new document type | No plugin: an extraction template, and a skill |

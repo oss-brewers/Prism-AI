@@ -1,6 +1,6 @@
 # 02 — Domain and Data Design
 
-What Prism-RAG stores, where, and the rules that keep it consistent. Three stores hold it: PostgreSQL (schema `prism_rag`), the search store, and the blob store. The model is the platform's, described in its domain and data design (`docs/design/02-domain-and-data-design.md` of the platform, at the tag `prism-rag-platform-fixed-point`); this document gives the model of the context layer and marks what changes.
+What Prism-RAG stores, where, and the rules that keep it consistent. Three stores hold it: PostgreSQL (the schema `prism_rag` by design; the baseline's tables are in the connection's schema until the database tiers run, [L02](../low-level-design/L02-database.md), section 1.1), the search store, and the blob store. The model is the platform's, described in its domain and data design (`docs/design/02-domain-and-data-design.md` of the platform, at the tag `prism-rag-platform-fixed-point`); this document gives the model of the context layer and marks what changes.
 
 ## 1. The model in one page
 
@@ -19,7 +19,7 @@ What Prism-RAG stores, where, and the rules that keep it consistent. Three store
 | Crossing tenants | `SystemScope` with `AcrossWorkspaces()`, for maintenance only | Stays: `KnowledgeScope.BeginSystem`. A request handler that must act in another tenant (an operator's erasure) crosses through `TenantCrossing`: an architecture rule keeps the system scope out of request handlers |
 | Owners and actors | `owner_user_id uuid`, a row of `users` | `owner_subject text`: a principal's subject, a string of 1 to 200 characters. A key acts as the subject that created it |
 
-The tenant became a string in work package C6.1 and owners became subjects in C6.2. Both were done in place, by migrations that move every table's column without losing rows (schema 2.0, then 3.0; [L02](../low-level-design/L02-database.md), section 2.1): a tenant that was a workspace is its UUID's text, and its secrets still decrypt. The baseline that replaces the platform's migrations ([document 11](11-traceability-test-strategy-and-plan.md)) then starts from this form.
+The tenant became a string in work package C6.1 and owners became subjects in C6.2. Both were done in place, by migrations that move every table's column without losing rows (schema 2.0, then 3.0; [L02](../low-level-design/L02-database.md), section 2.1): a tenant that was a workspace is its UUID's text, and its secrets still decrypt. The baseline that replaced the platform's migrations in C7.1 ([document 11](11-traceability-test-strategy-and-plan.md)) starts from this form, at schema version 1.0; a database made before it is refused by the migrator and recreated, its data brought across by the import tool.
 
 ## 3. Aggregates
 
@@ -50,17 +50,17 @@ The tenant became a string in work package C6.1 and owners became subjects in C6
 | Ingestion | `ingestion_runs`, `ingestion_stage_runs`, `ingestion_messages`, `embedding_cache`, `enrichment_cache`, `search_operations`, `search_migrations` | Stays |
 | Ingestion | `pipelines`, `pipeline_versions` | Leaves: their content becomes templates |
 | Compilation | `artifacts`, `artifact_edges`, `compile_backlog`, `compile_runs`, `compilation_cache` | Stays |
-| Compilation | `compilation_template_groups`, `compilation_templates` | Leaves: they become compilation templates |
+| Compilation | `compilation_template_groups`, `compilation_templates` | Left in C7.1, with their routes: compilation templates take their place. Nothing is converted, since a database made before the baseline is refused |
 | Retrieval | `evaluation_sets`, `evaluation_runs`, `saved_queries` | Stays |
 | Memory | `memories`, `memory_messages`, `memory_items` | Stays |
 | Connectors | `data_sources`, `data_source_links`, `sync_runs`, `source_items` | Stays |
-| Access | `api_keys`, `grants` | Changed, from the Identity module's `api_keys` and `resource_grants` |
-| Platform | `tenants`, `quotas`, `quota_usage`, `settings`, `tenant_settings`, `operations`, `webhook_subscriptions`, `webhook_deliveries` | Changed |
+| Access | `api_keys`, `grants`, `host_data_protection_keys` | Changed, from the Identity module's `api_keys` and `resource_grants`; the hosts' key ring stays |
+| Platform | `tenants`, `quotas`, `quota_usage`, `platform_settings`, `tenant_settings`, `operations`, `webhook_subscriptions`, `webhook_deliveries`, `host_heartbeats` | Changed |
 | Infrastructure | `outbox_messages`, `inbox_messages`, `idempotency_records`, `schema_info`; the queue plugin's `jobs`, `job_dead_letters`, `job_fair_keys`, `leases`, `bus_*` | Stays |
 | — | `runs`, `run_events`, `pending_requests`, `workflow_checkpoints`, `run_effects` | Leaves: no run host |
 | — | The 15 other tables of Identity; the 6 of Models; `audit_events`; the tables of Agents, Conversations and Channels | Leaves |
 
-Reading the code found places where the as-built design and the schema differ: enumerations are not held by check constraints, their stored casing is mixed, and four tables the design lists (`metadata_fields`, `tags`, `dataset_commits`, `dataset_commit_items`) do not exist. The baseline settles each: check constraints on every enumeration, lower case everywhere, and no table the code does not use.
+Reading the code found places where the as-built design and the schema differ: enumerations are not held by check constraints, their stored casing is mixed, and four tables the design lists (`metadata_fields`, `tags`, `dataset_commits`, `dataset_commit_items`) do not exist. The baseline settles each: check constraints on every enumeration, lower case everywhere, and no table the code does not use. As built in C7.1, every enumeration property is checked lower-case text (`EnumColumnConvention`); columns the code keeps as strings with constants are not checked ([L02](../low-level-design/L02-database.md), section 1.1).
 
 ## 5. The search store
 

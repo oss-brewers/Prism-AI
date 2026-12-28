@@ -86,7 +86,7 @@ A host that embeds Prism-RAG calls the contracts directly: `IRetrievalService`, 
 | `skill` | `list`, `push` (a folder), `show`, `pull` |
 | `search` | `retrieve`, `answer`, `compare` |
 | `eval` | `run`, `compare`, `baseline` |
-| `admin` | `bootstrap`, `status`, `tenants`, `search migrate`, `search verify`, `search rebuild`, `models install`, `jobs`, `erase`, `export` |
+| `admin` | `bootstrap`, `status`, `tenants`, `search migrate` (with `--schema`, C7.2), `search verify`, `search rebuild`, `models install`, `jobs`, `erase`, `export` |
 | `key` | `create`, `list`, `revoke` |
 
 Gone: `auth`, `workspace`, `provider`, `model`, `agent`, `assistant`, `completion`. A template and a skill are files a person keeps in version control and pushes with this tool; that is the workflow the product is designed around when there is no Studio.
@@ -145,6 +145,7 @@ These are Prism-RAG's own assets for use alone. In the suite's deployment assets
 | Back up and restore | PostgreSQL and the blob store at one point in time. With a specialised search store, either its own backup or `search rebuild` from stage results after a restore |
 | Scale | Add API instances for requests and workers for queues. Any worker can take any job |
 | Move the search store | `admin search migrate`, which copies, verifies and switches, and resumes if interrupted |
+| A new record schema | `admin search migrate --schema`, with ingestion stopped: the operation `search.migrate_schema` adds fields in place or rebuilds each collection from its own records, and resumes if interrupted |
 | Change an embedding model | `datasets/{id}/reembed`: a new collection of the model's dimension is filled, and the dataset switches when it is complete |
 | A stuck document | Its run's log and stage rows; a retry resumes at the failed stage |
 | A dead job | `admin jobs`: list, retry, discard |

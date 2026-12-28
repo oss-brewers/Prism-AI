@@ -153,7 +153,7 @@ Two operations serve everything: `POST /retrieval` returns passages, and `POST /
 
 | Record | Where |
 |---|---|
-| Datasets, documents, generations, files, templates, skills, artifacts, memories, data sources, runs | PostgreSQL, schema `prism_rag`, with row-level security on every tenant-owned table |
+| Datasets, documents, generations, files, templates, skills, artifacts, memories, data sources, runs | PostgreSQL, schema `prism_rag` (deferred: the baseline of C7.1 uses the connection's schema until the database tiers run), with forced row-level security on the tenant-owned tables ([L02](../low-level-design/L02-database.md), section 2) |
 | Chunks, summaries, claims, entities, communities, memory items, as searchable records | The search store, in collections by embedding dimension, every record carrying its tenant |
 | Source files, parsed documents, stage results, images, skill files | The blob store, content-addressed, under a tenant prefix |
 | Model usage and cost | Prism Gateway's ledger. Prism-RAG keeps none |
@@ -193,7 +193,7 @@ Seams S3 and S4 of the suite architecture are withdrawn by the change document: 
 | Package | Holds | May reference |
 |---|---|---|
 | `PrismAI.RAG.Abstractions` | Ports, host interfaces, the template, retrieval and memory contracts | `Microsoft.Extensions.AI.Abstractions`, `PrismAI.Gateway.Abstractions` |
-| `PrismAI.RAG` | The engine: the nine modules and the infrastructure | Abstractions |
+| `PrismAI.RAG.<name>` | The engine: the nine modules, their contracts and the infrastructure, one package for each project (C7.3; the sketches' single `PrismAI.RAG`) | Abstractions |
 | `PrismAI.RAG.Server` | The routes and the MCP server | The engine |
 | `PrismAI.RAG.Client` | The .NET client, generated from the OpenAPI description | Nothing of Prism-RAG |
 | `PrismAI.RAG.Plugins.Sdk` | What a plugin author needs | Abstractions |

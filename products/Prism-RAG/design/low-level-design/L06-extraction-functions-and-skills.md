@@ -147,6 +147,8 @@ Every item carries `sources`: the chunk identifiers that were in the call. For t
 | `builtin/timeline-events@1` | The timeline compiler's map prompt | `document`, `artifact:timeline`; `map: { "events[].date": dates.normalise@1 }` | `builtin/timeline-events` |
 | `builtin/memory-items@1` | The Memory module's extraction | `message`, `memory` | `builtin/memory-items` |
 
+A memory names the extraction template its items are extracted with (`memories.extraction_template_version_id`, `extractionTemplate` on the memory routes; C7.1), `builtin/memory-items` when it names none. The memory's own per-type prompts and temperature went with C7.1: a tenant template that extends `builtin/memory-items` carries prompts or a model of its own (FR-MEM-005 is met by the template; L07, section 5.1). `MemoryTemplateTests` holds it.
+
 `MetadataExtractionParityTests` runs `builtin/metadata-fields` and the enricher it replaces over the same fixture with the same recorded model answers, and requires the same values.
 
 ## 4. Functions

@@ -26,7 +26,7 @@ Every template has the same head.
 | `stages.chunk` | Object | `chunker` (an id of `chunking.builtin` or a plugin's), the chunker's options, `apply` |
 | `stages.enrich` | List | Each `{ enricher, skill?, required?, model?, … the enricher's options }` |
 | `stages.extract` | List | References to extraction templates |
-| `stages.compile` | String | A reference to a compilation template |
+| `stages.compile` | String | A reference to a compilation template. It travels with the document, enters the configuration hash and plans a `compile` stage before `index` (L05, section 4.5; C7.1) |
 | `stages.embed` | Object | `fields` (of `indexText`, `text`, `questions`, `summary`, `keywords`), `filenameWeight` (0 to 1) |
 | `stages.index` | Object | `batchSize`; `rowProjection` for a table template |
 | `models` | Object | `chat`, `embedding`, `vision`: model targets |
@@ -257,14 +257,14 @@ A finding's `Pointer` is a JSON Pointer into the document as the author wrote it
 
 **Using a template.** `ITemplateService.ResolveAsync(kind, reference)` returns the stored resolved document. A consumer then applies defaults and binds it to its options type. Resolved templates are cached in process by version identifier, without expiry: a version does not change.
 
-**Pinning on a dataset.** `PUT /datasets/{id}/templates` with an ordered list of references. The engine pins each to a version, checks that all are ingestion templates, that the last has no `match`, and that each one's embedding dimension equals the dataset's; then replaces the rows of `dataset_templates` in one transaction. The answer says how many documents' effective configuration would change.
+**Pinning on a dataset.** `PUT /datasets/{id}/templates` with an ordered list of references. The engine pins each to a version, checks that all are ingestion templates, that the last has no `match`, and that each one's embedding dimension equals the dataset's; then replaces the rows of `dataset_templates` in one transaction. The answer says how many documents' effective configuration would change. A dataset is created with its pins: `templates` of `POST /datasets`, `builtin/general` when none are given (C7.1; L10, section 2.1). What a dataset keeps besides its pins is its `DatasetSettings`, which every template's documents take (L05, section 1).
 
 ## 7. Built-in templates and skills
 
 | Topic | Design |
 |---|---|
 | Where they are | Embedded resources of the Templates module: YAML files under `Builtin/templates/<kind>/` and skill folders under `Builtin/skills/` |
-| Loading | The migrator, at each upgrade, upserts them as rows of the tenant `$builtin`: a template version is inserted when its identity is new. Nothing is deleted, so old versions keep resolving |
+| Loading | Resolved from the embedded files by the Templates module, not stored: a built-in version's id is made from its identity (`TemplateService.BuiltInId`), so it is the same in every deployment and a pin of it needs no row. A changed built-in is a new file (`name.v2.yaml`), so old versions keep resolving. The design had the migrator upsert them as rows of the tenant `$builtin`; that was not built (L02, section 1.1) |
 | Their numbers | A built-in template's version number is part of the product: `builtin/paper@1` means the same in every deployment. A changed built-in is a new number |
 | Checked in the build | `BuiltInTemplateTests`: each validates with no finding; each ingestion one passes its parity fixture; the set of identities equals a committed list, so that an accidental change is seen |
 
