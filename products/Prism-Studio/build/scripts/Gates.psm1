@@ -4,8 +4,9 @@
 
 Set-StrictMode -Version Latest
 
-# Outside the measure: code that a source generator writes into obj/. It is the generator's code, tested by its authors, not ours.
-$script:ExcludedFiles = @('*/obj/*', '*.g.cs')
+# Outside the measure: code that a source generator writes into obj/, and the typed client Kiota writes from openapi/v1.json (T12.1). It is
+# the generators' code, tested by their authors, not ours.
+$script:ExcludedFiles = @('*/obj/*', '*.g.cs', '*/Prism.Studio.Client/Generated/*')
 
 # The threshold of each project, from build/coverage-thresholds.json: an exact name, else the first matching pattern, else the default.
 function Get-CoverageThresholds {
