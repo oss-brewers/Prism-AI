@@ -19,6 +19,26 @@ public sealed class ContextPassSeven(IContextPlane plane, IContextTemplateCompil
     /// <summary>True when the deployment has a context plane: Prism-RAG can be asked.</summary>
     public bool Installed => plane.IsAvailable;
 
+    /// <summary>The context plane, which the publication's step 7 and an activation call.</summary>
+    internal IContextPlane Plane => plane;
+
+    /// <summary>Lands Prism-RAG's refusal of a template at publication (T10.4) on the nodes it came from, as pass 7 lands its validation's findings
+    /// (<c>CNV-701</c>): each of the refusal's fields is a finding by its pointer <c>/templates/{index}…</c>.</summary>
+    public static IReadOnlyList<Finding> Land(CanvasDocument document, NodeCatalogue nodes, Error rejection, IReadOnlyList<TemplateOrigin> origins)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(nodes);
+        ArgumentNullException.ThrowIfNull(rejection);
+        var template = rejection.Details.GetValueOrDefault("name") ?? string.Empty;
+        var findings = rejection.Fields.Select(f => new Finding(f.Code, FindingSeverity.Error, null, f.Field, "context.template.finding")
+        {
+            Arguments = new Dictionary<string, string>(StringComparer.Ordinal) { ["template"] = template, ["message"] = f.Message },
+        }).ToList();
+        var context = new ContextValidation { TemplateFindings = findings, Origins = origins };
+        return [.. new CanvasValidator().Validate(document, new ValidationContext { Nodes = nodes, Stage = PublicationStage.Publish, Context = context }, ValidationPasses.Context)
+            .Findings.Where(f => f.Code == "CNV-701")];
+    }
+
     /// <summary>What Prism-RAG says of a context layer, for the validator's pass 7; null when the pass does not run: not a context layer, no
     /// binding, no context plane, a test, or, in a draft, a Prism-RAG that cannot be reached.</summary>
     /// <exception cref="PlaneException">At publication, the binding is unknown or its Prism-RAG cannot be reached.</exception>

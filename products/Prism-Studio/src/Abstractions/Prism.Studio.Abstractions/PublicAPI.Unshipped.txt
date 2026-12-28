@@ -1140,6 +1140,33 @@ Prism.Studio.Planes.ContextLimits.Memories.get -> int?
 Prism.Studio.Planes.ContextLimits.Memories.init -> void
 Prism.Studio.Planes.ContextLimits.StorageBytes.get -> long?
 Prism.Studio.Planes.ContextLimits.StorageBytes.init -> void
+Prism.Studio.Planes.ContextPublication
+Prism.Studio.Planes.ContextPublication.<Clone>$() -> Prism.Studio.Planes.ContextPublication!
+Prism.Studio.Planes.ContextPublication.ContextPublication() -> void
+Prism.Studio.Planes.ContextPublication.Datasets.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Planes.ContextPublication.Datasets.init -> void
+Prism.Studio.Planes.ContextPublication.Equals(Prism.Studio.Planes.ContextPublication? other) -> bool
+Prism.Studio.Planes.ContextPublication.Memories.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Planes.ContextPublication.Memories.init -> void
+Prism.Studio.Planes.ContextPublication.Pins.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DatasetPin!>!
+Prism.Studio.Planes.ContextPublication.Pins.init -> void
+Prism.Studio.Planes.ContextPublication.Skills.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Planes.ContextPublication.Skills.init -> void
+Prism.Studio.Planes.ContextPublication.Templates.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.TemplateIdentity!>!
+Prism.Studio.Planes.ContextPublication.Templates.init -> void
+Prism.Studio.Planes.DatasetActivation
+Prism.Studio.Planes.DatasetActivation.<Clone>$() -> Prism.Studio.Planes.DatasetActivation!
+Prism.Studio.Planes.DatasetActivation.Affected.get -> long
+Prism.Studio.Planes.DatasetActivation.Affected.init -> void
+Prism.Studio.Planes.DatasetActivation.Dataset.get -> string!
+Prism.Studio.Planes.DatasetActivation.Dataset.init -> void
+Prism.Studio.Planes.DatasetActivation.DatasetActivation(string! Dataset) -> void
+Prism.Studio.Planes.DatasetActivation.Deconstruct(out string! Dataset) -> void
+Prism.Studio.Planes.DatasetActivation.Documents.get -> long
+Prism.Studio.Planes.DatasetActivation.Documents.init -> void
+Prism.Studio.Planes.DatasetActivation.Equals(Prism.Studio.Planes.DatasetActivation? other) -> bool
+Prism.Studio.Planes.DatasetActivation.Reingesting.get -> int
+Prism.Studio.Planes.DatasetActivation.Reingesting.init -> void
 Prism.Studio.Planes.ErasureReport
 Prism.Studio.Planes.ErasureReport.<Clone>$() -> Prism.Studio.Planes.ErasureReport!
 Prism.Studio.Planes.ErasureReport.Completed.get -> bool
@@ -1282,7 +1309,7 @@ Prism.Studio.Planes.IContextBindingSource
 Prism.Studio.Planes.IContextBindingSource.FindAsync(Prism.Studio.WorkspaceId workspace, string! slug, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ContextBinding?>
 Prism.Studio.Planes.IContextBindingSource.ListAsync(Prism.Studio.WorkspaceId workspace, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextBinding!>!>
 Prism.Studio.Planes.IContextPlane
-Prism.Studio.Planes.IContextPlane.ActivateAsync(Prism.Studio.Principal! by, string! binding, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DatasetPin!>! pins, Prism.Studio.Planes.ReapplyMode reapply, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IContextPlane.ActivateAsync(Prism.Studio.Principal! by, string! binding, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DatasetPin!>! pins, Prism.Studio.Planes.ReapplyMode reapply, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.DatasetActivation!>!>
 Prism.Studio.Planes.IContextPlane.AttributeCitationsAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.CitationRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.CitationResult!>
 Prism.Studio.Planes.IContextPlane.Bindings(Prism.Studio.WorkspaceId workspace) -> System.Collections.Generic.IReadOnlyList<string!>!
 Prism.Studio.Planes.IContextPlane.CheckBindingAsync(Prism.Studio.Principal! by, string! binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.PlaneHealth!>
@@ -1291,7 +1318,8 @@ Prism.Studio.Planes.IContextPlane.EraseTenantAsync(Prism.Studio.Principal! by, s
 Prism.Studio.Planes.IContextPlane.ForgetUserAsync(Prism.Studio.Principal! by, string! binding, string! subject, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
 Prism.Studio.Planes.IContextPlane.ForwardAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.ForwardedRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ForwardedResponse!>
 Prism.Studio.Planes.IContextPlane.GetCatalogueAsync(Prism.Studio.Principal! by, string! binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ContextCatalogue!>
-Prism.Studio.Planes.IContextPlane.PublishAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Plans.ContextPlan! plan, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.TemplateIdentity!>!>
+Prism.Studio.Planes.IContextPlane.PreviewActivationAsync(Prism.Studio.Principal! by, string! binding, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DatasetPin!>! pins, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.DatasetActivation!>!>
+Prism.Studio.Planes.IContextPlane.PublishAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Plans.ContextPlan! plan, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ContextPublication!>
 Prism.Studio.Planes.IContextPlane.TestTemplateAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.TemplateTestRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.TemplateTestResult!>
 Prism.Studio.Planes.IContextPlane.ValidateTemplatesAsync(Prism.Studio.Principal! by, string! binding, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.TemplateDocument!>! templates, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>!>
 Prism.Studio.Planes.IModelPlane
@@ -1477,7 +1505,7 @@ Prism.Studio.Planes.ModelTags.SessionId.init -> void
 Prism.Studio.Planes.ModelTags.UserId.get -> string?
 Prism.Studio.Planes.ModelTags.UserId.init -> void
 Prism.Studio.Planes.NullContextPlane
-Prism.Studio.Planes.NullContextPlane.ActivateAsync(Prism.Studio.Principal! by, string! binding, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DatasetPin!>! pins, Prism.Studio.Planes.ReapplyMode reapply, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.NullContextPlane.ActivateAsync(Prism.Studio.Principal! by, string! binding, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DatasetPin!>! pins, Prism.Studio.Planes.ReapplyMode reapply, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.DatasetActivation!>!>
 Prism.Studio.Planes.NullContextPlane.AttributeCitationsAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.CitationRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.CitationResult!>
 Prism.Studio.Planes.NullContextPlane.Bindings(Prism.Studio.WorkspaceId workspace) -> System.Collections.Generic.IReadOnlyList<string!>!
 Prism.Studio.Planes.NullContextPlane.CheckAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.PlaneHealth!>
@@ -1490,7 +1518,8 @@ Prism.Studio.Planes.NullContextPlane.ForwardAsync(Prism.Studio.Principal! by, st
 Prism.Studio.Planes.NullContextPlane.GetCatalogueAsync(Prism.Studio.Principal! by, string! binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ContextCatalogue!>
 Prism.Studio.Planes.NullContextPlane.IsAvailable.get -> bool
 Prism.Studio.Planes.NullContextPlane.NullContextPlane() -> void
-Prism.Studio.Planes.NullContextPlane.PublishAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Plans.ContextPlan! plan, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.TemplateIdentity!>!>
+Prism.Studio.Planes.NullContextPlane.PreviewActivationAsync(Prism.Studio.Principal! by, string! binding, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DatasetPin!>! pins, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.DatasetActivation!>!>
+Prism.Studio.Planes.NullContextPlane.PublishAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Plans.ContextPlan! plan, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ContextPublication!>
 Prism.Studio.Planes.NullContextPlane.TestTemplateAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.TemplateTestRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.TemplateTestResult!>
 Prism.Studio.Planes.NullContextPlane.ValidateTemplatesAsync(Prism.Studio.Principal! by, string! binding, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.TemplateDocument!>! templates, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>!>
 Prism.Studio.Planes.OperationRef
@@ -1651,6 +1680,7 @@ Prism.Studio.Planes.TemplateIdentity.Kind.get -> string!
 Prism.Studio.Planes.TemplateIdentity.Kind.init -> void
 Prism.Studio.Planes.TemplateIdentity.Name.get -> string!
 Prism.Studio.Planes.TemplateIdentity.Name.init -> void
+Prism.Studio.Planes.TemplateIdentity.Reference.get -> string!
 Prism.Studio.Planes.TemplateIdentity.TemplateIdentity(string! Kind, string! Name, string! Identity) -> void
 Prism.Studio.Planes.TemplateTestRequest
 Prism.Studio.Planes.TemplateTestRequest.<Clone>$() -> Prism.Studio.Planes.TemplateTestRequest!
@@ -2109,6 +2139,8 @@ Prism.Studio.Plans.SandboxPlan.Profile.init -> void
 Prism.Studio.Plans.SandboxPlan.SandboxPlan(string! Profile, string! Hash) -> void
 Prism.Studio.Plans.SkillFile
 Prism.Studio.Plans.SkillFile.<Clone>$() -> Prism.Studio.Plans.SkillFile!
+Prism.Studio.Plans.SkillFile.Content.get -> System.ReadOnlyMemory<byte>?
+Prism.Studio.Plans.SkillFile.Content.init -> void
 Prism.Studio.Plans.SkillFile.Deconstruct(out string! Path, out string! Hash, out string! Role) -> void
 Prism.Studio.Plans.SkillFile.Equals(Prism.Studio.Plans.SkillFile? other) -> bool
 Prism.Studio.Plans.SkillFile.Hash.get -> string!
@@ -2573,6 +2605,12 @@ override Prism.Studio.Planes.ContextComponent.ToString() -> string!
 override Prism.Studio.Planes.ContextLimits.Equals(object? obj) -> bool
 override Prism.Studio.Planes.ContextLimits.GetHashCode() -> int
 override Prism.Studio.Planes.ContextLimits.ToString() -> string!
+override Prism.Studio.Planes.ContextPublication.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ContextPublication.GetHashCode() -> int
+override Prism.Studio.Planes.ContextPublication.ToString() -> string!
+override Prism.Studio.Planes.DatasetActivation.Equals(object? obj) -> bool
+override Prism.Studio.Planes.DatasetActivation.GetHashCode() -> int
+override Prism.Studio.Planes.DatasetActivation.ToString() -> string!
 override Prism.Studio.Planes.ErasureReport.Equals(object? obj) -> bool
 override Prism.Studio.Planes.ErasureReport.GetHashCode() -> int
 override Prism.Studio.Planes.ErasureReport.ToString() -> string!
@@ -2948,6 +2986,10 @@ static Prism.Studio.Planes.ContextComponent.operator !=(Prism.Studio.Planes.Cont
 static Prism.Studio.Planes.ContextComponent.operator ==(Prism.Studio.Planes.ContextComponent? left, Prism.Studio.Planes.ContextComponent? right) -> bool
 static Prism.Studio.Planes.ContextLimits.operator !=(Prism.Studio.Planes.ContextLimits? left, Prism.Studio.Planes.ContextLimits? right) -> bool
 static Prism.Studio.Planes.ContextLimits.operator ==(Prism.Studio.Planes.ContextLimits? left, Prism.Studio.Planes.ContextLimits? right) -> bool
+static Prism.Studio.Planes.ContextPublication.operator !=(Prism.Studio.Planes.ContextPublication? left, Prism.Studio.Planes.ContextPublication? right) -> bool
+static Prism.Studio.Planes.ContextPublication.operator ==(Prism.Studio.Planes.ContextPublication? left, Prism.Studio.Planes.ContextPublication? right) -> bool
+static Prism.Studio.Planes.DatasetActivation.operator !=(Prism.Studio.Planes.DatasetActivation? left, Prism.Studio.Planes.DatasetActivation? right) -> bool
+static Prism.Studio.Planes.DatasetActivation.operator ==(Prism.Studio.Planes.DatasetActivation? left, Prism.Studio.Planes.DatasetActivation? right) -> bool
 static Prism.Studio.Planes.ErasureReport.operator !=(Prism.Studio.Planes.ErasureReport? left, Prism.Studio.Planes.ErasureReport? right) -> bool
 static Prism.Studio.Planes.ErasureReport.operator ==(Prism.Studio.Planes.ErasureReport? left, Prism.Studio.Planes.ErasureReport? right) -> bool
 static Prism.Studio.Planes.FlowDomainEvent.operator !=(Prism.Studio.Planes.FlowDomainEvent? left, Prism.Studio.Planes.FlowDomainEvent? right) -> bool

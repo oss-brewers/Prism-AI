@@ -6,8 +6,8 @@ using Prism.Studio.TestSupport;
 namespace Prism.Studio.Planes.Context.Tests;
 
 /// <summary>The context plane's contract suite (T10.1; L06, section 1), run on both bindings, over HTTP and in process, against a recorded Prism-RAG host:
-/// every member answers in Studio's terms, and the identity Prism-RAG sees is the person's, with their groups, never the service's. The same suite against
-/// Prism-RAG's own host in a container waits for that host to accept Studio's tokens (see the report of T10.1).</summary>
+/// every member answers in Studio's terms, and the identity Prism-RAG sees is the person's, with their groups, never the service's. Publication and
+/// activation against Prism-RAG's own host in a container are <see cref="PrismRagHostTests"/> (T10.4).</summary>
 [Collection(PostgreSqlCollection.Name)]
 [Trait("Category", "Contract")]
 public sealed class ContextPlaneContractTests(PostgreSqlFixture postgres)
@@ -62,13 +62,18 @@ public sealed class ContextPlaneContractTests(PostgreSqlFixture postgres)
             Memories = [new MemoryRequest("support")],
         };
         var published = await plane.PublishAsync(ContextRig.Ana, binding, plan, Ct);
-        published.Should().ContainSingle(t => t.Kind == "ingestion" && t.Name == "contracts" && t.Identity.StartsWith("id-sha256:", StringComparison.Ordinal));
+        published.Templates.Should().ContainSingle(t => t.Kind == "ingestion" && t.Name == "contracts" && t.Identity.StartsWith("sha256:", StringComparison.Ordinal));
+        published.Datasets.Should().Equal(new Dictionary<string, string> { ["existing"] = "ds_existing", ["contracts"] = "ds_new" });
+        published.Memories.Should().ContainKey("support");
         rig.Rag.Made.Should().BeEquivalentTo(["dataset:contracts", "memory:support"], "an existing dataset is used, not made again");
         var again = await plane.PublishAsync(ContextRig.Ana, binding, plan with { Datasets = [], Memories = [] }, Ct);
-        again.Should().ContainSingle().Which.Identity.Should().Be(published[0].Identity, "the same template publishes to the same identity");
+        again.Templates.Should().ContainSingle().Which.Identity.Should().Be(published.Templates[0].Identity, "the same template publishes to the same identity");
 
-        await plane.ActivateAsync(ContextRig.Ana, binding, [new DatasetPin("ds_new") { Templates = [published[0].Identity] }], ReapplyMode.AllDocuments, Ct);
-        rig.Rag.Requests.Should().Contain(r => r.Method == "PUT" && r.Path == "/rag/v1/datasets/ds_new/templates" && r.Body.Contains(published[0].Identity, StringComparison.Ordinal));
+        var pin = new DatasetPin("ds_new") { Templates = [published.Templates[0].Reference] };
+        (await plane.PreviewActivationAsync(ContextRig.Ana, binding, [pin], Ct)).Should().ContainSingle().Which.Documents.Should().Be(4);
+        var activated = await plane.ActivateAsync(ContextRig.Ana, binding, [pin], ReapplyMode.AllDocuments, Ct);
+        activated.Should().ContainSingle().Which.Should().Match<DatasetActivation>(a => a.Dataset == "ds_new" && a.Affected == 2 && a.Reingesting == 1);
+        rig.Rag.Requests.Should().Contain(r => r.Method == "PUT" && r.Path == "/rag/v1/datasets/ds_new/templates" && r.Body.Contains(pin.Templates[0], StringComparison.Ordinal));
         rig.Rag.Requests.Should().Contain(r => r.Method == "POST" && r.Path == "/rag/v1/datasets/ds_new/documents:reapply");
 
         var cited = await plane.AttributeCitationsAsync(ContextRig.Ana, binding,

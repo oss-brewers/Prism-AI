@@ -7,6 +7,7 @@ using Prism.Studio.Catalogue;
 using Prism.Studio.Design;
 using Prism.Studio.Planes;
 using Prism.Studio.Plans;
+using Prism.Studio.Publishing.Publication;
 using Prism.Studio.Publishing.Resolution;
 using Prism.Studio.Workspaces;
 
@@ -57,7 +58,9 @@ internal sealed class Rig
         Models.ResolveAsync(default!, default!, default).ReturnsForAnyArgs(new RouteInfo([]));
     }
 
-    public ReferenceResolver Resolver(bool withModels = true) => new(Designs, Catalogue, Context, withModels ? [Models] : []);
+    public IContextPlane? ContextPlane { get; set; }
+
+    public ReferenceResolver Resolver(bool withModels = true) => new(Designs, Catalogue, Context, withModels ? [Models] : [], ContextPlane is { } plane ? [plane] : null);
 
     public void Holds(string slug, AgentPlan plan, int number = 3) =>
         Designs.LatestAsync("support", slug, Arg.Any<CancellationToken>()).Returns(Lookup.Found(new DesignVersionInfo(slug, "agent", number)
@@ -254,6 +257,52 @@ public sealed class ResolverTests
         result.Error!.Code.Should().Be("studio.context.not_installed", "a context layer outranks the other failures");
         result.Error!.Details["kind"].Should().Be("design:context");
         result.Error!.Fields.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task A_context_layer_resolves_to_its_binding_and_the_identities_of_its_live_version_and_for_a_test_its_latest()
+    {
+        var rig = new Rig { ContextPlane = Substitute.For<IContextPlane>() };
+        rig.ContextPlane.IsAvailable.Returns(true);
+        var artefacts = ContextArtefacts.Of("main", new ContextPublication
+        {
+            Templates = [new TemplateIdentity("ingestion", "kb-r", "sha256:" + new string('1', 64)), new TemplateIdentity("retrieval", "kb-s", "sha256:" + new string('2', 64))],
+            Datasets = new Dictionary<string, string> { ["handbook"] = "ds_1" },
+            Memories = new Dictionary<string, string> { ["support"] = "mem_1" },
+        }).ToJson();
+        rig.Designs.ContextLayerAsync("support", "kb", false, Arg.Any<CancellationToken>()).Returns(Lookup.Found(new ContextLayerVersion("kb", 2, artefacts)));
+        rig.Designs.ContextLayerAsync("support", "kb", true, Arg.Any<CancellationToken>()).Returns(Lookup.Found(new ContextLayerVersion("kb", 3, artefacts)));
+        rig.Designs.ContextLayerAsync("support", "draft-only", Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(Lookup.Unpublished<ContextLayerVersion>());
+        rig.Designs.ContextLayerAsync("support", "odd", Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(Lookup.Found(new ContextLayerVersion("odd", 1, "[]")));
+        var agent = Rig.Agent("""{"id":"k","type":"knowledge","config":{"layer":"kb"}}""");
+
+        var published = await rig.ResolveAsync(agent);
+
+        published.IsSuccess.Should().BeTrue(published.IsSuccess ? "" : published.Error!.Message);
+        var layer = published.Value.References.ContextLayers["kb"];
+        layer.Should().BeEquivalentTo(new ResolvedContextLayer("kb", "main") { Retrieval = "kb-s@sha256:" + new string('2', 64), Datasets = ["ds_1"], Memories = ["mem_1"] });
+        published.Value.Pins.ContextLayers.Should().Equal(new Dictionary<string, int> { ["kb"] = 2 });
+        (await rig.ResolveAsync(agent, new ResolutionScope(ResolutionMode.Test, "support"))).Value.Pins.ContextLayers["kb"].Should().Be(3, "a test runs a layer's latest");
+
+        var unpublished = await rig.ResolveAsync(Rig.Agent("""{"id":"k","type":"knowledge","config":{"layer":"draft-only"}}"""));
+        unpublished.Error!.Code.Should().Be("studio.publish.unresolved");
+        unpublished.Error!.Details["reason"].Should().Be("unpublished");
+        (await rig.ResolveAsync(Rig.Agent("""{"id":"k","type":"knowledge","config":{"layer":"odd"}}"""))).Error!.Details["reason"].Should().Be("unpublished", "a version without a layer's artefacts");
+    }
+
+    [Fact]
+    public async Task A_context_layers_own_models_are_prism_rags_and_not_looked_up_in_the_model_plane()
+    {
+        var rig = new Rig();
+        rig.Models.ResolveAsync(default!, default!, default).ReturnsForAnyArgs((RouteInfo?)null);
+        var layer = CanvasReader.Read("""
+            {"schemaVersion":"2.0","kind":"context","settings":{"binding":"main"},"nodes":[{"id":"ds","type":"dataset","config":{"dataset":"d","embedding":"openai/text-embedding-3-small"}}],"edges":[]}
+            """).Document!;
+
+        var result = await rig.ResolveAsync(layer);
+
+        result.IsSuccess.Should().BeTrue(result.IsSuccess ? "" : result.Error!.Message);
+        await rig.Models.DidNotReceiveWithAnyArgs().ResolveAsync(default!, default!, default);
     }
 
     [Fact]

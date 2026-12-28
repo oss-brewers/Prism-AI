@@ -13,7 +13,7 @@ namespace Prism.Studio.Planes.Context;
 /// <summary>Prism-RAG, as Studio reaches it (L06, section 7; T10.1): the members Studio itself uses, each one call or a short sequence of calls on
 /// Prism-RAG's API, and the forwarding of the Context area's requests. Both bindings are this one implementation over <see cref="ContextTransport"/>,
 /// which sends a request over HTTP or through the embedded pipeline; the identity Prism-RAG sees is always the person's, never the service's.</summary>
-public sealed class ContextPlane(ContextTransport transport, ContextPlaneOptions options, TimeProvider time) : IContextPlane
+public sealed partial class ContextPlane(ContextTransport transport, ContextPlaneOptions options, TimeProvider time) : IContextPlane
 {
     /// <summary>The six parts of a catalogue, with the route of each (L06, section 7.1).</summary>
     private static readonly string[] CatalogueParts = ["parsers", "chunkers", "enrichers", "compilers", "functions", "strategies"];
@@ -139,15 +139,24 @@ public sealed class ContextPlane(ContextTransport transport, ContextPlaneOptions
         ArgumentNullException.ThrowIfNull(templates);
         var bound = await transport.ResolveAsync(by.Workspace, binding, ct);
         var findings = new List<Finding>();
+        var siblings = templates.Select(t => t.Name).ToHashSet(StringComparer.Ordinal);
         for (var index = 0; index < templates.Count; index++)
         {
             var template = templates[index];
             var body = await PostAsync(by, bound, "rag/v1/templates:validate", new JsonObject { ["document"] = Node(template.Body), ["stage"] = "publish" }, ContextCallKind.Read, ct);
             foreach (var finding in Array(body, "findings"))
             {
+                // What the publication stores before the template that names it (T10.4): another template of the layer, or a skill of Studio's
+                // catalogue, is not in Prism-RAG yet when the layer is validated. Prism-RAG's publication of the template judges the name again.
+                var severity = Text(finding, "severity") switch { "warning" => FindingSeverity.Warning, "info" => FindingSeverity.Info, _ => FindingSeverity.Error };
+                if (severity == FindingSeverity.Error && StoredFirst(template, Text(finding, "code"), Text(finding, "pointer"), siblings))
+                {
+                    severity = FindingSeverity.Info;
+                }
+
                 findings.Add(new Finding(
                     Text(finding, "code") ?? "TPL-000",
-                    Text(finding, "severity") switch { "warning" => FindingSeverity.Warning, "info" => FindingSeverity.Info, _ => FindingSeverity.Error },
+                    severity,
                     NodeId: null,
                     Pointer: $"/templates/{index}{Text(finding, "pointer")}",
                     MessageKey: "context.template.finding")
@@ -215,73 +224,6 @@ public sealed class ContextPlane(ContextTransport transport, ContextPlaneOptions
                 : new Dictionary<string, long>(StringComparer.Ordinal),
             Warnings = [.. Array(s, "warnings").Select(w => w.ValueKind == JsonValueKind.String ? w.GetString() : Text(w, "message")).OfType<string>()],
         })]);
-    }
-
-    /// <inheritdoc />
-    public async ValueTask<IReadOnlyList<TemplateIdentity>> PublishAsync(Principal by, string binding, ContextPlan plan, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(by);
-        ArgumentNullException.ThrowIfNull(plan);
-        if (plan.Skills.Count > 0 || plan.Sources.Count > 0)
-        {
-            // Skills' files and sources' connectors are read from Studio's blobs and catalogue, which the publication of a context layer brings (T10.4).
-            throw new PlaneException(StudioErrors.Create(StudioErrors.PlaneUnsupported, "Publishing skills and sources to Prism-RAG arrives with the publication of a context layer (T10.4)."));
-        }
-
-        var bound = await transport.ResolveAsync(by.Workspace, binding, ct);
-        var identities = new List<TemplateIdentity>();
-
-        // Each template as a published version: its draft saved on the draft it starts from, then published. Publishing a draft that is the latest
-        // version answers that version, so that a second publication is a no-op.
-        foreach (var template in plan.Templates)
-        {
-            var path = $"rag/v1/templates/{Uri.EscapeDataString(template.Kind)}/{Uri.EscapeDataString(template.Name)}";
-            string? baseHash = null;
-            using (var current = await transport.SendAsync(by, bound, () => new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative)), ContextCallKind.Read, ct))
-            {
-                if (current.StatusCode != HttpStatusCode.NotFound)
-                {
-                    baseHash = Text(await ContextTransport.ReadAsync(current, ct), "draftHash");
-                }
-            }
-
-            var draft = await SendJsonAsync(by, bound, HttpMethod.Put, path + "/draft", new JsonObject { ["baseHash"] = baseHash, ["document"] = Node(template.Body) }, ContextCallKind.Write, ct);
-            var published = await PostAsync(by, bound, path + ":publish", new JsonObject { ["draftHash"] = Text(draft, "draftHash") }, ContextCallKind.Write, ct);
-            identities.Add(new TemplateIdentity(template.Kind, template.Name, Text(published, "identity") ?? string.Empty));
-        }
-
-        // Datasets and memories by name: one that exists is used, so that a publication repeated makes nothing twice.
-        var datasets = plan.Datasets.Count == 0 ? [] : await NamesAsync(by, bound, "rag/v1/datasets?limit=200", ct);
-        foreach (var dataset in plan.Datasets.Where(d => d.Existing is null && !datasets.Contains(d.Name)))
-        {
-            await PostAsync(by, bound, "rag/v1/datasets", new JsonObject { ["name"] = dataset.Name, ["embeddingModel"] = dataset.EmbeddingModel }, ContextCallKind.Write, ct);
-        }
-
-        var memories = plan.Memories.Count == 0 ? [] : await NamesAsync(by, bound, "rag/v1/memories", ct);
-        foreach (var memory in plan.Memories.Where(m => !memories.Contains(m.Name)))
-        {
-            await PostAsync(by, bound, "rag/v1/memories", new JsonObject { ["name"] = memory.Name, ["extractionTemplate"] = memory.Extraction }, ContextCallKind.Write, ct);
-        }
-
-        return identities;
-    }
-
-    /// <inheritdoc />
-    public async ValueTask ActivateAsync(Principal by, string binding, IReadOnlyList<DatasetPin> pins, ReapplyMode reapply, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(by);
-        ArgumentNullException.ThrowIfNull(pins);
-        var bound = await transport.ResolveAsync(by.Workspace, binding, ct);
-        foreach (var pin in pins)
-        {
-            var dataset = $"rag/v1/datasets/{Uri.EscapeDataString(pin.Dataset)}";
-            await SendJsonAsync(by, bound, HttpMethod.Put, dataset + "/templates", new JsonObject { ["templates"] = new JsonArray([.. pin.Templates.Select(t => (JsonNode)t)]) },
-                ContextCallKind.Write, ct);
-            if (reapply == ReapplyMode.AllDocuments)
-            {
-                await PostAsync(by, bound, dataset + "/documents:reapply", new JsonObject(), ContextCallKind.Write, ct);
-            }
-        }
     }
 
     /// <inheritdoc />
@@ -415,12 +357,21 @@ public sealed class ContextPlane(ContextTransport transport, ContextPlaneOptions
         return await ContextTransport.ReadAsync(response, ct);
     }
 
-    private async Task<HashSet<string>> NamesAsync(Principal by, ContextBinding binding, string path, CancellationToken ct)
+    private async Task<Dictionary<string, string>> NamesAsync(Principal by, ContextBinding binding, string path, CancellationToken ct, string name = "name", string id = "id")
     {
         using var response = await transport.SendAsync(by, binding, () => new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative)), ContextCallKind.Read, ct);
         var body = await ContextTransport.ReadAsync(response, ct);
         var items = body.ValueKind == JsonValueKind.Array ? body.EnumerateArray() : Array(body, "items");
-        return [.. items.Select(i => Text(i, "name")).OfType<string>()];
+        var found = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var item in items)
+        {
+            if (Text(item, name) is { } key && Text(item, id) is { } value)
+            {
+                found.TryAdd(key, value);
+            }
+        }
+
+        return found;
     }
 
     private static IReadOnlyList<ContextComponent> Components(JsonElement items, string name, string schema) =>

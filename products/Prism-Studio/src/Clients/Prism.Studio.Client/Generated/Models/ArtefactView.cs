@@ -8,7 +8,7 @@ using System;
 namespace Prism.Studio.Client.Generated.Models
 {
     /// <summary>
-    /// An artefact of a version, with its content&apos;s hash.
+    /// An artefact of a version, with its content&apos;s hash; for a context layer, a template Prism-RAG stored, with its identity as version and hash.
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class ArtefactView : IAdditionalDataHolder, IParsable
@@ -23,7 +23,7 @@ namespace Prism.Studio.Client.Generated.Models
 #else
         public string Hash { get; set; }
 #endif
-        /// <summary>`agent` or `workflow`.</summary>
+        /// <summary>`agent` or `workflow`; for a context layer, `ingestion-template`, `extraction-template`, `compilation-template` or        `retrieval-template`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? Kind { get; set; }

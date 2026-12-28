@@ -8,14 +8,14 @@ using System;
 namespace Prism.Studio.Client.Generated.Models
 {
     /// <summary>
-    /// What a version runs: an artefact by kind, name and version.
+    /// What a version runs: an artefact by kind, name and version; for a context layer, the layer by its slug and number.
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class EntryView : IAdditionalDataHolder, IParsable
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
-        /// <summary>`agent` or `workflow`.</summary>
+        /// <summary>`agent`, `workflow` or `context`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? Kind { get; set; }

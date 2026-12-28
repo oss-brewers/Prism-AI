@@ -22,6 +22,7 @@ public static class PublishingServiceCollectionExtensions
             sp.GetService<IContextTemplateCompiler>() ?? new ContextCompiler()));
         services.TryAddSingleton<IContextLayerCheck>(sp => sp.GetRequiredService<ContextPassSeven>());
         services.TryAddScoped<Publisher>();
+        services.TryAddScoped<ContextActivation>();
         services.TryAddScoped<IDraftTests, Publication.DraftTests>();
         services.TryAddScoped<SecondApproval>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPendingChanges, SecondApproval>());

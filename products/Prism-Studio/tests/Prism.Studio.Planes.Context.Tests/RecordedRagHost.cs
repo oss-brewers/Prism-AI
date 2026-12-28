@@ -63,8 +63,20 @@ public sealed class RecordedRagHost : IAsyncDisposable
     /// <summary>The templates it holds, by kind and name, with their draft hash.</summary>
     public ConcurrentDictionary<string, string> Templates { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Templates whose publication is refused, by kind and name, with the finding's message.</summary>
+    public ConcurrentDictionary<string, string> Refused { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The skills stored, by name, with the version each was stored at.</summary>
+    public ConcurrentDictionary<string, string> Skills { get; } = new(StringComparer.Ordinal);
+
     /// <summary>Datasets and memories made, by name.</summary>
     public ConcurrentBag<string> Made { get; } = [];
+
+    /// <summary>Data sources made, by name, with their identifiers, and their links to datasets as <c>dataset/source</c>.</summary>
+    public ConcurrentDictionary<string, string> Sources { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The links of data sources to datasets, as <c>dataset/source</c>.</summary>
+    public ConcurrentBag<string> Links { get; } = [];
 
     /// <summary>Chunkers beyond the recorded one, as a plugin added to Prism-RAG would add them.</summary>
     public ConcurrentBag<string> ExtraChunkers { get; } = [];
@@ -350,7 +362,34 @@ public sealed class RecordedRagHost : IAsyncDisposable
         app.MapPost("/rag/v1/templates/{kind}/{name}:publish", async (HttpContext context, string kind, string name) =>
         {
             var body = JsonNode.Parse(await new StreamReader(context.Request.Body).ReadToEndAsync())!.AsObject();
-            return Json(new JsonObject { ["name"] = name, ["kind"] = kind, ["version"] = 1, ["identity"] = "id-" + (string?)body["draftHash"], ["unchanged"] = false });
+            if (Refused.TryGetValue(kind + "/" + name, out var finding))
+            {
+                return Json(new JsonObject
+                {
+                    ["status"] = 422,
+                    ["code"] = "template.invalid",
+                    ["detail"] = finding,
+                    ["findings"] = new JsonArray(new JsonObject { ["code"] = "TPL-210", ["pointer"] = "/stages/chunk/chunker", ["message"] = finding, ["severity"] = "error" }),
+                }, 422);
+            }
+
+            var identity = "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes((string?)body["draftHash"] ?? string.Empty)));
+            return Json(new JsonObject { ["name"] = name, ["kind"] = kind, ["version"] = 1, ["identity"] = identity, ["unchanged"] = false });
+        });
+        app.MapPut("/rag/v1/skills/{name}/versions", async (HttpContext context, string name) =>
+        {
+            using var copy = new MemoryStream();
+            await context.Request.Body.CopyToAsync(copy, context.RequestAborted);
+            copy.Position = 0;
+            using var zip = new System.IO.Compression.ZipArchive(copy, System.IO.Compression.ZipArchiveMode.Read);
+            var lines = zip.Entries.OrderBy(e => e.FullName, StringComparer.Ordinal).Select(e =>
+            {
+                using var stream = e.Open();
+                return e.FullName + "\0" + Convert.ToHexStringLower(SHA256.HashData(stream)) + "\n";
+            });
+            var version = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Concat(lines))));
+            Skills[name] = version;
+            return Json(new JsonObject { ["name"] = name, ["version"] = version, ["created"] = true, ["files"] = new JsonArray() });
         });
         app.MapGet("/rag/v1/datasets", () => Json(new JsonObject { ["items"] = new JsonArray(new JsonObject { ["id"] = "ds_existing", ["name"] = "existing" }), ["nextCursor"] = null }));
         app.MapPost("/rag/v1/datasets", async (HttpContext context) =>
@@ -365,7 +404,26 @@ public sealed class RecordedRagHost : IAsyncDisposable
             return Json(new JsonObject { ["id"] = "mem_new" }, 201);
         });
         app.MapPut("/rag/v1/datasets/{dataset}/templates", (string dataset) => Json(new JsonObject { ["pins"] = new JsonArray(), ["affectedDocuments"] = "2" }));
-        app.MapPost("/rag/v1/datasets/{dataset}/documents:reapply", (string dataset) => Json(new JsonObject { ["changed"] = new JsonArray(), ["unchanged"] = 0, ["runs"] = new JsonArray() }));
+        app.MapGet("/rag/v1/datasets/{dataset}/stats", (string dataset) => Json(new JsonObject { ["documents"] = "4", ["chunks"] = 40, ["tokens"] = 4000, ["bytes"] = 1024 }));
+        app.MapPost("/rag/v1/datasets/{dataset}/documents:reapply", (string dataset) =>
+            Json(new JsonObject { ["changed"] = new JsonArray("doc_1"), ["unchanged"] = 3, ["runs"] = new JsonArray(new JsonObject { ["id"] = Guid.NewGuid().ToString(), ["documentId"] = "doc_1" }) }));
+        app.MapGet("/rag/v1/data-sources", () => Json(new JsonArray([.. Sources.Select(s => (JsonNode)new JsonObject { ["id"] = s.Value, ["name"] = s.Key })])));
+        app.MapPost("/rag/v1/data-sources", async (HttpContext context) =>
+        {
+            var name = (string?)JsonNode.Parse(await new StreamReader(context.Request.Body).ReadToEndAsync())!["name"] ?? string.Empty;
+            var id = Sources.GetOrAdd(name, _ => Guid.NewGuid().ToString());
+            Made.Add("source:" + name);
+            return Json(new JsonObject { ["id"] = id, ["name"] = name }, 201);
+        });
+        app.MapGet("/rag/v1/datasets/{dataset}/data-sources", (string dataset) =>
+            Json(new JsonArray([.. Links.Where(l => l.StartsWith(dataset + "/", StringComparison.Ordinal)).Select(l => (JsonNode)new JsonObject { ["id"] = l, ["dataSource"] = l[(dataset.Length + 1)..] })])));
+        app.MapPost("/rag/v1/datasets/{dataset}/data-sources", async (HttpContext context, string dataset) =>
+        {
+            var source = (string?)JsonNode.Parse(await new StreamReader(context.Request.Body).ReadToEndAsync())!["dataSource"];
+            Links.Add(dataset + "/" + source);
+            Made.Add("link:" + dataset);
+            return Json(new JsonObject { ["id"] = Guid.NewGuid().ToString(), ["dataSource"] = source, ["dataset"] = dataset }, 201);
+        });
         app.MapPost("/rag/v1/citations:attribute", () => Json(new JsonObject
         {
             ["text"] = "Refunds take 14 days.",

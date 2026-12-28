@@ -24,6 +24,40 @@ public sealed class FakeContextPlane : FakePlane, IContextPlane
     /// <summary>What a template's trial answers, from its request; no stage when unset.</summary>
     public Func<TemplateTestRequest, TemplateTestResult>? TestResult { get; set; }
 
+    /// <summary>The plans published, in order.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<ContextPlan> Published { get; } = new();
+
+    /// <summary>The activations asked for, in order: the pins and the re-ingestion.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<(IReadOnlyList<DatasetPin> Pins, ReapplyMode Reapply)> Activations { get; } = new();
+
+    /// <summary>What a publication answers, from its plan; by default each template's identity is the hash of its body, each dataset's and memory's
+    /// identifier its name with a prefix, and the pins by those.</summary>
+    public Func<ContextPlan, ContextPublication>? PublishResult { get; set; }
+
+    /// <summary>Runs before a publication or an activation answers, by member: a test throws from it to fail the call.</summary>
+    public Action<string>? Before { get; set; }
+
+    /// <summary>The documents each dataset holds, by identifier, for a preview of an activation.</summary>
+    public Dictionary<string, long> Documents { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>What a plan stores, as a publication of it answers by default.</summary>
+    public static ContextPublication Stored(ContextPlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        var templates = plan.Templates.Select(t => new TemplateIdentity(t.Kind, t.Name,
+            "sha256:" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(t.Body.GetRawText()))))).ToList();
+        var references = templates.Where(t => t.Kind == "ingestion").ToDictionary(t => t.Name, t => t.Reference, StringComparer.Ordinal);
+        var datasets = plan.Datasets.ToDictionary(d => d.Name, d => d.Existing ?? ("ds_" + d.Name), StringComparer.Ordinal);
+        return new ContextPublication
+        {
+            Templates = templates,
+            Datasets = datasets,
+            Memories = plan.Memories.ToDictionary(m => m.Name, m => "mem_" + m.Name, StringComparer.Ordinal),
+            Skills = plan.Skills.ToDictionary(s => s.Name, s => s.Version, StringComparer.Ordinal),
+            Pins = [.. plan.Pins.Select(p => new DatasetPin(datasets.GetValueOrDefault(p.Dataset) ?? p.Dataset) { Templates = [.. p.Templates.Select(t => references.GetValueOrDefault(t) ?? t)] })],
+        };
+    }
+
     /// <summary>The trials asked for, in order.</summary>
     public System.Collections.Concurrent.ConcurrentQueue<TemplateTestRequest> Tests { get; } = new();
 
@@ -124,17 +158,37 @@ public sealed class FakeContextPlane : FakePlane, IContextPlane
     }
 
     /// <inheritdoc />
-    public ValueTask<IReadOnlyList<TemplateIdentity>> PublishAsync(Principal by, string binding, ContextPlan plan, CancellationToken ct)
+    public ValueTask<ContextPublication> PublishAsync(Principal by, string binding, ContextPlan plan, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(plan);
         Call(nameof(PublishAsync), by, binding);
-        return ValueTask.FromResult<IReadOnlyList<TemplateIdentity>>([]);
+        Before?.Invoke(nameof(PublishAsync));
+        Published.Enqueue(plan);
+        return ValueTask.FromResult(PublishResult?.Invoke(plan) ?? Stored(plan));
     }
 
     /// <inheritdoc />
-    public ValueTask ActivateAsync(Principal by, string binding, IReadOnlyList<DatasetPin> pins, ReapplyMode reapply, CancellationToken ct)
+    public ValueTask<IReadOnlyList<DatasetActivation>> PreviewActivationAsync(Principal by, string binding, IReadOnlyList<DatasetPin> pins, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(pins);
+        Call(nameof(PreviewActivationAsync), by, binding);
+        IReadOnlyList<DatasetActivation> preview = [.. pins.Select(p => new DatasetActivation(p.Dataset) { Documents = Documents.GetValueOrDefault(p.Dataset), Affected = Documents.GetValueOrDefault(p.Dataset) })];
+        return ValueTask.FromResult(preview);
+    }
+
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyList<DatasetActivation>> ActivateAsync(Principal by, string binding, IReadOnlyList<DatasetPin> pins, ReapplyMode reapply, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(pins);
         Call(nameof(ActivateAsync), by, binding);
-        return ValueTask.CompletedTask;
+        Before?.Invoke(nameof(ActivateAsync));
+        Activations.Enqueue((pins, reapply));
+        IReadOnlyList<DatasetActivation> activated = [.. pins.Select(p => new DatasetActivation(p.Dataset)
+        {
+            Affected = Documents.GetValueOrDefault(p.Dataset),
+            Reingesting = reapply == ReapplyMode.AllDocuments ? (int)Documents.GetValueOrDefault(p.Dataset) : 0,
+        })];
+        return ValueTask.FromResult(activated);
     }
 
     /// <inheritdoc />

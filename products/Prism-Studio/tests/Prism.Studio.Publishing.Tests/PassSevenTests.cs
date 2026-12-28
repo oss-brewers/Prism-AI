@@ -135,4 +135,22 @@ public sealed class PassSevenTests
         (await new ContextPassSeven(plane, new ContextCompiler()).ValidateAsync(Ana, Layer(), Nodes, PublicationStage.Publish, Ct)).Should().ContainSingle().Which.Severity.Should().Be(FindingSeverity.Error);
         sent!.Select(t => t.Name).Should().Equal(["layer-ds", "layer-s"], "without a design, templates are named after the layer");
     }
+
+    [Fact]
+    public void A_refusal_at_publication_lands_on_the_node_its_template_came_from()
+    {
+        var rejection = StudioErrors.Create(StudioErrors.ContextRejected, "The template 'help-ds' was refused.") with
+        {
+            Fields = [new FieldError("/templates/0/stages/chunk/chunker", "TPL-210", "No chunker 'semantic'."), new FieldError("/templates/7", "TPL-000", "Refused.")],
+            Details = new Dictionary<string, string> { ["name"] = "help-ds" },
+        };
+        var origins = new OneTemplate().Compile(Layer()).Origins;
+
+        var landed = ContextPassSeven.Land(Layer(), Nodes, rejection, origins);
+
+        landed.Select(f => (f.Code, f.NodeId, f.Pointer, f.Severity)).Should().Equal(
+            ("CNV-701", (string?)null, "", FindingSeverity.Error),
+            ("CNV-701", "c", "/nodes/2/config/chunker", FindingSeverity.Error));
+        landed.Should().OnlyContain(f => f.Arguments["template"] == "help-ds");
+    }
 }

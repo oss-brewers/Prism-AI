@@ -27,7 +27,18 @@ public interface IDesignReader
     /// <summary>A design of a solution at its latest version: missing when there is no such design, not permitted when the caller may not read
     /// it, unpublished when it has no version.</summary>
     ValueTask<Lookup<DesignVersionInfo>> LatestAsync(string solution, string design, CancellationToken ct);
+
+    /// <summary>A context layer of a solution at its live version (L04, section 8), or, when <paramref name="orLatest"/> is set and it has no live version
+    /// (a test), at its latest: missing when there is no such design or it is not a context layer, not permitted when the caller may not read it,
+    /// unpublished when it has no such version.</summary>
+    ValueTask<Lookup<ContextLayerVersion>> ContextLayerAsync(string solution, string design, bool orLatest, CancellationToken ct);
 }
+
+/// <summary>A context layer's version as the resolver reads it: what its <c>artefacts</c> hold, the binding, the templates' identities and the pins.</summary>
+/// <param name="Slug">The design's slug.</param>
+/// <param name="Number">The version's number.</param>
+/// <param name="Artefacts">The version's <c>artefacts</c>, as stored.</param>
+public sealed record ContextLayerVersion(string Slug, int Number, string Artefacts);
 
 /// <summary>A design as the publication handles it: where it is, its latest version, and the caller as the design tables record people.</summary>
 /// <param name="Id">The design.</param>

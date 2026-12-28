@@ -205,6 +205,7 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:unlock"] = (null, "a lock of editing, told to the draft's events"),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish"] = ("studio.design.published", null),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/releases"] = ("studio.design.published", null),
+        ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate"] = ("studio.context.activated", null),
         // Packages (T12.1).
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}:export"] = ("studio.solution.exported", null),
         ["POST /api/v1/workspaces/{workspace}/solutions:import"] = ("studio.solution.imported", null),

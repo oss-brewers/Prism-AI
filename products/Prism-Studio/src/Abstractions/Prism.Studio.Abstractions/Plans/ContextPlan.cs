@@ -75,7 +75,12 @@ public sealed record SkillPackage(string Name, string Version)
 }
 
 /// <summary>A file of a skill.</summary>
-public sealed record SkillFile(string Path, string Hash, string Role);
+public sealed record SkillFile(string Path, string Hash, string Role)
+{
+    /// <summary>The file's bytes, read from Studio's blobs by the publication that sends the skill to Prism-RAG; never serialised.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ReadOnlyMemory<byte>? Content { get; init; }
+}
 
 /// <summary>The ingestion templates a dataset pins, in order.</summary>
 public sealed record DatasetPin(string Dataset)

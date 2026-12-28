@@ -4,13 +4,13 @@
 import { ChevronLeftRegular, ChevronRightRegular } from '@fluentui/react-icons';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { DraftSample, Operation, Version } from '@/api/pending';
+import type { DraftSample, Version } from '@/api/pending';
 import { Button, Caption1, Field, makeStyles, MessageBar, MessageBarBody, ProgressBar, Select, Spinner, Text, tokens } from '@/ui/primitives';
 import { FormDialog } from '@/ui/Dialogs';
 import { DropZone } from '@/ui/DropZone';
 import { ErrorState } from '@/ui/States';
 import type { CanvasDocument } from './document';
-import type { DesignService } from './services';
+import type { Activation, DesignService } from './services';
 import { useCanvasStore } from './store';
 import { diffDocuments } from './versionDiff';
 
@@ -85,7 +85,7 @@ export function ActivateDialog({ service, activeVersion, onClose }: { service: D
   const [versions, setVersions] = useState<Version[] | null>(null);
   const [picked, setPicked] = useState<number | undefined>(undefined);
   const [docs, setDocs] = useState<Record<number, CanvasDocument>>({});
-  const [outcome, setOutcome] = useState<Operation | null>(null);
+  const [outcome, setOutcome] = useState<Activation | null>(null);
   useEffect(() => {
     let live = true;
     void service.versions().then((v) => { if (live) setVersions([...v].sort((a, b) => b.number - a.number)); });

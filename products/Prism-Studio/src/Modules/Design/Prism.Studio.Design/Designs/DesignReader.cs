@@ -42,12 +42,41 @@ public sealed class DesignReader(SolutionService solutions, StudioDataSource sou
             return Lookup.Unpublished<DesignVersionInfo>();
         }
 
-        var artefacts = JsonSerializer.Deserialize<List<ArtefactRef>>(reader.GetString(0), PlanJson.Options) ?? [];
+        // A context layer's version holds its templates' identities and pins, not artefacts (T10.4).
+        var artefacts = row.Kind == CanvasKind.Context ? [] : JsonSerializer.Deserialize<List<ArtefactRef>>(reader.GetString(0), PlanJson.Options) ?? [];
         return Lookup.Found(new DesignVersionInfo(row.Slug, CanvasSchema.Name(row.Kind), number)
         {
             Artefacts = artefacts,
             EntryAgentPlan = reader.IsDBNull(1) ? null : (byte[])reader.GetValue(1),
             Description = row.Description,
         });
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<Lookup<ContextLayerVersion>> ContextLayerAsync(string solution, string design, bool orLatest, CancellationToken ct)
+    {
+        var (state, row) = await solutions.LookupDesignAsync(solution, design, ct);
+        if (state != LookupState.Found)
+        {
+            return new Lookup<ContextLayerVersion>(state, null);
+        }
+
+        if (row!.Kind != CanvasKind.Context)
+        {
+            return Lookup.Missing<ContextLayerVersion>();
+        }
+
+        if ((row.Live ?? (orLatest ? row.Latest : null)) is not { } number)
+        {
+            return Lookup.Unpublished<ContextLayerVersion>();
+        }
+
+        await using var tx = await source.BeginForAsync(context.RequirePrincipal().Workspace, ct);
+        await using var read = tx.Command("SELECT artefacts FROM prism_studio.design_versions WHERE design_id = @id AND number = @number");
+        read.Parameters.AddWithValue("id", row.Id);
+        read.Parameters.AddWithValue("number", number);
+        return await read.ExecuteScalarAsync(ct) is string artefacts
+            ? Lookup.Found(new ContextLayerVersion(row.Slug, number, artefacts))
+            : Lookup.Unpublished<ContextLayerVersion>();
     }
 }

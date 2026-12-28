@@ -54,14 +54,17 @@ public sealed record Unresolved(string Kind, string Name, string Reason, string 
 /// <summary>Resolves what a document names (T6.4; L04, section 8). It walks every field whose schema has <c>x-accepts</c>, looks each value up once,
 /// and answers the values a compiler reads with the pins a version records; or the names that did not resolve, each with why. A skill comes with the
 /// files of its version, which a context layer sends to Prism-RAG (T10.3); a skill of Prism-RAG's own that a context layer names is not looked up
-/// (<see cref="AcceptedValues"/>). A context layer named as a reference resolves to nothing until T10.4: a document that names one is
-/// <c>studio.context.not_installed</c>.</summary>
-public sealed class ReferenceResolver(IDesignReader designs, ICatalogueReader catalogue, IWorkspaceContext workspace, IEnumerable<IModelPlane> models)
+/// (<see cref="AcceptedValues"/>). A context layer named as a reference resolves to its binding and the identities of its live version, for a test to
+/// its latest published one (T10.4); without a context plane it is <c>studio.context.not_installed</c>. A context layer's own model targets are
+/// Prism-RAG's, judged by its validation (pass 7), not looked up in Studio's model plane.</summary>
+public sealed class ReferenceResolver(IDesignReader designs, ICatalogueReader catalogue, IWorkspaceContext workspace, IEnumerable<IModelPlane> models,
+    IEnumerable<IContextPlane>? context = null)
 {
     private readonly IDesignReader _designs = designs;
     private readonly ICatalogueReader _catalogue = catalogue;
     private readonly IWorkspaceContext _workspace = workspace;
     private readonly IModelPlane? _models = models.FirstOrDefault();
+    private readonly bool _contextInstalled = context?.Any(c => c.IsAvailable) ?? false;
 
     /// <summary>Resolves a document in a scope.</summary>
     public async Task<Result<ResolutionResult>> ResolveAsync(CanvasDocument document, NodeCatalogue nodes, ResolutionScope scope, CancellationToken ct)
@@ -69,7 +72,7 @@ public sealed class ReferenceResolver(IDesignReader designs, ICatalogueReader ca
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(nodes);
         ArgumentNullException.ThrowIfNull(scope);
-        var run = new Run(this, scope);
+        var run = new Run(this, scope, document.Kind == CanvasKind.Context);
         foreach (var value in AcceptedValues.Of(document, nodes))
         {
             await run.ResolveAsync(value, ct);
@@ -130,8 +133,10 @@ public sealed class ReferenceResolver(IDesignReader designs, ICatalogueReader ca
     };
 
     /// <summary>One resolution: each name looked up once, the values and pins gathered, the failures listed.</summary>
-    private sealed class Run(ReferenceResolver owner, ResolutionScope scope)
+    private sealed class Run(ReferenceResolver owner, ResolutionScope scope, bool contextLayer)
     {
+        private readonly Dictionary<string, ResolvedContextLayer> _layers = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, int> _layerVersions = new(StringComparer.Ordinal);
         private readonly Dictionary<string, string?> _seen = new(StringComparer.Ordinal);
         private readonly Dictionary<string, ResolvedDesign> _designs = new(StringComparer.Ordinal);
         private readonly Dictionary<string, ToolPlan> _tools = new(StringComparer.Ordinal);
@@ -178,6 +183,7 @@ public sealed class ReferenceResolver(IDesignReader designs, ICatalogueReader ca
                 Guardrails = _guardrails.ToFrozenDictionary(StringComparer.Ordinal),
                 RequiredGuardrails = required,
                 Sandboxes = _sandboxes.ToFrozenDictionary(StringComparer.Ordinal),
+                ContextLayers = _layers.ToFrozenDictionary(StringComparer.Ordinal),
             };
             var pins = new Pins
             {
@@ -189,6 +195,7 @@ public sealed class ReferenceResolver(IDesignReader designs, ICatalogueReader ca
                 Guardrails = Sorted(_guardrails, g => g.Hash),
                 RequiredGuardrails = [.. required.Select(g => g.Hash)],
                 Sandboxes = Sorted(_sandboxes, s => s.Hash),
+                ContextLayers = Sorted(_layerVersions, n => n),
                 Models = [.. _models],
                 Credentials = [.. _credentials],
             };
@@ -212,7 +219,7 @@ public sealed class ReferenceResolver(IDesignReader designs, ICatalogueReader ca
             switch (Family(accepts))
             {
                 case "context":
-                    return "not_installed";
+                    return owner._contextInstalled ? await ContextLayerAsync(name, ct) : "not_installed";
                 case "design":
                     return await DesignAsync(name, ct);
                 case "catalogue:tool":
@@ -242,7 +249,7 @@ public sealed class ReferenceResolver(IDesignReader designs, ICatalogueReader ca
                 case "catalogue:sandbox":
                     return Keep(await owner._catalogue.FindSandboxAsync(name, ct), sandbox => _sandboxes[name] = sandbox);
                 case "model":
-                    if (owner._models is { } plane && await plane.ResolveAsync(owner._workspace.RequirePrincipal(), name, ct) is null)
+                    if (!contextLayer && owner._models is { } plane && await plane.ResolveAsync(owner._workspace.RequirePrincipal(), name, ct) is null)
                     {
                         return "unknown_model";
                     }
@@ -276,6 +283,22 @@ public sealed class ReferenceResolver(IDesignReader designs, ICatalogueReader ca
             }
 
             return Keep(await owner._designs.LatestAsync(scope.Solution, slug, ct), version => _designs[slug] = Design(version));
+        }
+
+        // A layer at its live version; a test, which runs what the builder is trying, at its latest when it has no live version (L04, section 8).
+        private async Task<string?> ContextLayerAsync(string slug, CancellationToken ct)
+        {
+            var found = await owner._designs.ContextLayerAsync(scope.Solution, slug, scope.Mode is ResolutionMode.Test or ResolutionMode.TestWithDrafts, ct);
+            if (found.Value is { } version && Publication.ContextArtefacts.Read(version.Artefacts) is null)
+            {
+                return "unpublished";
+            }
+
+            return Keep(found, version =>
+            {
+                _layers[slug] = Publication.ContextArtefacts.Read(version.Artefacts)!.Resolved(slug);
+                _layerVersions[slug] = version.Number;
+            });
         }
 
         private static ResolvedDesign Design(DesignVersionInfo version) =>

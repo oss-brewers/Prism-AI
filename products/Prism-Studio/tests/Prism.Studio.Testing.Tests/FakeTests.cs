@@ -336,7 +336,7 @@ public sealed class FakeContextPlaneTests
         (await plane.GetCatalogueAsync(Ana, "main", Ct)).Should().BeSameAs(plane.Catalogue);
         (await plane.ValidateTemplatesAsync(Ana, "main", [], Ct)).Should().BeEmpty();
         (await plane.TestTemplateAsync(Ana, "main", null!, Ct)).Stages.Should().BeEmpty();
-        (await plane.PublishAsync(Ana, "main", null!, Ct)).Should().BeEmpty();
+        (await plane.PublishAsync(Ana, "main", new ContextPlan { Binding = "main" }, Ct)).Templates.Should().BeEmpty();
         await plane.ActivateAsync(Ana, "main", [], ReapplyMode.NewDocuments, Ct);
         (await plane.AttributeCitationsAsync(Ana, "main", null!, Ct)).Warnings.Should().BeEmpty();
         await plane.EnsureTenantAsync(Ana, "main", null!, Ct);

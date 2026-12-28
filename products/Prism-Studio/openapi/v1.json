@@ -15639,6 +15639,109 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate": {
+      "post": {
+        "tags": [
+          "Publishing"
+        ],
+        "summary": "Makes a context layer\u0027s version current in Prism-RAG; for every document, first answers what would be ingested again unless confirmed.",
+        "operationId": "ActivateContextLayer",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "solution",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "design",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ActivateBody"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivationView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/options": {
       "get": {
         "tags": [
@@ -18057,6 +18160,79 @@
   },
   "components": {
     "schemas": {
+      "ActivateBody": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The version whose templates become current.",
+            "format": "int32"
+          },
+          "reapply": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "\u0060new-documents\u0060 (the default): only documents that arrive from now on take the templates; \u0060all-documents\u0060: every\r\n        document is ingested again."
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "For \u0060all-documents\u0060: true to go ahead; without it the answer is the preview of what would be ingested again."
+          }
+        },
+        "description": "A request to activate a version of a context layer (L04, section 10)."
+      },
+      "ActivationView": {
+        "required": [
+          "version",
+          "reapply",
+          "activated",
+          "datasets"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The version.",
+            "format": "int32"
+          },
+          "reapply": {
+            "type": "string",
+            "description": "\u0060new-documents\u0060 or \u0060all-documents\u0060."
+          },
+          "activated": {
+            "type": "boolean",
+            "description": "False for a preview, which changed nothing."
+          },
+          "datasets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DatasetActivationView"
+            },
+            "description": "Each dataset the layer pins."
+          },
+          "previous": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The version that was live before; null for a layer\u0027s first activation.",
+            "format": "int32"
+          }
+        },
+        "description": "An activation\u0027s answer: what it did, or, unconfirmed, what it would re-ingest."
+      },
       "AdminWorkspaceUsage": {
         "required": [
           "since",
@@ -18523,7 +18699,7 @@
         "properties": {
           "kind": {
             "type": "string",
-            "description": "\u0060agent\u0060 or \u0060workflow\u0060."
+            "description": "\u0060agent\u0060 or \u0060workflow\u0060; for a context layer, \u0060ingestion-template\u0060, \u0060extraction-template\u0060, \u0060compilation-template\u0060 or\r\n        \u0060retrieval-template\u0060."
           },
           "name": {
             "type": "string",
@@ -18538,7 +18714,7 @@
             "description": "Its content\u0027s hash."
           }
         },
-        "description": "An artefact of a version, with its content\u0027s hash."
+        "description": "An artefact of a version, with its content\u0027s hash; for a context layer, a template Prism-RAG stored, with its identity as version and hash."
       },
       "AttachmentRules": {
         "required": [
@@ -20107,6 +20283,49 @@
           }
         }
       },
+      "DatasetActivationView": {
+        "required": [
+          "dataset",
+          "documents",
+          "affected",
+          "reingesting"
+        ],
+        "type": "object",
+        "properties": {
+          "dataset": {
+            "type": "string",
+            "description": "The dataset\u0027s identifier in Prism-RAG."
+          },
+          "documents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The documents it holds; in a preview, those re-ingesting every document would ingest again.",
+            "format": "int64"
+          },
+          "affected": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The documents whose configuration the pins changed.",
+            "format": "int64"
+          },
+          "reingesting": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The ingestion runs Prism-RAG started, followed through the forwarded routes of the dataset.",
+            "format": "int32"
+          }
+        },
+        "description": "One dataset of an activation or its preview."
+      },
       "DecisionBody": {
         "type": "object",
         "properties": {
@@ -20917,7 +21136,7 @@
         "properties": {
           "kind": {
             "type": "string",
-            "description": "\u0060agent\u0060 or \u0060workflow\u0060."
+            "description": "\u0060agent\u0060, \u0060workflow\u0060 or \u0060context\u0060."
           },
           "name": {
             "type": "string",
@@ -20928,7 +21147,7 @@
             "description": "Its version."
           }
         },
-        "description": "What a version runs: an artefact by kind, name and version."
+        "description": "What a version runs: an artefact by kind, name and version; for a context layer, the layer by its slug and number."
       },
       "EvaluationCaseView": {
         "required": [

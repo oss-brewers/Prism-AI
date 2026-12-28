@@ -623,10 +623,13 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
   'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate': async (request, p) => {
     const row = db.find('designs', p.design!, p.workspace);
     if (!row) return problem('studio.not_found', 'No such design.');
-    const { version } = await body(request) as { version?: number };
+    const { version, reapply, confirm } = await body(request) as { version?: number; reapply?: string; confirm?: boolean };
+    const previous = row.activeVersion ?? null;
+    const all = reapply === 'all-documents';
+    const datasets = [{ dataset: 'ds_handbook', documents: 12, affected: 12, reingesting: all && confirm ? 12 : 0 }];
+    if (all && !confirm) return HttpResponse.json({ version, reapply, activated: false, datasets });
     db.update('designs', row.id, { activeVersion: version });
-    const operation = db.insert('operations', { workspace: p.workspace, kind: 'activate', done: 0, createdAt: new Date().toISOString() });
-    return HttpResponse.json({ id: operation.id, state: 'running', progress: 0 }, { status: 202 });
+    return HttpResponse.json({ version, reapply: reapply ?? 'new-documents', activated: true, datasets, previous });
   },
   'POST /api/v1/workspaces/{workspace}/context-bindings/{binding}:check': (_r, p) => {
     const b = db.find('context-bindings', p.binding!);
@@ -1316,6 +1319,16 @@ for (const served of servedByT10_3) {
   const [method, path] = served.split(' ') as [Method, string];
   const resolver = special[served] ?? generic;
   const route = { method, path, servedBy: 'T10.3' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
+// T10.4 serves a context layer's activation; the mock keeps answering it in mock mode, as the server does: a preview of every document unless
+// confirmed, else the version made current.
+const servedByT10_4 = ['POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate'] as const;
+for (const served of servedByT10_4) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy: 'T10.4' } as unknown as PendingRoute;
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 

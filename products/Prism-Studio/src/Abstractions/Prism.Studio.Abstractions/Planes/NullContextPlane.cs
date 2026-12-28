@@ -41,10 +41,15 @@ public sealed class NullContextPlane : IContextPlane
     public ValueTask<TemplateTestResult> TestTemplateAsync(Principal by, string binding, TemplateTestRequest request, CancellationToken ct) => throw NotInstalled();
 
     /// <inheritdoc />
-    public ValueTask<IReadOnlyList<TemplateIdentity>> PublishAsync(Principal by, string binding, ContextPlan plan, CancellationToken ct) => throw NotInstalled();
+    public ValueTask<ContextPublication> PublishAsync(Principal by, string binding, ContextPlan plan, CancellationToken ct) => throw NotInstalled();
 
     /// <inheritdoc />
-    public ValueTask ActivateAsync(Principal by, string binding, IReadOnlyList<DatasetPin> pins, ReapplyMode reapply, CancellationToken ct) => throw NotInstalled();
+    public ValueTask<IReadOnlyList<DatasetActivation>> PreviewActivationAsync(Principal by, string binding, IReadOnlyList<DatasetPin> pins, CancellationToken ct) =>
+        throw NotInstalled();
+
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyList<DatasetActivation>> ActivateAsync(Principal by, string binding, IReadOnlyList<DatasetPin> pins, ReapplyMode reapply, CancellationToken ct) =>
+        throw NotInstalled();
 
     /// <inheritdoc />
     public ValueTask<CitationResult> AttributeCitationsAsync(Principal by, string binding, CitationRequest request, CancellationToken ct) => throw NotInstalled();

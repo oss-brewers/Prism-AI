@@ -500,10 +500,6 @@ export interface pendingPaths {
     post: Write<Params<Ws>, { template: string; name: string }, Solution, 201>;
   };
   '/api/v1/workspaces/{workspace}/gallery': { parameters: Params<Ws, { kind?: DesignKind }>; get: Read<Params<Ws, { kind?: DesignKind }>, Page<GalleryTemplate>> };
-  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate': {
-    parameters: Params<Ws & { solution: string; design: string }>;
-    post: Write<Params<Ws & { solution: string; design: string }>, { version: number }, Operation, 202>;
-  };
 
   // Catalogue (design 08, section 2.3): a context layer's sample is served from T10.3
 
@@ -528,7 +524,6 @@ export interface PendingRoute {
 export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions:from-template', servedBy: 'T12.2' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/gallery', servedBy: 'T12.2' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate', servedBy: 'T10.4' },
 ] as const satisfies readonly PendingRoute[];
 
 // The compiler holds the list and the interface in step: every (method, path) of one is in the other.

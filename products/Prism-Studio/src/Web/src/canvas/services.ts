@@ -5,8 +5,12 @@ import { createContext, useContext } from 'react';
 import { asPublicationOrPending, asValidation, asVersion, type PendingPublication } from '@/api/designs';
 import { asApp } from '@/api/apps';
 import { api, buildRequest, upload } from '@/api/client';
-import type { App, ChatTurn, DraftSample, Operation, Publication, ValidationResult, Version } from '@/api/pending';
+import type { App, ChatTurn, DraftSample, Publication, ValidationResult, Version } from '@/api/pending';
+import type { components } from '@/api/schema.gen';
 import type { CanvasDocument } from './document';
+
+/** An activation's answer (T10.4): what it did, or, unconfirmed, the documents each dataset would ingest again. */
+export type Activation = components['schemas']['ActivationView'];
 
 export interface DesignService {
   /** The request that streams a test run of the saved draft (L09, section 4). */
@@ -27,8 +31,8 @@ export interface DesignService {
   workspace: string;
   /** A context layer's draft over one document: each stage's result (the sample pane). */
   sample(file: File, onProgress: (fraction: number) => void): Promise<DraftSample>;
-  /** Makes a context layer's version current. */
-  activate(version: number): Promise<Operation>;
+  /** Makes a context layer's version current, for new documents (T10.4); every document is previewed first, then confirmed. */
+  activate(version: number, reapply?: 'new-documents' | 'all-documents', confirm?: boolean): Promise<Activation>;
   /** A draft of instructions from what the builder wants and what is written so far, with the agent's model (POST /prompts:draft). */
   draft(body: { goal: string; text: string; model?: string }): Promise<string>;
 }
@@ -69,7 +73,9 @@ export function designService(workspace: string, solution: string, design: strin
     },
     workspace,
     sample: (file, onProgress) => upload<DraftSample>(`${base}/draft:sample`, file, onProgress),
-    activate: async (version) => (await api.POST('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate', { params: { path }, body: { version } })).data!,
+    activate: async (version, reapply, confirm) => (await api.POST('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate', {
+      params: { path }, body: { version, ...(reapply ? { reapply } : {}), ...(confirm ? { confirm } : {}) },
+    })).data!,
     draft: async (body) => (await api.POST('/api/v1/workspaces/{workspace}/prompts:draft', { params: { path: { workspace } }, body })).data!.text,
   };
 }

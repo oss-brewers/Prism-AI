@@ -19,6 +19,7 @@ public sealed class ContextAbsentTests(PostgreSqlFixture postgres)
     [InlineData("GET", "context/main/rag/v1/admin/status")]
     [InlineData("DELETE", "context/main/rag/v1/memories/users/user:ana")]
     [InlineData("POST", "solutions/support/designs/kb/draft:try-retrieval")]
+    [InlineData("POST", "solutions/support/designs/kb:activate")]
     public async Task Every_route_answers_not_installed(string method, string path)
     {
         await using var rig = await ServerRig.CreateAsync(postgres);

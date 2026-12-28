@@ -23,11 +23,18 @@ public interface IContextPlane : IPlane
     /// <summary>Runs a template on a sample, stage by stage.</summary>
     ValueTask<TemplateTestResult> TestTemplateAsync(Principal by, string binding, TemplateTestRequest request, CancellationToken ct);
 
-    /// <summary>Stores skills, templates and the dataset, source and memory requests; returns the templates' identities.</summary>
-    ValueTask<IReadOnlyList<TemplateIdentity>> PublishAsync(Principal by, string binding, ContextPlan plan, CancellationToken ct);
+    /// <summary>Stores skills, templates and the dataset, source and memory requests, each idempotent by content hash or by name; returns what
+    /// Prism-RAG gave each: the templates' identities, the datasets' and memories' identifiers, the skills' versions, and the pins by identity.</summary>
+    /// <exception cref="PlaneException"><c>studio.context.rejected</c> when Prism-RAG refuses a template, with its findings as fields by
+    /// <c>/templates/{index}</c> pointers; <c>studio.context.unavailable</c> when it cannot be reached.</exception>
+    ValueTask<ContextPublication> PublishAsync(Principal by, string binding, ContextPlan plan, CancellationToken ct);
 
-    /// <summary>Pins templates on datasets, and re-ingests when asked.</summary>
-    ValueTask ActivateAsync(Principal by, string binding, IReadOnlyList<DatasetPin> pins, ReapplyMode reapply, CancellationToken ct);
+    /// <summary>How many documents each dataset holds, which an activation that re-ingests every document would ingest again.</summary>
+    ValueTask<IReadOnlyList<DatasetActivation>> PreviewActivationAsync(Principal by, string binding, IReadOnlyList<DatasetPin> pins, CancellationToken ct);
+
+    /// <summary>Pins templates on datasets, and re-ingests when asked; answers, for each dataset, the documents whose configuration the pins changed
+    /// and the ingestion runs started.</summary>
+    ValueTask<IReadOnlyList<DatasetActivation>> ActivateAsync(Principal by, string binding, IReadOnlyList<DatasetPin> pins, ReapplyMode reapply, CancellationToken ct);
 
     /// <summary>Attributes the statements of an answer to the passages retrieved.</summary>
     ValueTask<CitationResult> AttributeCitationsAsync(Principal by, string binding, CitationRequest request, CancellationToken ct);
@@ -133,7 +140,44 @@ public sealed record StageResult(string Stage, JsonElement Output)
 }
 
 /// <summary>A stored template's identity.</summary>
-public sealed record TemplateIdentity(string Kind, string Name, string Identity);
+public sealed record TemplateIdentity(string Kind, string Name, string Identity)
+{
+    /// <summary>The reference that pins this version: <c>name@sha256:&lt;hex&gt;</c>.</summary>
+    public string Reference => Name + "@" + (Identity.StartsWith("sha256:", StringComparison.Ordinal) ? Identity : "sha256:" + Identity);
+}
+
+/// <summary>What a publication stored in Prism-RAG (L04, section 7, step 7): what the version of a context layer records.</summary>
+public sealed record ContextPublication
+{
+    /// <summary>The templates, in the order they were stored, with their identities.</summary>
+    public IReadOnlyList<TemplateIdentity> Templates { get; init; } = [];
+
+    /// <summary>The datasets, by name, with Prism-RAG's identifier of each.</summary>
+    public IReadOnlyDictionary<string, string> Datasets { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>The memories, by name, with Prism-RAG's identifier of each.</summary>
+    public IReadOnlyDictionary<string, string> Memories { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>The skills, by name, with the version Prism-RAG stored each at.</summary>
+    public IReadOnlyDictionary<string, string> Skills { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>The pins, by dataset identifier, each template by the reference of its stored version.</summary>
+    public IReadOnlyList<DatasetPin> Pins { get; init; } = [];
+}
+
+/// <summary>One dataset's activation, or its preview.</summary>
+/// <param name="Dataset">The dataset's identifier.</param>
+public sealed record DatasetActivation(string Dataset)
+{
+    /// <summary>The documents the dataset holds.</summary>
+    public long Documents { get; init; }
+
+    /// <summary>The documents whose configuration the pins changed.</summary>
+    public long Affected { get; init; }
+
+    /// <summary>The ingestion runs started, which Prism-RAG follows as its own operation.</summary>
+    public int Reingesting { get; init; }
+}
 
 /// <summary>Which documents an activation re-ingests.</summary>
 public enum ReapplyMode

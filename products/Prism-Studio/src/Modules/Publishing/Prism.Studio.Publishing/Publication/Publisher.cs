@@ -49,14 +49,15 @@ public sealed record VersionView(Guid Id, int Number, string DocumentHash, DateT
     public string? Notes { get; init; }
 }
 
-/// <summary>What a version runs: an artefact by kind, name and version.</summary>
-/// <param name="Kind"><c>agent</c> or <c>workflow</c>.</param>
+/// <summary>What a version runs: an artefact by kind, name and version; for a context layer, the layer by its slug and number.</summary>
+/// <param name="Kind"><c>agent</c>, <c>workflow</c> or <c>context</c>.</param>
 /// <param name="Name">Its name.</param>
 /// <param name="Version">Its version.</param>
 public sealed record EntryView(string Kind, string Name, string Version);
 
-/// <summary>An artefact of a version, with its content's hash.</summary>
-/// <param name="Kind"><c>agent</c> or <c>workflow</c>.</param>
+/// <summary>An artefact of a version, with its content's hash; for a context layer, a template Prism-RAG stored, with its identity as version and hash.</summary>
+/// <param name="Kind"><c>agent</c> or <c>workflow</c>; for a context layer, <c>ingestion-template</c>, <c>extraction-template</c>, <c>compilation-template</c> or
+/// <c>retrieval-template</c>.</param>
 /// <param name="Name">Its name.</param>
 /// <param name="Version">Its version.</param>
 /// <param name="Hash">Its content's hash.</param>
@@ -231,7 +232,8 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
             return found.Error!;
         }
 
-        var prepared = await PrepareAsync(found.Value!, solution, design, draftHash, PublicationMode.Publish, new ResolutionScope(ResolutionMode.Publish, solution), ct);
+        var prepared = await PrepareAsync(found.Value!, solution, design, draftHash, PublicationMode.Publish, new ResolutionScope(ResolutionMode.Publish, solution), ct,
+            publishContext: false);
         return prepared.IsSuccess ? true : prepared.Error!;
     }
 
@@ -301,12 +303,16 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
             }
 
             prepared.Add(one.Value);
-            var entry = one.Value.Compiled.Entry!;
-            releasing[slug] = new ResolvedDesign(slug, one.Value.Document.Kind, one.Value.Number!.Value)
+
+            // A context layer is named by its live version, which a release does not move: it is activated in a second step (L04, section 10).
+            if (one.Value.Compiled.Entry is { } entry)
             {
-                Artefacts = [.. one.Value.Compiled.Artefacts.Select(a => a.Ref)],
-                AgentPlan = entry.AgentPlan,
-            };
+                releasing[slug] = new ResolvedDesign(slug, one.Value.Document.Kind, one.Value.Number!.Value)
+                {
+                    Artefacts = [.. one.Value.Compiled.Artefacts.Select(a => a.Ref)],
+                    AgentPlan = entry.AgentPlan,
+                };
+            }
         }
 
         Guid? release = null;
@@ -407,10 +413,12 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
         return order.Count == designs.Count ? order : null;
     }
 
-    // A context layer: passes 1 to 6, then pass 7 through its binding's Prism-RAG, so that what Prism-RAG would refuse is shown on the node that
-    // caused it (T10.2). Its publication to Prism-RAG is step 7, which T10.4 brings; a context layer is never test-published.
-    private async Task<Result<Prepared>> ContextLayerAsync(DesignHandle handle, DraftSnapshot draft, CanvasDocument document, Principal principal, PublicationMode mode,
-        IReadOnlySet<string>? release, CancellationToken ct)
+    // A context layer (T10.4; L04, section 7): passes 1 to 6, then pass 7 through its binding's Prism-RAG, so that what Prism-RAG would refuse is shown
+    // on the node that caused it; resolution; compilation to a plan; then step 7, the plan stored in Prism-RAG, which answers the identities the
+    // version records. Step 7 is outside the transaction: what it stores is content-addressed, so that a publication that fails after it leaves
+    // templates nothing pins, and its repeat stores nothing twice and adopts them. A context layer is never test-published.
+    private async Task<Result<Prepared>> ContextLayerAsync(DesignHandle handle, string solution, DraftSnapshot draft, CanvasDocument document, Principal principal,
+        PublicationMode mode, ResolutionScope scope, IReadOnlySet<string>? release, bool publishContext, CancellationToken ct)
     {
         if (!passSeven.Installed)
         {
@@ -423,23 +431,108 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
         }
 
         var validation = await drafts.ValidateAsync(handle, draft.Document, forTest: false, ct, release);
-        IReadOnlyList<Finding> findings;
+        IReadOnlyList<Finding> context;
         try
         {
-            findings = [.. validation.Findings, .. await passSeven.ValidateAsync(principal, document, nodes.Catalogue, PublicationStage.Publish, ct, handle.Slug)];
+            context = await passSeven.ValidateAsync(principal, document, nodes.Catalogue, PublicationStage.Publish, ct, handle.Slug);
         }
         catch (PlaneException exception)
         {
             return exception.Error;
         }
 
-        return findings.Any(f => f.Severity == FindingSeverity.Error)
-            ? Invalid(findings)
-            : StudioErrors.Create(StudioErrors.PlaneUnsupported, "The context layer passes validation; publishing it to Prism-RAG arrives with the publication of a context layer (T10.4).");
+        if (validation.Findings.Any(f => f.Severity == FindingSeverity.Error))
+        {
+            return Invalid([.. validation.Findings, .. context]);
+        }
+
+        if (context.Any(f => f.Severity == FindingSeverity.Error))
+        {
+            return Rejected(context);
+        }
+
+        validation = validation with { Findings = [.. validation.Findings, .. context] };
+        var resolved = await resolver.ResolveAsync(document, nodes.Catalogue, scope, ct);
+        if (!resolved.IsSuccess)
+        {
+            return resolved.Error!;
+        }
+
+        var (references, pins) = resolved.Value!;
+        var latest = await LatestAsync(principal.Workspace, handle.Id, ct);
+        if (latest is { } same && same.DocumentHash == draft.Hash && same.PinsHash == pins.Hash())
+        {
+            return new Prepared(handle, solution, handle.Slug, draft, document, validation, pins, new CompilationResult([], []), null) { Unchanged = same };
+        }
+
+        var number = (latest?.Number ?? 0) + 1;
+        var compiled = ContextCompiler.Plan(new CompilationInput
+        {
+            Workspace = principal.Workspace,
+            SolutionSlug = solution,
+            DesignSlug = handle.Slug,
+            Document = document,
+            DocumentHash = draft.Hash,
+            References = references,
+            Nodes = nodes.Catalogue,
+            Mode = mode,
+            VersionNumber = number,
+        });
+        var prepared = new Prepared(handle, solution, handle.Slug, draft, document, validation, pins, new CompilationResult([], []) { Context = compiled }, number);
+        if (!publishContext)
+        {
+            return prepared;
+        }
+
+        // Step 7.
+        var plan = await WithSkillFilesAsync(compiled.Plan, principal.Workspace, ct);
+        ContextPublication published;
+        try
+        {
+            published = await passSeven.Plane.PublishAsync(principal, plan.Binding, plan, ct);
+        }
+        catch (PlaneException exception) when (exception.Error.Code == StudioErrors.ContextRejected)
+        {
+            return Rejected(ContextPassSeven.Land(document, nodes.Catalogue, exception.Error, compiled.Origins), exception.Error);
+        }
+        catch (PlaneException exception)
+        {
+            return exception.Error;
+        }
+
+        await FaultAsync("context");
+        return prepared with { Context = ContextArtefacts.Of(plan.Binding, published) };
+    }
+
+    // The bytes of each skill's files, from Studio's blobs, which the plan names by hash: Prism-RAG is sent the files themselves.
+    private async Task<ContextPlan> WithSkillFilesAsync(ContextPlan plan, WorkspaceId workspace, CancellationToken ct)
+    {
+        if (plan.Skills.Count == 0)
+        {
+            return plan;
+        }
+
+        var hashes = plan.Skills.SelectMany(s => s.Files).Select(f => f.Hash).Distinct(StringComparer.Ordinal).ToArray();
+        var contents = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        await using (var tx = await source.BeginForAsync(workspace, ct))
+        {
+            await using var read = tx.Command("SELECT hash, content FROM prism_studio.blobs WHERE workspace_id = prism_studio.current_workspace() AND hash = ANY(@hashes)");
+            read.Parameters.AddWithValue("hashes", hashes);
+            await using var reader = await read.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                contents[reader.GetString(0)] = (byte[])reader.GetValue(1);
+            }
+        }
+
+        return plan with
+        {
+            Skills = [.. plan.Skills.Select(s => s with { Files = [.. s.Files.Select(f => contents.TryGetValue(f.Hash, out var bytes) ? f with { Content = bytes } : f)] })],
+        };
     }
 
     private async Task<Result<Prepared>> PrepareAsync(DesignHandle handle, string solution, string design, string draftHash, PublicationMode mode, ResolutionScope scope,
-        CancellationToken ct, IReadOnlySet<string>? release = null)
+        CancellationToken ct, IReadOnlySet<string>? release = null, bool publishContext = true)
     {
         var principal = context.RequirePrincipal();
 
@@ -462,7 +555,7 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
 
         if (reading.Document.Kind == CanvasKind.Context)
         {
-            return await ContextLayerAsync(handle, draft, reading.Document, principal, mode, release, ct);
+            return await ContextLayerAsync(handle, solution, draft, reading.Document, principal, mode, scope, release, publishContext, ct);
         }
 
         // Steps 3 and 4: validation at the stage of the mode, against the policy in force.
@@ -531,8 +624,11 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
                 ContentHash = Canonical.Hash(JsonNode.Parse(a.Content.Span)),
                 DesignVersion = new DesignVersionId(versionId),
             }).ToList();
-            var stored = new StoredVersion(versionId, item.Number!.Value, item.Draft.Hash, item.Pins.Hash(), [.. artefacts.Select(View)], now, item.Handle.Actor,
-                notes, item.Pins.ToJson().ToJsonString());
+            var stored = new StoredVersion(versionId, item.Number!.Value, item.Draft.Hash, item.Pins.Hash(), item.Context is { } layer ? Views(layer) : [.. artefacts.Select(View)], now,
+                item.Handle.Actor, notes, item.Pins.ToJson().ToJsonString())
+            {
+                Entry = item.Context is null ? null : new EntryView("context", item.Slug, item.Number!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            };
             plans.Add((item, versionId, artefacts, await ViewAsync(stored, unchanged: false, item.Validation.Findings, principal.Workspace, item.Handle.Id, ct)));
         }
 
@@ -615,7 +711,8 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
                     insert.Parameters.Add(new NpgsqlParameter("pins", NpgsqlTypes.NpgsqlDbType.Jsonb) { Value = item.Pins.ToJson().ToJsonString() });
                     insert.Parameters.Add(new NpgsqlParameter("artefacts", NpgsqlTypes.NpgsqlDbType.Jsonb)
                     {
-                        Value = JsonSerializer.Serialize(item.Compiled.Artefacts.Select(a => a.Ref), PlanJson.Options),
+                        // A context layer's version holds its templates' identities and pins; another kind's, the artefacts it compiled to.
+                        Value = item.Context?.ToJson() ?? JsonSerializer.Serialize(item.Compiled.Artefacts.Select(a => a.Ref), PlanJson.Options),
                     });
                     insert.Parameters.AddWithValue("policy", item.Validation.PolicyVersion);
                     insert.Parameters.AddWithValue("studio", StudioVersion);
@@ -679,6 +776,16 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
     private static ArtefactView View(PublishedArtefact artefact) =>
         new(artefact.Ref.Kind == ArtefactKind.Workflow ? "workflow" : "agent", artefact.Ref.Name, artefact.Ref.Version, artefact.ContentHash);
 
+    // A context layer's templates, as a version's artefacts are shown: the kind of each template, its name, and its identity as version and hash.
+    private static List<ArtefactView> Views(ContextArtefacts layer) => [.. layer.Templates.Select(t => new ArtefactView(t.Kind + "-template", t.Name, t.Identity, t.Identity))];
+
+    private static Error Rejected(IReadOnlyList<Finding> findings, Error? from = null) =>
+        StudioErrors.Create(StudioErrors.ContextRejected, from?.Message ?? "Prism-RAG refuses templates of the context layer.") with
+        {
+            Fields = [.. findings.Where(f => f.Severity == FindingSeverity.Error).Select(f => new FieldError(f.Pointer, f.Code, RuleCatalogue.Render(f)))],
+            Details = from?.Details ?? new Dictionary<string, string>(),
+        };
+
     private static Error Field(string field, string message) =>
         new("studio.validation", message, ErrorKind.Validation) { Fields = [new FieldError(field, "invalid", message)] };
 
@@ -717,15 +824,31 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
             return null;
         }
 
-        var refs = JsonSerializer.Deserialize<List<ArtefactRef>>(reader.GetString(4), PlanJson.Options) ?? [];
+        var stored = reader.GetString(4);
         var pinsJson = reader.GetString(3);
         var (versionId, number, hash) = (reader.GetGuid(0), reader.GetInt32(1), reader.GetString(2));
         var (at, by, notes) = (reader.GetFieldValue<DateTimeOffset>(5), reader.GetGuid(6), reader.IsDBNull(7) ? null : reader.GetString(7));
         await reader.DisposeAsync();
+        if (ContextArtefacts.Read(stored) is { } layer)
+        {
+            return new StoredVersion(versionId, number, hash, Pins.Read(pinsJson).Hash(), Views(layer), at, by, notes, pinsJson)
+            {
+                Entry = new EntryView("context", (await SlugAsync(tx, design, ct)) ?? string.Empty, number.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            };
+        }
+
+        var refs = JsonSerializer.Deserialize<List<ArtefactRef>>(stored, PlanJson.Options) ?? [];
         var hashes = await HashesAsync(tx, refs, ct);
         return new StoredVersion(versionId, number, hash, Pins.Read(pinsJson).Hash(),
             [.. refs.Select(r => new ArtefactView(r.Kind == ArtefactKind.Workflow ? "workflow" : "agent", r.Name, r.Version, hashes.GetValueOrDefault(r, string.Empty)))],
             at, by, notes, pinsJson);
+    }
+
+    private static async Task<string?> SlugAsync(StudioTransaction tx, Guid design, CancellationToken ct)
+    {
+        await using var read = tx.Command("SELECT slug FROM prism_studio.designs WHERE id = @id");
+        read.Parameters.AddWithValue("id", design);
+        return await read.ExecuteScalarAsync(ct) as string;
     }
 
     private static async Task<Dictionary<ArtefactRef, string>> HashesAsync(StudioTransaction tx, IReadOnlyList<ArtefactRef> refs, CancellationToken ct)
@@ -751,11 +874,11 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
     {
         var people = await directory.FindAsync([version.PublishedBy], ct);
         var name = people.TryGetValue(version.PublishedBy, out var person) ? person.Name : "Someone";
-        var entry = version.Artefacts[0];
+        var entry = version.Entry ?? new EntryView(version.Artefacts[0].Kind, version.Artefacts[0].Name, version.Artefacts[0].Version);
         return new PublicationView(
             new VersionView(version.Id, version.Number, version.DocumentHash, version.PublishedAt, new PublisherView(version.PublishedBy.ToString("D"), name)) { Notes = version.Notes },
             unchanged,
-            new EntryView(entry.Kind, entry.Name, entry.Version),
+            entry,
             version.Artefacts,
             JsonElement.Parse(version.Pins),
             [.. findings.Where(f => f.Severity != FindingSeverity.Error).Select(f => new WarningView(f.Code, f.Severity.ToString().ToLowerInvariant(), RuleCatalogue.Render(f))
@@ -847,10 +970,17 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
         CompilationResult Compiled, int? Number)
     {
         public StoredVersion? Unchanged { get; init; }
+
+        /// <summary>For a context layer, what step 7 stored in Prism-RAG, which its version records.</summary>
+        public ContextArtefacts? Context { get; init; }
     }
 
     private sealed record Committed(Guid? Release, int? ReleaseNumber, IReadOnlyList<PublicationView> Views);
 
     private sealed record StoredVersion(Guid Id, int Number, string DocumentHash, string PinsHash, IReadOnlyList<ArtefactView> Artefacts, DateTimeOffset PublishedAt,
-        Guid PublishedBy, string? Notes, string Pins);
+        Guid PublishedBy, string? Notes, string Pins)
+    {
+        /// <summary>What a context layer's version is shown as running: the layer itself; null for an artefact's version.</summary>
+        public EntryView? Entry { get; init; }
+    }
 }
