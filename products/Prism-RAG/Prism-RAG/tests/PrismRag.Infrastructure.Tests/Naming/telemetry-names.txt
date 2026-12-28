@@ -35,8 +35,6 @@ meter Prism.Rag.Retrieval
 meter Prism.Rag.Runs
 source Microsoft.AspNetCore
 source Prism.Gateway
-source Prism.Rag.Agents
-source Prism.Rag.Conversations
 source Prism.Rag.Dispatching
 source Prism.Rag.Jobs
 source Prism.Rag.Messaging

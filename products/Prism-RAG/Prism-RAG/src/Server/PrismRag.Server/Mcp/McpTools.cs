@@ -104,7 +104,7 @@ internal sealed class McpTools
         [Description("How many passages, 1 to 50.")] int topN = 8,
         [Description("The least similarity a passage has, from 0 to 1.")] double? similarityThreshold = null,
         [Description("How much the keywords weigh against the meaning, from 0 to 1.")] double? keywordWeight = null,
-        [Description("The rerank model, as provider instance and model, when the passages are reranked.")] string? rerankModel = null,
+        [Description("The rerank model, as a model target (route:<name> or connection/model), when the passages are reranked.")] string? rerankModel = null,
         [Description("Conditions on the documents' metadata that the passages' documents meet.")] IReadOnlyList<McpCondition>? metadataConditions = null,
         [Description("How the metadata conditions combine: and or or.")] string metadataLogic = "and",
         [Description("Languages the question is also searched in, such as English or German.")] IReadOnlyList<string>? crossLanguages = null,

@@ -75,7 +75,7 @@ internal static class SearchCommands
 
     private static Command Rebuild(CliEnvironment environment)
     {
-        var datasets = new Option<string[]>("--dataset") { Description = "A dataset to rebuild, by its id; every dataset of every workspace when none is named.", AllowMultipleArgumentsPerToken = true };
+        var datasets = new Option<string[]>("--dataset") { Description = "A dataset to rebuild, by its id; every dataset of every tenant when none is named.", AllowMultipleArgumentsPerToken = true };
         var wait = Wait();
         var command = new Command("rebuild", "Build the search index again from the stored parsing and chunking results and the embedding cache, keeping the chunks changed by hand.") { datasets, wait };
         command.SetAction(Admin(environment, wait, "The rebuild", context => ("rag/v1/admin/search/rebuild", new { datasetIds = context.Parsed.GetValue(datasets) ?? [] })));

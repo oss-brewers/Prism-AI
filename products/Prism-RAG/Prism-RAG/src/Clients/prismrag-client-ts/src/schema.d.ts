@@ -146,23 +146,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/rag/v1/system/providers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The health of the model provider instances whose circuit has changed state. */
-        get: operations["GetProviderHealth"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/rag/v1/admin/status": {
         parameters: {
             query?: never;
@@ -5737,12 +5720,6 @@ export interface components {
             /** @description Why not, when it cannot. */
             unavailable: null | string;
         };
-        ProviderHealthResponse: {
-            instance: string;
-            state: string;
-            /** Format: date-time */
-            since: string;
-        };
         /** @description A request to publish the draft. */
         PublishRequest: {
             /** @description The hash of the draft the caller means to publish. */
@@ -6644,7 +6621,6 @@ export interface components {
             hosts: components["schemas"]["HostStatus"][];
             queues: components["schemas"]["QueueStatus"][];
             active: components["schemas"]["ActiveWorkStatus"][];
-            providers: components["schemas"]["ProviderHealthResponse"][];
         };
         /** @description How many chunks a change of a tag set touched. */
         TagChangeResponse: {
@@ -8144,71 +8120,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemInfo"];
-                };
-            };
-        };
-    };
-    GetProviderHealth: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProviderHealthResponse"][];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };

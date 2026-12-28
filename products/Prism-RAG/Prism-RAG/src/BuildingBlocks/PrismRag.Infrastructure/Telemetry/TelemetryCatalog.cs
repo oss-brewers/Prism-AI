@@ -79,7 +79,7 @@ public static class TelemetryCatalog
     /// <summary>The meter, and source, of retrieval.</summary>
     public const string RetrievalMeter = "Prism.Rag.Retrieval";
 
-    /// <summary>The meter of workflow runs: ingestion pipelines, agents and canvas workflows.</summary>
+    /// <summary>The meter of ingestion runs and their stages.</summary>
     public const string RunsMeter = "Prism.Rag.Runs";
 
     /// <summary>The meter of a host's own resources.</summary>
@@ -101,8 +101,6 @@ public static class TelemetryCatalog
         new("Prism.Rag.Jobs", "Each job a worker runs, continuing the trace of the request that queued it."),
         new(RunsMeter, "Each stage of an ingestion run, continuing the trace of what started the run on whichever replica executes it."),
         new("Prism.Rag.Retrieval", "Each retrieval, with the datasets searched and the number of results."),
-        new("Prism.Rag.Conversations", "Each chat turn of an assistant."),
-        new("Prism.Rag.Agents", "Each agent invocation, after the generative-AI conventions."),
         new(GatewayMeter, "Each model call, through Prism Gateway (prism.gateway.call), after the generative-AI conventions: operation, model, connection, feature and lane; the call continues the trace of the work that made it."),
         new("Prism.Rag.Plugin.*", "The spans of a plugin, under its id."),
     ];

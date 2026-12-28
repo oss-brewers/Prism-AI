@@ -939,80 +939,6 @@
         }
       }
     },
-    "/rag/v1/system/providers": {
-      "get": {
-        "tags": [
-          "System"
-        ],
-        "summary": "The health of the model provider instances whose circuit has changed state.",
-        "operationId": "GetProviderHealth",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ProviderHealthResponse"
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/rag/v1/admin/status": {
       "get": {
         "tags": [
@@ -27077,27 +27003,6 @@
         "additionalProperties": false,
         "description": "A profile of the catalogue (C5.10): what a designer shows, with a form drawn from its parameters\u0027 schema."
       },
-      "ProviderHealthResponse": {
-        "required": [
-          "instance",
-          "state",
-          "since"
-        ],
-        "type": "object",
-        "properties": {
-          "instance": {
-            "type": "string"
-          },
-          "state": {
-            "type": "string"
-          },
-          "since": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "additionalProperties": false
-      },
       "PublishRequest": {
         "required": [
           "draftHash"
@@ -29399,8 +29304,7 @@
           "dependencies",
           "hosts",
           "queues",
-          "active",
-          "providers"
+          "active"
         ],
         "type": "object",
         "properties": {
@@ -29433,12 +29337,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ActiveWorkStatus"
-            }
-          },
-          "providers": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ProviderHealthResponse"
             }
           }
         },

@@ -3,7 +3,6 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Rag.V1.System.Info;
-using PrismRag.Client.Generated.Rag.V1.System.Providers;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -20,11 +19,6 @@ namespace PrismRag.Client.Generated.Rag.V1.System
         public global::PrismRag.Client.Generated.Rag.V1.System.Info.InfoRequestBuilder Info
         {
             get => new global::PrismRag.Client.Generated.Rag.V1.System.Info.InfoRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The providers property</summary>
-        public global::PrismRag.Client.Generated.Rag.V1.System.Providers.ProvidersRequestBuilder Providers
-        {
-            get => new global::PrismRag.Client.Generated.Rag.V1.System.Providers.ProvidersRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Rag.V1.System.SystemRequestBuilder"/> and sets the default values.

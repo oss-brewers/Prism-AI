@@ -30,8 +30,8 @@ public enum EndpointClass
     Webhook,
 
     /// <summary>
-    /// Inference: completions, agent runs, retrieval, the OpenAI-compatible API and the MCP server (WP-9.10). Limited per
-    /// credential and workspace, and in how many run at once in a workspace.
+    /// Inference: retrieval, answers and the MCP server (WP-9.10). Limited per credential and tenant, and in how many run at
+    /// once in a tenant.
     /// </summary>
     Inference,
 }
@@ -39,7 +39,7 @@ public enum EndpointClass
 /// <summary>What a request counts against in its workspace's limits of requests in flight (WP-9.10).</summary>
 public enum ConcurrencyClass
 {
-    /// <summary>An inference request: a completion, an agent run, a retrieval, a call of the compatible APIs.</summary>
+    /// <summary>An inference request: a retrieval, an answer, a call of an MCP tool.</summary>
     Inference,
 
     /// <summary>An upload: a route whose body is streamed.</summary>

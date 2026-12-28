@@ -38,14 +38,6 @@ namespace PrismRag.Client.Generated.Models
 #else
         public List<global::PrismRag.Client.Generated.Models.HostStatus> Hosts { get; set; }
 #endif
-        /// <summary>The providers property</summary>
-#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
-#nullable enable
-        public List<global::PrismRag.Client.Generated.Models.ProviderHealthResponse>? Providers { get; set; }
-#nullable restore
-#else
-        public List<global::PrismRag.Client.Generated.Models.ProviderHealthResponse> Providers { get; set; }
-#endif
         /// <summary>The queues property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -84,7 +76,6 @@ namespace PrismRag.Client.Generated.Models
                 { "at", n => { At = n.GetDateTimeOffsetValue(); } },
                 { "dependencies", n => { Dependencies = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.DependencyStatus>(global::PrismRag.Client.Generated.Models.DependencyStatus.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "hosts", n => { Hosts = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.HostStatus>(global::PrismRag.Client.Generated.Models.HostStatus.CreateFromDiscriminatorValue)?.AsList(); } },
-                { "providers", n => { Providers = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.ProviderHealthResponse>(global::PrismRag.Client.Generated.Models.ProviderHealthResponse.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "queues", n => { Queues = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.QueueStatus>(global::PrismRag.Client.Generated.Models.QueueStatus.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "state", n => { State = n.GetStringValue(); } },
             };
@@ -100,7 +91,6 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteDateTimeOffsetValue("at", At);
             writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.DependencyStatus>("dependencies", Dependencies);
             writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.HostStatus>("hosts", Hosts);
-            writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.ProviderHealthResponse>("providers", Providers);
             writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.QueueStatus>("queues", Queues);
             writer.WriteStringValue("state", State);
         }

@@ -135,7 +135,7 @@
           "default": null
         },
         "rerankModel": {
-          "description": "The rerank model, as provider instance and model, when the passages are reranked.",
+          "description": "The rerank model, as a model target (route:<name> or connection/model), when the passages are reranked.",
           "type": ["string", "null"],
           "default": null
         },
