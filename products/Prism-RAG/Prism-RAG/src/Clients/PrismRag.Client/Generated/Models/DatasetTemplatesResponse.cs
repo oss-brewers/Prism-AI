@@ -15,7 +15,7 @@ namespace PrismRag.Client.Generated.Models
     {
         /// <summary>How many documents&apos; effective configuration the change made differs; 0 when only read.</summary>
         public int? AffectedDocuments { get; set; }
-        /// <summary>The pins, in order; empty when the dataset ingests with its parsing mode.</summary>
+        /// <summary>The pins, in order; the last takes every document.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public List<global::PrismRag.Client.Generated.Models.DatasetTemplatePinDto>? Pins { get; set; }

@@ -7519,79 +7519,6 @@
         }
       }
     },
-    "/rag/v1/catalog/parsing-modes": {
-      "get": {
-        "tags": [
-          "Knowledge"
-        ],
-        "operationId": "ListParsingModes",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/TemplateCatalogItem"
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/rag/v1/uploads/quarantine": {
       "get": {
         "tags": [
@@ -11985,469 +11912,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RetrievalComparisonDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/rag/v1/compilation-template-groups": {
-      "get": {
-        "tags": [
-          "Compilation"
-        ],
-        "operationId": "ListCompilationTemplateGroups",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/TemplateGroupDto"
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Compilation"
-        ],
-        "operationId": "CreateCompilationTemplateGroup",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TemplateGroupRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TemplateGroupDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/rag/v1/compilation-template-groups/{groupId}": {
-      "get": {
-        "tags": [
-          "Compilation"
-        ],
-        "operationId": "GetCompilationTemplateGroup",
-        "parameters": [
-          {
-            "name": "groupId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TemplateGroupDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Compilation"
-        ],
-        "operationId": "UpdateCompilationTemplateGroup",
-        "parameters": [
-          {
-            "name": "groupId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TemplateGroupRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TemplateGroupDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Compilation"
-        ],
-        "operationId": "DeleteCompilationTemplateGroup",
-        "parameters": [
-          {
-            "name": "groupId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/rag/v1/compilation-templates/builtins": {
-      "get": {
-        "tags": [
-          "Compilation"
-        ],
-        "operationId": "ListBuiltinCompilationTemplates",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/BuiltinTemplateDto"
-                  }
                 }
               }
             }
@@ -21324,39 +20788,6 @@
         "additionalProperties": false,
         "description": "Auto-tags (FR-ENR-003): up to Count tags of the tag set of a tag-source dataset for each chunk."
       },
-      "BuiltinTemplateDto": {
-        "required": [
-          "kind",
-          "compiler",
-          "displayName",
-          "scope",
-          "optionsSchema"
-        ],
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "description": "The kind of artifact it makes."
-          },
-          "compiler": {
-            "type": "string",
-            "description": "Its id."
-          },
-          "displayName": {
-            "type": "string",
-            "description": "Its name."
-          },
-          "scope": {
-            "type": "string",
-            "description": "\u0060document\u0060 or \u0060dataset\u0060."
-          },
-          "optionsSchema": {
-            "description": "The JSON schema of its settings."
-          }
-        },
-        "additionalProperties": false,
-        "description": "A compiler the platform has, as the template editor offers it."
-      },
       "CapabilitiesCatalogue": {
         "required": [
           "strategies",
@@ -21547,60 +20978,6 @@
         },
         "additionalProperties": false,
         "description": "A chunker as the catalogue lists it."
-      },
-      "ChunkerSettings": {
-        "required": [
-          "chunkSize",
-          "overlapPercent",
-          "delimiters"
-        ],
-        "type": "object",
-        "properties": {
-          "chunkSize": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "description": "The recommended chunk size in tokens, 64 to 8,192.",
-            "format": "int32"
-          },
-          "overlapPercent": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "description": "The share of a chunk that starts the next, 0 to 50.",
-            "format": "int32"
-          },
-          "delimiters": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Where a text may be split, in order of preference."
-          },
-          "childDelimiters": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "Where each chunk is split again into child chunks for search (FR-CHUNK-005); none when not given."
-          },
-          "columnRoles": {
-            "type": [
-              "null",
-              "object"
-            ],
-            "additionalProperties": {
-              "type": "string"
-            },
-            "description": "The Table template\u0027s role of each column by name: \u0060auto\u0060, \u0060indexing\u0060, \u0060metadata\u0060 or \u0060both\u0060."
-          }
-        },
-        "additionalProperties": false,
-        "description": "How the chunker of the dataset\u0027s template splits a document (FR-CHUNK-001\u2026005, FR-CHUNK-010)."
       },
       "ChunkGrade": {
         "required": [
@@ -22284,54 +21661,24 @@
             "description": "Its retrieval priority, 0 to 100; 0 by default.",
             "format": "int32"
           },
-          "template": {
+          "templates": {
             "type": [
               "null",
-              "string"
+              "array"
             ],
-            "description": "Its built-in template; \u0060general\u0060 by default."
+            "items": {
+              "type": "string"
+            },
+            "description": "Its ingestion templates, in order, each \u0060name\u0060, \u0060name@version\u0060 or \u0060name@sha256:\u2026\u0060; the last takes every document. \u0060builtin/general\u0060 when not given."
           },
-          "parser": {
+          "settings": {
             "oneOf": [
               {
                 "type": "null"
               },
               {
-                "description": "Settings of the template\u0027s parser to change.",
-                "$ref": "#/components/schemas/ParserSettings"
-              }
-            ]
-          },
-          "chunker": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "description": "Settings of the template\u0027s chunker to change.",
-                "$ref": "#/components/schemas/ChunkerSettings"
-              }
-            ]
-          },
-          "indexer": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "description": "Settings of the template\u0027s indexer to change.",
-                "$ref": "#/components/schemas/IndexerSettings"
-              }
-            ]
-          },
-          "enrichment": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "description": "How the chunks are enriched; none when not given.",
-                "$ref": "#/components/schemas/EnrichmentSettings"
+                "description": "Its metadata fields, built-in metadata and tag source; none when not given.",
+                "$ref": "#/components/schemas/DatasetSettings"
               }
             ]
           }
@@ -22415,7 +21762,8 @@
           "embeddingModel",
           "embeddingDimensions",
           "priority",
-          "parsingMode",
+          "templates",
+          "settings",
           "stats",
           "createdAt",
           "updatedAt"
@@ -22471,9 +21819,16 @@
             "description": "Its retrieval priority, 0 to 100 (FR-DS-005).",
             "format": "int32"
           },
-          "parsingMode": {
-            "description": "How its documents are parsed and chunked.",
-            "$ref": "#/components/schemas/ParsingMode"
+          "templates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Its ingestion template pins, in order, as pinned (\u0060name@sha256:\u2026\u0060); the last takes every document."
+          },
+          "settings": {
+            "description": "What it keeps beside its pins: metadata fields, built-in metadata, tag source.",
+            "$ref": "#/components/schemas/DatasetSettings"
           },
           "stats": {
             "description": "Its counts.",
@@ -22549,6 +21904,44 @@
         },
         "additionalProperties": false,
         "description": "A link made from a dataset\u0027s side: the data source, and the link\u0027s settings, the dataset being the route\u0027s."
+      },
+      "DatasetSettings": {
+        "type": "object",
+        "properties": {
+          "metadataFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MetadataFieldDefinition"
+            },
+            "description": "The document metadata a model fills in; none when not given (FR-DS-012)."
+          },
+          "builtInMetadata": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The built-in metadata filled without a model: \u0060file_name\u0060, \u0060update_time\u0060."
+          },
+          "autoTags": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The tags each chunk is given from a tag set (FR-ENR-003); none when not given.",
+                "$ref": "#/components/schemas/AutoTagSettings"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "What a dataset keeps beside its template pins (L02, section 3): its metadata fields, the built-in metadata and its tag\nsource. They apply to every document of the dataset, whichever template ingests it."
       },
       "DatasetStats": {
         "required": [
@@ -22654,7 +22047,7 @@
             "items": {
               "$ref": "#/components/schemas/DatasetTemplatePinDto"
             },
-            "description": "The pins, in order; empty when the dataset ingests with its parsing mode."
+            "description": "The pins, in order; the last takes every document."
           },
           "affectedDocuments": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -23545,91 +22938,6 @@
         },
         "additionalProperties": false,
         "description": "An enricher as the catalogue lists it."
-      },
-      "EnrichmentSettings": {
-        "type": "object",
-        "properties": {
-          "keywords": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "description": "The keywords of each chunk, 0 to 30; none when 0.",
-            "format": "int32",
-            "default": 0
-          },
-          "questions": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "description": "The questions each chunk answers, 0 to 10; none when 0.",
-            "format": "int32",
-            "default": 0
-          },
-          "summary": {
-            "type": "boolean",
-            "description": "Whether each chunk is given a contextual summary.",
-            "default": false
-          },
-          "metadataFields": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/MetadataFieldDefinition"
-            },
-            "description": "The document metadata the model fills in; none when not given."
-          },
-          "builtInMetadata": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "type": "string"
-            },
-            "description": "The built-in metadata filled without a model: \u0060file_name\u0060, \u0060update_time\u0060."
-          },
-          "prompts": {
-            "type": [
-              "null",
-              "object"
-            ],
-            "additionalProperties": {
-              "type": "string"
-            },
-            "description": "The dataset\u0027s own prompts, by enricher: \u0060keywords\u0060, \u0060questions\u0060, \u0060summary\u0060, \u0060documentSummary\u0060, \u0060metadata\u0060, \u0060tags\u0060."
-          },
-          "model": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "The chat model (\u0060model@instance@provider\u0060); the workspace\u0027s default chat model when not given."
-          },
-          "required": {
-            "type": "boolean",
-            "description": "Whether a failed enrichment fails the document\u0027s run, instead of a warning.",
-            "default": false
-          },
-          "autoTags": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "description": "The tags each chunk is given from a tag set (FR-ENR-003); none when not given.",
-                "$ref": "#/components/schemas/AutoTagSettings"
-              }
-            ]
-          }
-        },
-        "additionalProperties": false,
-        "description": "How a dataset\u0027s chunks are enriched by a model before they are indexed (FR-ENR-001, 002, 004\u2026007, FR-DS-012; design\ndocument 05, section 9). Every enrichment is off until it is set."
       },
       "EvaluationCase": {
         "required": [
@@ -24991,33 +24299,6 @@
         "additionalProperties": false,
         "description": "What an import made."
       },
-      "IndexerSettings": {
-        "required": [
-          "filenameWeight",
-          "embeddedFields"
-        ],
-        "type": "object",
-        "properties": {
-          "filenameWeight": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
-            "type": [
-              "number",
-              "string"
-            ],
-            "description": "The weight of the document\u0027s name in the blended vector, 0 to 1.",
-            "format": "double"
-          },
-          "embeddedFields": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "What is embedded: \u0060text\u0060 (the processed text), \u0060questions\u0060, \u0060summary\u0060."
-          }
-        },
-        "additionalProperties": false,
-        "description": "How the chunks are embedded and indexed (FR-IDX-002, design document 05, section 11)."
-      },
       "IngestionCancelResponse": {
         "required": [
           "cancelled"
@@ -25627,7 +24908,7 @@
           "sizeBytes",
           "forgettingPolicy",
           "isolation",
-          "extraction",
+          "extractionTemplate",
           "sharingScope",
           "ownerSubject",
           "locked",
@@ -25698,9 +24979,9 @@
             "type": "string",
             "description": "\u0060shared\u0060 or \u0060per_user\u0060."
           },
-          "extraction": {
-            "description": "How items are extracted.",
-            "$ref": "#/components/schemas/MemoryExtractionDto"
+          "extractionTemplate": {
+            "type": "string",
+            "description": "The extraction template its items are extracted with, as pinned (\u0060name@version\u0060)."
           },
           "sharingScope": {
             "type": "string",
@@ -25745,60 +25026,6 @@
         },
         "additionalProperties": false,
         "description": "A memory."
-      },
-      "MemoryExtractionDto": {
-        "required": [
-          "temperature",
-          "prompts"
-        ],
-        "type": "object",
-        "properties": {
-          "temperature": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
-            "type": [
-              "number",
-              "string"
-            ],
-            "description": "The sampling temperature.",
-            "format": "double"
-          },
-          "prompts": {
-            "type": "object",
-            "additionalProperties": {
-              "$ref": "#/components/schemas/MemoryPromptDto"
-            },
-            "description": "The prompts of each extracted type, by type."
-          }
-        },
-        "additionalProperties": false,
-        "description": "How a memory\u0027s items are extracted."
-      },
-      "MemoryExtractionRequest": {
-        "type": "object",
-        "properties": {
-          "temperature": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "description": "The sampling temperature, from 0 to 1; 0 when left out.",
-            "format": "double"
-          },
-          "prompts": {
-            "type": [
-              "null",
-              "object"
-            ],
-            "additionalProperties": {
-              "$ref": "#/components/schemas/MemoryPromptRequest"
-            },
-            "description": "The prompts of each extracted type that differ from its defaults."
-          }
-        },
-        "additionalProperties": false,
-        "description": "How items are extracted (FR-MEM-005)."
       },
       "MemoryForgetCount": {
         "required": [
@@ -26151,51 +25378,6 @@
         "additionalProperties": false,
         "description": "A message to write to a memory (FR-MEM-006)."
       },
-      "MemoryPromptDto": {
-        "required": [
-          "systemPrompt",
-          "userPrompt",
-          "custom"
-        ],
-        "type": "object",
-        "properties": {
-          "systemPrompt": {
-            "type": "string",
-            "description": "What the model is told it does."
-          },
-          "userPrompt": {
-            "type": "string",
-            "description": "The request with the messages."
-          },
-          "custom": {
-            "type": "boolean",
-            "description": "Whether they differ from the type\u0027s defaults."
-          }
-        },
-        "additionalProperties": false,
-        "description": "The prompts the extraction of one type uses."
-      },
-      "MemoryPromptRequest": {
-        "type": "object",
-        "properties": {
-          "systemPrompt": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "What the model is told it does."
-          },
-          "userPrompt": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "The request with the messages, at \u0060{messages}\u0060."
-          }
-        },
-        "additionalProperties": false,
-        "description": "The prompts of the extraction of one type; a prompt left out is the type\u0027s default."
-      },
       "MemoryRequest": {
         "required": [
           "name"
@@ -26254,16 +25436,12 @@
             ],
             "description": "\u0060shared\u0060, the default, or \u0060per_user\u0060."
           },
-          "extraction": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "description": "How items are extracted.",
-                "$ref": "#/components/schemas/MemoryExtractionRequest"
-              }
-            ]
+          "extractionTemplate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The extraction template its items are extracted with (L06; C7.1): \u0060name\u0060, \u0060name@version\u0060 or\n\u0060name@sha256:\u2026\u0060, pinned when the memory is saved; \u0060builtin/memory-items\u0060 when left out. A tenant template\nthat extends it carries prompts or a model of its own."
           },
           "sharingScope": {
             "type": [
@@ -27581,46 +26759,6 @@
         },
         "additionalProperties": false,
         "description": "How a parser reads the documents of a dataset."
-      },
-      "ParsingMode": {
-        "required": [
-          "template",
-          "parser",
-          "chunker",
-          "indexer"
-        ],
-        "type": "object",
-        "properties": {
-          "template": {
-            "type": "string",
-            "description": "The built-in template, such as \u0060general\u0060 or \u0060one\u0060."
-          },
-          "parser": {
-            "description": "The parser\u0027s settings.",
-            "$ref": "#/components/schemas/ParserSettings"
-          },
-          "chunker": {
-            "description": "The chunker\u0027s settings.",
-            "$ref": "#/components/schemas/ChunkerSettings"
-          },
-          "indexer": {
-            "description": "The indexer\u0027s settings.",
-            "$ref": "#/components/schemas/IndexerSettings"
-          },
-          "enrichment": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "description": "The enrichment of the chunks; none when not given.",
-                "$ref": "#/components/schemas/EnrichmentSettings"
-              }
-            ]
-          }
-        },
-        "additionalProperties": false,
-        "description": "How a dataset turns its documents into chunks (FR-DS-006): a built-in template with its settings."
       },
       "PluginInfo": {
         "required": [
@@ -29258,18 +28396,22 @@
         "description": "A draft to save (L10, section 2)."
       },
       "SearchMigrationRequest": {
-        "required": [
-          "target"
-        ],
         "type": "object",
         "properties": {
           "target": {
-            "type": "string",
-            "description": "The provider key of the store to copy into, such as \u0060qdrant\u0060; its plugin must be enabled."
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The provider key of the store to copy into, such as \u0060qdrant\u0060; its plugin must be enabled. None with bool SearchMigrationRequest.Schema."
+          },
+          "schema": {
+            "type": "boolean",
+            "description": "Migrates the schema of the store the hosts use instead of copying it: a store that can add fields in place has them\nadded; any other has each collection of an older schema rebuilt under its name from its own records, as an operation\nthat carries on where it stopped."
           }
         },
         "additionalProperties": false,
-        "description": "Copies every record of the search store the hosts use into another (design document 03, section 13.1)."
+        "description": "Copies every record of the search store the hosts use into another (design document 03, section 13.1); or, with\nbool SearchMigrationRequest.Schema, brings every collection of the store the hosts use to the schema of this build (L03, section 2.1;\nC7.2, \u0060prism-rag admin search migrate --schema\u0060)."
       },
       "SearchOperationAccepted": {
         "required": [
@@ -30375,69 +29517,6 @@
         },
         "additionalProperties": false
       },
-      "TemplateCatalogItem": {
-        "required": [
-          "id",
-          "displayName",
-          "description",
-          "formats",
-          "example"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "The template\u0027s id, as a dataset\u0027s parsing mode names it."
-          },
-          "displayName": {
-            "type": "string",
-            "description": "Its name for people."
-          },
-          "description": {
-            "type": "string",
-            "description": "What it does with a document."
-          },
-          "formats": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "The formats it suits, as file extensions."
-          },
-          "example": {
-            "type": "string",
-            "description": "A document it suits, and what becomes of it."
-          }
-        },
-        "additionalProperties": false,
-        "description": "A built-in template, as the template catalogue describes it beside the template selector (FR-CHUNK-011)."
-      },
-      "TemplateDto": {
-        "required": [
-          "kind",
-          "globalRules",
-          "settings"
-        ],
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "description": "The kind of artifact."
-          },
-          "globalRules": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "The rules of every extraction call."
-          },
-          "settings": {
-            "description": "The compiler\u0027s settings."
-          }
-        },
-        "additionalProperties": false,
-        "description": "A template as a group holds it."
-      },
       "TemplateFinding": {
         "required": [
           "code",
@@ -30472,102 +29551,6 @@
         },
         "additionalProperties": false,
         "description": "A fault in a template (L04, section 5)."
-      },
-      "TemplateGroupDto": {
-        "required": [
-          "id",
-          "name",
-          "description",
-          "sharingScope",
-          "templates",
-          "ownerSubject",
-          "createdAt",
-          "updatedAt"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "Its id.",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "description": "Its name."
-          },
-          "description": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "What it is for."
-          },
-          "sharingScope": {
-            "type": "string",
-            "description": "\u0060private\u0060 or \u0060workspace\u0060."
-          },
-          "templates": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TemplateDto"
-            },
-            "description": "Its templates."
-          },
-          "ownerSubject": {
-            "type": "string",
-            "description": "Its creator."
-          },
-          "createdAt": {
-            "type": "string",
-            "description": "When it was created.",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "description": "When it last changed.",
-            "format": "date-time"
-          }
-        },
-        "additionalProperties": false,
-        "description": "A template group (FR-KC-001), which a pipeline\u0027s Compiler stage names."
-      },
-      "TemplateGroupRequest": {
-        "required": [
-          "name"
-        ],
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Its name, at most 128 characters."
-          },
-          "description": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "What it is for, at most 2,000 characters."
-          },
-          "sharingScope": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "\u0060private\u0060, the default, or \u0060workspace\u0060."
-          },
-          "templates": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/TemplateRequest"
-            },
-            "description": "Its templates, at most one of each kind."
-          }
-        },
-        "additionalProperties": false,
-        "description": "A template group to create, or its settings to replace (FR-KC-001)."
       },
       "TemplateKindsCatalogue": {
         "required": [
@@ -30616,30 +29599,6 @@
         },
         "additionalProperties": false,
         "description": "A template kind and its JSON Schema."
-      },
-      "TemplateRequest": {
-        "required": [
-          "kind"
-        ],
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "description": "The kind of artifact, one of ArtifactKinds."
-          },
-          "globalRules": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "Free-text instructions given to every extraction call (FR-KC-003), at most 4,000 characters."
-          },
-          "settings": {
-            "description": "The compiler\u0027s settings, as its schema describes them."
-          }
-        },
-        "additionalProperties": false,
-        "description": "One template of a group: an artifact kind, the rules every extraction call is given, and the compiler\u0027s settings."
       },
       "TemplateResponse": {
         "required": [
@@ -31720,60 +30679,20 @@
             "description": "A new retrieval priority.",
             "format": "int32"
           },
-          "template": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "A new built-in template; its defaults replace the settings not given with it."
-          },
-          "parser": {
+          "settings": {
             "oneOf": [
               {
                 "type": "null"
               },
               {
-                "description": "New parser settings.",
-                "$ref": "#/components/schemas/ParserSettings"
-              }
-            ]
-          },
-          "chunker": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "description": "New chunker settings.",
-                "$ref": "#/components/schemas/ChunkerSettings"
-              }
-            ]
-          },
-          "indexer": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "description": "New indexer settings.",
-                "$ref": "#/components/schemas/IndexerSettings"
-              }
-            ]
-          },
-          "enrichment": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "description": "New enrichment settings.",
-                "$ref": "#/components/schemas/EnrichmentSettings"
+                "description": "New metadata fields, built-in metadata and tag source, in place of the old.",
+                "$ref": "#/components/schemas/DatasetSettings"
               }
             ]
           }
         },
         "additionalProperties": false,
-        "description": "A change to a dataset; a field left out is kept."
+        "description": "A change to a dataset; a field left out is kept. Its templates change with \u0060PUT /datasets/{id}/templates\u0060."
       },
       "UpdateDocumentRequest": {
         "type": "object",

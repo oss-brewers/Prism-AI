@@ -354,3 +354,7 @@ dotnet_diagnostic.CA1720.severity = none
 # RS0030, CA2000: Prism Gateway gives a provider its transport, already guarded and pooled by the gateway; the client wraps it without owning it, and lives as long as the reranker the gateway caches.
 dotnet_diagnostic.RS0030.severity = none
 dotnet_diagnostic.CA2000.severity = none
+
+# RS0030: the Minimal profile's test calls the deployment from outside it, as a client would, where no factory, resilience or guard of a host applies.
+[tests/PrismRag.E2E.Tests/MinimalProfileTests.cs]
+dotnet_diagnostic.RS0030.severity = none

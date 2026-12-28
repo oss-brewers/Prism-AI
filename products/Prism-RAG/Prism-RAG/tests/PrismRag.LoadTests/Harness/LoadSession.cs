@@ -203,7 +203,7 @@ public sealed class LoadWorkspace
         }
 
         // The corpus's chunk size is a template that extends the general method's, pinned on the dataset.
-        var template = "load-" + new string([.. name.ToLowerInvariant().Where(char.IsAsciiLetterOrDigit)]);
+        var template = "load-" + new string([.. name.Where(char.IsAsciiLetterOrDigit).Select(char.ToLowerInvariant)]);
         var document = new { template = "prism.rag/1.0", kind = "ingestion", extends = "builtin/general", stages = new { chunk = new { chunker = "token", chunkSize = ReferenceCorpus.ChunkSize, overlapPercent = 0, delimiters = "\n!?;" } } };
         var draft = await SendAsync(HttpMethod.Put, $"api/v1/templates/ingestion/{template}/draft", new { baseHash = (string?)null, document }, cancellationToken).ConfigureAwait(false);
         await SendAsync(HttpMethod.Post, $"api/v1/templates/ingestion/{template}:publish", new { draftHash = draft.GetProperty("draftHash").GetString() }, cancellationToken).ConfigureAwait(false);

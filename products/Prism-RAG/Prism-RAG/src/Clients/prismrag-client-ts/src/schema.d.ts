@@ -1045,22 +1045,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/rag/v1/catalog/parsing-modes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ListParsingModes"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/rag/v1/uploads/quarantine": {
         parameters: {
             query?: never;
@@ -1754,54 +1738,6 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["CompareRetrievalSettings"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/rag/v1/compilation-template-groups": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ListCompilationTemplateGroups"];
-        put?: never;
-        post: operations["CreateCompilationTemplateGroup"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/rag/v1/compilation-template-groups/{groupId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["GetCompilationTemplateGroup"];
-        put: operations["UpdateCompilationTemplateGroup"];
-        post?: never;
-        delete: operations["DeleteCompilationTemplateGroup"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/rag/v1/compilation-templates/builtins": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ListBuiltinCompilationTemplates"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3415,19 +3351,6 @@ export interface components {
              */
             count: number | string;
         };
-        /** @description A compiler the platform has, as the template editor offers it. */
-        BuiltinTemplateDto: {
-            /** @description The kind of artifact it makes. */
-            kind: string;
-            /** @description Its id. */
-            compiler: string;
-            /** @description Its name. */
-            displayName: string;
-            /** @description `document` or `dataset`. */
-            scope: string;
-            /** @description The JSON schema of its settings. */
-            optionsSchema: unknown;
-        };
         /** @description What a template may name in this deployment beyond plugins: strategies, functions, and the host's capabilities. */
         CapabilitiesCatalogue: {
             /** @description The registered strategies. */
@@ -3498,27 +3421,6 @@ export interface components {
             optionsSchema: unknown;
             /** @description The block types it reads; empty for all. */
             acceptedBlockTypes: string[];
-        };
-        /** @description How the chunker of the dataset's template splits a document (FR-CHUNK-001…005, FR-CHUNK-010). */
-        ChunkerSettings: {
-            /**
-             * Format: int32
-             * @description The recommended chunk size in tokens, 64 to 8,192.
-             */
-            chunkSize: number | string;
-            /**
-             * Format: int32
-             * @description The share of a chunk that starts the next, 0 to 50.
-             */
-            overlapPercent: number | string;
-            /** @description Where a text may be split, in order of preference. */
-            delimiters: string[];
-            /** @description Where each chunk is split again into child chunks for search (FR-CHUNK-005); none when not given. */
-            childDelimiters?: null | string;
-            /** @description The Table template's role of each column by name: `auto`, `indexing`, `metadata` or `both`. */
-            columnRoles?: null | {
-                [key: string]: string;
-            };
         };
         /** @description How a passage was graded for a question (L08, section 5). */
         ChunkGrade: {
@@ -3761,12 +3663,9 @@ export interface components {
              * @description Its retrieval priority, 0 to 100; 0 by default.
              */
             priority?: null | number | string;
-            /** @description Its built-in template; `general` by default. */
-            template?: null | string;
-            parser?: null | components["schemas"]["ParserSettings"];
-            chunker?: null | components["schemas"]["ChunkerSettings"];
-            indexer?: null | components["schemas"]["IndexerSettings"];
-            enrichment?: null | components["schemas"]["EnrichmentSettings"];
+            /** @description Its ingestion templates, in order, each `name`, `name@version` or `name@sha256:…`; the last takes every document. `builtin/general` when not given. */
+            templates?: null | string[];
+            settings?: null | components["schemas"]["DatasetSettings"];
         };
         /** @description A subscription just made, with the secret its deliveries are signed with, shown this once. */
         CreatedWebhookSubscriptionDto: {
@@ -3821,8 +3720,10 @@ export interface components {
              * @description Its retrieval priority, 0 to 100 (FR-DS-005).
              */
             priority: number | string;
-            /** @description How its documents are parsed and chunked. */
-            parsingMode: components["schemas"]["ParsingMode"];
+            /** @description Its ingestion template pins, in order, as pinned (`name@sha256:…`); the last takes every document. */
+            templates: string[];
+            /** @description What it keeps beside its pins: metadata fields, built-in metadata, tag source. */
+            settings: components["schemas"]["DatasetSettings"];
             /** @description Its counts. */
             stats: components["schemas"]["DatasetStats"];
             /**
@@ -3857,6 +3758,17 @@ export interface components {
             autoParse?: null | boolean;
             /** @description Whether a prune may remove more than 30 % of its items without confirmation. */
             allowLargeDeletions?: null | boolean;
+        };
+        /**
+         * @description What a dataset keeps beside its template pins (L02, section 3): its metadata fields, the built-in metadata and its tag
+         *     source. They apply to every document of the dataset, whichever template ingests it.
+         */
+        DatasetSettings: {
+            /** @description The document metadata a model fills in; none when not given (FR-DS-012). */
+            metadataFields?: null | components["schemas"]["MetadataFieldDefinition"][];
+            /** @description The built-in metadata filled without a model: `file_name`, `update_time`. */
+            builtInMetadata?: null | string[];
+            autoTags?: null | components["schemas"]["AutoTagSettings"];
         };
         /** @description A dataset's counts (FR-DS-008). */
         DatasetStats: {
@@ -3902,7 +3814,7 @@ export interface components {
         };
         /** @description A dataset's pins, and how many of its documents' configuration a change of them changes. */
         DatasetTemplatesResponse: {
-            /** @description The pins, in order; empty when the dataset ingests with its parsing mode. */
+            /** @description The pins, in order; the last takes every document. */
             pins: components["schemas"]["DatasetTemplatePinDto"][];
             /**
              * Format: int32
@@ -4239,45 +4151,6 @@ export interface components {
             producesFields: string[];
             /** @description What its model must be able to do. */
             requiredCapabilities: string;
-        };
-        /**
-         * @description How a dataset's chunks are enriched by a model before they are indexed (FR-ENR-001, 002, 004…007, FR-DS-012; design
-         *     document 05, section 9). Every enrichment is off until it is set.
-         */
-        EnrichmentSettings: {
-            /**
-             * Format: int32
-             * @description The keywords of each chunk, 0 to 30; none when 0.
-             * @default 0
-             */
-            keywords: number | string;
-            /**
-             * Format: int32
-             * @description The questions each chunk answers, 0 to 10; none when 0.
-             * @default 0
-             */
-            questions: number | string;
-            /**
-             * @description Whether each chunk is given a contextual summary.
-             * @default false
-             */
-            summary: boolean;
-            /** @description The document metadata the model fills in; none when not given. */
-            metadataFields?: null | components["schemas"]["MetadataFieldDefinition"][];
-            /** @description The built-in metadata filled without a model: `file_name`, `update_time`. */
-            builtInMetadata?: null | string[];
-            /** @description The dataset's own prompts, by enricher: `keywords`, `questions`, `summary`, `documentSummary`, `metadata`, `tags`. */
-            prompts?: null | {
-                [key: string]: string;
-            };
-            /** @description The chat model (`model@instance@provider`); the workspace's default chat model when not given. */
-            model?: null | string;
-            /**
-             * @description Whether a failed enrichment fails the document's run, instead of a warning.
-             * @default false
-             */
-            required: boolean;
-            autoTags?: null | components["schemas"]["AutoTagSettings"];
         };
         /** @description A question of an evaluation set with what retrieval should find for it (FR-RET-022). */
         EvaluationCase: {
@@ -4798,16 +4671,6 @@ export interface components {
             /** @description The documents linked to it. */
             documents: components["schemas"]["DocumentDto"][];
         };
-        /** @description How the chunks are embedded and indexed (FR-IDX-002, design document 05, section 11). */
-        IndexerSettings: {
-            /**
-             * Format: double
-             * @description The weight of the document's name in the blended vector, 0 to 1.
-             */
-            filenameWeight: number | string;
-            /** @description What is embedded: `text` (the processed text), `questions`, `summary`. */
-            embeddedFields: string[];
-        };
         /** @description How many documents a cancel reached. */
         IngestionCancelResponse: {
             /**
@@ -5100,8 +4963,8 @@ export interface components {
             forgettingPolicy: string;
             /** @description `shared` or `per_user`. */
             isolation: string;
-            /** @description How items are extracted. */
-            extraction: components["schemas"]["MemoryExtractionDto"];
+            /** @description The extraction template its items are extracted with, as pinned (`name@version`). */
+            extractionTemplate: string;
             /** @description `private` or `workspace`. */
             sharingScope: string;
             /** @description Who created it. */
@@ -5128,30 +4991,6 @@ export interface components {
              * @description When its settings last changed.
              */
             updatedAt: string;
-        };
-        /** @description How a memory's items are extracted. */
-        MemoryExtractionDto: {
-            /**
-             * Format: double
-             * @description The sampling temperature.
-             */
-            temperature: number | string;
-            /** @description The prompts of each extracted type, by type. */
-            prompts: {
-                [key: string]: components["schemas"]["MemoryPromptDto"];
-            };
-        };
-        /** @description How items are extracted (FR-MEM-005). */
-        MemoryExtractionRequest: {
-            /**
-             * Format: double
-             * @description The sampling temperature, from 0 to 1; 0 when left out.
-             */
-            temperature?: null | number | string;
-            /** @description The prompts of each extracted type that differ from its defaults. */
-            prompts?: null | {
-                [key: string]: components["schemas"]["MemoryPromptRequest"];
-            };
         };
         /** @description What forgetting a user removed from one memory (C6.4). */
         MemoryForgetCount: {
@@ -5310,22 +5149,6 @@ export interface components {
              */
             at?: null | string;
         };
-        /** @description The prompts the extraction of one type uses. */
-        MemoryPromptDto: {
-            /** @description What the model is told it does. */
-            systemPrompt: string;
-            /** @description The request with the messages. */
-            userPrompt: string;
-            /** @description Whether they differ from the type's defaults. */
-            custom: boolean;
-        };
-        /** @description The prompts of the extraction of one type; a prompt left out is the type's default. */
-        MemoryPromptRequest: {
-            /** @description What the model is told it does. */
-            systemPrompt?: null | string;
-            /** @description The request with the messages, at `{messages}`. */
-            userPrompt?: null | string;
-        };
         /** @description A memory as it is created or replaced (FR-MEM-001). */
         MemoryRequest: {
             /** @description Its name. */
@@ -5345,7 +5168,12 @@ export interface components {
             sizeLimitBytes?: null | number | string;
             /** @description `shared`, the default, or `per_user`. */
             isolation?: null | string;
-            extraction?: null | components["schemas"]["MemoryExtractionRequest"];
+            /**
+             * @description The extraction template its items are extracted with (L06; C7.1): `name`, `name@version` or
+             *     `name@sha256:…`, pinned when the memory is saved; `builtin/memory-items` when left out. A tenant template
+             *     that extends it carries prompts or a model of its own.
+             */
+            extractionTemplate?: null | string;
             /** @description `private` or `workspace`; a new memory's is private and a memory's own is kept when left out. */
             sharingScope?: null | string;
         };
@@ -5819,18 +5647,6 @@ export interface components {
             speechModel?: null | string;
             /** @description A parser of the catalogue to read every file with, such as `vision.pdf` (FR-PARSE-013); the one each format selects when not given, or when it cannot read the file. */
             parserId?: null | string;
-        };
-        /** @description How a dataset turns its documents into chunks (FR-DS-006): a built-in template with its settings. */
-        ParsingMode: {
-            /** @description The built-in template, such as `general` or `one`. */
-            template: string;
-            /** @description The parser's settings. */
-            parser: components["schemas"]["ParserSettings"];
-            /** @description The chunker's settings. */
-            chunker: components["schemas"]["ChunkerSettings"];
-            /** @description The indexer's settings. */
-            indexer: components["schemas"]["IndexerSettings"];
-            enrichment?: null | components["schemas"]["EnrichmentSettings"];
         };
         PluginInfo: {
             id: string;
@@ -6418,10 +6234,20 @@ export interface components {
             /** @description The document, as JSON. */
             document: unknown;
         };
-        /** @description Copies every record of the search store the hosts use into another (design document 03, section 13.1). */
+        /**
+         * @description Copies every record of the search store the hosts use into another (design document 03, section 13.1); or, with
+         *     bool SearchMigrationRequest.Schema, brings every collection of the store the hosts use to the schema of this build (L03, section 2.1;
+         *     C7.2, `prism-rag admin search migrate --schema`).
+         */
         SearchMigrationRequest: {
-            /** @description The provider key of the store to copy into, such as `qdrant`; its plugin must be enabled. */
-            target: string;
+            /** @description The provider key of the store to copy into, such as `qdrant`; its plugin must be enabled. None with bool SearchMigrationRequest.Schema. */
+            target?: null | string;
+            /**
+             * @description Migrates the schema of the store the hosts use instead of copying it: a store that can add fields in place has them
+             *     added; any other has each collection of an older schema rebuilt under its name from its own records, as an operation
+             *     that carries on where it stopped.
+             */
+            schema?: boolean;
         };
         /** @description A maintenance operation started; follow it at `/rag/v1/operations/{operationId}`. */
         SearchOperationAccepted: {
@@ -6847,28 +6673,6 @@ export interface components {
             exporting: boolean;
             serviceName: string;
         };
-        /** @description A built-in template, as the template catalogue describes it beside the template selector (FR-CHUNK-011). */
-        TemplateCatalogItem: {
-            /** @description The template's id, as a dataset's parsing mode names it. */
-            id: string;
-            /** @description Its name for people. */
-            displayName: string;
-            /** @description What it does with a document. */
-            description: string;
-            /** @description The formats it suits, as file extensions. */
-            formats: string[];
-            /** @description A document it suits, and what becomes of it. */
-            example: string;
-        };
-        /** @description A template as a group holds it. */
-        TemplateDto: {
-            /** @description The kind of artifact. */
-            kind: string;
-            /** @description The rules of every extraction call. */
-            globalRules: null | string;
-            /** @description The compiler's settings. */
-            settings: unknown;
-        };
         /** @description A fault in a template (L04, section 5). */
         TemplateFinding: {
             /** @description The rule's code, `TPL-nnn`. */
@@ -6881,45 +6685,6 @@ export interface components {
             severity?: components["schemas"]["FindingSeverity"];
             /** @description How to fix it, when there is one way. */
             fix?: null | string;
-        };
-        /** @description A template group (FR-KC-001), which a pipeline's Compiler stage names. */
-        TemplateGroupDto: {
-            /**
-             * Format: uuid
-             * @description Its id.
-             */
-            id: string;
-            /** @description Its name. */
-            name: string;
-            /** @description What it is for. */
-            description: null | string;
-            /** @description `private` or `workspace`. */
-            sharingScope: string;
-            /** @description Its templates. */
-            templates: components["schemas"]["TemplateDto"][];
-            /** @description Its creator. */
-            ownerSubject: string;
-            /**
-             * Format: date-time
-             * @description When it was created.
-             */
-            createdAt: string;
-            /**
-             * Format: date-time
-             * @description When it last changed.
-             */
-            updatedAt: string;
-        };
-        /** @description A template group to create, or its settings to replace (FR-KC-001). */
-        TemplateGroupRequest: {
-            /** @description Its name, at most 128 characters. */
-            name: string;
-            /** @description What it is for, at most 2,000 characters. */
-            description?: null | string;
-            /** @description `private`, the default, or `workspace`. */
-            sharingScope?: null | string;
-            /** @description Its templates, at most one of each kind. */
-            templates?: null | components["schemas"]["TemplateRequest"][];
         };
         /** @description The template kinds with their JSON Schemas, and the built-in templates (GET /catalog/templates). */
         TemplateKindsCatalogue: {
@@ -6936,15 +6701,6 @@ export interface components {
             kind: string;
             /** @description Its schema. */
             schema: unknown;
-        };
-        /** @description One template of a group: an artifact kind, the rules every extraction call is given, and the compiler's settings. */
-        TemplateRequest: {
-            /** @description The kind of artifact, one of ArtifactKinds. */
-            kind: string;
-            /** @description Free-text instructions given to every extraction call (FR-KC-003), at most 4,000 characters. */
-            globalRules?: null | string;
-            /** @description The compiler's settings, as its schema describes them. */
-            settings?: unknown;
         };
         /** @description A template with its draft and its versions. */
         TemplateResponse: {
@@ -7337,7 +7093,7 @@ export interface components {
             /** @description Whether retrieval uses it. */
             available?: null | boolean;
         };
-        /** @description A change to a dataset; a field left out is kept. */
+        /** @description A change to a dataset; a field left out is kept. Its templates change with `PUT /datasets/{id}/templates`. */
         UpdateDatasetRequest: {
             /** @description A new name. */
             name?: null | string;
@@ -7354,12 +7110,7 @@ export interface components {
              * @description A new retrieval priority.
              */
             priority?: null | number | string;
-            /** @description A new built-in template; its defaults replace the settings not given with it. */
-            template?: null | string;
-            parser?: null | components["schemas"]["ParserSettings"];
-            chunker?: null | components["schemas"]["ChunkerSettings"];
-            indexer?: null | components["schemas"]["IndexerSettings"];
-            enrichment?: null | components["schemas"]["EnrichmentSettings"];
+            settings?: null | components["schemas"]["DatasetSettings"];
         };
         /** @description A change to a document; a field left out is kept. */
         UpdateDocumentRequest: {
@@ -13613,71 +13364,6 @@ export interface operations {
             };
         };
     };
-    ListParsingModes: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemplateCatalogItem"][];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
     ListQuarantinedUploads: {
         parameters: {
             query?: never;
@@ -17221,408 +16907,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RetrievalComparisonDto"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    ListCompilationTemplateGroups: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemplateGroupDto"][];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    CreateCompilationTemplateGroup: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TemplateGroupRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemplateGroupDto"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    GetCompilationTemplateGroup: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                groupId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemplateGroupDto"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    UpdateCompilationTemplateGroup: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                groupId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TemplateGroupRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemplateGroupDto"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    DeleteCompilationTemplateGroup: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                groupId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    ListBuiltinCompilationTemplates: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BuiltinTemplateDto"][];
                 };
             };
             /** @description Bad Request */

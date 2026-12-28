@@ -30,7 +30,7 @@ public sealed class ClientContractTests(McpHost host) : IClassFixture<McpHost>
             ["Templates"] = () => v1.Templates.GetAsync(cancellationToken: Cancellation),
             ["Skills"] = () => v1.Skills.GetAsync(cancellationToken: Cancellation),
             ["Catalogue"] = () => v1.Catalog.Strategies.GetAsync(cancellationToken: Cancellation),
-            ["Compilation"] = () => v1.CompilationTemplateGroups.GetAsync(cancellationToken: Cancellation),
+            ["Compilation"] = () => v1.Datasets[dataset].Compilation.Status.GetAsync(cancellationToken: Cancellation),
             ["Graph"] = () => v1.Datasets[dataset].Graph.Communities.GetAsync(cancellationToken: Cancellation),
             ["Retrieval"] = () => v1.Retrieval.PostAsync(new RetrievalRequest { Question = "annual leave", Datasets = datasets }, cancellationToken: Cancellation),
             ["Tools"] = () => v1.Tools.GrepChunks.PostAsync(new GrepToolRequest { Datasets = datasets, Pattern = "leave" }, cancellationToken: Cancellation),

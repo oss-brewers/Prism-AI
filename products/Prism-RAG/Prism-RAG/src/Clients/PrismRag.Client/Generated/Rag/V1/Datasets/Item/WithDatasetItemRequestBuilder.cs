@@ -263,7 +263,7 @@ namespace PrismRag.Client.Generated.Rag.V1.Datasets.Item
             return await RequestAdapter.SendAsync<global::PrismRag.Client.Generated.Models.DatasetDto>(requestInfo, global::PrismRag.Client.Generated.Models.DatasetDto.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <returns>A <see cref="global::PrismRag.Client.Generated.Models.DatasetDto"/></returns>
-        /// <param name="body">A change to a dataset; a field left out is kept.</param>
+        /// <param name="body">A change to a dataset; a field left out is kept. Its templates change with `PUT /datasets/{id}/templates`.</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
         /// <exception cref="global::PrismRag.Client.Generated.Models.Problem">When receiving a 400 status code</exception>
@@ -325,7 +325,7 @@ namespace PrismRag.Client.Generated.Rag.V1.Datasets.Item
             return requestInfo;
         }
         /// <returns>A <see cref="RequestInformation"/></returns>
-        /// <param name="body">A change to a dataset; a field left out is kept.</param>
+        /// <param name="body">A change to a dataset; a field left out is kept. Its templates change with `PUT /datasets/{id}/templates`.</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable

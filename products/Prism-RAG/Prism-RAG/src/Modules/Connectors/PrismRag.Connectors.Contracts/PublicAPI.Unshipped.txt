@@ -242,6 +242,7 @@ PrismRag.Connectors.Contracts.SyncRunDto.SyncRunDto(System.Guid Id, System.Guid 
 const PrismRag.Connectors.Contracts.ConnectorErrors.AuthorizationRequired = "data_source.authorization_required" -> string!
 const PrismRag.Connectors.Contracts.ConnectorErrors.ConnectorUnknown = "connector.unknown" -> string!
 const PrismRag.Connectors.Contracts.ConnectorErrors.DataSourceInvalid = "data_source.invalid" -> string!
+const PrismRag.Connectors.Contracts.ConnectorErrors.DataSourceNameTaken = "data_source.name_taken" -> string!
 const PrismRag.Connectors.Contracts.ConnectorErrors.DataSourceNotFound = "data_source.not_found" -> string!
 const PrismRag.Connectors.Contracts.ConnectorErrors.LinkInvalid = "link.invalid" -> string!
 const PrismRag.Connectors.Contracts.ConnectorErrors.LinkNotFound = "link.not_found" -> string!

@@ -2,7 +2,6 @@ using Microsoft.Extensions.Time.Testing;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Search;
 using PrismRag.Ingestion.Contracts;
-using PrismRag.Ingestion.Infrastructure;
 using PrismRag.Ingestion.Maintenance;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Plugins;
@@ -144,7 +143,7 @@ public sealed class SearchSchemaMigrationTests
 
     // Records of three datasets of two tenants in a collection of the old schema: chunks of two generations, a parent, a
     // switched-off chunk, and compiled records of dataset scope (no document) written before the fields existed.
-    private async Task<IReadOnlyList<IndexRecord>> SeedAsync(ISearchIndexProvider store)
+    private static async Task<IReadOnlyList<IndexRecord>> SeedAsync(ISearchIndexProvider store)
     {
         await store.EnsureCollectionAsync(OldSpec, Cancellation);
         var (tenant, other) = (TenantId.New(), TenantId.New());

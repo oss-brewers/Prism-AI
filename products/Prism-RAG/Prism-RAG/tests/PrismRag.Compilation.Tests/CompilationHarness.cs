@@ -13,7 +13,6 @@ using PrismRag.Abstractions.Models;
 using PrismRag.Compilation.Application;
 using PrismRag.Compilation.Contracts;
 using PrismRag.Compilation.Domain;
-using PrismRag.Compilation.Infrastructure;
 using PrismRag.Infrastructure.Migrations.Postgres;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;

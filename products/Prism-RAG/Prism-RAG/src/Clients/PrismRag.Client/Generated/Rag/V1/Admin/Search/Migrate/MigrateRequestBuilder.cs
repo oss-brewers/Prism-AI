@@ -34,7 +34,7 @@ namespace PrismRag.Client.Generated.Rag.V1.Admin.Search.Migrate
         {
         }
         /// <returns>A <see cref="global::PrismRag.Client.Generated.Models.SearchOperationAccepted"/></returns>
-        /// <param name="body">Copies every record of the search store the hosts use into another (design document 03, section 13.1).</param>
+        /// <param name="body">Copies every record of the search store the hosts use into another (design document 03, section 13.1); or, withbool SearchMigrationRequest.Schema, brings every collection of the store the hosts use to the schema of this build (L03, section 2.1;C7.2, `prism-rag admin search migrate --schema`).</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
         /// <exception cref="global::PrismRag.Client.Generated.Models.Problem">When receiving a 400 status code</exception>
@@ -64,7 +64,7 @@ namespace PrismRag.Client.Generated.Rag.V1.Admin.Search.Migrate
             return await RequestAdapter.SendAsync<global::PrismRag.Client.Generated.Models.SearchOperationAccepted>(requestInfo, global::PrismRag.Client.Generated.Models.SearchOperationAccepted.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <returns>A <see cref="RequestInformation"/></returns>
-        /// <param name="body">Copies every record of the search store the hosts use into another (design document 03, section 13.1).</param>
+        /// <param name="body">Copies every record of the search store the hosts use into another (design document 03, section 13.1); or, withbool SearchMigrationRequest.Schema, brings every collection of the store the hosts use to the schema of this build (L03, section 2.1;C7.2, `prism-rag admin search migrate --schema`).</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable

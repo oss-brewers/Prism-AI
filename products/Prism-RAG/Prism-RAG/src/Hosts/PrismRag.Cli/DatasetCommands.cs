@@ -100,9 +100,9 @@ internal static class DatasetCommands
     }
 
     // A built-in method named alone, as the option was written before templates, stands for its built-in template.
-    private static string TemplateReference(string name) => BuiltInMethods.Contains(name) ? "builtin/" + name : name;
+    private static string TemplateReference(string name) => _builtInMethods.Contains(name) ? "builtin/" + name : name;
 
-    private static readonly HashSet<string> BuiltInMethods = new(StringComparer.Ordinal)
+    private static readonly HashSet<string> _builtInMethods = new(StringComparer.Ordinal)
     {
         "general", "qa", "manual", "table", "paper", "book", "laws", "presentation", "picture", "one", "audio", "email", "enriched",
     };

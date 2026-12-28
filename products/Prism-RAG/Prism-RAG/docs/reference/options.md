@@ -392,7 +392,7 @@ Every key the API host, the worker and the migrator read at start-up, with the v
 
 | Key | Values | Default | Description |
 |---|---|---|---|
-| `Prism:Rag:Plugins:Catalogue:queue.postgres:ConnectionString` | text, required | empty | The database: the platform's own, whose migrator created the plugin's tables. The login needs only to read and write rows, as the application role `prismrag_app` can. |
+| `Prism:Rag:Plugins:Catalogue:queue.postgres:ConnectionString` | text, required | empty | The database: the platform's own, whose migrator created the plugin's tables. The login needs only to read and write rows, as the application role `prism_rag_app` can. |
 | `Prism:Rag:Plugins:Catalogue:queue.postgres:EventMaximumDeliveries` | a whole number, 1 to 1000 | `20` | After this many failed deliveries to a subscription, the event is set aside for it. |
 | `Prism:Rag:Plugins:Catalogue:queue.postgres:EventMaximumRetryDelay` | a duration, `[d.]hh:mm:ss` | `00:05:00` | The longest wait between deliveries of an event. |
 | `Prism:Rag:Plugins:Catalogue:queue.postgres:EventRetention` | a duration, `[d.]hh:mm:ss` | `01:00:00` | How long an event delivered to every subscription is kept, for diagnosis. |
@@ -489,7 +489,7 @@ Every key the API host, the worker and the migrator read at start-up, with the v
 
 | Key | Values | Default | Description |
 |---|---|---|---|
-| `Prism:Rag:Plugins:Catalogue:search.postgres:ApplicationRole` | text | `prismrag_app` | The role each transaction takes, which owns no collection and so cannot get past their row-level security. Empty to stay the login's own role, for a login that is the application role. |
+| `Prism:Rag:Plugins:Catalogue:search.postgres:ApplicationRole` | text | `prism_rag_app` | The role each transaction takes, which owns no collection and so cannot get past their row-level security. Empty to stay the login's own role, for a login that is the application role. |
 | `Prism:Rag:Plugins:Catalogue:search.postgres:ConnectionString` | text, required | empty | The database: the platform's own, whose migrator installed the plugin's functions. The login needs only to read and write rows, as the application role can. |
 | `Prism:Rag:Plugins:Catalogue:search.postgres:HnswEfConstruction` | a whole number, 4 to 1000 | `64` | The HNSW parameter `ef_construction` of a new collection: the candidates considered while building. |
 | `Prism:Rag:Plugins:Catalogue:search.postgres:HnswEfSearch` | a whole number, 1 to 1000 | `100` | The HNSW parameter `ef_search`: the candidates a dense search considers. Raised to the K asked for when that is larger. |
@@ -698,7 +698,7 @@ Every key the API host, the worker and the migrator read at start-up, with the v
 | Key | Values | Default | Description |
 |---|---|---|---|
 | `Prism:Rag:Plugins:Leases:Options:Configuration` | text, required | `localhost:6379` | The server, in the client's configuration form, such as `valkey:6379` or `cache:6380,ssl=true`. |
-| `Prism:Rag:Plugins:Leases:Options:ConnectionString` | text, required | empty | The database: the platform's own, whose migrator created the plugin's tables. The login needs only to read and write rows, as the application role `prismrag_app` can. |
+| `Prism:Rag:Plugins:Leases:Options:ConnectionString` | text, required | empty | The database: the platform's own, whose migrator created the plugin's tables. The login needs only to read and write rows, as the application role `prism_rag_app` can. |
 | `Prism:Rag:Plugins:Leases:Options:EventMaximumDeliveries` | a whole number, 1 to 1000 | `20` | After this many failed deliveries to a subscription, the event is set aside for it. |
 | `Prism:Rag:Plugins:Leases:Options:EventMaximumRetryDelay` | a duration, `[d.]hh:mm:ss` | `00:05:00` | The longest wait between deliveries of an event. |
 | `Prism:Rag:Plugins:Leases:Options:EventRetention` | a duration, `[d.]hh:mm:ss` | `01:00:00` | How long an event delivered to every subscription is kept, for diagnosis. |
@@ -729,7 +729,7 @@ Every key the API host, the worker and the migrator read at start-up, with the v
 | `Prism:Rag:Plugins:SearchIndex:Options:ApiKey` | text | none | An admin API key of the service. A secret: keep it in the secret store or the environment, or use `ApiKeyFile`. Without a key, the plugin signs in with the host's Azure identity. |
 | `Prism:Rag:Plugins:SearchIndex:Options:ApiKeyFile` | text | none | A file that holds the API key, such as a mounted secret. |
 | `Prism:Rag:Plugins:SearchIndex:Options:ApiVersion` | text, required | `2025-09-01` | The version of the service's REST interface. The plugin uses what every stable version since 2024-07-01 serves. |
-| `Prism:Rag:Plugins:SearchIndex:Options:ApplicationRole` | text | `prismrag_app` | The role each transaction takes, which owns no collection and so cannot get past their row-level security. Empty to stay the login's own role, for a login that is the application role. |
+| `Prism:Rag:Plugins:SearchIndex:Options:ApplicationRole` | text | `prism_rag_app` | The role each transaction takes, which owns no collection and so cannot get past their row-level security. Empty to stay the login's own role, for a login that is the application role. |
 | `Prism:Rag:Plugins:SearchIndex:Options:CollectionPrefix` | text, required | `prismrag_` | What every collection's name starts with in the connector, before the platform's name. |
 | `Prism:Rag:Plugins:SearchIndex:Options:ConnectionString` | text, required | empty | The database: the platform's own, whose migrator installed the plugin's functions. The login needs only to read and write rows, as the application role can. |
 | `Prism:Rag:Plugins:SearchIndex:Options:Connector` | one of `InMemory`, `Postgres`, `Service` | `InMemory` | The connector the records are kept in. |

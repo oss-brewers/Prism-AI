@@ -1,4 +1,15 @@
 #nullable enable
+PrismRag.Ingestion.Contracts.CollectionSchemaMigration
+PrismRag.Ingestion.Contracts.CollectionSchemaMigration.<Clone>$() -> PrismRag.Ingestion.Contracts.CollectionSchemaMigration!
+PrismRag.Ingestion.Contracts.CollectionSchemaMigration.Collection.get -> string!
+PrismRag.Ingestion.Contracts.CollectionSchemaMigration.Collection.init -> void
+PrismRag.Ingestion.Contracts.CollectionSchemaMigration.CollectionSchemaMigration(string! Collection, string! Mode, long Records) -> void
+PrismRag.Ingestion.Contracts.CollectionSchemaMigration.Deconstruct(out string! Collection, out string! Mode, out long Records) -> void
+PrismRag.Ingestion.Contracts.CollectionSchemaMigration.Equals(PrismRag.Ingestion.Contracts.CollectionSchemaMigration? other) -> bool
+PrismRag.Ingestion.Contracts.CollectionSchemaMigration.Mode.get -> string!
+PrismRag.Ingestion.Contracts.CollectionSchemaMigration.Mode.init -> void
+PrismRag.Ingestion.Contracts.CollectionSchemaMigration.Records.get -> long
+PrismRag.Ingestion.Contracts.CollectionSchemaMigration.Records.init -> void
 PrismRag.Ingestion.Contracts.DatasetVerification
 PrismRag.Ingestion.Contracts.DatasetVerification.<Clone>$() -> PrismRag.Ingestion.Contracts.DatasetVerification!
 PrismRag.Ingestion.Contracts.DatasetVerification.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
@@ -196,10 +207,12 @@ PrismRag.Ingestion.Contracts.ReembedResult.ReembedResult(string! Model, int Dime
 PrismRag.Ingestion.Contracts.SearchMaintenanceErrorCodes
 PrismRag.Ingestion.Contracts.SearchMigrationRequest
 PrismRag.Ingestion.Contracts.SearchMigrationRequest.<Clone>$() -> PrismRag.Ingestion.Contracts.SearchMigrationRequest!
-PrismRag.Ingestion.Contracts.SearchMigrationRequest.Deconstruct(out string! Target) -> void
+PrismRag.Ingestion.Contracts.SearchMigrationRequest.Deconstruct(out string? Target) -> void
 PrismRag.Ingestion.Contracts.SearchMigrationRequest.Equals(PrismRag.Ingestion.Contracts.SearchMigrationRequest? other) -> bool
-PrismRag.Ingestion.Contracts.SearchMigrationRequest.SearchMigrationRequest(string! Target) -> void
-PrismRag.Ingestion.Contracts.SearchMigrationRequest.Target.get -> string!
+PrismRag.Ingestion.Contracts.SearchMigrationRequest.Schema.get -> bool
+PrismRag.Ingestion.Contracts.SearchMigrationRequest.Schema.init -> void
+PrismRag.Ingestion.Contracts.SearchMigrationRequest.SearchMigrationRequest(string? Target = null) -> void
+PrismRag.Ingestion.Contracts.SearchMigrationRequest.Target.get -> string?
 PrismRag.Ingestion.Contracts.SearchMigrationRequest.Target.init -> void
 PrismRag.Ingestion.Contracts.SearchMigrationResult
 PrismRag.Ingestion.Contracts.SearchMigrationResult.<Clone>$() -> PrismRag.Ingestion.Contracts.SearchMigrationResult!
@@ -244,6 +257,15 @@ PrismRag.Ingestion.Contracts.SearchRebuildResult.Equals(PrismRag.Ingestion.Contr
 PrismRag.Ingestion.Contracts.SearchRebuildResult.Removed.get -> int
 PrismRag.Ingestion.Contracts.SearchRebuildResult.Removed.init -> void
 PrismRag.Ingestion.Contracts.SearchRebuildResult.SearchRebuildResult(int Datasets, int Documents, int Busy, int Removed) -> void
+PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult
+PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult.<Clone>$() -> PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult!
+PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult.Collections.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Ingestion.Contracts.CollectionSchemaMigration!>!
+PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult.Collections.init -> void
+PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult.Deconstruct(out string! Store, out System.Collections.Generic.IReadOnlyList<PrismRag.Ingestion.Contracts.CollectionSchemaMigration!>! Collections) -> void
+PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult.Equals(PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult? other) -> bool
+PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult.SearchSchemaMigrationResult(string! Store, System.Collections.Generic.IReadOnlyList<PrismRag.Ingestion.Contracts.CollectionSchemaMigration!>! Collections) -> void
+PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult.Store.get -> string!
+PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult.Store.init -> void
 PrismRag.Ingestion.Contracts.SearchVerificationRequest
 PrismRag.Ingestion.Contracts.SearchVerificationRequest.<Clone>$() -> PrismRag.Ingestion.Contracts.SearchVerificationRequest!
 PrismRag.Ingestion.Contracts.SearchVerificationRequest.Deconstruct(out string! Target, out int Samples) -> void
@@ -290,6 +312,9 @@ PrismRag.Ingestion.Contracts.StorageMigrationResult.Source.init -> void
 PrismRag.Ingestion.Contracts.StorageMigrationResult.StorageMigrationResult(string! Source, string! Target, long Copied, long Skipped, long Bytes) -> void
 PrismRag.Ingestion.Contracts.StorageMigrationResult.Target.get -> string!
 PrismRag.Ingestion.Contracts.StorageMigrationResult.Target.init -> void
+const PrismRag.Ingestion.Contracts.CollectionSchemaMigration.Altered = "altered" -> string!
+const PrismRag.Ingestion.Contracts.CollectionSchemaMigration.Current = "current" -> string!
+const PrismRag.Ingestion.Contracts.CollectionSchemaMigration.Rebuilt = "rebuilt" -> string!
 const PrismRag.Ingestion.Contracts.IngestionDocumentsRequest.MaximumDocuments = 1000 -> int
 const PrismRag.Ingestion.Contracts.IngestionErrorCodes.Invalid = "ingestion.invalid" -> string!
 const PrismRag.Ingestion.Contracts.IngestionErrorCodes.NotRetryable = "ingestion.not_retryable" -> string!
@@ -308,11 +333,15 @@ const PrismRag.Ingestion.Contracts.SearchMaintenanceErrorCodes.StorageSameStore 
 const PrismRag.Ingestion.Contracts.SearchMaintenanceErrorCodes.StorageUnknownTarget = "storage.unknown_target" -> string!
 const PrismRag.Ingestion.Contracts.SearchMaintenanceErrorCodes.UnknownTarget = "search.unknown_target" -> string!
 const PrismRag.Ingestion.Contracts.SearchOperationKinds.Migrate = "search.migrate" -> string!
+const PrismRag.Ingestion.Contracts.SearchOperationKinds.MigrateSchema = "search.migrate_schema" -> string!
 const PrismRag.Ingestion.Contracts.SearchOperationKinds.MigrateStorage = "storage.migrate" -> string!
 const PrismRag.Ingestion.Contracts.SearchOperationKinds.Rebuild = "search.rebuild" -> string!
 const PrismRag.Ingestion.Contracts.SearchOperationKinds.Reembed = "dataset.reembed" -> string!
 const PrismRag.Ingestion.Contracts.SearchOperationKinds.Verify = "search.verify" -> string!
 const PrismRag.Ingestion.Contracts.SearchVerificationRequest.MaximumSamples = 50 -> int
+override PrismRag.Ingestion.Contracts.CollectionSchemaMigration.Equals(object? obj) -> bool
+override PrismRag.Ingestion.Contracts.CollectionSchemaMigration.GetHashCode() -> int
+override PrismRag.Ingestion.Contracts.CollectionSchemaMigration.ToString() -> string!
 override PrismRag.Ingestion.Contracts.DatasetVerification.Equals(object? obj) -> bool
 override PrismRag.Ingestion.Contracts.DatasetVerification.GetHashCode() -> int
 override PrismRag.Ingestion.Contracts.DatasetVerification.ToString() -> string!
@@ -370,6 +399,9 @@ override PrismRag.Ingestion.Contracts.SearchRebuildRequest.ToString() -> string!
 override PrismRag.Ingestion.Contracts.SearchRebuildResult.Equals(object? obj) -> bool
 override PrismRag.Ingestion.Contracts.SearchRebuildResult.GetHashCode() -> int
 override PrismRag.Ingestion.Contracts.SearchRebuildResult.ToString() -> string!
+override PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult.Equals(object? obj) -> bool
+override PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult.GetHashCode() -> int
+override PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult.ToString() -> string!
 override PrismRag.Ingestion.Contracts.SearchVerificationRequest.Equals(object? obj) -> bool
 override PrismRag.Ingestion.Contracts.SearchVerificationRequest.GetHashCode() -> int
 override PrismRag.Ingestion.Contracts.SearchVerificationRequest.ToString() -> string!
@@ -382,6 +414,8 @@ override PrismRag.Ingestion.Contracts.StorageMigrationRequest.ToString() -> stri
 override PrismRag.Ingestion.Contracts.StorageMigrationResult.Equals(object? obj) -> bool
 override PrismRag.Ingestion.Contracts.StorageMigrationResult.GetHashCode() -> int
 override PrismRag.Ingestion.Contracts.StorageMigrationResult.ToString() -> string!
+static PrismRag.Ingestion.Contracts.CollectionSchemaMigration.operator !=(PrismRag.Ingestion.Contracts.CollectionSchemaMigration? left, PrismRag.Ingestion.Contracts.CollectionSchemaMigration? right) -> bool
+static PrismRag.Ingestion.Contracts.CollectionSchemaMigration.operator ==(PrismRag.Ingestion.Contracts.CollectionSchemaMigration? left, PrismRag.Ingestion.Contracts.CollectionSchemaMigration? right) -> bool
 static PrismRag.Ingestion.Contracts.DatasetVerification.operator !=(PrismRag.Ingestion.Contracts.DatasetVerification? left, PrismRag.Ingestion.Contracts.DatasetVerification? right) -> bool
 static PrismRag.Ingestion.Contracts.DatasetVerification.operator ==(PrismRag.Ingestion.Contracts.DatasetVerification? left, PrismRag.Ingestion.Contracts.DatasetVerification? right) -> bool
 static PrismRag.Ingestion.Contracts.DocumentIngested.EventType.get -> string!
@@ -423,6 +457,8 @@ static PrismRag.Ingestion.Contracts.SearchRebuildRequest.operator !=(PrismRag.In
 static PrismRag.Ingestion.Contracts.SearchRebuildRequest.operator ==(PrismRag.Ingestion.Contracts.SearchRebuildRequest? left, PrismRag.Ingestion.Contracts.SearchRebuildRequest? right) -> bool
 static PrismRag.Ingestion.Contracts.SearchRebuildResult.operator !=(PrismRag.Ingestion.Contracts.SearchRebuildResult? left, PrismRag.Ingestion.Contracts.SearchRebuildResult? right) -> bool
 static PrismRag.Ingestion.Contracts.SearchRebuildResult.operator ==(PrismRag.Ingestion.Contracts.SearchRebuildResult? left, PrismRag.Ingestion.Contracts.SearchRebuildResult? right) -> bool
+static PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult.operator !=(PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult? left, PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult? right) -> bool
+static PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult.operator ==(PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult? left, PrismRag.Ingestion.Contracts.SearchSchemaMigrationResult? right) -> bool
 static PrismRag.Ingestion.Contracts.SearchVerificationRequest.operator !=(PrismRag.Ingestion.Contracts.SearchVerificationRequest? left, PrismRag.Ingestion.Contracts.SearchVerificationRequest? right) -> bool
 static PrismRag.Ingestion.Contracts.SearchVerificationRequest.operator ==(PrismRag.Ingestion.Contracts.SearchVerificationRequest? left, PrismRag.Ingestion.Contracts.SearchVerificationRequest? right) -> bool
 static PrismRag.Ingestion.Contracts.SearchVerificationResult.operator !=(PrismRag.Ingestion.Contracts.SearchVerificationResult? left, PrismRag.Ingestion.Contracts.SearchVerificationResult? right) -> bool

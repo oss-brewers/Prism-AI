@@ -1,10 +1,6 @@
-using PrismRag.Abstractions.Access;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using PrismRag.Compilation.Contracts;
 using PrismRag.Compilation.Domain;
-using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Persistence;
 
 namespace PrismRag.Compilation.Infrastructure;

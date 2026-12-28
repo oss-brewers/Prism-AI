@@ -73,7 +73,7 @@ public sealed partial class ComposeFilesAsWrittenTests
     {
         var images = Services(folder, file).Select(service => Text(service.Value, "image")).OfType<string>().Where(DeploymentImages.IsPrismRag).ToArray();
 
-        images.Should().OnlyContain(image => image == $"${{PRISM_RAG_IMAGE_PREFIX:-{DeploymentImages.Prefix}}}/{DeploymentImages.NameOf(image)}:${{PRISM_RAG_VERSION:?set PRISM_RAG_VERSION}}", "an image is ${PRISM_RAG_IMAGE_PREFIX:-…}/<name>:${PRISM_RAG_VERSION}");
+        images.Should().OnlyContain(image => image == $"${{PRISM_RAG_IMAGE_PREFIX:-{DeploymentImages.Prefix}}}/{DeploymentImages.NameOf(image)}:${{PRISM_RAG_VERSION:?set PRISM_RAG_VERSION}}", "an image is the published prefix, its name and the release version");
     }
 
     [Theory]

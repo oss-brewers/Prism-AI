@@ -97,8 +97,6 @@ public static class PrismRagRouteGroupRules
         ["catalog"] = PrismRagRouteGroups.Catalogue,
         ["templates"] = PrismRagRouteGroups.Templates,
         ["skills"] = PrismRagRouteGroups.Skills,
-        ["compilation-template-groups"] = PrismRagRouteGroups.Compilation,
-        ["compilation-templates"] = PrismRagRouteGroups.Compilation,
         ["retrieval"] = PrismRagRouteGroups.Retrieval,
         ["answers"] = PrismRagRouteGroups.Retrieval,
         ["citations"] = PrismRagRouteGroups.Retrieval,

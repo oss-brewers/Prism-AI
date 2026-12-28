@@ -8,12 +8,14 @@ using System;
 namespace PrismRag.Client.Generated.Models
 {
     /// <summary>
-    /// Copies every record of the search store the hosts use into another (design document 03, section 13.1).
+    /// Copies every record of the search store the hosts use into another (design document 03, section 13.1); or, withbool SearchMigrationRequest.Schema, brings every collection of the store the hosts use to the schema of this build (L03, section 2.1;C7.2, `prism-rag admin search migrate --schema`).
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class SearchMigrationRequest : IParsable
     {
-        /// <summary>The provider key of the store to copy into, such as `qdrant`; its plugin must be enabled.</summary>
+        /// <summary>Migrates the schema of the store the hosts use instead of copying it: a store that can add fields in place has themadded; any other has each collection of an older schema rebuilt under its name from its own records, as an operationthat carries on where it stopped.</summary>
+        public bool? Schema { get; set; }
+        /// <summary>The provider key of the store to copy into, such as `qdrant`; its plugin must be enabled. None with bool SearchMigrationRequest.Schema.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? Target { get; set; }
@@ -39,6 +41,7 @@ namespace PrismRag.Client.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "schema", n => { Schema = n.GetBoolValue(); } },
                 { "target", n => { Target = n.GetStringValue(); } },
             };
         }
@@ -49,6 +52,7 @@ namespace PrismRag.Client.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteBoolValue("schema", Schema);
             writer.WriteStringValue("target", Target);
         }
     }

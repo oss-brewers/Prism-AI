@@ -9,7 +9,6 @@ using PrismRag.Client.Generated.Rag.V1.Catalog.Enrichers;
 using PrismRag.Client.Generated.Rag.V1.Catalog.Functions;
 using PrismRag.Client.Generated.Rag.V1.Catalog.Ontologies;
 using PrismRag.Client.Generated.Rag.V1.Catalog.Parsers;
-using PrismRag.Client.Generated.Rag.V1.Catalog.ParsingModes;
 using PrismRag.Client.Generated.Rag.V1.Catalog.Profiles;
 using PrismRag.Client.Generated.Rag.V1.Catalog.Strategies;
 using PrismRag.Client.Generated.Rag.V1.Catalog.Templates;
@@ -59,11 +58,6 @@ namespace PrismRag.Client.Generated.Rag.V1.Catalog
         public global::PrismRag.Client.Generated.Rag.V1.Catalog.Parsers.ParsersRequestBuilder Parsers
         {
             get => new global::PrismRag.Client.Generated.Rag.V1.Catalog.Parsers.ParsersRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The parsingModes property</summary>
-        public global::PrismRag.Client.Generated.Rag.V1.Catalog.ParsingModes.ParsingModesRequestBuilder ParsingModes
-        {
-            get => new global::PrismRag.Client.Generated.Rag.V1.Catalog.ParsingModes.ParsingModesRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The profiles property</summary>
         public global::PrismRag.Client.Generated.Rag.V1.Catalog.Profiles.ProfilesRequestBuilder Profiles

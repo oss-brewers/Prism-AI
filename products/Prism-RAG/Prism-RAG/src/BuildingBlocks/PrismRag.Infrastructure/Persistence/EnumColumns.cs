@@ -16,7 +16,15 @@ public static class StoredEnum
 {
     /// <summary>The stored form of a value, such as <c>storage_bytes</c> for <c>StorageBytes</c>.</summary>
     public static string Name<TEnum>(TEnum value)
-        where TEnum : struct, Enum => StoredEnumConverter<TEnum>.Write(value);
+        where TEnum : struct, Enum => Forms<TEnum>.Names.GetOrAdd(value, static member => SnakeCase.Of(member.ToString()));
+
+    /// <summary>The value of a stored form; the older Pascal-case form reads too.</summary>
+    /// <exception cref="InvalidOperationException">The text is no value of the enumeration.</exception>
+    public static TEnum Parse<TEnum>(string text)
+        where TEnum : struct, Enum =>
+        Forms<TEnum>.Values.TryGetValue(text, out var value) || Forms<TEnum>.Values.TryGetValue(SnakeCase.Of(text), out value)
+            ? value
+            : throw new InvalidOperationException($"'{text}' is not a value of {typeof(TEnum).Name}.");
 
     /// <summary>The converter that stores an enumeration's values in that form.</summary>
     public static ValueConverter ConverterFor(Type enumType)
@@ -26,6 +34,17 @@ public static class StoredEnum
             ? new SharingColumnConverter()
             : (ValueConverter)Activator.CreateInstance(typeof(StoredEnumConverter<>).MakeGenericType(enumType))!;
     }
+
+    // The forms of one enumeration, computed once.
+    private static class Forms<TEnum>
+        where TEnum : struct, Enum
+    {
+        public static readonly ConcurrentDictionary<TEnum, string> Names = new();
+
+        public static readonly Dictionary<string, TEnum> Values = Enum.GetValues<TEnum>()
+            .GroupBy(value => SnakeCase.Of(value.ToString()), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
+    }
 }
 
 /// <summary>Stores an enumeration as the snake-case form of its members' names, and reads it back ignoring case.</summary>
@@ -33,26 +52,11 @@ public static class StoredEnum
 public sealed class StoredEnumConverter<TEnum> : ValueConverter<TEnum, string>
     where TEnum : struct, Enum
 {
-    private static readonly ConcurrentDictionary<TEnum, string> _names = new();
-
-    private static readonly Dictionary<string, TEnum> _values = Enum.GetValues<TEnum>()
-        .GroupBy(value => SnakeCase.Of(value.ToString()), StringComparer.OrdinalIgnoreCase)
-        .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
-
     /// <summary>Creates the converter.</summary>
     public StoredEnumConverter()
-        : base(value => Write(value), text => Read(text))
+        : base(value => StoredEnum.Name(value), text => StoredEnum.Parse<TEnum>(text))
     {
     }
-
-    /// <summary>The stored form of a value.</summary>
-    public static string Write(TEnum value) => _names.GetOrAdd(value, static member => SnakeCase.Of(member.ToString()));
-
-    /// <summary>The value of a stored form; the older Pascal-case form reads too.</summary>
-    public static TEnum Read(string text) =>
-        _values.TryGetValue(text, out var value) || _values.TryGetValue(SnakeCase.Of(text), out value)
-            ? value
-            : throw new InvalidOperationException($"'{text}' is not a value of {typeof(TEnum).Name}.");
 }
 
 /// <summary>Stores a sharing scope as <c>sharing</c> (L02, section 1): <c>private</c> or <c>tenant</c>.</summary>

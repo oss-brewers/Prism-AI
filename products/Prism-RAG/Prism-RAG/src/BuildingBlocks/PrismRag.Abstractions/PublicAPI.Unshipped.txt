@@ -518,23 +518,21 @@ PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Warnings.get -> Syste
 PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Warnings.init -> void
 PrismRag.Abstractions.Documents.DocumentCompilationRequest
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.<Clone>$() -> PrismRag.Abstractions.Documents.DocumentCompilationRequest!
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.ChatModel.get -> string?
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.ChatModel.init -> void
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.Chunks.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>!
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.Chunks.init -> void
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.Dataset.init -> void
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.Deconstruct(out PrismRag.SharedKernel.Ids.TenantId Workspace, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out PrismRag.SharedKernel.Ids.DocumentId Document, out string! DocumentName, out int Generation, out System.Guid TemplateGroup, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Chunks) -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Deconstruct(out PrismRag.SharedKernel.Ids.TenantId Workspace, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out PrismRag.SharedKernel.Ids.DocumentId Document, out string! DocumentName, out int Generation, out string! Template, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Chunks) -> void
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.Document.init -> void
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.DocumentCompilationRequest(PrismRag.SharedKernel.Ids.TenantId Workspace, PrismRag.SharedKernel.Ids.DatasetId Dataset, PrismRag.SharedKernel.Ids.DocumentId Document, string! DocumentName, int Generation, System.Guid TemplateGroup, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Chunks) -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.DocumentCompilationRequest(PrismRag.SharedKernel.Ids.TenantId Workspace, PrismRag.SharedKernel.Ids.DatasetId Dataset, PrismRag.SharedKernel.Ids.DocumentId Document, string! DocumentName, int Generation, string! Template, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Chunks) -> void
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.DocumentName.get -> string!
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.DocumentName.init -> void
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.Equals(PrismRag.Abstractions.Documents.DocumentCompilationRequest? other) -> bool
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.Generation.get -> int
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.Generation.init -> void
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.TemplateGroup.get -> System.Guid
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.TemplateGroup.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Template.get -> string!
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Template.init -> void
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId
 PrismRag.Abstractions.Documents.DocumentCompilationRequest.Workspace.init -> void
 PrismRag.Abstractions.Documents.DocumentInfo
@@ -2873,6 +2871,7 @@ PrismRag.Abstractions.Search.IFilterVisitor<TResult>.VisitOr(PrismRag.Abstractio
 PrismRag.Abstractions.Search.IFilterVisitor<TResult>.VisitRange(PrismRag.Abstractions.Search.RangeFilter! filter) -> TResult
 PrismRag.Abstractions.Search.IFilterVisitor<TResult>.VisitStartsWith(PrismRag.Abstractions.Search.StartsWithFilter! filter) -> TResult
 PrismRag.Abstractions.Search.ISearchIndex
+PrismRag.Abstractions.Search.ISearchIndex.CountScopesAsync(PrismRag.SharedKernel.Ids.TenantId? tenant, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Search.ScopeRecordCount!>!>!
 PrismRag.Abstractions.Search.ISearchIndex.DeleteAsync(PrismRag.Abstractions.Search.IndexScope! scope, PrismRag.Abstractions.Search.Filter! filter, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<long>!
 PrismRag.Abstractions.Search.ISearchIndex.FacetAsync(PrismRag.Abstractions.Search.FacetRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Search.FacetBucket!>!>!
 PrismRag.Abstractions.Search.ISearchIndex.GetAsync(PrismRag.Abstractions.Search.IndexScope! scope, string! recordId, PrismRag.Abstractions.Search.FieldSelection! fields, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Search.IndexRecord?>!
@@ -2887,6 +2886,7 @@ PrismRag.Abstractions.Search.ISearchIndexProvider.EnsureCollectionAsync(PrismRag
 PrismRag.Abstractions.Search.ISearchIndexProvider.GetIndex(PrismRag.Abstractions.Search.CollectionName name) -> PrismRag.Abstractions.Search.ISearchIndex!
 PrismRag.Abstractions.Search.ISearchIndexProvider.GetStatsAsync(PrismRag.Abstractions.Search.CollectionName name, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Search.CollectionStats!>!
 PrismRag.Abstractions.Search.ISearchIndexProvider.Key.get -> string!
+PrismRag.Abstractions.Search.ISearchIndexProvider.ListCollectionsAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Search.CollectionName>!>!
 PrismRag.Abstractions.Search.InFilter
 PrismRag.Abstractions.Search.InFilter.Equals(PrismRag.Abstractions.Search.InFilter? other) -> bool
 PrismRag.Abstractions.Search.InFilter.Field.get -> string!
@@ -3011,7 +3011,19 @@ PrismRag.Abstractions.Search.ScanRequest.OrderBy.init -> void
 PrismRag.Abstractions.Search.ScanRequest.ScanRequest(PrismRag.Abstractions.Search.IndexScope! Scope) -> void
 PrismRag.Abstractions.Search.ScanRequest.Scope.get -> PrismRag.Abstractions.Search.IndexScope!
 PrismRag.Abstractions.Search.ScanRequest.Scope.init -> void
+PrismRag.Abstractions.Search.ScopeRecordCount
+PrismRag.Abstractions.Search.ScopeRecordCount.<Clone>$() -> PrismRag.Abstractions.Search.ScopeRecordCount!
+PrismRag.Abstractions.Search.ScopeRecordCount.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Abstractions.Search.ScopeRecordCount.Dataset.init -> void
+PrismRag.Abstractions.Search.ScopeRecordCount.Deconstruct(out PrismRag.SharedKernel.Ids.TenantId Tenant, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out long Records) -> void
+PrismRag.Abstractions.Search.ScopeRecordCount.Equals(PrismRag.Abstractions.Search.ScopeRecordCount? other) -> bool
+PrismRag.Abstractions.Search.ScopeRecordCount.Records.get -> long
+PrismRag.Abstractions.Search.ScopeRecordCount.Records.init -> void
+PrismRag.Abstractions.Search.ScopeRecordCount.ScopeRecordCount(PrismRag.SharedKernel.Ids.TenantId Tenant, PrismRag.SharedKernel.Ids.DatasetId Dataset, long Records) -> void
+PrismRag.Abstractions.Search.ScopeRecordCount.Tenant.get -> PrismRag.SharedKernel.Ids.TenantId
+PrismRag.Abstractions.Search.ScopeRecordCount.Tenant.init -> void
 PrismRag.Abstractions.Search.SearchCapabilities
+PrismRag.Abstractions.Search.SearchCapabilities.AddFields = 8192 -> PrismRag.Abstractions.Search.SearchCapabilities
 PrismRag.Abstractions.Search.SearchCapabilities.Dense = 2 -> PrismRag.Abstractions.Search.SearchCapabilities
 PrismRag.Abstractions.Search.SearchCapabilities.Facets = 256 -> PrismRag.Abstractions.Search.SearchCapabilities
 PrismRag.Abstractions.Search.SearchCapabilities.FilterPushdown = 64 -> PrismRag.Abstractions.Search.SearchCapabilities
@@ -3376,6 +3388,7 @@ const PrismRag.Abstractions.Search.DocumentAccess.Restricted = "restricted" -> s
 const PrismRag.Abstractions.Search.FusionSpec.DefaultRankConstant = 60 -> int
 const PrismRag.Abstractions.Search.FusionSpec.ReciprocalRankStrategy = "rrf" -> string!
 const PrismRag.Abstractions.Search.FusionSpec.WeightedSumStrategy = "weighted-sum" -> string!
+const PrismRag.Abstractions.Search.IndexFields.AclDocuments = "acl_documents" -> string!
 const PrismRag.Abstractions.Search.IndexFields.AclPrincipals = "acl_principals" -> string!
 const PrismRag.Abstractions.Search.IndexFields.AgentId = "agent_id" -> string!
 const PrismRag.Abstractions.Search.IndexFields.At = "at" -> string!
@@ -3406,7 +3419,6 @@ const PrismRag.Abstractions.Search.IndexFields.SessionId = "session_id" -> strin
 const PrismRag.Abstractions.Search.IndexFields.Share = "priority_share" -> string!
 const PrismRag.Abstractions.Search.IndexFields.SourceDocuments = "source_documents" -> string!
 const PrismRag.Abstractions.Search.IndexFields.SourceUrl = "source_url" -> string!
-const PrismRag.Abstractions.Search.IndexFields.Sparse = "sparse" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Summary = "summary" -> string!
 const PrismRag.Abstractions.Search.IndexFields.TagFeatures = "tag_features" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Tags = "tags" -> string!
@@ -3420,6 +3432,7 @@ const PrismRag.Abstractions.Search.IndexFields.ValidTo = "valid_to" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Vector = "vector" -> string!
 const PrismRag.Abstractions.Search.SearchRequest.DefaultLimit = 64 -> int
 const PrismRag.Abstractions.Search.SearchRequest.MaximumLimit = 1024 -> int
+const PrismRag.Abstractions.Search.SparseQuery.DefaultField = "sparse" -> string!
 override PrismRag.Abstractions.Access.CallerAccess.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Access.CallerAccess.GetHashCode() -> int
 override PrismRag.Abstractions.Access.CallerAccess.ToString() -> string!
@@ -3978,6 +3991,9 @@ override PrismRag.Abstractions.Search.RegexQuery.ToString() -> string!
 override PrismRag.Abstractions.Search.ScanRequest.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Search.ScanRequest.GetHashCode() -> int
 override PrismRag.Abstractions.Search.ScanRequest.ToString() -> string!
+override PrismRag.Abstractions.Search.ScopeRecordCount.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Search.ScopeRecordCount.GetHashCode() -> int
+override PrismRag.Abstractions.Search.ScopeRecordCount.ToString() -> string!
 override PrismRag.Abstractions.Search.SearchHit.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Search.SearchHit.GetHashCode() -> int
 override PrismRag.Abstractions.Search.SearchHit.ToString() -> string!
@@ -4460,6 +4476,7 @@ static PrismRag.Abstractions.Search.AndFilter.operator ==(PrismRag.Abstractions.
 static PrismRag.Abstractions.Search.ChunkCollection.Spec(int dimensions) -> PrismRag.Abstractions.Search.CollectionSpec!
 static PrismRag.Abstractions.Search.CollectionName.Chunks(int dimensions) -> PrismRag.Abstractions.Search.CollectionName
 static PrismRag.Abstractions.Search.CollectionName.Memory(int dimensions) -> PrismRag.Abstractions.Search.CollectionName
+static PrismRag.Abstractions.Search.CollectionName.TryCreate(string? value, out PrismRag.Abstractions.Search.CollectionName name) -> bool
 static PrismRag.Abstractions.Search.CollectionName.operator !=(PrismRag.Abstractions.Search.CollectionName left, PrismRag.Abstractions.Search.CollectionName right) -> bool
 static PrismRag.Abstractions.Search.CollectionName.operator ==(PrismRag.Abstractions.Search.CollectionName left, PrismRag.Abstractions.Search.CollectionName right) -> bool
 static PrismRag.Abstractions.Search.CollectionSpec.operator !=(PrismRag.Abstractions.Search.CollectionSpec? left, PrismRag.Abstractions.Search.CollectionSpec? right) -> bool
@@ -4557,6 +4574,8 @@ static PrismRag.Abstractions.Search.RegexQuery.operator !=(PrismRag.Abstractions
 static PrismRag.Abstractions.Search.RegexQuery.operator ==(PrismRag.Abstractions.Search.RegexQuery? left, PrismRag.Abstractions.Search.RegexQuery? right) -> bool
 static PrismRag.Abstractions.Search.ScanRequest.operator !=(PrismRag.Abstractions.Search.ScanRequest? left, PrismRag.Abstractions.Search.ScanRequest? right) -> bool
 static PrismRag.Abstractions.Search.ScanRequest.operator ==(PrismRag.Abstractions.Search.ScanRequest? left, PrismRag.Abstractions.Search.ScanRequest? right) -> bool
+static PrismRag.Abstractions.Search.ScopeRecordCount.operator !=(PrismRag.Abstractions.Search.ScopeRecordCount? left, PrismRag.Abstractions.Search.ScopeRecordCount? right) -> bool
+static PrismRag.Abstractions.Search.ScopeRecordCount.operator ==(PrismRag.Abstractions.Search.ScopeRecordCount? left, PrismRag.Abstractions.Search.ScopeRecordCount? right) -> bool
 static PrismRag.Abstractions.Search.SearchHit.operator !=(PrismRag.Abstractions.Search.SearchHit? left, PrismRag.Abstractions.Search.SearchHit? right) -> bool
 static PrismRag.Abstractions.Search.SearchHit.operator ==(PrismRag.Abstractions.Search.SearchHit? left, PrismRag.Abstractions.Search.SearchHit? right) -> bool
 static PrismRag.Abstractions.Search.SearchRequest.operator !=(PrismRag.Abstractions.Search.SearchRequest? left, PrismRag.Abstractions.Search.SearchRequest? right) -> bool

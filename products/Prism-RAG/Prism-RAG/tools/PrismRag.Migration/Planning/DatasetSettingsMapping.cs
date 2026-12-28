@@ -295,7 +295,7 @@ internal static class DatasetSettingsMapping
     /// <summary>The name of the tenant template that holds an imported dataset's own settings: <c>import-</c> and its source id.</summary>
     public static string TemplateName(string sourceId)
     {
-        var id = new string([.. sourceId.ToLowerInvariant().Where(char.IsAsciiLetterOrDigit)]);
+        var id = new string([.. sourceId.Where(char.IsAsciiLetterOrDigit).Select(char.ToLowerInvariant)]);
         return "import-" + (id.Length == 0 ? "dataset" : id[..Math.Min(id.Length, 50)]);
     }
 

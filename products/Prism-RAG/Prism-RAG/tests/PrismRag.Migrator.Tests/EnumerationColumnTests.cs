@@ -52,9 +52,9 @@ public sealed class EnumerationColumnTests
         {
             var converter = property.GetTypeMapping().Converter;
             converter.Should().NotBeNull($"{entity.GetTableName()}.{property.Name} is stored as text");
-            converter!.ProviderClrType.Should().Be(typeof(string));
+            converter!.ProviderClrType.Should().Be<string>();
             var stored = Enum.GetValues(Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType).Cast<object>().Select(value => (string)converter.ConvertToProvider(value)!).ToList();
-            stored.Should().OnlyContain(value => value == value.ToLowerInvariant(), $"{entity.GetTableName()}.{property.Name} is in lower case");
+            stored.Should().OnlyContain(value => !value.Any(char.IsUpper), $"{entity.GetTableName()}.{property.Name} is in lower case");
             var column = property.GetColumnName();
             entity.GetCheckConstraints().Should().Contain(check => check.Sql.StartsWith(column + " IN (", StringComparison.Ordinal) && stored.All(value => check.Sql.Contains($"'{value}'", StringComparison.Ordinal)),
                 $"{entity.GetTableName()}.{column} has a check of its values");
@@ -79,7 +79,7 @@ public sealed class EnumerationColumnTests
     {
         StoredEnum.Name(TestKind.StorageBytes).Should().Be("storage_bytes");
         StoredEnum.Name(TestKind.Documents).Should().Be("documents");
-        StoredEnumConverter<TestKind>.Read("StorageBytes").Should().Be(TestKind.StorageBytes, "a value written in the older form still reads");
+        StoredEnum.Parse<TestKind>("StorageBytes").Should().Be(TestKind.StorageBytes, "a value written in the older form still reads");
     }
 
     [Fact]

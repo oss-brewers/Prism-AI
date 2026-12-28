@@ -7,8 +7,6 @@ using PrismRag.Client.Generated.Rag.V1.Answers;
 using PrismRag.Client.Generated.Rag.V1.ApiKeys;
 using PrismRag.Client.Generated.Rag.V1.Catalog;
 using PrismRag.Client.Generated.Rag.V1.CitationsAttribute;
-using PrismRag.Client.Generated.Rag.V1.CompilationTemplateGroups;
-using PrismRag.Client.Generated.Rag.V1.CompilationTemplates;
 using PrismRag.Client.Generated.Rag.V1.Connectors;
 using PrismRag.Client.Generated.Rag.V1.DataSources;
 using PrismRag.Client.Generated.Rag.V1.DataSourcesTest;
@@ -73,16 +71,6 @@ namespace PrismRag.Client.Generated.Rag.V1
         public global::PrismRag.Client.Generated.Rag.V1.CitationsAttribute.CitationsAttributeRequestBuilder CitationsAttribute
         {
             get => new global::PrismRag.Client.Generated.Rag.V1.CitationsAttribute.CitationsAttributeRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The compilationTemplateGroups property</summary>
-        public global::PrismRag.Client.Generated.Rag.V1.CompilationTemplateGroups.CompilationTemplateGroupsRequestBuilder CompilationTemplateGroups
-        {
-            get => new global::PrismRag.Client.Generated.Rag.V1.CompilationTemplateGroups.CompilationTemplateGroupsRequestBuilder(PathParameters, RequestAdapter);
-        }
-        /// <summary>The compilationTemplates property</summary>
-        public global::PrismRag.Client.Generated.Rag.V1.CompilationTemplates.CompilationTemplatesRequestBuilder CompilationTemplates
-        {
-            get => new global::PrismRag.Client.Generated.Rag.V1.CompilationTemplates.CompilationTemplatesRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The connectors property</summary>
         public global::PrismRag.Client.Generated.Rag.V1.Connectors.ConnectorsRequestBuilder Connectors
