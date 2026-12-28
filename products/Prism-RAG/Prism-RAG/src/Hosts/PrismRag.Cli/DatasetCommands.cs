@@ -650,7 +650,7 @@ internal static class DatasetCommands
         /// The id of a resource named by its id or by its name, from a list of them: an array, or a page with
         /// <c>items</c>. The name is matched without regard to case, and must name one resource.
         /// </summary>
-        /// <param name="listPath">The list, such as <c>api/v1/agents?limit=200</c>.</param>
+        /// <param name="listPath">The list, such as <c>rag/v1/datasets?limit=200</c>.</param>
         /// <param name="named">The id or the name.</param>
         /// <param name="noun">The resource in a sentence, such as <c>agent</c>.</param>
         /// <param name="listCommand">The command that lists them, for the guidance.</param>

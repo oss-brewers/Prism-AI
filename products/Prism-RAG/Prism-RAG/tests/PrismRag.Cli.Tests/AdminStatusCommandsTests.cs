@@ -21,8 +21,8 @@ public sealed class AdminStatusCommandsTests
     public async Task Admin_status__shows_the_dependencies_hosts_and_queues_to_a_platform_administrator()
     {
         using var deployment = new ScriptedDeployment()
-            .Json("GET /api/v1/system/info", """{"product":"Prism-RAG","version":"1.0.0","environment":"Production","roles":["api","worker"],"plugins":[{"id":"parsing.text","version":"1.0.0","status":"loaded","health":"healthy"}]}""")
-            .Json("GET /api/v1/admin/status", """{"state":"degraded","dependencies":[{"name":"database","provider":"postgres","state":"healthy","description":"Answers."}],"hosts":[{"hostId":"api-1","kind":"api","version":"1.0.0","state":"up","lastSeenAt":"2026-12-06T10:00:00Z"}],"queues":[{"queue":"ingestion","ready":3,"leased":1,"delayed":0,"deadLettered":2}]}""");
+            .Json("GET /rag/v1/system/info", """{"product":"Prism-RAG","version":"1.0.0","environment":"Production","roles":["api","worker"],"plugins":[{"id":"parsing.text","version":"1.0.0","status":"loaded","health":"healthy"}]}""")
+            .Json("GET /rag/v1/admin/status", """{"state":"degraded","dependencies":[{"name":"database","provider":"postgres","state":"healthy","description":"Answers."}],"hosts":[{"hostId":"api-1","kind":"api","version":"1.0.0","state":"up","lastSeenAt":"2026-12-06T10:00:00Z"}],"queues":[{"queue":"ingestion","ready":3,"leased":1,"delayed":0,"deadLettered":2}]}""");
         using var cli = await deployment.SignedInAsync();
 
         var result = await cli.RunAsync("admin status");
@@ -36,8 +36,8 @@ public sealed class AdminStatusCommandsTests
     public async Task Admin_status__tells_anyone_else_that_the_health_is_for_administrators()
     {
         using var deployment = new ScriptedDeployment()
-            .Json("GET /api/v1/system/info", """{"product":"Prism-RAG","version":"1.0.0","environment":"Production","roles":["api"]}""")
-            .Problem("GET /api/v1/admin/status", HttpStatusCode.Forbidden, "auth.forbidden", "Platform administrators only.");
+            .Json("GET /rag/v1/system/info", """{"product":"Prism-RAG","version":"1.0.0","environment":"Production","roles":["api"]}""")
+            .Problem("GET /rag/v1/admin/status", HttpStatusCode.Forbidden, "auth.forbidden", "Platform administrators only.");
         using var cli = await deployment.SignedInAsync();
 
         var table = await cli.RunAsync("admin status");

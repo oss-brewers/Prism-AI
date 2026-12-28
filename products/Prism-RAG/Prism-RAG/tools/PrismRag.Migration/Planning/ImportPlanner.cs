@@ -97,7 +97,7 @@ internal static class ImportPlanner
             steps.Add(new MemberStep($"member:{membership.Id}", $"{user.Email} in {workspace.Name} ({membership.Id})", workspace.Key, user.Key, user.Email, role));
             if (membership.Role.Equals("owner", StringComparison.OrdinalIgnoreCase))
             {
-                report.Add(FindingKind.Action, "workspace", workspace.Title, $"{user.Email} owned it in the source and is invited as an administrator; once they accept, transfer the workspace to them (POST /api/v1/workspaces/{{id}}/transfer).");
+                report.Add(FindingKind.Action, "workspace", workspace.Title, $"{user.Email} owned it in the source and is invited as an administrator; once they accept, transfer the workspace to them (POST /rag/v1/workspaces/{{id}}/transfer).");
             }
         }
 

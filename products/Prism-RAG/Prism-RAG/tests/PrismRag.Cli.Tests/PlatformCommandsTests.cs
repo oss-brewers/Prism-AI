@@ -23,7 +23,7 @@ public sealed class PlatformCommandsTests
     [Fact]
     public async Task Settings_list_and_get__show_the_value_or_the_default__and_an_unknown_setting_is_refused()
     {
-        using var deployment = new ScriptedDeployment().Json("GET /api/v1/admin/settings", Settings);
+        using var deployment = new ScriptedDeployment().Json("GET /rag/v1/admin/settings", Settings);
         using var cli = await deployment.SignedInAsync();
 
         var table = await cli.RunAsync("admin settings list");
@@ -45,7 +45,7 @@ public sealed class PlatformCommandsTests
     [InlineData("Debug", "\"Debug\"")]
     public async Task Settings_set__sends_a_number_or_a_boolean_as_itself_and_anything_else_as_text(string value, string sent)
     {
-        using var deployment = new ScriptedDeployment().Json("PUT /api/v1/admin/settings/logging.level", string.Empty);
+        using var deployment = new ScriptedDeployment().Json("PUT /rag/v1/admin/settings/logging.level", string.Empty);
         using var cli = await deployment.SignedInAsync();
 
         var result = await cli.RunAsync($"admin settings set logging.level {value}");
@@ -60,13 +60,13 @@ public sealed class PlatformCommandsTests
     public async Task Settings_set_that_answers_the_setting__and_reset__are_shown()
     {
         using var deployment = new ScriptedDeployment()
-            .Json("PUT /api/v1/admin/settings/chat.limit", """{"name":"chat.limit","value":"30"}""")
-            .Json("DELETE /api/v1/admin/settings/chat.limit", string.Empty);
+            .Json("PUT /rag/v1/admin/settings/chat.limit", """{"name":"chat.limit","value":"30"}""")
+            .Json("DELETE /rag/v1/admin/settings/chat.limit", string.Empty);
         using var cli = await deployment.SignedInAsync();
 
         Json(await cli.RunAsync("admin settings set chat.limit 30 -o json")).GetProperty("value").GetString().Should().Be("30");
         (await cli.RunAsync("admin settings reset chat.limit")).Output.Should().Contain("Reset chat.limit to its default.");
-        deployment.Routes.Should().Contain("DELETE /api/v1/admin/settings/chat.limit");
+        deployment.Routes.Should().Contain("DELETE /rag/v1/admin/settings/chat.limit");
     }
 
     [Theory]
@@ -79,7 +79,7 @@ public sealed class PlatformCommandsTests
     [Fact]
     public async Task Plugins_list__shows_each_plugin_with_its_health()
     {
-        using var deployment = new ScriptedDeployment().Json("GET /api/v1/admin/plugins", """[{"id":"parsing.text","version":"1.0.0","kind":"parser","status":"loaded","health":"degraded","configuration":"valid"}]""");
+        using var deployment = new ScriptedDeployment().Json("GET /rag/v1/admin/plugins", """[{"id":"parsing.text","version":"1.0.0","kind":"parser","status":"loaded","health":"degraded","configuration":"valid"}]""");
         using var cli = await deployment.SignedInAsync();
 
         var table = await cli.RunAsync("admin plugins list");
@@ -91,8 +91,8 @@ public sealed class PlatformCommandsTests
     public async Task Jobs_list__filters_by_queue__and_says_when_the_queue_keeps_no_dead_letters()
     {
         using var deployment = new ScriptedDeployment()
-            .Json("GET /api/v1/admin/jobs/dead-letters", """{"supported":false,"items":[]}""")
-            .Json("GET /api/v1/admin/jobs/dead-letters?limit=200&queue=ingestion", """{"supported":true,"items":[{"id":"dl_1","queue":"ingestion","jobType":"ingest","attempts":5,"deadAt":"2026-12-06T10:00:00Z","error":"The parser crashed."}]}""");
+            .Json("GET /rag/v1/admin/jobs/dead-letters", """{"supported":false,"items":[]}""")
+            .Json("GET /rag/v1/admin/jobs/dead-letters?limit=200&queue=ingestion", """{"supported":true,"items":[{"id":"dl_1","queue":"ingestion","jobType":"ingest","attempts":5,"deadAt":"2026-12-06T10:00:00Z","error":"The parser crashed."}]}""");
         using var cli = await deployment.SignedInAsync();
 
         var unsupported = await cli.RunAsync("admin jobs list");
@@ -107,14 +107,14 @@ public sealed class PlatformCommandsTests
     [Fact]
     public async Task Jobs_discard__needs_yes__and_then_deletes_the_dead_letter()
     {
-        using var deployment = new ScriptedDeployment().Json("DELETE /api/v1/admin/jobs/dead-letters/dl_1", string.Empty);
+        using var deployment = new ScriptedDeployment().Json("DELETE /rag/v1/admin/jobs/dead-letters/dl_1", string.Empty);
         using var cli = await deployment.SignedInAsync();
 
         var refused = await cli.RunAsync("admin jobs discard dl_1");
         var discarded = await cli.RunAsync("admin jobs discard dl_1 --yes");
 
         refused.ExitCode.Should().Be(2);
-        deployment.Routes.Should().ContainSingle().Which.Should().Be("DELETE /api/v1/admin/jobs/dead-letters/dl_1");
+        deployment.Routes.Should().ContainSingle().Which.Should().Be("DELETE /rag/v1/admin/jobs/dead-letters/dl_1");
         discarded.Output.Should().Contain("Discarded dl_1.");
     }
 
@@ -127,11 +127,11 @@ public sealed class PlatformCommandsTests
             var configuration = Directory.CreateDirectory(Path.Combine(folder.FullName, "host"));
             await File.WriteAllTextAsync(Path.Combine(configuration.FullName, "appsettings.json"), """{"Prism":{"Rag":{"Mode":"test"}}}""", TestContext.Current.CancellationToken);
             using var deployment = new ScriptedDeployment()
-                .Json("GET /api/v1/system/info", """{"product":"Prism-RAG","version":"1.0.0"}""")
-                .Problem("GET /api/v1/admin/status", HttpStatusCode.Forbidden, "auth.forbidden", "Platform administrators only.")
-                .Json("GET /api/v1/admin/plugins", "[]")
-                .Json("GET /api/v1/admin/settings", Settings)
-                .Json("GET /api/v1/admin/jobs/dead-letters", """{"supported":true,"items":[]}""");
+                .Json("GET /rag/v1/system/info", """{"product":"Prism-RAG","version":"1.0.0"}""")
+                .Problem("GET /rag/v1/admin/status", HttpStatusCode.Forbidden, "auth.forbidden", "Platform administrators only.")
+                .Json("GET /rag/v1/admin/plugins", "[]")
+                .Json("GET /rag/v1/admin/settings", Settings)
+                .Json("GET /rag/v1/admin/jobs/dead-letters", """{"supported":true,"items":[]}""");
             using var cli = await deployment.SignedInAsync(folder.FullName);
             var target = Path.Combine(folder.FullName, "bundle.zip");
 

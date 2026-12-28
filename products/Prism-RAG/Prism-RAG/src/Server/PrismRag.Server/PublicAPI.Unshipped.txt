@@ -1,1 +1,38 @@
 #nullable enable
+PrismRag.Server.PrismRagBuilder
+PrismRag.Server.PrismRagBuilder.Services.get -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+PrismRag.Server.PrismRagBuilder.UseAgenticRetriever<T>() -> PrismRag.Server.PrismRagBuilder!
+PrismRag.Server.PrismRagBuilder.UseAuditSink<T>() -> PrismRag.Server.PrismRagBuilder!
+PrismRag.Server.PrismRagBuilder.UseAuthorizer<T>() -> PrismRag.Server.PrismRagBuilder!
+PrismRag.Server.PrismRagBuilder.UseBearerAndKeyAuthentication() -> PrismRag.Server.PrismRagBuilder!
+PrismRag.Server.PrismRagBuilder.UsePlugins(PrismRag.Infrastructure.Plugins.PluginCatalog? catalog = null) -> PrismRag.Server.PrismRagBuilder!
+PrismRag.Server.PrismRagBuilder.UsePrincipalDirectory<T>() -> PrismRag.Server.PrismRagBuilder!
+PrismRag.Server.PrismRagBuilder.UseSkillScriptRunner<T>() -> PrismRag.Server.PrismRagBuilder!
+PrismRag.Server.PrismRagRouteGroupRules
+PrismRag.Server.PrismRagRouteGroups
+PrismRag.Server.PrismRagRouteGroups.Access = 4096 -> PrismRag.Server.PrismRagRouteGroups
+PrismRag.Server.PrismRagRouteGroups.Administration = 8192 -> PrismRag.Server.PrismRagRouteGroups
+PrismRag.Server.PrismRagRouteGroups.All = PrismRag.Server.PrismRagRouteGroups.Knowledge | PrismRag.Server.PrismRagRouteGroups.Ingestion | PrismRag.Server.PrismRagRouteGroups.Templates | PrismRag.Server.PrismRagRouteGroups.Skills | PrismRag.Server.PrismRagRouteGroups.Catalogue | PrismRag.Server.PrismRagRouteGroups.Compilation | PrismRag.Server.PrismRagRouteGroups.Graph | PrismRag.Server.PrismRagRouteGroups.Retrieval | PrismRag.Server.PrismRagRouteGroups.Tools | PrismRag.Server.PrismRagRouteGroups.Evaluation | PrismRag.Server.PrismRagRouteGroups.Memory | PrismRag.Server.PrismRagRouteGroups.Sources | PrismRag.Server.PrismRagRouteGroups.Access | PrismRag.Server.PrismRagRouteGroups.Administration | PrismRag.Server.PrismRagRouteGroups.External -> PrismRag.Server.PrismRagRouteGroups
+PrismRag.Server.PrismRagRouteGroups.Catalogue = 16 -> PrismRag.Server.PrismRagRouteGroups
+PrismRag.Server.PrismRagRouteGroups.Compilation = 32 -> PrismRag.Server.PrismRagRouteGroups
+PrismRag.Server.PrismRagRouteGroups.Evaluation = 512 -> PrismRag.Server.PrismRagRouteGroups
+PrismRag.Server.PrismRagRouteGroups.External = 16384 -> PrismRag.Server.PrismRagRouteGroups
+PrismRag.Server.PrismRagRouteGroups.Graph = 64 -> PrismRag.Server.PrismRagRouteGroups
+PrismRag.Server.PrismRagRouteGroups.Ingestion = 2 -> PrismRag.Server.PrismRagRouteGroups
+PrismRag.Server.PrismRagRouteGroups.Knowledge = 1 -> PrismRag.Server.PrismRagRouteGroups
+PrismRag.Server.PrismRagRouteGroups.Memory = 1024 -> PrismRag.Server.PrismRagRouteGroups
+PrismRag.Server.PrismRagRouteGroups.None = 0 -> PrismRag.Server.PrismRagRouteGroups
+PrismRag.Server.PrismRagRouteGroups.Retrieval = 128 -> PrismRag.Server.PrismRagRouteGroups
+PrismRag.Server.PrismRagRouteGroups.Skills = 8 -> PrismRag.Server.PrismRagRouteGroups
+PrismRag.Server.PrismRagRouteGroups.Sources = 2048 -> PrismRag.Server.PrismRagRouteGroups
+PrismRag.Server.PrismRagRouteGroups.Templates = 4 -> PrismRag.Server.PrismRagRouteGroups
+PrismRag.Server.PrismRagRouteGroups.Tools = 256 -> PrismRag.Server.PrismRagRouteGroups
+PrismRag.Server.PrismRagServer
+const PrismRag.Server.PrismRagServer.OpenApiDocument = "v1" -> string!
+static PrismRag.Server.PrismRagRouteGroupRules.Of(string? pattern) -> PrismRag.Server.PrismRagRouteGroups
+static PrismRag.Server.PrismRagServer.AddPrismRag(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Action<PrismRag.Server.PrismRagBuilder!>? configure = null) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+static PrismRag.Server.PrismRagServer.AddPrismRagLegacyRoot(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static PrismRag.Server.PrismRagServer.MapPrismRag(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, PrismRag.Server.PrismRagRouteGroups groups = PrismRag.Server.PrismRagRouteGroups.All, string? authorizationPolicy = null) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
+static PrismRag.Server.PrismRagServer.MapPrismRagDescription(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
+static PrismRag.Server.PrismRagServer.MapPrismRagMcp(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! path = "/mcp") -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
+static PrismRag.Server.PrismRagServer.UsePrismRag(this Microsoft.AspNetCore.Builder.WebApplication! app) -> Microsoft.AspNetCore.Builder.WebApplication!

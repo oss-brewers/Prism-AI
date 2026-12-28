@@ -116,8 +116,8 @@ public sealed class CliTemplateTests(PostgresFixture server)
             client.Workspace = user.PersonalTenant;
 
             // The dataset declares the metadata field the extraction fills, which retrieval filters on.
-            using (var read = await client.Http.GetAsync(new Uri($"api/v1/datasets/{datasetId}", UriKind.Relative), TestContext.Current.CancellationToken))
-            using (var patch = new HttpRequestMessage(HttpMethod.Patch, new Uri($"api/v1/datasets/{datasetId}", UriKind.Relative)) { Content = JsonContent.Create(new { enrichment = new { metadataFields = new[] { new { name = "effective", type = "text" } } } }) })
+            using (var read = await client.Http.GetAsync(new Uri($"rag/v1/datasets/{datasetId}", UriKind.Relative), TestContext.Current.CancellationToken))
+            using (var patch = new HttpRequestMessage(HttpMethod.Patch, new Uri($"rag/v1/datasets/{datasetId}", UriKind.Relative)) { Content = JsonContent.Create(new { enrichment = new { metadataFields = new[] { new { name = "effective", type = "text" } } } }) })
             {
                 patch.Headers.IfMatch.Add(read.Headers.ETag!);
                 using var declared = await client.Http.SendAsync(patch, TestContext.Current.CancellationToken);
@@ -139,8 +139,8 @@ public sealed class CliTemplateTests(PostgresFixture server)
                     datasets = new[] { datasetId },
                     settings = new { similarityThreshold = 0.0, metadataFilter = new { mode = "manual", conditions = new[] { new { key = "effective", @operator = "=", value } } } },
                 };
-                using var matching = await client.Http.PostAsJsonAsync(new Uri("api/v1/retrieval", UriKind.Relative), Filter("1 January 2027"), TestContext.Current.CancellationToken);
-                using var other = await client.Http.PostAsJsonAsync(new Uri("api/v1/retrieval", UriKind.Relative), Filter("1 January 2030"), TestContext.Current.CancellationToken);
+                using var matching = await client.Http.PostAsJsonAsync(new Uri("rag/v1/retrieval", UriKind.Relative), Filter("1 January 2027"), TestContext.Current.CancellationToken);
+                using var other = await client.Http.PostAsJsonAsync(new Uri("rag/v1/retrieval", UriKind.Relative), Filter("1 January 2030"), TestContext.Current.CancellationToken);
                 var found = JsonElement.Parse(await matching.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
                 var missed = JsonElement.Parse(await other.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
                 matching.IsSuccessStatusCode.Should().BeTrue(found.ToString());

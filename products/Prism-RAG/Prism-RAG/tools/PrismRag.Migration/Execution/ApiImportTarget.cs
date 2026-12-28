@@ -48,11 +48,11 @@ internal sealed class ApiImportTarget(PrismRagClient client) : IImportTarget
         switch (step)
         {
             case UserStep user:
-                await SendAsync(user.PlatformAdmin ? HttpMethod.Put : HttpMethod.Delete, $"api/v1/admin/users/{target}/platform-admin", null, null, cancellationToken).ConfigureAwait(false);
-                await SendAsync(HttpMethod.Post, $"api/v1/admin/users/{target}/{(user.Active ? "activate" : "deactivate")}", null, null, cancellationToken).ConfigureAwait(false);
+                await SendAsync(user.PlatformAdmin ? HttpMethod.Put : HttpMethod.Delete, $"rag/v1/admin/users/{target}/platform-admin", null, null, cancellationToken).ConfigureAwait(false);
+                await SendAsync(HttpMethod.Post, $"rag/v1/admin/users/{target}/{(user.Active ? "activate" : "deactivate")}", null, null, cancellationToken).ConfigureAwait(false);
                 return true;
             case WorkspaceStep workspace:
-                await SendAsync(HttpMethod.Patch, $"api/v1/workspaces/{target}", new JsonObject { ["name"] = workspace.Name }, null, cancellationToken).ConfigureAwait(false);
+                await SendAsync(HttpMethod.Patch, $"rag/v1/workspaces/{target}", new JsonObject { ["name"] = workspace.Name }, null, cancellationToken).ConfigureAwait(false);
                 return true;
             case ProviderStep provider:
                 var change = new JsonObject { ["baseUrl"] = provider.BaseUrl };
@@ -61,7 +61,7 @@ internal sealed class ApiImportTarget(PrismRagClient client) : IImportTarget
                     change["apiKey"] = key;
                 }
 
-                await SendAsync(HttpMethod.Patch, $"api/v1/provider-instances/{target}", change, context.Resolve(provider.WorkspaceKey), cancellationToken).ConfigureAwait(false);
+                await SendAsync(HttpMethod.Patch, $"rag/v1/provider-instances/{target}", change, context.Resolve(provider.WorkspaceKey), cancellationToken).ConfigureAwait(false);
                 return true;
             case DefaultModelStep defaults:
                 await SetDefaultAsync(defaults, context, cancellationToken).ConfigureAwait(false);
@@ -69,14 +69,14 @@ internal sealed class ApiImportTarget(PrismRagClient client) : IImportTarget
             case DatasetStep dataset:
                 var update = context.WithoutMissingModels(step, dataset.Request, dataset.Uses);
                 update.Remove("embeddingModel");
-                await SendAsync(HttpMethod.Patch, $"api/v1/datasets/{target}", update, context.Resolve(dataset.WorkspaceKey), cancellationToken).ConfigureAwait(false);
+                await SendAsync(HttpMethod.Patch, $"rag/v1/datasets/{target}", update, context.Resolve(dataset.WorkspaceKey), cancellationToken).ConfigureAwait(false);
                 return true;
             case AssistantStep assistant:
-                await SendAsync(HttpMethod.Put, $"api/v1/assistants/{target}", AssistantRequest(assistant, context), context.Resolve(assistant.WorkspaceKey), cancellationToken).ConfigureAwait(false);
+                await SendAsync(HttpMethod.Put, $"rag/v1/assistants/{target}", AssistantRequest(assistant, context), context.Resolve(assistant.WorkspaceKey), cancellationToken).ConfigureAwait(false);
                 return true;
             case AgentStep agent:
                 var canvas = Resolve(agent.Canvas, agent.DatasetKeys, context.Resolve);
-                await SendAsync(HttpMethod.Put, $"api/v1/agents/{target}/draft", new JsonObject { ["canvas"] = canvas }, context.Resolve(agent.WorkspaceKey), cancellationToken).ConfigureAwait(false);
+                await SendAsync(HttpMethod.Put, $"rag/v1/agents/{target}/draft", new JsonObject { ["canvas"] = canvas }, context.Resolve(agent.WorkspaceKey), cancellationToken).ConfigureAwait(false);
                 return true;
             default:
                 // Members, models and documents are not changed by a later run: an invitation is answered by a person,
@@ -97,18 +97,18 @@ internal sealed class ApiImportTarget(PrismRagClient client) : IImportTarget
         };
         try
         {
-            var created = await SendAsync(HttpMethod.Post, "api/v1/admin/users", body, null, cancellationToken).ConfigureAwait(false);
+            var created = await SendAsync(HttpMethod.Post, "rag/v1/admin/users", body, null, cancellationToken).ConfigureAwait(false);
             var id = Text(created?["id"]) ?? throw new ImportTargetException("The deployment made the user without saying its id.");
             if (!step.Active)
             {
-                await SendAsync(HttpMethod.Post, $"api/v1/admin/users/{id}/deactivate", null, null, cancellationToken).ConfigureAwait(false);
+                await SendAsync(HttpMethod.Post, $"rag/v1/admin/users/{id}/deactivate", null, null, cancellationToken).ConfigureAwait(false);
             }
 
             return id;
         }
         catch (ImportTargetException conflict) when (conflict.Status == (int)HttpStatusCode.Conflict)
         {
-            var page = await SendAsync(HttpMethod.Get, $"api/v1/admin/users?search={Uri.EscapeDataString(step.Email)}", null, null, cancellationToken).ConfigureAwait(false);
+            var page = await SendAsync(HttpMethod.Get, $"rag/v1/admin/users?search={Uri.EscapeDataString(step.Email)}", null, null, cancellationToken).ConfigureAwait(false);
             var existing = (page?["items"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(user => string.Equals(Text(user["email"]), step.Email, StringComparison.OrdinalIgnoreCase));
             if (Text(existing?["id"]) is not { } id)
             {
@@ -122,14 +122,14 @@ internal sealed class ApiImportTarget(PrismRagClient client) : IImportTarget
 
     private async Task<string> CreateWorkspaceAsync(WorkspaceStep step, CancellationToken cancellationToken)
     {
-        var created = await SendAsync(HttpMethod.Post, "api/v1/workspaces", new JsonObject { ["name"] = step.Name }, null, cancellationToken).ConfigureAwait(false);
+        var created = await SendAsync(HttpMethod.Post, "rag/v1/workspaces", new JsonObject { ["name"] = step.Name }, null, cancellationToken).ConfigureAwait(false);
         return Text(created?["id"]) ?? throw new ImportTargetException("The deployment made the workspace without saying its id.");
     }
 
     private async Task<string> InviteAsync(MemberStep step, StepContext context, CancellationToken cancellationToken)
     {
         var workspace = context.Resolve(step.WorkspaceKey);
-        _self ??= Text((await SendAsync(HttpMethod.Get, "api/v1/me", null, null, cancellationToken).ConfigureAwait(false))?["email"]) ?? string.Empty;
+        _self ??= Text((await SendAsync(HttpMethod.Get, "rag/v1/me", null, null, cancellationToken).ConfigureAwait(false))?["email"]) ?? string.Empty;
         if (string.Equals(_self, step.Email, StringComparison.OrdinalIgnoreCase))
         {
             context.Report.Add(FindingKind.Note, step.Kind, step.Title, "It is the account that runs the import, which owns the workspace already.");
@@ -138,7 +138,7 @@ internal sealed class ApiImportTarget(PrismRagClient client) : IImportTarget
 
         try
         {
-            var invitation = await SendAsync(HttpMethod.Post, $"api/v1/workspaces/{workspace}/invitations", new JsonObject { ["email"] = step.Email, ["role"] = step.Role }, null, cancellationToken).ConfigureAwait(false);
+            var invitation = await SendAsync(HttpMethod.Post, $"rag/v1/workspaces/{workspace}/invitations", new JsonObject { ["email"] = step.Email, ["role"] = step.Role }, null, cancellationToken).ConfigureAwait(false);
             if (Text(invitation?["link"]) is { Length: > 0 } link)
             {
                 context.Report.Add(FindingKind.Action, step.Kind, step.Title, $"The deployment sends no email: pass this invitation link on to {step.Email} privately: {link}");
@@ -162,7 +162,7 @@ internal sealed class ApiImportTarget(PrismRagClient client) : IImportTarget
         var workspace = context.Resolve(step.WorkspaceKey);
         if (_providers is null)
         {
-            var catalogue = await SendAsync(HttpMethod.Get, "api/v1/model-providers", null, workspace, cancellationToken).ConfigureAwait(false);
+            var catalogue = await SendAsync(HttpMethod.Get, "rag/v1/model-providers", null, workspace, cancellationToken).ConfigureAwait(false);
             _providers = [.. (catalogue as JsonArray ?? []).OfType<JsonObject>().Select(provider => Text(provider["id"])).OfType<string>()];
         }
 
@@ -184,12 +184,12 @@ internal sealed class ApiImportTarget(PrismRagClient client) : IImportTarget
 
         try
         {
-            var created = await SendAsync(HttpMethod.Post, "api/v1/provider-instances", body, workspace, cancellationToken).ConfigureAwait(false);
+            var created = await SendAsync(HttpMethod.Post, "rag/v1/provider-instances", body, workspace, cancellationToken).ConfigureAwait(false);
             return Text(created?["id"]) ?? throw new ImportTargetException("The deployment made the provider instance without saying its id.");
         }
         catch (ImportTargetException conflict) when (conflict.Status == (int)HttpStatusCode.Conflict)
         {
-            var instances = await SendAsync(HttpMethod.Get, "api/v1/provider-instances", null, workspace, cancellationToken).ConfigureAwait(false);
+            var instances = await SendAsync(HttpMethod.Get, "rag/v1/provider-instances", null, workspace, cancellationToken).ConfigureAwait(false);
             var existing = (instances as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(instance => Text(instance["providerId"]) == step.ProviderId && Text(instance["name"]) == step.Name);
             context.Report.Add(FindingKind.Note, step.Kind, step.Title, "The workspace had an instance of this name already; the import uses it.");
             return Text(existing?["id"]) ?? throw new ImportTargetException(conflict.Message, conflict);
@@ -203,7 +203,7 @@ internal sealed class ApiImportTarget(PrismRagClient client) : IImportTarget
         var instance = context.Resolve(step.ProviderKey);
         try
         {
-            var listed = await SendAsync(HttpMethod.Get, $"api/v1/provider-instances/{instance}/models", null, workspace, cancellationToken).ConfigureAwait(false);
+            var listed = await SendAsync(HttpMethod.Get, $"rag/v1/provider-instances/{instance}/models", null, workspace, cancellationToken).ConfigureAwait(false);
             if ((listed as JsonArray ?? []).OfType<JsonObject>().Any(model => Text(model["name"]) == step.Name))
             {
                 return step.Name;
@@ -220,20 +220,20 @@ internal sealed class ApiImportTarget(PrismRagClient client) : IImportTarget
             ["capabilities"] = new JsonArray([.. step.Capabilities.Select(capability => (JsonNode)capability)]),
             ["contextWindow"] = step.ContextWindow,
         };
-        await SendAsync(HttpMethod.Post, $"api/v1/provider-instances/{instance}/models", body, workspace, cancellationToken).ConfigureAwait(false);
+        await SendAsync(HttpMethod.Post, $"rag/v1/provider-instances/{instance}/models", body, workspace, cancellationToken).ConfigureAwait(false);
         return step.Name;
     }
 
     private async Task<string> SetDefaultAsync(DefaultModelStep step, StepContext context, CancellationToken cancellationToken)
     {
-        await SendAsync(HttpMethod.Put, $"api/v1/default-models/{step.Capability}", new JsonObject { ["model"] = step.Reference }, context.Resolve(step.WorkspaceKey), cancellationToken).ConfigureAwait(false);
+        await SendAsync(HttpMethod.Put, $"rag/v1/default-models/{step.Capability}", new JsonObject { ["model"] = step.Reference }, context.Resolve(step.WorkspaceKey), cancellationToken).ConfigureAwait(false);
         return step.Reference;
     }
 
     private async Task<string> CreateDatasetAsync(DatasetStep step, StepContext context, CancellationToken cancellationToken)
     {
         var request = context.WithoutMissingModels(step, step.Request, step.Uses);
-        var created = await SendAsync(HttpMethod.Post, "api/v1/datasets", request, context.Resolve(step.WorkspaceKey), cancellationToken).ConfigureAwait(false);
+        var created = await SendAsync(HttpMethod.Post, "rag/v1/datasets", request, context.Resolve(step.WorkspaceKey), cancellationToken).ConfigureAwait(false);
         return Text(created?["id"]) ?? throw new ImportTargetException("The deployment made the dataset without saying its id.");
     }
 
@@ -271,7 +271,7 @@ internal sealed class ApiImportTarget(PrismRagClient client) : IImportTarget
 
     private async Task<string> CreateAssistantAsync(AssistantStep step, StepContext context, CancellationToken cancellationToken)
     {
-        var created = await SendAsync(HttpMethod.Post, "api/v1/assistants", AssistantRequest(step, context), context.Resolve(step.WorkspaceKey), cancellationToken).ConfigureAwait(false);
+        var created = await SendAsync(HttpMethod.Post, "rag/v1/assistants", AssistantRequest(step, context), context.Resolve(step.WorkspaceKey), cancellationToken).ConfigureAwait(false);
         return Text(created?["id"]) ?? throw new ImportTargetException("The deployment made the assistant without saying its id.");
     }
 
@@ -294,7 +294,7 @@ internal sealed class ApiImportTarget(PrismRagClient client) : IImportTarget
             ["canvas"] = Resolve(step.Canvas, step.DatasetKeys, context.DatasetName),
             ["resources"] = new JsonObject { ["models"] = new JsonArray(), ["datasets"] = new JsonArray(), ["tools"] = new JsonArray(), ["credentials"] = new JsonArray() },
         };
-        var imported = await SendAsync(HttpMethod.Post, "api/v1/agents:import", export, context.Resolve(step.WorkspaceKey), cancellationToken).ConfigureAwait(false);
+        var imported = await SendAsync(HttpMethod.Post, "rag/v1/agents:import", export, context.Resolve(step.WorkspaceKey), cancellationToken).ConfigureAwait(false);
         foreach (var missing in (imported?["missing"] as JsonArray ?? []).OfType<JsonObject>())
         {
             context.Report.Add(FindingKind.Unmapped, step.Kind, step.Title, $"The workspace has no {Text(missing["kind"])} '{Text(missing["name"])}' that the canvas names; choose one in the agent's checklist.");

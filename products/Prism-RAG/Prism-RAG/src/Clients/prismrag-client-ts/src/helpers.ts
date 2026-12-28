@@ -16,53 +16,61 @@ export type Document = Schemas['DocumentDto'];
 /** An ingestion run of a document. */
 export type IngestionRun = Schemas['IngestionRunDto'];
 
-/** The data of an event of a streamed answer. */
-export type CompletionEventData = Schemas['CompletionEvent'];
+/** The question of an answer asked for, with its settings: the datasets, a template, the history and overrides. */
+export type AnswerHttpRequest = Schemas['AnswerHttpRequest'];
 
-/** The settings of an answer asked for, such as the conversation to continue. */
-export type CompletionRequest = Schemas['CompletionRequest'];
+/** A sentence the answer check removed, with why. */
+export type UnsupportedSentence = NonNullable<Schemas['AnswerResponse']['unsupported']>[number];
 
-/** An event of a streamed agent run. */
-export type RunEventData = Schemas['RunEventDto'];
+/**
+ * The data of each event of a streamed answer, by the event's name, as `POST /rag/v1/answers` writes it with
+ * `stream: true`. Nothing of an answer is stored, so a dropped stream is not resumed: ask again.
+ */
+export interface AnswerEventDataMap {
+  /** Retrieval finished: the passages found, those given to the model, and the sources the answer cites by number. */
+  readonly 'retrieval.completed': {
+    readonly strategy: string;
+    readonly completeness: Schemas['Completeness'];
+    readonly identity: Schemas['RetrievalIdentity'] | null;
+    readonly found: number;
+    readonly included: number;
+    readonly sources: Schemas['SourceRef'][];
+  };
+  /** A piece of the model's reasoning, for a model that gives it. */
+  readonly 'reasoning.delta': { readonly text: string };
+  /** A piece of the answer's text, without citation markers. */
+  readonly 'content.delta': { readonly text: string };
+  /** The answer's citations: which spans of its text rest on which sources. */
+  readonly citations: { readonly citations: Schemas['CitationSpan'][] };
+  /** The answer check revised the answer: a client that showed the stream replaces what it showed. */
+  readonly 'answer.revised': {
+    readonly text: string;
+    readonly citations: Schemas['CitationSpan'][];
+    readonly removed: UnsupportedSentence[];
+  };
+  /** The tokens the model read and wrote. */
+  readonly usage: Pick<Schemas['AnswerUsage'], 'inputTokens' | 'outputTokens'>;
+  /** The answer ended: the whole text, its citations and sources, and why the model stopped. */
+  readonly 'answer.completed': {
+    readonly text: string;
+    readonly citations: Schemas['CitationSpan'][];
+    readonly sources: Schemas['SourceRef'][];
+    readonly unsupported: UnsupportedSentence[];
+    readonly completeness: Schemas['Completeness'];
+    /** `stop`, `length`, or `empty` for the dataset's empty response. */
+    readonly finishReason: string;
+  };
+  /** The answer failed after its stream began; nothing of it stands. */
+  readonly error: Schemas['Problem'];
+}
 
-/** The settings of an agent run, such as the session or the values of Begin's form. */
-export type StartRunRequest = Schemas['StartRunRequest'];
+/** The names of the events of a streamed answer. */
+export type AnswerEventName = keyof AnswerEventDataMap;
 
-/** The names of the events of a streamed answer (product document 05, section 4.1). */
-export type AssistantEventName =
-  | 'message.started'
-  | 'retrieval.completed'
-  | 'progress'
-  | 'reasoning.delta'
-  | 'content.delta'
-  | 'citations'
-  | 'usage'
-  | 'message.completed'
-  | 'error';
-
-/** The names of the events of a streamed agent run (product document 05, section 4.2). */
-export type AgentRunEventName =
-  | 'run.started'
-  | 'node.started'
-  | 'node.completed'
-  | 'node.failed'
-  | 'content.delta'
-  | 'reasoning.delta'
-  | 'tool.started'
-  | 'tool.completed'
-  | 'input.requested'
-  | 'approval.requested'
-  | 'attachment'
-  | 'run.suspended'
-  | 'run.completed'
-  | 'run.failed'
-  | 'run.cancelled';
-
-/** An event of a streamed answer, by name; an event a later version adds keeps its name. */
-export type AssistantEvent = ServerEvent<CompletionEventData> & { readonly event: AssistantEventName | (string & {}) };
-
-/** An event of a streamed agent run, by name. */
-export type AgentRunEvent = ServerEvent<RunEventData> & { readonly event: AgentRunEventName | (string & {}) };
+/** An event of a streamed answer; comparing `event` with a name narrows `data` to that event's data. */
+export type AnswerEvent = {
+  readonly [Name in AnswerEventName]: ServerEvent<AnswerEventDataMap[Name]> & { readonly event: Name };
+}[AnswerEventName];
 
 /** How a file is uploaded. */
 export interface UploadOptions {
@@ -128,7 +136,7 @@ export class IngestionFailedError extends Error {
   }
 }
 
-/** The convenience helpers over the typed client: an upload that resumes, a wait for an ingestion, and typed streams. */
+/** The convenience helpers over the typed client: an upload that resumes, a wait for an ingestion, and a typed answer stream. */
 export interface PrismRag {
   /** The typed client of every route. */
   readonly api: PrismRagClient;
@@ -140,17 +148,9 @@ export interface PrismRag {
     /** Resolves with the document when its ingestion succeeded; rejects with an `IngestionFailedError` when it failed. */
     waitForIngestion(datasetId: string, documentId: string, options?: WaitOptions): Promise<Document>;
   };
-  readonly assistants: {
-    /** Asks an assistant and yields the answer's events as they arrive. */
-    ask(
-      assistantId: string,
-      question: string | CompletionRequest,
-      signal?: AbortSignal,
-    ): AsyncGenerator<AssistantEvent>;
-  };
-  readonly agents: {
-    /** Runs an agent and yields the run's events as they arrive. */
-    run(agentId: string, query: string | StartRunRequest, signal?: AbortSignal): AsyncGenerator<AgentRunEvent>;
+  readonly answers: {
+    /** Asks a question of the datasets and yields the answer's events as they arrive. */
+    ask(question: string | AnswerHttpRequest, signal?: AbortSignal): AsyncGenerator<AnswerEvent>;
   };
 }
 
@@ -228,7 +228,7 @@ export function createPrismRag(options: PrismRagClientOptions = {}): PrismRag {
 
   const json = (value: unknown) => JSON.stringify(value);
 
-  // An answer or a run started by a POST is not resumed by sending the POST again.
+  // An answer asked by a POST is not resumed by sending the POST again: nothing of it is stored.
   const streamOptions = { retries: 0, ...(options.fetch ? { fetch: options.fetch } : {}) };
   const segment = encodeURIComponent;
 
@@ -239,7 +239,7 @@ export function createPrismRag(options: PrismRagClientOptions = {}): PrismRag {
     uploadOptions: UploadOptions = {},
   ): Promise<Document> {
     const signal = uploadOptions.signal;
-    const base = `/api/v1/datasets/${segment(datasetId)}/uploads`;
+    const base = `/rag/v1/datasets/${segment(datasetId)}/uploads`;
     const session = uploadOptions.uploadId
       ? await send<Schemas['UploadSessionDto']>(
           'GET',
@@ -317,7 +317,7 @@ export function createPrismRag(options: PrismRagClientOptions = {}): PrismRag {
   ): Promise<Document> {
     const interval = waitOptions.pollInterval ?? 1000;
     const until = waitOptions.timeout === undefined ? undefined : Date.now() + waitOptions.timeout;
-    const dataset = `/api/v1/datasets/${segment(datasetId)}`;
+    const dataset = `/rag/v1/datasets/${segment(datasetId)}`;
     for (;;) {
       const document = await send<Document>(
         'GET',
@@ -356,44 +356,18 @@ export function createPrismRag(options: PrismRagClientOptions = {}): PrismRag {
     }
   }
 
-  async function* ask(
-    assistantId: string,
-    question: string | CompletionRequest,
-    signal?: AbortSignal,
-  ): AsyncGenerator<AssistantEvent> {
+  async function* ask(question: string | AnswerHttpRequest, signal?: AbortSignal): AsyncGenerator<AnswerEvent> {
     const body = typeof question === 'string' ? { question } : question;
-    const post = await request(
-      'POST',
-      `/api/v1/assistants/${segment(assistantId)}/completions`,
-      json({ ...body, stream: true }),
-      'application/json',
-      signal,
-    );
-    yield* streamEvents<CompletionEventData>(post, { ...streamOptions, ...(signal ? { signal } : {}) });
-  }
-
-  async function* run(
-    agentId: string,
-    query: string | StartRunRequest,
-    signal?: AbortSignal,
-  ): AsyncGenerator<AgentRunEvent> {
-    const body = typeof query === 'string' ? { query } : query;
-    const post = await request(
-      'POST',
-      `/api/v1/agents/${segment(agentId)}/runs`,
-      json({ ...body, stream: true }),
-      'application/json',
-      signal,
-    );
-    yield* streamEvents<RunEventData>(post, { ...streamOptions, ...(signal ? { signal } : {}) });
+    const post = await request('POST', '/rag/v1/answers', json({ ...body, stream: true }), 'application/json', signal);
+    // Each event's data is the one its name gives (AnswerEventDataMap), as the server writes it.
+    yield* streamEvents(post, { ...streamOptions, ...(signal ? { signal } : {}) }) as AsyncGenerator<AnswerEvent>;
   }
 
   return {
     api,
     datasets: { upload },
     documents: { waitForIngestion },
-    assistants: { ask },
-    agents: { run },
+    answers: { ask },
   };
 }
 

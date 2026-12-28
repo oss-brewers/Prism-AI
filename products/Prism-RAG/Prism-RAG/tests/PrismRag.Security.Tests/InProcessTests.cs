@@ -7,7 +7,6 @@ using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
-using PrismRag.Testing.Models;
 
 namespace PrismRag.Security.Tests;
 

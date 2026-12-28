@@ -1,7 +1,135 @@
 // Generated from openapi/v1.json by "npm run generate". Do not edit.
 
 export interface paths {
-    "/api/v1/system/info": {
+    "/rag/v1/whoami": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WhoAmI"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rag/v1/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListApiKeys"];
+        put?: never;
+        post: operations["CreateApiKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rag/v1/api-keys/{keyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["RevokeApiKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rag/v1/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["PutGrant"];
+        post?: never;
+        delete: operations["DeleteGrant"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rag/v1/datasets/{datasetId}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListDatasetGrants"];
+        put?: never;
+        post: operations["GrantDataset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rag/v1/datasets/{datasetId}/grants/{grantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["RevokeDatasetGrant"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rag/v1/memories/{memoryId}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListMemoryGrants"];
+        put?: never;
+        post: operations["GrantMemory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rag/v1/memories/{memoryId}/grants/{grantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["RevokeMemoryGrant"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rag/v1/system/info": {
         parameters: {
             query?: never;
             header?: never;
@@ -18,103 +146,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api-keys": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ListApiKeys"];
-        put?: never;
-        post: operations["CreateApiKey"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/api-keys/{keyId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["RevokeApiKey"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/datasets/{datasetId}/grants": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ListDatasetGrants"];
-        put?: never;
-        post: operations["GrantDataset"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/datasets/{datasetId}/grants/{grantId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["RevokeDatasetGrant"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/memories/{memoryId}/grants": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ListMemoryGrants"];
-        put?: never;
-        post: operations["GrantMemory"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/memories/{memoryId}/grants/{grantId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["RevokeMemoryGrant"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/system/providers": {
+    "/rag/v1/system/providers": {
         parameters: {
             query?: never;
             header?: never;
@@ -131,7 +163,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/status": {
+    "/rag/v1/admin/status": {
         parameters: {
             query?: never;
             header?: never;
@@ -147,7 +179,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/plugins": {
+    "/rag/v1/admin/plugins": {
         parameters: {
             query?: never;
             header?: never;
@@ -163,7 +195,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/jobs/dead-letters": {
+    "/rag/v1/admin/jobs/dead-letters": {
         parameters: {
             query?: never;
             header?: never;
@@ -179,7 +211,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/jobs/dead-letters/{deadLetterId}/redrive": {
+    "/rag/v1/admin/jobs/dead-letters/{deadLetterId}/redrive": {
         parameters: {
             query?: never;
             header?: never;
@@ -195,7 +227,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/jobs/dead-letters/{deadLetterId}": {
+    "/rag/v1/admin/jobs/dead-letters/{deadLetterId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -211,7 +243,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/secrets/rotate": {
+    "/rag/v1/admin/secrets/rotate": {
         parameters: {
             query?: never;
             header?: never;
@@ -227,7 +259,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/operations/{operationId}": {
+    "/rag/v1/operations/{operationId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -243,7 +275,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/settings": {
+    "/rag/v1/admin/settings": {
         parameters: {
             query?: never;
             header?: never;
@@ -259,7 +291,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/settings/{name}": {
+    "/rag/v1/admin/settings/{name}": {
         parameters: {
             query?: never;
             header?: never;
@@ -275,7 +307,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/webhook-subscriptions": {
+    "/rag/v1/webhook-subscriptions": {
         parameters: {
             query?: never;
             header?: never;
@@ -291,7 +323,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/webhook-subscriptions/{subscriptionId}": {
+    "/rag/v1/webhook-subscriptions/{subscriptionId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -307,7 +339,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/webhook-subscriptions/{subscriptionId}/deliveries": {
+    "/rag/v1/webhook-subscriptions/{subscriptionId}/deliveries": {
         parameters: {
             query?: never;
             header?: never;
@@ -323,7 +355,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/webhook-subscriptions/{subscriptionId}/deliveries/{deliveryId}:redeliver": {
+    "/rag/v1/webhook-subscriptions/{subscriptionId}/deliveries/{deliveryId}:redeliver": {
         parameters: {
             query?: never;
             header?: never;
@@ -339,7 +371,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/tenants/{tenant}": {
+    "/rag/v1/admin/tenants/{tenant}": {
         parameters: {
             query?: never;
             header?: never;
@@ -355,7 +387,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/tenants/{tenant}:erase": {
+    "/rag/v1/admin/tenants/{tenant}:erase": {
         parameters: {
             query?: never;
             header?: never;
@@ -371,7 +403,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/tenants/{tenant}/limits": {
+    "/rag/v1/admin/tenants/{tenant}/limits": {
         parameters: {
             query?: never;
             header?: never;
@@ -379,7 +411,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["GetTenantLimits"];
-        put?: never;
+        put: operations["ReplaceTenantLimits"];
         post?: never;
         delete?: never;
         options?: never;
@@ -387,7 +419,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/tenants/{tenant}/limits/{kind}": {
+    "/rag/v1/admin/tenants/{tenant}/limits/{kind}": {
         parameters: {
             query?: never;
             header?: never;
@@ -403,7 +435,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/tenants/{tenant}/retention": {
+    "/rag/v1/admin/tenants/{tenant}/retention": {
         parameters: {
             query?: never;
             header?: never;
@@ -419,7 +451,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/tenants/{tenant}/retention/{category}": {
+    "/rag/v1/admin/tenants/{tenant}/retention/{category}": {
         parameters: {
             query?: never;
             header?: never;
@@ -435,7 +467,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/tenants/{tenant}:export": {
+    "/rag/v1/admin/tenants/{tenant}:export": {
         parameters: {
             query?: never;
             header?: never;
@@ -451,7 +483,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/tenants/{tenant}/exports": {
+    "/rag/v1/admin/tenants/{tenant}/exports": {
         parameters: {
             query?: never;
             header?: never;
@@ -467,7 +499,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/tenants/{tenant}/exports/{exportId}": {
+    "/rag/v1/admin/tenants/{tenant}/exports/{exportId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -483,7 +515,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/tenants/{tenant}/exports/{exportId}/download": {
+    "/rag/v1/admin/tenants/{tenant}/exports/{exportId}/download": {
         parameters: {
             query?: never;
             header?: never;
@@ -499,7 +531,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/deletion-check": {
+    "/rag/v1/admin/deletion-check": {
         parameters: {
             query?: never;
             header?: never;
@@ -515,7 +547,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets": {
+    "/rag/v1/datasets": {
         parameters: {
             query?: never;
             header?: never;
@@ -531,7 +563,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}": {
+    "/rag/v1/datasets/{datasetId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -547,7 +579,7 @@ export interface paths {
         patch: operations["UpdateDataset"];
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/tag-source": {
+    "/rag/v1/datasets/{datasetId}/tag-source": {
         parameters: {
             query?: never;
             header?: never;
@@ -563,7 +595,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/tags": {
+    "/rag/v1/datasets/{datasetId}/tags": {
         parameters: {
             query?: never;
             header?: never;
@@ -579,7 +611,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/tags:rename": {
+    "/rag/v1/datasets/{datasetId}/tags:rename": {
         parameters: {
             query?: never;
             header?: never;
@@ -595,7 +627,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/tags:merge": {
+    "/rag/v1/datasets/{datasetId}/tags:merge": {
         parameters: {
             query?: never;
             header?: never;
@@ -611,7 +643,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/tags/{tag}": {
+    "/rag/v1/datasets/{datasetId}/tags/{tag}": {
         parameters: {
             query?: never;
             header?: never;
@@ -627,7 +659,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/stats": {
+    "/rag/v1/datasets/{datasetId}/stats": {
         parameters: {
             query?: never;
             header?: never;
@@ -643,7 +675,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/documents": {
+    "/rag/v1/datasets/{datasetId}/documents": {
         parameters: {
             query?: never;
             header?: never;
@@ -659,7 +691,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/documents:batch": {
+    "/rag/v1/datasets/{datasetId}/documents:batch": {
         parameters: {
             query?: never;
             header?: never;
@@ -675,7 +707,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/documents/{documentId}": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -691,7 +723,7 @@ export interface paths {
         patch: operations["UpdateDocument"];
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/chunks": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/chunks": {
         parameters: {
             query?: never;
             header?: never;
@@ -707,7 +739,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/chunks:batch": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/chunks:batch": {
         parameters: {
             query?: never;
             header?: never;
@@ -723,7 +755,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/chunks/{chunkId}": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/chunks/{chunkId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -739,7 +771,7 @@ export interface paths {
         patch: operations["UpdateChunk"];
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/edits": {
+    "/rag/v1/datasets/{datasetId}/edits": {
         parameters: {
             query?: never;
             header?: never;
@@ -755,7 +787,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/edits": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/edits": {
         parameters: {
             query?: never;
             header?: never;
@@ -771,7 +803,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/parsed": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/parsed": {
         parameters: {
             query?: never;
             header?: never;
@@ -787,7 +819,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/metadata": {
+    "/rag/v1/datasets/{datasetId}/metadata": {
         parameters: {
             query?: never;
             header?: never;
@@ -803,7 +835,7 @@ export interface paths {
         patch: operations["UpdateMetadata"];
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/metadata/fields": {
+    "/rag/v1/datasets/{datasetId}/metadata/fields": {
         parameters: {
             query?: never;
             header?: never;
@@ -819,7 +851,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/metadata/fields/{name}": {
+    "/rag/v1/datasets/{datasetId}/metadata/fields/{name}": {
         parameters: {
             query?: never;
             header?: never;
@@ -835,7 +867,7 @@ export interface paths {
         patch: operations["UpdateMetadataField"];
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/embedding-model:check": {
+    "/rag/v1/datasets/{datasetId}/embedding-model:check": {
         parameters: {
             query?: never;
             header?: never;
@@ -851,7 +883,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/uploads": {
+    "/rag/v1/datasets/{datasetId}/uploads": {
         parameters: {
             query?: never;
             header?: never;
@@ -867,7 +899,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/uploads/{uploadId}": {
+    "/rag/v1/datasets/{datasetId}/uploads/{uploadId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -883,7 +915,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/uploads/{uploadId}/parts/{number}": {
+    "/rag/v1/datasets/{datasetId}/uploads/{uploadId}/parts/{number}": {
         parameters: {
             query?: never;
             header?: never;
@@ -899,7 +931,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/uploads/{uploadId}/complete": {
+    "/rag/v1/datasets/{datasetId}/uploads/{uploadId}/complete": {
         parameters: {
             query?: never;
             header?: never;
@@ -915,7 +947,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/images/{imageId}": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/images/{imageId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -931,7 +963,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/thumbnail": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/thumbnail": {
         parameters: {
             query?: never;
             header?: never;
@@ -947,7 +979,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/templates": {
+    "/rag/v1/datasets/{datasetId}/templates": {
         parameters: {
             query?: never;
             header?: never;
@@ -965,7 +997,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/content": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/content": {
         parameters: {
             query?: never;
             header?: never;
@@ -981,7 +1013,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/documents/{documentId}": {
+    "/rag/v1/documents/{documentId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -997,7 +1029,7 @@ export interface paths {
         patch: operations["UpdateDocumentById"];
         trace?: never;
     };
-    "/api/v1/catalog/parsers": {
+    "/rag/v1/catalog/parsers": {
         parameters: {
             query?: never;
             header?: never;
@@ -1013,7 +1045,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/catalog/parsing-modes": {
+    "/rag/v1/catalog/parsing-modes": {
         parameters: {
             query?: never;
             header?: never;
@@ -1029,7 +1061,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/uploads/quarantine": {
+    "/rag/v1/uploads/quarantine": {
         parameters: {
             query?: never;
             header?: never;
@@ -1045,7 +1077,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/files": {
+    "/rag/v1/files": {
         parameters: {
             query?: never;
             header?: never;
@@ -1061,7 +1093,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/files/{fileId}": {
+    "/rag/v1/files/{fileId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1077,7 +1109,7 @@ export interface paths {
         patch: operations["RenameFile"];
         trace?: never;
     };
-    "/api/v1/files/{fileId}/content": {
+    "/rag/v1/files/{fileId}/content": {
         parameters: {
             query?: never;
             header?: never;
@@ -1093,7 +1125,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/files/{fileId}/preview": {
+    "/rag/v1/files/{fileId}/preview": {
         parameters: {
             query?: never;
             header?: never;
@@ -1109,7 +1141,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/files:import": {
+    "/rag/v1/files:import": {
         parameters: {
             query?: never;
             header?: never;
@@ -1125,7 +1157,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/files:move": {
+    "/rag/v1/files:move": {
         parameters: {
             query?: never;
             header?: never;
@@ -1141,7 +1173,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/files:delete": {
+    "/rag/v1/files:delete": {
         parameters: {
             query?: never;
             header?: never;
@@ -1157,7 +1189,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/files:link": {
+    "/rag/v1/files:link": {
         parameters: {
             query?: never;
             header?: never;
@@ -1173,7 +1205,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/folders": {
+    "/rag/v1/folders": {
         parameters: {
             query?: never;
             header?: never;
@@ -1189,7 +1221,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/folders/{folderId}": {
+    "/rag/v1/folders/{folderId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1205,7 +1237,7 @@ export interface paths {
         patch: operations["RenameFolder"];
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/documents:parse": {
+    "/rag/v1/datasets/{datasetId}/documents:parse": {
         parameters: {
             query?: never;
             header?: never;
@@ -1221,7 +1253,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/documents:reapply": {
+    "/rag/v1/datasets/{datasetId}/documents:reapply": {
         parameters: {
             query?: never;
             header?: never;
@@ -1238,7 +1270,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/documents:cancel": {
+    "/rag/v1/datasets/{datasetId}/documents:cancel": {
         parameters: {
             query?: never;
             header?: never;
@@ -1254,7 +1286,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/documents:retry": {
+    "/rag/v1/datasets/{datasetId}/documents:retry": {
         parameters: {
             query?: never;
             header?: never;
@@ -1270,7 +1302,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/ingestion-runs": {
+    "/rag/v1/datasets/{datasetId}/ingestion-runs": {
         parameters: {
             query?: never;
             header?: never;
@@ -1286,7 +1318,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/events": {
+    "/rag/v1/datasets/{datasetId}/events": {
         parameters: {
             query?: never;
             header?: never;
@@ -1302,7 +1334,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/reembed": {
+    "/rag/v1/datasets/{datasetId}/reembed": {
         parameters: {
             query?: never;
             header?: never;
@@ -1318,7 +1350,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/search/migrate": {
+    "/rag/v1/admin/search/migrate": {
         parameters: {
             query?: never;
             header?: never;
@@ -1334,7 +1366,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/search/verify": {
+    "/rag/v1/admin/search/verify": {
         parameters: {
             query?: never;
             header?: never;
@@ -1350,7 +1382,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/search/rebuild": {
+    "/rag/v1/admin/search/rebuild": {
         parameters: {
             query?: never;
             header?: never;
@@ -1366,7 +1398,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/storage/migrate": {
+    "/rag/v1/admin/storage/migrate": {
         parameters: {
             query?: never;
             header?: never;
@@ -1382,7 +1414,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/ingestion-runs": {
+    "/rag/v1/ingestion-runs": {
         parameters: {
             query?: never;
             header?: never;
@@ -1398,7 +1430,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/ingestion-runs/{runId}": {
+    "/rag/v1/ingestion-runs/{runId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1414,7 +1446,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/retrieval": {
+    "/rag/v1/retrieval": {
         parameters: {
             query?: never;
             header?: never;
@@ -1430,7 +1462,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/answers": {
+    "/rag/v1/answers": {
         parameters: {
             query?: never;
             header?: never;
@@ -1447,7 +1479,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/citations:attribute": {
+    "/rag/v1/citations:attribute": {
         parameters: {
             query?: never;
             header?: never;
@@ -1464,7 +1496,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tools/grep-chunks": {
+    "/rag/v1/tools/grep-chunks": {
         parameters: {
             query?: never;
             header?: never;
@@ -1481,7 +1513,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tools/search-keyword-chunks": {
+    "/rag/v1/tools/search-keyword-chunks": {
         parameters: {
             query?: never;
             header?: never;
@@ -1498,7 +1530,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tools/search-semantic-chunks": {
+    "/rag/v1/tools/search-semantic-chunks": {
         parameters: {
             query?: never;
             header?: never;
@@ -1515,7 +1547,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tools/read-chunks": {
+    "/rag/v1/tools/read-chunks": {
         parameters: {
             query?: never;
             header?: never;
@@ -1532,7 +1564,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tools/search-metadata": {
+    "/rag/v1/tools/search-metadata": {
         parameters: {
             query?: never;
             header?: never;
@@ -1549,7 +1581,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tools/navigate-tree": {
+    "/rag/v1/tools/navigate-tree": {
         parameters: {
             query?: never;
             header?: never;
@@ -1566,7 +1598,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tools/navigate-structure": {
+    "/rag/v1/tools/navigate-structure": {
         parameters: {
             query?: never;
             header?: never;
@@ -1583,7 +1615,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tools/graph-neighbours": {
+    "/rag/v1/tools/graph-neighbours": {
         parameters: {
             query?: never;
             header?: never;
@@ -1600,7 +1632,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/evaluation-sets": {
+    "/rag/v1/datasets/{datasetId}/evaluation-sets": {
         parameters: {
             query?: never;
             header?: never;
@@ -1616,7 +1648,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/evaluation-sets/{setId}": {
+    "/rag/v1/datasets/{datasetId}/evaluation-sets/{setId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1632,7 +1664,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/evaluation-sets/{setId}/runs": {
+    "/rag/v1/datasets/{datasetId}/evaluation-sets/{setId}/runs": {
         parameters: {
             query?: never;
             header?: never;
@@ -1648,7 +1680,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/evaluation-sets/{setId}/runs/{runId}": {
+    "/rag/v1/datasets/{datasetId}/evaluation-sets/{setId}/runs/{runId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1664,7 +1696,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/evaluation-sets/{setId}/comparison": {
+    "/rag/v1/datasets/{datasetId}/evaluation-sets/{setId}/comparison": {
         parameters: {
             query?: never;
             header?: never;
@@ -1680,7 +1712,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/saved-queries": {
+    "/rag/v1/datasets/{datasetId}/saved-queries": {
         parameters: {
             query?: never;
             header?: never;
@@ -1696,7 +1728,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/saved-queries/{queryId}": {
+    "/rag/v1/datasets/{datasetId}/saved-queries/{queryId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1712,7 +1744,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/retrieval/comparison": {
+    "/rag/v1/retrieval/comparison": {
         parameters: {
             query?: never;
             header?: never;
@@ -1728,7 +1760,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/compilation-template-groups": {
+    "/rag/v1/compilation-template-groups": {
         parameters: {
             query?: never;
             header?: never;
@@ -1744,7 +1776,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/compilation-template-groups/{groupId}": {
+    "/rag/v1/compilation-template-groups/{groupId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1760,7 +1792,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/compilation-templates/builtins": {
+    "/rag/v1/compilation-templates/builtins": {
         parameters: {
             query?: never;
             header?: never;
@@ -1776,7 +1808,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/compilation/status": {
+    "/rag/v1/datasets/{datasetId}/compilation/status": {
         parameters: {
             query?: never;
             header?: never;
@@ -1792,7 +1824,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/artifacts:regenerate": {
+    "/rag/v1/datasets/{datasetId}/artifacts:regenerate": {
         parameters: {
             query?: never;
             header?: never;
@@ -1808,7 +1840,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/artifacts": {
+    "/rag/v1/datasets/{datasetId}/artifacts": {
         parameters: {
             query?: never;
             header?: never;
@@ -1824,7 +1856,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/graph/entities": {
+    "/rag/v1/datasets/{datasetId}/graph/entities": {
         parameters: {
             query?: never;
             header?: never;
@@ -1841,7 +1873,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/graph/neighbours": {
+    "/rag/v1/datasets/{datasetId}/graph/neighbours": {
         parameters: {
             query?: never;
             header?: never;
@@ -1858,7 +1890,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/graph/communities": {
+    "/rag/v1/datasets/{datasetId}/graph/communities": {
         parameters: {
             query?: never;
             header?: never;
@@ -1875,7 +1907,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/graph/community": {
+    "/rag/v1/datasets/{datasetId}/graph/community": {
         parameters: {
             query?: never;
             header?: never;
@@ -1892,7 +1924,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/artifacts/graph": {
+    "/rag/v1/datasets/{datasetId}/artifacts/graph": {
         parameters: {
             query?: never;
             header?: never;
@@ -1908,7 +1940,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/artifacts/{artifactId}": {
+    "/rag/v1/datasets/{datasetId}/artifacts/{artifactId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1924,7 +1956,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/navigation": {
+    "/rag/v1/datasets/{datasetId}/navigation": {
         parameters: {
             query?: never;
             header?: never;
@@ -1940,7 +1972,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/navigation/{nodeId}/children": {
+    "/rag/v1/datasets/{datasetId}/navigation/{nodeId}/children": {
         parameters: {
             query?: never;
             header?: never;
@@ -1956,7 +1988,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/skills": {
+    "/rag/v1/datasets/{datasetId}/skills": {
         parameters: {
             query?: never;
             header?: never;
@@ -1972,7 +2004,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/structure": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/structure": {
         parameters: {
             query?: never;
             header?: never;
@@ -1988,7 +2020,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/claims": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/claims": {
         parameters: {
             query?: never;
             header?: never;
@@ -2004,7 +2036,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/memories": {
+    "/rag/v1/memories/users/{subject}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Forgets an end user across every memory of the tenant: their messages and items, and their messages among other users' sources. The user themselves, or a tenant administrator. */
+        delete: operations["ForgetMemoryUser"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rag/v1/memories": {
         parameters: {
             query?: never;
             header?: never;
@@ -2020,7 +2069,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/memories/{memoryId}": {
+    "/rag/v1/memories/{memoryId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2036,7 +2085,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/memories/{memoryId}/messages": {
+    "/rag/v1/memories/{memoryId}/messages": {
         parameters: {
             query?: never;
             header?: never;
@@ -2052,7 +2101,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/memories/{memoryId}/items": {
+    "/rag/v1/memories/{memoryId}/items": {
         parameters: {
             query?: never;
             header?: never;
@@ -2068,7 +2117,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/memories/{memoryId}/items/search": {
+    "/rag/v1/memories/{memoryId}/items/search": {
         parameters: {
             query?: never;
             header?: never;
@@ -2084,7 +2133,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/memories/{memoryId}/items/{itemId}": {
+    "/rag/v1/memories/{memoryId}/items/{itemId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2100,7 +2149,7 @@ export interface paths {
         patch: operations["UpdateMemoryItem"];
         trace?: never;
     };
-    "/api/v1/memories/{memoryId}/items/{itemId}/forget": {
+    "/rag/v1/memories/{memoryId}/items/{itemId}/forget": {
         parameters: {
             query?: never;
             header?: never;
@@ -2116,7 +2165,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/memories/{memoryId}/items/{itemId}/source": {
+    "/rag/v1/memories/{memoryId}/items/{itemId}/source": {
         parameters: {
             query?: never;
             header?: never;
@@ -2132,7 +2181,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/templates": {
+    "/rag/v1/templates": {
         parameters: {
             query?: never;
             header?: never;
@@ -2149,7 +2198,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/templates/{kind}/{name}": {
+    "/rag/v1/templates/{kind}/{name}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2166,7 +2215,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/templates/{kind}/builtin/{name}": {
+    "/rag/v1/templates/{kind}/builtin/{name}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2183,7 +2232,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/templates/{kind}/{name}/versions/{number}": {
+    "/rag/v1/templates/{kind}/{name}/versions/{number}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2200,7 +2249,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/templates/{kind}/builtin/{name}/versions/{number}": {
+    "/rag/v1/templates/{kind}/builtin/{name}/versions/{number}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2217,7 +2266,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/templates/{kind}/{name}/usage": {
+    "/rag/v1/templates/{kind}/{name}/usage": {
         parameters: {
             query?: never;
             header?: never;
@@ -2234,7 +2283,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/templates/{kind}/{name}/draft": {
+    "/rag/v1/templates/{kind}/{name}/draft": {
         parameters: {
             query?: never;
             header?: never;
@@ -2251,7 +2300,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/templates/{kind}/{name}:publish": {
+    "/rag/v1/templates/{kind}/{name}:publish": {
         parameters: {
             query?: never;
             header?: never;
@@ -2268,7 +2317,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/templates/{kind}/{name}:retire": {
+    "/rag/v1/templates/{kind}/{name}:retire": {
         parameters: {
             query?: never;
             header?: never;
@@ -2285,7 +2334,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/templates/{kind}/{name}:restore": {
+    "/rag/v1/templates/{kind}/{name}:restore": {
         parameters: {
             query?: never;
             header?: never;
@@ -2302,7 +2351,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/templates/{kind}/{name}:set-current": {
+    "/rag/v1/templates/{kind}/{name}:set-current": {
         parameters: {
             query?: never;
             header?: never;
@@ -2319,7 +2368,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/templates:validate": {
+    "/rag/v1/templates:validate": {
         parameters: {
             query?: never;
             header?: never;
@@ -2336,7 +2385,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/templates:export": {
+    "/rag/v1/templates:export": {
         parameters: {
             query?: never;
             header?: never;
@@ -2353,7 +2402,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/templates:import": {
+    "/rag/v1/templates:import": {
         parameters: {
             query?: never;
             header?: never;
@@ -2370,7 +2419,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/templates:test": {
+    "/rag/v1/templates:test": {
         parameters: {
             query?: never;
             header?: never;
@@ -2387,7 +2436,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}:apply-profile": {
+    "/rag/v1/datasets/{datasetId}:apply-profile": {
         parameters: {
             query?: never;
             header?: never;
@@ -2404,7 +2453,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/catalog/chunkers": {
+    "/rag/v1/catalog/chunkers": {
         parameters: {
             query?: never;
             header?: never;
@@ -2421,7 +2470,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/catalog/enrichers": {
+    "/rag/v1/catalog/enrichers": {
         parameters: {
             query?: never;
             header?: never;
@@ -2438,7 +2487,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/catalog/compilers": {
+    "/rag/v1/catalog/compilers": {
         parameters: {
             query?: never;
             header?: never;
@@ -2455,7 +2504,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/catalog/templates": {
+    "/rag/v1/catalog/templates": {
         parameters: {
             query?: never;
             header?: never;
@@ -2472,7 +2521,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/catalog/functions": {
+    "/rag/v1/catalog/functions": {
         parameters: {
             query?: never;
             header?: never;
@@ -2489,7 +2538,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/catalog/ontologies": {
+    "/rag/v1/catalog/ontologies": {
         parameters: {
             query?: never;
             header?: never;
@@ -2506,7 +2555,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/catalog/strategies": {
+    "/rag/v1/catalog/strategies": {
         parameters: {
             query?: never;
             header?: never;
@@ -2523,7 +2572,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/catalog/profiles": {
+    "/rag/v1/catalog/profiles": {
         parameters: {
             query?: never;
             header?: never;
@@ -2540,7 +2589,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/catalog/capabilities": {
+    "/rag/v1/catalog/capabilities": {
         parameters: {
             query?: never;
             header?: never;
@@ -2557,7 +2606,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/skills": {
+    "/rag/v1/skills": {
         parameters: {
             query?: never;
             header?: never;
@@ -2574,7 +2623,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/skills/{name}/versions": {
+    "/rag/v1/skills/{name}/versions": {
         parameters: {
             query?: never;
             header?: never;
@@ -2591,7 +2640,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/skills/{name}/versions/{version}": {
+    "/rag/v1/skills/{name}/versions/{version}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2608,7 +2657,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/skills/{name}/versions/{version}/files/{path}": {
+    "/rag/v1/skills/{name}/versions/{version}/files/{path}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2625,7 +2674,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/skills/{name}/versions/{version}/prompt": {
+    "/rag/v1/skills/{name}/versions/{version}/prompt": {
         parameters: {
             query?: never;
             header?: never;
@@ -2642,7 +2691,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/skills/builtin/{name}/versions/{version}": {
+    "/rag/v1/skills/builtin/{name}/versions/{version}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2659,7 +2708,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/skills/builtin/{name}/versions/{version}/files/{path}": {
+    "/rag/v1/skills/builtin/{name}/versions/{version}/files/{path}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2676,7 +2725,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/skills/builtin/{name}/versions/{version}/prompt": {
+    "/rag/v1/skills/builtin/{name}/versions/{version}/prompt": {
         parameters: {
             query?: never;
             header?: never;
@@ -2693,7 +2742,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/connectors": {
+    "/rag/v1/connectors": {
         parameters: {
             query?: never;
             header?: never;
@@ -2709,7 +2758,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-sources": {
+    "/rag/v1/data-sources": {
         parameters: {
             query?: never;
             header?: never;
@@ -2725,7 +2774,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-sources/{dataSourceId}": {
+    "/rag/v1/data-sources/{dataSourceId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2741,7 +2790,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-sources/{dataSourceId}:test": {
+    "/rag/v1/data-sources/{dataSourceId}:test": {
         parameters: {
             query?: never;
             header?: never;
@@ -2757,7 +2806,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-sources/{dataSourceId}:pause": {
+    "/rag/v1/data-sources/{dataSourceId}:pause": {
         parameters: {
             query?: never;
             header?: never;
@@ -2773,7 +2822,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-sources/{dataSourceId}:resume": {
+    "/rag/v1/data-sources/{dataSourceId}:resume": {
         parameters: {
             query?: never;
             header?: never;
@@ -2789,7 +2838,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-sources/{dataSourceId}/oauth/start": {
+    "/rag/v1/data-sources/{dataSourceId}/oauth/start": {
         parameters: {
             query?: never;
             header?: never;
@@ -2805,7 +2854,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-sources/{dataSourceId}/links": {
+    "/rag/v1/data-sources/{dataSourceId}/links": {
         parameters: {
             query?: never;
             header?: never;
@@ -2821,7 +2870,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-sources/{dataSourceId}/links/{linkId}": {
+    "/rag/v1/data-sources/{dataSourceId}/links/{linkId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2837,7 +2886,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-sources/{dataSourceId}/links/{linkId}:sync": {
+    "/rag/v1/data-sources/{dataSourceId}/links/{linkId}:sync": {
         parameters: {
             query?: never;
             header?: never;
@@ -2853,7 +2902,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-sources/{dataSourceId}/links/{linkId}:resume": {
+    "/rag/v1/data-sources/{dataSourceId}/links/{linkId}:resume": {
         parameters: {
             query?: never;
             header?: never;
@@ -2869,7 +2918,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-sources/{dataSourceId}/links/{linkId}:rebuild": {
+    "/rag/v1/data-sources/{dataSourceId}/links/{linkId}:rebuild": {
         parameters: {
             query?: never;
             header?: never;
@@ -2885,7 +2934,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-sources/{dataSourceId}/links/{linkId}:sync-permissions": {
+    "/rag/v1/data-sources/{dataSourceId}/links/{linkId}:sync-permissions": {
         parameters: {
             query?: never;
             header?: never;
@@ -2901,7 +2950,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-sources/{dataSourceId}/links/{linkId}:prune": {
+    "/rag/v1/data-sources/{dataSourceId}/links/{linkId}:prune": {
         parameters: {
             query?: never;
             header?: never;
@@ -2917,7 +2966,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-sources/{dataSourceId}/links/{linkId}:confirm-prune": {
+    "/rag/v1/data-sources/{dataSourceId}/links/{linkId}:confirm-prune": {
         parameters: {
             query?: never;
             header?: never;
@@ -2933,7 +2982,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-sources/{dataSourceId}/links/{linkId}/runs": {
+    "/rag/v1/data-sources/{dataSourceId}/links/{linkId}/runs": {
         parameters: {
             query?: never;
             header?: never;
@@ -2949,7 +2998,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-sources/{dataSourceId}/runs": {
+    "/rag/v1/data-sources/{dataSourceId}/runs": {
         parameters: {
             query?: never;
             header?: never;
@@ -2965,7 +3014,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-sources:test": {
+    "/rag/v1/data-sources:test": {
         parameters: {
             query?: never;
             header?: never;
@@ -2981,7 +3030,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{datasetId}/data-sources": {
+    "/rag/v1/datasets/{datasetId}/data-sources": {
         parameters: {
             query?: never;
             header?: never;
@@ -2997,7 +3046,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/oauth/callback/{connector}": {
+    "/rag/v1/oauth/callback/{connector}": {
         parameters: {
             query?: never;
             header?: never;
@@ -3258,6 +3307,10 @@ export interface components {
              * @description When it was made.
              */
             createdAt: string;
+            /** @description The tenant-wide permissions the key reaches, in the suite form. */
+            permissions?: string[];
+            /** @description The subject who made the key. */
+            createdBy?: null | string;
         };
         /** @description A template a profile's application uses: the profile's own, or a tenant template that extends it with the parameters' values. */
         AppliedTemplate: {
@@ -3664,12 +3717,12 @@ export interface components {
             /** @description The JSON schema of its settings. */
             configSchema: unknown;
         };
-        /** @description A key to make. */
+        /** @description A key to make (L10, section 5): with permissions, or with the older scopes; one of the two. */
         CreateApiKeyRequest: {
             /** @description Its name, at most 100 characters. */
             name: string;
-            /** @description What it may do: `datasets:read`, `datasets:write` or `admin`. */
-            scopes: string[];
+            /** @description The older form of what it may do: `datasets:read`, `datasets:write`, `agents:run` or `admin`. */
+            scopes?: null | string[];
             /**
              * Format: date-time
              * @description When it expires; never when not given.
@@ -3677,13 +3730,19 @@ export interface components {
             expiresAt?: null | string;
             /** @description The resources it is limited to, as `kind:id`. */
             resourceScope?: null | string[];
+            /** @description What it may do, as tenant-wide permissions in either form (`rag.knowledge.read` or `knowledge.read_all`). */
+            permissions?: null | string[];
+            /** @description The datasets it is limited to. */
+            datasetScope?: null | string[];
         };
         /** @description A key just made: the one time its secret is shown. */
         CreatedApiKeyResponse: {
             /** @description The key. */
             key: components["schemas"]["ApiKeyResponse"];
-            /** @description The whole key, which the caller sends as `Authorization: Bearer`. */
+            /** @description The whole key, `prk_…`, which the caller sends as `Authorization: Bearer`. */
             secret: string;
+            /** @description The whole key, as L10 names it; the same as string CreatedApiKeyResponse.Secret. */
+            value?: string;
         };
         /** @description A new dataset; a field left out takes its default. */
         CreateDatasetRequest: {
@@ -3749,7 +3808,7 @@ export interface components {
             /** @description Who in the workspace sees it: `private` or `workspace`. */
             sharingScope: string;
             /** @description The user who created it. */
-            ownerUserId: string;
+            ownerSubject: string;
             /** @description Its embedding model, `model@instance@provider`. */
             embeddingModel: string;
             /**
@@ -3946,7 +4005,7 @@ export interface components {
         };
         /** @description Derived data of a deleted thing that is still there. */
         DeletionRemnant: {
-            /** @description Where: `database`, `index`, `blobs` or a module's own store. */
+            /** @description Where: `database`, `index`, `blobs`, `secrets` or a module's own store. */
             store: string;
             /** @description What holds it: a table and column, a collection, a prefix. */
             location: string;
@@ -3958,12 +4017,12 @@ export interface components {
         };
         /** @description The report of a deletion check. */
         DeletionReportResponse: {
-            /** @description `document`, `dataset` or `workspace`. */
+            /** @description `document`, `dataset` or `tenant`. */
             kind: string;
             /** @description What was checked. */
             id: string;
-            /** @description Its workspace. */
-            workspace: string;
+            /** @description Its tenant. */
+            tenant: components["schemas"]["TenantId"];
             /** @description True when nothing remains. */
             complete: boolean;
             /** @description What remains. */
@@ -4506,6 +4565,22 @@ export interface components {
             /** @description `constant`, `linear` or `heavy`. */
             cost: string;
         };
+        /** @description The body of `PUT /grants` (L10, section 5): a role on a resource for a principal; granting again changes the role. */
+        GrantRequest: {
+            /** @description The resource. */
+            resource: components["schemas"]["GrantResource"];
+            /** @description `user:&lt;subject&gt;` or `group:&lt;group&gt;`, as the identity provider's tokens name them. */
+            principal: string;
+            /** @description `reader`, `editor` or `owner`. */
+            role: string;
+        };
+        /** @description A resource that takes grants, by its kind and id. */
+        GrantResource: {
+            /** @description `dataset` or `memory`. */
+            kind: string;
+            /** @description The resource's id. */
+            id: string;
+        };
         /** @description A community of a dataset's graph: entities found together, with its report (L07, section 3.4; C5.6). */
         GraphCommunity: {
             /** @description Its dataset. */
@@ -5030,7 +5105,7 @@ export interface components {
             /** @description `private` or `workspace`. */
             sharingScope: string;
             /** @description Who created it. */
-            ownerUserId: string;
+            ownerSubject: string;
             /** @description Whether it holds messages, which fixes its embedding model and types. */
             locked: boolean;
             /**
@@ -5077,6 +5152,39 @@ export interface components {
             prompts?: null | {
                 [key: string]: components["schemas"]["MemoryPromptRequest"];
             };
+        };
+        /** @description What forgetting a user removed from one memory (C6.4). */
+        MemoryForgetCount: {
+            /**
+             * Format: uuid
+             * @description The memory.
+             */
+            id: string;
+            /** @description Its name. */
+            name: string;
+            /**
+             * Format: int32
+             * @description The user's messages removed.
+             */
+            messages: number | string;
+            /**
+             * Format: int32
+             * @description The items removed: the user's, and other users' left with no source in a memory that is not shared.
+             */
+            items: number | string;
+        };
+        /** @description The totals of forgetting a user. */
+        MemoryForgetTotal: {
+            /**
+             * Format: int32
+             * @description The messages removed.
+             */
+            messages: number | string;
+            /**
+             * Format: int32
+             * @description The items removed.
+             */
+            items: number | string;
         };
         /** @description An item of a memory (FR-MEM-008). */
         MemoryItemDto: {
@@ -5767,6 +5875,8 @@ export interface components {
             /** @description The stable code of the error; see x-error-codes. */
             code?: string;
             traceId?: string;
+            /** @description Whether the same request may succeed later. */
+            retryable?: boolean;
             /** @description The messages by field, for a validation error. */
             errors?: {
                 [key: string]: string[];
@@ -5879,7 +5989,7 @@ export interface components {
             /** @description How it arrived: `upload`, `file`, `import` or `connector`. */
             source: string;
             /** @description Who uploaded it, when a person did. */
-            uploadedBy: string;
+            uploadedBy: null | string;
             /**
              * Format: date-time
              * @description When it was quarantined.
@@ -6070,7 +6180,7 @@ export interface components {
             resourceId: string;
             /** @description `user` or `group`. */
             principalKind: string;
-            /** @description The user's or the group's id. */
+            /** @description The user's subject or the group's name, as the identity provider's tokens name them. */
             principalId: string;
             /** @description `viewer`, `editor` or `admin`. */
             role: string;
@@ -6079,14 +6189,16 @@ export interface components {
              * @description When it was granted.
              */
             createdAt: string;
+            /** @description The principal as L09 writes it: `user:&lt;subject&gt;` or `group:&lt;group&gt;`. */
+            principal?: null | string;
         };
         /** @description A grant to make, or to change when the principal holds one on the resource already. */
         ResourceGrantRequest: {
             /** @description `user` or `group`. */
             principalKind: string;
-            /** @description The user's or the group's id. */
+            /** @description The user's subject or the group's name. */
             principalId: string;
-            /** @description `viewer`, `editor` or `admin`. */
+            /** @description `reader`, `editor` or `owner` (or the older `viewer`, `editor` or `admin`). */
             role: string;
         };
         /** @description A retention setting as a workspace sees it. */
@@ -6311,7 +6423,7 @@ export interface components {
             /** @description The provider key of the store to copy into, such as `qdrant`; its plugin must be enabled. */
             target: string;
         };
-        /** @description A maintenance operation started; follow it at `/api/v1/operations/{operationId}`. */
+        /** @description A maintenance operation started; follow it at `/rag/v1/operations/{operationId}`. */
         SearchOperationAccepted: {
             /**
              * Format: uuid
@@ -6382,6 +6494,42 @@ export interface components {
         SetSettingRequest: {
             /** @description The value, as JSON (a number, a string, a boolean…). */
             value: unknown;
+        };
+        /**
+         * @description A tenant's own limits, as `PUT /admin/tenants/{tenant}/limits` replaces them: a kind given is stored as the
+         *     tenant's limit; a kind left out has no row, so the defaults apply to it.
+         */
+        SetTenantLimitsRequest: {
+            /**
+             * Format: int64
+             * @description The documents of its datasets.
+             */
+            documents?: null | number | string;
+            /**
+             * Format: int64
+             * @description The bytes of its stored content.
+             */
+            storageBytes?: null | number | string;
+            /**
+             * Format: int64
+             * @description The chunks of its documents' active generations.
+             */
+            chunks?: null | number | string;
+            /**
+             * Format: int64
+             * @description The ingestion runs queued or running at once.
+             */
+            concurrentIngestion?: null | number | string;
+            /**
+             * Format: int64
+             * @description Its datasets.
+             */
+            datasets?: null | number | string;
+            /**
+             * Format: int64
+             * @description Its memories.
+             */
+            memories?: null | number | string;
         };
         /** @description A setting as the administration endpoints show it: an entry of the runtime settings catalogue (FR-ADM-003). */
         SettingResponse: {
@@ -6519,8 +6667,7 @@ export interface components {
         StorageMigrationRequest: {
             /** @description The provider key of the store to copy into, such as `s3`; its plugin must be enabled. */
             target: string;
-            /** @description Only the blobs of this workspace; every blob of the store when none is given. */
-            workspaceId?: string;
+            tenantId?: null | components["schemas"]["TenantId"];
         };
         /** @description A retrieval strategy as templates see it (L08, section 2). */
         StrategyInfo: {
@@ -6606,6 +6753,11 @@ export interface components {
              * @default 0
              */
             permissions: number | string;
+            /**
+             * Format: int32
+             * @description How many of the source principals the run gave documents map to no one, and so grant nobody (C6.3).
+             */
+            unmapped?: number | string;
         };
         /** @description A sync, prune or rebuild that was asked for. */
         SyncRequestedResponse: {
@@ -6746,7 +6898,7 @@ export interface components {
             /** @description Its templates. */
             templates: components["schemas"]["TemplateDto"][];
             /** @description Its creator. */
-            ownerUserId: string;
+            ownerSubject: string;
             /**
              * Format: date-time
              * @description When it was created.
@@ -7031,6 +7183,50 @@ export interface components {
              */
             documents: number | string;
         };
+        /** @description A tenant's export as it is followed: its operation and, once done, its download. */
+        TenantExportResponse: {
+            /**
+             * Format: uuid
+             * @description The operation to follow at `/rag/v1/operations/{id}`.
+             */
+            operationId: string;
+            /** @description `running`, `succeeded`, `failed` or `expired`. */
+            status: string;
+            /** @description The path of the API the archive is downloaded from until it expires; null before it is ready and after. */
+            downloadPath: null | string;
+            /**
+             * Format: date-time
+             * @description When the download stops working.
+             */
+            expiresAt: null | string;
+            /**
+             * Format: int64
+             * @description The archive's size, once ready.
+             */
+            sizeBytes: null | number | string;
+            /** @description The items each section holds, once ready. */
+            sections: null | {
+                [key: string]: number | string;
+            };
+            /**
+             * Format: date-time
+             * @description When it was asked for.
+             */
+            createdAt: string;
+        };
+        /**
+         * @description A tenant (L01, section 1; C6.1): an opaque string the host chooses, 1 to 64 characters of `[A-Za-z0-9._-]`, compared
+         *     ordinally. Prism-RAG gives no meaning to its content and never parses it. It replaces the workspace's Guid: a tenant
+         *     that was a workspace is that Guid's text, as the migration writes it.
+         */
+        TenantId: unknown;
+        /** @description The limits of a tenant, with what it uses of each. */
+        TenantQuotasResponse: {
+            /** @description The tenant. */
+            tenant: components["schemas"]["TenantId"];
+            /** @description One per kind. */
+            quotas: components["schemas"]["QuotaResponse"][];
+        };
         /** @description A tenant as an operator sees it. */
         TenantResponse: {
             /** @description The tenant. */
@@ -7044,6 +7240,8 @@ export interface components {
              * @description When an operator last changed it; none for a tenant the deployment keeps nothing of.
              */
             updatedAt: null | string;
+            /** @description The tenant's own domains: a source item shared with one of them is open to every reader of its dataset (C6.3). */
+            ownDomains?: string[];
         };
         /** @description A claim of a document's structure. */
         ToolClaim: {
@@ -7184,6 +7382,8 @@ export interface components {
             displayName?: null | string;
             /** @description `active` or `suspended`; unchanged when not given. */
             state?: null | string;
+            /** @description The tenant's own domains, such as `example.org`, replacing those it had; unchanged when not given. */
+            ownDomains?: null | string[];
         };
         /** @description A part that was received. */
         UploadPart: {
@@ -7221,6 +7421,13 @@ export interface components {
              * @description When the session and its parts are removed unless it is completed.
              */
             expiresAt: string;
+        };
+        /** @description What forgetting a user removed (L10, section 5; C6.4): by memory, the memories where nothing was found left out. */
+        UserForgetReport: {
+            /** @description The memories that held something of the user. */
+            memories: components["schemas"]["MemoryForgetCount"][];
+            /** @description The totals. */
+            total: components["schemas"]["MemoryForgetTotal"];
         };
         /** @description A document to validate without saving it (L10, section 2). */
         ValidateTemplateRequest: {
@@ -7343,43 +7550,20 @@ export interface components {
             /** @description Whether deliveries are made; on when left out. */
             enabled?: null | boolean;
         };
-        /** @description A workspace export as it is followed: its operation and, once done, its download. */
-        WorkspaceExportResponse: {
-            /**
-             * Format: uuid
-             * @description The operation to follow at `/api/v1/operations/{id}`.
-             */
-            operationId: string;
-            /** @description `running`, `succeeded`, `failed` or `expired`. */
-            status: string;
-            /** @description The path of the API the archive is downloaded from until it expires; null before it is ready and after. */
-            downloadPath: null | string;
-            /**
-             * Format: date-time
-             * @description When the download stops working.
-             */
-            expiresAt: null | string;
-            /**
-             * Format: int64
-             * @description The archive's size, once ready.
-             */
-            sizeBytes: null | number | string;
-            /** @description The items each section holds, once ready. */
-            sections: null | {
-                [key: string]: number | string;
-            };
-            /**
-             * Format: date-time
-             * @description When it was asked for.
-             */
-            createdAt: string;
-        };
-        /** @description The quotas of a workspace. */
-        WorkspaceQuotasResponse: {
-            /** @description The workspace. */
-            workspace: string;
-            /** @description One per kind. */
-            quotas: components["schemas"]["QuotaResponse"][];
+        /** @description The caller as Prism-RAG sees it (`GET /whoami`; L10, section 5). */
+        WhoAmIResponse: {
+            /** @description The tenant the credential acts in. */
+            tenant: string;
+            /** @description `user`, `app`, `key` or `service`. */
+            kind: string;
+            /** @description The subject, as the credential names it; for a key, the subject that made it. */
+            subject: string;
+            /** @description The groups the credential names. */
+            groups: string[];
+            /** @description The tenant-wide permissions held, in the suite form `rag.&lt;resource&gt;.&lt;action&gt;`. */
+            permissions: string[];
+            /** @description The datasets a key is limited to; null for every dataset. */
+            datasetScope: null | string[];
         };
         /** @description Messages to write to a memory. */
         WriteMemoryRequest: {
@@ -7395,7 +7579,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    GetSystemInfo: {
+    WhoAmI: {
         parameters: {
             query?: never;
             header?: never;
@@ -7410,7 +7594,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SystemInfo"];
+                    "application/json": components["schemas"]["WhoAmIResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7556,6 +7785,142 @@ export interface operations {
             path: {
                 keyId: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    PutGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceGrantDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    DeleteGrant: {
+        parameters: {
+            query?: {
+                resourceKind?: string;
+                resourceId?: string;
+                principal?: string;
+            };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -8008,6 +8373,26 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetSystemInfo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemInfo"];
                 };
             };
         };
@@ -9362,7 +9747,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TenantResponse"];
+                    "application/json": components["schemas"]["OperationResponse"];
                 };
             };
             /** @description Bad Request */
@@ -9429,7 +9814,78 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkspaceQuotasResponse"];
+                    "application/json": components["schemas"]["TenantQuotasResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ReplaceTenantLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTenantLimitsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantQuotasResponse"];
                 };
             };
             /** @description Bad Request */
@@ -9501,7 +9957,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkspaceQuotasResponse"];
+                    "application/json": components["schemas"]["TenantQuotasResponse"];
                 };
             };
             /** @description Bad Request */
@@ -9707,7 +10163,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkspaceExportResponse"];
+                    "application/json": components["schemas"]["TenantExportResponse"];
                 };
             };
             /** @description Bad Request */
@@ -9774,7 +10230,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkspaceExportResponse"][];
+                    "application/json": components["schemas"]["TenantExportResponse"][];
                 };
             };
             /** @description Bad Request */
@@ -9842,7 +10298,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkspaceExportResponse"];
+                    "application/json": components["schemas"]["TenantExportResponse"];
                 };
             };
             /** @description Bad Request */
@@ -9963,7 +10419,7 @@ export interface operations {
             query: {
                 kind: string;
                 id: string;
-                workspace: string;
+                tenant: string;
                 dataset?: string;
             };
             header?: never;
@@ -18276,6 +18732,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClaimDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ForgetMemoryUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subject: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserForgetReport"];
                 };
             };
             /** @description Bad Request */

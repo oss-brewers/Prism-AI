@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  createPrismRag,
-  IngestionFailedError,
-  UploadInterruptedError,
-  type AgentRunEvent,
-  type AssistantEvent,
-} from './index';
+import { createPrismRag, IngestionFailedError, UploadInterruptedError, type AnswerEvent } from './index';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -46,11 +40,11 @@ function uploadServer(faults: { lostAnswer?: number; neverArrives?: number; alwa
       parts: [...parts.entries()].sort(([a], [b]) => a - b).map(([number, bytes]) => ({ number, size: bytes.length })),
       expiresAt: '2026-12-07T10:00:00Z',
     });
-    if (request.method === 'POST' && url.pathname === '/api/v1/datasets/ds_1/uploads') {
+    if (request.method === 'POST' && url.pathname === '/rag/v1/datasets/ds_1/uploads') {
       return json(session(), 201);
     }
 
-    if (request.method === 'GET' && url.pathname === '/api/v1/datasets/ds_1/uploads/up_1') {
+    if (request.method === 'GET' && url.pathname === '/rag/v1/datasets/ds_1/uploads/up_1') {
       return json(session());
     }
 
@@ -72,7 +66,7 @@ function uploadServer(faults: { lostAnswer?: number; neverArrives?: number; alwa
       return json(session());
     }
 
-    if (request.method === 'POST' && url.pathname === '/api/v1/datasets/ds_1/uploads/up_1/complete') {
+    if (request.method === 'POST' && url.pathname === '/rag/v1/datasets/ds_1/uploads/up_1/complete') {
       const body = (await request.json()) as { sha256: string; autoParse: boolean };
       const ordered = [...parts.entries()].sort(([a], [b]) => a - b).map(([, bytes]) => bytes);
       completed = { ...body, content: new TextDecoder().decode(Buffer.concat(ordered)) };
@@ -144,7 +138,7 @@ describe('TypeScriptClientHelpersTests', () => {
     const states = ['queued', 'running', 'succeeded'];
     const fetch = (input: RequestInfo | URL) => {
       const url = new URL((input as Request).url);
-      expect(url.pathname).toBe('/api/v1/datasets/ds_1/documents/doc_1');
+      expect(url.pathname).toBe('/rag/v1/datasets/ds_1/documents/doc_1');
       return Promise.resolve(
         json({ id: 'doc_1', name: 'leave.txt', status: states.shift() ?? 'succeeded', stats: { chunks: 2 } }),
       );
@@ -219,27 +213,56 @@ describe('TypeScriptClientHelpersTests', () => {
     expect((late as Error).message).toContain('pending');
   });
 
-  it('stream helpers yield typed events', async () => {
+  it('answer helper yields typed events', async () => {
     const requests: Request[] = [];
+    const source = {
+      id: 1,
+      kind: 'corpus',
+      chunkId: 'chk_1',
+      document: 'doc_1',
+      documentName: 'leave.txt',
+      dataset: 'ds_1',
+      pages: [1],
+      positions: null,
+      score: 0.92,
+      sourceUrl: null,
+      text: 'Annual leave is twenty-five days.',
+      ref: 'ref_1',
+    };
+    const citation = { start: 0, end: 17, sources: [1] };
     const fetch = (input: RequestInfo | URL) => {
       const request = input as Request;
       requests.push(request);
       return Promise.resolve(
-        new URL(request.url).pathname.endsWith('/completions')
-          ? stream(
-              ['message.started', { conversation: 'conv_1', message: 'msg_1' }],
-              ['content.delta', { text: 'Twenty-five ' }],
-              ['content.delta', { text: 'days.' }],
-              ['message.completed', { finishReason: 'stop' }],
-            )
-          : stream(
-              ['run.started', { run: 'run_1', sequence: 1, type: 'run.started', nodeId: null, data: {} }],
-              [
-                'content.delta',
-                { run: 'run_1', sequence: 2, type: 'content.delta', nodeId: 'say', data: { text: 'Hello' } },
-              ],
-              ['run.completed', { run: 'run_1', sequence: 3, type: 'run.completed', nodeId: null, data: {} }],
-            ),
+        stream(
+          [
+            'retrieval.completed',
+            {
+              strategy: 'hybrid',
+              completeness: { partial: false, bound: null },
+              identity: { kind: 'key', subject: 'key_1', accessApplied: true },
+              found: 4,
+              included: 1,
+              sources: [source],
+            },
+          ],
+          ['reasoning.delta', { text: 'The handbook says so.' }],
+          ['content.delta', { text: 'Twenty-five ' }],
+          ['content.delta', { text: 'days.' }],
+          ['citations', { citations: [citation] }],
+          ['usage', { inputTokens: 120, outputTokens: 4 }],
+          [
+            'answer.completed',
+            {
+              text: 'Twenty-five days.',
+              citations: [citation],
+              sources: [source],
+              unsupported: [],
+              completeness: { partial: false, bound: null },
+              finishReason: 'stop',
+            },
+          ],
+        ),
       );
     };
     const prism = createPrismRag({
@@ -249,46 +272,105 @@ describe('TypeScriptClientHelpersTests', () => {
       fetch,
     });
 
-    const answer: AssistantEvent[] = [];
-    for await (const event of prism.assistants.ask('asst_1', 'How long is annual leave?')) {
+    const answer: AnswerEvent[] = [];
+    for await (const event of prism.answers.ask('How long is annual leave?')) {
       answer.push(event);
     }
 
-    const run: AgentRunEvent[] = [];
-    for await (const event of prism.agents.run('agt_1', { query: 'Dana', session: null })) {
-      run.push(event);
+    for await (const event of prism.answers.ask({
+      question: 'And carry-over?',
+      datasets: ['ds_1'],
+      strategy: 'hybrid',
+    })) {
+      answer.push(event);
     }
 
-    expect(answer.map((event) => event.event)).toEqual([
-      'message.started',
+    expect(answer.slice(0, 7).map((event) => event.event)).toEqual([
+      'retrieval.completed',
+      'reasoning.delta',
       'content.delta',
       'content.delta',
-      'message.completed',
+      'citations',
+      'usage',
+      'answer.completed',
     ]);
-    expect(answer[0]?.data.conversation).toBe('conv_1');
+    // Comparing the name narrows the data to that event's.
+    const first = answer[0];
+    expect(first?.event === 'retrieval.completed' ? [first.data.found, first.data.sources[0]?.ref] : []).toEqual([
+      4,
+      'ref_1',
+    ]);
     expect(
       answer
-        .filter((event) => event.event === 'content.delta')
-        .map((event) => event.data.text)
+        .slice(0, 7)
+        .flatMap((event) => (event.event === 'content.delta' ? [event.data.text] : []))
         .join(''),
     ).toBe('Twenty-five days.');
-    expect(run.map((event) => event.event)).toEqual(['run.started', 'content.delta', 'run.completed']);
-    expect(run[1]?.data.nodeId).toBe('say');
-    expect(run[1]?.data.data).toEqual({ text: 'Hello' });
+    const completed = answer[6];
+    expect(
+      completed?.event === 'answer.completed' ? [completed.data.finishReason, completed.data.citations] : [],
+    ).toEqual(['stop', [citation]]);
 
-    const [ask, start] = requests;
-    expect(await ask?.json()).toEqual({ question: 'How long is annual leave?', stream: true });
-    expect(await start?.json()).toEqual({ query: 'Dana', session: null, stream: true });
+    expect(requests.map((request) => [request.method, new URL(request.url).pathname])).toEqual([
+      ['POST', '/rag/v1/answers'],
+      ['POST', '/rag/v1/answers'],
+    ]);
+    const [byQuestion, byRequest] = requests;
+    expect(await byQuestion?.json()).toEqual({ question: 'How long is annual leave?', stream: true });
+    expect(await byRequest?.json()).toEqual({
+      question: 'And carry-over?',
+      datasets: ['ds_1'],
+      strategy: 'hybrid',
+      stream: true,
+    });
     expect(
       requests.map((request) => [
         request.headers.get('X-Workspace-Id'),
         request.headers.get('X-CSRF-TOKEN'),
         request.headers.get('Accept'),
+        request.headers.get('Content-Type'),
       ]),
     ).toEqual([
-      ['ws_1', 'token', 'text/event-stream'],
-      ['ws_1', 'token', 'text/event-stream'],
+      ['ws_1', 'token', 'text/event-stream', 'application/json'],
+      ['ws_1', 'token', 'text/event-stream', 'application/json'],
     ]);
+  });
+
+  it('answer helper yields a failure after the stream began as an error event, and does not ask again', async () => {
+    let asked = 0;
+    const prism = createPrismRag({
+      baseUrl: 'https://rag.example.com',
+      apiKey: 'test-key',
+      fetch: () => {
+        asked += 1;
+        return Promise.resolve(
+          stream(
+            ['content.delta', { text: 'Twenty' }],
+            [
+              'error',
+              {
+                status: 503,
+                title: 'Failed',
+                detail: 'The model provider is not answering.',
+                code: 'model.unavailable',
+              },
+            ],
+          ),
+        );
+      },
+    });
+
+    const events: AnswerEvent[] = [];
+    for await (const event of prism.answers.ask('How long is annual leave?')) {
+      events.push(event);
+    }
+
+    const failure = events[1];
+    expect(failure?.event === 'error' ? [failure.data.code, failure.data.detail] : []).toEqual([
+      'model.unavailable',
+      'The model provider is not answering.',
+    ]);
+    expect(asked).toBe(1);
   });
 
   it('a failure before a stream begins rejects with the problem', async () => {
@@ -296,15 +378,12 @@ describe('TypeScriptClientHelpersTests', () => {
       baseUrl: 'https://rag.example.com',
       fetch: () =>
         Promise.resolve(
-          json(
-            { title: 'No model.', detail: 'The workspace has no default chat model.', code: 'model.not_configured' },
-            422,
-          ),
+          json({ title: 'Invalid.', detail: 'question: an answer needs a question.', code: 'retrieval.invalid' }, 400),
         ),
     });
 
-    const events = prism.assistants.ask('asst_1', 'Hello?');
+    const events = prism.answers.ask(' ');
 
-    await expect(events.next()).rejects.toMatchObject({ status: 422, code: 'model.not_configured' });
+    await expect(events.next()).rejects.toMatchObject({ status: 400, code: 'retrieval.invalid' });
   });
 });

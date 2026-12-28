@@ -129,7 +129,7 @@ public sealed class CliCommandCoverageTests
             parse.Should().NotThrow($"{commandLine} writes JSON: {result.Output}");
         }
 
-        deployment.Requests.Should().Contain("POST /api/v1/admin/secrets/rotate").And.Contain("POST /api/v1/admin/jobs/dead-letters/dl_1/redrive");
+        deployment.Requests.Should().Contain("POST /rag/v1/admin/secrets/rotate").And.Contain("POST /rag/v1/admin/jobs/dead-letters/dl_1/redrive");
     }
 
     [Fact]
@@ -196,14 +196,14 @@ public sealed class CliCommandCoverageTests
     {
         private static readonly Dictionary<string, string> _answers = new(StringComparer.Ordinal)
         {
-            ["GET /api/v1/datasets"] = """{"items":[],"nextCursor":null}""",
-            ["GET /api/v1/admin/settings"] = """[{"name":"logging.level","description":"The log level.","scope":"platform","default":"Information","value":null,"group":"Logging","type":"string","choices":[]}]""",
-            ["GET /api/v1/admin/plugins"] = """[{"id":"parsing.text","version":"1.0.0","kind":"parser","status":"loaded","health":"healthy","configuration":"valid"}]""",
-            ["GET /api/v1/admin/jobs/dead-letters"] = """{"supported":true,"items":[{"id":"dl_1","queue":"ingestion","jobType":"ingest","attempts":5,"deadAt":"2026-12-06T10:00:00Z","error":"The parser crashed."}],"nextCursor":null}""",
-            ["POST /api/v1/admin/jobs/dead-letters/dl_1/redrive"] = string.Empty,
-            ["POST /api/v1/admin/secrets/rotate"] = string.Empty,
-            ["GET /api/v1/system/info"] = """{"product":"Prism-RAG","version":"0.1.0","environment":"Production","roles":["api"],"plugins":[]}""",
-            ["GET /api/v1/admin/status"] = """{"at":"2026-12-06T10:00:00Z","state":"healthy","dependencies":[],"hosts":[],"queues":[],"active":[],"providers":[]}""",
+            ["GET /rag/v1/datasets"] = """{"items":[],"nextCursor":null}""",
+            ["GET /rag/v1/admin/settings"] = """[{"name":"logging.level","description":"The log level.","scope":"platform","default":"Information","value":null,"group":"Logging","type":"string","choices":[]}]""",
+            ["GET /rag/v1/admin/plugins"] = """[{"id":"parsing.text","version":"1.0.0","kind":"parser","status":"loaded","health":"healthy","configuration":"valid"}]""",
+            ["GET /rag/v1/admin/jobs/dead-letters"] = """{"supported":true,"items":[{"id":"dl_1","queue":"ingestion","jobType":"ingest","attempts":5,"deadAt":"2026-12-06T10:00:00Z","error":"The parser crashed."}],"nextCursor":null}""",
+            ["POST /rag/v1/admin/jobs/dead-letters/dl_1/redrive"] = string.Empty,
+            ["POST /rag/v1/admin/secrets/rotate"] = string.Empty,
+            ["GET /rag/v1/system/info"] = """{"product":"Prism-RAG","version":"0.1.0","environment":"Production","roles":["api"],"plugins":[]}""",
+            ["GET /rag/v1/admin/status"] = """{"at":"2026-12-06T10:00:00Z","state":"healthy","dependencies":[],"hosts":[],"queues":[],"active":[],"providers":[]}""",
         };
 
         public List<string> Requests { get; } = [];

@@ -1,7 +1,6 @@
 using Microsoft.Kiota.Abstractions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using PrismRag.Api.Tests.Mcp;
-using PrismRag.Client;
 using PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Api.Tests;

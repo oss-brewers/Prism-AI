@@ -56,7 +56,7 @@ internal sealed class OAuthFlowService(ConnectorsDbContext context, ConnectorCat
 
         var state = Random(32);
         var verifier = Random(64);
-        var redirect = new Uri(callbackBase, $"api/v1/oauth/callback/{Uri.EscapeDataString(source.ConnectorId)}");
+        var redirect = new Uri(callbackBase, $"rag/v1/oauth/callback/{Uri.EscapeDataString(source.ConnectorId)}");
         var query = new List<KeyValuePair<string, string>>
         {
             new("response_type", "code"),

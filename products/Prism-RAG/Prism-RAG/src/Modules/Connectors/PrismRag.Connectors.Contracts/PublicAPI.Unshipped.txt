@@ -77,6 +77,26 @@ PrismRag.Connectors.Contracts.DataSourceTestResponse.Problems.get -> System.Coll
 PrismRag.Connectors.Contracts.DataSourceTestResponse.Problems.init -> void
 PrismRag.Connectors.Contracts.DataSourceTestResponse.Valid.get -> bool
 PrismRag.Connectors.Contracts.DataSourceTestResponse.Valid.init -> void
+PrismRag.Connectors.Contracts.DatasetLinkRequest
+PrismRag.Connectors.Contracts.DatasetLinkRequest.<Clone>$() -> PrismRag.Connectors.Contracts.DatasetLinkRequest!
+PrismRag.Connectors.Contracts.DatasetLinkRequest.AllowLargeDeletions.get -> bool?
+PrismRag.Connectors.Contracts.DatasetLinkRequest.AllowLargeDeletions.init -> void
+PrismRag.Connectors.Contracts.DatasetLinkRequest.AutoParse.get -> bool?
+PrismRag.Connectors.Contracts.DatasetLinkRequest.AutoParse.init -> void
+PrismRag.Connectors.Contracts.DatasetLinkRequest.DataSource.get -> System.Guid
+PrismRag.Connectors.Contracts.DatasetLinkRequest.DataSource.init -> void
+PrismRag.Connectors.Contracts.DatasetLinkRequest.DatasetLinkRequest(System.Guid DataSource) -> void
+PrismRag.Connectors.Contracts.DatasetLinkRequest.Deconstruct(out System.Guid DataSource) -> void
+PrismRag.Connectors.Contracts.DatasetLinkRequest.Equals(PrismRag.Connectors.Contracts.DatasetLinkRequest? other) -> bool
+PrismRag.Connectors.Contracts.DatasetLinkRequest.For(PrismRag.SharedKernel.Ids.DatasetId dataset) -> PrismRag.Connectors.Contracts.LinkRequest!
+PrismRag.Connectors.Contracts.DatasetLinkRequest.PruneSchedule.get -> string?
+PrismRag.Connectors.Contracts.DatasetLinkRequest.PruneSchedule.init -> void
+PrismRag.Connectors.Contracts.DatasetLinkRequest.Schedule.get -> string?
+PrismRag.Connectors.Contracts.DatasetLinkRequest.Schedule.init -> void
+PrismRag.Connectors.Contracts.DatasetLinkRequest.Scope.get -> System.Text.Json.JsonElement?
+PrismRag.Connectors.Contracts.DatasetLinkRequest.Scope.init -> void
+PrismRag.Connectors.Contracts.DatasetLinkRequest.TimeZone.get -> string?
+PrismRag.Connectors.Contracts.DatasetLinkRequest.TimeZone.init -> void
 PrismRag.Connectors.Contracts.LinkDto
 PrismRag.Connectors.Contracts.LinkDto.<Clone>$() -> PrismRag.Connectors.Contracts.LinkDto!
 PrismRag.Connectors.Contracts.LinkDto.AllowLargeDeletions.get -> bool
@@ -87,6 +107,8 @@ PrismRag.Connectors.Contracts.LinkDto.CreatedAt.get -> System.DateTimeOffset
 PrismRag.Connectors.Contracts.LinkDto.CreatedAt.init -> void
 PrismRag.Connectors.Contracts.LinkDto.DataSource.get -> System.Guid
 PrismRag.Connectors.Contracts.LinkDto.DataSource.init -> void
+PrismRag.Connectors.Contracts.LinkDto.DataSourceName.get -> string?
+PrismRag.Connectors.Contracts.LinkDto.DataSourceName.init -> void
 PrismRag.Connectors.Contracts.LinkDto.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
 PrismRag.Connectors.Contracts.LinkDto.Dataset.init -> void
 PrismRag.Connectors.Contracts.LinkDto.Deconstruct(out System.Guid Id, out System.Guid DataSource, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out string! Schedule, out string! PruneSchedule, out bool AutoParse, out bool AllowLargeDeletions, out string! Status, out System.DateTimeOffset CreatedAt) -> void
@@ -143,17 +165,46 @@ PrismRag.Connectors.Contracts.OAuthStartResponse.AuthorizationUrl.init -> void
 PrismRag.Connectors.Contracts.OAuthStartResponse.Deconstruct(out System.Uri! AuthorizationUrl) -> void
 PrismRag.Connectors.Contracts.OAuthStartResponse.Equals(PrismRag.Connectors.Contracts.OAuthStartResponse? other) -> bool
 PrismRag.Connectors.Contracts.OAuthStartResponse.OAuthStartResponse(System.Uri! AuthorizationUrl) -> void
+PrismRag.Connectors.Contracts.SyncCompleted
+PrismRag.Connectors.Contracts.SyncCompleted.<Clone>$() -> PrismRag.Connectors.Contracts.SyncCompleted!
+PrismRag.Connectors.Contracts.SyncCompleted.Counters.get -> PrismRag.Connectors.Contracts.SyncCounters!
+PrismRag.Connectors.Contracts.SyncCompleted.Counters.init -> void
+PrismRag.Connectors.Contracts.SyncCompleted.DataSource.get -> System.Guid
+PrismRag.Connectors.Contracts.SyncCompleted.DataSource.init -> void
+PrismRag.Connectors.Contracts.SyncCompleted.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Connectors.Contracts.SyncCompleted.Dataset.init -> void
+PrismRag.Connectors.Contracts.SyncCompleted.Deconstruct(out PrismRag.SharedKernel.Ids.TenantId Workspace, out System.Guid DataSource, out System.Guid Link, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out System.Guid Run, out string! Kind, out string! Status, out PrismRag.Connectors.Contracts.SyncCounters! Counters, out string? Error) -> void
+PrismRag.Connectors.Contracts.SyncCompleted.Equals(PrismRag.Connectors.Contracts.SyncCompleted? other) -> bool
+PrismRag.Connectors.Contracts.SyncCompleted.Error.get -> string?
+PrismRag.Connectors.Contracts.SyncCompleted.Error.init -> void
+PrismRag.Connectors.Contracts.SyncCompleted.Kind.get -> string!
+PrismRag.Connectors.Contracts.SyncCompleted.Kind.init -> void
+PrismRag.Connectors.Contracts.SyncCompleted.Link.get -> System.Guid
+PrismRag.Connectors.Contracts.SyncCompleted.Link.init -> void
+PrismRag.Connectors.Contracts.SyncCompleted.Run.get -> System.Guid
+PrismRag.Connectors.Contracts.SyncCompleted.Run.init -> void
+PrismRag.Connectors.Contracts.SyncCompleted.Status.get -> string!
+PrismRag.Connectors.Contracts.SyncCompleted.Status.init -> void
+PrismRag.Connectors.Contracts.SyncCompleted.SyncCompleted(PrismRag.SharedKernel.Ids.TenantId Workspace, System.Guid DataSource, System.Guid Link, PrismRag.SharedKernel.Ids.DatasetId Dataset, System.Guid Run, string! Kind, string! Status, PrismRag.Connectors.Contracts.SyncCounters! Counters, string? Error) -> void
+PrismRag.Connectors.Contracts.SyncCompleted.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId
+PrismRag.Connectors.Contracts.SyncCompleted.Workspace.init -> void
 PrismRag.Connectors.Contracts.SyncCounters
 PrismRag.Connectors.Contracts.SyncCounters.<Clone>$() -> PrismRag.Connectors.Contracts.SyncCounters!
 PrismRag.Connectors.Contracts.SyncCounters.Added.get -> int
 PrismRag.Connectors.Contracts.SyncCounters.Added.init -> void
+PrismRag.Connectors.Contracts.SyncCounters.Deconstruct(out int Added, out int Updated, out int Removed, out int Skipped, out int Failed, out int Permissions) -> void
 PrismRag.Connectors.Contracts.SyncCounters.Equals(PrismRag.Connectors.Contracts.SyncCounters? other) -> bool
 PrismRag.Connectors.Contracts.SyncCounters.Failed.get -> int
 PrismRag.Connectors.Contracts.SyncCounters.Failed.init -> void
+PrismRag.Connectors.Contracts.SyncCounters.Permissions.get -> int
+PrismRag.Connectors.Contracts.SyncCounters.Permissions.init -> void
 PrismRag.Connectors.Contracts.SyncCounters.Removed.get -> int
 PrismRag.Connectors.Contracts.SyncCounters.Removed.init -> void
 PrismRag.Connectors.Contracts.SyncCounters.Skipped.get -> int
 PrismRag.Connectors.Contracts.SyncCounters.Skipped.init -> void
+PrismRag.Connectors.Contracts.SyncCounters.SyncCounters(int Added, int Updated, int Removed, int Skipped, int Failed, int Permissions = 0) -> void
+PrismRag.Connectors.Contracts.SyncCounters.Unmapped.get -> int
+PrismRag.Connectors.Contracts.SyncCounters.Unmapped.init -> void
 PrismRag.Connectors.Contracts.SyncCounters.Updated.get -> int
 PrismRag.Connectors.Contracts.SyncCounters.Updated.init -> void
 PrismRag.Connectors.Contracts.SyncRequestedResponse
@@ -210,6 +261,9 @@ override PrismRag.Connectors.Contracts.DataSourceRequest.ToString() -> string!
 override PrismRag.Connectors.Contracts.DataSourceTestResponse.Equals(object? obj) -> bool
 override PrismRag.Connectors.Contracts.DataSourceTestResponse.GetHashCode() -> int
 override PrismRag.Connectors.Contracts.DataSourceTestResponse.ToString() -> string!
+override PrismRag.Connectors.Contracts.DatasetLinkRequest.Equals(object? obj) -> bool
+override PrismRag.Connectors.Contracts.DatasetLinkRequest.GetHashCode() -> int
+override PrismRag.Connectors.Contracts.DatasetLinkRequest.ToString() -> string!
 override PrismRag.Connectors.Contracts.LinkDto.Equals(object? obj) -> bool
 override PrismRag.Connectors.Contracts.LinkDto.GetHashCode() -> int
 override PrismRag.Connectors.Contracts.LinkDto.ToString() -> string!
@@ -222,6 +276,9 @@ override PrismRag.Connectors.Contracts.OAuthStartRequest.ToString() -> string!
 override PrismRag.Connectors.Contracts.OAuthStartResponse.Equals(object? obj) -> bool
 override PrismRag.Connectors.Contracts.OAuthStartResponse.GetHashCode() -> int
 override PrismRag.Connectors.Contracts.OAuthStartResponse.ToString() -> string!
+override PrismRag.Connectors.Contracts.SyncCompleted.Equals(object? obj) -> bool
+override PrismRag.Connectors.Contracts.SyncCompleted.GetHashCode() -> int
+override PrismRag.Connectors.Contracts.SyncCompleted.ToString() -> string!
 override PrismRag.Connectors.Contracts.SyncCounters.Equals(object? obj) -> bool
 override PrismRag.Connectors.Contracts.SyncCounters.GetHashCode() -> int
 override PrismRag.Connectors.Contracts.SyncCounters.ToString() -> string!
@@ -241,6 +298,8 @@ static PrismRag.Connectors.Contracts.DataSourceRequest.operator !=(PrismRag.Conn
 static PrismRag.Connectors.Contracts.DataSourceRequest.operator ==(PrismRag.Connectors.Contracts.DataSourceRequest? left, PrismRag.Connectors.Contracts.DataSourceRequest? right) -> bool
 static PrismRag.Connectors.Contracts.DataSourceTestResponse.operator !=(PrismRag.Connectors.Contracts.DataSourceTestResponse? left, PrismRag.Connectors.Contracts.DataSourceTestResponse? right) -> bool
 static PrismRag.Connectors.Contracts.DataSourceTestResponse.operator ==(PrismRag.Connectors.Contracts.DataSourceTestResponse? left, PrismRag.Connectors.Contracts.DataSourceTestResponse? right) -> bool
+static PrismRag.Connectors.Contracts.DatasetLinkRequest.operator !=(PrismRag.Connectors.Contracts.DatasetLinkRequest? left, PrismRag.Connectors.Contracts.DatasetLinkRequest? right) -> bool
+static PrismRag.Connectors.Contracts.DatasetLinkRequest.operator ==(PrismRag.Connectors.Contracts.DatasetLinkRequest? left, PrismRag.Connectors.Contracts.DatasetLinkRequest? right) -> bool
 static PrismRag.Connectors.Contracts.LinkDto.operator !=(PrismRag.Connectors.Contracts.LinkDto? left, PrismRag.Connectors.Contracts.LinkDto? right) -> bool
 static PrismRag.Connectors.Contracts.LinkDto.operator ==(PrismRag.Connectors.Contracts.LinkDto? left, PrismRag.Connectors.Contracts.LinkDto? right) -> bool
 static PrismRag.Connectors.Contracts.LinkRequest.operator !=(PrismRag.Connectors.Contracts.LinkRequest? left, PrismRag.Connectors.Contracts.LinkRequest? right) -> bool
@@ -249,69 +308,12 @@ static PrismRag.Connectors.Contracts.OAuthStartRequest.operator !=(PrismRag.Conn
 static PrismRag.Connectors.Contracts.OAuthStartRequest.operator ==(PrismRag.Connectors.Contracts.OAuthStartRequest? left, PrismRag.Connectors.Contracts.OAuthStartRequest? right) -> bool
 static PrismRag.Connectors.Contracts.OAuthStartResponse.operator !=(PrismRag.Connectors.Contracts.OAuthStartResponse? left, PrismRag.Connectors.Contracts.OAuthStartResponse? right) -> bool
 static PrismRag.Connectors.Contracts.OAuthStartResponse.operator ==(PrismRag.Connectors.Contracts.OAuthStartResponse? left, PrismRag.Connectors.Contracts.OAuthStartResponse? right) -> bool
+static PrismRag.Connectors.Contracts.SyncCompleted.EventType.get -> string!
+static PrismRag.Connectors.Contracts.SyncCompleted.operator !=(PrismRag.Connectors.Contracts.SyncCompleted? left, PrismRag.Connectors.Contracts.SyncCompleted? right) -> bool
+static PrismRag.Connectors.Contracts.SyncCompleted.operator ==(PrismRag.Connectors.Contracts.SyncCompleted? left, PrismRag.Connectors.Contracts.SyncCompleted? right) -> bool
 static PrismRag.Connectors.Contracts.SyncCounters.operator !=(PrismRag.Connectors.Contracts.SyncCounters? left, PrismRag.Connectors.Contracts.SyncCounters? right) -> bool
 static PrismRag.Connectors.Contracts.SyncCounters.operator ==(PrismRag.Connectors.Contracts.SyncCounters? left, PrismRag.Connectors.Contracts.SyncCounters? right) -> bool
 static PrismRag.Connectors.Contracts.SyncRequestedResponse.operator !=(PrismRag.Connectors.Contracts.SyncRequestedResponse? left, PrismRag.Connectors.Contracts.SyncRequestedResponse? right) -> bool
 static PrismRag.Connectors.Contracts.SyncRequestedResponse.operator ==(PrismRag.Connectors.Contracts.SyncRequestedResponse? left, PrismRag.Connectors.Contracts.SyncRequestedResponse? right) -> bool
 static PrismRag.Connectors.Contracts.SyncRunDto.operator !=(PrismRag.Connectors.Contracts.SyncRunDto? left, PrismRag.Connectors.Contracts.SyncRunDto? right) -> bool
 static PrismRag.Connectors.Contracts.SyncRunDto.operator ==(PrismRag.Connectors.Contracts.SyncRunDto? left, PrismRag.Connectors.Contracts.SyncRunDto? right) -> bool
-PrismRag.Connectors.Contracts.DatasetLinkRequest
-PrismRag.Connectors.Contracts.DatasetLinkRequest.<Clone>$() -> PrismRag.Connectors.Contracts.DatasetLinkRequest!
-PrismRag.Connectors.Contracts.DatasetLinkRequest.AllowLargeDeletions.get -> bool?
-PrismRag.Connectors.Contracts.DatasetLinkRequest.AllowLargeDeletions.init -> void
-PrismRag.Connectors.Contracts.DatasetLinkRequest.AutoParse.get -> bool?
-PrismRag.Connectors.Contracts.DatasetLinkRequest.AutoParse.init -> void
-PrismRag.Connectors.Contracts.DatasetLinkRequest.DataSource.get -> System.Guid
-PrismRag.Connectors.Contracts.DatasetLinkRequest.DataSource.init -> void
-PrismRag.Connectors.Contracts.DatasetLinkRequest.DatasetLinkRequest(System.Guid DataSource) -> void
-PrismRag.Connectors.Contracts.DatasetLinkRequest.Deconstruct(out System.Guid DataSource) -> void
-PrismRag.Connectors.Contracts.DatasetLinkRequest.Equals(PrismRag.Connectors.Contracts.DatasetLinkRequest? other) -> bool
-PrismRag.Connectors.Contracts.DatasetLinkRequest.For(PrismRag.SharedKernel.Ids.DatasetId dataset) -> PrismRag.Connectors.Contracts.LinkRequest!
-PrismRag.Connectors.Contracts.DatasetLinkRequest.PruneSchedule.get -> string?
-PrismRag.Connectors.Contracts.DatasetLinkRequest.PruneSchedule.init -> void
-PrismRag.Connectors.Contracts.DatasetLinkRequest.Schedule.get -> string?
-PrismRag.Connectors.Contracts.DatasetLinkRequest.Schedule.init -> void
-PrismRag.Connectors.Contracts.DatasetLinkRequest.Scope.get -> System.Text.Json.JsonElement?
-PrismRag.Connectors.Contracts.DatasetLinkRequest.Scope.init -> void
-PrismRag.Connectors.Contracts.DatasetLinkRequest.TimeZone.get -> string?
-PrismRag.Connectors.Contracts.DatasetLinkRequest.TimeZone.init -> void
-PrismRag.Connectors.Contracts.LinkDto.DataSourceName.get -> string?
-PrismRag.Connectors.Contracts.LinkDto.DataSourceName.init -> void
-override PrismRag.Connectors.Contracts.DatasetLinkRequest.Equals(object? obj) -> bool
-override PrismRag.Connectors.Contracts.DatasetLinkRequest.GetHashCode() -> int
-override PrismRag.Connectors.Contracts.DatasetLinkRequest.ToString() -> string!
-static PrismRag.Connectors.Contracts.DatasetLinkRequest.operator !=(PrismRag.Connectors.Contracts.DatasetLinkRequest? left, PrismRag.Connectors.Contracts.DatasetLinkRequest? right) -> bool
-static PrismRag.Connectors.Contracts.DatasetLinkRequest.operator ==(PrismRag.Connectors.Contracts.DatasetLinkRequest? left, PrismRag.Connectors.Contracts.DatasetLinkRequest? right) -> bool
-PrismRag.Connectors.Contracts.SyncCompleted
-PrismRag.Connectors.Contracts.SyncCompleted.<Clone>$() -> PrismRag.Connectors.Contracts.SyncCompleted!
-PrismRag.Connectors.Contracts.SyncCompleted.Counters.get -> PrismRag.Connectors.Contracts.SyncCounters!
-PrismRag.Connectors.Contracts.SyncCompleted.Counters.init -> void
-PrismRag.Connectors.Contracts.SyncCompleted.DataSource.get -> System.Guid
-PrismRag.Connectors.Contracts.SyncCompleted.DataSource.init -> void
-PrismRag.Connectors.Contracts.SyncCompleted.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
-PrismRag.Connectors.Contracts.SyncCompleted.Dataset.init -> void
-PrismRag.Connectors.Contracts.SyncCompleted.Deconstruct(out PrismRag.SharedKernel.Ids.TenantId Workspace, out System.Guid DataSource, out System.Guid Link, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out System.Guid Run, out string! Kind, out string! Status, out PrismRag.Connectors.Contracts.SyncCounters! Counters, out string? Error) -> void
-PrismRag.Connectors.Contracts.SyncCompleted.Equals(PrismRag.Connectors.Contracts.SyncCompleted? other) -> bool
-PrismRag.Connectors.Contracts.SyncCompleted.Error.get -> string?
-PrismRag.Connectors.Contracts.SyncCompleted.Error.init -> void
-PrismRag.Connectors.Contracts.SyncCompleted.Kind.get -> string!
-PrismRag.Connectors.Contracts.SyncCompleted.Kind.init -> void
-PrismRag.Connectors.Contracts.SyncCompleted.Link.get -> System.Guid
-PrismRag.Connectors.Contracts.SyncCompleted.Link.init -> void
-PrismRag.Connectors.Contracts.SyncCompleted.Run.get -> System.Guid
-PrismRag.Connectors.Contracts.SyncCompleted.Run.init -> void
-PrismRag.Connectors.Contracts.SyncCompleted.Status.get -> string!
-PrismRag.Connectors.Contracts.SyncCompleted.Status.init -> void
-PrismRag.Connectors.Contracts.SyncCompleted.SyncCompleted(PrismRag.SharedKernel.Ids.TenantId Workspace, System.Guid DataSource, System.Guid Link, PrismRag.SharedKernel.Ids.DatasetId Dataset, System.Guid Run, string! Kind, string! Status, PrismRag.Connectors.Contracts.SyncCounters! Counters, string? Error) -> void
-PrismRag.Connectors.Contracts.SyncCompleted.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId
-PrismRag.Connectors.Contracts.SyncCompleted.Workspace.init -> void
-override PrismRag.Connectors.Contracts.SyncCompleted.Equals(object? obj) -> bool
-override PrismRag.Connectors.Contracts.SyncCompleted.GetHashCode() -> int
-override PrismRag.Connectors.Contracts.SyncCompleted.ToString() -> string!
-static PrismRag.Connectors.Contracts.SyncCompleted.EventType.get -> string!
-static PrismRag.Connectors.Contracts.SyncCompleted.operator !=(PrismRag.Connectors.Contracts.SyncCompleted? left, PrismRag.Connectors.Contracts.SyncCompleted? right) -> bool
-static PrismRag.Connectors.Contracts.SyncCompleted.operator ==(PrismRag.Connectors.Contracts.SyncCompleted? left, PrismRag.Connectors.Contracts.SyncCompleted? right) -> bool
-PrismRag.Connectors.Contracts.SyncCounters.Deconstruct(out int Added, out int Updated, out int Removed, out int Skipped, out int Failed, out int Permissions) -> void
-PrismRag.Connectors.Contracts.SyncCounters.Permissions.get -> int
-PrismRag.Connectors.Contracts.SyncCounters.Permissions.init -> void
-PrismRag.Connectors.Contracts.SyncCounters.SyncCounters(int Added, int Updated, int Removed, int Skipped, int Failed, int Permissions = 0) -> void

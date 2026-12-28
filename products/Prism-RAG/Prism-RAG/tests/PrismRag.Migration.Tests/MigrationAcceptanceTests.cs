@@ -90,22 +90,22 @@ public sealed class MigrationAcceptanceTests : IAsyncLifetime
         (await File.ReadAllTextAsync(Path.Combine(_export.FullName, "prismrag-migration-ledger.json"), cancellationToken)).Should().NotContain(ScriptedModelProvider.ValidKey);
 
         // The users, the workspaces and the invitations.
-        var users = await ApiAsync(operatorClient, HttpMethod.Get, "api/v1/admin/users?limit=50", null, null);
+        var users = await ApiAsync(operatorClient, HttpMethod.Get, "rag/v1/admin/users?limit=50", null, null);
         users!["items"]!.AsArray().Select(user => user!["email"]!.GetValue<string>()).Should().BeEquivalentTo([Operator, "alice@example.com", "bob@example.com", "carol@example.com"]);
         users["items"]!.AsArray().Single(user => user!["email"]!.GetValue<string>() == "carol@example.com")!["status"]!.GetValue<string>().Should().NotBe("active");
         var alice = ledger.Find("workspace:u-alice")!.Target;
         var bob = ledger.Find("workspace:u-bob")!.Target;
-        var invitations = await ApiAsync(operatorClient, HttpMethod.Get, $"api/v1/workspaces/{alice}/invitations", null, null);
+        var invitations = await ApiAsync(operatorClient, HttpMethod.Get, $"rag/v1/workspaces/{alice}/invitations", null, null);
         (invitations as JsonArray ?? invitations!["items"]!.AsArray()).Select(item => (item!["email"]!.GetValue<string>(), item["role"]!.GetValue<string>()))
             .Should().BeEquivalentTo([("alice@example.com", "admin"), ("bob@example.com", "editor"), ("carol@example.com", "editor")]);
 
         // The model configuration, with the key the options gave and no other.
-        var defaults = await ApiAsync(operatorClient, HttpMethod.Get, "api/v1/default-models", null, alice);
+        var defaults = await ApiAsync(operatorClient, HttpMethod.Get, "rag/v1/default-models", null, alice);
         defaults!.ToJsonString().Should().Contain($"{ScriptedModelProvider.EmbeddingModel}@fixtureai@{ScriptedModelProvider.ProviderId}").And.Contain($"{ScriptedModelProvider.ChatModel}@fixtureai@{ScriptedModelProvider.ProviderId}");
 
         // The dataset keeps its settings, and its documents are ingested again.
         var manuals = ledger.Find("dataset:kb-manuals")!.Target;
-        var dataset = await ApiAsync(operatorClient, HttpMethod.Get, $"api/v1/datasets/{manuals}", null, alice);
+        var dataset = await ApiAsync(operatorClient, HttpMethod.Get, $"rag/v1/datasets/{manuals}", null, alice);
         dataset!["name"]!.GetValue<string>().Should().Be("Product manuals");
         dataset["priority"]!.GetValue<int>().Should().Be(10);
         dataset["sharingScope"]!.GetValue<string>().Should().Be("workspace");
@@ -114,20 +114,20 @@ public sealed class MigrationAcceptanceTests : IAsyncLifetime
 
         foreach (var (question, document, passage) in _questions)
         {
-            var found = await ApiAsync(operatorClient, HttpMethod.Post, "api/v1/retrieval", new JsonObject { ["question"] = question, ["datasets"] = new JsonArray(manuals) }, alice);
+            var found = await ApiAsync(operatorClient, HttpMethod.Post, "rag/v1/retrieval", new JsonObject { ["question"] = question, ["datasets"] = new JsonArray(manuals) }, alice);
             var best = found!["chunks"]!.AsArray()[0]!;
             best.ToJsonString().Should().Contain(document, question).And.Contain(passage, question);
         }
 
         // The converted agent validates in Prism-RAG's checklist.
         var agent = ledger.Find("agent:cv-qa")!.Target;
-        var validation = await ApiAsync(operatorClient, HttpMethod.Post, $"api/v1/agents/{agent}:validate", new JsonObject(), alice);
+        var validation = await ApiAsync(operatorClient, HttpMethod.Post, $"rag/v1/agents/{agent}:validate", new JsonObject(), alice);
         validation!["hasErrors"]!.GetValue<bool>().Should().BeFalse(validation.ToJsonString());
 
         // The operator gives Bob's workspace an embedding model; the second run carries on with what failed, and only that.
-        var instance = await ApiAsync(operatorClient, HttpMethod.Post, "api/v1/provider-instances", new JsonObject { ["providerId"] = ScriptedModelProvider.ProviderId, ["name"] = "main", ["apiKey"] = ScriptedModelProvider.ValidKey }, bob);
+        var instance = await ApiAsync(operatorClient, HttpMethod.Post, "rag/v1/provider-instances", new JsonObject { ["providerId"] = ScriptedModelProvider.ProviderId, ["name"] = "main", ["apiKey"] = ScriptedModelProvider.ValidKey }, bob);
         instance!["id"].Should().NotBeNull();
-        await ApiAsync(operatorClient, HttpMethod.Put, "api/v1/default-models/embedding", new JsonObject { ["model"] = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" }, bob);
+        await ApiAsync(operatorClient, HttpMethod.Put, "rag/v1/default-models/embedding", new JsonObject { ["model"] = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" }, bob);
         var datasetsBefore = await CountDatasetsAsync(operatorClient, alice);
 
         var second = await ImportAsync(options);
@@ -144,11 +144,11 @@ public sealed class MigrationAcceptanceTests : IAsyncLifetime
         report = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(_export.FullName, "prismrag-migration-report.json"), cancellationToken))!;
         Outcomes(report).Values.Should().AllBe("unchanged");
         (await CountDatasetsAsync(operatorClient, alice)).Should().Be(datasetsBefore);
-        (await ApiAsync(operatorClient, HttpMethod.Get, $"api/v1/datasets/{manuals}/documents", null, alice))!["items"]!.AsArray().Should().HaveCount(2);
-        (await ApiAsync(operatorClient, HttpMethod.Get, "api/v1/admin/users?limit=50", null, null))!["items"]!.AsArray().Should().HaveCount(4);
-        var workspaces = await ApiAsync(operatorClient, HttpMethod.Get, "api/v1/workspaces", null, null);
+        (await ApiAsync(operatorClient, HttpMethod.Get, $"rag/v1/datasets/{manuals}/documents", null, alice))!["items"]!.AsArray().Should().HaveCount(2);
+        (await ApiAsync(operatorClient, HttpMethod.Get, "rag/v1/admin/users?limit=50", null, null))!["items"]!.AsArray().Should().HaveCount(4);
+        var workspaces = await ApiAsync(operatorClient, HttpMethod.Get, "rag/v1/workspaces", null, null);
         (workspaces as JsonArray ?? workspaces!["items"]!.AsArray()).Should().HaveCount(3, "the operator's own and the two imported");
-        var agents = await ApiAsync(operatorClient, HttpMethod.Get, "api/v1/agents", null, alice);
+        var agents = await ApiAsync(operatorClient, HttpMethod.Get, "rag/v1/agents", null, alice);
         agents!["items"]!.AsArray().Select(item => item!["name"]!.GetValue<string>()).Should().BeEquivalentTo(["Manual helper", "Feedback router"]);
 
         // The source changes before a last run: what an import can change is brought up to date, in place.
@@ -168,10 +168,10 @@ public sealed class MigrationAcceptanceTests : IAsyncLifetime
             ["assistant:dlg-support"] = "updated",
             ["agent:cv-qa"] = "updated",
         });
-        (await ApiAsync(operatorClient, HttpMethod.Get, $"api/v1/workspaces/{bob}", null, null))!["name"]!.GetValue<string>().Should().Be("Bob's notes");
-        (await ApiAsync(operatorClient, HttpMethod.Get, $"api/v1/datasets/{manuals}", null, alice))!["description"]!.GetValue<string>().Should().Be("Warranty, returns and repairs");
-        (await ApiAsync(operatorClient, HttpMethod.Get, $"api/v1/assistants/{ledger.Find("assistant:dlg-support")!.Target}", null, alice))!["greeting"]!.GetValue<string>().Should().Be("Welcome! Ask me about our products.");
-        var draft = await ApiAsync(operatorClient, HttpMethod.Get, $"api/v1/agents/{agent}/draft", null, alice);
+        (await ApiAsync(operatorClient, HttpMethod.Get, $"rag/v1/workspaces/{bob}", null, null))!["name"]!.GetValue<string>().Should().Be("Bob's notes");
+        (await ApiAsync(operatorClient, HttpMethod.Get, $"rag/v1/datasets/{manuals}", null, alice))!["description"]!.GetValue<string>().Should().Be("Warranty, returns and repairs");
+        (await ApiAsync(operatorClient, HttpMethod.Get, $"rag/v1/assistants/{ledger.Find("assistant:dlg-support")!.Target}", null, alice))!["greeting"]!.GetValue<string>().Should().Be("Welcome! Ask me about our products.");
+        var draft = await ApiAsync(operatorClient, HttpMethod.Get, $"rag/v1/agents/{agent}/draft", null, alice);
         draft!.ToJsonString().Should().Contain("Ask me anything about the manuals.").And.Contain(manuals, "a draft names its datasets by id");
         (await CountDatasetsAsync(operatorClient, alice)).Should().Be(datasetsBefore);
     }
@@ -225,14 +225,14 @@ public sealed class MigrationAcceptanceTests : IAsyncLifetime
         report["steps"]!.AsArray().ToDictionary(step => step!["key"]!.GetValue<string>(), step => step!["outcome"]!.GetValue<string>());
 
     private static async Task<int> CountDatasetsAsync(PrismRagClient client, string workspace) =>
-        (await ApiAsync(client, HttpMethod.Get, "api/v1/datasets?limit=100", null, workspace))!["items"]!.AsArray().Count;
+        (await ApiAsync(client, HttpMethod.Get, "rag/v1/datasets?limit=100", null, workspace))!["items"]!.AsArray().Count;
 
     // Waits until every document of the dataset is ingested, and fails on one that failed.
     private static Task IngestedAsync(PrismRagClient client, string dataset, string workspace, int documents) =>
         Eventually.BecomesTrueAsync(
             async () =>
             {
-                var page = await ApiAsync(client, HttpMethod.Get, $"api/v1/datasets/{dataset}/documents", null, workspace);
+                var page = await ApiAsync(client, HttpMethod.Get, $"rag/v1/datasets/{dataset}/documents", null, workspace);
                 var statuses = page!["items"]!.AsArray().Select(item => item!["status"]!.GetValue<string>()).ToList();
                 statuses.Should().NotContain(["failed", "cancelled"]);
                 return statuses.Count == documents && statuses.All(status => status == "succeeded");

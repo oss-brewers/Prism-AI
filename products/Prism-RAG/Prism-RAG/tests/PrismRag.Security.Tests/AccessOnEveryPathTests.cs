@@ -1,20 +1,10 @@
-using System.Net;
-using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
-using PrismRag.Abstractions.Search;
-using PrismRag.Access.Contracts;
-using PrismRag.Infrastructure.Tenancy;
-using PrismRag.Knowledge.Contracts;
-using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
-using PrismRag.Testing.Models;
 
 namespace PrismRag.Security.Tests;
 

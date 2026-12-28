@@ -15,6 +15,8 @@ PrismRag.Platform.Contracts.TenantResponse.Deconstruct(out string! Tenant, out s
 PrismRag.Platform.Contracts.TenantResponse.DisplayName.get -> string?
 PrismRag.Platform.Contracts.TenantResponse.DisplayName.init -> void
 PrismRag.Platform.Contracts.TenantResponse.Equals(PrismRag.Platform.Contracts.TenantResponse? other) -> bool
+PrismRag.Platform.Contracts.TenantResponse.OwnDomains.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Platform.Contracts.TenantResponse.OwnDomains.init -> void
 PrismRag.Platform.Contracts.TenantResponse.State.get -> string!
 PrismRag.Platform.Contracts.TenantResponse.State.init -> void
 PrismRag.Platform.Contracts.TenantResponse.Tenant.get -> string!
@@ -29,6 +31,8 @@ PrismRag.Platform.Contracts.UpdateTenantRequest.Deconstruct(out string? DisplayN
 PrismRag.Platform.Contracts.UpdateTenantRequest.DisplayName.get -> string?
 PrismRag.Platform.Contracts.UpdateTenantRequest.DisplayName.init -> void
 PrismRag.Platform.Contracts.UpdateTenantRequest.Equals(PrismRag.Platform.Contracts.UpdateTenantRequest? other) -> bool
+PrismRag.Platform.Contracts.UpdateTenantRequest.OwnDomains.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Platform.Contracts.UpdateTenantRequest.OwnDomains.init -> void
 PrismRag.Platform.Contracts.UpdateTenantRequest.State.get -> string?
 PrismRag.Platform.Contracts.UpdateTenantRequest.State.init -> void
 PrismRag.Platform.Contracts.UpdateTenantRequest.UpdateTenantRequest(string? DisplayName = null, string? State = null) -> void
@@ -93,9 +97,9 @@ PrismRag.Platform.Contracts.WebhookSubscriptionRequest.Events.init -> void
 PrismRag.Platform.Contracts.WebhookSubscriptionRequest.Name.get -> string!
 PrismRag.Platform.Contracts.WebhookSubscriptionRequest.Name.init -> void
 PrismRag.Platform.Contracts.WebhookSubscriptionRequest.WebhookSubscriptionRequest(string! Name, string! Address, System.Collections.Generic.IReadOnlyList<string!>! Events) -> void
-const PrismRag.Platform.Contracts.TenantErrorCodes.Erasing = "tenant.erasing" -> string!
 const PrismRag.Platform.Contracts.TenantErrorCodes.EraseIncomplete = "tenant.erase_incomplete" -> string!
 const PrismRag.Platform.Contracts.TenantErrorCodes.EraseOwnTenant = "tenant.erase_own" -> string!
+const PrismRag.Platform.Contracts.TenantErrorCodes.Erasing = "tenant.erasing" -> string!
 const PrismRag.Platform.Contracts.TenantErrorCodes.Invalid = "tenant.invalid" -> string!
 const PrismRag.Platform.Contracts.TenantErrorCodes.InvalidState = "tenant.invalid_state" -> string!
 const PrismRag.Platform.Contracts.TenantStates.Active = "active" -> string!

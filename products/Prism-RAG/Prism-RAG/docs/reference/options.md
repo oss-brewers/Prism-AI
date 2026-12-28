@@ -6,7 +6,7 @@
 
 Every key the API host, the worker, the migrator and the sandbox executor read at start-up, with the values it takes, its default and what it does. A key is set in `appsettings.json`, as an environment variable with `__` for each colon (`Prism__Rag__Jobs__Queues__ingestion__Concurrency`), or on the command line. A `*` stands for a segment the deployment names: a list's index or a dictionary's key. The settings an administrator changes while the platform runs are not here: see [Configuration](../operate/configuration.md). A plugin's options are given under `Prism:Rag:Plugins:Catalogue:<plugin id>`, or, for the plugin that provides an infrastructure port, under `Prism:Rag:Plugins:<port>:Options`. A dash in the default column marks a key whose default is not a value of an options object: the code that reads it decides, as its description says.
 
-566 keys.
+586 keys.
 
 ## Environment variables
 
@@ -36,11 +36,15 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 
 | Key | Values | Default | Description |
 |---|---|---|---|
+| `Prism:Rag:Access:AllowApiKeys` | `true` or `false` | `true` | Whether API keys are accepted. |
 | `Prism:Rag:Access:Claims:Groups` | text | `groups` | The groups; one claim per group, or an array. |
+| `Prism:Rag:Access:Claims:Kind` | text | `prism_principal_kind` | The kind of principal: `user`, `app` or `service`; a user without it. |
+| `Prism:Rag:Access:Claims:Permissions` | text | `prism_permission` | The tenant-wide permissions, in either form of `RagPermissions`; one claim per permission, or an array. |
 | `Prism:Rag:Access:Claims:PlatformAdmin` | text | `prism_platform_admin` | Present, with the value `true`, for an administrator of the deployment. |
-| `Prism:Rag:Access:Claims:Role` | text | `prism_role` | The caller's role in the tenant: owner, admin, editor or viewer, until permissions replace roles (C6.2). |
-| `Prism:Rag:Access:Claims:Subject` | text | `sub` | The subject: the user. |
-| `Prism:Rag:Access:Claims:Tenant` | text | `tenant_id` | The tenant; a workspace's id until the tenant becomes a string (C6.1). |
+| `Prism:Rag:Access:Claims:Role` | text | `prism_role` | The platform's role claim of C3.4, read as one more role for one major version. |
+| `Prism:Rag:Access:Claims:Roles` | text | `roles` | The roles, which the role map turns into permissions; one claim per role, or an array. |
+| `Prism:Rag:Access:Claims:Subject` | text | `sub` | The subject: the user or the app. |
+| `Prism:Rag:Access:Claims:Tenant` | text | `tenant_id` | The tenant, read as a string. |
 | `Prism:Rag:Access:DataProtection:CertificatePassword` | text | none | The password of the certificate file, if it has one. |
 | `Prism:Rag:Access:DataProtection:CertificatePath` | text | none | The certificate file (PKCS #12) for `Certificate`. |
 | `Prism:Rag:Access:DataProtection:Key` | text | none | The key-encryption key for `Key`: 32 bytes, base64-encoded. Supplied from outside the database. |
@@ -48,10 +52,20 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `Prism:Rag:Access:DataProtection:KeyLifetime` | a duration, `[d.]hh:mm:ss` | `90.00:00:00` | How long a key of the ring is used to protect before a new one takes over. Old keys stay to read what they protected. |
 | `Prism:Rag:Access:Issuers:*:Audience` | text | `prism-rag` | The value the tokens' `aud` claim must hold. |
 | `Prism:Rag:Access:Issuers:*:Authority` | text | none | The issuer's URL, whose discovery document gives its signing keys; none when `SigningKey` is given. |
-| `Prism:Rag:Access:Issuers:*:Issuer` | text | empty | The value the tokens' `iss` claim must hold. |
+| `Prism:Rag:Access:Issuers:*:Claims:Groups` | text | none | The groups. |
+| `Prism:Rag:Access:Issuers:*:Claims:Kind` | text | none | The kind of principal. |
+| `Prism:Rag:Access:Issuers:*:Claims:Permissions` | text | none | The permissions. |
+| `Prism:Rag:Access:Issuers:*:Claims:PlatformAdmin` | text | none | The deployment administrator's claim. |
+| `Prism:Rag:Access:Issuers:*:Claims:Role` | text | none | The platform's role claim. |
+| `Prism:Rag:Access:Issuers:*:Claims:Roles` | text | none | The roles. |
+| `Prism:Rag:Access:Issuers:*:Claims:Subject` | text | none | The subject. |
+| `Prism:Rag:Access:Issuers:*:Claims:Tenant` | text | none | The tenant. |
+| `Prism:Rag:Access:Issuers:*:Issuer` | text | empty | The value the tokens' `iss` claim must hold; the authority when not given. |
 | `Prism:Rag:Access:Issuers:*:Name` | text | empty | A name for the issuer, unique among them: it names its authentication scheme. |
 | `Prism:Rag:Access:Issuers:*:RequireHttpsMetadata` | `true` or `false` | `true` | Whether the authority's discovery document must be fetched over HTTPS. |
 | `Prism:Rag:Access:Issuers:*:SigningKey` | text | none | A symmetric signing key, base64, for a development issuer and the tests; never in production. |
+| `Prism:Rag:Access:KeyCacheLifetime` | a duration, `[d.]hh:mm:ss` | `00:01:00` | How long a validated key's principal is kept on a host before its row is read again. |
+| `Prism:Rag:Access:KnownTenantsOnly` | `true` or `false` | `false` | Whether a credential of a tenant the deployment does not know (no row in `tenants`) is refused. |
 
 ## `Prism:Rag:Compilation`
 
@@ -164,6 +178,17 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `Prism:Rag:Knowledge:UrlImport:AllowPrivateNetworks` | `true` or `false` | `false` | Whether private addresses may be fetched; off, as an import must not reach the deployment's own network. |
 | `Prism:Rag:Knowledge:UrlImport:MaxRedirects` | a whole number | `5` | The most redirects a fetch follows; each lands on an address the guard checks. |
 | `Prism:Rag:Knowledge:UrlImport:Timeout` | a duration, `[d.]hh:mm:ss` | `00:01:00` | How long a fetch may take, from the request to the last byte. |
+
+## `Prism:Rag:Limits`
+
+| Key | Values | Default | Description |
+|---|---|---|---|
+| `Prism:Rag:Limits:Chunks` | a whole number | none | The chunks of a tenant's documents' active generations. |
+| `Prism:Rag:Limits:ConcurrentIngestion` | a whole number | none | The ingestion runs of a tenant queued or running at once. |
+| `Prism:Rag:Limits:Datasets` | a whole number | none | A tenant's datasets. |
+| `Prism:Rag:Limits:Documents` | a whole number | none | The documents of a tenant's datasets. |
+| `Prism:Rag:Limits:Memories` | a whole number | none | A tenant's memories. |
+| `Prism:Rag:Limits:StorageBytes` | a whole number | none | The bytes of a tenant's stored content. |
 
 ## `Prism:Rag:Mcp`
 
