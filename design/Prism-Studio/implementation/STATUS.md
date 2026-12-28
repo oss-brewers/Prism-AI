@@ -21,10 +21,10 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T8 The Catalogue | 5 | 5 | 0 | 0 | 0 | 5 |
 | T9 Apps: Delivery | 6 | 7 | 0 | 0 | 0 | 6 |
 | T10 Context Layers | 6 | 8 | 6 | 0 | 0 | 0 |
-| T11 Operate and Evaluate | 6 | 7 | 3 | 0 | 0 | 3 |
+| T11 Operate and Evaluate | 6 | 7 | 2 | 0 | 0 | 4 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
 | T13 The Web Client | 13 | 19 | 0 | 0 | 0 | 13 |
-| **Total** | **96** | **112.5** | **16** | **0** | **0** | **80** |
+| **Total** | **96** | **112.5** | **15** | **0** | **0** | **81** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -189,7 +189,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T11.3 | Usage and cost | M | T8.1, T3.1 | Not started | |
 | T11.4 | Audit, health and the operator's view | M | T4.8, T1.7 | Done | d5b9c131. AuditRoutesTests (Component: each filter, of the workspace's own records only; the cursor; a bad cursor or period refused; viewers, builders and keys refused; verification over a period; an export followed as an operation to its file, which a viewer cannot read), HealthRouteTests (Component: a stopped gateway makes design unready and leaves apps ready; the context plane never affects readiness and degrades the page at worst; an untested version is a warning; the page for members, not keys; the components listed), TelemetryNamesTests (the instruments with their kinds and units, the sources and the spans equal deploy/telemetry.json; OTLP only with an endpoint; the overview dashboard draws every instrument), TelemetryScopeTests and LogContentTests (E2E: the hand-published agent with markers in its prompt, tool arguments, answer and two secrets, and an audit export run by Prism-Agents' store: every span of Studio's and every log line written for the workspace carries the tenant, the run's with the run; no marker in any log line or span). AuditCoverageTests with the two new routes. verify, arch, openapi-check, scan, test-unit 857, test-security 33, test-component 173, test-e2e 7, test-web 463 and web-build green |
 | T11.5 | Evaluation | L | T6.6, T9.3 | Not started | |
-| T11.6 | Retention and privacy | M | T9.1, T4.5 | Not started | |
+| T11.6 | Retention and privacy | M | T9.1, T4.5 | Done | 04b2b0e6. Migration 0029 (workspace_retention gains uploads, draft history, webhook calls and versions; drop_month_partitions; privacy_requests). Workspaces Retention/: GET and PUT /retention (ManagePolicy, bounds Prism:Studio:Retention, studio.retention.changed), runs and sessions projected to Prism-Agents' Retention; RetentionWork under the lease retention, hourly, over each module's IRetentionParticipant (AppsRetention, DesignRetention, VersionRetention), delivered audit records, closed rate counters and old monthly partitions; POST /privacy/requests and GET /privacy/requests/{id} (ManageMembers, studio.privacy.requested) as the operation privacy over each IPrivacyParticipant (AppsPrivacy, MembershipPrivacy, InboxPrivacy, AgentsPrivacy), resumed by the job. Tests: RetentionSettingsTests 3 pass; RetentionWorkTests and PrivacyRequestTests (PostgreSQL) written and waiting for Docker. |
 
 ### Phase T12 — Release
 
@@ -390,6 +390,7 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-28 | T9.6 | Migration 0027, not 0014. One plugin project for the five platforms (their support code is shared). The module reads secrets at use and passes them to the platform. Buttons are links to the inbox, not approve or reject callbacks. identity: directory matches a sender's email (Slack only for now). Inbound attachments are dropped; a group conversation shares one session. | L07 and the plan row of T9.6 |
 | 2026-12-28 | T13.12 | Prism-RAG serves its routes under /rag/v1 since C6.6: the Context area and the retrieval try now forward /rag/v1 paths, the mock answers them and the contract scan reads them (281841bd). | L06 section 7.2 and L10 to name the component's paths as /rag/v1 |
 | 2026-12-28 | T11.2 | The inbox's stream is host-local, as the draft events are: an item reaches the streams open on the host whose follower or decision saw it. Notification routes are not in design 08: GET /notifications, POST /notifications:read, GET and PUT /notifications/settings. decidedBy is not given: a step's progress shows as requireApprovers, and Prism-Agents' approvals give no requester, so SeparateFrom is set for flows' steps only (RequireSegregationOfDuties); a builder's own test is vouched for by passing the item's groups to the component, which a step naming only people still refuses. | Design 08 section 2.5 and L09 sections 3.4 and 5 |
+| 2026-12-28 | T11.6 | The workspace's export as a package and its import are left for T12.1, whose solution package they are made of (POST /solutions/{solution}:export does not exist yet). IContextPlane.ForgetUserAsync for each binding is left for T10, which brings the bindings. Prism-Agents' part of an export is empty: the plane has no export of a person's data, only DeleteUserDataAsync. The settings beyond runs, sessions and transcripts are new fields of /retention, which design 08 names only as runs, sessions and transcripts. | Plan rows of T11.6, T12.1 and T10; design 08 section 2.1 |
 ;MfaServiceTests: OtpAuthUri read as Uri
 ;EmailTemplateTests: Editor is Builder
 ;MfaTestSupport.cs: sign-in answers 200 with the person (L09's Me), not 204
@@ -485,3 +486,5 @@ What Studio builds in place of something a component does not have yet (requirem
 | Follow-ups of T9.2, T9.4 and T11.1: the embedding site's signed visitor assertion (L07 section 2); the launcher snippet in the client (T13); a turn that answers a waiting question is not rate-limited; InProcessRunPlane.SubscribeEventsAsync has no test of its own; trigger secrets show in /secrets; prism.studio.* metadata on a flow instance; a run the follower has not yet ended is listed open | T9.2, T9.4, T11.1 | T11.6, T12, T13 | Open |
 | T9.6's PostgreSQL-backed tests (12 Channels classes, ChannelRouteTests and 3 Server classes) were not re-run after the disk filled on 2026-12-27 | 2026-12-28 | Studio | Open |
 | Prism AI Workflow: ExecutorInvocationContext.Superstep is the superstep WorkflowRunner last read from the engine's stream, which runs beside the executors, so it lags (as far as 0 for a whole run); FlowDurabilityTests now tolerates it (9738f565) | 2026-12-28 | Prism AI Workflow | Open |
+| T10: forget a person in each context binding (IContextPlane.ForgetUserAsync) as an IPrivacyParticipant once bindings exist | 2026-12-28 | Studio (T10) | Open |
+| T12.1: the workspace's export as a package and its import, built on the solution package (moved from T11.6) | 2026-12-28 | Studio (T12.1) | Open |
