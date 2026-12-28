@@ -94,7 +94,6 @@ public sealed class SecurityHeadersMiddleware(IOptions<SecurityHeadersOptions> o
     public const string EmbedScripts = "/embed";
 
     /// <summary>Where no response may be cached by the browser or a proxy: the API and its compatible surfaces, whose answers hold a workspace's data.</summary>
-    private static readonly string[] _uncachedPrefixes = ["/api", "/openai", "/mcp"];
 
     /// <inheritdoc />
     public Task InvokeAsync(HttpContext context, RequestDelegate next)
@@ -136,7 +135,7 @@ public sealed class SecurityHeadersMiddleware(IOptions<SecurityHeadersOptions> o
             SetIfAbsent(headers, HeaderNames.XFrameOptions, "DENY");
         }
 
-        if (_uncachedPrefixes.Any(prefix => context.Request.Path.StartsWithSegments(prefix, StringComparison.OrdinalIgnoreCase)))
+        if (ApiSurfaces.Includes(context.Request.Path))
         {
             SetIfAbsent(headers, HeaderNames.CacheControl, "no-store");
         }

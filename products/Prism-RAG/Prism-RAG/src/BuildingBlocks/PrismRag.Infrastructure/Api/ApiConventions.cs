@@ -124,7 +124,7 @@ public sealed class RateLimitingMiddleware : IMiddleware, IDisposable
     public const string Code = ApiErrorCodes.RateLimitExceeded;
 
     /// <summary>The address prefixes the limits apply to.</summary>
-    public static IReadOnlyList<string> LimitedPrefixes { get; } = ["/api", "/openai", "/mcp"];
+    public static IReadOnlyList<string> LimitedPrefixes { get; } = ApiSurfaces.Prefixes;
 
     private static readonly TimeSpan _window = TimeSpan.FromMinutes(1);
 
@@ -196,7 +196,7 @@ public sealed class RateLimitingMiddleware : IMiddleware, IDisposable
         return path.StartsWithSegments("/rag/v1/auth", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Authentication
             : path.StartsWithSegments("/rag/v1/public", StringComparison.OrdinalIgnoreCase) ? EndpointClass.PublicEmbed
             : path.StartsWithSegments("/rag/v1/hooks", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Webhook
-            : path.StartsWithSegments("/openai", StringComparison.OrdinalIgnoreCase) || path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Inference
+            : path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Inference
             : EndpointClass.Management;
     }
 
@@ -269,7 +269,7 @@ public sealed class WorkspaceConcurrencyMiddleware : IMiddleware, IDisposable
         }
 
         var path = context.Request.Path;
-        if ((path.StartsWithSegments("/openai", StringComparison.OrdinalIgnoreCase) || path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase)) && HttpMethods.IsPost(context.Request.Method))
+        if (path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase) && HttpMethods.IsPost(context.Request.Method))
         {
             return ConcurrencyClass.Inference;
         }
@@ -295,7 +295,7 @@ public sealed class RequestLimitsMiddleware : IMiddleware
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(next);
-        if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+        if (ApiSurfaces.Includes(context.Request.Path))
         {
             var streamed = context.GetEndpoint()?.Metadata.GetMetadata<StreamedBodyMetadata>();
             var limit = streamed is not null
@@ -464,4 +464,17 @@ public static class ApiConventionExtensions
     public static TBuilder InClass<TBuilder>(this TBuilder builder, EndpointClass endpointClass)
         where TBuilder : IEndpointConventionBuilder =>
         builder.WithMetadata(new EndpointClassMetadata(endpointClass));
+}
+
+/// <summary>
+/// The paths of the API's surfaces, which the request limits, the rate limits, the no-store header and the database's
+/// readiness apply to: the REST API under <c>/rag</c> (C6.6), its older root <c>/api</c>, and MCP.
+/// </summary>
+public static class ApiSurfaces
+{
+    /// <summary>The prefixes, each a whole path segment.</summary>
+    public static IReadOnlyList<string> Prefixes { get; } = ["/rag", "/api", "/mcp"];
+
+    /// <summary>Whether a path is on one of the surfaces.</summary>
+    public static bool Includes(PathString path) => Prefixes.Any(prefix => path.StartsWithSegments(prefix, StringComparison.OrdinalIgnoreCase));
 }
