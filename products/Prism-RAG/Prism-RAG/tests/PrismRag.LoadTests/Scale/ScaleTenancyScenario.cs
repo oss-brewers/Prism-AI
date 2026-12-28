@@ -111,13 +111,18 @@ public sealed class ScaleTenancyScenario
             Assert.Skip("A run against a deployment needs PRISM_RAG_SCALE_DATABASE, a connection string that may read its catalogue and its queue's tables.");
         }
 
-        // Workspaces through the API, as their owners make them.
+        // Tenants through the API: the identity provider names each (C3.4), and the platform administrator records it with
+        // its name, as an operator onboarding a tenant does (PUT /rag/v1/admin/tenants/{tenant}).
         var stamp = TimeProvider.System.GetUtcNow().ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
-        // Eight requests of the one session at once: a server error fails the run (the session's renewal no longer meets
-        // itself, WP-1.7's record).
+        // Eight requests of the one session at once: a server error fails the run.
         var made = new ConcurrentDictionary<int, string>();
-        async Task MakeAsync(int index, CancellationToken token) =>
-            made[index] = (await session.AdministerAsync(HttpMethod.Post, "api/v1/workspaces", null, new { name = string.Create(CultureInfo.InvariantCulture, $"scale {stamp} {index:D5}") }, token)).GetProperty("id").GetString()!;
+        async Task MakeAsync(int index, CancellationToken token)
+        {
+            var name = string.Create(CultureInfo.InvariantCulture, $"scale {stamp} {index:D5}");
+            var tenant = session.Deployment.Administrator.Tenant(name);
+            await session.AdministerAsync(HttpMethod.Put, $"rag/v1/admin/tenants/{tenant}", null, new { displayName = name }, token);
+            made[index] = tenant;
+        }
 
         var before = await PostgresObjects.CountAsync(database, cancellation);
         await MakeAsync(0, cancellation);
@@ -125,7 +130,7 @@ public sealed class ScaleTenancyScenario
         var making = Stopwatch.StartNew();
         await Parallel.ForEachAsync(Enumerable.Range(1, profile.RelationalWorkspaces - 1), new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = cancellation }, async (index, token) => await MakeAsync(index, token));
         making.Stop();
-        // The isolation sample: the workspaces of a pair get a model and a dataset each; each asks for the other's dataset
+        // The isolation sample: the workspaces of a pair get a dataset each (their models are the deployment's defaults); each asks for the other's dataset
         // with its own key, and lists its own datasets. Then the objects are counted again, with those rows added too.
         var ordered = made.OrderBy(item => item.Key).Select(item => item.Value).ToList();
         var sample = await ApiIsolationSampleAsync(session, ordered, Math.Min(profile.IsolationPairs, 100), cancellation);
@@ -223,7 +228,7 @@ public sealed class ScaleTenancyScenario
 
     private sealed record ApiIsolation(int Pairs, int Requests, int Refusals, int Leaks);
 
-    // Each workspace of a pair gets the simulated model, a dataset and a key of its own; with the key, the other's dataset
+    // Each workspace of a pair gets a dataset and a key of its own (the models are the deployment's, through Prism Gateway); with the key, the other's dataset
     // is asked for by id, with and without the other's workspace named, and the key's own list of datasets must not hold
     // the other's.
     private static async Task<ApiIsolation> ApiIsolationSampleAsync(LoadSession session, IReadOnlyList<string> workspaces, int pairs, CancellationToken cancellationToken)
@@ -235,11 +240,7 @@ public sealed class ScaleTenancyScenario
         {
             if (!datasets.TryGetValue(workspace, out var dataset))
             {
-                var instance = await session.AdministerAsync(HttpMethod.Post, "api/v1/provider-instances", workspace, new { providerId = "openai-compatible", name = "scale", baseUrl = session.Deployment.ModelAddressForDeployment.ToString().TrimEnd('/'), apiKey = "not-needed" }, cancellationToken);
-                var instanceId = instance.GetProperty("id").GetString();
-                await session.AdministerAsync(HttpMethod.Post, $"api/v1/provider-instances/{instanceId}/models", workspace, new { name = SimulatedModelEndpoint.EmbeddingModel, capabilities = new[] { "embedding" }, contextWindow = 8_192, embeddingDimensions = session.Deployment.Model.Dimensions }, cancellationToken);
-                await session.AdministerAsync(HttpMethod.Put, "api/v1/default-models/embedding", workspace, new { model = $"{SimulatedModelEndpoint.EmbeddingModel}@scale@openai-compatible" }, cancellationToken);
-                dataset = (await session.AdministerAsync(HttpMethod.Post, "api/v1/datasets", workspace, new { name = "scale" }, cancellationToken)).GetProperty("id").GetString()!;
+                dataset = (await session.AdministerAsync(HttpMethod.Post, "rag/v1/datasets", workspace, new { name = "scale" }, cancellationToken)).GetProperty("id").GetString()!;
                 datasets[workspace] = dataset;
             }
 
@@ -251,11 +252,11 @@ public sealed class ScaleTenancyScenario
             var first = random.Next(workspaces.Count);
             var a = await PreparedAsync(workspaces[first]);
             var b = await PreparedAsync(workspaces[(first + 1 + random.Next(workspaces.Count - 1)) % workspaces.Count]);
-            var key = await session.AdministerAsync(HttpMethod.Post, "api/v1/api-keys", a.Workspace, new { name = "scale isolation", scopes = new[] { "datasets:read" } }, cancellationToken);
+            var key = await session.AdministerAsync(HttpMethod.Post, "rag/v1/api-keys", a.Workspace, new { name = "scale isolation", scopes = new[] { "datasets:read" } }, cancellationToken);
             var secret = key.GetProperty("secret").GetString()!;
             try
             {
-                foreach (var (path, workspace) in new[] { ($"api/v1/datasets/{b.Dataset}", (string?)null), ($"api/v1/datasets/{b.Dataset}", b.Workspace), ($"api/v1/datasets/{b.Dataset}/documents", null) })
+                foreach (var (path, workspace) in new[] { ($"rag/v1/datasets/{b.Dataset}", (string?)null), ($"rag/v1/datasets/{b.Dataset}", b.Workspace), ($"rag/v1/datasets/{b.Dataset}/documents", null) })
                 {
                     using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative));
                     request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", secret);
@@ -277,7 +278,7 @@ public sealed class ScaleTenancyScenario
                     }
                 }
 
-                using var list = new HttpRequestMessage(HttpMethod.Get, new Uri("api/v1/datasets?limit=200", UriKind.Relative));
+                using var list = new HttpRequestMessage(HttpMethod.Get, new Uri("rag/v1/datasets?limit=200", UriKind.Relative));
                 list.Headers.Authorization = new AuthenticationHeaderValue("Bearer", secret);
                 using var listClient = session.Client();
                 using var listed = await listClient.SendAsync(list, cancellationToken);
@@ -292,7 +293,7 @@ public sealed class ScaleTenancyScenario
             }
             finally
             {
-                await session.AdministerAsync(HttpMethod.Delete, $"api/v1/api-keys/{key.GetProperty("key").GetProperty("id").GetString()}", a.Workspace, null, CancellationToken.None);
+                await session.AdministerAsync(HttpMethod.Delete, $"rag/v1/api-keys/{key.GetProperty("key").GetProperty("id").GetString()}", a.Workspace, null, CancellationToken.None);
             }
         }
 

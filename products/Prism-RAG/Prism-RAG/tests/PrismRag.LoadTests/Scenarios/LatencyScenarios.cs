@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using PrismRag.LoadTests.Harness;
 
@@ -45,17 +46,19 @@ public sealed class RetrievalLoadScenario(LoadEnvironment environment)
 }
 
 /// <summary>
-/// NFR-PERF-002, 003 and 004 under load: the profile's users chat with an assistant on the reference corpus in Naive mode,
-/// streamed, with a simulated model whose first token takes 800 ms. The platform's time before the model is the
-/// simulated model's receipt of the request less its sending; the time to the first token is the client's; the relay's
-/// delay is each token's read less its write, all on the same clock.
+/// An answer's first token under load (RAG-PERF-6; NFR-PERF-002, 003 and 004 as the platform measured them): the
+/// profile's users ask <c>POST /rag/v1/answers</c> of the reference corpus, streamed, with a simulated model behind Prism
+/// Gateway whose first token takes 800 ms. The time before the model is the simulated model's receipt of the request less
+/// its sending; the time to the first token is the client's; the relay's delay is each token's read less its write, the
+/// first token's being RAG-PERF-6's, all on the same clock. The class keeps its name, which the reports and the
+/// documentation use; its report is still <c>chat</c>.
 /// </summary>
 [Trait("Category", "Perf")]
 [Collection(LoadCollection.Name)]
 public sealed class ChatLoadScenario(LoadEnvironment environment)
 {
     [Fact]
-    public async Task Naive_chat_under_load__keeps_its_overhead_time_to_first_token_and_relay_within_the_targets()
+    public async Task Streamed_answers_under_load__keep_their_first_token_overhead_and_relay_within_the_targets()
     {
         var cancellation = TestContext.Current.CancellationToken;
         var reference = await environment.ReferenceAsync(cancellation);
@@ -64,17 +67,19 @@ public sealed class ChatLoadScenario(LoadEnvironment environment)
         var firstToken = new LatencyHistogram();
         var overhead = new LatencyHistogram();
         var relay = new LatencyHistogram();
+        var afterModel = new LatencyHistogram();
 
         await environment.RunAsync(
             environment.Profile.Users,
             async (operation, user, iteration, token) =>
             {
                 var question = questions[(int)(((user * 7_919L) + iteration) % questions.Count)];
-                var result = await recorder.MeasureAsync(operation ?? "chat", next => reference.Workspace.ChatAsync(reference.Assistant, question.Text, next), token);
+                var result = await recorder.MeasureAsync(operation ?? "answer", next => reference.Workspace.AnswerAsync(reference.Dataset, question.Text, next), token);
                 if (operation is null && result is { Completed: true })
                 {
                     Record(firstToken, result.TimeToFirstToken);
                     Record(overhead, result.OverheadBeforeModel);
+                    Record(afterModel, result.FirstTokenAfterModel);
                     foreach (var delay in result.RelayDelays)
                     {
                         relay.Record(delay);
@@ -83,12 +88,14 @@ public sealed class ChatLoadScenario(LoadEnvironment environment)
             },
             cancellation);
 
-        var stats = recorder.Stats("chat");
+        var stats = recorder.Stats("answer");
         var report = new LoadReport("chat", environment.Profile);
+        report.Gate(Gates.AnswerFirstTokenP95, Percentile(afterModel, 95));
         report.Gate(Gates.ChatOverheadP95, Percentile(overhead, 95));
         report.Gate(Gates.TimeToFirstTokenP95, Percentile(firstToken, 95));
         report.Gate(Gates.RelayOverheadP95, Percentile(relay, 95));
-        report.Note("chat", stats);
+        report.Note("answer", stats);
+        report.Note("afterModel.p50Ms", Math.Round(Percentile(afterModel, 50), 1));
         report.Note("overhead.p50Ms", Math.Round(Percentile(overhead, 50), 1));
         report.Note("firstToken.p50Ms", Math.Round(Percentile(firstToken, 50), 1));
         report.Note("relay.p50Ms", Math.Round(Percentile(relay, 50), 2));
@@ -111,9 +118,9 @@ public sealed class ChatLoadScenario(LoadEnvironment environment)
 }
 
 /// <summary>
-/// NFR-PERF-005 under load: the profile's users work the management API as a person in the web client would (list and
-/// read datasets and documents, create, read, rename and delete an assistant, list an assistant's conversations); the 95th
-/// percentile of all of them is gated.
+/// NFR-PERF-005 (RAG-PERF-2) under load: the profile's users work the management API as an administrator in a client
+/// would: list and read datasets, documents, templates and API keys; create a dataset that pins the corpus's template,
+/// read it, change its description with the version it was read at, and delete it. The 95th percentile of all of them is gated.
 /// </summary>
 [Trait("Category", "Perf")]
 [Collection(LoadCollection.Name)]
@@ -121,8 +128,9 @@ public sealed class ManagementApiLoadScenario(LoadEnvironment environment)
 {
     private static readonly string[] _operations =
     [
-        "management.datasets.list", "management.dataset.get", "management.documents.list", "management.assistant.create",
-        "management.assistant.get", "management.assistant.update", "management.assistant.delete", "management.conversations.list",
+        "management.datasets.list", "management.dataset.get", "management.documents.list", "management.templates.list",
+        "management.template.get", "management.apikeys.list", "management.dataset.create", "management.dataset.read",
+        "management.dataset.update", "management.dataset.delete",
     ];
 
     [Fact]
@@ -138,15 +146,18 @@ public sealed class ManagementApiLoadScenario(LoadEnvironment environment)
             async (operation, user, iteration, token) =>
             {
                 string Name(string name) => operation ?? name;
-                await workspace.MeasureAsync(Name("management.datasets.list"), HttpMethod.Get, "api/v1/datasets?limit=50", null, token);
-                await workspace.MeasureAsync(Name("management.dataset.get"), HttpMethod.Get, $"api/v1/datasets/{reference.Dataset}", null, token);
-                await workspace.MeasureAsync(Name("management.documents.list"), HttpMethod.Get, $"api/v1/datasets/{reference.Dataset}/documents?limit=50", null, token);
+                await workspace.MeasureAsync(Name("management.datasets.list"), HttpMethod.Get, "rag/v1/datasets?limit=50", null, token);
+                await workspace.MeasureAsync(Name("management.dataset.get"), HttpMethod.Get, $"rag/v1/datasets/{reference.Dataset}", null, token);
+                await workspace.MeasureAsync(Name("management.documents.list"), HttpMethod.Get, $"rag/v1/datasets/{reference.Dataset}/documents?limit=50", null, token);
+                await workspace.MeasureAsync(Name("management.templates.list"), HttpMethod.Get, "rag/v1/templates?kind=ingestion", null, token);
+                await workspace.MeasureAsync(Name("management.template.get"), HttpMethod.Get, $"rag/v1/templates/ingestion/{reference.Template}", null, token);
+                await workspace.MeasureAsync(Name("management.apikeys.list"), HttpMethod.Get, "rag/v1/api-keys", null, token);
                 var created = await recorder.MeasureAsync(
-                    Name("management.assistant.create"),
+                    Name("management.dataset.create"),
                     async next =>
                     {
-                        using var request = workspace.Request(HttpMethod.Post, "api/v1/assistants");
-                        request.Content = JsonContent.Create(new { name = $"load assistant {user}-{iteration}", datasets = new[] { reference.Dataset } });
+                        using var request = workspace.Request(HttpMethod.Post, "rag/v1/datasets");
+                        request.Content = JsonContent.Create(new { name = string.Create(CultureInfo.InvariantCulture, $"load management {user}-{iteration}-{Guid.CreateVersion7():N}"), templates = new[] { reference.Template } });
                         using var client = environment.Session.Client();
                         using var response = await client.SendAsync(request, next);
                         var outcome = Outcome.FromResponse(response);
@@ -155,33 +166,31 @@ public sealed class ManagementApiLoadScenario(LoadEnvironment environment)
                     token);
                 if (created?.Id is { } id)
                 {
-                    // A change names the version it was read at (If-Match), as the web client sends it.
+                    // A change names the version it was read at (If-Match), as a client sends it.
                     var read = await recorder.MeasureAsync(
-                        Name("management.assistant.get"),
+                        Name("management.dataset.read"),
                         async next =>
                         {
-                            using var request = workspace.Request(HttpMethod.Get, $"api/v1/assistants/{id}");
+                            using var request = workspace.Request(HttpMethod.Get, $"rag/v1/datasets/{id}");
                             using var client = environment.Session.Client();
                             using var response = await client.SendAsync(request, next);
                             return new Read(Outcome.FromResponse(response), response.Headers.ETag?.ToString());
                         },
                         token);
                     await recorder.MeasureAsync(
-                        Name("management.assistant.update"),
+                        Name("management.dataset.update"),
                         async next =>
                         {
-                            using var request = workspace.Request(HttpMethod.Put, $"api/v1/assistants/{id}");
-                            request.Content = JsonContent.Create(new { name = $"load assistant {user}-{iteration} renamed", datasets = new[] { reference.Dataset } });
+                            using var request = workspace.Request(HttpMethod.Patch, $"rag/v1/datasets/{id}");
+                            request.Content = JsonContent.Create(new { description = string.Create(CultureInfo.InvariantCulture, $"renamed by load user {user}, iteration {iteration}") });
                             request.Headers.TryAddWithoutValidation("If-Match", read?.ETag);
                             using var client = environment.Session.Client();
                             using var response = await client.SendAsync(request, next);
                             return Outcome.FromResponse(response);
                         },
                         token);
-                    await workspace.MeasureAsync(Name("management.assistant.delete"), HttpMethod.Delete, $"api/v1/assistants/{id}", null, token);
+                    await workspace.MeasureAsync(Name("management.dataset.delete"), HttpMethod.Delete, $"rag/v1/datasets/{id}", null, token);
                 }
-
-                await workspace.MeasureAsync(Name("management.conversations.list"), HttpMethod.Get, $"api/v1/assistants/{reference.Assistant}/conversations?limit=20", null, token);
             },
             cancellation);
 

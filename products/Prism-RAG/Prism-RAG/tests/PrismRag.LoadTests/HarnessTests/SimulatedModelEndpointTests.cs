@@ -46,6 +46,34 @@ public sealed class SimulatedModelEndpointTests
     }
 
     [Fact]
+    public async Task A_request_for_corrective_grades__is_answered_with_a_grade_for_each_passage__and_a_rewrite_with_a_query()
+    {
+        await using var model = await SimulatedModelEndpoint.StartAsync(new SimulatedModelOptions { FirstToken = TimeSpan.FromMilliseconds(50) }, TimeProvider.System, Cancellation);
+        using var services = new ServiceCollection().AddHttpClient().BuildServiceProvider();
+        using var http = services.GetRequiredService<IHttpClientFactory>().CreateClient();
+        async Task<JsonElement> AskAsync(string schema, string content)
+        {
+            using var response = await http.PostAsJsonAsync(
+                new Uri(model.BaseAddress, "chat/completions"),
+                new
+                {
+                    model = SimulatedModelEndpoint.ChatModel,
+                    messages = new[] { new { role = "user", content } },
+                    response_format = new { type = "json_schema", json_schema = new { name = schema, schema = JsonElement.Parse(schema == "grades" ? """{"type":"object","properties":{"grades":{"type":"array"}}}""" : """{"type":"object","properties":{"query":{"type":"string"}}}""") } },
+                },
+                Cancellation);
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
+            return JsonElement.Parse(body.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString()!);
+        }
+
+        var grades = await AskAsync("grades", "Question: When is the form due?\n\n<passage n=\"1\">\nOne.\n</passage>\n<passage n=\"2\">\nTwo.\n</passage>\n");
+        var rewrite = await AskAsync("query", "Question: When is the form due?\nThe passages found so far (insufficient) cover: One.");
+
+        grades.GetProperty("grades").EnumerateArray().Select(grade => (grade.GetProperty("n").GetInt32(), grade.GetProperty("grade").GetString())).Should().Equal((1, "irrelevant"), (2, "irrelevant"));
+        rewrite.GetProperty("query").GetString().Should().Be("When is the form due? in more detail");
+    }
+
+    [Fact]
     public async Task Embeddings__have_the_width_asked_for()
     {
         await using var model = await SimulatedModelEndpoint.StartAsync(new SimulatedModelOptions { Dimensions = 1_024 }, TimeProvider.System, Cancellation);

@@ -8,8 +8,8 @@ namespace PrismRag.E2E.Tests;
 /// of the deployment internal but the proxy's, the <c>layout</c> profile installing the layout model pack from an offline
 /// bundle with no network at all. The bundle is made once on this (connected) machine, as an operator would make it before
 /// carrying it in, under <c>artifacts/model-bundle</c>. The local model endpoint is the scripted one of this machine, reached
-/// through a forwarder that joins the backend network as a site's model server would; the tests reach the API through the
-/// proxy over TLS.
+/// through a forwarder that joins the backend network as a site's model server would, and given to Prism Gateway as the
+/// deployment's connection; the tests reach the API through the proxy over TLS.
 /// </summary>
 public sealed class AirGappedComposeFixture : ComposeFixture
 {
@@ -58,7 +58,7 @@ public sealed class AirGappedComposeFixture : ComposeFixture
 
     // The site's model server: a forwarder on the backend network and on a network of its own with a route to this
     // machine, where the scripted endpoint listens. Caddy's image, which the proxy uses already.
-    protected override string TestOverride => """
+    protected override string TestOverride => $$"""
         services:
           model-endpoint:
             image: ${CADDY_IMAGE:-caddy:2.11-alpine}
@@ -74,10 +74,10 @@ public sealed class AirGappedComposeFixture : ComposeFixture
             depends_on:
               model-endpoint: { condition: service_healthy }
             environment:
-              Prism__Rag__Models__Http__AllowedHosts__0: model-endpoint
+        {{ModelSettings}}
           worker:
             environment:
-              Prism__Rag__Models__Http__AllowedHosts__0: model-endpoint
+        {{ModelSettings}}
         networks:
           models:
         """;
@@ -195,14 +195,12 @@ public sealed class AirGappedDeploymentTests(AirGappedComposeFixture fixture)
     public async Task A_document__is_ingested_and_a_question_answered__against_the_local_model_endpoint()
     {
         var client = await Journey.AdministratorAsync(fixture);
-        await Journey.ModelsAsync(client, fixture);
         var dataset = await Journey.DatasetAsync(client, "Site manual", "pumps.txt", "The cooling pumps are inspected every Tuesday.");
-        var assistant = (await Journey.SendAsync(client, HttpMethod.Post, "api/v1/assistants", new { name = "Site helper", datasets = new[] { dataset } })).GetProperty("id").GetString();
 
-        var answered = await Journey.SendAsync(client, HttpMethod.Post, $"api/v1/assistants/{assistant}/completions", new { question = "When are the cooling pumps inspected?", stream = false });
+        var answered = await Journey.AnswerAsync(client, "When are the cooling pumps inspected?", dataset);
 
-        answered.GetProperty("answer").GetProperty("content").GetString().Should().Be("The cooling pumps are inspected every Tuesday.");
-        answered.GetProperty("answer").GetProperty("citations").GetArrayLength().Should().BeGreaterThan(0);
-        fixture.Endpoint.ChatRequests.Should().BeGreaterThan(0, "the answer came from the local model endpoint");
+        answered.GetProperty("text").GetString().Should().Be("The cooling pumps are inspected every Tuesday.");
+        answered.GetProperty("citations").GetArrayLength().Should().BeGreaterThan(0);
+        fixture.Endpoint.ChatRequests.Should().BeGreaterThan(0, "the answer came through Prism Gateway from the local model endpoint");
     }
 }

@@ -18,8 +18,9 @@ internal sealed class Profile
     [JsonIgnore]
     public bool SignedIn => ApiKey is not null;
 
+    /// <summary>The kind of credential: an API key has the form <c>prk_…</c> (L09, C6.2) or the older <c>prismrag_…</c>.</summary>
     [JsonIgnore]
-    public string Credential => ApiKey is null ? "none" : ApiKey.StartsWith("prismrag_", StringComparison.Ordinal) ? "api key" : "access token";
+    public string Credential => ApiKey is null ? "none" : ApiKey.StartsWith("prk_", StringComparison.Ordinal) || ApiKey.StartsWith("prismrag_", StringComparison.Ordinal) ? "api key" : "access token";
 
     /// <summary>Forgets the credential, and keeps the server and workspace.</summary>
     public void SignOut() => ApiKey = null;

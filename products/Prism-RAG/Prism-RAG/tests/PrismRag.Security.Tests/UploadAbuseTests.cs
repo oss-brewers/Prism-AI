@@ -139,7 +139,7 @@ public sealed class UploadAbuseTests(PostgresFixture server) : IAsyncLifetime
             form.Add(new ByteArrayContent(Encoding.UTF8.GetBytes($"File {file}")), "files", $"file-{file}.txt");
         }
 
-        using var response = await _owner.SendAsync(HttpMethod.Post, $"/api/v1/datasets/{_dataset}/documents?autoParse=false", form, _workspace);
+        using var response = await _owner.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{_dataset}/documents?autoParse=false", form, _workspace);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await SecurityHost.CodeOfAsync(response)).Should().Be(DocumentErrorCodes.TooManyFiles);
@@ -179,7 +179,7 @@ public sealed class UploadAbuseTests(PostgresFixture server) : IAsyncLifetime
     {
         using var form = new MultipartFormDataContent();
         form.Add(new ByteArrayContent(content), "files", fileName);
-        return await _owner.SendAsync(HttpMethod.Post, $"/api/v1/datasets/{_dataset}/documents?autoParse=false", form, _workspace);
+        return await _owner.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{_dataset}/documents?autoParse=false", form, _workspace);
     }
 
     // No document of the name, or of the names a pattern matches, was kept.

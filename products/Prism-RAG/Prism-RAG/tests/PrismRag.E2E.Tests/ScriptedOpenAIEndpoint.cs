@@ -55,7 +55,7 @@ public sealed class ScriptedOpenAIEndpoint : IAsyncDisposable
         app.MapGet("/v1/models", () => Results.Json(new
         {
             @object = "list",
-            // Only the chat model: the embedding model is added by hand with the width of its vectors, which a listing does not give.
+            // Only the chat model: the embedding model and the width of its vectors, which a listing does not give, are in the gateway's catalogue settings (ComposeFixture.ModelVariables).
             data = new[] { ChatModel }.Select(id => new { id, @object = "model", created = 0, owned_by = "tests" }),
         }));
         app.MapPost("/v1/embeddings", async (HttpContext context) =>

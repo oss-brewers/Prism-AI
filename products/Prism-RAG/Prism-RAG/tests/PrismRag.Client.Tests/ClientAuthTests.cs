@@ -57,7 +57,7 @@ public sealed class ClientAuthTests(ClientHostFixture fixture) : IClassFixture<C
     {
         using var client = fixture.Connect(apiKey: fixture.Host.Identities.Token(fixture.Host.Identities[ClientHostFixture.Email]));
 
-        var datasets = await client.Http.GetAsync(new Uri("api/v1/datasets", UriKind.Relative), Cancellation);
+        var datasets = await client.Http.GetAsync(new Uri("rag/v1/datasets", UriKind.Relative), Cancellation);
 
         datasets.StatusCode.Should().Be(HttpStatusCode.OK, await datasets.Content.ReadAsStringAsync(Cancellation));
     }
@@ -69,7 +69,7 @@ public sealed class ClientAuthTests(ClientHostFixture fixture) : IClassFixture<C
         var created = await session.V1.ApiKeys.PostAsync(new CreateApiKeyRequest { Name = "client-tests", Scopes = ["datasets:read"] }, cancellationToken: Cancellation);
 
         using var keyed = fixture.Connect(apiKey: created!.Secret);
-        var datasets = await keyed.Http.GetAsync(new Uri("api/v1/datasets", UriKind.Relative), Cancellation);
+        var datasets = await keyed.Http.GetAsync(new Uri("rag/v1/datasets", UriKind.Relative), Cancellation);
 
         datasets.StatusCode.Should().Be(HttpStatusCode.OK, await datasets.Content.ReadAsStringAsync(Cancellation));
     }

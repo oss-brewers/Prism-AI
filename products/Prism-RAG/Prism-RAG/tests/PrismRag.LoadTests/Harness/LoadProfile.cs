@@ -168,14 +168,21 @@ public sealed record LoadProfile
     public LoadProfile WithCorpus(ReferenceCorpusSpec corpus) => this with { Corpus = corpus };
 
     /// <summary>
-    /// The profile on a runner of the kind given: on GitHub's shared machines the speed targets (NFR-PERF) are reported,
+    /// The profile on a runner of the kind given: on GitHub's shared machines the speed targets (NFR-PERF, RAG-PERF) are reported,
     /// not enforced, since how fast such a machine is changes from run to run (D-R1-77). What does not depend on its speed
     /// stays enforced, such as the errors under a burst, the fair share and the growth of memory.
     /// </summary>
     /// <param name="environment">The value of <see cref="RunnerVariable"/>; null elsewhere than on GitHub Actions.</param>
     public LoadProfile OnRunner(string? environment) => string.Equals(environment, "github-hosted", StringComparison.Ordinal)
-        ? this with { _reported = Gates.All.Where(gate => !Enforces(gate) || gate.Requirement.StartsWith("NFR-PERF-", StringComparison.Ordinal)).ToHashSet() }
+        ? this with { _reported = Gates.All.Where(gate => !Enforces(gate) || IsSpeedTarget(gate)).ToHashSet() }
         : this;
+
+    /// <summary>Whether a gate is a speed target: the platform's NFR-PERF or the suite's RAG-PERF requirements.</summary>
+    public static bool IsSpeedTarget(NfrGate gate)
+    {
+        ArgumentNullException.ThrowIfNull(gate);
+        return gate.Requirement.StartsWith("NFR-PERF-", StringComparison.Ordinal) || gate.Requirement.StartsWith("RAG-PERF-", StringComparison.Ordinal);
+    }
 
     /// <summary>The profile with another soak duration.</summary>
     public LoadProfile WithSoak(TimeSpan duration) => this with { SoakDuration = duration };

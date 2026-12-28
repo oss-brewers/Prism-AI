@@ -169,8 +169,11 @@ public static class EndpointSecurityExtensions
 /// <param name="Security">What it requires; null when it declares nothing, which the rule refuses.</param>
 public sealed record EndpointSecurityMetadata(string Pattern, IReadOnlyList<string> Methods, EndpointSecurity? Security)
 {
-    /// <summary>The prefixes of the product's APIs: every route under them declares what it requires.</summary>
-    public static IReadOnlyList<string> ApiPrefixes { get; } = ["/api/", "/openai/", "/mcp"];
+    /// <summary>
+    /// The prefixes of the product's APIs: every route under them declares what it requires. The REST API is under
+    /// <c>/rag/</c> since C6.6; <c>/api/</c> stays for a host that maps routes there.
+    /// </summary>
+    public static IReadOnlyList<string> ApiPrefixes { get; } = ["/rag/", "/api/", "/openai/", "/mcp"];
 
     /// <summary>Every route of the API's prefixes, with what it declares.</summary>
     public static IReadOnlyList<EndpointSecurityMetadata> Describe(IEnumerable<EndpointDataSource> sources)

@@ -38,8 +38,9 @@ public sealed class RetrievalLatencyBench(LoadEnvironment environment)
 }
 
 /// <summary>
-/// NFR-PERF-002 and 004 without contention (WP-4.8's <c>ChatOverheadBench</c>): one user's streamed answers, the platform's
-/// time before the model and the relay's delay on each token.
+/// RAG-PERF-6, with NFR-PERF-002 and 004, without contention (WP-4.8's <c>ChatOverheadBench</c>, its name kept): one user's
+/// streamed answers from <c>POST /rag/v1/answers</c>, the first token's delay after the model's, the platform's time before
+/// the model and the relay's delay on each token.
 /// </summary>
 [Trait("Category", "Perf")]
 [Collection(LoadCollection.Name)]
@@ -54,15 +55,17 @@ public sealed class ChatOverheadBench(LoadEnvironment environment)
         var overhead = new LatencyHistogram();
         var relay = new LatencyHistogram();
         var firstToken = new LatencyHistogram();
+        var afterModel = new LatencyHistogram();
 
         for (var index = 0; index < questions.Count; index++)
         {
-            var result = await reference.Workspace.ChatAsync(reference.Assistant, questions[index].Text, cancellation);
+            var result = await reference.Workspace.AnswerAsync(reference.Dataset, questions[index].Text, cancellation);
             result.Completed.Should().BeTrue("the answer streams to its end ({0})", result.Outcome);
             if (index >= 3)
             {
                 ChatLoadScenario.Record(overhead, result.OverheadBeforeModel);
                 ChatLoadScenario.Record(firstToken, result.TimeToFirstToken);
+                ChatLoadScenario.Record(afterModel, result.FirstTokenAfterModel);
                 foreach (var delay in result.RelayDelays)
                 {
                     relay.Record(delay);
@@ -71,9 +74,11 @@ public sealed class ChatOverheadBench(LoadEnvironment environment)
         }
 
         var report = new LoadReport("bench-chat-overhead", environment.Profile);
+        report.Gate(Gates.AnswerFirstTokenP95, ChatLoadScenario.Percentile(afterModel, 95));
         report.Gate(Gates.ChatOverheadP95, ChatLoadScenario.Percentile(overhead, 95));
         report.Gate(Gates.TimeToFirstTokenP95, ChatLoadScenario.Percentile(firstToken, 95));
         report.Gate(Gates.RelayOverheadP95, ChatLoadScenario.Percentile(relay, 95));
+        report.Note("afterModel.p50Ms", Math.Round(ChatLoadScenario.Percentile(afterModel, 50), 1));
         report.Note("overhead.p50Ms", Math.Round(ChatLoadScenario.Percentile(overhead, 50), 1));
         report.Note("relay.p50Ms", Math.Round(ChatLoadScenario.Percentile(relay, 50), 2));
         report.Note("relay.tokens", relay.Count);
@@ -117,7 +122,7 @@ public sealed class IngestionThroughputBench(LoadEnvironment environment)
         report.Note("documents", pdfs.Count);
         report.Note("chunks", state.Chunks);
         report.Note("seconds", Math.Round(elapsed.TotalSeconds, 1));
-        await workspace.SendAsync(HttpMethod.Delete, $"api/v1/datasets/{dataset}", null, cancellation);
+        await workspace.SendAsync(HttpMethod.Delete, $"rag/v1/datasets/{dataset}", null, cancellation);
         await environment.FinishAsync(report, cancellation);
     }
 }

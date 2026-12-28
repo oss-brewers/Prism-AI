@@ -8,15 +8,16 @@ using PrismRag.Client;
 namespace PrismRag.LoadTests.Harness;
 
 /// <summary>
-/// The public API as a load run uses it (design 10 §3: a load driver over the public API). The administrator signs in
-/// once, raises the management rate limit as an operator running a load test would, and prepares a workspace for each
-/// tenant of the run: the simulated model as its provider, and an API key the run's traffic carries. The traffic goes
-/// through clients of <see cref="IHttpClientFactory"/>, spread over the API replicas the deployment lists.
+/// The public API as a load run uses it (design 10 §3: a load driver over the public API). The administrator connects
+/// once, raises the management rate limit as an operator running a load test would, and makes an API key in each tenant
+/// of the run for its traffic. The models are Prism Gateway's: the deployment's connection to the simulated model and its
+/// default chat and embedding models are settings of the deployment (C2.3), not something a tenant makes. The traffic
+/// goes through clients of <see cref="IHttpClientFactory"/>, spread over the API replicas the deployment lists.
 /// </summary>
 public sealed class LoadSession : IAsyncDisposable
 {
-    /// <summary>The name of the provider instance of the simulated model in every workspace.</summary>
-    public const string Instance = "simulated";
+    /// <summary>The name of the deployment's Prism Gateway connection to the simulated model.</summary>
+    public const string Connection = "simulated";
 
     /// <summary>The management rate limit, a minute, of a load run: high enough that the run measures latency, not the limiter.</summary>
     public const int RunRateLimit = 1_000_000;
@@ -64,36 +65,18 @@ public sealed class LoadSession : IAsyncDisposable
     {
         foreach (var setting in new[] { "ratelimit.management_per_minute", "ratelimit.inference_per_minute", "ratelimit.inference_concurrency_per_workspace", "ratelimit.upload_concurrency_per_workspace" })
         {
-            await AdministerAsync(HttpMethod.Put, $"api/v1/admin/settings/{setting}", null, new { value = perMinute }, cancellationToken).ConfigureAwait(false);
+            await AdministerAsync(HttpMethod.Put, $"rag/v1/admin/settings/{setting}", null, new { value = perMinute }, cancellationToken).ConfigureAwait(false);
         }
     }
 
     /// <summary>
-    /// The tenant workspace of the name given, made the first time: the simulated model as its chat and embedding
-    /// models, and a key of this run for its traffic.
+    /// The tenant of the name given, which the deployment's identity provider names (C3.4), and a key of this run for its
+    /// traffic. Its models are the deployment's defaults through Prism Gateway, so nothing else is made.
     /// </summary>
     public async Task<LoadWorkspace> WorkspaceAsync(string name, CancellationToken cancellationToken)
     {
-        // The identity provider names the tenant of each workspace of the corpus (C3.4).
         var id = Deployment.Administrator.Tenant(name);
-
-        var instances = await AdministerAsync(HttpMethod.Get, "api/v1/provider-instances", id, null, cancellationToken).ConfigureAwait(false);
-        var instance = (instances.ValueKind == JsonValueKind.Array ? instances : instances.GetProperty("items")).EnumerateArray().FirstOrDefault(item => item.GetProperty("name").GetString() == Instance);
-        if (instance.ValueKind == JsonValueKind.Undefined)
-        {
-            instance = await AdministerAsync(HttpMethod.Post, "api/v1/provider-instances", id, new { providerId = "openai-compatible", name = Instance, baseUrl = Deployment.ModelAddressForDeployment.ToString().TrimEnd('/'), apiKey = "not-needed" }, cancellationToken).ConfigureAwait(false);
-        }
-
-        var instanceId = instance.GetProperty("id").GetString();
-        var models = await AdministerAsync(HttpMethod.Get, $"api/v1/provider-instances/{instanceId}/models", id, null, cancellationToken).ConfigureAwait(false);
-        if (!models.ToString().Contains(SimulatedModelEndpoint.EmbeddingModel, StringComparison.Ordinal))
-        {
-            await AdministerAsync(HttpMethod.Post, $"api/v1/provider-instances/{instanceId}/models", id, new { name = SimulatedModelEndpoint.EmbeddingModel, capabilities = new[] { "embedding" }, contextWindow = 8_192, embeddingDimensions = Deployment.Model.Dimensions }, cancellationToken).ConfigureAwait(false);
-        }
-
-        await AdministerAsync(HttpMethod.Put, "api/v1/default-models/embedding", id, new { model = $"{SimulatedModelEndpoint.EmbeddingModel}@{Instance}@openai-compatible" }, cancellationToken).ConfigureAwait(false);
-        await AdministerAsync(HttpMethod.Put, "api/v1/default-models/chat", id, new { model = $"{SimulatedModelEndpoint.ChatModel}@{Instance}@openai-compatible" }, cancellationToken).ConfigureAwait(false);
-        var key = await AdministerAsync(HttpMethod.Post, "api/v1/api-keys", id, new { name = $"load {name}", scopes = new[] { "datasets:read", "datasets:write" } }, cancellationToken).ConfigureAwait(false);
+        var key = await AdministerAsync(HttpMethod.Post, "rag/v1/api-keys", id, new { name = $"load {name}", scopes = new[] { "datasets:read", "datasets:write" } }, cancellationToken).ConfigureAwait(false);
         var workspace = new LoadWorkspace(this, id, key.GetProperty("key").GetProperty("id").GetString()!, key.GetProperty("secret").GetString()!);
         _workspaces.Add(workspace);
         return workspace;
@@ -138,7 +121,7 @@ public sealed class LoadSession : IAsyncDisposable
         {
             try
             {
-                await AdministerAsync(HttpMethod.Delete, $"api/v1/api-keys/{workspace.KeyId}", workspace.Id, null, CancellationToken.None).ConfigureAwait(false);
+                await AdministerAsync(HttpMethod.Delete, $"rag/v1/api-keys/{workspace.KeyId}", workspace.Id, null, CancellationToken.None).ConfigureAwait(false);
             }
             catch (HttpRequestException)
             {
@@ -161,11 +144,15 @@ public sealed record IngestionState(long Succeeded, long Failed, long Chunks);
 /// <param name="Outcome">How the request ended.</param>
 /// <param name="TimeToFirstToken">From the request to the first answer text read.</param>
 /// <param name="OverheadBeforeModel">From the request to the model's receipt of it.</param>
-/// <param name="RelayDelays">For each token, from the model's write to the client's read.</param>
-/// <param name="LastEventId">The id of the last event read, to resume from.</param>
-/// <param name="Completed">Whether the stream ended with the completed message.</param>
+/// <param name="RelayDelays">For each token, from the model's write to the client's read; the first is RAG-PERF-6's delay.</param>
+/// <param name="LastEventId">The id of the last event read.</param>
+/// <param name="Completed">Whether the stream ended with <c>answer.completed</c>.</param>
 /// <param name="Error">The data of the stream's error event, when it had one.</param>
-public sealed record ChatResult(Outcome Outcome, TimeSpan? TimeToFirstToken, TimeSpan? OverheadBeforeModel, IReadOnlyList<TimeSpan> RelayDelays, long LastEventId, bool Completed, string? Error = null) : IMeasured;
+public sealed record AnswerResult(Outcome Outcome, TimeSpan? TimeToFirstToken, TimeSpan? OverheadBeforeModel, IReadOnlyList<TimeSpan> RelayDelays, long LastEventId, bool Completed, string? Error = null) : IMeasured
+{
+    /// <summary>From the model's first token to the client's read of the first content event (RAG-PERF-6).</summary>
+    public TimeSpan? FirstTokenAfterModel => RelayDelays.Count > 0 ? RelayDelays[0] : null;
+}
 
 /// <summary>A tenant workspace of a run and the requests its traffic makes, each through a client of the factory.</summary>
 public sealed class LoadWorkspace
@@ -195,7 +182,7 @@ public sealed class LoadWorkspace
     /// <summary>The dataset of the name given, made the first time with the corpus's chunk size; its id.</summary>
     public async Task<string> DatasetAsync(string name, CancellationToken cancellationToken)
     {
-        var datasets = await SendAsync(HttpMethod.Get, $"api/v1/datasets?limit=200&search={Uri.EscapeDataString(name)}", null, cancellationToken).ConfigureAwait(false);
+        var datasets = await SendAsync(HttpMethod.Get, $"rag/v1/datasets?limit=200&search={Uri.EscapeDataString(name)}", null, cancellationToken).ConfigureAwait(false);
         var found = datasets.GetProperty("items").EnumerateArray().FirstOrDefault(item => item.GetProperty("name").GetString() == name);
         if (found.ValueKind != JsonValueKind.Undefined)
         {
@@ -203,11 +190,18 @@ public sealed class LoadWorkspace
         }
 
         // The corpus's chunk size is a template that extends the general method's, pinned on the dataset.
-        var template = "load-" + new string([.. name.Where(char.IsAsciiLetterOrDigit).Select(char.ToLowerInvariant)]);
+        var template = TemplateOf(name);
         var document = new { template = "prism.rag/1.0", kind = "ingestion", extends = "builtin/general", stages = new { chunk = new { chunker = "token", chunkSize = ReferenceCorpus.ChunkSize, overlapPercent = 0, delimiters = "\n!?;" } } };
-        var draft = await SendAsync(HttpMethod.Put, $"api/v1/templates/ingestion/{template}/draft", new { baseHash = (string?)null, document }, cancellationToken).ConfigureAwait(false);
-        await SendAsync(HttpMethod.Post, $"api/v1/templates/ingestion/{template}:publish", new { draftHash = draft.GetProperty("draftHash").GetString() }, cancellationToken).ConfigureAwait(false);
-        return (await SendAsync(HttpMethod.Post, "api/v1/datasets", new { name, templates = new[] { template } }, cancellationToken).ConfigureAwait(false)).GetProperty("id").GetString()!;
+        var draft = await SendAsync(HttpMethod.Put, $"rag/v1/templates/ingestion/{template}/draft", new { baseHash = (string?)null, document }, cancellationToken).ConfigureAwait(false);
+        await SendAsync(HttpMethod.Post, $"rag/v1/templates/ingestion/{template}:publish", new { draftHash = draft.GetProperty("draftHash").GetString() }, cancellationToken).ConfigureAwait(false);
+        return (await SendAsync(HttpMethod.Post, "rag/v1/datasets", new { name, templates = new[] { template } }, cancellationToken).ConfigureAwait(false)).GetProperty("id").GetString()!;
+    }
+
+    /// <summary>The name of the ingestion template <see cref="DatasetAsync"/> pins on the dataset of the name given.</summary>
+    public static string TemplateOf(string dataset)
+    {
+        ArgumentNullException.ThrowIfNull(dataset);
+        return "load-" + new string([.. dataset.Where(char.IsAsciiLetterOrDigit).Select(char.ToLowerInvariant)]);
     }
 
     /// <summary>Uploads documents to a dataset, parsed on arrival, in requests of <paramref name="batch"/> files.</summary>
@@ -236,7 +230,7 @@ public sealed class LoadWorkspace
             body.Add(content, "files", file.FileName);
         }
 
-        using var request = Request(HttpMethod.Post, $"api/v1/datasets/{dataset}/documents?autoParse=true");
+        using var request = Request(HttpMethod.Post, $"rag/v1/datasets/{dataset}/documents?autoParse=true");
         request.Content = body;
         using var client = _session.Client();
         using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
@@ -247,9 +241,9 @@ public sealed class LoadWorkspace
     public async Task<IngestionState> StateAsync(string dataset, CancellationToken cancellationToken)
     {
         async Task<long> CountAsync(string status) =>
-            (await SendAsync(HttpMethod.Get, $"api/v1/datasets/{dataset}/documents?status={status}&limit=1&includeTotal=true", null, cancellationToken).ConfigureAwait(false)).GetProperty("total").GetInt64();
+            (await SendAsync(HttpMethod.Get, $"rag/v1/datasets/{dataset}/documents?status={status}&limit=1&includeTotal=true", null, cancellationToken).ConfigureAwait(false)).GetProperty("total").GetInt64();
 
-        var stats = (await SendAsync(HttpMethod.Get, $"api/v1/datasets/{dataset}", null, cancellationToken).ConfigureAwait(false)).GetProperty("stats");
+        var stats = (await SendAsync(HttpMethod.Get, $"rag/v1/datasets/{dataset}", null, cancellationToken).ConfigureAwait(false)).GetProperty("stats");
         return new IngestionState(await CountAsync("succeeded").ConfigureAwait(false), await CountAsync("failed").ConfigureAwait(false), stats.GetProperty("chunks").GetInt64());
     }
 
@@ -282,23 +276,14 @@ public sealed class LoadWorkspace
         }
     }
 
-    /// <summary>An assistant on the dataset, made the first time; its id.</summary>
-    public async Task<string> AssistantAsync(string name, string dataset, CancellationToken cancellationToken)
-    {
-        var assistants = await SendAsync(HttpMethod.Get, "api/v1/assistants?limit=200", null, cancellationToken).ConfigureAwait(false);
-        var found = assistants.GetProperty("items").EnumerateArray().FirstOrDefault(item => item.GetProperty("name").GetString() == name);
-        return found.ValueKind != JsonValueKind.Undefined
-            ? found.GetProperty("id").GetString()!
-            : (await SendAsync(HttpMethod.Post, "api/v1/assistants", new { name, datasets = new[] { dataset } }, cancellationToken).ConfigureAwait(false)).GetProperty("id").GetString()!;
-    }
-
     /// <summary>
-    /// A hybrid retrieval of NFR-PERF-001: 64 candidates scored, no reranker, the first eight returned; how it ended.
+    /// A hybrid retrieval of NFR-PERF-001 (RAG-PERF-1): 64 candidates scored, no reranker, the first eight returned; how
+    /// it ended. With a strategy, the same request asked of that strategy with its settings (RAG-PERF-7).
     /// </summary>
-    public async Task<Outcome> RetrieveAsync(string dataset, string question, CancellationToken cancellationToken)
+    public async Task<Outcome> RetrieveAsync(string dataset, string question, CancellationToken cancellationToken, string? strategy = null, object? strategySettings = null)
     {
-        using var request = Request(HttpMethod.Post, "api/v1/retrieval");
-        request.Content = JsonContent.Create(new { question, datasets = new[] { dataset }, settings = new { topN = 8, rerankCandidates = 64 } });
+        using var request = Request(HttpMethod.Post, "rag/v1/retrieval");
+        request.Content = JsonContent.Create(new { question, datasets = new[] { dataset }, settings = new { topN = 8, rerankCandidates = 64 }, strategy, strategySettings });
         using var client = _session.Client();
         using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
         var outcome = Outcome.FromResponse(response);
@@ -315,36 +300,56 @@ public sealed class LoadWorkspace
         return outcome;
     }
 
+    /// <summary>
+    /// A test of a stored template on a text (<c>POST /templates:test</c>, L04 section 8); how it ended. A tenant runs a
+    /// bounded number of tests a minute, so under load most are refused with 429, which is backpressure, not an error.
+    /// </summary>
+    public async Task<Outcome> TestTemplateAsync(string template, string text, CancellationToken cancellationToken)
+    {
+        using var request = Request(HttpMethod.Post, "rag/v1/templates:test");
+        request.Content = JsonContent.Create(new { template = new { reference = template, kind = "ingestion" }, sample = new { text, fileName = "sample.txt" } });
+        using var client = _session.Client();
+        using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        var outcome = Outcome.FromResponse(response);
+        if (outcome.Kind == OutcomeKind.Ok)
+        {
+            // A test answers 200 with each stage's status; a stage that failed fails the test.
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken).ConfigureAwait(false);
+            if (body.GetProperty("stages").EnumerateArray().Any(stage => stage.GetProperty("status").GetString() == "failed"))
+            {
+                return new Outcome(OutcomeKind.ServerError, response.StatusCode);
+            }
+        }
+
+        return outcome;
+    }
+
     /// <summary>The steps of one retrieval and their times, from the retrieval's trace, as <c>step=ms</c> pairs.</summary>
     public async Task<string> TraceAsync(string dataset, string question, CancellationToken cancellationToken)
     {
-        var body = await SendAsync(HttpMethod.Post, "api/v1/retrieval", new { question, datasets = new[] { dataset }, settings = new { topN = 8, rerankCandidates = 64 }, includeTrace = true }, cancellationToken).ConfigureAwait(false);
+        var body = await SendAsync(HttpMethod.Post, "rag/v1/retrieval", new { question, datasets = new[] { dataset }, settings = new { topN = 8, rerankCandidates = 64 }, includeTrace = true }, cancellationToken).ConfigureAwait(false);
         return string.Join(", ", body.GetProperty("trace").GetProperty("steps").EnumerateArray().Select(step => string.Create(CultureInfo.InvariantCulture, $"{step.GetProperty("id").GetString()}={step.GetProperty("durationMs").GetDouble():0.#}")));
     }
 
     /// <summary>
-    /// A question to the assistant in Naive chat, streamed: the time to the first token, and, from the simulated model's
-    /// record of the call, the platform's time before the model and the relay's delay on each token.
+    /// A question answered from the dataset (<c>POST /answers</c>), streamed: the time to the first token, and, from the
+    /// simulated model's record of the call, the platform's time before the model and the relay's delay on each token,
+    /// the first of which is RAG-PERF-6's. Nothing of an answer is stored, so a broken stream is asked again, not resumed.
     /// </summary>
-    public async Task<ChatResult> ChatAsync(string assistant, string question, CancellationToken cancellationToken, long? resumeFrom = null)
+    public async Task<AnswerResult> AnswerAsync(string dataset, string question, CancellationToken cancellationToken)
     {
         var clock = TimeProvider.System;
         var id = Guid.CreateVersion7().ToString("N")[..16];
         var model = _session.Deployment.Model;
-        using var request = Request(HttpMethod.Post, $"api/v1/assistants/{assistant}/completions");
-        request.Content = JsonContent.Create(new { question = $"{question} {SimulatedModelEndpoint.Marker(id)}", stream = true });
-        if (resumeFrom is { } last)
-        {
-            request.Headers.TryAddWithoutValidation("Last-Event-ID", last.ToString(CultureInfo.InvariantCulture));
-        }
-
+        using var request = Request(HttpMethod.Post, "rag/v1/answers");
+        request.Content = JsonContent.Create(new { question = $"{question} {SimulatedModelEndpoint.Marker(id)}", datasets = new[] { dataset }, stream = true });
         using var client = _session.Client();
         var sent = clock.GetTimestamp();
         using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
         var outcome = Outcome.FromResponse(response);
         if (outcome.Kind != OutcomeKind.Ok)
         {
-            return new ChatResult(outcome, null, null, [], 0, false);
+            return new AnswerResult(outcome, null, null, [], 0, false);
         }
 
         TimeSpan? first = null;
@@ -371,7 +376,7 @@ public sealed class LoadWorkspace
                         reads.Add(read);
                     }
                 }
-                else if (item.Type == "message.completed")
+                else if (item.Type == "answer.completed")
                 {
                     completed = true;
                 }
@@ -399,7 +404,7 @@ public sealed class LoadWorkspace
             }
         }
 
-        return new ChatResult(completed ? outcome : outcome.Kind == OutcomeKind.Ok ? new Outcome(OutcomeKind.ServerError, HttpStatusCode.OK) : outcome, first, overhead, delays, lastId, completed, error);
+        return new AnswerResult(completed ? outcome : outcome.Kind == OutcomeKind.Ok ? new Outcome(OutcomeKind.ServerError, HttpStatusCode.OK) : outcome, first, overhead, delays, lastId, completed, error);
     }
 
     /// <summary>A request of the run's key, with a JSON body; the response's body, which must be a success.</summary>

@@ -44,7 +44,7 @@ public abstract class RestrictedDocumentHost(PostgresFixture server) : IAsyncLif
         _alice = await _host.SignUpAsync("alice");
         _bob = await _host.SignUpAsync("bob");
         _team = await SecurityHost.TeamAsync(_alice, $"Paths-{IdFactory.System.NewGuid():N}", (_bob, "editor"));
-        var created = await SecurityHost.ReadAsync<JsonElement>(await _alice.SendAsync(HttpMethod.Post, "/api/v1/datasets", new { name = $"paths-{IdFactory.System.NewGuid():N}", sharingScope = "workspace", embeddingModel = $"{ScriptedModelProvider.EmbeddingModel}@echo@{ScriptedModelProvider.ProviderId}" }, _team));
+        var created = await SecurityHost.ReadAsync<JsonElement>(await _alice.SendAsync(HttpMethod.Post, "/rag/v1/datasets", new { name = $"paths-{IdFactory.System.NewGuid():N}", sharingScope = "workspace", templates = new[] { "builtin/general" }, embeddingModel = "echo/" + ScriptedModelProvider.EmbeddingModel }, _team));
         _dataset = created.GetProperty("id").GetString()!;
         var marker = IdFactory.System.NewGuid().ToString("N");
         _secretText = $"wombat restricted {marker}";
@@ -53,7 +53,7 @@ public abstract class RestrictedDocumentHost(PostgresFixture server) : IAsyncLif
         (_open, _) = await UploadAsync($"open-{marker}.txt", _openText);
         await RestrictAsync();
         await IndexAsync();
-        _bobKey = (await SecurityHost.ReadAsync<CreatedApiKeyResponse>(await _bob.SendAsync(HttpMethod.Post, "/api/v1/api-keys", new CreateApiKeyRequest("paths", ["datasets:read"]), _team))).Secret;
+        _bobKey = (await SecurityHost.ReadAsync<CreatedApiKeyResponse>(await _bob.SendAsync(HttpMethod.Post, "/rag/v1/api-keys", new CreateApiKeyRequest("paths", ["datasets:read"]), _team))).Secret;
     }
 
     public virtual async ValueTask DisposeAsync()
@@ -69,7 +69,7 @@ public abstract class RestrictedDocumentHost(PostgresFixture server) : IAsyncLif
     {
         using var body = new MultipartFormDataContent();
         body.Add(new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(text)), "files", name);
-        using var uploaded = await _alice.SendAsync(HttpMethod.Post, $"/api/v1/datasets/{_dataset}/documents", body, _team);
+        using var uploaded = await _alice.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{_dataset}/documents", body, _team);
         uploaded.StatusCode.Should().Be(HttpStatusCode.Created, await uploaded.Content.ReadAsStringAsync(Cancellation));
         return (DocumentId.Parse((await SecurityHost.ReadAsync<JsonElement>(uploaded)).EnumerateArray().Single().GetProperty("id").GetString()!), name);
     }
@@ -115,6 +115,6 @@ public abstract class RestrictedDocumentHost(PostgresFixture server) : IAsyncLif
         await search.GetIndex(CollectionName.Chunks(Dimensions)).UpsertAsync(
             [Record(_open, _openText, null), Record(_secret, _secretText, DocumentAccess.Field([DocumentAccess.User(_alice.User)]))],
             Cancellation);
-        await _host.ScalarAsync<int>("UPDATE documents SET active_generation = 1, status = 'Succeeded' WHERE id = ANY(@ids) RETURNING 1", ("ids", new[] { _open.Value, _secret.Value }));
+        await _host.ScalarAsync<int>("UPDATE documents SET active_generation = 1, status = 'succeeded' WHERE id = ANY(@ids) RETURNING 1", ("ids", new[] { _open.Value, _secret.Value }));
     }
 }

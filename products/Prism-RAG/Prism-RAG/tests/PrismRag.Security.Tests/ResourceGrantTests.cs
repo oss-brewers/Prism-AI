@@ -41,25 +41,25 @@ public sealed class ResourceGrantTests(PostgresFixture server) : IAsyncLifetime
     {
         var (dataset, name) = await KnowledgeSeeds.DatasetAsync(_alice, _team, "private");
 
-        (await _bob.SendAsync(HttpMethod.Get, $"/api/v1/datasets/{dataset}", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.NotFound, "a private dataset of another member does not exist for Bob");
+        (await _bob.SendAsync(HttpMethod.Get, $"/rag/v1/datasets/{dataset}", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.NotFound, "a private dataset of another member does not exist for Bob");
 
         var granted = await GrantAsync(_alice, dataset, GrantPrincipalKinds.User, _bob.User.ToString(), "viewer");
         var listed = await ListedAsync(_bob);
-        (await _bob.SendAsync(HttpMethod.Get, $"/api/v1/datasets/{dataset}", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await _bob.SendAsync(HttpMethod.Get, $"/rag/v1/datasets/{dataset}", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.OK);
         listed.Should().Contain(name);
         (await RenameAsync(_bob, dataset)).Should().Be(HttpStatusCode.Forbidden, "a viewer grant reads only");
-        (await _carol.SendAsync(HttpMethod.Get, $"/api/v1/datasets/{dataset}", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.NotFound, "the grant names Bob only");
+        (await _carol.SendAsync(HttpMethod.Get, $"/rag/v1/datasets/{dataset}", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.NotFound, "the grant names Bob only");
 
         var again = await GrantAsync(_alice, dataset, GrantPrincipalKinds.User, _bob.User.ToString(), "editor");
         (await RenameAsync(_bob, dataset)).Should().Be(HttpStatusCode.OK, "an editor grant changes it");
         again.GetProperty("id").GetGuid().Should().Be(granted.GetProperty("id").GetGuid(), "granting a principal again changes its grant");
         (await GrantsAsync(_alice, dataset)).Should().ContainSingle().Which.GetProperty("role").GetString().Should().Be("editor");
 
-        using var revoked = await _alice.SendAsync(HttpMethod.Delete, $"/api/v1/datasets/{dataset}/grants/{granted.GetProperty("id").GetGuid()}", workspace: _team);
+        using var revoked = await _alice.SendAsync(HttpMethod.Delete, $"/rag/v1/datasets/{dataset}/grants/{granted.GetProperty("id").GetGuid()}", workspace: _team);
         revoked.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await _bob.SendAsync(HttpMethod.Get, $"/api/v1/datasets/{dataset}", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _bob.SendAsync(HttpMethod.Get, $"/rag/v1/datasets/{dataset}", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await ListedAsync(_bob)).Should().NotContain(name);
-        (await _alice.SendAsync(HttpMethod.Delete, $"/api/v1/datasets/{dataset}/grants/{granted.GetProperty("id").GetGuid()}", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.NotFound, "a grant revoked once is gone");
+        (await _alice.SendAsync(HttpMethod.Delete, $"/rag/v1/datasets/{dataset}/grants/{granted.GetProperty("id").GetGuid()}", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.NotFound, "a grant revoked once is gone");
     }
 
     [Fact]
@@ -68,11 +68,11 @@ public sealed class ResourceGrantTests(PostgresFixture server) : IAsyncLifetime
         var (dataset, _) = await KnowledgeSeeds.DatasetAsync(_alice, _team, "workspace");
 
         (await RenameAsync(_bob, dataset)).Should().Be(HttpStatusCode.Forbidden, "a viewer reads a shared dataset only");
-        (await _bob.SendAsync(HttpMethod.Get, $"/api/v1/datasets/{dataset}/grants", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.Forbidden, "only who may change its sharing scope manages its grants");
+        (await _bob.SendAsync(HttpMethod.Get, $"/rag/v1/datasets/{dataset}/grants", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.Forbidden, "only who may change its sharing scope manages its grants");
 
         await GrantAsync(_alice, dataset, GrantPrincipalKinds.User, _bob.User.ToString(), "editor");
         (await RenameAsync(_bob, dataset)).Should().Be(HttpStatusCode.OK);
-        (await _bob.SendAsync(HttpMethod.Get, $"/api/v1/datasets/{dataset}/grants", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await _bob.SendAsync(HttpMethod.Get, $"/rag/v1/datasets/{dataset}/grants", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         await GrantAsync(_alice, dataset, GrantPrincipalKinds.User, _bob.User.ToString(), "admin");
         (await GrantsAsync(_bob, dataset)).Should().ContainSingle();
@@ -93,9 +93,9 @@ public sealed class ResourceGrantTests(PostgresFixture server) : IAsyncLifetime
         var granted = await GrantAsync(_alice, dataset, GrantPrincipalKinds.Group, group.ToString(), "viewer");
 
         granted.GetProperty("principalId").GetString().Should().Be(group.ToString());
-        (await _bob.SendAsync(HttpMethod.Get, $"/api/v1/datasets/{dataset}", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.OK, "Bob is in the group");
-        (await _carol.SendAsync(HttpMethod.Get, $"/api/v1/datasets/{dataset}", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.NotFound, "Carol is not");
-        (await dave.SendAsync(HttpMethod.Get, $"/api/v1/datasets/{dataset}", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.NotFound, "Dave is in the group but not in the workspace");
+        (await _bob.SendAsync(HttpMethod.Get, $"/rag/v1/datasets/{dataset}", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.OK, "Bob is in the group");
+        (await _carol.SendAsync(HttpMethod.Get, $"/rag/v1/datasets/{dataset}", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.NotFound, "Carol is not");
+        (await dave.SendAsync(HttpMethod.Get, $"/rag/v1/datasets/{dataset}", workspace: _team)).StatusCode.Should().Be(HttpStatusCode.NotFound, "Dave is in the group but not in the workspace");
     }
 
     [Fact]
@@ -103,10 +103,10 @@ public sealed class ResourceGrantTests(PostgresFixture server) : IAsyncLifetime
     {
         var (dataset, _) = await KnowledgeSeeds.DatasetAsync(_alice, _team, "private");
 
-        using var notAUser = await _alice.SendAsync(HttpMethod.Post, $"/api/v1/datasets/{dataset}/grants", new ResourceGrantRequest(GrantPrincipalKinds.User, "someone@example.com", "viewer"), _team);
-        using var notAGroup = await _alice.SendAsync(HttpMethod.Post, $"/api/v1/datasets/{dataset}/grants", new ResourceGrantRequest(GrantPrincipalKinds.Group, "Finance", "viewer"), _team);
-        using var owner = await _alice.SendAsync(HttpMethod.Post, $"/api/v1/datasets/{dataset}/grants", new ResourceGrantRequest(GrantPrincipalKinds.User, _bob.User.ToString(), "owner"), _team);
-        using var kind = await _alice.SendAsync(HttpMethod.Post, $"/api/v1/datasets/{dataset}/grants", new ResourceGrantRequest("team", _bob.User.ToString(), "viewer"), _team);
+        using var notAUser = await _alice.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{dataset}/grants", new ResourceGrantRequest(GrantPrincipalKinds.User, "someone@example.com", "viewer"), _team);
+        using var notAGroup = await _alice.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{dataset}/grants", new ResourceGrantRequest(GrantPrincipalKinds.Group, "Finance", "viewer"), _team);
+        using var owner = await _alice.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{dataset}/grants", new ResourceGrantRequest(GrantPrincipalKinds.User, _bob.User.ToString(), "owner"), _team);
+        using var kind = await _alice.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{dataset}/grants", new ResourceGrantRequest("team", _bob.User.ToString(), "viewer"), _team);
 
         notAUser.StatusCode.Should().Be(HttpStatusCode.BadRequest, "the identity provider owns users, and a grant names one by id");
         notAGroup.StatusCode.Should().Be(HttpStatusCode.BadRequest, "and groups");
@@ -117,29 +117,29 @@ public sealed class ResourceGrantTests(PostgresFixture server) : IAsyncLifetime
 
     private async Task<JsonElement> GrantAsync(Caller by, string dataset, string kind, string principal, string role)
     {
-        using var response = await by.SendAsync(HttpMethod.Post, $"/api/v1/datasets/{dataset}/grants", new ResourceGrantRequest(kind, principal, role), _team);
+        using var response = await by.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{dataset}/grants", new ResourceGrantRequest(kind, principal, role), _team);
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Cancellation));
         return await SecurityHost.ReadAsync<JsonElement>(response);
     }
 
     private async Task<List<JsonElement>> GrantsAsync(Caller by, string dataset)
     {
-        using var response = await by.SendAsync(HttpMethod.Get, $"/api/v1/datasets/{dataset}/grants", workspace: _team);
+        using var response = await by.SendAsync(HttpMethod.Get, $"/rag/v1/datasets/{dataset}/grants", workspace: _team);
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Cancellation));
         return [.. (await SecurityHost.ReadAsync<JsonElement>(response)).EnumerateArray()];
     }
 
     private async Task<List<string>> ListedAsync(Caller caller)
     {
-        using var response = await caller.SendAsync(HttpMethod.Get, "/api/v1/datasets?limit=100", workspace: _team);
+        using var response = await caller.SendAsync(HttpMethod.Get, "/rag/v1/datasets?limit=100", workspace: _team);
         return [.. (await SecurityHost.ReadAsync<JsonElement>(response)).GetProperty("items").EnumerateArray().Select(item => item.GetProperty("name").GetString()!)];
     }
 
     private async Task<HttpStatusCode> RenameAsync(Caller caller, string dataset)
     {
-        using var read = await caller.SendAsync(HttpMethod.Get, $"/api/v1/datasets/{dataset}", workspace: _team);
+        using var read = await caller.SendAsync(HttpMethod.Get, $"/rag/v1/datasets/{dataset}", workspace: _team);
         var tag = read.Headers.ETag?.ToString();
-        using var renamed = await caller.SendAsync(HttpMethod.Patch, $"/api/v1/datasets/{dataset}", new { description = $"changed {IdFactory.System.NewGuid():N}" }, _team, tag);
+        using var renamed = await caller.SendAsync(HttpMethod.Patch, $"/rag/v1/datasets/{dataset}", new { description = $"changed {IdFactory.System.NewGuid():N}" }, _team, tag);
         return renamed.StatusCode;
     }
 }

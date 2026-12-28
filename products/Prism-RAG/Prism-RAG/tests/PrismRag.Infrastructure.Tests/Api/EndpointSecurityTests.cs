@@ -38,6 +38,14 @@ public sealed class EndpointSecurityTests
         described.Single(route => route.Pattern == "/api/v1/workspaces/{workspaceId}/thing").Security.Should().Be(new PermissionEndpoint(Permission.ManageMembers, "admin", ResourceRef.WorkspaceKind));
     }
 
+    [Fact]
+    public async Task Rule__finds_a_route_of_the_rest_api_under_rag_that_declares_nothing()
+    {
+        await using var app = await StartAsync(PermissionDecision.Allow, map: endpoints => endpoints.MapGet("/rag/v1/forgotten", () => "nothing declared"));
+
+        EndpointSecurityMetadata.Undeclared(((IEndpointRouteBuilder)app).DataSources).Should().ContainSingle().Which.Should().Contain("GET /rag/v1/forgotten");
+    }
+
     [Theory]
     [InlineData(PermissionDecision.Allow, HttpStatusCode.OK, null)]
     [InlineData(PermissionDecision.DenyForbidden, HttpStatusCode.Forbidden, PermissionErrorCodes.Forbidden)]

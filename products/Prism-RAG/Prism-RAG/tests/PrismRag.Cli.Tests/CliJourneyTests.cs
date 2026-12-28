@@ -10,8 +10,8 @@ namespace PrismRag.Cli.Tests;
 /// Journey J4 (product document 04) from the terminal (WP-9.4): an integrator sets a deployment up, creates an API key
 /// for their program and signs a second profile in with it; with the key they upload a document and follow its ingestion,
 /// search, and list the templates a dataset can take (assistants and agents left with the carve-out, C3); they find the
-/// deployment's plugins and state, and every step answers in JSON for their scripts. The host is the API host in process with ingestion, the shipped
-/// text parsers and chunkers and node types, the scripted model provider and scripted answers.
+/// deployment's plugins and state, and every step answers in JSON for their scripts. The host is the API host in process
+/// with ingestion, the shipped text parser and chunkers, and Prism Gateway's scripted connections for the models.
 /// </summary>
 [Trait("Category", "E2E")]
 public sealed class CliJourneyTests : IAsyncLifetime
@@ -75,7 +75,7 @@ public sealed class CliJourneyTests : IAsyncLifetime
             var dataset = Json(await cli.RunAsync("dataset create --name Manuals -o json")).GetProperty("id").GetString()!;
 
             // Step 1: an API key for her program, and a second profile signed in with it.
-            var key = Json(await cli.RunAsync("key create --name product-integration --scope datasets:write --scope agents:run -o json"));
+            var key = Json(await cli.RunAsync("key create --name product-integration --scope datasets:read --scope datasets:write -o json"));
             var secret = key.GetProperty("secret").GetString()!;
             Json(await cli.RunAsync($"auth login --profile integration --server {address} --api-key-stdin -o json", secret)).GetProperty("credential").GetString().Should().Be("api key");
 

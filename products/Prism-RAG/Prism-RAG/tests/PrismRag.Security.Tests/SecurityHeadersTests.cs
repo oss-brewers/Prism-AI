@@ -12,7 +12,7 @@ namespace PrismRag.Security.Tests;
 /// <summary>
 /// The security headers and content security policy on every class of response the API host gives (WP-9.10, threats T7
 /// and T8): the API's answers and problems, an unhandled error, a refusal for too many requests or too large a body, a
-/// stream, a download, the health probe, the API description, and the compatible surfaces; and the cookies' flags and the cross-origin policy.
+/// stream, a download, the health probe, the API description, the older root and MCP; and the cookies' flags and the cross-origin policy.
 /// </summary>
 [Collection(SecurityDatabaseCollection.Name)]
 public sealed class SecurityHeadersTests(PostgresFixture server) : IAsyncLifetime
@@ -27,7 +27,7 @@ public sealed class SecurityHeadersTests(PostgresFixture server) : IAsyncLifetim
         _host = await SecurityHost.StartAsync(server, new SecurityHostOptions
         {
             Settings = new Dictionary<string, string?> { [$"{CrossOriginOptions.Section}:AllowedOrigins:0"] = ListedOrigin },
-            Endpoints = app => app.MapGet("/api/v1/security-suite/failure", (HttpContext _) => Results.Content(Fails()))
+            Endpoints = app => app.MapGet("/rag/v1/security-suite/failure", (HttpContext _) => Results.Content(Fails()))
                 .AllowAnonymousBecause("The security suite's route that fails, to see the headers of an unhandled error."),
         });
         _owner = await _host.SignUpAsync("headers");
@@ -38,7 +38,7 @@ public sealed class SecurityHeadersTests(PostgresFixture server) : IAsyncLifetim
         await _host.DisposeAsync();
     }
 
-    public static TheoryData<string> ApiResponseClasses => ["json", "problem-401", "problem-404", "error-500", "problem-413", "stream", "download", "health", "openapi", "openai", "mcp", "preflight-refused"];
+    public static TheoryData<string> ApiResponseClasses => ["json", "problem-401", "problem-404", "error-500", "problem-413", "stream", "download", "health", "openapi", "legacy-root", "mcp", "preflight-refused"];
 
     [Theory]
     [MemberData(nameof(ApiResponseClasses))]
@@ -82,8 +82,8 @@ public sealed class SecurityHeadersTests(PostgresFixture server) : IAsyncLifetim
     public async Task No_answer__sets_a_cookie__as_credentials_travel_in_a_header_only()
     {
         using var open = await GetAsync("/health/live");
-        using var signedIn = await _owner.SendAsync(HttpMethod.Get, "/api/v1/datasets");
-        using var refused = await GetAsync("/api/v1/datasets");
+        using var signedIn = await _owner.SendAsync(HttpMethod.Get, "/rag/v1/datasets");
+        using var refused = await GetAsync("/rag/v1/datasets");
 
         signedIn.StatusCode.Should().Be(HttpStatusCode.OK);
         refused.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -139,35 +139,36 @@ public sealed class SecurityHeadersTests(PostgresFixture server) : IAsyncLifetim
         switch (responseClass)
         {
             case "json":
-                return Expect(await _owner.SendAsync(HttpMethod.Get, "/api/v1/me"), HttpStatusCode.OK);
+                return Expect(await _owner.SendAsync(HttpMethod.Get, "/rag/v1/whoami"), HttpStatusCode.OK);
             case "problem-401":
-                return Expect(await (await _host.AnonymousAsync()).SendAsync(HttpMethod.Get, "/api/v1/me"), HttpStatusCode.Unauthorized);
+                return Expect(await (await _host.AnonymousAsync()).SendAsync(HttpMethod.Get, "/rag/v1/whoami"), HttpStatusCode.Unauthorized);
             case "problem-404":
-                return Expect(await _owner.SendAsync(HttpMethod.Get, "/api/v1/no-such-route"), HttpStatusCode.NotFound);
+                return Expect(await _owner.SendAsync(HttpMethod.Get, "/rag/v1/no-such-route"), HttpStatusCode.NotFound);
             case "error-500":
-                var failed = Expect(await GetAsync("/api/v1/security-suite/failure"), HttpStatusCode.InternalServerError);
+                var failed = Expect(await GetAsync("/rag/v1/security-suite/failure"), HttpStatusCode.InternalServerError);
                 (await failed.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Should().NotContain("/etc/secret").And.NotContain("InvalidOperationException");
                 return failed;
             case "problem-413":
                 using (var large = new ByteArrayContent(new byte[(2 * 1024 * 1024) + 1]))
                 {
                     large.Headers.ContentType = new MediaTypeHeaderValue("application/json");
-                    return Expect(await _owner.SendAsync(HttpMethod.Post, "/api/v1/workspaces", large), HttpStatusCode.RequestEntityTooLarge);
+                    return Expect(await _owner.SendAsync(HttpMethod.Post, "/rag/v1/datasets", large), HttpStatusCode.RequestEntityTooLarge);
                 }
 
             case "stream":
                 var (dataset, _) = await DatasetAsync();
-                return Expect(await _owner.SendAsync(HttpMethod.Get, $"/api/v1/datasets/{dataset}/events"), HttpStatusCode.OK);
+                return Expect(await _owner.SendAsync(HttpMethod.Get, $"/rag/v1/datasets/{dataset}/events"), HttpStatusCode.OK);
             case "download":
                 var (withDocument, document) = await DatasetAsync(withDocument: true);
-                return Expect(await _owner.SendAsync(HttpMethod.Get, $"/api/v1/datasets/{withDocument}/documents/{document}/content"), HttpStatusCode.OK);
+                return Expect(await _owner.SendAsync(HttpMethod.Get, $"/rag/v1/datasets/{withDocument}/documents/{document}/content"), HttpStatusCode.OK);
             case "health":
                 return Expect(await GetAsync("/health/live"), HttpStatusCode.OK);
             case "openapi":
                 return Expect(await GetAsync("/openapi/v1.json"), HttpStatusCode.OK);
-            case "openai":
-                var key = await _host.KeyAsync(_owner, await PersonalWorkspaceAsync(), "agents:run");
-                return Expect(await key.SendAsync(HttpMethod.Get, "/openai/v1/models"), HttpStatusCode.OK);
+            case "legacy-root":
+                // The older root of the reference host (C6.6), which goes on under /rag/v1.
+                var key = await _host.KeyAsync(_owner, await PersonalWorkspaceAsync(), "datasets:read");
+                return Expect(await key.SendAsync(HttpMethod.Get, "/api/v1/datasets"), HttpStatusCode.OK);
             case "mcp":
                 return Expect(await SendAsync(HttpMethod.Post, "/mcp", JsonContent.Create(new { jsonrpc = "2.0", id = 1, method = "initialize" })), HttpStatusCode.Unauthorized);
             default:
@@ -200,7 +201,7 @@ public sealed class SecurityHeadersTests(PostgresFixture server) : IAsyncLifetim
     {
         using var client = _host.App.GetTestClient();
         client.BaseAddress = new Uri("https://localhost");
-        using var request = new HttpRequestMessage(HttpMethod.Options, "/api/v1/datasets");
+        using var request = new HttpRequestMessage(HttpMethod.Options, "/rag/v1/datasets");
         request.Headers.Add("Origin", origin);
         request.Headers.Add("Access-Control-Request-Method", "POST");
         request.Headers.Add("Access-Control-Request-Headers", "authorization, content-type");

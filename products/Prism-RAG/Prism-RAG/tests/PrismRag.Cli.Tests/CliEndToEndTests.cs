@@ -42,7 +42,7 @@ public sealed class CliEndToEndTests(PostgresFixture server)
 
         var created = Json(await cli.RunAsync("key create --name ci-pipeline --scope datasets:read -o json"));
         var secret = created.GetProperty("secret").GetString();
-        secret.Should().StartWith("prismrag_");
+        secret.Should().StartWith("prk_", "a key has the form of L09 (C6.2)");
 
         var keys = Json(await cli.RunAsync("key list -o json"));
         var listed = keys.EnumerateArray().Should().ContainSingle().Which;

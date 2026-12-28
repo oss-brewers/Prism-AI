@@ -3,7 +3,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace PrismRag.E2E.Tests;
 
@@ -11,9 +10,10 @@ namespace PrismRag.E2E.Tests;
 /// The Minimal profile of <c>deploy/compose/minimal</c> from the built images (C7.3; L11, section 7; release criterion 6):
 /// PostgreSQL, the migrator and one application container, and nothing else but a scripted model endpoint on this
 /// machine, which the deployment reaches as a Prism Gateway connection given in its settings (the operator's
-/// <c>models.env</c>). The first API key of a tenant is made by the migrator (<c>--bootstrap</c>), as an operator makes it.
+/// <c>models.env</c>; <see cref="ComposeFixture.ModelSettings"/>). The first API key of a tenant is made by the migrator
+/// (<c>--bootstrap</c>), as an operator makes it.
 /// </summary>
-public sealed partial class MinimalProfileFixture : ComposeFixture
+public sealed class MinimalProfileFixture : ComposeFixture
 {
     /// <summary>The tenant the tests' key administers.</summary>
     public const string Tenant = "minimal-e2e";
@@ -21,36 +21,14 @@ public sealed partial class MinimalProfileFixture : ComposeFixture
     /// <summary>The tenant's first API key, which the migrator printed.</summary>
     public string ApiKey { get; private set; } = string.Empty;
 
-    // The scripted endpoint as the deployment's only connection, with its chat and embedding models as the defaults; the
-    // embedding model's width, which its listing does not give, in the gateway's catalogue; the endpoint's host allowed by
-    // the outbound guard, since it is a private address.
-    protected override string TestOverride => $$"""
-        services:
-          prismrag:
-            extra_hosts: ["host.docker.internal:host-gateway"]
-            environment:
-              Prism__Gateway__Connections__scripted__Provider: openai-compatible
-              Prism__Gateway__Connections__scripted__Endpoint: {{EndpointFromContainer}}
-              Prism__Gateway__Connections__scripted__AllowInsecureTransport: 'true'
-              Prism__Gateway__Defaults__Chat: scripted/{{ScriptedOpenAIEndpoint.ChatModel}}
-              Prism__Gateway__Defaults__Embedding: scripted/{{ScriptedOpenAIEndpoint.EmbeddingModel}}
-              Prism__Gateway__Catalogue__scripted/{{ScriptedOpenAIEndpoint.EmbeddingModel}}__Kind: Embedding
-              Prism__Gateway__Catalogue__scripted/{{ScriptedOpenAIEndpoint.EmbeddingModel}}__EmbeddingDimensions: '{{PrismRag.Testing.Models.HashEmbeddingGenerator.DefaultDimensions}}'
-              Prism__Rag__Http__Outbound__AllowedHosts__0: host.docker.internal
-        """;
+    public override string KeyTenant => Tenant;
 
     public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
 
         // The migrator migrates again (nothing to do) and makes the tenant's first key, which it prints once.
-        var bootstrap = await ComposeAsync("run", "--rm", "--no-deps", "-T", "migrator", "--bootstrap", Tenant, "--key-name", "minimal-e2e");
-        if (bootstrap.ExitCode != 0 || KeyPattern().Match(bootstrap.Output) is not { Success: true } key)
-        {
-            throw new InvalidOperationException($"The migrator made no key for the tenant: {bootstrap.Output}");
-        }
-
-        ApiKey = key.Value;
+        ApiKey = await TenantKeyAsync();
     }
 
     /// <summary>A client of the deployment that presents the tenant's key.</summary>
@@ -60,9 +38,6 @@ public sealed partial class MinimalProfileFixture : ComposeFixture
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ApiKey);
         return client;
     }
-
-    [GeneratedRegex(@"prk_[A-Za-z0-9]{12}_[A-Za-z0-9_-]{43}")]
-    private static partial Regex KeyPattern();
 }
 
 /// <summary>The tests that share one Minimal deployment.</summary>

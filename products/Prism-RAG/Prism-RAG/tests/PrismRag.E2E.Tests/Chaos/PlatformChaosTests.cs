@@ -117,7 +117,7 @@ public sealed class PlatformChaosTests(ChaosComposeFixture fixture)
         try
         {
             var clock = Stopwatch.StartNew();
-            using var response = await fixture.SendAsync(replica => fixture.Request(HttpMethod.Get, replica, "api/v1/datasets?limit=5"), [fixture.ApiAddresses[0]], TimeSpan.FromSeconds(90));
+            using var response = await fixture.SendAsync(replica => fixture.Request(HttpMethod.Get, replica, "rag/v1/datasets?limit=5"), [fixture.ApiAddresses[0]], TimeSpan.FromSeconds(90));
             took = clock.Elapsed;
             during = response?.StatusCode;
             using var ready = await fixture.SendAsync(replica => new HttpRequestMessage(HttpMethod.Get, new Uri(replica, "health/ready")), [fixture.ApiAddresses[0]], TimeSpan.FromSeconds(30));
@@ -133,7 +133,7 @@ public sealed class PlatformChaosTests(ChaosComposeFixture fixture)
         // Each replica finds the database back on its own probe, so every replica is waited for: the uploads go to both.
         foreach (var address in fixture.ApiAddresses)
         {
-            await Eventually(async () => (await fixture.SendAsync(replica => fixture.Request(HttpMethod.Get, replica, "api/v1/datasets?limit=5"), [address]))?.IsSuccessStatusCode == true, TimeSpan.FromMinutes(1));
+            await Eventually(async () => (await fixture.SendAsync(replica => fixture.Request(HttpMethod.Get, replica, "rag/v1/datasets?limit=5"), [address]))?.IsSuccessStatusCode == true, TimeSpan.FromMinutes(1));
         }
 
         var accepted = await UploadManyAsync(dataset, "plover", 3, paragraphs: 4);
@@ -152,7 +152,7 @@ public sealed class PlatformChaosTests(ChaosComposeFixture fixture)
         try
         {
             await ManagementWorksAsync(dataset);
-            using var retrieved = await fixture.SendAsync(replica => fixture.Request(HttpMethod.Post, replica, "api/v1/retrieval", new { question = "What does the lapwing survey record?", datasets = new[] { dataset } }), [fixture.ApiAddresses[0]], TimeSpan.FromSeconds(90));
+            using var retrieved = await fixture.SendAsync(replica => fixture.Request(HttpMethod.Post, replica, "rag/v1/retrieval", new { question = "What does the lapwing survey record?", datasets = new[] { dataset } }), [fixture.ApiAddresses[0]], TimeSpan.FromSeconds(90));
             search = retrieved?.StatusCode;
         }
         finally
@@ -161,7 +161,7 @@ public sealed class PlatformChaosTests(ChaosComposeFixture fixture)
         }
 
         TestContext.Current.TestOutputHelper?.WriteLine($"Retrieval with the search store paused: {search?.ToString() ?? "no answer"}");
-        await Eventually(async () => (await fixture.JsonAsync(HttpMethod.Post, "api/v1/retrieval", new { question = "What does the lapwing survey record?", datasets = new[] { dataset } })).GetProperty("chunks").GetArrayLength() > 0, TimeSpan.FromMinutes(1));
+        await Eventually(async () => (await fixture.JsonAsync(HttpMethod.Post, "rag/v1/retrieval", new { question = "What does the lapwing survey record?", datasets = new[] { dataset } })).GetProperty("chunks").GetArrayLength() > 0, TimeSpan.FromMinutes(1));
     }
 
     [Fact]
@@ -256,10 +256,8 @@ public sealed class PlatformChaosTests(ChaosComposeFixture fixture)
     [Fact]
     public async Task A_poison_job__is_set_aside_with_its_error_after_its_attempts__and_can_be_re_driven()
     {
-        // The session of the fixture's administrator ended when an earlier test restarted the API; a new one is opened.
-        fixture.Administrator?.Dispose();
-        fixture.Administrator = null;
-        var administrator = await Journey.AdministratorAsync(fixture);
+        // The dead letters are the platform's, which a platform administrator's token reads; a tenant's key does not.
+        using var administrator = Journey.PlatformAdministrator(fixture);
         var poison = $"poison-{Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(4))}";
 
         // A job of the ingestion queue, written as an enqueue writes it, whose run no handler can read.
@@ -273,7 +271,7 @@ public sealed class PlatformChaosTests(ChaosComposeFixture fixture)
         await Eventually(
             async () =>
             {
-                var letters = await Journey.SendAsync(administrator, HttpMethod.Get, "api/v1/admin/jobs/dead-letters?limit=200");
+                var letters = await Journey.SendAsync(administrator, HttpMethod.Get, "rag/v1/admin/jobs/dead-letters?limit=200");
                 letter = letters.GetProperty("items").EnumerateArray().FirstOrDefault(item => item.GetProperty("jobId").GetString() == poison);
                 return letter.ValueKind != JsonValueKind.Undefined;
             },
@@ -282,22 +280,22 @@ public sealed class PlatformChaosTests(ChaosComposeFixture fixture)
         letter.GetProperty("error").GetString().Should().NotBeNullOrWhiteSpace("the dead letter says why the job failed");
         letter.GetProperty("attempts").GetInt32().Should().BeGreaterThanOrEqualTo(2);
         var id = letter.GetProperty("id").ToString().Trim('"');
-        await Journey.SendAsync(administrator, HttpMethod.Post, $"api/v1/admin/jobs/dead-letters/{id}/redrive");
+        await Journey.SendAsync(administrator, HttpMethod.Post, $"rag/v1/admin/jobs/dead-letters/{id}/redrive");
         var queued = await ComposeFixture.DockerAsync(["exec", postgres, "psql", "-U", "prism_rag_owner", "-d", "prismrag", "-t", "-A", "-c", $"SELECT count(*) FROM jobs WHERE job_id = '{poison}'; SELECT count(*) FROM job_dead_letters WHERE job_id = '{poison}'"]);
         TestContext.Current.TestOutputHelper?.WriteLine($"After the re-drive, rows in jobs and in dead letters: {queued.Output.Replace('\n', ' ')}");
 
         // Re-driven, the job runs again and, still poison, is set aside again: it is never lost and never retried for ever.
         await Eventually(
-            async () => (await Journey.SendAsync(administrator, HttpMethod.Get, "api/v1/admin/jobs/dead-letters?limit=200")).GetProperty("items").EnumerateArray().Any(item => item.GetProperty("jobId").GetString() == poison),
+            async () => (await Journey.SendAsync(administrator, HttpMethod.Get, "rag/v1/admin/jobs/dead-letters?limit=200")).GetProperty("items").EnumerateArray().Any(item => item.GetProperty("jobId").GetString() == poison),
             TimeSpan.FromMinutes(3));
-        await Journey.SendAsync(administrator, HttpMethod.Delete, $"api/v1/admin/jobs/dead-letters/{(await LetterIdAsync(administrator, poison))}");
+        await Journey.SendAsync(administrator, HttpMethod.Delete, $"rag/v1/admin/jobs/dead-letters/{(await LetterIdAsync(administrator, poison))}");
     }
 
     private static async Task<string> LetterIdAsync(PrismRag.Client.PrismRagClient administrator, string job) =>
-        (await Journey.SendAsync(administrator, HttpMethod.Get, "api/v1/admin/jobs/dead-letters?limit=200")).GetProperty("items").EnumerateArray().First(item => item.GetProperty("jobId").GetString() == job).GetProperty("id").ToString().Trim('"');
+        (await Journey.SendAsync(administrator, HttpMethod.Get, "rag/v1/admin/jobs/dead-letters?limit=200")).GetProperty("items").EnumerateArray().First(item => item.GetProperty("jobId").GetString() == job).GetProperty("id").ToString().Trim('"');
 
     private async Task<string> DatasetAsync(string name) =>
-        (await fixture.JsonAsync(HttpMethod.Post, "api/v1/datasets", new { name = $"chaos {name} {Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(3))}" })).GetProperty("id").GetString()!;
+        (await fixture.JsonAsync(HttpMethod.Post, "rag/v1/datasets", new { name = $"chaos {name} {Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(3))}" })).GetProperty("id").GetString()!;
 
     // Uploads text documents, one a request, to the replicas in turn; their ids.
     private async Task<List<string>> UploadManyAsync(string dataset, string word, int count, int paragraphs)
@@ -316,13 +314,13 @@ public sealed class PlatformChaosTests(ChaosComposeFixture fixture)
     // Waits until a document of the dataset is being ingested, so that a fault meets work in flight.
     private async Task RunningAsync(string dataset) =>
         await Eventually(
-            async () => (await fixture.JsonAsync(HttpMethod.Get, $"api/v1/datasets/{dataset}/documents?status=running&limit=1&includeTotal=true")).GetProperty("total").GetInt64() > 0,
+            async () => (await fixture.JsonAsync(HttpMethod.Get, $"rag/v1/datasets/{dataset}/documents?status=running&limit=1&includeTotal=true")).GetProperty("total").GetInt64() > 0,
             TimeSpan.FromMinutes(2));
 
     // NFR-AVAIL-006: the management API answers while a dependency it does not need is away.
     private async Task ManagementWorksAsync(string dataset)
     {
-        foreach (var path in new[] { "api/v1/datasets?limit=5", $"api/v1/datasets/{dataset}", "api/v1/assistants?limit=5" })
+        foreach (var path in new[] { "rag/v1/datasets?limit=5", $"rag/v1/datasets/{dataset}", "rag/v1/templates" })
         {
             var clock = Stopwatch.StartNew();
             using var response = await fixture.SendAsync(replica => fixture.Request(HttpMethod.Get, replica, path), timeout: TimeSpan.FromSeconds(30));
@@ -331,8 +329,8 @@ public sealed class PlatformChaosTests(ChaosComposeFixture fixture)
             clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5), $"GET {path} is not held up by the lost dependency");
         }
 
-        var assistant = await fixture.JsonAsync(HttpMethod.Post, "api/v1/assistants", new { name = $"chaos {Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(3))}", datasets = new[] { dataset } });
-        await fixture.JsonAsync(HttpMethod.Delete, $"api/v1/assistants/{assistant.GetProperty("id").GetString()}");
+        var created = await fixture.JsonAsync(HttpMethod.Post, "rag/v1/datasets", new { name = $"chaos management {Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(3))}" });
+        await fixture.JsonAsync(HttpMethod.Delete, $"rag/v1/datasets/{created.GetProperty("id").GetString()}");
     }
 
     private static async Task<byte[]> PdfAsync() =>

@@ -1,6 +1,6 @@
 # Performance, load, soak and chaos
 
-**Level:** Intermediate → Advanced · **Status:** Available — the suites, their profiles and gates. Being reworked by C7.4: two scenarios still drive the platform's assistant routes, which left with the re-scope, and are replaced by scenarios on `POST /rag/v1/answers` (an answer's first token, `corrective` with one round, `graph` local, a template test under load); the requirements' results are recorded there
+**Level:** Intermediate → Advanced · **Status:** Available — the suites, their profiles and gates, on the context layer (C7.4): answers on `POST /rag/v1/answers`, `corrective` with one round and a template test under load. A `graph` local scenario needs a compiled graph of the reference corpus and is not written yet; the requirements' results are recorded when the suites run
 
 ## In short
 
@@ -10,7 +10,7 @@ Four suites prove the quality requirements of the [system requirements](../../..
 
 | Target | Tier | What it runs | Requirements |
 |---|---|---|---|
-| `./build.ps1 test-load` | `Category=Perf` | Every load scenario and benchmark of `tests/PrismRag.LoadTests`, and the other projects' `Perf` tests (`SearchPerformanceTests`, the R4 load scenarios, the parsing throughput benchmarks), without coverage | NFR-PERF-001…005, 010; NFR-SCALE-001, 002, 006, 008, 009 |
+| `./build.ps1 test-load` | `Category=Perf` | Every load scenario and benchmark of `tests/PrismRag.LoadTests`, and the other projects' `Perf` tests (`SearchPerformanceTests`, the R4 load scenarios, the parsing throughput benchmarks), without coverage | NFR-PERF-001…005, 010; RAG-PERF-6, 7; NFR-SCALE-001, 002, 006, 008, 009 |
 | `./build.ps1 bench` | `Category=Perf`, classes ending in `Bench` | The benchmarks, then their figures against the runner's baseline: more than 15 % worse fails | NFR-PERF-001, 002, 004, 010, 011 |
 | `./build.ps1 test-soak` | `Category=Soak` | The soak | No upward memory or handle trend; errors within budget |
 | `./build.ps1 test-chaos` | `Category=Chaos` | `PlatformChaosTests` and `RollingUpgradeUnderLoadTests` on the Standard Compose profile | NFR-AVAIL-002…006, 009 |
@@ -22,15 +22,17 @@ Run them with `-Configuration Release`: a Debug build measures the JIT's unoptim
 | Class | Measures | Gate |
 |---|---|---|
 | `RetrievalLoadScenario` | Hybrid retrieval of the reference corpus (64 candidates, no reranker) by the profile's users at once | NFR-PERF-001: p50 ≤ 150 ms, p95 ≤ 400 ms, p99 ≤ 800 ms |
-| `ChatLoadScenario` | A streamed answer with a simulated model whose first token takes 800 ms. **Still drives the platform's assistant routes; C7.4 moves it to `POST /rag/v1/answers`** | NFR-PERF-002: time before the model p95 ≤ 600 ms; 003: time to first token p95 ≤ 2.5 s; 004: relay delay per token p95 ≤ 5 ms |
-| `ManagementApiLoadScenario` | Datasets and documents listed and read, and a resource created, read, renamed and deleted. **Its resource is still the platform's assistant; C7.4 changes it** | NFR-PERF-005: p95 ≤ 200 ms |
+| `ChatLoadScenario` | A streamed answer of `POST /rag/v1/answers` on the reference corpus, with a simulated model behind Prism Gateway whose first token takes 800 ms | RAG-PERF-6: first content event after the model's first token p95 ≤ 300 ms; NFR-PERF-002: time before the model p95 ≤ 600 ms; 003: time to first token p95 ≤ 2.5 s; 004: relay delay per token p95 ≤ 5 ms |
+| `ManagementApiLoadScenario` | Datasets, documents, templates and API keys listed and read, and a dataset pinning the corpus's template created, read, changed with `If-Match` and deleted | NFR-PERF-005 (RAG-PERF-2): p95 ≤ 200 ms |
+| `CorrectiveLoadScenario` | The same question as `hybrid`, as `corrective` that grades once, and as `corrective` with one round; the simulated model grades every passage irrelevant and rewrites the query, so the round runs | RAG-PERF-7: the round's p95 over grading once ≤ two model calls and a hybrid retrieval; each form's cost over `hybrid` noted |
+| `TemplateTestLoadScenario` | `POST /rag/v1/templates:test` of the corpus's ingestion template on a document's text by the profile's users; a tenant runs 20 tests a minute, so most are refused with 429 | No target: the admitted tests' latency and the refusals are reported; any other failure fails the scenario |
 | `IngestionThroughputBench` | Text PDFs ingested by one worker, the embedding model answering at once | NFR-PERF-010: ≥ 60 pages a minute |
 | `PdfLayoutThroughputBench` | Layout-aware parsing on the processor, with the layout assets | NFR-PERF-011: ≥ 6 pages a minute scanned, ≥ 20 digital |
 | `HorizontalScaleScenario` | Retrieval throughput at each API count, and a backlog's drain rate at each worker count | NFR-SCALE-001: linear within 15 % to 8 API hosts; 002: within 20 % to 16 workers |
 | `FairnessScenario` | The tenants of the multi-tenant corpus submit backlogs to one saturated worker, the first all of its backlog before the others | NFR-SCALE-008: each tenant gets at least 1/(2N) |
 | `BurstScenario` | A steady mix of retrievals, reads and uploads at the rate limit, then ten times as much | NFR-SCALE-009: no server error; every 429 with `Retry-After`; memory within the limit |
 | `ConcurrentStreamsScenario` | The profile's streams opened at once and held open by the model | NFR-SCALE-006: every stream held to its end; ≥ 1,000 open on one API host |
-| `RetrievalLatencyBench`, `ChatOverheadBench` | Retrieval and an answer for one caller, without contention | NFR-PERF-001, 002, 004 |
+| `RetrievalLatencyBench`, `ChatOverheadBench` | Retrieval and an answer for one caller, without contention | NFR-PERF-001, 002, 004; RAG-PERF-6 |
 | `SoakScenario` (`Category=Soak`) | Ten retrievals, four answers, five reads and one upload in every twenty steps, for the soak time | Memory and handles rise by at most a tenth of their median after the warm-up; at most 0.1 % of requests fail |
 
 How the answer figures are taken: the simulated model records when each request arrives and when it writes each token, on the same clock as the client, so the platform's time before the model is the model's receipt less the client's send, and the relay delay of a token is the client's read less the model's write.
@@ -98,8 +100,8 @@ The weekly and release profiles drive a deployment of the Scale profile on the r
 | Variable | Meaning |
 |---|---|
 | `PRISM_RAG_LOAD_TARGET` | The API's base address, behind its balancer |
-| `PRISM_RAG_LOAD_MODEL_PORT`, `PRISM_RAG_LOAD_MODEL_URL` | The port the simulated model listens on, and its base address as the deployment reaches it, such as `http://load-runner.internal:8090/v1`, which a Prism Gateway connection of the deployment names. The deployment's `Prism:Rag:Http:Outbound:AllowedHosts` must name its host |
-| `PRISM_RAG_LOAD_ADMIN_EMAIL`, `PRISM_RAG_LOAD_ADMIN_PASSWORD`, `PRISM_RAG_LOAD_BOOTSTRAP_CODE` | The platform's sign-in and bootstrap, which the run still uses against a deployment; C7.4 moves it to a deployment administrator's token or key |
+| `PRISM_RAG_LOAD_MODEL_PORT`, `PRISM_RAG_LOAD_MODEL_URL` | The port the simulated model listens on, and its base address as the deployment reaches it, such as `http://load-runner.internal:8090/v1`, which a Prism Gateway connection of the deployment names, with `simulated-chat` and `simulated-embed` as its default chat and embedding models and the embedding model's width in the gateway's catalogue, as the in-process run sets them. The deployment's `Prism:Rag:Http:Outbound:AllowedHosts` must name its host |
+| `PRISM_RAG_LOAD_ADMIN_TOKEN`, `PRISM_RAG_LOAD_TENANT` | A platform administrator's access token from the deployment's identity provider, valid in the tenant named, in which the run makes its keys and datasets |
 | `PRISM_RAG_LOAD_CONTAINERS` | The containers whose memory and handles the burst and the soak sample, comma-separated (read through `docker stats`, and the descriptors under `/proc` where the runner may read them) |
 | `PRISM_RAG_LOAD_SCALE_COMMAND` | The command that sets a role's replicas, with `{role}` (`api` or `worker`) and `{replicas}` in it |
 | `PRISM_RAG_BENCH_RUNNER` | The runner's name, whose baseline `bench` compares with |
@@ -129,7 +131,7 @@ A run on a deployment reuses what an earlier run ingested: the reference corpus 
 | `chaos` | `images`, then `test-chaos` | A hosted runner |
 | `soak` | `test-soak`: an hour weekly; before a release, dispatched with the profile `release` for 72 hours | The runner `PRISM_RAG_PERF_RUNNER` names; a hosted runner allows six hours at most |
 
-The repository's variables (`PRISM_RAG_LOAD_TARGET`, `PRISM_RAG_LOAD_MODEL_URL`, `PRISM_RAG_LOAD_MODEL_PORT`, `PRISM_RAG_LOAD_CONTAINERS`, `PRISM_RAG_LOAD_SCALE_COMMAND`, `PRISM_RAG_LOAD_ADMIN_EMAIL`, `PRISM_RAG_PERF_RUNNER`, `PRISM_RAG_BENCH_RUNNER`) and secrets (`PRISM_RAG_LOAD_ADMIN_PASSWORD`, `PRISM_RAG_LOAD_BOOTSTRAP_CODE`) configure it. The reports are the workflow's artifacts, and each job's summary shows the gates. The nightly pipeline runs `bench` and `test-chaos` as well.
+The repository's variables (`PRISM_RAG_LOAD_TARGET`, `PRISM_RAG_LOAD_MODEL_URL`, `PRISM_RAG_LOAD_MODEL_PORT`, `PRISM_RAG_LOAD_CONTAINERS`, `PRISM_RAG_LOAD_SCALE_COMMAND`, `PRISM_RAG_LOAD_TENANT`, `PRISM_RAG_PERF_RUNNER`, `PRISM_RAG_BENCH_RUNNER`) and the secret `PRISM_RAG_LOAD_ADMIN_TOKEN` configure it. The reports are the workflow's artifacts, and each job's summary shows the gates. The nightly pipeline runs `bench` and `test-chaos` as well.
 
 ## See also
 

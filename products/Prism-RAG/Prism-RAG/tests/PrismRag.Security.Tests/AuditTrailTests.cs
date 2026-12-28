@@ -34,12 +34,12 @@ public sealed class AuditTrailTests(PostgresFixture server) : IAsyncLifetime
         var owner = await _host.SignUpAsync("owner");
         var member = await _host.SignUpAsync("member");
         var team = await SecurityHost.TeamAsync(owner, "Team", (member, "viewer"));
-        var dataset = (await SecurityHost.ReadAsync<JsonElement>(await owner.SendAsync(HttpMethod.Post, "/api/v1/datasets", new { name = "Audited" }, team))).GetProperty("id").GetString();
+        var dataset = (await SecurityHost.ReadAsync<JsonElement>(await owner.SendAsync(HttpMethod.Post, "/rag/v1/datasets", new { name = "Audited" }, team))).GetProperty("id").GetString();
 
-        using var created = await owner.SendAsync(HttpMethod.Post, "/api/v1/api-keys", new CreateApiKeyRequest("audited", ["datasets:read"]), team);
+        using var created = await owner.SendAsync(HttpMethod.Post, "/rag/v1/api-keys", new CreateApiKeyRequest("audited", ["datasets:read"]), team);
         var secret = (await SecurityHost.ReadAsync<CreatedApiKeyResponse>(created)).Secret;
-        (await owner.SendAsync(HttpMethod.Post, $"/api/v1/datasets/{dataset}/grants", new ResourceGrantRequest("user", member.User.ToString(), "editor"), team)).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await administrator.SendAsync(HttpMethod.Put, $"/api/v1/admin/settings/{ApiSettings.ManagementPerMinute.Name}", new { value = 900 })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await owner.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{dataset}/grants", new ResourceGrantRequest("user", member.User.ToString(), "editor"), team)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await administrator.SendAsync(HttpMethod.Put, $"/rag/v1/admin/settings/{ApiSettings.ManagementPerMinute.Name}", new { value = 900 })).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         var key = await _sink.WaitForAsync(record => record.Action == "api_key.create", cancellationToken: Cancellation);
         var grant = await _sink.WaitForAsync(record => record.Action == "resource.grant", cancellationToken: Cancellation);
@@ -57,7 +57,7 @@ public sealed class AuditTrailTests(PostgresFixture server) : IAsyncLifetime
     {
         var owner = await _host.SignUpAsync("owner");
         _sink.Failing = true;
-        (await owner.SendAsync(HttpMethod.Post, "/api/v1/api-keys", new CreateApiKeyRequest("while down", ["datasets:read"]))).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await owner.SendAsync(HttpMethod.Post, "/rag/v1/api-keys", new CreateApiKeyRequest("while down", ["datasets:read"]))).StatusCode.Should().Be(HttpStatusCode.Created);
         await Task.Delay(TimeSpan.FromSeconds(2), Cancellation);
         _sink.Records.Should().NotContain(record => record.Action == "api_key.create" && record.ActorId == owner.User.ToString());
 

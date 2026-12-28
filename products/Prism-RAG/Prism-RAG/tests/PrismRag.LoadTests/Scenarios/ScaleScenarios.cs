@@ -60,7 +60,7 @@ public sealed class HorizontalScaleScenario(LoadEnvironment environment)
             var perMinute = backlog.Documents / LoadEnvironment.Time.GetElapsedTime(started).TotalMinutes;
             workers.Add((replicas, perMinute));
             report.Note(string.Create(CultureInfo.InvariantCulture, $"scale.workers.{replicas}.documentsPerMinute"), Math.Round(perMinute, 1));
-            await workspace.SendAsync(HttpMethod.Delete, $"api/v1/datasets/{dataset}", null, cancellation);
+            await workspace.SendAsync(HttpMethod.Delete, $"rag/v1/datasets/{dataset}", null, cancellation);
         }
 
         await deployment.ScaleAsync(ScaledRole.Worker, 1, cancellation);
@@ -123,7 +123,7 @@ public sealed class FairnessScenario(LoadEnvironment environment)
         report.Note("doneWhenTheFirstFinished", string.Join(", ", done));
         foreach (var tenant in workspaces)
         {
-            await tenant.Workspace.SendAsync(HttpMethod.Delete, $"api/v1/datasets/{tenant.Dataset}", null, cancellation);
+            await tenant.Workspace.SendAsync(HttpMethod.Delete, $"rag/v1/datasets/{tenant.Dataset}", null, cancellation);
         }
 
         await environment.FinishAsync(report, cancellation);
@@ -164,7 +164,7 @@ public sealed class BurstScenario(LoadEnvironment environment)
                     await recorder.MeasureAsync($"burst.{phase}", next => reference.Workspace.RetrieveAsync(reference.Dataset, questions[(int)(number % questions.Count)].Text, next), token);
                     break;
                 default:
-                    await reference.Workspace.MeasureAsync($"burst.{phase}", HttpMethod.Get, $"api/v1/datasets/{reference.Dataset}/documents?limit=20", null, token);
+                    await reference.Workspace.MeasureAsync($"burst.{phase}", HttpMethod.Get, $"rag/v1/datasets/{reference.Dataset}/documents?limit=20", null, token);
                     break;
             }
         }
@@ -257,7 +257,7 @@ public sealed class ConcurrentStreamsScenario(LoadEnvironment environment)
                 {
                     await Task.Delay(ramp * index, clock, token);
                     var sent = clock.GetTimestamp();
-                    var result = await reference.Workspace.ChatAsync(reference.Assistant, $"{question.Text} {hold}", token);
+                    var result = await reference.Workspace.AnswerAsync(reference.Dataset, $"{question.Text} {hold}", token);
                     if (result.TimeToFirstToken is { } first)
                     {
                         // Open from its first token to its end.

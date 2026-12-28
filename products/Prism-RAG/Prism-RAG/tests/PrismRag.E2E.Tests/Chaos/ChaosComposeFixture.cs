@@ -86,7 +86,7 @@ public sealed class ChaosComposeFixture : ComposeFixture, IAsyncLifetime
                     mem_limit: 768m
                 {{Host}}
                     environment:
-                      Prism__Rag__Models__Http__AllowedHosts__0: host.docker.internal
+                {{ModelSettings}}
                   api-2:
                     extends: { file: compose.yaml, service: api }
                     ports: !override ["{{SecondPort.ToString(CultureInfo.InvariantCulture)}}:8080"]
@@ -100,11 +100,11 @@ public sealed class ChaosComposeFixture : ComposeFixture, IAsyncLifetime
                     mem_limit: 768m
                 {{Host}}
                     environment:
-                      Prism__Rag__Models__Http__AllowedHosts__0: host.docker.internal
+                {{ModelSettings}}
                   worker:
                 {{Host}}
                     environment:
-                      Prism__Rag__Models__Http__AllowedHosts__0: host.docker.internal
+                {{ModelSettings}}
                       Prism__Rag__Jobs__Queues__ingestion__VisibilityTimeout: '00:00:20'
                 """;
         }
@@ -114,18 +114,20 @@ public sealed class ChaosComposeFixture : ComposeFixture, IAsyncLifetime
     {
         await base.InitializeAsync();
         _services = new ServiceCollection().AddHttpClient().BuildServiceProvider();
-        var administrator = await Journey.AdministratorAsync(this);
+        // The platform's rate limits raised, as an operator running such tests would: the settings route takes a platform
+        // administrator, so they are written as the route writes them.
         foreach (var setting in new[] { "ratelimit.management_per_minute", "ratelimit.inference_per_minute", "ratelimit.inference_concurrency_per_workspace", "ratelimit.upload_concurrency_per_workspace" })
         {
-            await Journey.SendAsync(administrator, HttpMethod.Put, $"api/v1/admin/settings/{setting}", new { value = 1_000_000 });
+            await PlatformSettingAsync(setting, "1000000");
         }
-        await Journey.ModelsAsync(administrator, this);
-        var key = await Journey.SendAsync(administrator, HttpMethod.Post, "api/v1/api-keys", new { name = "chaos", scopes = new[] { "datasets:read", "datasets:write" } });
+
+        var administrator = await Journey.AdministratorAsync(this);
+        var key = await Journey.SendAsync(administrator, HttpMethod.Post, "rag/v1/api-keys", new { name = "chaos", scopes = new[] { "datasets:read", "datasets:write" } });
         Key = key.GetProperty("secret").GetString()!;
 
         // A first document, so that the tests meet a deployment whose subscriptions and workers are warm: on a new
         // deployment the first ingestion waited minutes for its parse to start.
-        var dataset = (await JsonAsync(HttpMethod.Post, "api/v1/datasets", new { name = "chaos warm-up" })).GetProperty("id").GetString()!;
+        var dataset = (await JsonAsync(HttpMethod.Post, "rag/v1/datasets", new { name = "chaos warm-up" })).GetProperty("id").GetString()!;
         var (status, document) = await UploadAsync(ApiAddresses[0], dataset, "warm-up.txt", Text("warmup", 2));
         if (status != HttpStatusCode.Created)
         {
@@ -256,7 +258,7 @@ public sealed class ChaosComposeFixture : ComposeFixture, IAsyncLifetime
         var part = new ByteArrayContent(content);
         part.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
         body.Add(part, "files", name);
-        using var request = Request(HttpMethod.Post, replica, $"api/v1/datasets/{dataset}/documents?autoParse=true");
+        using var request = Request(HttpMethod.Post, replica, $"rag/v1/datasets/{dataset}/documents?autoParse=true");
         request.Content = body;
         try
         {
@@ -285,7 +287,7 @@ public sealed class ChaosComposeFixture : ComposeFixture, IAsyncLifetime
         var clock = Stopwatch.StartNew();
         while (true)
         {
-            var listed = await JsonAsync(HttpMethod.Get, $"api/v1/datasets/{dataset}/documents?limit=200");
+            var listed = await JsonAsync(HttpMethod.Get, $"rag/v1/datasets/{dataset}/documents?limit=200");
             var mine = listed.GetProperty("items").EnumerateArray().Where(item => documents.Contains(item.GetProperty("id").GetString()!)).ToList();
             mine.Where(item => item.GetProperty("status").GetString() == "failed").Should().BeEmpty("no document is lost to the fault");
             if (mine.Count == documents.Count && mine.All(item => item.GetProperty("status").GetString() == "succeeded"))
@@ -308,7 +310,7 @@ public sealed class ChaosComposeFixture : ComposeFixture, IAsyncLifetime
         ArgumentNullException.ThrowIfNull(word);
         for (var index = 0; index < documents.Count; index++)
         {
-            var found = await JsonAsync(HttpMethod.Post, "api/v1/retrieval", new { question = word(index), datasets = new[] { dataset }, settings = new { topN = 64, rerankCandidates = 64, similarityThreshold = 0.0 } });
+            var found = await JsonAsync(HttpMethod.Post, "rag/v1/retrieval", new { question = word(index), datasets = new[] { dataset }, settings = new { topN = 64, rerankCandidates = 64, similarityThreshold = 0.0 } });
             var texts = found.GetProperty("chunks").EnumerateArray().Select(chunk => chunk.GetProperty("text").GetString()).ToList();
             texts.Should().NotBeEmpty("the dataset is searchable").And.OnlyHaveUniqueItems("a document ingested again after a fault holds its chunks once");
             texts.Should().Contain(text => text!.Contains(word(index), StringComparison.Ordinal), $"the chunks of {documents[index]} are found");

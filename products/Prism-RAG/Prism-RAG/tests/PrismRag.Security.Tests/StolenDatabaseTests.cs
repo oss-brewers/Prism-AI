@@ -4,18 +4,23 @@ using System.Text;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using PrismRag.Abstractions.Connectors;
+using PrismRag.Abstractions.Security;
 using PrismRag.Access.Contracts;
 using PrismRag.Plugins.Secrets.DataProtection;
+using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
-using PrismRag.Testing.Models;
+using PrismRag.Testing.Plugins;
 
 namespace PrismRag.Security.Tests;
 
 /// <summary>
 /// A stolen database yields no working credential (threat T2, NFR-SEC-004, NFR-SEC-005): the host runs with the Data
-/// Protection secret store and a key-encryption key for it and for the hosts' own key ring, as production does; an API key, an embed token, a session, a
-/// password and a model provider's key are made; then every row of every table is read as text, as a dump holds it, and
-/// none of them is found, in plain text, in hexadecimal or in base64. What is stored in their place does not work.
+/// Protection secret store and a key-encryption key for it and for the hosts' own key ring, as production does; the
+/// credentials Prism-RAG keeps are made: an API key, a data source's credential (FR-CON-002), a webhook subscription's
+/// signing secret, and a model provider's key for a Prism Gateway connection, which the gateway reads through Prism-RAG's
+/// secret store (C2.2); then every row of every table is read as text, as a dump holds it, and none of them is found, in
+/// plain text, in hexadecimal or in base64. What is stored in their place does not work.
 /// </summary>
 [Collection(SecurityDatabaseCollection.Name)]
 public sealed class StolenDatabaseTests(PostgresFixture server) : IAsyncLifetime
@@ -39,6 +44,9 @@ public sealed class StolenDatabaseTests(PostgresFixture server) : IAsyncLifetime
             ["Prism:Rag:Access:DataProtection:KeyEncryption"] = "Key",
             ["Prism:Rag:Access:DataProtection:Key"] = _keyEncryptionKey,
         },
+
+        // A connector whose sources sign in with a key, so that a data source keeps a credential.
+        Services = services => services.AddSingleton<IDataSourceConnector>(new FakeConnectorSource()),
     });
 
     public async ValueTask DisposeAsync() => await _host.DisposeAsync();
@@ -49,16 +57,21 @@ public sealed class StolenDatabaseTests(PostgresFixture server) : IAsyncLifetime
         await _host.AdministratorAsync();
         var owner = await _host.SignUpAsync("victim");
         var workspace = await SecurityHost.PersonalWorkspaceAsync(owner);
-        var apiKey = (await SecurityHost.ReadAsync<CreatedApiKeyResponse>(await owner.SendAsync(HttpMethod.Post, "/api/v1/api-keys", new CreateApiKeyRequest("stolen", ["datasets:read"]), workspace))).Secret;
-        // The provider's key goes to the secret store.
-        _ = await ModelSeeds.InstanceAsync(owner, workspace);
+        var apiKey = (await SecurityHost.ReadAsync<CreatedApiKeyResponse>(await owner.SendAsync(HttpMethod.Post, "/rag/v1/api-keys", new CreateApiKeyRequest("stolen", ["datasets:read"]), workspace))).Secret;
+        var sourceKey = $"source-key-{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16))}";
+        await DataSourceAsync(owner, workspace, sourceKey);
+        var signing = await WebhookSigningSecretAsync(owner, workspace);
+        var providerKey = $"provider-key-{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16))}";
+        await GatewayCredentialAsync(workspace, providerKey);
 
         var credentials = new Dictionary<string, string>
         {
             ["the API key"] = apiKey,
-            // prismrag_<prefix>_<secret>: the secret's own alphabet holds '_', so it is what follows the second separator.
+            // prk_<prefix>_<secret>: the secret's own alphabet holds '_', so it is what follows the second separator.
             ["the API key's secret part"] = apiKey.Split('_', 3)[2],
-            ["the model provider's key"] = ScriptedModelProvider.ValidKey,
+            ["the data source's key"] = sourceKey,
+            ["the webhook subscription's signing secret"] = signing,
+            ["the model provider's key of a Prism Gateway connection"] = providerKey,
             ["the key-encryption key"] = _keyEncryptionKey,
         };
         var dump = await DumpAsync();
@@ -77,7 +90,7 @@ public sealed class StolenDatabaseTests(PostgresFixture server) : IAsyncLifetime
     public async Task The_secret_stores_key_ring__is_kept_encrypted_under_a_key_the_database_does_not_hold()
     {
         var owner = await _host.SignUpAsync("ring");
-        await ModelSeeds.InstanceAsync(owner, await SecurityHost.PersonalWorkspaceAsync(owner));
+        await DataSourceAsync(owner, await SecurityHost.PersonalWorkspaceAsync(owner), "ring-source-key");
 
         var ring = await RowsAsync("SELECT xml FROM data_protection_keys");
         var secrets = await _host.ScalarAsync<long>("SELECT count(*) FROM secrets");
@@ -111,24 +124,50 @@ public sealed class StolenDatabaseTests(PostgresFixture server) : IAsyncLifetime
     {
         var owner = await _host.SignUpAsync("hashes");
         var workspace = await SecurityHost.PersonalWorkspaceAsync(owner);
-        var apiKey = (await SecurityHost.ReadAsync<CreatedApiKeyResponse>(await owner.SendAsync(HttpMethod.Post, "/api/v1/api-keys", new CreateApiKeyRequest("hashed", ["datasets:read"]), workspace))).Secret;
+        var apiKey = (await SecurityHost.ReadAsync<CreatedApiKeyResponse>(await owner.SendAsync(HttpMethod.Post, "/rag/v1/api-keys", new CreateApiKeyRequest("hashed", ["datasets:read"]), workspace))).Secret;
         var prefix = apiKey.Split('_')[1];
         var stored = await RowsAsync($"SELECT key_hash FROM api_keys WHERE prefix = '{prefix}'");
 
         using var client = _host.App.GetTestClient();
         client.BaseAddress = new Uri("https://localhost");
-        foreach (var forged in new[] { $"prismrag_{prefix}_{stored.Single()}", stored.Single() })
+        foreach (var forged in new[] { $"prk_{prefix}_{stored.Single()}", stored.Single() })
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/datasets");
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/rag/v1/datasets");
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", forged);
             using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.Unauthorized, "a stored hash is no key");
         }
 
-        using var genuine = new HttpRequestMessage(HttpMethod.Get, "/api/v1/datasets");
+        using var genuine = new HttpRequestMessage(HttpMethod.Get, "/rag/v1/datasets");
         genuine.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
         using var accepted = await client.SendAsync(genuine, TestContext.Current.CancellationToken);
         accepted.StatusCode.Should().Be(HttpStatusCode.OK, "the key itself works, so the refusal is the hash's");
+    }
+
+    // A data source of the fake connector that signs in with the key given, which the secret store keeps (FR-CON-002).
+    private static async Task DataSourceAsync(Caller owner, TenantId workspace, string key)
+    {
+        using var created = await owner.SendAsync(HttpMethod.Post, "/rag/v1/data-sources", new { name = $"stolen-{IdFactory.System.NewGuid():N}", connectorId = "fake", settings = new { }, credential = new { method = "api_key", secret = key } }, workspace);
+        created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    // A webhook subscription, whose signing secret is shown once and kept in the secret store.
+    private static async Task<string> WebhookSigningSecretAsync(Caller owner, TenantId workspace)
+    {
+        using var created = await owner.SendAsync(HttpMethod.Post, "/rag/v1/webhook-subscriptions", new { name = "Stolen", address = "https://receiver.example/hook", events = new[] { "document.ingested" } }, workspace);
+        var body = await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        created.StatusCode.Should().Be(HttpStatusCode.Created, body);
+        return System.Text.Json.JsonElement.Parse(body).GetProperty("secret").GetString()!;
+    }
+
+    // A tenant connection's provider key, kept in Prism-RAG's secret store as the gateway's connection references it, and
+    // read back through the gateway's secret provider, as the gateway reads it when it signs a request (C2.2).
+    private async Task GatewayCredentialAsync(TenantId workspace, string key)
+    {
+        await using var scope = _host.App.Services.CreateAsyncScope();
+        var stored = await scope.ServiceProvider.GetRequiredService<ISecretStore>().StoreAsync(SecretScope.ForWorkspace(workspace), $"gateway/connection/{IdFactory.System.NewGuid():N}", key, TestContext.Current.CancellationToken);
+        var read = await scope.ServiceProvider.GetRequiredService<Prism.Gateway.Hosting.ISecretProvider>().GetAsync(new Prism.Gateway.Hosting.SecretReference(stored.Value), workspace.ToString(), TestContext.Current.CancellationToken);
+        read.Reveal().Should().Be(key, "the gateway reads the connection's key through the secret store");
     }
 
     // A value as plain text, as the hexadecimal of a bytea column, and as base64.

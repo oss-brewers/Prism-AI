@@ -6,7 +6,7 @@ namespace PrismRag.Cli.Tests;
 /// <summary>A request the CLI sent to a <see cref="ScriptedDeployment"/>: its method, path, query, body and entity tag.</summary>
 internal sealed record SentRequest(string Method, string Path, string Query, string Body, string? IfMatch, string? ContentType)
 {
-    /// <summary>The method and path, such as <c>GET /rag/v1/agents</c>.</summary>
+    /// <summary>The method and path, such as <c>GET /rag/v1/datasets</c>.</summary>
     public string Route => $"{Method} {Path}";
 }
 
@@ -25,12 +25,11 @@ internal sealed class ScriptedDeployment : HttpMessageHandler
     public ScriptedDeployment()
     {
         Json("GET /rag/v1/datasets", """{"items":[],"nextCursor":null}""");
-        Json("GET /rag/v1/workspaces", """[{"id":"ws_1","name":"Personal","role":"owner","isPersonal":true}]""");
     }
 
     public List<SentRequest> Requests { get; } = [];
 
-    /// <summary>The routes the CLI called, in order, such as <c>GET /rag/v1/agents</c>.</summary>
+    /// <summary>The routes the CLI called, in order, such as <c>GET /rag/v1/datasets</c>.</summary>
     public IEnumerable<string> Routes => Requests.Select(request => request.Route);
 
     /// <summary>Answers a route with a JSON body, or with 204 when the body is empty.</summary>

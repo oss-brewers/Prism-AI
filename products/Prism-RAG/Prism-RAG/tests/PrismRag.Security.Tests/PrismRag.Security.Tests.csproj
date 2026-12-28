@@ -20,7 +20,6 @@
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/PrismRag.Infrastructure.Migrations.Postgres.csproj" />
     <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
     <ProjectReference Include="../PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
-    <!-- The protocol adapters (WP-10.6), loaded as a deployment loads them, so that the suites cover their routes. -->
   </ItemGroup>
 
 </Project>

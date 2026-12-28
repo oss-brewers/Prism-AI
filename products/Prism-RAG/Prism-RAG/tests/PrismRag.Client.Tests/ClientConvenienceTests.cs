@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Microsoft.Kiota.Abstractions.Serialization;
 using PrismRag.Client.Generated.Models;
 using PrismRag.Plugins.Chunking;
 using PrismRag.Plugins.Parsing.Text;
@@ -9,9 +10,8 @@ using PrismRag.Testing.Infrastructure;
 namespace PrismRag.Client.Tests;
 
 /// <summary>
-/// An API host that ingests with the shipped text parsers and chunkers, embeds with the scripted provider and answers
-/// with scripted chat clients; one administrator, whose personal workspace has the scripted embedding model as its
-/// default and one dataset.
+/// An API host that ingests with the shipped text parsers and chunkers, embeds and answers through Prism Gateway's scripted
+/// connections, and retrieves from scripted knowledge; one administrator, whose tenant has one dataset.
 /// </summary>
 public sealed class IngestingHostFixture(PostgresFixture server) : IAsyncLifetime
 {
@@ -67,8 +67,9 @@ public sealed class IngestingHostFixture(PostgresFixture server) : IAsyncLifetim
 
 /// <summary>
 /// The convenience layer of the .NET client against the API host (WP-9.4): the upload helper resumes after an
-/// interrupted part, the wait helper completes on success and throws with the run's error on failure, and the answer of
-/// an assistant and the run of an agent arrive as typed events.
+/// interrupted part, the wait helper completes on success and throws with the run's error on failure, and an answer of
+/// <c>POST /rag/v1/answers</c> arrives as its events (C5.2; the assistants and agents whose answers and runs these tests
+/// read before left with the carve-out, C3).
 /// </summary>
 [Trait("Category", "Component")]
 [Collection(ClientDatabaseCollection.Name)]
@@ -112,6 +113,24 @@ public sealed class ClientConvenienceTests(IngestingHostFixture fixture) : IClas
             faults.Arrived.Should().Equal([1, 2, 3], "part 1 arrived the first time and is not sent again");
             (await DownloadAsync(client, document.Id!)).Should().Be(Text);
         }
+    }
+
+    [Fact]
+    public async Task An_answer__streams_as_its_events__from_the_retrieval_to_the_completed_answer()
+    {
+        using var client = await fixture.SignedInAsync();
+        fixture.Script.Knowledge.Chunks = [ScriptedKnowledge.Chunk("c1", "Annual leave is twenty-five days.", "leave.txt")];
+        var request = new AnswerHttpRequest { Question = "How much annual leave is there?", Datasets = new UntypedArray([new UntypedString(fixture.Dataset)]), Stream = true };
+
+        var events = new List<ServerEvent>();
+        await foreach (var item in client.PostEventsAsync("/rag/v1/answers", request, Cancellation))
+        {
+            events.Add(item);
+        }
+
+        var names = events.Select(item => item.Event).ToList();
+        names.Should().StartWith("retrieval.completed").And.Contain("content.delta").And.EndWith("answer.completed").And.NotContain("error");
+        events[^1].Data.Should().Contain("\"sources\"", "the completed answer names the passages it was given");
     }
 
     [Fact]
@@ -159,7 +178,7 @@ public sealed class ClientConvenienceTests(IngestingHostFixture fixture) : IClas
 
     private async Task<string> DownloadAsync(PrismRagClient client, string document)
     {
-        using var response = await client.Http.GetAsync(new Uri($"api/v1/datasets/{fixture.Dataset}/documents/{document}/content", UriKind.Relative), Cancellation);
+        using var response = await client.Http.GetAsync(new Uri($"rag/v1/datasets/{fixture.Dataset}/documents/{document}/content", UriKind.Relative), Cancellation);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         return await response.Content.ReadAsStringAsync(Cancellation);
     }

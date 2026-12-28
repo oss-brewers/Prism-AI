@@ -29,7 +29,7 @@ public sealed class SoakScenario(LoadEnvironment environment)
         var sampler = SampleAsync(environment.Deployment.Probes, profile.SoakSample, samples, sampling.Token);
         long uploads = 0;
 
-        // Of twenty steps: ten retrievals, four chats, five management reads and one upload of a small document, which
+        // Of twenty steps: ten retrievals, four answers, five management reads and one upload of a small document, which
         // the soak's own dataset keeps; it is deleted at the end.
         await LoadDriver.RunClosedLoopAsync(
             profile.Users,
@@ -43,10 +43,10 @@ public sealed class SoakScenario(LoadEnvironment environment)
                         await recorder.MeasureAsync("soak.retrieval", next => reference.Workspace.RetrieveAsync(reference.Dataset, question, next), token);
                         break;
                     case < 14:
-                        await recorder.MeasureAsync("soak.chat", next => reference.Workspace.ChatAsync(reference.Assistant, question, next), token);
+                        await recorder.MeasureAsync("soak.chat", next => reference.Workspace.AnswerAsync(reference.Dataset, question, next), token);
                         break;
                     case < 19:
-                        await reference.Workspace.MeasureAsync("soak.management", HttpMethod.Get, $"api/v1/datasets/{reference.Dataset}/documents?limit=20", null, token);
+                        await reference.Workspace.MeasureAsync("soak.management", HttpMethod.Get, $"rag/v1/datasets/{reference.Dataset}/documents?limit=20", null, token);
                         break;
                     default:
                         var number = (int)Interlocked.Increment(ref uploads);
@@ -87,7 +87,7 @@ public sealed class SoakScenario(LoadEnvironment environment)
             report.Note($"soak.{name}", stats);
         }
 
-        await workspace.SendAsync(HttpMethod.Delete, $"api/v1/datasets/{dataset}", null, cancellation);
+        await workspace.SendAsync(HttpMethod.Delete, $"rag/v1/datasets/{dataset}", null, cancellation);
         await environment.FinishAsync(report, cancellation);
     }
 

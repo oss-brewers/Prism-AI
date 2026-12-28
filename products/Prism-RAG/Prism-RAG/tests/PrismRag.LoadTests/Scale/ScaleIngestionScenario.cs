@@ -164,7 +164,7 @@ public sealed class ScaleIngestionScenario
     // running hosts that serve it.
     private static async Task<(long Jobs, double Age, int Workers)> ReadQueueAsync(LoadSession session, CancellationToken cancellationToken)
     {
-        var status = await session.AdministerAsync(HttpMethod.Get, "api/v1/admin/status", null, null, cancellationToken);
+        var status = await session.AdministerAsync(HttpMethod.Get, "rag/v1/admin/status", null, null, cancellationToken);
         long jobs = 0;
         double age = 0;
         foreach (var queue in status.GetProperty("queues").EnumerateArray().Where(queue => queue.GetProperty("queue").GetString() == Queue))

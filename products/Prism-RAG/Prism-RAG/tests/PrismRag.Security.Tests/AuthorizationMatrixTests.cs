@@ -21,6 +21,8 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
     {
         [Permission.Read] = "viewer",
         [Permission.Create] = "editor",
+        [Permission.Edit] = "admin",
+        [Permission.Delete] = "owner",
         [Permission.ManageIntegrations] = "admin",
         [Permission.ManageMembers] = "admin",
         [Permission.ViewUsage] = "admin",
@@ -54,8 +56,14 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
     public async ValueTask DisposeAsync() => await _host.DisposeAsync();
 
     [Fact]
-    public void Every_route__declares_what_it_requires() =>
+    public void Every_route__declares_what_it_requires()
+    {
         EndpointSecurityMetadata.Undeclared(_host.DataSources).Should().BeEmpty();
+
+        // The product's rule reads the routes under /api, /openai and /mcp only; the REST API is under /rag (C6.6).
+        _host.Routes.Where(route => route.Security is null).Select(route => $"{string.Join(",", route.Methods)} {route.Pattern}")
+            .Should().BeEmpty("every route of the API declares what it requires");
+    }
 
     [Fact]
     public async Task Permission_routes__answer_every_principal_as_the_role_matrix_predicts()
@@ -149,102 +157,6 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
     }
 
     [Fact]
-    public async Task Agent_routes__answer_every_principal_as_the_role_matrix_predicts_for_a_shared_agent()
-    {
-        var failures = new List<string>();
-        var routes = _host.Routes.Where(route => route.Security is PermissionEndpoint { ResourceKind: "agent" }).ToList();
-        routes.Should().NotBeEmpty();
-        foreach (var route in routes)
-        {
-            var permission = ((PermissionEndpoint)route.Security!).Permission;
-            foreach (var method in route.Methods)
-            {
-                foreach (var principal in new[] { "anonymous", "stranger", "key", "viewer", "editor", "admin", "owner" })
-                {
-                    // An agent of its own for every call, shared with its workspace and owned by the workspace's owner.
-                    var team = await SecurityHost.TeamAsync(_owner, "Team", (_admin, "admin"), (_editor, "editor"), (_viewer, "viewer"));
-                    var (agent, _) = await AgentSeeds.AgentAsync(_owner, team, "workspace");
-                    var path = RouteValue().Replace(route.Pattern.Replace("{agentId}", agent, StringComparison.Ordinal), match => match.Groups["name"].Value switch
-                    {
-                        "number" => "1",
-                        "sessionId" or "attachmentId" or "webhookId" or "tokenId" => Guid.Empty.ToString(),
-                        _ when match.Value.Contains(":guid", StringComparison.Ordinal) => Guid.Empty.ToString(),
-                        _ => "x",
-                    });
-                    var caller = principal switch
-                    {
-                        "anonymous" => _anonymous,
-                        "stranger" => _stranger,
-                        "key" => await _host.KeyAsync(_owner, team, WrongScope(route)),
-                        "viewer" => _viewer,
-                        "editor" => _editor,
-                        "admin" => _admin,
-                        _ => _owner,
-                    };
-
-                    // A change carries an entity tag, so that the permission filter, not the missing tag, answers.
-                    using var response = await caller.SendAsync(new HttpMethod(method), path, workspace: team, ifMatch: method is "PATCH" or "PUT" ? "\"0\"" : null);
-                    var code = await SecurityHost.CodeOfAsync(response);
-                    var expected = ExpectedForSharedResource(principal, permission);
-                    if (!Matches(expected, response.StatusCode, code))
-                    {
-                        failures.Add($"{method} {route.Pattern} as {principal}: expected {expected}, got {(int)response.StatusCode} {code}");
-                    }
-                }
-            }
-        }
-
-        failures.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task Pipeline_routes__answer_every_principal_as_the_role_matrix_predicts_for_a_shared_pipeline()
-    {
-        var failures = new List<string>();
-        var routes = _host.Routes.Where(route => route.Security is PermissionEndpoint { ResourceKind: "pipeline" }).ToList();
-        routes.Should().NotBeEmpty();
-        foreach (var route in routes)
-        {
-            var permission = ((PermissionEndpoint)route.Security!).Permission;
-            foreach (var method in route.Methods)
-            {
-                foreach (var principal in new[] { "anonymous", "stranger", "key", "viewer", "editor", "admin", "owner" })
-                {
-                    // A pipeline of its own for every call, shared with its workspace and owned by the workspace's owner.
-                    var team = await SecurityHost.TeamAsync(_owner, "Team", (_admin, "admin"), (_editor, "editor"), (_viewer, "viewer"));
-                    var (pipeline, _) = await PipelineSeeds.PipelineAsync(_owner, team, "workspace");
-                    var path = RouteValue().Replace(route.Pattern.Replace("{pipelineId}", pipeline, StringComparison.Ordinal), match => match.Groups["name"].Value switch
-                    {
-                        "number" => "1",
-                        _ when match.Value.Contains(":guid", StringComparison.Ordinal) => Guid.Empty.ToString(),
-                        _ => "x",
-                    });
-                    var caller = principal switch
-                    {
-                        "anonymous" => _anonymous,
-                        "stranger" => _stranger,
-                        "key" => await _host.KeyAsync(_owner, team, WrongScope(route)),
-                        "viewer" => _viewer,
-                        "editor" => _editor,
-                        "admin" => _admin,
-                        _ => _owner,
-                    };
-
-                    using var response = await caller.SendAsync(new HttpMethod(method), path, workspace: team);
-                    var code = await SecurityHost.CodeOfAsync(response);
-                    var expected = ExpectedForSharedResource(principal, permission);
-                    if (!Matches(expected, response.StatusCode, code))
-                    {
-                        failures.Add($"{method} {route.Pattern} as {principal}: expected {expected}, got {(int)response.StatusCode} {code}");
-                    }
-                }
-            }
-        }
-
-        failures.Should().BeEmpty();
-    }
-
-    [Fact]
     public async Task Memory_routes__answer_every_principal_as_the_role_matrix_predicts_for_a_shared_memory()
     {
         var failures = new List<string>();
@@ -287,10 +199,10 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
     }
 
     [Fact]
-    public async Task Search_app_routes__answer_every_principal_as_the_role_matrix_predicts_for_a_shared_app()
+    public async Task Document_routes__answer_every_principal_as_the_role_matrix_predicts_for_a_document_of_a_shared_dataset()
     {
         var failures = new List<string>();
-        var routes = _host.Routes.Where(route => route.Security is PermissionEndpoint { ResourceKind: "search_app" }).ToList();
+        var routes = _host.Routes.Where(route => route.Security is PermissionEndpoint { ResourceKind: "document" }).ToList();
         routes.Should().NotBeEmpty();
         foreach (var route in routes)
         {
@@ -299,10 +211,10 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
             {
                 foreach (var principal in new[] { "anonymous", "stranger", "key", "viewer", "editor", "admin", "owner" })
                 {
-                    // A search app of its own for every call, shared with its workspace and owned by the workspace's owner.
+                    // A document of its own for every call, in a dataset shared with its tenant and owned by the tenant's owner.
                     var team = await SecurityHost.TeamAsync(_owner, "Team", (_admin, "admin"), (_editor, "editor"), (_viewer, "viewer"));
-                    var (app, _) = await SearchAppSeeds.AppAsync(_host, _owner, team);
-                    var path = RouteValue().Replace(route.Pattern.Replace("{searchAppId:guid}", app.ToString(), StringComparison.Ordinal), match => match.Value.Contains(":guid", StringComparison.Ordinal) ? Guid.Empty.ToString() : "x");
+                    var (_, document, _) = await DocumentSeeds.UploadAsync(_owner, team);
+                    var path = route.Pattern.Replace("{documentId}", document, StringComparison.Ordinal);
                     var caller = principal switch
                     {
                         "anonymous" => _anonymous,
@@ -314,7 +226,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
                         _ => _owner,
                     };
 
-                    using var response = await caller.SendAsync(new HttpMethod(method), path, workspace: team);
+                    using var response = await caller.SendAsync(new HttpMethod(method), path, workspace: team, ifMatch: method == "PATCH" ? "\"0\"" : null);
                     var code = await SecurityHost.CodeOfAsync(response);
                     var expected = ExpectedForSharedResource(principal, permission);
                     if (!Matches(expected, response.StatusCode, code))
@@ -332,11 +244,11 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
     public async Task A_private_dataset__does_not_exist_for_any_member_but_its_owner()
     {
         var team = await SecurityHost.TeamAsync(_owner, "Team", (_admin, "admin"), (_editor, "editor"), (_viewer, "viewer"));
-        var (dataset, _) = await KnowledgeSeeds.DatasetAsync(_editor, team, integrations: _owner);
+        var (dataset, _) = await KnowledgeSeeds.DatasetAsync(_editor, team);
         var failures = new List<string>();
         foreach (var (caller, expected) in new[] { (_owner, HttpStatusCode.NotFound), (_admin, HttpStatusCode.NotFound), (_viewer, HttpStatusCode.NotFound), (_editor, HttpStatusCode.OK) })
         {
-            using var response = await caller.SendAsync(HttpMethod.Get, $"/api/v1/datasets/{dataset}", workspace: team);
+            using var response = await caller.SendAsync(HttpMethod.Get, $"/rag/v1/datasets/{dataset}", workspace: team);
             if (response.StatusCode != expected)
             {
                 failures.Add($"{caller.Name}: expected {(int)expected}, got {(int)response.StatusCode}");
@@ -346,62 +258,10 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
         failures.Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task Assistant_routes__answer_every_principal_as_a_private_resource_of_its_creator()
-    {
-        var failures = new List<string>();
-        var routes = _host.Routes.Where(route => route.Security is PermissionEndpoint { ResourceKind: "assistant" }).ToList();
-        routes.Should().NotBeEmpty();
-        foreach (var route in routes)
-        {
-            foreach (var method in route.Methods)
-            {
-                foreach (var principal in new[] { "anonymous", "stranger", "key", "viewer", "admin", "owner", "editor" })
-                {
-                    // An assistant of its own for every call, made by the editor: private to them (FR-ID-023).
-                    var team = await SecurityHost.TeamAsync(_owner, "Team", (_admin, "admin"), (_editor, "editor"), (_viewer, "viewer"));
-                    var (assistant, _) = await ConversationSeeds.AssistantAsync(_editor, team, integrations: _owner);
-                    var path = RouteValue().Replace(route.Pattern.Replace("{assistantId}", assistant, StringComparison.Ordinal), match => match.Groups["name"].Value switch
-                    {
-                        "attachmentId" or "tokenId" => Guid.Empty.ToString(),
-                        _ when match.Value.Contains(":guid", StringComparison.Ordinal) => Guid.Empty.ToString(),
-                        _ => "x",
-                    });
-                    var caller = principal switch
-                    {
-                        "anonymous" => _anonymous,
-                        "stranger" => _stranger,
-                        "key" => await _host.KeyAsync(_editor, team, WrongScope(route)),
-                        "viewer" => _viewer,
-                        "admin" => _admin,
-                        "owner" => _owner,
-                        _ => _editor,
-                    };
-
-                    using var response = await caller.SendAsync(new HttpMethod(method), path, workspace: team, ifMatch: method == "PUT" ? "\"0\"" : null);
-                    var code = await SecurityHost.CodeOfAsync(response);
-                    var expected = principal switch
-                    {
-                        "anonymous" => "401",
-                        "key" => "403",
-                        "editor" => "through",
-                        _ => "404",
-                    };
-                    if (!Matches(expected, response.StatusCode, code))
-                    {
-                        failures.Add($"{method} {route.Pattern} as {principal}: expected {expected}, got {(int)response.StatusCode} {code}");
-                    }
-                }
-            }
-        }
-
-        failures.Should().BeEmpty();
-    }
-
     // A scope the route does not require, so that a key that holds only it is refused for its scope.
     private static string WrongScope(EndpointSecurityMetadata route) =>
         route.Security is PermissionEndpoint { Scope: "agents:run" } ? "datasets:read" : "agents:run";
-    // A shared dataset, or agent, owned by the workspace's owner: every member reads it, editors edit it, and its owner and the
+    // A shared dataset, document or memory, owned by the workspace's owner: every member reads it, editors edit it, and its owner and the
     // workspace's admins delete it or change its sharing (design document 07, section 3).
     private static string ExpectedForSharedResource(string principal, Permission permission) => principal switch
     {
@@ -522,7 +382,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
         {
             "workspaceId" => workspace.ToString(),
             "userId" => _viewer.User.ToString(),
-            "keyId" or "operationId" or "instanceId" or "fileId" or "folderId" or "credentialId" or "serverId" or "webhookId" or "tokenId" => Guid.Empty.ToString(),
+            "keyId" or "operationId" or "fileId" or "folderId" or "dataSourceId" or "linkId" or "subscriptionId" or "deliveryId" or "deadLetterId" or "exportId" => Guid.Empty.ToString(),
             "token" => "not-a-token",
             "name" => ApiSettings.ManagementPerMinute.Name,
             _ when match.Value.Contains(":guid", StringComparison.Ordinal) => Guid.Empty.ToString(),

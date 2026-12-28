@@ -209,7 +209,7 @@ public sealed class InProcessDeployment : ILoadDeployment
 
     private Task<ApiTestHost> StartHostAsync(ScaledRole role, int index, CancellationToken cancellationToken)
     {
-        string[] plugins = ["parsing.text", "parsing.web", "parsing.office", "parsing.pdf", "chunking.builtin", "analysis.standard", "models.openai-compatible", "queue.postgres", "storage.filesystem", "secrets.dataprotection"];
+        string[] plugins = ["parsing.text", "parsing.web", "parsing.office", "parsing.pdf", "chunking.builtin", "analysis.standard", "strategies.builtin", "queue.postgres", "storage.filesystem", "secrets.dataprotection"];
         var settings = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             [HostRoleSetting] = role == ScaledRole.Worker ? "ingestion" : null,
@@ -227,8 +227,17 @@ public sealed class InProcessDeployment : ILoadDeployment
             ["Prism:Rag:Plugins:SecretStore:Options:ConnectionString"] = _database,
             ["Prism:Rag:Plugins:SecretStore:Options:KeyEncryption"] = "Key",
             ["Prism:Rag:Plugins:SecretStore:Options:Key"] = _secretKey,
-            ["Prism:Rag:Models:Http:AllowPrivateNetworks"] = "true",
-            ["Prism:Rag:Models:Http:AllowedHosts:0"] = "localhost",
+            // The simulated model as the deployment's Prism Gateway connection and its default models (C2.3), the embedding
+            // model's width in the gateway's catalogue (its listing does not give it), and its address on this machine
+            // allowed by the outbound guard.
+            [$"Prism:Gateway:Connections:{LoadSession.Connection}:Provider"] = "openai-compatible",
+            [$"Prism:Gateway:Connections:{LoadSession.Connection}:Endpoint"] = Model.BaseAddress.ToString().TrimEnd('/'),
+            [$"Prism:Gateway:Connections:{LoadSession.Connection}:AllowInsecureTransport"] = "true",
+            ["Prism:Gateway:Defaults:Chat"] = $"{LoadSession.Connection}/{SimulatedModelEndpoint.ChatModel}",
+            ["Prism:Gateway:Defaults:Embedding"] = $"{LoadSession.Connection}/{SimulatedModelEndpoint.EmbeddingModel}",
+            [$"Prism:Gateway:Catalogue:{LoadSession.Connection}/{SimulatedModelEndpoint.EmbeddingModel}:Kind"] = "Embedding",
+            [$"Prism:Gateway:Catalogue:{LoadSession.Connection}/{SimulatedModelEndpoint.EmbeddingModel}:EmbeddingDimensions"] = Model.Dimensions.ToString(CultureInfo.InvariantCulture),
+            ["Prism:Rag:Http:Outbound:AllowedHosts:0"] = Model.BaseAddress.Host,
             ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
             ["Logging:LogLevel:Default"] = "Warning",
             ["Logging:LogLevel:Microsoft.EntityFrameworkCore"] = "Warning",
@@ -254,6 +263,7 @@ public sealed class InProcessDeployment : ILoadDeployment
                     typeof(PrismRag.Plugins.Parsing.Pdf.ParsingPdfPlugin).Assembly,
                     typeof(PrismRag.Plugins.Chunking.ChunkingPlugin).Assembly,
                     typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly,
+                    typeof(PrismRag.Plugins.Strategies.StrategiesPlugin).Assembly,
                     typeof(QueuePostgresPlugin).Assembly,
                     typeof(PrismRag.Plugins.Storage.FileSystem.StorageFileSystemPlugin).Assembly,
                     typeof(SecretsDataProtectionPlugin).Assembly,
@@ -302,7 +312,9 @@ public sealed class InProcessDeployment : ILoadDeployment
 /// <summary>
 /// A deployment the run does not start, such as the scale profile in a cluster: <see cref="LoadDeployments.TargetVariable"/>
 /// is its API's address (behind its balancer), <c>PRISM_RAG_LOAD_MODEL_URL</c> how it reaches the simulated model on this
-/// machine (its port fixed with <c>PRISM_RAG_LOAD_MODEL_PORT</c>), <c>PRISM_RAG_LOAD_ADMIN_TOKEN</c> an administrator's
+/// machine (its port fixed with <c>PRISM_RAG_LOAD_MODEL_PORT</c>; the deployment's Prism Gateway connection must name it as
+/// its endpoint, with its chat and embedding models as the defaults, as <see cref="InProcessDeployment"/> sets them, since a
+/// tenant does not make models through Prism-RAG), <c>PRISM_RAG_LOAD_ADMIN_TOKEN</c> an administrator's
 /// access token from its identity provider, valid in the tenant <c>PRISM_RAG_LOAD_TENANT</c>, in which every workspace of
 /// the corpus then is,
 /// <c>PRISM_RAG_LOAD_CONTAINERS</c> the containers to probe (comma-separated), and <c>PRISM_RAG_LOAD_SCALE_COMMAND</c> the

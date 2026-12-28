@@ -50,17 +50,17 @@ public sealed class FullStandardComposeFixture : ComposeFixture
         ["PRISM_RAG_EDGE_SUBNET"] = "172.31.247.0/24",
     };
 
-    protected override string TestOverride => """
+    protected override string TestOverride => $$"""
         services:
           api:
             ports: ["${PRISM_RAG_HTTP_PORT}:8080"]
             extra_hosts: ["host.docker.internal:host-gateway"]
             environment:
-              Prism__Rag__Models__Http__AllowedHosts__0: host.docker.internal
+        {{ModelSettings}}
           worker:
             extra_hosts: ["host.docker.internal:host-gateway"]
             environment:
-              Prism__Rag__Models__Http__AllowedHosts__0: host.docker.internal
+        {{ModelSettings}}
         """;
 }
 
@@ -87,7 +87,7 @@ public sealed class ComposeStandardFullSmokeTests(FullStandardComposeFixture fix
     {
         var services = await fixture.ComposeAsync("ps", "--format", "json");
         var client = await Journey.AdministratorAsync(fixture);
-        var info = await Journey.SendAsync(client, HttpMethod.Get, "api/v1/system/info");
+        var info = await Journey.SendAsync(client, HttpMethod.Get, "rag/v1/system/info");
 
         services.ExitCode.Should().Be(0, services.Output);
         foreach (var service in new[] { "api", "worker", "objectstore", "valkey", "nats", "otel-collector", "dashboard", "proxy" })
@@ -103,10 +103,9 @@ public sealed class ComposeStandardFullSmokeTests(FullStandardComposeFixture fix
     public async Task A_document__is_stored_in_the_object_store__parsed_by_the_worker_through_NATS__and_found()
     {
         var client = await Journey.AdministratorAsync(fixture);
-        await Journey.ModelsAsync(client, fixture);
 
         var dataset = await Journey.DatasetAsync(client, "Fleet", "vans.txt", "Every delivery van is serviced at the Harwell depot each spring.");
-        var retrieved = await Journey.SendAsync(client, HttpMethod.Post, "api/v1/retrieval", new { question = "Where are the delivery vans serviced?", datasets = new[] { dataset } });
+        var retrieved = await Journey.SendAsync(client, HttpMethod.Post, "rag/v1/retrieval", new { question = "Where are the delivery vans serviced?", datasets = new[] { dataset } });
         var objects = await fixture.ComposeAsync("exec", "-T", "objectstore", "sh", "-c", "find /data -type f | head -50");
 
         retrieved.GetProperty("chunks")[0].GetProperty("text").GetString().Should().Contain("Harwell depot");
@@ -127,7 +126,7 @@ public sealed class ComposeStandardFullSmokeTests(FullStandardComposeFixture fix
         using var plain = factory.CreateClient();
 
         using var ready = await tls.GetAsync(new Uri($"https://localhost:{fixture.HttpsPort}/health/ready"), Cancellation);
-        var info = await tls.GetFromJsonAsync<JsonElement>(new Uri($"https://localhost:{fixture.HttpsPort}/api/v1/system/info"), Cancellation);
+        var info = await tls.GetFromJsonAsync<JsonElement>(new Uri($"https://localhost:{fixture.HttpsPort}/rag/v1/system/info"), Cancellation);
         using var dashboard = await plain.GetAsync(new Uri($"http://127.0.0.1:{fixture.DashboardPort}/"), Cancellation);
 
         ready.StatusCode.Should().Be(HttpStatusCode.OK);

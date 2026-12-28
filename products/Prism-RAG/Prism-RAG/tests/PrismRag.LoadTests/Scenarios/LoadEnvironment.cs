@@ -60,8 +60,9 @@ public sealed class LoadEnvironment : IAsyncLifetime
     }
 
     /// <summary>
-    /// The workspace of the profile's reference corpus, with the corpus ingested and an assistant on it. A deployment
-    /// that holds the corpus from an earlier run (a dataset of its name with every document ingested) is used as it is.
+    /// The workspace of the profile's reference corpus, with the corpus ingested into a dataset that pins the corpus's
+    /// ingestion template. A deployment that holds the corpus from an earlier run (a dataset of its name with every
+    /// document ingested) is used as it is.
     /// </summary>
     public async Task<ReferenceWorkspace> ReferenceAsync(CancellationToken cancellationToken)
     {
@@ -72,7 +73,8 @@ public sealed class LoadEnvironment : IAsyncLifetime
             {
                 var corpus = Profile.Corpus;
                 var workspace = await Session.WorkspaceAsync($"load {corpus.Name}", cancellationToken);
-                var dataset = await workspace.DatasetAsync($"load {corpus.Name}", cancellationToken);
+                var name = $"load {corpus.Name}";
+                var dataset = await workspace.DatasetAsync(name, cancellationToken);
                 var state = await workspace.StateAsync(dataset, cancellationToken);
                 var started = Time.GetTimestamp();
                 if (state.Succeeded == 0)
@@ -81,8 +83,7 @@ public sealed class LoadEnvironment : IAsyncLifetime
                 }
 
                 state = await workspace.IngestedAsync(dataset, corpus.Documents, IngestionLimit(corpus.Documents), cancellationToken);
-                var assistant = await workspace.AssistantAsync($"load {corpus.Name}", dataset, cancellationToken);
-                _reference = new ReferenceWorkspace(workspace, dataset, assistant, state, Time.GetElapsedTime(started));
+                _reference = new ReferenceWorkspace(workspace, dataset, LoadWorkspace.TemplateOf(name), state, Time.GetElapsedTime(started));
             }
 
             return _reference;
@@ -130,10 +131,10 @@ public sealed class LoadEnvironment : IAsyncLifetime
     private static TimeSpan IngestionLimit(int documents) => TimeSpan.FromMinutes(Math.Max(10, documents / 30.0));
 }
 
-/// <summary>The reference corpus as ingested: its workspace, dataset and assistant, and how long it took.</summary>
+/// <summary>The reference corpus as ingested: its workspace, dataset and template, and how long it took.</summary>
 /// <param name="Workspace">The workspace.</param>
 /// <param name="Dataset">The dataset.</param>
-/// <param name="Assistant">An assistant on the dataset, in Naive mode.</param>
+/// <param name="Template">The ingestion template the dataset pins.</param>
 /// <param name="State">The dataset's documents and chunks.</param>
 /// <param name="Prepared">How long it took to make ready; nothing much for a corpus ingested before.</param>
-public sealed record ReferenceWorkspace(LoadWorkspace Workspace, string Dataset, string Assistant, IngestionState State, TimeSpan Prepared);
+public sealed record ReferenceWorkspace(LoadWorkspace Workspace, string Dataset, string Template, IngestionState State, TimeSpan Prepared);

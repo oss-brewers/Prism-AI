@@ -11,9 +11,11 @@ using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Trace;
+using PrismRag.Abstractions.Hosting;
 using PrismRag.Client;
 using PrismRag.Infrastructure.Telemetry;
 using PrismRag.Plugins.Chunking;
+using PrismRag.Plugins.Connectors.Web;
 using PrismRag.Plugins.Parsing.Text;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
@@ -23,24 +25,24 @@ using static PrismRag.E2E.Tests.Journeys.JourneySupport;
 namespace PrismRag.E2E.Tests.Journeys;
 
 /// <summary>
-/// Journey J8 (product document 04): Sam, the security reviewer and the deployment's platform administrator, proves
-/// isolation. The deployment is the API host on PostgreSQL with the real ingestion, retrieval, gateway and audit log, its
-/// spans, log records and metrics captured as an exporter receives them; the chat model is the scripted provider's
-/// echoing model, so the answer holds the question and the document's words.
+/// Journey J8 (product document 04) on the context layer: Sam, the security reviewer and the deployment's platform
+/// administrator, proves isolation. The deployment is the API host on PostgreSQL with the real ingestion, retrieval,
+/// Prism Gateway and audit trail (to the host's audit sink), its spans, log records and metrics captured as an exporter
+/// receives them; the answer model is the scripted provider's echoing model, through the host's <c>echo</c> connection, so
+/// the answer holds the question and the document's words.
 /// <list type="number">
-/// <item>The permission matrix of product document 02, section 1.1, read from the document, is the one enforced: each of
-/// its rows is tried through the API as an owner, an admin, an editor and a viewer of a team, and each cell's answer is the
-/// one the document gives (FR-ID-012). Sharing changes (a dataset's sharing scope, a grant given and taken back) are in
-/// the audit log, its viewer filtered to the team and its export, and the log's chain verifies (FR-ID-040, FR-ADM-008).</item>
+/// <item>The role matrix the authoriser enforces (L09, section 3, as built: the tenant roles owner, admin, editor and
+/// viewer, with sharing, ownership and grants) is tried through the API as each role of a team, and each cell's answer is
+/// the matrix's. Sharing changes (a dataset's sharing scope, a grant given and taken back) reach the audit sink with the
+/// team as their tenant.</item>
 /// <item>A generated sample of the isolation suite: every route of the deployment that names a resource of the kinds a
-/// second team's owner made (the workspace, a dataset and its document, an assistant and a conversation, an agent, a
-/// model provider instance, a webhook subscription, a tool credential), called by a member of the first team with her
-/// session and with a key of her workspace that holds every scope, answers 404 or 403 (401 on the public routes, which
-/// take an embed token alone) and nothing of the second team (NFR-SEC-001). The whole suite, with a seeder for every workspace-owned entity, is <c>IsolationSuiteTests</c>.</item>
-/// <item>No document text, question or answer is in the spans, log records or metrics of an ingestion and a chat
-/// (NFR-PRIV-002); the secrets given to the deployment (a model provider's key, a tool credential, a webhook's signing
-/// secret, an API key) are in no answer after the one that shows them once, no log record, no span and no audit
-/// record, and the provider's key is shown masked (NFR-SEC-004).</item>
+/// second team's owner made (the tenant, a dataset and its document, a memory, a data source, a webhook subscription),
+/// called by a member of the first team with her token and with a key of her tenant that holds every scope, answers 404
+/// or 403 and nothing of the second team (RAG-SEC). The whole suite, with a seeder for every tenant-owned entity, is
+/// <c>IsolationSuiteTests</c>.</item>
+/// <item>No document text, question or answer is in the spans, log records or metrics of an ingestion and an answer; the
+/// secrets given to the deployment (a data source's credential, a webhook's signing secret, an API key) are in no answer
+/// after the one that shows them once, no log record, no span and no audit record.</item>
 /// </list>
 /// </summary>
 [Trait("Category", "E2E")]
@@ -59,6 +61,7 @@ public sealed partial class JourneyJ8Tests : IAsyncLifetime
     private readonly ConcurrentQueue<Activity> _spans = new();
     private readonly ConcurrentQueue<string> _logs = new();
     private readonly MetricRecorder _metrics = new(TelemetryCatalog.Meters);
+    private readonly RecordingAuditSink _audit = new();
     private ApiTestHost? _host;
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -78,14 +81,17 @@ public sealed partial class JourneyJ8Tests : IAsyncLifetime
                     ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2",
                     ["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text",
                     ["Prism:Rag:Plugins:Load:Enabled:2"] = "chunking.builtin",
+                    ["Prism:Rag:Plugins:Load:Enabled:9"] = RestApiPlugin.PluginId,
                     ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
                     ["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
                 },
-                Plugins = [.. ScriptedCompletions.Plugins, typeof(ParsingTextPlugin).Assembly, typeof(ChunkingPlugin).Assembly],
+                Plugins = [.. ScriptedCompletions.Plugins, typeof(ParsingTextPlugin).Assembly, typeof(ChunkingPlugin).Assembly, typeof(RestApiPlugin).Assembly],
 
-                // What the exporters receive: every span that ended and every log record, after Prism-RAG's processors.
+                // What the exporters receive: every span that ended and every log record, after Prism-RAG's processors;
+                // and what the audit sink receives.
                 Configure = builder =>
                 {
+                    builder.Services.AddSingleton<IKnowledgeAuditSink>(_audit);
                     builder.Services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddProcessor(new SpanCollector(_spans)));
                     builder.Services.ConfigureOpenTelemetryLoggerProvider(logging => logging.AddProcessor(new LogCollector(_logs)));
                 },
@@ -105,29 +111,23 @@ public sealed partial class JourneyJ8Tests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Sam_reviews_the_permission_matrix_and_the_audit_log__runs_the_isolation_suite__and_finds_no_content_or_secret_leaked()
+    public async Task Sam_reviews_the_role_matrix_and_the_audit_trail__runs_the_isolation_suite__and_finds_no_content_or_secret_leaked()
     {
         using var sam = await ClientAsync(Sam, "Sam", bootstrap: true);
         using var olga = await ClientAsync("olga@example.com", "Olga");
         var team = Host.Identities.CreateTenant(Host.Identities["olga@example.com"]);
         olga.Workspace = team;
-        var providerKey = ScriptedModelProvider.ValidKey;
-        await OkAsync(olga, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = providerKey });
-        await OkAsync(olga, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "echo", apiKey = providerKey, settings = new Dictionary<string, string> { ["mode"] = "echo" } });
-        await OkAsync(olga, HttpMethod.Put, "api/v1/default-models/embedding", new { model = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
-        await OkAsync(olga, HttpMethod.Put, "api/v1/default-models/chat", new { model = $"{ScriptedModelProvider.ChatModel}@echo@{ScriptedModelProvider.ProviderId}" });
         var members = new Dictionary<string, PrismRagClient>(StringComparer.Ordinal) { ["owner"] = olga };
         foreach (var role in new[] { "admin", "editor", "viewer" })
         {
             members[role] = await MemberAsync(olga, team, $"{role}@example.com", role);
         }
 
-        // Step 1: the documented matrix is the enforced one.
-        var documented = DocumentedMatrix();
-        var probes = Probes(team);
-        documented.Keys.Should().BeEquivalentTo(probes.Keys, "the journey tries every row of the documented matrix, and no other");
+        // Step 1: the role matrix is the enforced one.
+        var probes = Probes();
+        Matrix.Keys.Should().BeEquivalentTo(probes.Keys, "the journey tries every row of the matrix, and no other");
         var mismatches = new List<string>();
-        foreach (var (row, cells) in documented)
+        foreach (var (row, cells) in Matrix)
         {
             foreach (var (role, cell) in cells)
             {
@@ -141,130 +141,126 @@ public sealed partial class JourneyJ8Tests : IAsyncLifetime
 
         mismatches.Should().BeEmpty();
 
-        // Step 1: the audit log shows the sharing changes of the team.
-        var viewerId = (await OkAsync(members["viewer"], HttpMethod.Get, "api/v1/me")).GetProperty("id").GetString()!;
-        var audited = (await OkAsync(olga, HttpMethod.Post, "api/v1/datasets", new { name = "Audited", sharingScope = "workspace" })).GetProperty("id").GetString()!;
-        var (changed, _) = await PatchAsync(olga, $"api/v1/datasets/{audited}", new { sharingScope = "private" });
+        // Step 1: the sharing changes of the team reach the audit sink, with the team as their tenant.
+        var viewerId = (await OkAsync(members["viewer"], HttpMethod.Get, "rag/v1/whoami")).GetProperty("subject").GetString()!;
+        var audited = (await OkAsync(olga, HttpMethod.Post, "rag/v1/datasets", new { name = "Audited", sharingScope = "workspace" })).GetProperty("id").GetString()!;
+        var (changed, _) = await PatchAsync(olga, $"rag/v1/datasets/{audited}", new { sharingScope = "private" });
         changed.Should().Be(HttpStatusCode.OK);
-        var grant = (await OkAsync(olga, HttpMethod.Post, $"api/v1/datasets/{audited}/grants", new { principalKind = "user", principalId = viewerId, role = "editor" })).GetProperty("id").GetString()!;
-        await OkAsync(olga, HttpMethod.Delete, $"api/v1/datasets/{audited}/grants/{grant}");
-        var log = (await OkAsync(sam, HttpMethod.Get, $"api/v1/admin/audit?workspace={team}&limit=200")).EnumerateArray().ToList();
-        log.Should().Contain(record => record.GetProperty("action").GetString() == "dataset.sharing_change" && record.GetProperty("targetId").GetString() == audited
-            && record.GetProperty("outcome").GetString() == "success" && record.GetProperty("details").GetProperty("sharingScope").GetString() == "private", "a change of sharing scope is audited, with the new scope");
-        log.Should().Contain(record => record.GetProperty("action").GetString() == "resource.grant" && record.GetProperty("targetId").GetString() == audited, "a grant is audited");
-        log.Should().Contain(record => record.GetProperty("action").GetString() == "resource.revoke_grant" && record.GetProperty("targetId").GetString() == audited, "a grant taken back is audited");
-        log.Should().OnlyContain(record => record.GetProperty("workspace").GetString() == team, "the viewer filters by workspace");
-        var exported = await ExportAsync(sam, $"api/v1/admin/audit/export?workspace={team}");
-        exported.Should().Contain(line => line.Contains("\"resource.grant\"", StringComparison.Ordinal)).And.Contain(line => line.Contains("\"dataset.sharing_change\"", StringComparison.Ordinal) && line.Contains(audited, StringComparison.Ordinal));
-        (await OkAsync(sam, HttpMethod.Get, "api/v1/admin/audit/verify")).GetProperty("intact").GetBoolean().Should().BeTrue("the audit log's chain is unbroken");
+        var grant = (await OkAsync(olga, HttpMethod.Post, $"rag/v1/datasets/{audited}/grants", new { principalKind = "user", principalId = viewerId, role = "editor" })).GetProperty("id").GetString()!;
+        await OkAsync(olga, HttpMethod.Delete, $"rag/v1/datasets/{audited}/grants/{grant}");
+        var sharing = await _audit.WaitForAsync(record => record.Action == "dataset.sharing_change" && record.TargetId == audited, cancellationToken: Cancellation);
+        await _audit.WaitForAsync(record => record.Action == "resource.grant" && record.TargetId == audited, cancellationToken: Cancellation);
+        await _audit.WaitForAsync(record => record.Action == "resource.revoke_grant" && record.TargetId == audited, cancellationToken: Cancellation);
+        sharing.Outcome.Should().Be(KnowledgeAuditRecord.Success);
+        sharing.Tenant.Should().NotBeNull();
+        sharing.Tenant!.Value.ToString().Should().Be(team, "the record names the team as its tenant");
+        _audit.Records.Where(record => record.TargetId == audited).Should().OnlyContain(record => record.Tenant != null && record.Tenant.Value.ToString() == team);
 
-        // Step 2: the isolation suite, a generated sample of it, reports no access across workspaces.
+        // Step 2: the isolation suite, a generated sample of it, reports no access across tenants.
         var (called, leaks) = await IsolationSampleAsync(members["editor"], team);
         called.Should().BeGreaterThan(100, "the sample covers the routes of every seeded kind");
         leaks.Should().BeEmpty(string.Join('\n', leaks));
 
-        // Step 3: an ingestion and a chat, then no content in the telemetry and no secret anywhere.
-        var toolSecret = $"tc-{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16))}";
-        await OkAsync(olga, HttpMethod.Post, "api/v1/tool-credentials", new { name = "Ledger API", kind = "api-key", value = toolSecret });
-        var hookSecret = (await OkAsync(olga, HttpMethod.Post, "api/v1/webhook-subscriptions", new { name = "Ledger hooks", address = "https://hooks.example.com/prismrag", events = new[] { "document.ingested" } })).GetProperty("secret").GetString()!;
-        var apiKey = (await OkAsync(olga, HttpMethod.Post, "api/v1/api-keys", new { name = "Ledger", scopes = new[] { "datasets:read" } })).GetProperty("secret").GetString()!;
-        var dataset = (await OkAsync(olga, HttpMethod.Post, "api/v1/datasets", new { name = "Ledger" })).GetProperty("id").GetString()!;
-        var assistant = (await OkAsync(olga, HttpMethod.Post, "api/v1/assistants", new { name = "Ledger", chatModel = $"{ScriptedModelProvider.ChatModel}@echo@{ScriptedModelProvider.ProviderId}", datasets = new[] { dataset } })).GetProperty("id").GetString()!;
+        // Step 3: an ingestion and an answer, then no content in the telemetry and no secret anywhere.
+        var sourceSecret = $"ds-{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16))}";
+        await OkAsync(olga, HttpMethod.Post, "rag/v1/data-sources", new { name = "Ledger API", connectorId = "rest", settings = SourceSettings("https://ledger.example.com/"), credential = new { method = "api_key", secret = sourceSecret } });
+        var hookSecret = (await OkAsync(olga, HttpMethod.Post, "rag/v1/webhook-subscriptions", new { name = "Ledger hooks", address = "https://hooks.example.com/prismrag", events = new[] { "document.ingested" } })).GetProperty("secret").GetString()!;
+        var apiKey = (await OkAsync(olga, HttpMethod.Post, "rag/v1/api-keys", new { name = "Ledger", scopes = new[] { "datasets:read" } })).GetProperty("secret").GetString()!;
+        var dataset = (await OkAsync(olga, HttpMethod.Post, "rag/v1/datasets", new { name = "Ledger" })).GetProperty("id").GetString()!;
         await UploadAsync(olga, dataset, ("ledger.txt", DocumentText));
         await IngestedAsync(olga, dataset, 1);
-        using (var asked = await olga.Http.PostAsJsonAsync(new Uri($"api/v1/assistants/{assistant}/completions", UriKind.Relative), new { question = Question }, Cancellation))
+        using (var asked = await olga.Http.PostAsJsonAsync(new Uri("rag/v1/answers", UriKind.Relative), new { question = Question, datasets = new[] { dataset }, stream = true, answer = new { model = $"echo/{ScriptedModelProvider.ChatModel}" } }, Cancellation))
         {
             var stream = await asked.Content.ReadAsStringAsync(Cancellation);
             asked.StatusCode.Should().Be(HttpStatusCode.OK, stream);
-            var answer = Events(stream).Single(found => found.Name == "message.completed").Data.GetProperty("answer").GetProperty("content").GetString();
+            var answer = Events(stream).Single(found => found.Name == "answer.completed").Data.GetProperty("text").GetString();
             answer.Should().Contain("hammock", "the echoing model answers with the prompt, so the answer holds the content");
         }
 
-        await Eventually.BecomesTrueAsync(() => _spans.Any(span => span.GetTagItem(TelemetryAttributes.GenAiOperation) as string == "chat"), "the chat's span has ended", TimeSpan.FromSeconds(30), Cancellation);
+        await Eventually.BecomesTrueAsync(() => _spans.Any(span => TextOf(span).Contains("answers", StringComparison.Ordinal)), "the answer's span has ended", TimeSpan.FromSeconds(30), Cancellation);
         _metrics.Observe();
-        var secrets = new[] { providerKey, toolSecret, hookSecret, apiKey };
+        var secrets = new[] { sourceSecret, hookSecret, apiKey };
         var spans = _spans.Select(TextOf).ToList();
         Leaks(spans, _content).Should().BeEmpty("no span holds content");
         Leaks(_logs, _content).Should().BeEmpty("no log record holds content");
         Leaks(_metrics.Texts, _content).Should().BeEmpty("no metric holds content");
-        spans.Should().Contain(span => span.Contains("chat", StringComparison.Ordinal), "the chat was traced").And.HaveCountGreaterThan(10);
+        spans.Should().Contain(span => span.Contains("answers", StringComparison.Ordinal), "the answer was traced").And.HaveCountGreaterThan(10);
         Leaks(spans, secrets).Should().BeEmpty("no span holds a secret");
         Leaks(_logs, secrets).Should().BeEmpty("no log record holds a secret");
 
-        // Masked in the answers that show the resources again, and in the audit log.
-        var instances = await OkAsync(olga, HttpMethod.Get, "api/v1/provider-instances");
-        instances.EnumerateArray().Should().OnlyContain(instance => instance.GetProperty("credentialHint").GetString()!.StartsWith('•'), "the provider's key is shown masked");
+        // Not in the answers that show the resources again, nor in the audit trail.
         List<string> reads =
         [
-            instances.ToString(),
-            (await OkAsync(olga, HttpMethod.Get, "api/v1/tool-credentials")).ToString(),
-            (await OkAsync(olga, HttpMethod.Get, "api/v1/webhook-subscriptions")).ToString(),
-            (await OkAsync(olga, HttpMethod.Get, "api/v1/api-keys")).ToString(),
-            .. await ExportAsync(sam, $"api/v1/admin/audit/export?workspace={team}"),
+            (await OkAsync(olga, HttpMethod.Get, "rag/v1/data-sources")).ToString(),
+            (await OkAsync(olga, HttpMethod.Get, "rag/v1/webhook-subscriptions")).ToString(),
+            (await OkAsync(olga, HttpMethod.Get, "rag/v1/api-keys")).ToString(),
+            JsonSerializer.Serialize(_audit.Records),
         ];
         Leaks(reads, secrets).Should().BeEmpty("no answer after the first and no audit record holds a secret");
-
-        // The last cell of the matrix: only the owner deletes the team.
-        (await SendAsync(olga, HttpMethod.Delete, $"api/v1/workspaces/{team}")).Status.Should().Be(HttpStatusCode.Accepted);
-        foreach (var member in members.Values)
+        foreach (var member in members.Values.Where(member => !ReferenceEquals(member, olga)))
         {
             member.Dispose();
         }
     }
 
-    // The role matrix of product document 02, section 1.1: each row, and each role's cell (✔, —, or a condition).
-    private static Dictionary<string, Dictionary<string, string>> DocumentedMatrix()
+    // The role matrix the authoriser enforces (L09, section 3, as built), for what a tenant of the context layer holds: each
+    // row, and each role's cell (✔, —, or "own only"). The rows of the platform's matrix about members, model providers,
+    // usage and the workspace itself left with the accounts and the models (C2.3, C3.4).
+    private static Dictionary<string, Dictionary<string, string>> Matrix { get; } = new(StringComparer.Ordinal)
     {
-        var text = File.ReadAllText(Path.Combine(ComposeFixture.SolutionRoot(), "..", "product", "02-functional-requirements.md"));
-        var section = text[text.IndexOf("### 1.1 Role matrix", StringComparison.Ordinal)..];
-        section = section[..section.IndexOf("\n\n", section.IndexOf("|---", StringComparison.Ordinal), StringComparison.Ordinal)];
-        var lines = section.Split('\n').Where(line => line.StartsWith('|', StringComparison.Ordinal)).Select(line => line.Trim().Trim('|').Split('|').Select(cell => cell.Trim()).ToArray()).ToList();
-        var roles = lines[0].Skip(1).Select(role => role switch { "Owner" => "owner", "Admin" => "admin", "Editor" => "editor", "Viewer" => "viewer", _ => role }).ToArray();
-        roles.Should().Equal("owner", "admin", "editor", "viewer");
-        return lines.Skip(2).ToDictionary(
-            row => row[0],
-            row => roles.Select((role, index) => (role, row[index + 1])).ToDictionary(cell => cell.role, cell => cell.Item2, StringComparer.Ordinal),
-            StringComparer.Ordinal);
-    }
+        ["Read shared datasets"] = Cells("✔", "✔", "✔", "✔"),
+        ["Create datasets; upload, parse, edit and delete documents and chunks in shared datasets"] = Cells("✔", "✔", "✔", "—"),
+        ["Edit the configuration of shared datasets"] = Cells("✔", "✔", "✔", "—"),
+        ["Delete a shared dataset; change its sharing scope"] = Cells("✔", "✔", "own only", "—"),
+        ["Manage data sources and webhooks"] = Cells("✔", "✔", "—", "—"),
+    };
+
+    private static Dictionary<string, string> Cells(string owner, string admin, string editor, string viewer) =>
+        new(StringComparer.Ordinal) { ["owner"] = owner, ["admin"] = admin, ["editor"] = editor, ["viewer"] = viewer };
+
+    // The REST connector's settings for a source at the address given.
+    private static object SourceSettings(string address) => new
+    {
+        listUrl = $"{address}api/items",
+        itemsPath = "items",
+        idField = "id",
+        updatedField = "updated",
+        titleField = "title",
+        contentField = "body",
+        itemUrl = $"{address}items/{{id}}",
+        apiKeyHeader = "X-Api-Key",
+    };
 
     // For each row of the matrix, the call that tries it as a role, and what the deployment then allows: ✔, — or "own only".
-    private static Dictionary<string, Func<Dictionary<string, PrismRagClient>, string, Task<string>>> Probes(string team)
+    private static Dictionary<string, Func<Dictionary<string, PrismRagClient>, string, Task<string>>> Probes()
     {
         string? shared = null;
         async Task<string> SharedAsync(Dictionary<string, PrismRagClient> members) =>
-            shared ??= (await OkAsync(members["owner"], HttpMethod.Post, "api/v1/datasets", new { name = "Shared manual", sharingScope = "workspace" })).GetProperty("id").GetString()!;
+            shared ??= (await OkAsync(members["owner"], HttpMethod.Post, "rag/v1/datasets", new { name = "Shared manual", sharingScope = "workspace" })).GetProperty("id").GetString()!;
         async Task<string> NewDatasetAsync(PrismRagClient creator) =>
-            (await OkAsync(creator, HttpMethod.Post, "api/v1/datasets", new { name = $"Shared {Unique()}", sharingScope = "workspace" })).GetProperty("id").GetString()!;
+            (await OkAsync(creator, HttpMethod.Post, "rag/v1/datasets", new { name = $"Shared {Unique()}", sharingScope = "workspace" })).GetProperty("id").GetString()!;
 
         return new(StringComparer.Ordinal)
         {
-            ["Use shared datasets, assistants, agents, search apps"] = async (members, role) =>
-                Cell(await SendAsync(members[role], HttpMethod.Get, $"api/v1/datasets/{await SharedAsync(members)}")),
-            ["Create resources; upload, parse, edit and delete documents and chunks in shared datasets"] = async (members, role) =>
-                Cell(await SendAsync(members[role], HttpMethod.Post, "api/v1/datasets", new { name = $"Created by the {role} {Unique()}" })),
-            ["Edit configuration of shared datasets, agents, pipelines, memories"] = async (members, role) =>
-                Cell(await PatchAsync(members[role], $"api/v1/datasets/{await SharedAsync(members)}", new { description = $"Edited by the {role}" })),
-            ["Delete a shared resource; change its sharing scope"] = async (members, role) =>
+            ["Read shared datasets"] = async (members, role) =>
+                Cell(await SendAsync(members[role], HttpMethod.Get, $"rag/v1/datasets/{await SharedAsync(members)}")),
+            ["Create datasets; upload, parse, edit and delete documents and chunks in shared datasets"] = async (members, role) =>
+                Cell(await SendAsync(members[role], HttpMethod.Post, "rag/v1/datasets", new { name = $"Created by the {role} {Unique()}" })),
+            ["Edit the configuration of shared datasets"] = async (members, role) =>
+                Cell(await PatchAsync(members[role], $"rag/v1/datasets/{await SharedAsync(members)}", new { description = $"Edited by the {role}" })),
+            ["Delete a shared dataset; change its sharing scope"] = async (members, role) =>
             {
                 // Another's shared dataset, then one of the role's own.
-                var others = Cell(await SendAsync(members[role], HttpMethod.Delete, $"api/v1/datasets/{await NewDatasetAsync(members[role == "owner" ? "admin" : "owner"])}"));
+                var others = Cell(await SendAsync(members[role], HttpMethod.Delete, $"rag/v1/datasets/{await NewDatasetAsync(members[role == "owner" ? "admin" : "owner"])}"));
                 if (others == "✔" || role == "viewer")
                 {
                     return others;
                 }
 
-                return Cell(await SendAsync(members[role], HttpMethod.Delete, $"api/v1/datasets/{await NewDatasetAsync(members[role])}")) == "✔" ? "own only" : others;
+                return Cell(await SendAsync(members[role], HttpMethod.Delete, $"rag/v1/datasets/{await NewDatasetAsync(members[role])}")) == "✔" ? "own only" : others;
             },
-            ["Manage model providers, default models, connectors, channels"] = async (members, role) =>
-                Cell(await SendAsync(members[role], HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = $"by-{role}-{Unique()}", apiKey = ScriptedModelProvider.ValidKey })),
-            ["Invite and remove members; change roles"] = async (members, role) =>
-                Cell(await SendAsync(members[role], HttpMethod.Post, $"api/v1/workspaces/{team}/invitations", new { email = $"invited-{Unique()}@example.com", role = "viewer" })),
-            ["View usage and audit log; set the workspace's retention; export the workspace"] = async (members, role) =>
-                Cell(await SendAsync(members[role], HttpMethod.Get, $"api/v1/workspaces/{team}/usage")),
-
-            // The owner's cell is tried last, when the journey is over: deleting the team ends it.
-            ["Delete or transfer the workspace"] = async (members, role) =>
-                role == "owner" ? "✔" : Cell(await SendAsync(members[role], HttpMethod.Delete, $"api/v1/workspaces/{team}")),
+            ["Manage data sources and webhooks"] = async (members, role) =>
+                Cell(await SendAsync(members[role], HttpMethod.Post, "rag/v1/webhook-subscriptions", new { name = $"by-{role}-{Unique()}", address = "https://hooks.example.com/matrix", events = new[] { "document.failed" } })),
         };
     }
 
@@ -291,7 +287,7 @@ public sealed partial class JourneyJ8Tests : IAsyncLifetime
     private static string Unique() => Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(4));
 
     // A second team, Bravo, with a resource of each kind; every route that names one of them, called by a member of Alpha
-    // with her session and with a key of hers that holds every scope. Answers how many calls were made, and what leaked.
+    // with her token and with a key of hers that holds every scope. Answers how many calls were made, and what leaked.
     private async Task<(int Called, List<string> Leaks)> IsolationSampleAsync(PrismRagClient alphaMember, string alpha)
     {
         using var bob = await ClientAsync("bob@example.com", "Bob");
@@ -306,23 +302,18 @@ public sealed partial class JourneyJ8Tests : IAsyncLifetime
             return value;
         }
 
-        var ids = new Dictionary<string, string>(StringComparer.Ordinal) { ["workspaceId"] = bravo };
-        var instance = Secret("instance");
-        ids["instanceId"] = (await OkAsync(bob, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = instance, apiKey = ScriptedModelProvider.ValidKey })).GetProperty("id").GetString()!;
-        await OkAsync(bob, HttpMethod.Put, "api/v1/default-models/embedding", new { model = $"{ScriptedModelProvider.EmbeddingModel}@{instance}@{ScriptedModelProvider.ProviderId}" });
+        var ids = new Dictionary<string, string>(StringComparer.Ordinal) { ["tenant"] = bravo };
         var datasetName = Secret("dataset");
-        ids["datasetId"] = (await OkAsync(bob, HttpMethod.Post, "api/v1/datasets", new { name = datasetName, sharingScope = "workspace" })).GetProperty("id").GetString()!;
+        ids["datasetId"] = (await OkAsync(bob, HttpMethod.Post, "rag/v1/datasets", new { name = datasetName, sharingScope = "workspace" })).GetProperty("id").GetString()!;
         var document = $"{Secret("document")}.txt";
         await UploadAsync(bob, ids["datasetId"], (document, "Bravo's own text."));
         await IngestedAsync(bob, ids["datasetId"], 1);
-        ids["documentId"] = (await OkAsync(bob, HttpMethod.Get, $"api/v1/datasets/{ids["datasetId"]}/documents")).GetProperty("items")[0].GetProperty("id").GetString()!;
-        ids["assistantId"] = (await OkAsync(bob, HttpMethod.Post, "api/v1/assistants", new { name = Secret("assistant"), chatModel = $"{ScriptedModelProvider.ChatModel}@{instance}@{ScriptedModelProvider.ProviderId}" })).GetProperty("id").GetString()!;
-        ids["conversationId"] = (await OkAsync(bob, HttpMethod.Post, $"api/v1/assistants/{ids["assistantId"]}/conversations", new { title = Secret("conversation") })).GetProperty("id").GetString()!;
-        ids["agentId"] = (await OkAsync(bob, HttpMethod.Post, "api/v1/agents", new { name = Secret("agent") })).GetProperty("id").GetString()!;
-        ids["subscriptionId"] = (await OkAsync(bob, HttpMethod.Post, "api/v1/webhook-subscriptions", new { name = Secret("hooks"), address = "https://hooks.example.com/bravo", events = new[] { "document.failed" } })).GetProperty("subscription").GetProperty("id").GetString()!;
-        ids["credentialId"] = (await OkAsync(bob, HttpMethod.Post, "api/v1/tool-credentials", new { name = Secret("credential"), kind = "api-key", value = Secret("value") })).GetProperty("id").GetString()!;
+        ids["documentId"] = (await OkAsync(bob, HttpMethod.Get, $"rag/v1/datasets/{ids["datasetId"]}/documents")).GetProperty("items")[0].GetProperty("id").GetString()!;
+        ids["memoryId"] = (await OkAsync(bob, HttpMethod.Post, "rag/v1/memories", new { name = Secret("memory") })).GetProperty("id").GetString()!;
+        ids["dataSourceId"] = (await OkAsync(bob, HttpMethod.Post, "rag/v1/data-sources", new { name = Secret("source"), connectorId = "rest", settings = SourceSettings("https://bravo.example.com/"), credential = new { method = "api_key", secret = Secret("credential") } })).GetProperty("id").GetString()!;
+        ids["subscriptionId"] = (await OkAsync(bob, HttpMethod.Post, "rag/v1/webhook-subscriptions", new { name = Secret("hooks"), address = "https://hooks.example.com/bravo", events = new[] { "document.failed" } })).GetProperty("subscription").GetProperty("id").GetString()!;
 
-        var key = (await OkAsync(alphaMember, HttpMethod.Post, "api/v1/api-keys", new { name = "Every scope", scopes = new[] { "datasets:read", "datasets:write", "agents:run", "admin" } })).GetProperty("secret").GetString()!;
+        var key = (await OkAsync(alphaMember, HttpMethod.Post, "rag/v1/api-keys", new { name = "Every scope", scopes = new[] { "datasets:read", "datasets:write", "agents:run", "admin" } })).GetProperty("secret").GetString()!;
         using var keyed = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, ApiKey = key, Transport = Host.CreateHandler(), MaxRetries = 0 });
         alphaMember.Workspace.Should().Be(alpha);
 
@@ -347,9 +338,7 @@ public sealed partial class JourneyJ8Tests : IAsyncLifetime
                     using var response = await caller.Http.SendAsync(request, Cancellation);
                     var body = await response.Content.ReadAsStringAsync(Cancellation);
                     called++;
-                    // The public routes take an embed token alone, and refuse a session or a key before anything else.
-                    var refused = response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden
-                        || (response.StatusCode == HttpStatusCode.Unauthorized && pattern.StartsWith("/api/v1/public/", StringComparison.Ordinal));
+                    var refused = response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden;
                     if (!refused)
                     {
                         leaks.Add($"{method} {pattern} as {name}: answered {(int)response.StatusCode}");
@@ -360,7 +349,7 @@ public sealed partial class JourneyJ8Tests : IAsyncLifetime
             }
         }
 
-        (await OkAsync(bob, HttpMethod.Get, $"api/v1/datasets/{ids["datasetId"]}")).GetProperty("name").GetString().Should().Be(datasetName, "the calls changed nothing of Bravo");
+        (await OkAsync(bob, HttpMethod.Get, $"rag/v1/datasets/{ids["datasetId"]}")).GetProperty("name").GetString().Should().Be(datasetName, "the calls changed nothing of Bravo");
         return (called, leaks);
     }
 
@@ -379,14 +368,6 @@ public sealed partial class JourneyJ8Tests : IAsyncLifetime
         Host.Identities.Join(Host.Identities[email], team, role);
         member.Workspace = team;
         return member;
-    }
-
-    private static async Task<IReadOnlyList<string>> ExportAsync(PrismRagClient client, string path)
-    {
-        using var response = await client.Http.GetAsync(new Uri(path, UriKind.Relative), Cancellation);
-        var text = await response.Content.ReadAsStringAsync(Cancellation);
-        response.StatusCode.Should().Be(HttpStatusCode.OK, text);
-        return text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
     }
 
     private static List<string> Leaks(IEnumerable<string> texts, IReadOnlyList<string> forbidden) =>

@@ -127,8 +127,8 @@ internal sealed class SecurityHost : IAsyncDisposable
     /// <summary>The users the suites act as, with their tenants and roles.</summary>
     public TestIdentities Identities { get; } = new();
 
-    /// <summary>Every route of the API with what it declares.</summary>
-    public IReadOnlyList<EndpointSecurityMetadata> Routes => EndpointSecurityMetadata.Describe(((IEndpointRouteBuilder)App).DataSources);
+    /// <summary>Every route of the API with what it declares, under <see cref="EndpointSecurityMetadata.ApiPrefixes"/>.</summary>
+    public IReadOnlyList<EndpointSecurityMetadata> Routes => EndpointSecurityMetadata.Describe(DataSources);
 
     public IEnumerable<EndpointDataSource> DataSources => ((IEndpointRouteBuilder)App).DataSources;
 
@@ -150,6 +150,12 @@ internal sealed class SecurityHost : IAsyncDisposable
         await using (var platform = ModuleContexts.Platform(database))
         {
             await platform.Database.MigrateAsync(cancellation);
+        }
+
+        // The template and skill stores, which a dataset's template pins resolve against (C4.2), before the knowledge tables.
+        await using (var templates = ModuleContexts.Templates(database))
+        {
+            await templates.Database.MigrateAsync(cancellation);
         }
 
 
@@ -206,7 +212,6 @@ internal sealed class SecurityHost : IAsyncDisposable
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:prismrag"] = database,
-            ["Prism:Rag:Adapters:Responses:Enabled"] = "true",
         });
         builder.Configuration.AddInMemoryCollection(TestIdentities.Settings);
         builder.Configuration.AddInMemoryCollection(options.Settings.ToDictionary(setting => setting.Key, setting => setting.Value?.Replace(SecurityHostOptions.DatabasePlaceholder, database, StringComparison.Ordinal)));
@@ -277,7 +282,7 @@ internal sealed class SecurityHost : IAsyncDisposable
     /// <summary>A client with a key the user makes in the workspace with the scopes given.</summary>
     public async Task<Caller> KeyAsync(Caller user, TenantId workspace, params string[] scopes)
     {
-        var created = await ReadAsync<CreatedApiKeyResponse>(await user.SendAsync(HttpMethod.Post, "/api/v1/api-keys", new CreateApiKeyRequest("matrix", scopes), workspace));
+        var created = await ReadAsync<CreatedApiKeyResponse>(await user.SendAsync(HttpMethod.Post, "/rag/v1/api-keys", new CreateApiKeyRequest("matrix", scopes), workspace));
         var client = App.GetTestClient();
         client.BaseAddress = new Uri("https://localhost");
         client.DefaultRequestHeaders.Add("Authorization", $"Bearer {created.Secret}");

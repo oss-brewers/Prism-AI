@@ -384,8 +384,8 @@ public sealed class SkeletonHostTests
         var routes = EndpointSecurityMetadata.Describe(((Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)app).DataSources);
 
         EndpointSecurityMetadata.Undeclared(((Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)app).DataSources).Should().BeEmpty();
-        routes.Should().Contain(route => route.Pattern == "/api/v1/system/info" && route.Security is AnonymousEndpoint);
-        routes.Should().Contain(route => route.Pattern.TrimEnd('/') == "/api/v1/datasets/{datasetId}/grants" && route.Security is PermissionEndpoint, "a group's own route ends with a slash");
+        routes.Should().Contain(route => route.Pattern == "/rag/v1/system/info" && route.Security is AnonymousEndpoint);
+        routes.Should().Contain(route => route.Pattern.TrimEnd('/') == "/rag/v1/datasets/{datasetId}/grants" && route.Security is PermissionEndpoint, "a group's own route ends with a slash");
     }
 
     [Fact]

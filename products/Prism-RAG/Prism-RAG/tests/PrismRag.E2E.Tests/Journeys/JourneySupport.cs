@@ -47,7 +47,7 @@ internal static class JourneySupport
             body.Add(new ByteArrayContent(Encoding.UTF8.GetBytes(text)), "files", name);
         }
 
-        using var response = await client.Http.PostAsync(new Uri($"api/v1/datasets/{dataset}/documents?autoParse=true", UriKind.Relative), body, Cancellation);
+        using var response = await client.Http.PostAsync(new Uri($"rag/v1/datasets/{dataset}/documents?autoParse=true", UriKind.Relative), body, Cancellation);
         response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Cancellation));
     }
 
@@ -60,7 +60,7 @@ internal static class JourneySupport
             await Eventually.BecomesTrueAsync(
                 async () =>
                 {
-                    last = await OkAsync(client, HttpMethod.Get, $"api/v1/datasets/{dataset}/documents?limit=100");
+                    last = await OkAsync(client, HttpMethod.Get, $"rag/v1/datasets/{dataset}/documents?limit=100");
                     var items = last.GetProperty("items").EnumerateArray().ToList();
                     items.Should().NotContain(item => item.GetProperty("status").GetString() == "failed", last.ToString());
                     return items.Count == count && items.All(item => item.GetProperty("status").GetString() == "succeeded");
