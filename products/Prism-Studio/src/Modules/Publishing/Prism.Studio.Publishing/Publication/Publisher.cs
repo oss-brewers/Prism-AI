@@ -401,7 +401,7 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
         IReadOnlyList<Finding> findings;
         try
         {
-            findings = [.. validation.Findings, .. await passSeven.ValidateAsync(principal, document, nodes.Catalogue, PublicationStage.Publish, ct)];
+            findings = [.. validation.Findings, .. await passSeven.ValidateAsync(principal, document, nodes.Catalogue, PublicationStage.Publish, ct, handle.Slug)];
         }
         catch (PlaneException exception)
         {

@@ -173,16 +173,47 @@ public sealed class ContextPlane(ContextTransport transport, ContextPlaneOptions
         ArgumentNullException.ThrowIfNull(by);
         ArgumentNullException.ThrowIfNull(request);
         var bound = await transport.ResolveAsync(by.Workspace, binding, ct);
-        var body = await PostAsync(by, bound, "rag/v1/templates:test", new JsonObject
+
+        // The sample as Prism-RAG reads it (L04, section 8): a file's content in base64 with its name and media type, a text (a retrieval
+        // template's question), or a blob it holds. A retrieval template's test answers its trace; the others their blocks, chunks and items.
+        var sample = new JsonObject();
+        if (request.SampleContent is { } content)
+        {
+            sample["content"] = Convert.ToBase64String(content.Span);
+            sample["fileName"] = request.SampleName ?? "sample";
+            sample["mediaType"] = request.SampleMediaType ?? "application/octet-stream";
+        }
+        else if (request.SampleText is { } text)
+        {
+            sample["text"] = text;
+        }
+        else if (request.SampleBlob is { } blob)
+        {
+            sample["blob"] = blob;
+        }
+
+        var test = new JsonObject
         {
             ["template"] = new JsonObject { ["document"] = Node(request.Template.Body), ["kind"] = request.Template.Kind, ["name"] = request.Template.Name },
-            ["sample"] = new JsonObject { ["blob"] = request.SampleBlob },
-            ["include"] = new JsonArray("blocks", "chunks", "items"),
-        }, ContextCallKind.Write, ct);
+            ["sample"] = sample,
+            ["include"] = request.Template.Kind == "retrieval" ? new JsonArray("chunks", "trace") : new JsonArray("blocks", "chunks", "items"),
+        };
+        if (request.Datasets.Count > 0)
+        {
+            test["datasets"] = new JsonArray([.. request.Datasets.Select(d => (JsonNode)d)]);
+        }
+
+        var body = await PostAsync(by, bound, "rag/v1/templates:test", test, ContextCallKind.Write, ct);
         return new TemplateTestResult([.. Array(body, "stages").Select(s => new StageResult(Text(s, "stage") ?? "stage",
             s.TryGetProperty("result", out var result) && result.ValueKind != JsonValueKind.Null ? result.Clone() : s.TryGetProperty("counters", out var counters) ? counters.Clone() : PlanJson.EmptyObject)
         {
             Error = Text(s, "status") == "failed" ? Text(s, "message") ?? "The stage failed." : null,
+            Status = Text(s, "status") ?? "succeeded",
+            DurationMs = Number(s, "durationMs"),
+            Counters = s.TryGetProperty("counters", out var counted) && counted.ValueKind == JsonValueKind.Object
+                ? counted.EnumerateObject().Where(c => c.Value.ValueKind == JsonValueKind.Number && c.Value.TryGetInt64(out _)).ToDictionary(c => c.Name, c => c.Value.GetInt64(), StringComparer.Ordinal)
+                : new Dictionary<string, long>(StringComparer.Ordinal),
+            Warnings = [.. Array(s, "warnings").Select(w => w.ValueKind == JsonValueKind.String ? w.GetString() : Text(w, "message")).OfType<string>()],
         })]);
     }
 

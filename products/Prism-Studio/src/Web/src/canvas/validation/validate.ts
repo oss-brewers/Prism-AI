@@ -1,5 +1,5 @@
 // Passes 1 to 4 of the validator in the client (L03, sections 2 and 3; L10, section 6.8), so that the checklist answers as the builder types.
-// Kind-specific structure is read from the descriptors (role, uiHints.port, single, teamRole, lane, stage, source, route, bodyScope,
+// Kind-specific structure is read from the descriptors (role, uiHints.port, single, teamRole, lane, stage, source, route, bodyScope, ownScope,
 // answers), never from type names, apart from `begin`, the one type the flow's rules name. Findings are ordered by pass, node, pointer, code;
 // pass 1 errors stop everything, pass 2 errors stop pass 4.
 import type { NodeDescriptor } from '@/api/pending';
@@ -436,7 +436,9 @@ function pass4(document: CanvasDocument, catalogue: Catalogue, f: Findings): voi
           continue;
         }
         if (ref.root === 'loop' || ref.root === 'item') {
-          if (!ancestors(l).some((a) => hint(catalogue.get(a.node.type), 'bodyScope') === ref.root)) f.add('CNV-411', { nodeId: node.id, pointer: at, arguments: { reference: ref.text } });
+          // A container gives its body the scope; a node whose type says so (a context layer's route) gives it to its own configuration.
+          const own = hint(catalogue.get(node.type), 'ownScope') === ref.root;
+          if (!own && !ancestors(l).some((a) => hint(catalogue.get(a.node.type), 'bodyScope') === ref.root)) f.add('CNV-411', { nodeId: node.id, pointer: at, arguments: { reference: ref.text } });
           continue;
         }
         if (document.kind !== 'flow') continue;

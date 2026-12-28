@@ -16,9 +16,11 @@ public static class PublishingServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddScoped<ReferenceResolver>();
-        // Pass 7 for a context layer (T10.2), over the context plane where the deployment has one and the context compiler once T10.3 brings it.
+        // Pass 7 for a context layer (T10.2), over the context plane where the deployment has one, with the context compiler (T10.3); the Design
+        // module asks it at a draft's validation.
         services.TryAddSingleton(sp => new ContextPassSeven(sp.GetService<IContextPlane>() ?? NullContextPlane.Instance,
-            sp.GetService<IContextTemplateCompiler>() ?? NoContextTemplates.Instance));
+            sp.GetService<IContextTemplateCompiler>() ?? new ContextCompiler()));
+        services.TryAddSingleton<IContextLayerCheck>(sp => sp.GetRequiredService<ContextPassSeven>());
         services.TryAddScoped<Publisher>();
         services.TryAddScoped<IDraftTests, Publication.DraftTests>();
         services.TryAddScoped<SecondApproval>();

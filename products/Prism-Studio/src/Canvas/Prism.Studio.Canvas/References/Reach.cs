@@ -276,9 +276,13 @@ public static class Reach
             case VariableRoots.System or VariableRoots.Conversation or VariableRoots.Environment:
                 return site with { Type = ValueTypes.Of(tree, at, reference).Type };
             case VariableRoots.Loop or VariableRoots.Item:
+                // A container gives its body the scope; a node whose type says so (a context layer's route, whose rule reads the document as
+                // item) gives it to its own configuration.
                 return tree.Ancestors(at).Any(a => tree.ScopeOf(a.Node) == reference.Root)
                     ? site with { Type = ValueTypes.Of(tree, at, reference).Type }
-                    : site with { Code = "CNV-411" };
+                    : tree.DescriptorOf(node)?.UiHints.GetValueOrDefault("ownScope") == reference.Root
+                        ? site with { Type = NodeValueTypes.Any }
+                        : site with { Code = "CNV-411" };
         }
 
         if (tree.Document.Kind != CanvasKind.Flow)

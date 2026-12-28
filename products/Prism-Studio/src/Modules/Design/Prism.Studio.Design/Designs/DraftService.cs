@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using System.Threading.Channels;
 using Npgsql;
 using Prism.Studio.Canvas;
+using Prism.Studio.Canvas.Compilation;
 using Prism.Studio.Canvas.Nodes;
 using Prism.Studio.Canvas.Validation;
 using Prism.Studio.Catalogue;
@@ -63,9 +64,11 @@ public sealed class DraftEvents
 /// <summary>Drafts (T5.6; L09, sections 2.1, 2.2 and 5): read, saved as they are edited against the hash they were based on, never silently
 /// overwritten, locked by one person at a time, validated by the server with the findings kept for the hash they are for, and their history.</summary>
 public sealed class DraftService(StudioDataSource source, IWorkspaceContext context, SolutionService solutions, INodeCatalogueProvider nodes,
-    ICapabilityReader capabilities, IPolicyReader policies, DraftEvents events, TimeProvider time, IEnumerable<ICatalogueIndexReader> catalogues)
+    ICapabilityReader capabilities, IPolicyReader policies, DraftEvents events, TimeProvider time, IEnumerable<ICatalogueIndexReader> catalogues,
+    IEnumerable<IContextLayerCheck> layerChecks)
 {
     private readonly ICatalogueIndexReader? _catalogue = catalogues.FirstOrDefault();
+    private readonly IContextLayerCheck? _layerCheck = layerChecks.FirstOrDefault();
 
     /// <summary>How long a lock lasts unless it is renewed.</summary>
     public static readonly TimeSpan LockTime = TimeSpan.FromMinutes(2);
@@ -228,9 +231,19 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
         }
 
         var listing = _catalogue is null ? null : await _catalogue.ListAsync(ct);
-        var report = new CanvasValidator().Validate(document, await ContextAsync(found.Value, ct, listing: listing, document: document));
+        var validation = await ContextAsync(found.Value, ct, listing: listing, document: document);
+        var report = new CanvasValidator().Validate(document, validation);
         var hash = report.DocumentHash ?? string.Empty;
         var findings = report.Findings.Select(Finding).ToList();
+
+        // Pass 7, for a context layer that passes the others: its templates as Prism-RAG judges them, as warnings on the nodes they came from (T10.3).
+        int[] passes = [1, 2, 3, 4, 5, 6];
+        if (found.Value.Kind == CanvasKind.Context && !report.HasErrors && _layerCheck is { Installed: true } check && CanvasReader.Read(document) is { IsReadable: true } reading)
+        {
+            findings.AddRange((await check.CheckAsync(principal, reading.Document, found.Value.Slug, validation.Nodes, PublicationStage.Draft, ct)).Select(Finding));
+            passes = [.. passes, 7];
+        }
+
         if (store && hash.Length == 64)
         {
             await using var tx = await source.BeginForAsync(principal.Workspace, ct);
@@ -243,7 +256,7 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
         }
 
         var counts = new FindingCounts(findings.Count(f => f.Severity == "error"), findings.Count(f => f.Severity == "warning"), findings.Count(f => f.Severity == "info"));
-        return new ValidationResultView(hash, [1, 2, 3, 4, 5, 6], counts, findings) { Newer = await NewerAsync(found.Value, listing, ct) };
+        return new ValidationResultView(hash, passes, counts, findings) { Newer = await NewerAsync(found.Value, listing, ct) };
     }
 
     // The catalogue items the latest version pinned whose registration has changed since: the draft, published again, would use the newer one.

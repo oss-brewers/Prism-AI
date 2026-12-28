@@ -125,6 +125,21 @@
             "type": "object",
             "title": "Documents that",
             "x-accepts": "rule"
+          },
+          "name": {
+            "type": "string",
+            "title": "Template name",
+            "x-advanced": true
+          },
+          "template": {
+            "type": "string",
+            "title": "An existing ingestion template",
+            "x-advanced": true
+          },
+          "extra": {
+            "type": "object",
+            "title": "Other template settings",
+            "x-advanced": true
           }
         }
       },
@@ -150,7 +165,8 @@
         "lane": "ingestion",
         "route": "true",
         "icon": "branch",
-        "column": "2"
+        "column": "2",
+        "ownScope": "item"
       }
     },
     {
@@ -268,6 +284,22 @@
             "title": "Enricher",
             "x-options-from": "context:enrichers",
             "x-order": 0
+          },
+          "enrichers": {
+            "type": "array",
+            "title": "Also enriches with",
+            "x-advanced": true,
+            "items": {
+              "type": "object",
+              "required": [
+                "enricher"
+              ],
+              "properties": {
+                "enricher": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       },
@@ -316,7 +348,8 @@
             "enum": [
               "chunk",
               "document",
-              "dataset"
+              "dataset",
+              "message"
             ],
             "default": "document",
             "x-order": 0
@@ -328,7 +361,9 @@
               "metadata",
               "record",
               "graph",
-              "claims"
+              "claims",
+              "memory",
+              "artifact"
             ],
             "default": "metadata",
             "x-order": 1
@@ -349,6 +384,24 @@
                 },
                 "type": {
                   "type": "string"
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "items": {
+                  "type": "object"
+                },
+                "fields": {
+                  "type": "array"
                 }
               }
             }
@@ -377,6 +430,53 @@
               "fail"
             ],
             "default": "repair-once",
+            "x-advanced": true
+          },
+          "artifactKind": {
+            "type": "string",
+            "title": "Artefact kind",
+            "x-order": 1,
+            "x-visible-when": {
+              "all": [
+                {
+                  "left": "target",
+                  "operator": "equals",
+                  "right": "artifact"
+                }
+              ]
+            }
+          },
+          "instructions": {
+            "type": "string",
+            "title": "Instructions, where no skill is named",
+            "x-advanced": true
+          },
+          "schema": {
+            "type": "object",
+            "title": "JSON Schema, where the fields cannot say it",
+            "x-advanced": true
+          },
+          "name": {
+            "type": "string",
+            "title": "Template name",
+            "x-advanced": true
+          },
+          "template": {
+            "type": "string",
+            "title": "An existing extraction template",
+            "x-advanced": true
+          },
+          "also": {
+            "type": "array",
+            "title": "Then the extraction templates",
+            "x-advanced": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "extra": {
+            "type": "object",
+            "title": "Other template settings",
             "x-advanced": true
           }
         }
@@ -434,6 +534,52 @@
               "dataset"
             ],
             "default": "document"
+          },
+          "compilers": {
+            "type": "array",
+            "title": "Also compiles with",
+            "x-advanced": true,
+            "items": {
+              "type": "object",
+              "required": [
+                "compiler"
+              ],
+              "properties": {
+                "compiler": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "model": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "title": "Model",
+            "x-accepts": "model:chat",
+            "x-advanced": true
+          },
+          "quietPeriodSeconds": {
+            "type": "integer",
+            "title": "Quiet period, in seconds",
+            "minimum": 0,
+            "x-advanced": true
+          },
+          "name": {
+            "type": "string",
+            "title": "Template name",
+            "x-advanced": true
+          },
+          "template": {
+            "type": "string",
+            "title": "An existing compilation template",
+            "x-advanced": true
+          },
+          "extra": {
+            "type": "object",
+            "title": "Other template settings",
+            "x-advanced": true
           }
         }
       },
@@ -584,6 +730,19 @@
               "validate",
               "tools"
             ]
+          },
+          "field": {
+            "type": "string",
+            "title": "The field it maps",
+            "x-visible-when": {
+              "all": [
+                {
+                  "left": "use",
+                  "operator": "equals",
+                  "right": "map"
+                }
+              ]
+            }
           }
         },
         "required": [
@@ -648,6 +807,21 @@
             "maximum": 100,
             "default": 8,
             "title": "Passages"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name agents refer to it by",
+            "x-advanced": true
+          },
+          "settings": {
+            "type": "object",
+            "title": "Retrieval settings",
+            "x-advanced": true
+          },
+          "extra": {
+            "type": "object",
+            "title": "Other template settings",
+            "x-advanced": true
           }
         }
       },
@@ -705,6 +879,11 @@
               "none"
             ],
             "default": "inline"
+          },
+          "citationRules": {
+            "type": "object",
+            "title": "Citation rules",
+            "x-advanced": true
           }
         }
       },
@@ -761,6 +940,16 @@
           "retentionDays": {
             "type": "integer",
             "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "x-advanced": true
+          },
+          "extraction": {
+            "type": "string",
+            "title": "Extraction template",
+            "x-advanced": true
           }
         }
       },

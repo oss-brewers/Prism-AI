@@ -1,0 +1,16 @@
+{
+  "template": "prism.rag/1.0",
+  "kind": "retrieval",
+  "name": "builtin/naive",
+  "description": "Dense retrieval only.",
+  "strategy": "hybrid",
+  "settings": {
+    "topN": 6,
+    "keywordWeight": 0
+  },
+  "answer": {
+    "citations": {
+      "markers": true
+    }
+  }
+}

@@ -80,6 +80,10 @@ public sealed record ResolvedReferences
     /// <summary>The skills, by slug, at their pinned version.</summary>
     public IReadOnlyDictionary<string, SkillPlan> Skills { get; init; } = FrozenDictionary<string, SkillPlan>.Empty;
 
+    /// <summary>The files of each skill's pinned version, by slug, from Studio's store: what a context layer sends to Prism-RAG with the skill
+    /// (T10.3). A skill without an entry is sent with no file.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<SkillFile>> SkillFiles { get; init; } = FrozenDictionary<string, IReadOnlyList<SkillFile>>.Empty;
+
     /// <summary>The skills with scripts, by slug (<c>CNV-507</c>).</summary>
     public IReadOnlySet<string> SkillsWithScripts { get; init; } = FrozenSet<string>.Empty;
 
@@ -148,6 +152,9 @@ public sealed record CompiledArtefact(ArtefactRef Ref, string Schema, ReadOnlyMe
 /// <param name="Findings">The findings; a compilation with an error gives no artefact that may be published.</param>
 public sealed record CompilationResult(IReadOnlyList<CompiledArtefact> Artefacts, IReadOnlyList<Finding> Findings)
 {
+    /// <summary>For a context layer, which compiles to no artefact: its plan and where its templates came from (T10.3).</summary>
+    public ContextCompilation? Context { get; init; }
+
     /// <summary>The entry artefact, when there is one.</summary>
     public CompiledArtefact? Entry => Artefacts.Count > 0 ? Artefacts[0] : null;
 

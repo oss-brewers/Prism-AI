@@ -1,0 +1,18 @@
+{
+  "template": "prism.rag/1.0",
+  "kind": "retrieval",
+  "name": "builtin/structured",
+  "description": "SQL over table datasets, hybrid as fallback.",
+  "strategy": "sql",
+  "settings": {
+    "topN": 8
+  },
+  "sql": {
+    "fallback": "hybrid"
+  },
+  "answer": {
+    "citations": {
+      "markers": true
+    }
+  }
+}

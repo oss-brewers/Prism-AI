@@ -62,6 +62,9 @@ public sealed record MemoryRequest(string Name)
 {
     /// <summary>The extraction template's name.</summary>
     public string? Extraction { get; init; }
+
+    /// <summary>The memory's own settings, as the canvas holds them: what is extracted, how long it is kept.</summary>
+    public JsonElement Settings { get; init; } = PlanJson.EmptyObject;
 }
 
 /// <summary>A skill at a version, with its files by content hash.</summary>
@@ -77,6 +80,7 @@ public sealed record SkillFile(string Path, string Hash, string Role);
 /// <summary>The ingestion templates a dataset pins, in order.</summary>
 public sealed record DatasetPin(string Dataset)
 {
-    /// <summary>Template identities, in the order their routes are tried.</summary>
+    /// <summary>The templates, in the order their routes are tried: their names (or references) as the compiler writes them, their identities once
+    /// stored.</summary>
     public IReadOnlyList<string> Templates { get; init; } = [];
 }

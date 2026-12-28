@@ -1624,7 +1624,11 @@ Prism.Studio.Planes.SandboxRunResult.TimedOut.init -> void
 Prism.Studio.Planes.SettingsEdit
 Prism.Studio.Planes.StageResult
 Prism.Studio.Planes.StageResult.<Clone>$() -> Prism.Studio.Planes.StageResult!
+Prism.Studio.Planes.StageResult.Counters.get -> System.Collections.Generic.IReadOnlyDictionary<string!, long>!
+Prism.Studio.Planes.StageResult.Counters.init -> void
 Prism.Studio.Planes.StageResult.Deconstruct(out string! Stage, out System.Text.Json.JsonElement Output) -> void
+Prism.Studio.Planes.StageResult.DurationMs.get -> long
+Prism.Studio.Planes.StageResult.DurationMs.init -> void
 Prism.Studio.Planes.StageResult.Equals(Prism.Studio.Planes.StageResult? other) -> bool
 Prism.Studio.Planes.StageResult.Error.get -> string?
 Prism.Studio.Planes.StageResult.Error.init -> void
@@ -1633,6 +1637,10 @@ Prism.Studio.Planes.StageResult.Output.init -> void
 Prism.Studio.Planes.StageResult.Stage.get -> string!
 Prism.Studio.Planes.StageResult.Stage.init -> void
 Prism.Studio.Planes.StageResult.StageResult(string! Stage, System.Text.Json.JsonElement Output) -> void
+Prism.Studio.Planes.StageResult.Status.get -> string!
+Prism.Studio.Planes.StageResult.Status.init -> void
+Prism.Studio.Planes.StageResult.Warnings.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Planes.StageResult.Warnings.init -> void
 Prism.Studio.Planes.TemplateIdentity
 Prism.Studio.Planes.TemplateIdentity.<Clone>$() -> Prism.Studio.Planes.TemplateIdentity!
 Prism.Studio.Planes.TemplateIdentity.Deconstruct(out string! Kind, out string! Name, out string! Identity) -> void
@@ -1646,13 +1654,23 @@ Prism.Studio.Planes.TemplateIdentity.Name.init -> void
 Prism.Studio.Planes.TemplateIdentity.TemplateIdentity(string! Kind, string! Name, string! Identity) -> void
 Prism.Studio.Planes.TemplateTestRequest
 Prism.Studio.Planes.TemplateTestRequest.<Clone>$() -> Prism.Studio.Planes.TemplateTestRequest!
-Prism.Studio.Planes.TemplateTestRequest.Deconstruct(out Prism.Studio.Plans.TemplateDocument! Template, out string! SampleBlob) -> void
+Prism.Studio.Planes.TemplateTestRequest.Datasets.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Planes.TemplateTestRequest.Datasets.init -> void
+Prism.Studio.Planes.TemplateTestRequest.Deconstruct(out Prism.Studio.Plans.TemplateDocument! Template) -> void
 Prism.Studio.Planes.TemplateTestRequest.Equals(Prism.Studio.Planes.TemplateTestRequest? other) -> bool
-Prism.Studio.Planes.TemplateTestRequest.SampleBlob.get -> string!
+Prism.Studio.Planes.TemplateTestRequest.SampleBlob.get -> string?
 Prism.Studio.Planes.TemplateTestRequest.SampleBlob.init -> void
+Prism.Studio.Planes.TemplateTestRequest.SampleContent.get -> System.ReadOnlyMemory<byte>?
+Prism.Studio.Planes.TemplateTestRequest.SampleContent.init -> void
+Prism.Studio.Planes.TemplateTestRequest.SampleMediaType.get -> string?
+Prism.Studio.Planes.TemplateTestRequest.SampleMediaType.init -> void
+Prism.Studio.Planes.TemplateTestRequest.SampleName.get -> string?
+Prism.Studio.Planes.TemplateTestRequest.SampleName.init -> void
+Prism.Studio.Planes.TemplateTestRequest.SampleText.get -> string?
+Prism.Studio.Planes.TemplateTestRequest.SampleText.init -> void
 Prism.Studio.Planes.TemplateTestRequest.Template.get -> Prism.Studio.Plans.TemplateDocument!
 Prism.Studio.Planes.TemplateTestRequest.Template.init -> void
-Prism.Studio.Planes.TemplateTestRequest.TemplateTestRequest(Prism.Studio.Plans.TemplateDocument! Template, string! SampleBlob) -> void
+Prism.Studio.Planes.TemplateTestRequest.TemplateTestRequest(Prism.Studio.Plans.TemplateDocument! Template) -> void
 Prism.Studio.Planes.TemplateTestResult
 Prism.Studio.Planes.TemplateTestResult.<Clone>$() -> Prism.Studio.Planes.TemplateTestResult!
 Prism.Studio.Planes.TemplateTestResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.StageResult!>! Stages) -> void
@@ -2002,6 +2020,8 @@ Prism.Studio.Plans.MemoryRequest.Extraction.init -> void
 Prism.Studio.Plans.MemoryRequest.MemoryRequest(string! Name) -> void
 Prism.Studio.Plans.MemoryRequest.Name.get -> string!
 Prism.Studio.Plans.MemoryRequest.Name.init -> void
+Prism.Studio.Plans.MemoryRequest.Settings.get -> System.Text.Json.JsonElement
+Prism.Studio.Plans.MemoryRequest.Settings.init -> void
 Prism.Studio.Plans.ModelParametersPlan
 Prism.Studio.Plans.ModelParametersPlan.<Clone>$() -> Prism.Studio.Plans.ModelParametersPlan!
 Prism.Studio.Plans.ModelParametersPlan.Equals(Prism.Studio.Plans.ModelParametersPlan? other) -> bool

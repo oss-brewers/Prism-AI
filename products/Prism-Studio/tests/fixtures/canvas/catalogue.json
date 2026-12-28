@@ -1362,7 +1362,8 @@
         "uiHints": {
           "lane": "ingestion",
           "route": "true",
-          "icon": "branch"
+          "icon": "branch",
+          "ownScope": "item"
         }
       },
       {

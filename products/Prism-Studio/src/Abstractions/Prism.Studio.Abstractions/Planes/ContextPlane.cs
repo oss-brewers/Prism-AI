@@ -83,10 +83,28 @@ public sealed record ContextComponent(string Id, string Name)
     public string? Unavailable { get; init; }
 }
 
-/// <summary>A template to try on a sample.</summary>
+/// <summary>A template to try on a sample: a file's content, a text (for a retrieval template, the question), or a blob Prism-RAG holds.</summary>
 /// <param name="Template">The template.</param>
-/// <param name="SampleBlob">The sample's blob hash.</param>
-public sealed record TemplateTestRequest(TemplateDocument Template, string SampleBlob);
+public sealed record TemplateTestRequest(TemplateDocument Template)
+{
+    /// <summary>The sample file's content.</summary>
+    public ReadOnlyMemory<byte>? SampleContent { get; init; }
+
+    /// <summary>The sample file's name.</summary>
+    public string? SampleName { get; init; }
+
+    /// <summary>The sample file's media type.</summary>
+    public string? SampleMediaType { get; init; }
+
+    /// <summary>A text to try the template on; for a retrieval template, the question.</summary>
+    public string? SampleText { get; init; }
+
+    /// <summary>A blob's hash, of a blob Prism-RAG holds.</summary>
+    public string? SampleBlob { get; init; }
+
+    /// <summary>The datasets a retrieval template is tried against when it names none.</summary>
+    public IReadOnlyList<string> Datasets { get; init; } = [];
+}
 
 /// <summary>The stages' results of trying a template.</summary>
 public sealed record TemplateTestResult(IReadOnlyList<StageResult> Stages)
@@ -100,6 +118,18 @@ public sealed record StageResult(string Stage, JsonElement Output)
 {
     /// <summary>Why it failed.</summary>
     public string? Error { get; init; }
+
+    /// <summary><c>succeeded</c>, <c>failed</c> or <c>skipped</c>.</summary>
+    public string Status { get; init; } = "succeeded";
+
+    /// <summary>What the stage counted, such as pages and chunks.</summary>
+    public IReadOnlyDictionary<string, long> Counters { get; init; } = new Dictionary<string, long>(StringComparer.Ordinal);
+
+    /// <summary>How long it took.</summary>
+    public long DurationMs { get; init; }
+
+    /// <summary>What it warned of, without stopping.</summary>
+    public IReadOnlyList<string> Warnings { get; init; } = [];
 }
 
 /// <summary>A stored template's identity.</summary>

@@ -12,9 +12,9 @@ namespace Prism.Studio.Publishing.Publication;
 /// its catalogue; the canvas library then maps Prism-RAG's findings to the nodes they came from (<c>CNV-701</c>) and checks the strategies' datasets
 /// (<c>CNV-702</c>) and availability (<c>CNV-703</c>). Warnings in a draft, errors at publication, and not run before a test.</summary>
 /// <param name="plane">The context plane.</param>
-/// <param name="compiler">The templates of a layer: the context compiler from T10.3; until then <see cref="NoContextTemplates"/>, which validates
-/// nothing with Prism-RAG.</param>
-public sealed class ContextPassSeven(IContextPlane plane, IContextTemplateCompiler compiler)
+/// <param name="compiler">The templates of a layer: the context compiler (T10.3), or <see cref="NoContextTemplates"/>, which validates nothing with
+/// Prism-RAG.</param>
+public sealed class ContextPassSeven(IContextPlane plane, IContextTemplateCompiler compiler) : IContextLayerCheck
 {
     /// <summary>True when the deployment has a context plane: Prism-RAG can be asked.</summary>
     public bool Installed => plane.IsAvailable;
@@ -22,7 +22,7 @@ public sealed class ContextPassSeven(IContextPlane plane, IContextTemplateCompil
     /// <summary>What Prism-RAG says of a context layer, for the validator's pass 7; null when the pass does not run: not a context layer, no
     /// binding, no context plane, a test, or, in a draft, a Prism-RAG that cannot be reached.</summary>
     /// <exception cref="PlaneException">At publication, the binding is unknown or its Prism-RAG cannot be reached.</exception>
-    public async ValueTask<ContextValidation?> PrepareAsync(Principal by, CanvasDocument document, PublicationStage stage, CancellationToken ct)
+    public async ValueTask<ContextValidation?> PrepareAsync(Principal by, CanvasDocument document, PublicationStage stage, CancellationToken ct, string? design = null)
     {
         ArgumentNullException.ThrowIfNull(by);
         ArgumentNullException.ThrowIfNull(document);
@@ -34,7 +34,7 @@ public sealed class ContextPassSeven(IContextPlane plane, IContextTemplateCompil
         try
         {
             var catalogue = await plane.GetCatalogueAsync(by, binding, ct);
-            var compiled = compiler.Compile(document);
+            var compiled = design is null ? compiler.Compile(document) : compiler.Compile(document, design);
             var findings = compiled.Templates.Count == 0 ? [] : await plane.ValidateTemplatesAsync(by, binding, compiled.Templates, ct);
             return new ContextValidation
             {
@@ -50,16 +50,21 @@ public sealed class ContextPassSeven(IContextPlane plane, IContextTemplateCompil
     }
 
     /// <summary>Pass 7's findings for a context layer, at a stage: empty when the pass does not run.</summary>
-    public async ValueTask<IReadOnlyList<Finding>> ValidateAsync(Principal by, CanvasDocument document, NodeCatalogue nodes, PublicationStage stage, CancellationToken ct)
+    public async ValueTask<IReadOnlyList<Finding>> ValidateAsync(Principal by, CanvasDocument document, NodeCatalogue nodes, PublicationStage stage, CancellationToken ct,
+        string? design = null)
     {
         ArgumentNullException.ThrowIfNull(nodes);
-        if (await PrepareAsync(by, document, stage, ct) is not { } context)
+        if (await PrepareAsync(by, document, stage, ct, design) is not { } context)
         {
             return [];
         }
 
         return new CanvasValidator().Validate(document, new ValidationContext { Nodes = nodes, Stage = stage, Context = context }, ValidationPasses.Context).Findings;
     }
+
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyList<Finding>> CheckAsync(Principal by, CanvasDocument document, string design, NodeCatalogue nodes, PublicationStage stage, CancellationToken ct) =>
+        ValidateAsync(by, document, nodes, stage, ct, design);
 
     private static string? Binding(CanvasDocument document) =>
         document.Settings.ValueKind == JsonValueKind.Object && document.Settings.TryGetProperty("binding", out var binding) && binding.ValueKind == JsonValueKind.String

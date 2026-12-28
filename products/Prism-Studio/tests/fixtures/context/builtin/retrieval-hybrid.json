@@ -1,0 +1,15 @@
+{
+  "template": "prism.rag/1.0",
+  "kind": "retrieval",
+  "name": "builtin/hybrid",
+  "description": "Keyword and vector search, fused and reranked.",
+  "strategy": "hybrid",
+  "settings": {
+    "topN": 8
+  },
+  "answer": {
+    "citations": {
+      "markers": true
+    }
+  }
+}

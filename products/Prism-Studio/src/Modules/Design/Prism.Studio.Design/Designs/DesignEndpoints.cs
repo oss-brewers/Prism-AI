@@ -49,6 +49,16 @@ public sealed class DesignEndpoints : IEndpointModule
             .Produces<DraftSavedView>().ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status413PayloadTooLarge).ProducesProblem(StatusCodes.Status422UnprocessableEntity).ProducesProblem(StatusCodes.Status423Locked);
         solutions.MapPost("/{solution}/designs/{design}/draft:validate", async (DraftService drafts, string solution, string design, [FromBody] ValidateBody? body, CancellationToken ct) => (await drafts.ValidateAsync(solution, design, body, ct)).ToHttpResult())
             .WithName("ValidateDraft").WithSummary("Validates the saved draft (passes 1 to 6), keeping the findings for its hash, or a document sent, without saving it.").Produces<ValidationResultView>().ProducesProblem(StatusCodes.Status409Conflict);
+        solutions.MapPost("/{solution}/designs/{design}/draft:sample", SampleAsync)
+            .WithName("SampleDraft").WithSummary("For a context layer: its draft over one document, the form's file, each stage's result in order (the sample pane).")
+            .Accepts<DraftSampleForm>("multipart/form-data")
+            .Produces<DraftSampleView>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status413PayloadTooLarge).ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+        solutions.MapPost("/{solution}/designs/{design}/draft:try-retrieval", async (ContextTrials trials, string solution, string design, [FromBody] TryRetrievalBody? body, CancellationToken ct) =>
+                (await trials.TryRetrievalAsync(solution, design, body, ct)).ToHttpResult())
+            .WithName("TryDraftRetrieval").WithSummary("For a context layer: a question through the draft's retrieval template, or two side by side, with what each step did.")
+            .Produces<RetrievalTrialsView>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status503ServiceUnavailable);
         solutions.MapPost("/{solution}/designs/{design}/draft:lock", async (DraftService drafts, string solution, string design, [FromBody] LockBody? body, CancellationToken ct) => (await drafts.LockAsync(solution, design, body, ct)).ToHttpResult())
             .WithName("LockDraft").WithSummary("Takes or renews the draft's lock; an administrator may take it over.").Produces<DraftLockView>().ProducesProblem(StatusCodes.Status423Locked);
         solutions.MapPost("/{solution}/designs/{design}/draft:unlock", async (DraftService drafts, string solution, string design, CancellationToken ct) => NoContent(await drafts.UnlockAsync(solution, design, ct)))
@@ -71,6 +81,43 @@ public sealed class DesignEndpoints : IEndpointModule
         solutions.MapPost("/{solution}/designs/{design}/versions/{number:int}:restore", RestoreAsync)
             .WithName("RestoreDesignVersion").WithSummary("Makes a version's document the draft, against the draft's hash.").Produces<DraftSavedView>()
             .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status423Locked);
+    }
+
+    // The sample: the form's file, within the size the client allows, and the node of the route to try, when the form names one.
+    private static async Task<IResult> SampleAsync(ContextTrials trials, string solution, string design, HttpRequest request, CancellationToken ct)
+    {
+        if (request.ContentLength > ContextTrials.MaxSampleBytes)
+        {
+            return new Error("studio.validation", $"A sample is at most {ContextTrials.MaxSampleBytes} bytes.", ErrorKind.TooLarge).ToProblem();
+        }
+
+        if (request.HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } size)
+        {
+            size.MaxRequestBodySize = ContextTrials.MaxSampleBytes + (64 * 1024);
+        }
+
+        if (!request.HasFormContentType || await request.ReadFormAsync(ct) is not { } form || form.Files.GetFile("file") is not { } file)
+        {
+            return new Error("studio.validation", "Send the sample as multipart/form-data, in the part file.", ErrorKind.Validation)
+            {
+                Fields = [new FieldError("file", "required", "Send the sample as multipart/form-data, in the part file.")],
+            }.ToProblem();
+        }
+
+        if (file.Length > ContextTrials.MaxSampleBytes)
+        {
+            return new Error("studio.validation", $"A sample is at most {ContextTrials.MaxSampleBytes} bytes.", ErrorKind.TooLarge).ToProblem();
+        }
+
+        using var buffer = new MemoryStream((int)file.Length);
+        await using (var content = file.OpenReadStream())
+        {
+            await content.CopyToAsync(buffer, ct);
+        }
+
+        var node = form.TryGetValue("node", out var named) ? named.ToString() : request.Query["node"].ToString();
+        return (await trials.SampleAsync(solution, design, file.FileName, file.ContentType, buffer.GetBuffer().AsMemory(0, (int)buffer.Length), node.Length == 0 ? null : node, ct))
+            .ToHttpResult();
     }
 
     private static async Task<IResult> RestoreAsync(VersionService versions, string solution, string design, int number, [FromBody] RestoreBody? body, CancellationToken ct) =>
@@ -138,6 +185,12 @@ public sealed class DesignEndpoints : IEndpointModule
     private static IResult NoContent(Result<bool> result) => result.IsSuccess ? Results.NoContent() : result.Error.ToProblem();
 }
 
+/// <summary>The form of <c>POST …/draft:sample</c>: the sample as <c>file</c>, and the node of the route to try it on as <c>node</c>, when not the
+/// route its media type takes.</summary>
+/// <param name="File">The sample.</param>
+/// <param name="Node">A route, one of its stages, or a dataset without routes.</param>
+public sealed record DraftSampleForm(IFormFile File, string? Node);
+
 /// <summary>Registers the Design module.</summary>
 public static class DesignServiceCollectionExtensions
 {
@@ -148,6 +201,7 @@ public static class DesignServiceCollectionExtensions
         services.TryAddScoped<SolutionService>();
         services.TryAddScoped<DraftService>();
         services.TryAddScoped<VersionService>();
+        services.TryAddScoped<ContextTrials>();
         services.TryAddScoped<IDesignReader, DesignReader>();
         services.TryAddScoped<DesignDrafts>();
         services.TryAddScoped<IDesignDrafts>(sp => sp.GetRequiredService<DesignDrafts>());

@@ -1,0 +1,54 @@
+{
+  "template": "prism.rag/1.0",
+  "kind": "extraction",
+  "name": "builtin/timeline-events",
+  "description": "Extracts dated events, for a timeline.",
+  "scope": "document",
+  "skill": "builtin/timeline-events",
+  "input": {
+    "select": "all",
+    "maxTokens": 8000
+  },
+  "output": {
+    "target": "artifact:timeline",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": [
+                  "string",
+                  "object"
+                ],
+                "description": "When it happened, as the text says it; dates.normalise@1 then makes it its range of days"
+              },
+              "title": {
+                "type": "string",
+                "description": "The event, in a few words"
+              },
+              "description": {
+                "type": "string",
+                "description": "What the text says of it"
+              }
+            },
+            "required": [
+              "date",
+              "title"
+            ]
+          }
+        }
+      },
+      "required": [
+        "events"
+      ]
+    }
+  },
+  "map": {
+    "events[].date": "dates.normalise@1"
+  },
+  "onInvalid": "repair-once"
+}

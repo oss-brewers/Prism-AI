@@ -62,7 +62,9 @@ public sealed class ContextCatalogueTests(PostgreSqlFixture postgres)
         chooser.GetProperty("x-options-from").GetString().Should().Be("context:" + part);
         chooser.TryGetProperty("enum", out _).Should().BeFalse("the choices are what the binding offers, not a list of Studio's");
         var choices = chooser.GetProperty("oneOf").EnumerateArray().ToList();
-        choices.Select(c => c.GetProperty("const").GetString()).Should().Equal(recorded.Select(i => (string?)i!["id"]));
+        choices.Select(c => c.GetProperty("const").GetString()).Should().Equal(recorded.Select(i => settings is null && i!["version"] is { } v
+            ? $"{(string?)i["id"]}@{v.ToJsonString().Trim('"')}"
+            : (string?)i!["id"]), "a function is chosen at its version (T10.3)");
         choices.Select(c => c.GetProperty("title").GetString()).Should().Equal(recorded.Select(i => (string?)i![name]));
         SchemaAnnotations.Check(descriptor.ConfigSchema).Should().BeEmpty("a plugin's own annotations that Studio does not know are left out");
 

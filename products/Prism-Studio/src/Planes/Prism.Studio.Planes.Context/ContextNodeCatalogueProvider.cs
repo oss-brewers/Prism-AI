@@ -108,9 +108,11 @@ public sealed class ContextNodeCatalogueProvider(INodeCatalogueProvider inner, I
         chooser.Remove("oneOf");
         if (components.Count > 0)
         {
+            // A function is chosen at its version, id@version, which the template names it by: a function's behaviour must not change under a
+            // template (T10.3), so the canvas holds the pin the builder chose.
             chooser["oneOf"] = new JsonArray([.. components.Select(c =>
             {
-                var choice = new JsonObject { ["const"] = c.Id, ["title"] = c.Name };
+                var choice = new JsonObject { ["const"] = !sections && c.Version is { Length: > 0 } version ? $"{c.Id}@{version}" : c.Id, ["title"] = c.Name };
                 if (c.Unavailable is { } reason)
                 {
                     choice["description"] = "Not available: " + reason;

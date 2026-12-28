@@ -48,7 +48,7 @@ public sealed class ContextPlaneContractTests(PostgreSqlFixture postgres)
         findings[0].Pointer.Should().Be("/templates/0/stages/1/chunker");
         findings[0].Arguments.Should().Contain("template", "contracts");
 
-        var tried = await plane.TestTemplateAsync(ContextRig.Ana, binding, new TemplateTestRequest(Template(), new string('a', 64)), Ct);
+        var tried = await plane.TestTemplateAsync(ContextRig.Ana, binding, new TemplateTestRequest(Template()) { SampleContent = "Page 1"u8.ToArray(), SampleName = "contract.txt", SampleMediaType = "text/plain" }, Ct);
         tried.Stages.Select(s => s.Stage).Should().Equal("parse", "chunk");
         tried.Stages[0].Error.Should().BeNull();
         tried.Stages[0].Output.GetProperty("blocks")[0].GetString().Should().Be("Page 1");

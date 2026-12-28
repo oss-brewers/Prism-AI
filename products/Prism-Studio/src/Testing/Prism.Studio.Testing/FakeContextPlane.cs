@@ -21,6 +21,12 @@ public sealed class FakeContextPlane : FakePlane, IContextPlane
     /// <summary>The findings template validation answers.</summary>
     public IReadOnlyList<Finding> Findings { get; set; } = [];
 
+    /// <summary>What a template's trial answers, from its request; no stage when unset.</summary>
+    public Func<TemplateTestRequest, TemplateTestResult>? TestResult { get; set; }
+
+    /// <summary>The trials asked for, in order.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<TemplateTestRequest> Tests { get; } = new();
+
     /// <summary>The calls made: the member, the principal and the binding.</summary>
     public IReadOnlyList<(string Member, Principal By, string Binding)> Calls
     {
@@ -109,7 +115,12 @@ public sealed class FakeContextPlane : FakePlane, IContextPlane
     public ValueTask<TemplateTestResult> TestTemplateAsync(Principal by, string binding, TemplateTestRequest request, CancellationToken ct)
     {
         Call(nameof(TestTemplateAsync), by, binding);
-        return ValueTask.FromResult(new TemplateTestResult([]));
+        if (request is not null)
+        {
+            Tests.Enqueue(request);
+        }
+
+        return ValueTask.FromResult(TestResult?.Invoke(request!) ?? new TemplateTestResult([]));
     }
 
     /// <inheritdoc />
