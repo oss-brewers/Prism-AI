@@ -200,7 +200,7 @@ public sealed class RunPlaneTests
     }
 
     [Fact]
-    public async Task The_open_questions_of_the_workspaces_waiting_flows_are_listed_and_a_run_of_prism_agents_is_left_out()
+    public async Task The_open_questions_of_the_workspaces_waiting_flows_are_listed_and_a_run_of_prism_agents_and_a_wait_are_left_out()
     {
         // T11.2: the inbox's questions of flows, from the instances that wait for input and their unanswered requests.
         var requests = Substitute.For<IExternalRequestStore>();
@@ -213,6 +213,13 @@ public sealed class RunPlaneTests
             new ExternalRequestRecord { InstanceId = "i1", RequestId = "r2", TenantId = "acme", PortId = "input:ask", RequestJson = "{\"nodeId\":\"ask\",\"data\":{\"prompt\":\"Which order?\"}}", State = ExternalRequestState.Pending, CreatedAt = DateTimeOffset.UnixEpoch.AddSeconds(2) },
             new ExternalRequestRecord { InstanceId = "i1", RequestId = "r1", TenantId = "acme", PortId = "input:old", State = ExternalRequestState.Answered, CreatedAt = DateTimeOffset.UnixEpoch },
             new ExternalRequestRecord { InstanceId = "i1", RequestId = "r3", TenantId = "acme", PortId = "input:other", State = ExternalRequestState.Pending, CreatedAt = DateTimeOffset.UnixEpoch.AddSeconds(1) },
+
+            // A wait for a child run is the runtime's to answer, and no question to a person.
+            new ExternalRequestRecord
+            {
+                InstanceId = "i1", RequestId = "r4", TenantId = "acme", PortId = "wait:team", RequestJson = "{\"kind\":\"wait\",\"nodeId\":\"team\",\"data\":{\"wait\":\"child\"}}",
+                State = ExternalRequestState.Pending, CreatedAt = DateTimeOffset.UnixEpoch.AddSeconds(3),
+            },
         ]);
 
         var listed = await plane.ListRequestsAsync(Ana, new ApprovalQuery(), Ct);

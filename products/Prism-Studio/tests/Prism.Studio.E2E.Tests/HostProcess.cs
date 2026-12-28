@@ -27,12 +27,20 @@ public sealed class HostProcess : IAsyncDisposable
 
     public bool HasExited => _process.HasExited;
 
+    /// <summary>The folder the host runs from, with every assembly it may load.</summary>
+    public static string HostDirectory
+    {
+        get
+        {
+            var configuration = AppContext.BaseDirectory.Contains($"{Path.DirectorySeparatorChar}Release{Path.DirectorySeparatorChar}", StringComparison.Ordinal) ? "Release" : "Debug";
+            return Path.Combine(FindProductRoot(), "hosts", "Prism.Studio.Host", "bin", configuration, "net11.0");
+        }
+    }
+
     public static HostProcess Start(IReadOnlyDictionary<string, string> settings)
     {
         var port = FreePort();
-        var root = FindProductRoot();
-        var configuration = AppContext.BaseDirectory.Contains($"{Path.DirectorySeparatorChar}Release{Path.DirectorySeparatorChar}", StringComparison.Ordinal) ? "Release" : "Debug";
-        var dll = Path.Combine(root, "hosts", "Prism.Studio.Host", "bin", configuration, "net11.0", "Prism.Studio.Host.dll");
+        var dll = Path.Combine(HostDirectory, "Prism.Studio.Host.dll");
         var info = new ProcessStartInfo("dotnet", $"\"{dll}\"")
         {
             WorkingDirectory = Path.GetDirectoryName(dll)!,

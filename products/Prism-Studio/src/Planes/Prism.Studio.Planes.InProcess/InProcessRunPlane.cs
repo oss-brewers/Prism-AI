@@ -255,6 +255,17 @@ public sealed class InProcessRunPlane(WorkflowServices workflow, TimeProvider ti
             foreach (var request in (await requests.ListForInstanceAsync(instance.InstanceId, ct)).Where(r => r.State == ExternalRequestState.Pending))
             {
                 var asked = request.RequestJson is { } json ? JsonElement.Parse(json) : default;
+
+                // Only a question to a person: a wait for a child run, a time or an event is answered by the runtime, and an approval is the
+                // approval store's.
+                var kind = asked.ValueKind == JsonValueKind.Object && asked.TryGetProperty("kind", out var k) && k.ValueKind == JsonValueKind.String
+                    ? k.GetString()
+                    : request.PortId?.Split(':', 2)[0];
+                if (!string.Equals(kind, Prism.Studio.Nodes.NodeRequestKinds.Input, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
                 items.Add(new PendingItem(request.RequestId, PendingKind.Question, RunOf(instance), Name)
                 {
                     NodeId = asked.ValueKind == JsonValueKind.Object && asked.TryGetProperty("nodeId", out var node) && node.ValueKind == JsonValueKind.String
