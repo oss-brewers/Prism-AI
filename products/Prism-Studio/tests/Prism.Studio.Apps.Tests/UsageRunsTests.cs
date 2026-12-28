@@ -9,7 +9,7 @@ namespace Prism.Studio.Apps.Tests;
 
 /// <summary>T11.3: the links of the runs the gateway's ledger names, read a page of runs at a time for usage by app and by design: each run's app,
 /// design and the version it ran (the published version's number, or the live version the link recorded), and whether it was a test; a run
-/// without a link, or another workspace's, is left out.</summary>
+/// without a link, or another workspace's, is left out; a child run without a link counts under the run that started it.</summary>
 [Collection(PostgreSqlCollection.Name)]
 [Trait("Category", "Component")]
 public sealed class UsageRunsTests(PostgreSqlFixture postgres) : IAsyncLifetime
@@ -84,6 +84,37 @@ public sealed class UsageRunsTests(PostgreSqlFixture postgres) : IAsyncLifetime
             .Should().Be((chat.Id, "support-chat", "Support chat", _triage, "triage", "Triage", 4, RunMode.Live));
         found["run_live"].Version.Should().Be(2, "the live version the link recorded when no published version is named");
         (found["run_test"].App, found["run_test"].Version, found["run_test"].Mode).Should().Be((null, null, RunMode.Test));
+    }
+
+    [Fact]
+    public async Task A_child_run_without_a_link_counts_under_the_run_that_started_it__however_deep__and_a_record_is_kept_once()
+    {
+        var apps = new PostgreSqlAppStore(_source);
+        var chat = App.Create(Guid.CreateVersion7(), Make.Acme, _solution, _triage, DesignKind.Agent, "team-chat", "Team chat", AppKind.Chat, Guid.CreateVersion7(), DateTimeOffset.UtcNow).Value;
+        await apps.AddAsync(chat, Ct);
+        var links = new PostgreSqlRunLinkStore(_source, TimeProvider.System);
+        await links.BeginAsync(Link(chat, _triage, "run_team", version: _v4), null, null, Ct);
+        await links.BeginAsync(Link(null, _triage, "run_tried", mode: RunMode.Test), null, null, Ct);
+        var children = new PostgreSqlRunChildren(_source, TimeProvider.System);
+        await children.RecordAsync(Make.Acme, new RunId("run_team"), "run_member", Ct);
+        await children.RecordAsync(Make.Acme, new RunId("run_team"), "run_member", Ct);
+        await children.RecordAsync(Make.Acme, new RunId("run_member"), "run_helper", Ct);
+        await children.RecordAsync(Make.Acme, new RunId("run_tried"), "run_tried_member", Ct);
+        await children.RecordAsync(Make.Acme, new RunId("run_team"), "run_team", Ct);
+        await children.RecordAsync(Make.Globex, new RunId("run_elsewhere"), "run_stray", Ct);
+
+        var found = await new PostgreSqlUsageRuns(_source).FindAsync(Make.Acme, ["run_team", "run_member", "run_helper", "run_tried_member", "run_stray", "run_orphan"], Ct);
+
+        found.Keys.Should().BeEquivalentTo(["run_team", "run_member", "run_helper", "run_tried_member"], "a run with neither a link nor a parent, and another workspace's, is left out");
+        foreach (var child in new[] { "run_member", "run_helper" })
+        {
+            (found[child].Run, found[child].App, found[child].Design, found[child].Version, found[child].Mode).Should().Be((child, chat.Id, _triage, 4, RunMode.Live));
+        }
+
+        found["run_tried_member"].Mode.Should().Be(RunMode.Test, "a test's member is part of the test");
+        await using var tx = await _source.BeginForAsync(Make.Acme, Ct);
+        await using var count = tx.Command("SELECT count(*) FROM prism_studio.run_children");
+        ((long)(await count.ExecuteScalarAsync(Ct))!).Should().Be(3, "a repeat and a run as its own child record nothing");
     }
 
     [Fact]

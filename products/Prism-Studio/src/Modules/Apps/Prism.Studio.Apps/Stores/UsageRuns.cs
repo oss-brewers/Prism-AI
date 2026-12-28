@@ -3,7 +3,8 @@ using Prism.Studio.Stores.PostgreSql;
 namespace Prism.Studio.Apps.Stores;
 
 /// <summary>The links of the runs the gateway's ledger names (T11.3), with their app's and design's slugs and names and the version run, under the
-/// workspace's row-level security. A page of runs is one query, on the primary key of each partition of <c>run_links</c>.</summary>
+/// workspace's row-level security. A page of runs is one query, on the primary key of each partition of <c>run_links</c>; a child run without a
+/// link of its own is found through <c>run_children</c> under the run that started it.</summary>
 public sealed class PostgreSqlUsageRuns(StudioDataSource source) : IUsageRuns
 {
     /// <inheritdoc />
@@ -19,13 +20,23 @@ public sealed class PostgreSqlUsageRuns(StudioDataSource source) : IUsageRuns
         }
 
         await using var tx = await source.BeginForAsync(workspace, ct);
+
+        // A run with a link of its own; else a child run (a team's member, a flow's agent node), counted under the nearest run above it that
+        // has one (T11.3: run_children, at most eight levels up).
         await using var read = tx.Command("""
-            SELECT l.run_id, l.app_id, a.slug, a.name, l.design_id, d.slug, d.name, coalesce(v.number, l.version), l.mode
-              FROM prism_studio.run_links l
+            WITH RECURSIVE up (run, owner, depth) AS (
+                SELECT r, r, 0 FROM unnest(@runs::text[]) AS r
+                UNION ALL
+                SELECT up.run, c.run_id, up.depth + 1
+                  FROM up JOIN prism_studio.run_children c ON c.workspace_id = @w AND c.child_run_id = up.owner
+                 WHERE up.depth < 8)
+            SELECT DISTINCT ON (up.run) up.run, l.app_id, a.slug, a.name, l.design_id, d.slug, d.name, coalesce(v.number, l.version), l.mode
+              FROM up
+              JOIN prism_studio.run_links l ON l.workspace_id = @w AND l.run_id = up.owner
               LEFT JOIN prism_studio.apps a ON a.id = l.app_id
               LEFT JOIN prism_studio.designs d ON d.id = l.design_id
               LEFT JOIN prism_studio.design_versions v ON v.id = l.design_version_id
-             WHERE l.workspace_id = @w AND l.run_id = ANY(@runs)
+             ORDER BY up.run, up.depth
             """);
         read.Parameters.AddWithValue("w", workspace.Value);
         read.Parameters.AddWithValue("runs", wanted);

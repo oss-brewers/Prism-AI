@@ -69,7 +69,7 @@ public enum FollowOutcome
 /// failure, the session released and the link's final status and cost. Each row has an identifier made from the run and the event, so that a
 /// follower that is replaced writes each once.</summary>
 public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, TimeProvider time, Chat.IAfterTurn? afterTurn = null,
-    IEnumerable<IRunSignals>? signals = null, IEnumerable<IInboxSignals>? inbox = null)
+    IEnumerable<IRunSignals>? signals = null, IEnumerable<IInboxSignals>? inbox = null, Stores.IRunChildren? children = null)
 {
     private readonly IReadOnlyList<IRunSignals> _signals = [.. signals ?? []];
     private readonly IReadOnlyList<IInboxSignals> _inbox = [.. inbox ?? []];
@@ -88,6 +88,10 @@ public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, T
                 return false;
             case "citations":
                 state.Citations = item.Data.Clone();
+                return false;
+            case "agent.delegated" when children is not null && Text(item.Data, "childRunId") is { Length: > 0 } child:
+                // A team's member or a flow's agent node: its usage is counted under this run's app and design (T11.3).
+                await children.RecordAsync(run.Workspace, run.Run, child, ct);
                 return false;
             case "input.requested":
                 await NoticeAsync(run, item, Text(item.Data, "question") ?? "The agent asks a question.", ct);

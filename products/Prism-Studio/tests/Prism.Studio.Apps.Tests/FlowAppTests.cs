@@ -187,4 +187,19 @@ public sealed class ConversationVariableTests
         await sessions.Received(1).SetVariablesAsync(Make.Acme, session, Arg.Is<JsonElement>(v => v.GetProperty("kept").GetInt32() == 1 && v.GetProperty("order").GetString() == "A-7"),
             Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task A_delegation_the_follower_sees_records_the_child_run_under_the_run()
+    {
+        var children = Substitute.For<IRunChildren>();
+        var writer = new RunTurnWriter(Substitute.For<ISessionStore>(), Substitute.For<IRunLinkStore>(), TimeProvider.System, children: children);
+        var run = new FollowedRun(Make.Acme, new RunId("run_team"), Guid.NewGuid(), null);
+
+        (await writer.ApplyAsync(run, new StudioEvent("2.1", "agent.delegated", JsonSerializer.SerializeToElement(new { nodeId = "draft", childRunId = "run_member" })), new TurnState(), CancellationToken.None))
+            .Should().BeFalse();
+        await writer.ApplyAsync(run, new StudioEvent("2.2", "agent.delegated", JsonSerializer.SerializeToElement(new { nodeId = "draft" })), new TurnState(), CancellationToken.None);
+
+        await children.Received(1).RecordAsync(Make.Acme, new RunId("run_team"), "run_member", Arg.Any<CancellationToken>());
+        await children.ReceivedWithAnyArgs(1).RecordAsync(default!, default, default!, default);
+    }
 }
