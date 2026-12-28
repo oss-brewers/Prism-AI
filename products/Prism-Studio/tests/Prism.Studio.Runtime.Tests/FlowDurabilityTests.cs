@@ -52,30 +52,60 @@ public sealed class FlowDurabilityTests
     [Fact]
     public async Task A_host_stopped_after_any_superstep_loses_nothing_and_repeats_no_node()
     {
-        var record = new HoldFromSuperstep(int.MaxValue);
-        await using var baselineRig = await FlowRig.StartAsync([Flows.Artefact(Flow)], s => s.AddSingleton<IExecutorMiddleware>(record));
-        var baseline = await OutcomeAsync(baselineRig, await baselineRig.StartAsync("support--durable", "Dana", "run_durable_0"));
+        var (baseline, stops) = await BaselineAsync();
         baseline.Result.Should().Be("Hello Dana!");
         baseline.Completions.Values.Should().OnlyContain(n => n == 1);
         baseline.Supersteps.Should().BeGreaterThan(3);
 
         // The host is stopped after each superstep that runs an executor, but the last.
-        for (var stopAt = record.Seen.Min(); stopAt < record.Seen.Max(); stopAt++)
+        foreach (var stopAt in stops)
+        {
+            var resumed = await StoppedAndResumedAsync(stopAt);
+            resumed.Result.Should().Be(baseline.Result, $"stopped after superstep {stopAt}");
+            resumed.Completions.Should().BeEquivalentTo(baseline.Completions, $"each node completes once, stopped after superstep {stopAt}");
+        }
+    }
+
+    // The superstep an executor is told is the one Prism AI Workflow's runner last read from the engine's stream, which runs beside the
+    // executors: it can lag, as far as 0 for a whole run. A baseline whose executors were told too few supersteps is run again, and so is a
+    // stop whose instance ended before any executor was told a later superstep than the stop.
+    private const int Attempts = 3;
+
+    private static async Task<((string Result, Dictionary<string, int> Completions, int Supersteps) Outcome, int[] Stops)> BaselineAsync()
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            var record = new HoldFromSuperstep(int.MaxValue);
+            await using var rig = await FlowRig.StartAsync([Flows.Artefact(Flow)], s => s.AddSingleton<IExecutorMiddleware>(record));
+            var outcome = await OutcomeAsync(rig, await rig.StartAsync("support--durable", "Dana", $"run_durable_baseline_{attempt}"));
+            var told = record.Seen.Distinct().Order().ToArray();
+            if (told.Length > 3 || attempt == Attempts)
+            {
+                told.Length.Should().BeGreaterThan(3, "the executors are told the supersteps they run in");
+                return (outcome, told[..^1]);
+            }
+        }
+    }
+
+    private static async Task<(string Result, Dictionary<string, int> Completions, int Supersteps)> StoppedAndResumedAsync(int stopAt)
+    {
+        for (var attempt = 1; ; attempt++)
         {
             var hold = new HoldFromSuperstep(stopAt);
             await using var rig = new FlowRig([Flows.Artefact(Flow)], s => s.AddSingleton<IExecutorMiddleware>(hold));
             await rig.StartProcessAsync("a");
-            var instance = await rig.StartAsync("support--durable", "Dana", $"run_durable_{stopAt}");
-            var reached = await Task.WhenAny(hold.Reached.Task, rig.EndedAsync(instance));
-            reached.Should().BeSameAs(hold.Reached.Task, $"superstep {stopAt + 1} runs an executor");
-            await rig.StopProcessAsync();
+            var instance = await rig.StartAsync("support--durable", "Dana", $"run_durable_{stopAt}_{attempt}");
+            var ended = rig.EndedAsync(instance);
+            if (await Task.WhenAny(hold.Reached.Task, ended) == ended)
+            {
+                attempt.Should().BeLessThan(Attempts, $"an executor after superstep {stopAt} is held (told {string.Join(",", hold.Seen.Order())})");
+                continue;
+            }
 
+            await rig.StopProcessAsync();
             hold.Release();
             await rig.StartProcessAsync("b");
-            var resumed = await OutcomeAsync(rig, instance);
-
-            resumed.Result.Should().Be(baseline.Result, $"stopped after superstep {stopAt}");
-            resumed.Completions.Should().BeEquivalentTo(baseline.Completions, $"each node completes once, stopped after superstep {stopAt}");
+            return await OutcomeAsync(rig, instance);
         }
     }
 

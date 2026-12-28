@@ -140,6 +140,7 @@ internal sealed class FlowRig(PublishedArtefact[] artefacts, Action<IServiceColl
             o.Retry.BackoffBaseSeconds = 0.05;
             o.Retry.BackoffCapSeconds = 0.2;
             o.Approvals.SweepIntervalSeconds = 1;
+            o.Drain.GraceSeconds = 1;
         });
         services.AddSingleton<IRuntimeTimerStore>(Timers);
         services.AddPrismStudioRuntime(r =>
