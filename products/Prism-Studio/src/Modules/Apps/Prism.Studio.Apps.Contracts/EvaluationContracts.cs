@@ -157,3 +157,10 @@ public interface IRunCaseSources
     /// <summary>The run's input and what it did.</summary>
     ValueTask<RunCaseSource?> FindAsync(Principal by, RunId run, CancellationToken ct);
 }
+
+/// <summary>The apps whose live version an evaluation set gates (T11.5): a set an app's gate names is not deleted, since the gate would stay shut.</summary>
+public interface IEvaluationGateUsers
+{
+    /// <summary>The slugs of the workspace's apps whose gate names the set, in order.</summary>
+    ValueTask<IReadOnlyList<string>> AppsGatedByAsync(WorkspaceId workspace, Guid set, CancellationToken ct);
+}

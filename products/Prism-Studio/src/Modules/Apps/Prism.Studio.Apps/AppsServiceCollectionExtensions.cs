@@ -77,6 +77,7 @@ public static class AppsServiceCollectionExtensions
         // The runs the gateway's ledger names, for usage by app and by design (T11.3).
         services.TryAddSingleton<IUsageRuns, Stores.PostgreSqlUsageRuns>();
         services.TryAddSingleton<Stores.IRunChildren, Stores.PostgreSqlRunChildren>();
+        services.TryAddSingleton<IEvaluationGateUsers, Stores.PostgreSqlEvaluationGateUsers>();
 
         // The runner as the Channels module uses it (T9.6).
         services.TryAddSingleton<IChannelRuns, Running.ChannelRuns>();

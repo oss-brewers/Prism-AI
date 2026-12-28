@@ -21,7 +21,7 @@ namespace Prism.Studio.Operate.Evaluation;
 /// starts runs; the content of runs, their answers, is shown to those who may read it.
 /// </summary>
 public sealed partial class EvaluationService(EvaluationStore store, IWorkspaceContext context, IDesignDrafts designs, IDesignVersions versions, IJobQueue jobs,
-    IStudioAuditor audit, TimeProvider time, IDraftTests? tests = null, IRunCaseSources? runs = null)
+    IStudioAuditor audit, TimeProvider time, IDraftTests? tests = null, IRunCaseSources? runs = null, IEvaluationGateUsers? gates = null)
 {
     /// <summary>The audit action of a new set.</summary>
     public const string SetCreatedAction = "studio.evaluation.set_created";
@@ -178,13 +178,22 @@ public sealed partial class EvaluationService(EvaluationStore store, IWorkspaceC
         return View(row);
     }
 
-    /// <summary>Deletes a set with its cases and runs. An app's gate that names it stays shut until the gate is changed.</summary>
+    /// <summary>Deletes a set with its cases and runs; refused while an app's gate names it, since the gate would stay shut
+    /// (<c>studio.evaluation.set_in_use</c>, naming the apps).</summary>
     public async Task<Result<bool>> DeleteSetAsync(string set, CancellationToken ct)
     {
         var found = await FindAsync(set, Permission.RunTests, ct);
         if (!found.IsSuccess)
         {
             return found.Error!;
+        }
+
+        if (gates is not null && await gates.AppsGatedByAsync(context.RequireWorkspace(), found.Value!.Id, ct) is { Count: > 0 } apps)
+        {
+            return new Error("studio.evaluation.set_in_use", $"The set gates the live version of {string.Join(", ", apps)}: take it out of their gates first.", ErrorKind.Conflict)
+            {
+                Details = new Dictionary<string, string> { ["apps"] = string.Join(",", apps) },
+            };
         }
 
         await store.DeleteSetAsync(context.RequireWorkspace(), found.Value!.Id, ct);

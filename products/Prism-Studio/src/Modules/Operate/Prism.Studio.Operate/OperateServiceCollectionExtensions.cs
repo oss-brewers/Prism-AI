@@ -30,6 +30,7 @@ public static class OperateServiceCollectionExtensions
         services.AddEndpointModule<NotificationEndpoints>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService, InboxMailWorker>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Workspaces.IPrivacyParticipant, InboxPrivacy>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Workspaces.IRetentionParticipant, Evaluation.EvaluationRetention>());
         services.TryAddSingleton<AuditExportStore>();
         services.TryAddSingleton<AuditTrailService>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IOperationSource, AuditExportOperations>());
@@ -49,7 +50,7 @@ public static class OperateServiceCollectionExtensions
         services.TryAddScoped(sp => new EvaluationService(sp.GetRequiredService<EvaluationStore>(), sp.GetRequiredService<Workspaces.IWorkspaceContext>(),
             sp.GetRequiredService<Design.IDesignDrafts>(), sp.GetRequiredService<Design.IDesignVersions>(), sp.GetRequiredService<Infrastructure.Jobs.IJobQueue>(),
             sp.GetRequiredService<Infrastructure.Audit.IStudioAuditor>(), sp.GetRequiredService<TimeProvider>(), sp.GetService<Publishing.IDraftTests>(),
-            sp.GetService<Apps.IRunCaseSources>()));
+            sp.GetService<Apps.IRunCaseSources>(), sp.GetService<Apps.IEvaluationGateUsers>()));
         services.AddEndpointModule<EvaluationEndpoints>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService, EvaluationWorker>());
         return services;

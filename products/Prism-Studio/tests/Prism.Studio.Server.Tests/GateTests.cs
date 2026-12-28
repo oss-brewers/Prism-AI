@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Prism.Studio.TestSupport;
 using static Prism.Studio.Server.Tests.WorkspaceRoutesTests;
 
@@ -77,6 +78,42 @@ public sealed class GateTests(PostgreSqlFixture postgres)
         (await LiveApp.AuditAsync(rig, "studio.app.gates_changed")).Should().ContainSingle();
         (await RecordsAsync(rig, "studio.evaluation.run_started")).Should().Be(2);
         (await RecordsAsync(rig, "studio.evaluation.set_created")).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_set_an_apps_gate_names_is_not_deleted__and_the_retention_keeps_the_latest_finished_run_of_each_version()
+    {
+        await using var rig = await ServerRig.CreateAsync(postgres);
+        var live = await LiveApp.CreateAsync(rig, versions: 3);
+        var set = await SetAsync(live);
+        (await live.Ada.SendAsync(HttpMethod.Patch, LiveApp.App, new { evaluationGates = new[] { set } })).Response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Three runs, all ended long ago: two against version 2 and one against version 3.
+        var older = await RunAsync(live, 2);
+        var newer = await RunAsync(live, 2);
+        var three = await RunAsync(live, 3);
+        await LiveApp.ExecuteAsync(rig, "UPDATE prism_studio.evaluation_runs SET started_at = now() - interval '100 days', finished_at = now() - interval '100 days' + (random() * interval '1 second')");
+        await LiveApp.ExecuteAsync(rig, $"UPDATE prism_studio.evaluation_runs SET finished_at = now() - interval '99 days' WHERE id = '{newer.GetProperty("id").GetString()}'");
+
+        var retention = rig.App.Services.GetServices<Workspaces.IRetentionParticipant>().Single(p => p.Name == "evaluation");
+        (await retention.ApplyAsync(ServerRig.Acme, new Workspaces.RetentionSettings(), DateTimeOffset.UtcNow, Ct)).Should().Be(0, "a workspace without a period for runs keeps them");
+        var removed = await retention.ApplyAsync(ServerRig.Acme, new Workspaces.RetentionSettings { RunsDays = 30 }, DateTimeOffset.UtcNow, Ct);
+
+        removed.Should().Be(1, "only the older run of version 2 is neither the latest of its version nor young enough");
+        (await LiveApp.CountAsync(rig, $"SELECT count(*) FROM prism_studio.evaluation_runs WHERE id = '{older.GetProperty("id").GetString()}'")).Should().Be(0);
+        (await LiveApp.CountAsync(rig, $"SELECT count(*) FROM prism_studio.evaluation_results WHERE run_id = '{older.GetProperty("id").GetString()}'")).Should().Be(0, "its results go with it");
+        (await LiveApp.CountAsync(rig, "SELECT count(*) FROM prism_studio.evaluation_runs")).Should().Be(2);
+        (await live.SetLiveAsync(3)).Response.StatusCode.Should().Be(HttpStatusCode.OK, "the gate still reads version 3's run");
+        three.GetProperty("state").GetString().Should().Be("passed");
+
+        // The gate names the set, so it is not deleted; once the gate no longer names it, it is.
+        var (refused, problem) = await live.Ada.SendAsync(HttpMethod.Delete, Set);
+        refused.StatusCode.Should().Be(HttpStatusCode.Conflict, problem.ToString());
+        problem.GetProperty("code").GetString().Should().Be("studio.evaluation.set_in_use");
+        problem.GetProperty("details").GetProperty("apps").GetString().Should().Be("desk");
+        (await live.Ada.SendAsync(HttpMethod.Patch, LiveApp.App, new { evaluationGates = Array.Empty<string>() })).Response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await live.Ada.SendAsync(HttpMethod.Delete, Set)).Response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await LiveApp.CountAsync(rig, "SELECT count(*) FROM prism_studio.evaluation_runs")).Should().Be(0, "a deleted set takes its runs with it");
     }
 
     [Fact]
