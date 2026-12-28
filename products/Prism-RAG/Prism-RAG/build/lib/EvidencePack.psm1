@@ -1,6 +1,6 @@
-# Helpers of the compliance evidence pack (WP-10.7): which linked tests the pack runs, what their reports say, and the
-# pack's own index and manifest. The target build/targets/evidence-pack.ps1 uses them; tests/build/evidence-pack.Tests.ps1
-# tests them.
+# Helpers of the compliance evidence pack (WP-10.7; C7.6): which linked tests the pack runs, what their reports say,
+# which of its files the tests wrote, and the pack's own index and manifest. The target build/targets/evidence-pack.ps1
+# uses them; tests/build/evidence-pack.Tests.ps1 tests them.
 
 Set-StrictMode -Version Latest
 
@@ -10,7 +10,6 @@ $script:RunnableTiers = @('Unit', 'Component', 'Integration', 'Security', 'Confo
 $script:TierTargets = @{
     E2E     = 'test-e2e'
     Release = 'test-release'
-    UI      = 'test-ui'
     Perf    = 'test-load'
     Load    = 'test-load'
     Soak    = 'test-soak'
@@ -124,6 +123,28 @@ function Format-ControlResult {
     return ($lines -join "`n") + "`n"
 }
 
+<#
+    The state of each file the pack's tests write: present; skipped, when no test of the class that writes it ran (every
+    one was skipped or it has no result), which the pack states as a part it cannot show; or missing, when the writer ran
+    and the file is not there, which is a failure. The writers are named by class; the results by class carry the full
+    name, so a writer matches the class of that name in any namespace.
+#>
+function Get-PackFileState {
+    param(
+        [Parameter(Mandatory)][string]$Pack,
+        [Parameter(Mandatory)][System.Collections.IDictionary]$Writers,
+        [Parameter(Mandatory)][hashtable]$ByClass
+    )
+
+    foreach ($file in $Writers.Keys) {
+        $writer = $Writers[$file]
+        $results = @($ByClass.Values | Where-Object { $_.Class -eq $writer -or $_.Class.EndsWith(".$writer") })
+        $ran = @($results | Where-Object { $_.Passed + $_.Failed -gt 0 }).Count -gt 0
+        $state = if (Test-Path -LiteralPath (Join-Path $Pack $file)) { 'present' } elseif ($ran) { 'missing' } else { 'skipped' }
+        [pscustomobject]@{ File = $file; Writer = $writer; State = $state }
+    }
+}
+
 <# The manifest of the pack: every file with its size and SHA-256, so that a copy can be checked against it. #>
 function New-EvidenceManifest {
     param([Parameter(Mandatory)][string]$Folder, [Parameter(Mandatory)][hashtable]$Release)
@@ -147,4 +168,4 @@ function New-EvidenceManifest {
     } | ConvertTo-Json -Depth 5
 }
 
-Export-ModuleMember -Function Group-LinkedTest, Read-TrxResult, Measure-ClassResult, Format-ControlResult, New-EvidenceManifest
+Export-ModuleMember -Function Group-LinkedTest, Read-TrxResult, Measure-ClassResult, Format-ControlResult, Get-PackFileState, New-EvidenceManifest

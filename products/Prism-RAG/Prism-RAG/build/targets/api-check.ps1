@@ -9,7 +9,7 @@ Write-Step 'Checking the public-API baselines'
 
 $projects = @(Get-ChildItem -LiteralPath (Join-Path $Context.SolutionRoot 'src') -Recurse -Filter '*.csproj' | Where-Object {
         $name = $_.BaseName
-        $name -in @('PrismRag.SharedKernel', 'PrismRag.Abstractions', 'PrismRag.Abstractions.Agents', 'PrismRag.Plugins.Sdk', 'PrismRag.Client') -or $name.EndsWith('.Contracts')
+        $name -in @('PrismRag.SharedKernel', 'PrismRag.Abstractions', 'PrismRag.Plugins.Sdk', 'PrismRag.Client') -or $name.EndsWith('.Contracts')
     })
 
 $problems = [System.Collections.Generic.List[string]]::new()

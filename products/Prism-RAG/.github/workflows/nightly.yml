@@ -26,7 +26,7 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
   NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
   # Four test projects at a time: the runner cannot start every test host at once (see ci.yml).
-  PRISMRAG_TEST_MODULES: '4'
+  PRISM_RAG_TEST_MODULES: '4'
 
 jobs:
   suite:
@@ -41,7 +41,6 @@ jobs:
           - conformance
           - e2e
           - chaos
-          - ui
           - eval
           - bench
     defaults:
@@ -53,8 +52,7 @@ jobs:
       - uses: actions/checkout@v4
 
 
-      # Toolchains the pipeline never uses; the images and test databases need their room (see ci.yml). The browsers
-      # stay: the browser matrix runs in the machine's own Chrome and Edge.
+      # Toolchains the pipeline never uses; the images and test databases need their room (see ci.yml).
       - name: Free disk space
         shell: bash
         working-directory: .
@@ -98,14 +96,6 @@ jobs:
       # The end-to-end tier builds and starts the images of both architectures (ImageTests).
       - uses: docker/setup-qemu-action@v3
         if: matrix.suite == 'e2e'
-
-      # Playwright refreshes every package source of the runner before it installs the libraries its browsers need. They
-      # come from Ubuntu; Microsoft's source answered 403 once, which failed the suite before a test ran (D-R1-87).
-      - name: Leave only Ubuntu's package sources
-        if: matrix.suite == 'ui'
-        shell: bash
-        working-directory: .
-        run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.* /etc/apt/sources.list.d/azure-cli.*
 
       - name: ci-nightly
         run: ./build.ps1 ci-nightly -Project ${{ matrix.suite }} -Configuration Release
@@ -175,22 +165,15 @@ jobs:
       matrix:
         project:
           - PrismRag.SharedKernel
-          - PrismRag.AI
-          - PrismRag.Identity
-          - PrismRag.Models
           - PrismRag.Knowledge
           - PrismRag.Ingestion
           - PrismRag.Compilation
           - PrismRag.Retrieval
-          - PrismRag.Conversations
-          - PrismRag.Agents
           - PrismRag.Memory
           - PrismRag.Connectors
-          - PrismRag.Channels
           - PrismRag.Platform
           - PrismRag.Plugins.Chunking
           - PrismRag.Plugins.Analysis.Standard
-          - PrismRag.Plugins.Nodes
     env:
       # The commit the changes are counted from.
       COVERAGE_BASE: ${{ needs.mutation-baseline.outputs.commit }}

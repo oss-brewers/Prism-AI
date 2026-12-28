@@ -1,6 +1,6 @@
 # Compliance evidence pack
 
-**Level:** Intermediate → Advanced · **Status:** Being rebuilt for the context layer. The target `./build.ps1 evidence-pack` exists, but its scripted compliance scenario and audit sample belonged to the platform's accounts and audit log, which left, and the checks of the controls mapping are skipped. Work package C7.6 rebuilds the pack; until then it cannot be assembled as described in its builder
+**Level:** Intermediate → Advanced · **Status:** Being rebuilt for the context layer. The target `./build.ps1 evidence-pack` collects what exists and lists in the pack's index what it cannot show: the audit sample left with the platform's accounts and audit log, no test writes the deletion check's reports yet, and the checks of the controls mapping and the data-flow inventory are skipped until work package C7.6 restores them
 
 ## In short
 
@@ -24,8 +24,8 @@ The pack is written to `artifacts/evidence-pack/<first 12 characters of the comm
 | Index | `README.md` | The commit, when the pack was built, the totals of the tests, what the pack does not show, and what failed | Kept |
 | Controls | `controls/controls-mapping.md`, `controls/results.md`, `controls/linked-tests.json` | The [controls mapping](controls-mapping.md), and for each control the result of each test it links on this commit | The mapping is rewritten for the context layer; its link checks (`EvidencePackBuildTests`) are skipped until C7.6 |
 | Data flows | `data-flow/data-flow-inventory.md`, `data-flow/data-flow-inventory.json`, `data-flow/egress-observed.json` | Every store and destination by data category, generated from the code (the [data-flow inventory](../operate/data-flow-inventory.md)), and the names and addresses a running API host reached during a journey through its public surfaces | Kept |
-| Audit | `audit/audit-sample.jsonl`, `audit/audit-verification.json` | The platform's audit log after a scripted scenario, with its hash chain verified | **Gone**: the scenario (`ComplianceScenarioTests`) signed users in, invited members and asked an assistant, and the hash-chained log was the platform's. Prism-RAG now writes audit records to the host's sink (`IKnowledgeAuditSink`); in the suite's host that is Prism-Agents' audit store, whose own evidence covers the chain. The builder still lists these files and must drop them (C7.6) |
-| Retention and deletion | `retention/deletion-reports.json` | The deletion check before and after a deletion | To be rewritten for a document, a dataset, an end user's memory and a tenant (`GET /rag/v1/admin/deletion-check`) |
+| Audit | `audit/audit-sample.jsonl`, `audit/audit-verification.json` | The platform's audit log after a scripted scenario, with its hash chain verified | **Gone**: the scenario (`ComplianceScenarioTests`) signed users in, invited members and asked an assistant, and the hash-chained log was the platform's. Prism-RAG now writes audit records to the host's sink (`IKnowledgeAuditSink`); in the suite's host that is Prism-Agents' audit store, whose own evidence covers the chain. The builder no longer expects these files, and the pack's index says why |
+| Retention and deletion | `retention/deletion-reports.json` | The deletion check before and after a deletion | To be rewritten for a document, a dataset, an end user's memory and a tenant (`GET /rag/v1/admin/deletion-check`); until a test writes them, the pack's index lists the part as not shown |
 | Security | `test-results/`, `security/scan.txt`, `security/scan-history.txt`, `security/sbom/`, `security/penetration-test-status.md`, `security/penetration-test-brief.md`, `security/threat-model-review.md` | The reports of the isolation, authorisation, access-list, SSRF, upload, injection and redaction tests; the dependency, licence and secret scans; the state of the penetration test; the [threat-model review](../architecture/threat-model-review.md) | Kept |
 | Manifest | `manifest.json` | Every file with its size and SHA-256, and the commit | Kept |
 
@@ -43,7 +43,8 @@ It needs what the component and security tiers need (Docker, for PostgreSQL in c
 
 1. builds the solution;
 2. runs `EvidencePackBuildTests` and `DataFlowInventoryTests`, which check the links of the controls mapping, generate
-   the data-flow inventory and write the list of linked tests;
+   the data-flow inventory and write the list of linked tests, and `EgressInventoryTests`, which records what a journey
+   reaches;
 3. runs the linked tests of every project, with `PRISM_RAG_EVIDENCE_DIR` set so that the tests that write files of the
    pack write them into it, and keeps each project's TRX report;
 4. writes `controls/results.md` from the reports;
@@ -51,9 +52,10 @@ It needs what the component and security tiers need (Docker, for PostgreSQL in c
 6. adds the penetration test's state and brief and the threat-model review;
 7. writes the index and the manifest.
 
-It fails, keeping the pack with the failures in its index, when a link is broken, a linked test fails or has no result,
-a file the tests write is missing, or a scan fails. As it stands it fails on the audit files, which no test writes any
-more.
+It fails, keeping the pack with the failures in its index, when a link is broken, a test it runs fails or a linked test
+has no result, a test that writes a file of the pack ran and the file is missing, or a scan fails. A file whose writing
+test was skipped, and the parts no test writes (the audit sample, the deletion reports), are listed in the index under
+*Not shown by this pack*, and do not fail it.
 
 Linked tests of tiers that need deployed images or a dedicated environment (`RestoreDrillTests`, `UpgradeTests` and
 `ImageTests`) are not run by the pack. `controls/results.md` names the target that runs each; attach that gate's reports
@@ -75,8 +77,8 @@ before building the pack: the report is copied into `security/` and the status c
   product gains a control; change a row when the tests that prove it move.
 - The [data-flow inventory](../operate/data-flow-inventory.md) is generated by `DataFlowInventoryTests`: a new port,
   plugin or setting that names an endpoint fails the test until it is placed.
-- `./build.ps1 release-check` lists the pack among the release's exit criteria, and asks the release manager to attest
-  that it was assembled on the release commit.
+- The pack is not one of the release criteria of version 1.0 that `./build.ps1 release-check` checks; build it on the
+  release commit for whoever assesses a deployment.
 
 ## Related
 

@@ -73,7 +73,7 @@ $targets = [ordered]@{
     'test-parity'      = @{ Does = 'Parity suite against the fixtures of the fixed point (C0.3)'; From = 'C0.3' }
     'test-release'     = @{ Does = 'The upgrade test and the restore drill on Compose deployments of the built images'; From = 'WP-9.12' }
     'test-build'       = @{ Does = 'Tests of these build scripts'; From = 'WP-0.2' }
-    'arch'             = @{ Does = 'Architecture tests and the framework probe'; From = 'WP-0.6' }
+    'arch'             = @{ Does = 'Architecture tests (dependency, convention and target rules, the carve-out)'; From = 'WP-0.6' }
     'openapi-check'    = @{ Does = 'Diff the generated OpenAPI description against openapi/v1.json'; From = 'WP-0.2' }
     'api-check'        = @{ Does = 'Verify the public-API baselines'; From = 'WP-0.2' }
     'coverage'         = @{ Does = 'Merge all coverage reports into one Cobertura file and an HTML report'; From = 'WP-0.2' }
@@ -85,11 +85,11 @@ $targets = [ordered]@{
     'provenance'       = @{ Does = 'Text in common with the reference implementation, whose code is never copied; build/provenance.json lists what is accepted'; From = 'WP-9.10' }
     'deps-check'       = @{ Does = 'Fail when a project outside build/PreviewAdapters.txt resolves a pre-release package'; From = 'WP-0.1' }
     'notices'          = @{ Does = 'Regenerate THIRD-PARTY-NOTICES.md from the lock files (-Check verifies it)'; From = 'WP-0.1' }
-    'status'           = @{ Does = 'Regenerate the summary of implementation/STATUS.md (-Check verifies it)'; From = 'WP-0.1' }
+    'status'           = @{ Does = 'Regenerate the summary of design/implementation/STATUS.md (-Check verifies it)'; From = 'WP-0.1' }
     'pack'             = @{ Does = 'Build the NuGet packages, the CLI tool and its self-contained binaries, and the npm package'; From = 'WP-0.7' }
     'python-client'    = @{ Does = 'Generate the Python client from openapi/v1.json and build its wheel (Docker, Python)'; From = 'WP-9.4' }
     'images'           = @{ Does = 'Build the container images of the Compose profiles into the local Docker'; From = 'WP-4.12' }
-    'release-check'    = @{ Does = 'Traceability, the exit criteria of the releases and the documentation links'; From = 'WP-4.12' }
+    'release-check'    = @{ Does = 'Traceability of the Must requirements, the release criteria of 1.0, pre-release dependencies and the documentation links'; From = 'C7.6' }
     'evidence-pack'    = @{ Does = 'Assemble the compliance evidence pack under artifacts/evidence-pack from the release commit (Docker)'; From = 'WP-10.7' }
     'release-notes'    = @{ Does = 'Write the release notes from the changes since the previous release tag'; From = 'WP-9.12' }
     'docs-build'       = @{ Does = 'Render the documentation site into artifacts/docs-site'; From = 'WP-9.12' }

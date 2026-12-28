@@ -12,22 +12,15 @@
       "branch": 90,
       "assemblies": [
         "PrismRag.SharedKernel",
-        "PrismRag.AI",
-        "PrismRag.Identity",
-        "Prism.Rag.Models",
         "PrismRag.Knowledge",
         "PrismRag.Ingestion",
         "PrismRag.Compilation",
-        "Prism.Rag.Retrieval",
-        "Prism.Rag.Conversations",
-        "Prism.Rag.Agents",
+        "PrismRag.Retrieval",
         "PrismRag.Memory",
         "PrismRag.Connectors",
-        "PrismRag.Channels",
         "PrismRag.Platform",
         "PrismRag.Plugins.Chunking",
-        "PrismRag.Plugins.Analysis.Standard",
-        "PrismRag.Plugins.Nodes"
+        "PrismRag.Plugins.Analysis.Standard"
       ],
       "excludeNamespaces": [
         "*.Infrastructure.Migrations*",
@@ -38,8 +31,7 @@
       "line": 95,
       "branch": 90,
       "assemblies": [
-        "PrismRag.Abstractions",
-        "PrismRag.Abstractions.Agents"
+        "PrismRag.Abstractions"
       ]
     },
     "plugins": {
@@ -68,7 +60,6 @@
     "assemblies": [
       "*.Tests",
       "PrismRag.ArchitectureTests",
-      "PrismRag.FrameworkProbe",
       "PrismRag.Testing.ApiHost",
       "PrismRag.Fixtures.*"
     ],
@@ -78,7 +69,6 @@
       "**/*.generated.cs",
       "**/obj/**",
       "**/Program.cs",
-      "**/AppHost.cs",
       "src/Clients/PrismRag.Client/Generated/**"
     ],
     "attributes": [
