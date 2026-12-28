@@ -44,12 +44,14 @@ public sealed class PrincipalMiddlewareTests
     }
 
     [Fact]
-    public async Task A_suspended_tenant__is_refused__and_an_active_one_passes()
+    public async Task A_suspended_tenant__is_refused_with_403__an_erasing_one_with_410__and_an_active_one_passes()
     {
-        var suspended = await RunAsync(Principal(_tenant.ToString(), _user.ToString()), new Tenants(active: false));
-        var active = await RunAsync(Principal(_tenant.ToString(), _user.ToString()), new Tenants(active: true));
+        var suspended = await RunAsync(Principal(_tenant.ToString(), _user.ToString()), new Tenants(TenantLifecycleState.Suspended));
+        var erasing = await RunAsync(Principal(_tenant.ToString(), _user.ToString()), new Tenants(TenantLifecycleState.Erasing));
+        var active = await RunAsync(Principal(_tenant.ToString(), _user.ToString()), new Tenants(TenantLifecycleState.Active));
 
         (suspended.Status, suspended.Passed, suspended.Code).Should().Be((StatusCodes.Status403Forbidden, false, AccessErrorCodes.TenantSuspended));
+        (erasing.Status, erasing.Passed, erasing.Code).Should().Be((StatusCodes.Status410Gone, false, AccessErrorCodes.TenantErasing));
         (active.Status, active.Passed).Should().Be((StatusCodes.Status200OK, true));
     }
 
@@ -86,7 +88,7 @@ public sealed class PrincipalMiddlewareTests
             ],
             "test"));
 
-    private static async Task<(int Status, bool Passed, string? Code)> RunAsync(ClaimsPrincipal user, IWorkspaceDirectory? tenants = null)
+    private static async Task<(int Status, bool Passed, string? Code)> RunAsync(ClaimsPrincipal user, ITenantDirectory? tenants = null)
     {
         var services = new ServiceCollection();
         services.AddOptions();
@@ -113,10 +115,12 @@ public sealed class PrincipalMiddlewareTests
         return (context.Response.StatusCode, passed, code);
     }
 
-    private sealed class Tenants(bool active) : IWorkspaceDirectory
+    private sealed class Tenants(TenantLifecycleState state) : ITenantDirectory
     {
         public Task<IReadOnlyList<TenantId>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<TenantId>>([]);
 
-        public Task<bool> IsActiveAsync(TenantId workspace, CancellationToken cancellationToken) => Task.FromResult(active);
+        public Task<bool> IsActiveAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(state == TenantLifecycleState.Active);
+
+        public Task<TenantLifecycleState> StateAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(state);
     }
 }

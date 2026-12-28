@@ -18,8 +18,8 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Platform.Application;
 
-/// <summary>The settings of workspace exports, under <c>Prism:Rag:Platform:Export</c>.</summary>
-internal sealed record WorkspaceExportOptions
+/// <summary>The settings of tenant exports, under <c>Prism:Rag:Platform:Export</c>.</summary>
+internal sealed record TenantExportOptions
 {
     public const string Section = "Prism:Rag:Platform:Export";
 
@@ -32,74 +32,74 @@ internal sealed record WorkspaceExportOptions
 /// <param name="ExpiresAt">When its download stops working.</param>
 /// <param name="SizeBytes">Its size.</param>
 /// <param name="Sections">The items of each section.</param>
-internal sealed record WorkspaceExportResult(string BlobKey, DateTimeOffset ExpiresAt, long SizeBytes, IReadOnlyDictionary<string, int> Sections);
+internal sealed record TenantExportResult(string BlobKey, DateTimeOffset ExpiresAt, long SizeBytes, IReadOnlyDictionary<string, int> Sections);
 
 /// <summary>The manifest at the root of an export archive.</summary>
-/// <param name="Format">Always <c>prismrag.workspace-export</c>.</param>
+/// <param name="Format">Always <c>prismrag.tenant-export</c>.</param>
 /// <param name="Version">The layout's version.</param>
-/// <param name="Workspace">The workspace exported.</param>
+/// <param name="Tenant">The tenant exported.</param>
 /// <param name="ExportedAt">When.</param>
 /// <param name="Sections">The items each section holds.</param>
-internal sealed record WorkspaceExportManifest(string Format, int Version, string Workspace, DateTimeOffset ExportedAt, IReadOnlyDictionary<string, int> Sections)
+internal sealed record TenantExportManifest(string Format, int Version, string Tenant, DateTimeOffset ExportedAt, IReadOnlyDictionary<string, int> Sections)
 {
-    public const string FormatName = "prismrag.workspace-export";
+    public const string FormatName = "prismrag.tenant-export";
 
     public const int CurrentVersion = 1;
 }
 
-/// <summary>The export of a workspace: one job on the ingestion workers' queue, in the workspace's scope.</summary>
-internal sealed record WorkspaceExportJob(TenantId Workspace, Guid Operation) : IJobPayload<WorkspaceExportJob>
+/// <summary>The export of a tenant (<c>tenant.export</c>): one job on the ingestion workers' queue, in the tenant's scope. A job that stops is tried again and writes the archive afresh.</summary>
+internal sealed record TenantExportJob(TenantId Tenant, Guid Operation) : IJobPayload<TenantExportJob>
 {
     public const string Queue = "ingestion";
 
-    public static string JobType => "platform.workspace_export";
+    public static string JobType => TenantErasure.ExportJobType;
 
-    public static WorkspaceExportJob FromEnvelope(JobEnvelope envelope)
+    public static TenantExportJob FromEnvelope(JobEnvelope envelope)
     {
         ArgumentNullException.ThrowIfNull(envelope);
-        return new WorkspaceExportJob(envelope.Workspace.GetValueOrDefault(), Guid.Parse(envelope.Routing["operation"]));
+        return new TenantExportJob(envelope.Workspace.GetValueOrDefault(), Guid.Parse(envelope.Routing["operation"]));
     }
 
-    public static JobEnvelope Envelope(TenantId workspace, Guid operation) => new()
+    public static JobEnvelope Envelope(TenantId tenant, Guid operation) => new()
     {
         JobId = operation.ToString("N"),
         Queue = Queue,
         JobType = JobType,
-        Workspace = workspace,
-        FairShareKey = workspace.ToString(),
+        Workspace = tenant,
+        FairShareKey = tenant.ToString(),
         Routing = new Dictionary<string, string>(StringComparer.Ordinal) { ["operation"] = operation.ToString() },
     };
 }
 
 /// <summary>
-/// Exports a workspace's configuration and content as a documented archive (NFR-PRIV-004): a request starts an operation
-/// and its job, which has every module's <see cref="IWorkspaceExportContributor"/> write its section into a ZIP archive
+/// Exports a tenant's configuration and content as a documented archive (NFR-PRIV-004): a request starts an operation
+/// and its job, which has every module's <see cref="ITenantExportContributor"/> write its section into a ZIP archive
 /// with a manifest, keeps the archive as a temporary blob, and records where it is and until when it may be downloaded.
-/// Only the workspace's owners and admins export it; the download stops working when its time is up.
+/// Only an operator exports it; the download stops working when its time is up.
 /// </summary>
-internal sealed class WorkspaceExportService(PlatformDbContext context, IJobScheduler jobs, IWorkspaceContext workspace, TimeProvider clock, IBlobStore? blobs = null)
+internal sealed class TenantExportService(PlatformDbContext context, IJobScheduler jobs, IWorkspaceContext workspace, TimeProvider clock, IBlobStore? blobs = null)
 {
     /// <summary>The kind of the operations of exports.</summary>
-    public const string OperationKind = "workspace.export";
+    public const string OperationKind = TenantErasure.ExportOperationKind;
 
-    public async Task<WorkspaceExportResponse> StartAsync(TenantId target, CancellationToken cancellationToken)
+    public async Task<TenantExportResponse> StartAsync(TenantId target, CancellationToken cancellationToken)
     {
         var id = new IdFactory(clock).NewGuid();
         var now = clock.GetUtcNow();
         context.Operations.Add(new Operation(id, OperationKind, target.ToString(), workspace.User, now));
-        jobs.Schedule(context, WorkspaceExportJob.Envelope(target, id));
+        jobs.Schedule(context, TenantExportJob.Envelope(target, id));
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return new WorkspaceExportResponse(id, "running", null, null, null, null, now);
+        return new TenantExportResponse(id, "running", null, null, null, null, now);
     }
 
-    public async Task<IReadOnlyList<WorkspaceExportResponse>> ListAsync(TenantId target, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<TenantExportResponse>> ListAsync(TenantId target, CancellationToken cancellationToken)
     {
         var rows = await context.Operations.AsNoTracking().Where(operation => operation.Kind == OperationKind)
             .OrderByDescending(operation => operation.CreatedAt).Take(20).ToListAsync(cancellationToken).ConfigureAwait(false);
         return [.. rows.Select(row => Response(target, row))];
     }
 
-    public async Task<Result<WorkspaceExportResponse>> GetAsync(TenantId target, Guid id, CancellationToken cancellationToken) =>
+    public async Task<Result<TenantExportResponse>> GetAsync(TenantId target, Guid id, CancellationToken cancellationToken) =>
         await FindAsync(id, cancellationToken).ConfigureAwait(false) is { } row ? Response(target, row) : NotFound();
 
     /// <summary>The archive, while its download works; an expired one is removed.</summary>
@@ -128,22 +128,22 @@ internal sealed class WorkspaceExportService(PlatformDbContext context, IJobSche
             return Expired();
         }
 
-        return (await blobs.OpenReadAsync(key, null, cancellationToken).ConfigureAwait(false), $"workspace-{target}-{row.CreatedAt.UtcDateTime:yyyyMMdd-HHmmss}.zip");
+        return (await blobs.OpenReadAsync(key, null, cancellationToken).ConfigureAwait(false), $"tenant-{target}-{row.CreatedAt.UtcDateTime:yyyyMMdd-HHmmss}.zip");
     }
 
     public static string DownloadPath(TenantId target, Guid id) => $"/api/v1/admin/tenants/{target}/exports/{id}/download";
 
-    public static WorkspaceExportResult? ResultOf(Operation row) =>
-        row.Result is { Length: > 0 } json ? JsonSerializer.Deserialize<WorkspaceExportResult>(json, JsonSerializerOptions.Web) : null;
+    public static TenantExportResult? ResultOf(Operation row) =>
+        row.Result is { Length: > 0 } json ? JsonSerializer.Deserialize<TenantExportResult>(json, JsonSerializerOptions.Web) : null;
 
-    private static Error NotFound() => Error.NotFound(DataLifecycleErrorCodes.ExportNotFound, "There is no export with this id in this workspace.");
+    private static Error NotFound() => Error.NotFound(DataLifecycleErrorCodes.ExportNotFound, "There is no export with this id in this tenant.");
 
     private static Error Expired() => Error.NotFound(DataLifecycleErrorCodes.ExportExpired, "The export's download has expired; ask for a new export.");
 
     private Task<Operation?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         context.Operations.AsNoTracking().SingleOrDefaultAsync(operation => operation.Id == id && operation.Kind == OperationKind, cancellationToken);
 
-    private WorkspaceExportResponse Response(TenantId target, Operation row)
+    private TenantExportResponse Response(TenantId target, Operation row)
     {
         var result = row.Status == OperationStatus.Succeeded ? ResultOf(row) : null;
         var expired = result is not null && clock.GetUtcNow() >= result.ExpiresAt;
@@ -153,12 +153,12 @@ internal sealed class WorkspaceExportService(PlatformDbContext context, IJobSche
             OperationStatus.Failed => "failed",
             _ => expired ? "expired" : "succeeded",
         };
-        return new WorkspaceExportResponse(row.Id, status, result is null || expired ? null : DownloadPath(target, row.Id), result?.ExpiresAt, result?.SizeBytes, result?.Sections, row.CreatedAt);
+        return new TenantExportResponse(row.Id, status, result is null || expired ? null : DownloadPath(target, row.Id), result?.ExpiresAt, result?.SizeBytes, result?.Sections, row.CreatedAt);
     }
 }
 
 /// <summary>Writes the sections of an export into a ZIP archive; a path is relative, with forward slashes and no parent step.</summary>
-internal sealed class ZipExportWriter(ZipArchive archive) : IWorkspaceExportWriter
+internal sealed class ZipExportWriter(ZipArchive archive) : ITenantExportWriter
 {
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
     private static readonly JsonSerializerOptions _lines = new(JsonSerializerDefaults.Web);
@@ -232,20 +232,20 @@ internal sealed class ZipExportWriter(ZipArchive archive) : IWorkspaceExportWrit
 }
 
 /// <summary>
-/// Writes a workspace's export (NFR-PRIV-004): the manifest and every contributor's section into a ZIP archive in a
-/// temporary file, then the archive into the blob store under the workspace's temporary prefix, and completes the
+/// Writes a tenant's export (NFR-PRIV-004): the manifest and every contributor's section into a ZIP archive in a
+/// temporary file, then the archive into the blob store under the tenant's temporary prefix, and completes the
 /// operation with where it is and until when it may be downloaded. A contributor that fails fails the export.
 /// </summary>
-internal sealed partial class WorkspaceExportJobHandler(
+internal sealed partial class TenantExportJobHandler(
     PlatformDbContext context,
-    IEnumerable<IWorkspaceExportContributor> contributors,
+    IEnumerable<ITenantExportContributor> contributors,
     IBlobStore blobs,
-    WorkspaceExportOptions options,
+    TenantExportOptions options,
     IServiceProvider services,
     TimeProvider clock,
-    ILogger<WorkspaceExportJobHandler> logger) : IJobHandler<WorkspaceExportJob>
+    ILogger<TenantExportJobHandler> logger) : IJobHandler<TenantExportJob>
 {
-    public async Task<JobOutcome> HandleAsync(WorkspaceExportJob payload, JobContext jobContext, CancellationToken cancellationToken)
+    public async Task<JobOutcome> HandleAsync(TenantExportJob payload, JobContext jobContext, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(payload);
         var operation = await context.Operations.SingleOrDefaultAsync(row => row.Id == payload.Operation, cancellationToken).ConfigureAwait(false);
@@ -266,14 +266,14 @@ internal sealed partial class WorkspaceExportJobHandler(
                 var step = 0;
                 foreach (var contributor in contributors.OrderBy(contributor => contributor.Section, StringComparer.Ordinal))
                 {
-                    sections[contributor.Section] = sections.GetValueOrDefault(contributor.Section) + await contributor.ExportAsync(payload.Workspace, writer, cancellationToken).ConfigureAwait(false);
+                    sections[contributor.Section] = sections.GetValueOrDefault(contributor.Section) + await contributor.ExportAsync(payload.Tenant, writer, cancellationToken).ConfigureAwait(false);
                     operation.Report(++step * 90 / Math.Max(1, contributors.Count()), $"Exported {contributor.Section}.", clock.GetUtcNow());
                 }
 
-                await writer.WriteJsonAsync("manifest.json", new WorkspaceExportManifest(WorkspaceExportManifest.FormatName, WorkspaceExportManifest.CurrentVersion, payload.Workspace.ToString(), clock.GetUtcNow(), sections), cancellationToken).ConfigureAwait(false);
+                await writer.WriteJsonAsync("manifest.json", new TenantExportManifest(TenantExportManifest.FormatName, TenantExportManifest.CurrentVersion, payload.Tenant.ToString(), clock.GetUtcNow(), sections), cancellationToken).ConfigureAwait(false);
             }
 
-            var key = BlobKey.Temporary(payload.Workspace, $"export-{payload.Operation:N}.zip");
+            var key = BlobKey.Temporary(payload.Tenant, $"export-{payload.Operation:N}.zip");
             BlobInfo stored;
             var upload = File.OpenRead(file);
             await using (upload.ConfigureAwait(false))
@@ -281,15 +281,15 @@ internal sealed partial class WorkspaceExportJobHandler(
                 stored = await blobs.PutAsync(key, upload, new BlobPutOptions { ContentType = "application/zip" }, cancellationToken).ConfigureAwait(false);
             }
 
-            var result = new WorkspaceExportResult(key.ToString(), clock.GetUtcNow() + options.DownloadLifetime, stored.Length, sections);
+            var result = new TenantExportResult(key.ToString(), clock.GetUtcNow() + options.DownloadLifetime, stored.Length, sections);
             operation.Complete(JsonSerializer.Serialize(result, JsonSerializerOptions.Web), clock.GetUtcNow());
             await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            await AuditTrail.AppendSuccessAsync(services, "workspace.exported", payload.Workspace, operation.CreatedBy, "workspace", payload.Workspace.ToString(), new Dictionary<string, string>(StringComparer.Ordinal) { ["operation"] = payload.Operation.ToString() }, cancellationToken).ConfigureAwait(false);
+            await AuditTrail.AppendSuccessAsync(services, "tenant.exported", payload.Tenant, operation.CreatedBy, "tenant", payload.Tenant.ToString(), new Dictionary<string, string>(StringComparer.Ordinal) { ["operation"] = payload.Operation.ToString() }, cancellationToken).ConfigureAwait(false);
             return JobOutcome.Completed;
         }
         catch (Exception exception) when (exception is IOException or InvalidOperationException or JsonException or DbUpdateException or Abstractions.Errors.PortException)
         {
-            LogFailed(logger, payload.Workspace, exception);
+            LogFailed(logger, payload.Tenant, exception);
             operation.Fail(Error.Unexpected("export.failed", "The export could not be written; ask for a new one."), clock.GetUtcNow());
             await context.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);
             return JobOutcome.Completed;
@@ -300,6 +300,6 @@ internal sealed partial class WorkspaceExportJobHandler(
         }
     }
 
-    [LoggerMessage(EventId = 1, Level = LogLevel.Error, Message = "The export of workspace {Workspace} failed.")]
-    private static partial void LogFailed(ILogger logger, TenantId workspace, Exception exception);
+    [LoggerMessage(EventId = 1, Level = LogLevel.Error, Message = "The export of tenant {Tenant} failed.")]
+    private static partial void LogFailed(ILogger logger, TenantId tenant, Exception exception);
 }

@@ -5,6 +5,7 @@ using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Functions;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Templates.Application;
 using PrismRag.Templates.Contracts;
 using PrismRag.Templates.Endpoints;
@@ -28,6 +29,8 @@ public static class TemplatesModule
         ArgumentNullException.ThrowIfNull(configuration);
         services.TryAddSingleton(TimeProvider.System);
         services.AddModuleDbContext<TemplatesDbContext>();
+        services.AddTenantRowEraser("templates", "skill_files", "skill_versions", "skills", "template_versions", "templates");
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Abstractions.Operations.ITenantExportContributor, TemplatesExportContributor>());
         services.AddPrismRagEndpointSecurity();
         services.TryAddSingleton<ResolvedTemplateCache>();
         services.AddPrismRagFunctions();

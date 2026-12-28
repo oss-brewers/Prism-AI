@@ -91,7 +91,8 @@ public sealed class PlatformWithoutDatabaseTests
     public async Task Quotas__admit_everything__and_show_every_quota_without_limits()
     {
         using var services = new ServiceCollection().BuildServiceProvider();
-        var quotas = new QuotaService(services.GetRequiredService<IServiceScopeFactory>(), new NoSettings(), [], TimeProvider.System, NullLogger<QuotaService>.Instance);
+        var scopes = services.GetRequiredService<IServiceScopeFactory>();
+        var quotas = new QuotaService(scopes, new NoSettings(), new TenantLimits(scopes, new NoSettings(), new TenantLimitsOptions(), TimeProvider.System), [], TimeProvider.System, NullLogger<QuotaService>.Instance);
         var workspace = TenantId.New();
 
         var admitted = await quotas.AdmitAsync(workspace, QuotaAdmissionPoint.Upload, new QuotaDemand(StorageBytes: long.MaxValue, Documents: 1), Cancellation);

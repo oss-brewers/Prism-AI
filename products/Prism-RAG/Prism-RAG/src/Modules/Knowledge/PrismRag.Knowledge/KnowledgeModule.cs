@@ -11,6 +11,7 @@ using PrismRag.Infrastructure.Resilience;
 using PrismRag.Knowledge.Application;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Endpoints;
+using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Infrastructure;
 
 namespace PrismRag.Knowledge;
@@ -110,13 +111,27 @@ public static class KnowledgeModule
         services.AddScoped<IResourceRefResolver, DatasetRefResolver>();
         services.AddScoped<IResourceRefResolver, DocumentRefResolver>();
         services.AddScoped<DocumentWorkspace>();
-        services.AddScoped<PrismRag.Abstractions.Operations.IWorkspaceDataEraser, KnowledgeIndexEraser>();
+        // A tenant's erasure (C6.5): the index records of its datasets, then its rows, the referring tables first.
+        services.AddScoped<PrismRag.Abstractions.Operations.ITenantDataEraser, KnowledgeIndexEraser>();
+        services.AddTenantRowEraser(
+            "knowledge",
+            "chunk_overrides",
+            "dataset_rows",
+            "dataset_templates",
+            "document_generations",
+            "documents",
+            "files",
+            "folders",
+            "quarantined_uploads",
+            "upload_sessions",
+            "blobs",
+            "datasets");
 
         // Quotas, deletion checks and export (WP-9.3): storage and documents measured, what a deletion left looked for,
-        // and the datasets of a workspace export.
+        // and the datasets of a tenant's export.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Operations.IQuotaMeasure, KnowledgeQuotaMeasure>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Abstractions.Operations.IDeletionProbe, KnowledgeDeletionProbe>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Abstractions.Operations.IWorkspaceExportContributor, KnowledgeExportContributor>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Abstractions.Operations.ITenantExportContributor, KnowledgeExportContributor>());
         services.AddEndpointModule<KnowledgeEndpointModule>();
         services.AddEndpointModule<FileEndpointModule>();
         return services;

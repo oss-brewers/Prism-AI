@@ -292,9 +292,13 @@ internal sealed class PrincipalMiddleware : IMiddleware
             return;
         }
 
-        if (context.RequestServices.GetService<IWorkspaceDirectory>() is { } tenants && !await tenants.IsActiveAsync(tenant, context.RequestAborted).ConfigureAwait(false))
+        var state = context.RequestServices.GetService<ITenantDirectory>() is { } tenants ? await tenants.StateAsync(tenant, context.RequestAborted).ConfigureAwait(false) : TenantLifecycleState.Active;
+        if (state != TenantLifecycleState.Active)
         {
-            await AccessSchemes.WriteProblemAsync(context, Error.Forbidden(AccessErrorCodes.TenantSuspended, "The tenant is suspended."), context.RequestAborted).ConfigureAwait(false);
+            var refusal = state == TenantLifecycleState.Erasing
+                ? Error.Gone(AccessErrorCodes.TenantErasing, "The tenant is being erased.")
+                : Error.Forbidden(AccessErrorCodes.TenantSuspended, "The tenant is suspended.");
+            await AccessSchemes.WriteProblemAsync(context, refusal, context.RequestAborted).ConfigureAwait(false);
             return;
         }
 

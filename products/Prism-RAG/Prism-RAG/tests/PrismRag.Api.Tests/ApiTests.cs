@@ -52,6 +52,7 @@ public sealed class ProblemDetailsTests
     [InlineData(ErrorKind.Unprocessable, 422)]
     [InlineData(ErrorKind.RateLimited, 429)]
     [InlineData(ErrorKind.NotImplemented, 501)]
+    [InlineData(ErrorKind.Gone, 410)]
     [InlineData(ErrorKind.DependencyFailed, 503)]
     [InlineData(ErrorKind.Unexpected, 500)]
     public void StatusCodeOf__each_kind_of_error__maps_to_its_status(ErrorKind kind, int expected)

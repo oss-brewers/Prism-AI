@@ -9,6 +9,7 @@ using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
 
 namespace PrismRag.Compilation;
@@ -31,6 +32,8 @@ public static class CompilationModule
         ArgumentNullException.ThrowIfNull(configuration);
         services.TryAddSingleton(TimeProvider.System);
         services.AddModuleDbContext<CompilationDbContext>();
+        services.AddTenantRowEraser("compilation", "artifact_edges", "artifacts", "compilation_cache", "compile_backlog", "compile_runs", "compilation_templates", "compilation_template_groups");
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Abstractions.Operations.ITenantExportContributor, CompilationExportContributor>());
         services.AddPrismRagDispatching();
         services.AddRequestHandlersFrom(typeof(CompilationModule).Assembly);
         services.AddPrismRagEndpointSecurity();

@@ -12,6 +12,7 @@ using PrismRag.Access.Endpoints;
 using PrismRag.Access.Infrastructure;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Tenancy;
 
 namespace PrismRag.Access;
 
@@ -44,7 +45,7 @@ public static class AccessModule
         services.AddScoped<IGrantLookup, GrantLookup>();
         services.AddScoped<ResourceGrantService>();
         services.AddScoped<ApiKeyService>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Operations.IWorkspaceDataEraser, AccessDataEraser>());
+        services.AddTenantRowEraser("access", "grants", "api_keys");
         services.AddScoped<GrantsAuthorizer>();
         services.AddScoped<IKnowledgeAuthorizer>(provider => provider.GetRequiredService<GrantsAuthorizer>());
         services.AddScoped<HttpPrincipalAccessor>();

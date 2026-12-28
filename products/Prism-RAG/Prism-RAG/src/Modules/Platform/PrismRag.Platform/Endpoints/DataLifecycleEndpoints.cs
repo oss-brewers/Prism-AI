@@ -1,5 +1,4 @@
 using PrismRag.Abstractions.Operations;
-using PrismRag.Abstractions.Access;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -13,7 +12,7 @@ namespace PrismRag.Platform.Endpoints;
 
 /// <summary>
 /// An operator's routes of a tenant (design 09, section 3; L10; C3.5), under <c>admin/tenants/{tenant}</c>: its name and
-/// state, its limits, its retention, its export and its erasure. Each acts in the tenant the route names, in its scope,
+/// state, its limits, its retention, its export and its erasure (C6.5). Each acts in the tenant the route names, in its scope,
 /// whatever tenant the operator's own credential names; the deletion check stays under <c>admin</c>.
 /// </summary>
 internal sealed class DataLifecycleEndpointModule : IEndpointModule
@@ -24,18 +23,20 @@ internal sealed class DataLifecycleEndpointModule : IEndpointModule
         tenants.MapGet("/{tenant}", GetTenantAsync).WithName("GetTenant").Produces<TenantResponse>().RequirePlatformAdmin("A tenant's name and state.");
         tenants.MapPut("/{tenant}", UpdateTenantAsync).WithName("UpdateTenant").Produces<TenantResponse>()
             .RequirePlatformAdmin("Names, suspends or resumes a tenant.").Audited("tenant.change", "tenant", "tenant");
-        tenants.MapPost("/{tenant}:erase", EraseTenantAsync).WithName("EraseTenant").Produces<TenantResponse>(StatusCodes.Status202Accepted)
-            .RequirePlatformAdmin("Erases a tenant's data.").Audited("tenant.erase", "tenant", "tenant");
-        tenants.MapGet("/{tenant}/limits", LimitsAsync).WithName("GetTenantLimits").Produces<WorkspaceQuotasResponse>().RequirePlatformAdmin("A tenant's limits and what it uses.");
-        tenants.MapPut("/{tenant}/limits/{kind}", SetLimitAsync).WithName("SetTenantLimit").Produces<WorkspaceQuotasResponse>()
+        tenants.MapPost("/{tenant}:erase", EraseTenantAsync).WithName("EraseTenant").Produces<OperationResponse>(StatusCodes.Status202Accepted)
+            .RequirePlatformAdmin("Erases a tenant's data, as an operation whose result is what was removed, by store and by module.").Audited("tenant.erase", "tenant", "tenant");
+        tenants.MapPut("/{tenant}/limits", ReplaceLimitsAsync).WithName("ReplaceTenantLimits").Produces<TenantQuotasResponse>()
+            .RequirePlatformAdmin("Replaces a tenant's own limits; a kind left out takes the defaults.").Audited("limits.change", "tenant", "tenant");
+        tenants.MapGet("/{tenant}/limits", LimitsAsync).WithName("GetTenantLimits").Produces<TenantQuotasResponse>().RequirePlatformAdmin("A tenant's limits and what it uses.");
+        tenants.MapPut("/{tenant}/limits/{kind}", SetLimitAsync).WithName("SetTenantLimit").Produces<TenantQuotasResponse>()
             .RequirePlatformAdmin("Sets a limit of a tenant.").Audited("quota.change", "quota", "kind");
         tenants.MapGet("/{tenant}/retention", RetentionAsync).WithName("GetTenantRetention").Produces<IReadOnlyList<RetentionSettingResponse>>().RequirePlatformAdmin("A tenant's retention periods.");
         tenants.MapPut("/{tenant}/retention/{category}", SetRetentionAsync).WithName("SetTenantRetention").Produces<IReadOnlyList<RetentionSettingResponse>>()
             .RequirePlatformAdmin("Sets a retention period of a tenant.").Audited("retention.change", "retention", "category");
-        tenants.MapPost("/{tenant}:export", StartExportAsync).WithName("ExportTenant").Produces<WorkspaceExportResponse>(StatusCodes.Status202Accepted)
+        tenants.MapPost("/{tenant}:export", StartExportAsync).WithName("ExportTenant").Produces<TenantExportResponse>(StatusCodes.Status202Accepted)
             .RequirePlatformAdmin("Exports a tenant's data.").Audited("tenant.export", "tenant", "tenant");
-        tenants.MapGet("/{tenant}/exports", ListExportsAsync).WithName("ListTenantExports").Produces<IReadOnlyList<WorkspaceExportResponse>>().RequirePlatformAdmin("A tenant's exports.");
-        tenants.MapGet("/{tenant}/exports/{exportId:guid}", GetExportAsync).WithName("GetTenantExport").Produces<WorkspaceExportResponse>().RequirePlatformAdmin("An export of a tenant.");
+        tenants.MapGet("/{tenant}/exports", ListExportsAsync).WithName("ListTenantExports").Produces<IReadOnlyList<TenantExportResponse>>().RequirePlatformAdmin("A tenant's exports.");
+        tenants.MapGet("/{tenant}/exports/{exportId:guid}", GetExportAsync).WithName("GetTenantExport").Produces<TenantExportResponse>().RequirePlatformAdmin("An export of a tenant.");
         tenants.MapGet("/{tenant}/exports/{exportId:guid}/download", DownloadExportAsync).WithName("DownloadTenantExport").Produces(StatusCodes.Status200OK, contentType: "application/zip")
             .RequirePlatformAdmin("Downloads an export of a tenant.").Audited("tenant.export_download", "tenant", "tenant");
 
@@ -51,10 +52,19 @@ internal sealed class DataLifecycleEndpointModule : IEndpointModule
     private static async Task<IResult> UpdateTenantAsync(string tenant, UpdateTenantRequest request, TenantAdministration tenants, HttpContext context) =>
         TenantId.TryParse(tenant, out var target) ? (await tenants.UpdateAsync(target, request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult() : Invalid(tenant);
 
-    private static async Task<IResult> EraseTenantAsync(string tenant, TenantAdministration tenants, IWorkspaceContext workspace, HttpContext context) =>
-        TenantId.TryParse(tenant, out var target)
-            ? Results.Accepted($"/api/v1/admin/tenants/{target}", await tenants.EraseAsync(target, workspace.User, context.RequestAborted).ConfigureAwait(false))
-            : Invalid(tenant);
+    private static async Task<IResult> EraseTenantAsync(string tenant, TenantAdministration tenants, HttpContext context)
+    {
+        if (!TenantId.TryParse(tenant, out var target))
+        {
+            return Invalid(tenant);
+        }
+
+        var started = await tenants.EraseAsync(target, context.RequestAborted).ConfigureAwait(false);
+        return started.IsFailure ? started.Error.ToProblem() : Results.Accepted($"/api/v1/operations/{started.Value.Id}", started.Value);
+    }
+
+    private static async Task<IResult> ReplaceLimitsAsync(string tenant, SetTenantLimitsRequest request, QuotaAdministration quotas, HttpContext context) =>
+        TenantId.TryParse(tenant, out var target) ? (await quotas.ReplaceAsync(target, request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult() : Invalid(tenant);
 
     private static async Task<IResult> LimitsAsync(string tenant, QuotaAdministration quotas, HttpContext context) =>
         TenantId.TryParse(tenant, out var target) ? Results.Ok(await quotas.GetAsync(target, context.RequestAborted).ConfigureAwait(false)) : Invalid(tenant);
@@ -106,7 +116,7 @@ internal sealed class DataLifecycleEndpointModule : IEndpointModule
         }
     }
 
-    private static async Task<IResult> StartExportAsync(string tenant, OperatorScope crossing, WorkspaceExportService exports, HttpContext context)
+    private static async Task<IResult> StartExportAsync(string tenant, OperatorScope crossing, TenantExportService exports, HttpContext context)
     {
         if (!TenantId.TryParse(tenant, out var target))
         {
@@ -120,7 +130,7 @@ internal sealed class DataLifecycleEndpointModule : IEndpointModule
         }
     }
 
-    private static async Task<IResult> ListExportsAsync(string tenant, OperatorScope crossing, WorkspaceExportService exports, HttpContext context)
+    private static async Task<IResult> ListExportsAsync(string tenant, OperatorScope crossing, TenantExportService exports, HttpContext context)
     {
         if (!TenantId.TryParse(tenant, out var target))
         {
@@ -133,7 +143,7 @@ internal sealed class DataLifecycleEndpointModule : IEndpointModule
         }
     }
 
-    private static async Task<IResult> GetExportAsync(string tenant, Guid exportId, OperatorScope crossing, WorkspaceExportService exports, HttpContext context)
+    private static async Task<IResult> GetExportAsync(string tenant, Guid exportId, OperatorScope crossing, TenantExportService exports, HttpContext context)
     {
         if (!TenantId.TryParse(tenant, out var target))
         {
@@ -146,7 +156,7 @@ internal sealed class DataLifecycleEndpointModule : IEndpointModule
         }
     }
 
-    private static async Task<IResult> DownloadExportAsync(string tenant, Guid exportId, OperatorScope crossing, WorkspaceExportService exports, HttpContext context)
+    private static async Task<IResult> DownloadExportAsync(string tenant, Guid exportId, OperatorScope crossing, TenantExportService exports, HttpContext context)
     {
         if (!TenantId.TryParse(tenant, out var target))
         {
@@ -160,11 +170,11 @@ internal sealed class DataLifecycleEndpointModule : IEndpointModule
         }
     }
 
-    private static async Task<IResult> CheckDeletionAsync(string kind, string id, string workspace, string? dataset, DeletionCompletenessChecker checker, HttpContext context)
+    private static async Task<IResult> CheckDeletionAsync(string kind, string id, string tenant, string? dataset, DeletionCompletenessChecker checker, HttpContext context)
     {
-        if (DeletionTargets.Parse(kind, id, workspace, dataset) is not { } target)
+        if (DeletionTargets.Parse(kind, id, tenant, dataset) is not { } target)
         {
-            return new ValidationError([new("kind", "Name a kind (document, dataset or workspace), the id of what was deleted and its tenant; a document may name its dataset.")], DataLifecycleErrorCodes.InvalidTarget).ToProblem();
+            return new ValidationError([new("kind", "Name a kind (document, dataset or tenant), the id of what was deleted and its tenant; a document may name its dataset.")], DataLifecycleErrorCodes.InvalidTarget).ToProblem();
         }
 
         return Results.Ok(await checker.CheckAsync(target, context.RequestAborted).ConfigureAwait(false));
@@ -174,9 +184,9 @@ internal sealed class DataLifecycleEndpointModule : IEndpointModule
 /// <summary>The target of a deletion check, from the API's ids.</summary>
 internal static class DeletionTargets
 {
-    public static DeletionTarget? Parse(string? kind, string? id, string? workspace, string? dataset)
+    public static DeletionTarget? Parse(string? kind, string? id, string? tenant, string? dataset)
     {
-        if (!TenantId.TryParse(workspace, out var owner))
+        if (!TenantId.TryParse(tenant, out var owner))
         {
             return null;
         }
@@ -186,7 +196,7 @@ internal static class DeletionTargets
         {
             "DOCUMENT" when DocumentId.TryParse(id, out var document) => new DeletionTarget(DeletionTargetKind.Document, owner, document.ToString(), document.Value, datasetHint?.Value),
             "DATASET" when DatasetId.TryParse(id, out var deleted) => new DeletionTarget(DeletionTargetKind.Dataset, owner, deleted.ToString(), deleted.Value),
-            "WORKSPACE" => new DeletionTarget(DeletionTargetKind.Workspace, owner, owner.ToString(), Guid.Empty),
+            "TENANT" or "WORKSPACE" => new DeletionTarget(DeletionTargetKind.Tenant, owner, owner.ToString(), Guid.Empty),
             _ => null,
         };
     }

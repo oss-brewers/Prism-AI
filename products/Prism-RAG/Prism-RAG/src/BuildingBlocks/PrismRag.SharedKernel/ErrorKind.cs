@@ -41,4 +41,7 @@ public enum ErrorKind
 
     /// <summary>Something the platform depends on failed or timed out.</summary>
     DependencyFailed = 11,
+
+    /// <summary>The resource is gone for good, such as a tenant that is being erased.</summary>
+    Gone = 12,
 }

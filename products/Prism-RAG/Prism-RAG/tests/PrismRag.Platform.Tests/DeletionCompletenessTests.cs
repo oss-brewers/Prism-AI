@@ -81,7 +81,7 @@ public sealed class DeletionCompletenessTests(PostgresFixture server) : IAsyncLi
         await DataLifecycleApi.ModelsAsync(owner, owner.Personal);
         var (elsewhere, _) = await DataLifecycleApi.DatasetAsync(owner, owner.Personal);
         var keptDocument = await IndexedAsync(owner, owner.Personal, elsewhere, "own.txt", "The personal tenant keeps its own notes on gardening.");
-        var before = await CheckAsync("workspace", team.ToString(), team);
+        var before = await CheckAsync("tenant", team.ToString(), team);
 
         (await _administrator.Browser.PostAsync($"/api/v1/admin/tenants/{team}:erase", null)).StatusCode.Should().Be(HttpStatusCode.Accepted);
         owner.Browser.Workspace = team;
@@ -91,11 +91,11 @@ public sealed class DeletionCompletenessTests(PostgresFixture server) : IAsyncLi
             "the erasure job removes the tenant's row when it ends",
             TimeSpan.FromMinutes(2),
             Cancellation);
-        var after = await CompleteAsync("workspace", team.ToString(), team);
+        var after = await CompleteAsync("tenant", team.ToString(), team);
         var other = await CheckAsync("document", keptDocument, owner.Personal, elsewhere);
 
         before.Complete.Should().BeFalse();
-        refused.StatusCode.Should().Be(HttpStatusCode.Forbidden, "an erasing tenant's credentials are refused");
+        refused.StatusCode.Should().Be(HttpStatusCode.Gone, "an erasing tenant's credentials are refused");
         after.Remnants.Should().BeEmpty(Describe(after));
         after.Complete.Should().BeTrue();
         (await _api.ScalarAsync("SELECT count(*) FROM api_keys WHERE tenant_id = @p0", team.Value)).Should().Be(0);
@@ -107,9 +107,9 @@ public sealed class DeletionCompletenessTests(PostgresFixture server) : IAsyncLi
     {
         var owner = await _api.SignUpAsync("Owner");
 
-        var refused = await owner.Browser.GetAsync($"/api/v1/admin/deletion-check?kind=workspace&id={owner.Personal}&workspace={owner.Personal}");
+        var refused = await owner.Browser.GetAsync($"/api/v1/admin/deletion-check?kind=tenant&id={owner.Personal}&tenant={owner.Personal}");
         var notTheirs = await owner.Browser.PostAsync($"/api/v1/admin/tenants/{owner.Personal}:erase", null);
-        var invalid = await DataLifecycleApi.ProblemAsync(await _administrator.Browser.GetAsync($"/api/v1/admin/deletion-check?kind=chunk&id=x&workspace={owner.Personal}"));
+        var invalid = await DataLifecycleApi.ProblemAsync(await _administrator.Browser.GetAsync($"/api/v1/admin/deletion-check?kind=chunk&id=x&tenant={owner.Personal}"));
 
         refused.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         notTheirs.StatusCode.Should().Be(HttpStatusCode.Forbidden, "only an operator erases a tenant, even their own");
@@ -118,7 +118,7 @@ public sealed class DeletionCompletenessTests(PostgresFixture server) : IAsyncLi
 
     private async Task<DeletionReportResponse> CheckAsync(string kind, string id, TenantId workspace, string? dataset = null) =>
         await DataLifecycleApi.ReadAsync<DeletionReportResponse>(await _administrator.Browser.GetAsync(
-            $"/api/v1/admin/deletion-check?kind={kind}&id={id}&workspace={workspace}{(dataset is null ? string.Empty : "&dataset=" + dataset)}"));
+            $"/api/v1/admin/deletion-check?kind={kind}&id={id}&tenant={workspace}{(dataset is null ? string.Empty : "&dataset=" + dataset)}"));
 
     // What a deletion derived goes in the background, through the deletion's events: the check is asked until it holds.
     private async Task<DeletionReportResponse> CompleteAsync(string kind, string id, TenantId workspace, string? dataset = null)

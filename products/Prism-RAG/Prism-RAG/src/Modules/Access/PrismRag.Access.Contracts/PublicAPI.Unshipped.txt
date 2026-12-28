@@ -85,6 +85,7 @@ const PrismRag.Access.Contracts.AccessErrorCodes.KeyRevoked = "access.key_revoke
 const PrismRag.Access.Contracts.AccessErrorCodes.NotFound = "access.not_found" -> string!
 const PrismRag.Access.Contracts.AccessErrorCodes.SubjectMissing = "access.subject_missing" -> string!
 const PrismRag.Access.Contracts.AccessErrorCodes.TenantMissing = "access.tenant_missing" -> string!
+const PrismRag.Access.Contracts.AccessErrorCodes.TenantErasing = "access.tenant_erasing" -> string!
 const PrismRag.Access.Contracts.AccessErrorCodes.TenantSuspended = "access.tenant_suspended" -> string!
 const PrismRag.Access.Contracts.AccessErrorCodes.TokenInvalid = "access.token_invalid" -> string!
 const PrismRag.Access.Contracts.AccessErrorCodes.TokenRequired = "access.token_required" -> string!

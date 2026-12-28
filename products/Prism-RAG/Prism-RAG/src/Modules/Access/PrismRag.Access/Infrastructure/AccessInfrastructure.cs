@@ -152,18 +152,3 @@ internal static class HostKeyRing
         return services;
     }
 }
-
-/// <summary>
-/// Removes an erased tenant's API keys (L09, section 9): a key is found before the tenant is known, so its table carries
-/// no tenant policy, and the row eraser, which deletes by the policy, does not reach it. Grants carry the policy.
-/// </summary>
-internal sealed class AccessDataEraser(IServiceScopeFactory scopes) : PrismRag.Abstractions.Operations.IWorkspaceDataEraser
-{
-    public string Name => "access.api_keys";
-
-    public async Task EraseAsync(PrismRag.SharedKernel.Ids.TenantId workspace, CancellationToken cancellationToken)
-    {
-        await using var scope = scopes.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<AccessDbContext>().ApiKeys.Where(key => key.TenantId == workspace).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-    }
-}

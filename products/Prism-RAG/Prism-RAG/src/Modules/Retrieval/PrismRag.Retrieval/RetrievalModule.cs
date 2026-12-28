@@ -6,6 +6,7 @@ using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Retrieval.Analysis;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.Retrieval.Pipeline;
@@ -49,6 +50,7 @@ public static class RetrievalModule
         services.TryAddScoped<QueryTagInference>();
         services.TryAddScoped<ISqlAnswerService, Sql.SqlAnswerService>();
         services.AddModuleDbContext<Evaluation.RetrievalDbContext>();
+        services.AddTenantRowEraser("retrieval", "evaluation_runs", "evaluation_sets", "saved_queries");
         services.AddScoped<Evaluation.EvaluationSets>();
 
         // The pipeline and the service (WP-4.3). A plugin's steps are its IRetrievalStep singletons.

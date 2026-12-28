@@ -32,15 +32,23 @@ internal sealed record QuotaWarningReached(TenantId TenantId, string Kind, long 
 /// The quotas of any workspace as a platform administrator reads and sets them (FR-ADM-007), whichever workspace the
 /// request acts in: in a system scope, which is audited, narrowed to the workspace by the quota service.
 /// </summary>
-internal sealed class QuotaAdministration(QuotaService quotas, SystemScope system)
+internal sealed class QuotaAdministration(QuotaService quotas, TenantLimits limits, SystemScope system)
 {
-    public async Task<WorkspaceQuotasResponse> GetAsync(TenantId workspace, CancellationToken cancellationToken)
+    /// <summary>Replaces a tenant's own limits (<c>PUT /admin/tenants/{tenant}/limits</c>), then answers them with what it uses.</summary>
+    public async Task<Result<TenantQuotasResponse>> ReplaceAsync(TenantId tenant, SetTenantLimitsRequest request, CancellationToken cancellationToken)
+    {
+        using var crossing = system.Begin($"platform administration: the limits of tenant {tenant}");
+        var set = await limits.ReplaceAsync(tenant, request, cancellationToken).ConfigureAwait(false);
+        return set.IsFailure ? set.Error : await quotas.GetAsync(tenant, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<TenantQuotasResponse> GetAsync(TenantId workspace, CancellationToken cancellationToken)
     {
         using var crossing = system.Begin($"platform administration: the quotas of workspace {workspace}");
         return await quotas.GetAsync(workspace, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<Result<WorkspaceQuotasResponse>> SetAsync(TenantId workspace, QuotaKind kind, SetQuotaRequest request, CancellationToken cancellationToken)
+    public async Task<Result<TenantQuotasResponse>> SetAsync(TenantId workspace, QuotaKind kind, SetQuotaRequest request, CancellationToken cancellationToken)
     {
         using var crossing = system.Begin($"platform administration: a quota of workspace {workspace}");
         var set = await quotas.SetAsync(workspace, kind, request, cancellationToken).ConfigureAwait(false);
@@ -53,7 +61,7 @@ internal sealed record EffectiveQuota(QuotaKind Kind, long? SoftLimit, long? Har
 
 /// <summary>
 /// The quotas of workspaces (FR-ADM-007; design document 07, section 6). A workspace's limits are its own where it has
-/// a row in <c>quotas</c>, else the platform's defaults (<see cref="QuotaSettings"/>), the soft limit a share of the hard
+/// a row in <c>quotas</c>, else the defaults of <see cref="TenantLimits"/> (<c>Prism:Rag:Limits</c>, then <see cref="QuotaSettings"/>), the soft limit a share of the hard
 /// one unless set. Pages and tokens are counted per calendar month (UTC) in <c>quota_usage</c>, from the usage the
 /// Models module records; storage, documents and concurrent runs are measured when asked, by the modules that keep them.
 /// New work is refused with <see cref="QuotaErrorCodes.Exceeded"/> once a quota the admission point checks is at its hard
@@ -65,6 +73,7 @@ internal sealed record EffectiveQuota(QuotaKind Kind, long? SoftLimit, long? Har
 internal sealed partial class QuotaService(
     IServiceScopeFactory scopes,
     ISettings settings,
+    TenantLimits limits,
     IEnumerable<IQuotaMeasure> measures,
     TimeProvider clock,
     ILogger<QuotaService> logger) : IQuotaService
@@ -111,7 +120,7 @@ internal sealed partial class QuotaService(
         return Result.Success();
     }
 
-    public async Task<WorkspaceQuotasResponse> GetAsync(TenantId workspace, CancellationToken cancellationToken)
+    public async Task<TenantQuotasResponse> GetAsync(TenantId workspace, CancellationToken cancellationToken)
     {
         var quotas = new List<QuotaResponse>();
         foreach (var kind in QuotaKinds.All)
@@ -122,7 +131,7 @@ internal sealed partial class QuotaService(
             quotas.Add(new QuotaResponse(QuotaKinds.Name(kind), used, quota.SoftLimit, quota.HardLimit, null, state, quota.Overridden));
         }
 
-        return new WorkspaceQuotasResponse(workspace, quotas);
+        return new TenantQuotasResponse(workspace, quotas);
     }
 
     /// <summary>Sets a workspace's own limits of a kind, or removes them when both are null.</summary>
@@ -162,7 +171,7 @@ internal sealed partial class QuotaService(
         return Result.Success();
     }
 
-    /// <summary>The limits in effect: the workspace's own, else the platform's defaults.</summary>
+    /// <summary>The limits in effect: the tenant's own, else the defaults of <see cref="TenantLimits"/>.</summary>
     public async Task<EffectiveQuota> EffectiveAsync(TenantId workspace, QuotaKind kind, CancellationToken cancellationToken)
     {
         QuotaLimit? own;
@@ -179,8 +188,7 @@ internal sealed partial class QuotaService(
             return new EffectiveQuota(kind, own.SoftLimit ?? Share(own.HardLimit, percent), own.HardLimit, true);
         }
 
-        var platform = await settings.GetAsync(QuotaSettings.DefaultFor(kind), null, cancellationToken).ConfigureAwait(false);
-        var hardLimit = platform > 0 ? platform : (long?)null;
+        var hardLimit = await limits.DefaultAsync(kind, cancellationToken).ConfigureAwait(false);
         return new EffectiveQuota(kind, Share(hardLimit, percent), hardLimit, false);
     }
 

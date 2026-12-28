@@ -94,6 +94,8 @@ PrismRag.Platform.Contracts.WebhookSubscriptionRequest.Name.get -> string!
 PrismRag.Platform.Contracts.WebhookSubscriptionRequest.Name.init -> void
 PrismRag.Platform.Contracts.WebhookSubscriptionRequest.WebhookSubscriptionRequest(string! Name, string! Address, System.Collections.Generic.IReadOnlyList<string!>! Events) -> void
 const PrismRag.Platform.Contracts.TenantErrorCodes.Erasing = "tenant.erasing" -> string!
+const PrismRag.Platform.Contracts.TenantErrorCodes.EraseIncomplete = "tenant.erase_incomplete" -> string!
+const PrismRag.Platform.Contracts.TenantErrorCodes.EraseOwnTenant = "tenant.erase_own" -> string!
 const PrismRag.Platform.Contracts.TenantErrorCodes.Invalid = "tenant.invalid" -> string!
 const PrismRag.Platform.Contracts.TenantErrorCodes.InvalidState = "tenant.invalid_state" -> string!
 const PrismRag.Platform.Contracts.TenantStates.Active = "active" -> string!

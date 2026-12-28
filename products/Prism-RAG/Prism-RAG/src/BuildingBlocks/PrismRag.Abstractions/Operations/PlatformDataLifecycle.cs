@@ -82,7 +82,7 @@ public static class RetentionPolicy
 
 /// <summary>
 /// Removes a module's data of one retention category past its period (FR-ADM-012). The Platform module's retention job
-/// asks each purger, on the scheduler role, which workspaces may have data older than the shortest period any workspace
+/// asks each purger, on the scheduler role, which tenants may have data older than the shortest period any tenant
 /// may set, and has it purge each in that workspace's own scope with the workspace's period.
 /// </summary>
 public interface IRetentionPurger
@@ -121,7 +121,7 @@ public sealed record SetRetentionRequest(int? Value);
 /// <param name="Removed">How many items went.</param>
 public sealed record RetentionPassLine(string Purger, string Category, int Removed);
 
-/// <summary>What a workspace's data can be deleted as (NFR-PRIV-003).</summary>
+/// <summary>What a tenant's data can be deleted as (NFR-PRIV-003).</summary>
 public enum DeletionTargetKind
 {
     /// <summary>A document of a dataset.</summary>
@@ -130,27 +130,28 @@ public enum DeletionTargetKind
     /// <summary>A dataset.</summary>
     Dataset = 1,
 
-    /// <summary>A whole workspace.</summary>
-    Workspace = 2,
+    /// <summary>A whole tenant (C6.5).</summary>
+    Tenant = 2,
 }
 
-/// <summary>Something deleted whose derived data should be gone: a document, a dataset or a workspace.</summary>
+/// <summary>Something deleted whose derived data should be gone: a document, a dataset or a tenant.</summary>
 /// <param name="Kind">What it was.</param>
-/// <param name="Workspace">Its workspace.</param>
-/// <param name="Id">Its id as the API writes it (<c>doc_…</c>, <c>ds_…</c>), or the workspace's.</param>
-/// <param name="Value">The id's value.</param>
+/// <param name="Tenant">Its tenant.</param>
+/// <param name="Id">Its id as the API writes it (<c>doc_…</c>, <c>ds_…</c>), or the tenant's.</param>
+/// <param name="Value">The id's value; empty for a tenant.</param>
 /// <param name="Dataset">The dataset a document was in, when known: where its index records were.</param>
-public sealed record DeletionTarget(DeletionTargetKind Kind, TenantId Workspace, string Id, Guid Value, Guid? Dataset = null);
+public sealed record DeletionTarget(DeletionTargetKind Kind, TenantId Tenant, string Id, Guid Value, Guid? Dataset = null);
 
 /// <summary>Derived data of a deleted thing that is still there.</summary>
-/// <param name="Store">Where: <c>database</c>, <c>index</c>, <c>blobs</c> or a module's own store.</param>
+/// <param name="Store">Where: <c>database</c>, <c>index</c>, <c>blobs</c>, <c>secrets</c> or a module's own store.</param>
 /// <param name="Location">What holds it: a table and column, a collection, a prefix.</param>
 /// <param name="Count">How many items.</param>
 public sealed record DeletionRemnant(string Store, string Location, long Count);
 
 /// <summary>
-/// Looks for what a module keeps of a deleted thing outside the database's tables, such as index records (NFR-PRIV-003).
-/// The deletion completeness checker of the Platform module asks every probe as well as the tables and the blob store.
+/// Looks for what a module or a store keeps of a deleted thing (NFR-PRIV-003): index records, memory records, secrets.
+/// The deletion completeness checker of the Platform module asks every probe as well as the database's tables and the
+/// blob store, and a tenant's erasure completes only when every probe reports nothing (L09, section 9).
 /// </summary>
 public interface IDeletionProbe
 {
@@ -162,17 +163,17 @@ public interface IDeletionProbe
 }
 
 /// <summary>The report of a deletion check.</summary>
-/// <param name="Kind"><c>document</c>, <c>dataset</c> or <c>workspace</c>.</param>
+/// <param name="Kind"><c>document</c>, <c>dataset</c> or <c>tenant</c>.</param>
 /// <param name="Id">What was checked.</param>
-/// <param name="Workspace">Its workspace.</param>
+/// <param name="Tenant">Its tenant.</param>
 /// <param name="Complete">True when nothing remains.</param>
 /// <param name="Remnants">What remains.</param>
 /// <param name="Checked">The stores looked in.</param>
 /// <param name="CheckedAt">When.</param>
-public sealed record DeletionReportResponse(string Kind, string Id, TenantId Workspace, bool Complete, IReadOnlyList<DeletionRemnant> Remnants, IReadOnlyList<string> Checked, DateTimeOffset CheckedAt);
+public sealed record DeletionReportResponse(string Kind, string Id, TenantId Tenant, bool Complete, IReadOnlyList<DeletionRemnant> Remnants, IReadOnlyList<string> Checked, DateTimeOffset CheckedAt);
 
-/// <summary>Where a workspace export writes (NFR-PRIV-004): files of the archive by their path.</summary>
-public interface IWorkspaceExportWriter
+/// <summary>Where a tenant's export writes (NFR-PRIV-004): files of the archive by their path.</summary>
+public interface ITenantExportWriter
 {
     /// <summary>Writes a value as an indented JSON file at the path.</summary>
     Task WriteJsonAsync(string path, object value, CancellationToken cancellationToken);
@@ -185,19 +186,19 @@ public interface IWorkspaceExportWriter
 }
 
 /// <summary>
-/// A module's part of a workspace export (NFR-PRIV-004): it writes its section of the archive under its own folder,
-/// in the workspace's scope, and never a secret: credentials, keys and tokens are named, never written.
+/// A module's part of a tenant's export (NFR-PRIV-004; L09, section 9): it writes its section of the archive under its
+/// own folder, in the tenant's scope, and never a secret: credentials, keys and tokens are named, never written.
 /// </summary>
-public interface IWorkspaceExportContributor
+public interface ITenantExportContributor
 {
     /// <summary>The section: the archive's folder it writes under, such as <c>datasets</c>.</summary>
     string Section { get; }
 
     /// <summary>Writes the section; answers how many items it wrote.</summary>
-    Task<int> ExportAsync(TenantId workspace, IWorkspaceExportWriter writer, CancellationToken cancellationToken);
+    Task<int> ExportAsync(TenantId tenant, ITenantExportWriter writer, CancellationToken cancellationToken);
 }
 
-/// <summary>A workspace export as it is followed: its operation and, once done, its download.</summary>
+/// <summary>A tenant's export as it is followed: its operation and, once done, its download.</summary>
 /// <param name="OperationId">The operation to follow at <c>/api/v1/operations/{id}</c>.</param>
 /// <param name="Status"><c>running</c>, <c>succeeded</c>, <c>failed</c> or <c>expired</c>.</param>
 /// <param name="DownloadPath">The path of the API the archive is downloaded from until it expires; null before it is ready and after.</param>
@@ -205,7 +206,7 @@ public interface IWorkspaceExportContributor
 /// <param name="SizeBytes">The archive's size, once ready.</param>
 /// <param name="Sections">The items each section holds, once ready.</param>
 /// <param name="CreatedAt">When it was asked for.</param>
-public sealed record WorkspaceExportResponse(Guid OperationId, string Status, string? DownloadPath, DateTimeOffset? ExpiresAt, long? SizeBytes, IReadOnlyDictionary<string, int>? Sections, DateTimeOffset CreatedAt);
+public sealed record TenantExportResponse(Guid OperationId, string Status, string? DownloadPath, DateTimeOffset? ExpiresAt, long? SizeBytes, IReadOnlyDictionary<string, int>? Sections, DateTimeOffset CreatedAt);
 
 /// <summary>The stable codes of the data lifecycle errors.</summary>
 public static class DataLifecycleErrorCodes
@@ -216,7 +217,7 @@ public static class DataLifecycleErrorCodes
     /// <summary>The category's retention is the platform's alone.</summary>
     public const string PlatformOnly = "retention.platform_only";
 
-    /// <summary>No export with this id exists in the workspace.</summary>
+    /// <summary>No export with this id exists in the tenant.</summary>
     public const string ExportNotFound = "export.not_found";
 
     /// <summary>The export's download has expired; ask for a new export.</summary>
@@ -225,23 +226,92 @@ public static class DataLifecycleErrorCodes
     /// <summary>The export has not finished yet.</summary>
     public const string ExportNotReady = "export.not_ready";
 
-    /// <summary>The kind of a deletion check is not <c>document</c>, <c>dataset</c> or <c>workspace</c>, or its id does not parse.</summary>
+    /// <summary>The kind of a deletion check is not <c>document</c>, <c>dataset</c> or <c>tenant</c>, or its id does not parse.</summary>
     public const string InvalidTarget = "deletion.invalid_target";
 }
 
-/// <summary>
-/// Removes what a module keeps of a deleted workspace outside its tables: the index records of its datasets and
-/// memories, by their scope. The workspace's deletion job (WP-9.1) runs every registered eraser before it removes the
-/// workspace's blobs by their prefix and its rows by <c>tenant_id</c> (design document 02, section 11).
-/// </summary>
-public interface IWorkspaceDataEraser
+/// <summary>Which store a <see cref="ITenantDataEraser"/> removes a tenant's data from, which decides when it runs.</summary>
+public enum TenantDataStore
 {
-    /// <summary>A name for the logs and the audit record.</summary>
+    /// <summary>The search store: index records, by the scopes the module's rows name. First, while the rows are there to read.</summary>
+    Index = 0,
+
+    /// <summary>The secret store: the secrets the module's rows refer to, deleted before their rows.</summary>
+    Secrets = 1,
+
+    /// <summary>The relational store: the module's rows, in the dependency order of the modules.</summary>
+    Rows = 2,
+}
+
+/// <summary>
+/// Removes what one module keeps of an erased tenant in one store (L09, section 9; C6.5): its index records, the secrets
+/// its rows refer to, or its rows. The erasure runs the index erasers, then the secret erasers, then removes the blobs
+/// under the tenant's prefix, then the row erasers module by module in <see cref="TenantErasure.ModuleOrder"/>, since
+/// no cascade from a tenant's row does it. Every eraser runs in a system scope narrowed to the tenant.
+/// </summary>
+public interface ITenantDataEraser
+{
+    /// <summary>A name for the logs, the operation's result and the audit record, such as <c>knowledge.index</c>.</summary>
     string Name { get; }
 
+    /// <summary>The module, by its name in <see cref="TenantErasure.ModuleOrder"/>.</summary>
+    string Module { get; }
+
+    /// <summary>The store it removes from.</summary>
+    TenantDataStore Store { get; }
+
     /// <summary>
-    /// Removes what the module keeps of the workspace outside its rows, in a system scope; the rows are still there to
-    /// read. It can run again after a failure, so it removes what is left and does not fail on what is gone.
+    /// Removes what the module keeps of the tenant in its store; how many items went. It can run again after a failure,
+    /// so it removes what is left and does not fail on what is gone: every delete is by tenant.
     /// </summary>
-    Task EraseAsync(TenantId workspace, CancellationToken cancellationToken);
+    Task<long> EraseAsync(TenantId tenant, CancellationToken cancellationToken);
 }
+
+/// <summary>The names of a tenant's erasure and export (L09, section 9; L11, the jobs).</summary>
+public static class TenantErasure
+{
+    /// <summary>The job that erases a tenant.</summary>
+    public const string EraseJobType = "tenant.erase";
+
+    /// <summary>The job that exports a tenant.</summary>
+    public const string ExportJobType = "tenant.export";
+
+    /// <summary>The kind of the operation of an erasure.</summary>
+    public const string EraseOperationKind = "tenant.erase";
+
+    /// <summary>The kind of the operation of an export.</summary>
+    public const string ExportOperationKind = "tenant.export";
+
+    /// <summary>The order the modules' rows are removed in: a module before those it refers to.</summary>
+    public static IReadOnlyList<string> ModuleOrder { get; } =
+        ["connectors", "memory", "retrieval", "compilation", "ingestion", "templates", "knowledge", "access", "platform"];
+
+    /// <summary>The wire name of a store.</summary>
+    public static string NameOf(TenantDataStore store) => store switch
+    {
+        TenantDataStore.Index => "index",
+        TenantDataStore.Secrets => "secrets",
+        _ => "database",
+    };
+
+    /// <summary>The position of a module in <see cref="ModuleOrder"/>; a module not named goes last.</summary>
+    public static int OrderOf(string module)
+    {
+        for (var index = 0; index < ModuleOrder.Count; index++)
+        {
+            if (string.Equals(ModuleOrder[index], module, StringComparison.Ordinal))
+            {
+                return index;
+            }
+        }
+
+        return ModuleOrder.Count;
+    }
+}
+
+/// <summary>What a tenant's erasure removed and where it stands: the result of its operation, written after each step.</summary>
+/// <param name="Steps">The steps done, by name, in order.</param>
+/// <param name="Stores">The items removed, by store: <c>index</c>, <c>secrets</c>, <c>blobs</c>, <c>database</c>.</param>
+/// <param name="Modules">The items removed, by eraser.</param>
+/// <param name="Remnants">What the probes found at the last check; empty once the erasure is complete.</param>
+public sealed record TenantErasureResult(IReadOnlyList<string> Steps, IReadOnlyDictionary<string, long> Stores, IReadOnlyDictionary<string, long> Modules, IReadOnlyList<DeletionRemnant> Remnants);

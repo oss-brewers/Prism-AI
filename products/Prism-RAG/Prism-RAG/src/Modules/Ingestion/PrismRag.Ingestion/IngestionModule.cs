@@ -7,6 +7,7 @@ using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.ParserHosting;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Ingestion.Application;
 using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Endpoints;
@@ -33,6 +34,7 @@ public static class IngestionModule
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Operations.IQuotaMeasure, IngestionQuotaMeasure>());
         services.AddModuleDbContext<IngestionDbContext>();
+        services.AddTenantRowEraser("ingestion", "ingestion_messages", "ingestion_stage_runs", "ingestion_runs", "embedding_cache", "enrichment_cache", "search_operations", "search_migrations");
         services.TryAddSingleton<IPipelineCatalog, BuiltInPipelineCatalog>();
 
         // The stages (C1.4, C3.2): the stage runner runs a dataset's stages with them.

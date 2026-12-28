@@ -39,15 +39,33 @@ public interface IAccessPrincipals
     Task<CallerAccess> CurrentAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>Where a tenant stands in its lifecycle (L02, section 8; L09, section 1).</summary>
+public enum TenantLifecycleState
+{
+    /// <summary>Its requests and jobs are served.</summary>
+    Active = 0,
+
+    /// <summary>An operator suspended it: its requests are refused with 403.</summary>
+    Suspended = 1,
+
+    /// <summary>It is being erased: its requests are refused with 410 and its queued jobs are dropped.</summary>
+    Erasing = 2,
+}
+
 /// <summary>
-/// The tenants Prism-RAG holds data for, for work of the scheduler that goes through each of them, such as the purge of
-/// temporary blobs past their retention. Moved from the Identity contracts (C3.4); C3.5's tenants table implements it.
+/// The tenants Prism-RAG holds data for, and where each stands: for the principal middleware, which refuses a suspended
+/// or erasing tenant's requests; for the job workers, which drop an erasing tenant's jobs; and for work of the scheduler
+/// that goes through each tenant, such as the purge of temporary blobs past their retention. C3.5's tenants table
+/// implements it.
 /// </summary>
-public interface IWorkspaceDirectory
+public interface ITenantDirectory
 {
     /// <summary>The ids of every tenant that is not being erased.</summary>
     Task<IReadOnlyList<TenantId>> ListAsync(CancellationToken cancellationToken);
 
-    /// <summary>Whether the tenant exists and is not being erased, so that work arriving late for it writes nothing more.</summary>
-    Task<bool> IsActiveAsync(TenantId workspace, CancellationToken cancellationToken);
+    /// <summary>Whether the tenant is active: neither suspended nor being erased, so that work arriving late for it writes nothing more.</summary>
+    Task<bool> IsActiveAsync(TenantId tenant, CancellationToken cancellationToken);
+
+    /// <summary>Where the tenant stands; a tenant without a row is active.</summary>
+    Task<TenantLifecycleState> StateAsync(TenantId tenant, CancellationToken cancellationToken);
 }

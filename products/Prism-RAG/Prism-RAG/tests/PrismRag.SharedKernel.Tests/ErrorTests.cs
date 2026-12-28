@@ -15,6 +15,7 @@ public class ErrorTests
         { Error.RateLimited, ErrorKind.RateLimited },
         { Error.NotImplemented, ErrorKind.NotImplemented },
         { Error.DependencyFailed, ErrorKind.DependencyFailed },
+        { Error.Gone, ErrorKind.Gone },
         { Error.Unexpected, ErrorKind.Unexpected },
     };
 

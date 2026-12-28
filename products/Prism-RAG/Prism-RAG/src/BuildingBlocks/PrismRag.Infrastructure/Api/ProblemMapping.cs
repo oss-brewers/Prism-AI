@@ -69,6 +69,7 @@ public static class ProblemMapping
             ErrorKind.Unprocessable => StatusCodes.Status422UnprocessableEntity,
             ErrorKind.RateLimited => StatusCodes.Status429TooManyRequests,
             ErrorKind.NotImplemented => StatusCodes.Status501NotImplemented,
+            ErrorKind.Gone => StatusCodes.Status410Gone,
 
             // A dependency that did not answer in time is a gateway timeout; any other failure of one is "unavailable".
             ErrorKind.DependencyFailed => error.Code.EndsWith(".timeout", StringComparison.Ordinal)
@@ -131,6 +132,7 @@ public static class ProblemMapping
         ErrorKind.Unprocessable => "The request cannot be carried out as it stands.",
         ErrorKind.RateLimited => "Too many requests.",
         ErrorKind.NotImplemented => "This is not supported.",
+        ErrorKind.Gone => "The resource is gone.",
         ErrorKind.DependencyFailed => "A service this request depends on is not available.",
         _ => UnexpectedTitle,
     };

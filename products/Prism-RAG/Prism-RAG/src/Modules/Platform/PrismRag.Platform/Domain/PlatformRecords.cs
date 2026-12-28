@@ -104,6 +104,16 @@ internal sealed class Operation : ITenantOwned
         }
     }
 
+    /// <summary>Records progress with the result so far, which an operation that resumes reads back; an operation that has ended does not move again.</summary>
+    public void Record(string? result, int percent, string? message, DateTimeOffset now)
+    {
+        if (Status == OperationStatus.Running)
+        {
+            Result = result;
+            Report(percent, message, now);
+        }
+    }
+
     public void Complete(string? result, DateTimeOffset now)
     {
         if (Status == OperationStatus.Running)

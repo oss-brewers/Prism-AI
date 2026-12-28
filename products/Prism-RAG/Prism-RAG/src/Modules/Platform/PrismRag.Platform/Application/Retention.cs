@@ -125,7 +125,7 @@ internal sealed partial class RetentionJobs(
 /// Removes temporary blobs past their retention (design document 02, section 11): those under each workspace's
 /// <c>tmp</c> prefix last written before the workspace's period, such as the parts of an abandoned resumable upload.
 /// </summary>
-internal sealed class TemporaryBlobPurger(IBlobStore? blobs = null, IWorkspaceDirectory? workspaces = null) : IRetentionPurger
+internal sealed class TemporaryBlobPurger(IBlobStore? blobs = null, ITenantDirectory? workspaces = null) : IRetentionPurger
 {
     public RetentionCategory Category => RetentionCategory.TemporaryBlobs;
 

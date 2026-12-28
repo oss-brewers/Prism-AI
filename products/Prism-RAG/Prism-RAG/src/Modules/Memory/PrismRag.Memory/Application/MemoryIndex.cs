@@ -85,19 +85,45 @@ internal sealed class MemoryIndex(ISearchIndexProvider search, IModelResolver mo
         }
     }
 
-    /// <summary>Removes every record of a memory; a collection never written has none.</summary>
-    public async Task RemoveAllAsync(MemoryAggregate memory, CancellationToken cancellationToken)
+    /// <summary>Removes every record of a memory, and answers how many went; a collection never written has none.</summary>
+    public async Task<long> RemoveAllAsync(MemoryAggregate memory, CancellationToken cancellationToken)
+    {
+        if (!await ExistsAsync(memory, cancellationToken).ConfigureAwait(false))
+        {
+            return 0;
+        }
+
+        return await Of(memory).DeleteAsync(Scope(memory), Filter.Eq(IndexFields.DatasetId, memory.Id.ToString()), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>How many records of a memory the index holds; a collection never written holds none.</summary>
+    public async Task<long> CountAsync(MemoryAggregate memory, CancellationToken cancellationToken)
+    {
+        if (!await ExistsAsync(memory, cancellationToken).ConfigureAwait(false))
+        {
+            return 0;
+        }
+
+        long count = 0;
+        await foreach (var _ in Of(memory).ScanAsync(new ScanRequest(Scope(memory)) { IncludeUnavailable = true }, cancellationToken).ConfigureAwait(false))
+        {
+            count++;
+        }
+
+        return count;
+    }
+
+    private async Task<bool> ExistsAsync(MemoryAggregate memory, CancellationToken cancellationToken)
     {
         try
         {
             await search.GetStatsAsync(CollectionName.Memory(memory.EmbeddingDimensions), cancellationToken).ConfigureAwait(false);
+            return true;
         }
         catch (Abstractions.Errors.PermanentPortException)
         {
-            return;
+            return false;
         }
-
-        await Of(memory).DeleteAsync(Scope(memory), Filter.Eq(IndexFields.DatasetId, memory.Id.ToString()), cancellationToken).ConfigureAwait(false);
     }
 
     private static IndexRecord Record(MemoryAggregate memory, Guid id, string type, string content, string? endUser, string? agent, string? session, DateTimeOffset at, DateTimeOffset? validFrom, DateTimeOffset? validTo, bool forgotten, ReadOnlyMemory<float> vector, DateTimeOffset now)
@@ -137,19 +163,26 @@ internal sealed class MemoryIndex(ISearchIndexProvider search, IModelResolver mo
 }
 
 /// <summary>
-/// The index records of a deleted workspace's memories, removed by their scope when the workspace's deletion job runs
-/// (design document 02, section 11). The job runs in the workspace's scope, so the memories read are that workspace's.
+/// The index records of an erased tenant's memories, removed by their scope when the tenant's erasure runs (L09, section
+/// 9; C6.5). The erasure runs in the tenant's scope, so the memories read are that tenant's; their rows go later.
 /// </summary>
-internal sealed class MemoryIndexEraser(Infrastructure.MemoryDbContext context, MemoryIndex index) : PrismRag.Abstractions.Operations.IWorkspaceDataEraser
+internal sealed class MemoryIndexEraser(Infrastructure.MemoryDbContext context, MemoryIndex index) : PrismRag.Abstractions.Operations.ITenantDataEraser
 {
     public string Name => "memory.index";
 
-    public async Task EraseAsync(TenantId workspace, CancellationToken cancellationToken)
+    public string Module => "memory";
+
+    public PrismRag.Abstractions.Operations.TenantDataStore Store => PrismRag.Abstractions.Operations.TenantDataStore.Index;
+
+    public async Task<long> EraseAsync(TenantId tenant, CancellationToken cancellationToken)
     {
-        var memories = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(context.Memories.Where(memory => memory.TenantId == workspace), cancellationToken).ConfigureAwait(false);
+        var memories = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(context.Memories.Where(memory => memory.TenantId == tenant), cancellationToken).ConfigureAwait(false);
+        long removed = 0;
         foreach (var memory in memories)
         {
-            await index.RemoveAllAsync(memory, cancellationToken).ConfigureAwait(false);
+            removed += await index.RemoveAllAsync(memory, cancellationToken).ConfigureAwait(false);
         }
+
+        return removed;
     }
 }

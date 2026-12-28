@@ -401,9 +401,14 @@ internal sealed class OperationTracker(IServiceScopeFactory scopes, IWorkspaceCo
     {
         await using var scope = scopes.CreateAsyncScope();
         var row = await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().Operations.AsNoTracking().SingleOrDefaultAsync(operation => operation.Id == id, cancellationToken).ConfigureAwait(false);
-        return row is null
-            ? null
-            : new OperationResponse(row.Id, row.Kind, StatusName(row.Status), row.Progress, row.Message, row.Resource, row.Result, row.ErrorCode, row.ErrorMessage, row.CreatedAt, row.UpdatedAt);
+        return row is null ? null : ToResponse(row);
+    }
+
+    /// <summary>An operation as a client sees it.</summary>
+    public static OperationResponse ToResponse(Operation row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return new OperationResponse(row.Id, row.Kind, StatusName(row.Status), row.Progress, row.Message, row.Resource, row.Result, row.ErrorCode, row.ErrorMessage, row.CreatedAt, row.UpdatedAt);
     }
 
     private static string StatusName(OperationStatus status) => status switch

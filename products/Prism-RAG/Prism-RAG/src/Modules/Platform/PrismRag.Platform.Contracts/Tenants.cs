@@ -11,7 +11,7 @@ public static class TenantStates
     /// <summary>Its credentials are refused until an operator lifts the suspension.</summary>
     public const string Suspended = "suspended";
 
-    /// <summary>Its data is being erased; its credentials are refused.</summary>
+    /// <summary>Its data is being erased; its credentials are refused with 410 and its queued jobs are dropped.</summary>
     public const string Erasing = "erasing";
 
     /// <summary>Whether a state is one an operator may set.</summary>
@@ -43,4 +43,10 @@ public static class TenantErrorCodes
 
     /// <summary>The tenant is being erased; nothing of it changes until the erasure ends.</summary>
     public const string Erasing = "tenant.erasing";
+
+    /// <summary>An operator asked to erase the tenant of their own credential, which would erase the erasure's operation with it.</summary>
+    public const string EraseOwnTenant = "tenant.erase_own";
+
+    /// <summary>Something of the tenant remained after its erasure; the operation's result lists it.</summary>
+    public const string EraseIncomplete = "tenant.erase_incomplete";
 }

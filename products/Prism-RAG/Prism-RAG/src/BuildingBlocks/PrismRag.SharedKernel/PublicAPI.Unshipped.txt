@@ -31,6 +31,7 @@ PrismRag.SharedKernel.Error.WithMetadata(string! key, object? value) -> PrismRag
 PrismRag.SharedKernel.ErrorKind
 PrismRag.SharedKernel.ErrorKind.Conflict = 5 -> PrismRag.SharedKernel.ErrorKind
 PrismRag.SharedKernel.ErrorKind.DependencyFailed = 11 -> PrismRag.SharedKernel.ErrorKind
+PrismRag.SharedKernel.ErrorKind.Gone = 12 -> PrismRag.SharedKernel.ErrorKind
 PrismRag.SharedKernel.ErrorKind.Forbidden = 3 -> PrismRag.SharedKernel.ErrorKind
 PrismRag.SharedKernel.ErrorKind.NotFound = 4 -> PrismRag.SharedKernel.ErrorKind
 PrismRag.SharedKernel.ErrorKind.NotImplemented = 10 -> PrismRag.SharedKernel.ErrorKind
@@ -246,6 +247,7 @@ static PrismRag.SharedKernel.Domain.Entity<TId>.operator !=(PrismRag.SharedKerne
 static PrismRag.SharedKernel.Domain.Entity<TId>.operator ==(PrismRag.SharedKernel.Domain.Entity<TId>? left, PrismRag.SharedKernel.Domain.Entity<TId>? right) -> bool
 static PrismRag.SharedKernel.Error.Conflict(string! code, string! message) -> PrismRag.SharedKernel.Error!
 static PrismRag.SharedKernel.Error.DependencyFailed(string! code, string! message) -> PrismRag.SharedKernel.Error!
+static PrismRag.SharedKernel.Error.Gone(string! code, string! message) -> PrismRag.SharedKernel.Error!
 static PrismRag.SharedKernel.Error.Forbidden(string! code, string! message) -> PrismRag.SharedKernel.Error!
 static PrismRag.SharedKernel.Error.NotFound(string! code, string! message) -> PrismRag.SharedKernel.Error!
 static PrismRag.SharedKernel.Error.NotImplemented(string! code, string! message) -> PrismRag.SharedKernel.Error!

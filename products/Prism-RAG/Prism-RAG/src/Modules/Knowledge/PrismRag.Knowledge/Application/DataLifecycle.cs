@@ -73,9 +73,11 @@ internal static class UploadUsage
 }
 
 /// <summary>
-/// Looks for what a deleted document or dataset left in the search store and the blob store (NFR-PRIV-003): index records
-/// of its scope in the chunk collections of the widths the platform's datasets use, and folders of documents under the
-/// workspace's <c>doc</c> prefix that belong to no document any more. The tables are the checker's own to look in.
+/// Looks for what a deleted document, dataset or tenant left in the search store and the blob store (NFR-PRIV-003): index
+/// records of its scope in the chunk collections of the widths the platform's datasets use, and folders of documents
+/// under the tenant's <c>doc</c> prefix that belong to no document any more. For a tenant, the scopes are those of the
+/// datasets its rows still name: the search store is read only through a scope of datasets. The tables are the
+/// checker's own to look in.
 /// </summary>
 internal sealed class KnowledgeDeletionProbe(IServiceScopeFactory scopes, SystemScope system, ISearchIndexProvider search, IBlobStore blobs) : IDeletionProbe
 {
@@ -85,6 +87,11 @@ internal sealed class KnowledgeDeletionProbe(IServiceScopeFactory scopes, System
     {
         ArgumentNullException.ThrowIfNull(target);
         var remnants = new List<DeletionRemnant>();
+        if (target.Kind == DeletionTargetKind.Tenant)
+        {
+            return await TenantRecordsAsync(target.Tenant, cancellationToken).ConfigureAwait(false);
+        }
+
         var dataset = target.Kind == DeletionTargetKind.Dataset ? target.Value : target.Dataset;
         if (dataset is { } inScope)
         {
@@ -95,7 +102,7 @@ internal sealed class KnowledgeDeletionProbe(IServiceScopeFactory scopes, System
                 long count;
                 try
                 {
-                    count = await CountAsync(search.GetIndex(collection), new ScanRequest(new IndexScope(target.Workspace, DatasetId.FromGuid(inScope))) { Filter = filter, IncludeUnavailable = true }, cancellationToken).ConfigureAwait(false);
+                    count = await CountAsync(search.GetIndex(collection), new ScanRequest(new IndexScope(target.Tenant, DatasetId.FromGuid(inScope))) { Filter = filter, IncludeUnavailable = true }, cancellationToken).ConfigureAwait(false);
                 }
                 catch (PermanentPortException)
                 {
@@ -112,7 +119,41 @@ internal sealed class KnowledgeDeletionProbe(IServiceScopeFactory scopes, System
         // A document's own folder is the checker's to look in; a dataset's documents are known no more, so every folder is.
         if (target.Kind == DeletionTargetKind.Dataset)
         {
-            remnants.AddRange(await OrphanedDocumentBlobsAsync(target.Workspace, cancellationToken).ConfigureAwait(false));
+            remnants.AddRange(await OrphanedDocumentBlobsAsync(target.Tenant, cancellationToken).ConfigureAwait(false));
+        }
+
+        return remnants;
+    }
+
+    // The index records of every dataset the tenant's rows still name, deleted ones not yet purged included.
+    private async Task<IReadOnlyList<DeletionRemnant>> TenantRecordsAsync(TenantId tenant, CancellationToken cancellationToken)
+    {
+        List<(DatasetId Id, int Dimensions)> datasets;
+        await using (var scope = scopes.CreateAsyncScope())
+        {
+            datasets = [.. (await scope.ServiceProvider.GetRequiredService<KnowledgeDbContext>().Datasets.AsNoTracking().Where(dataset => dataset.TenantId == tenant)
+                .Select(dataset => new { dataset.Id, dataset.EmbeddingDimensions }).ToListAsync(cancellationToken).ConfigureAwait(false))
+                .Select(dataset => (dataset.Id, dataset.EmbeddingDimensions))];
+        }
+
+        var remnants = new List<DeletionRemnant>();
+        foreach (var group in datasets.GroupBy(dataset => dataset.Dimensions))
+        {
+            var collection = CollectionName.Chunks(group.Key);
+            long count;
+            try
+            {
+                count = await CountAsync(search.GetIndex(collection), new ScanRequest(new IndexScope(tenant, group.Select(dataset => dataset.Id).ToArray())) { IncludeUnavailable = true }, cancellationToken).ConfigureAwait(false);
+            }
+            catch (PermanentPortException)
+            {
+                continue;
+            }
+
+            if (count > 0)
+            {
+                remnants.Add(new DeletionRemnant("index", collection.ToString(), count));
+            }
         }
 
         return remnants;
@@ -169,15 +210,15 @@ internal sealed class KnowledgeDeletionProbe(IServiceScopeFactory scopes, System
 }
 
 /// <summary>
-/// The datasets of a workspace export (NFR-PRIV-004): <c>datasets/datasets.json</c> with each dataset's settings, and for
+/// The datasets of a tenant's export (NFR-PRIV-004): <c>datasets/datasets.json</c> with each dataset's settings, and for
 /// each dataset its documents (<c>documents.json</c>), their original files (<c>documents/{documentId}/{name}</c>) and the
 /// chunks of their active generation (<c>chunks/{documentId}.jsonl</c>), without vectors.
 /// </summary>
-internal sealed class KnowledgeExportContributor(KnowledgeDbContext context, ISearchIndexProvider search, IBlobStore blobs) : IWorkspaceExportContributor
+internal sealed class KnowledgeExportContributor(KnowledgeDbContext context, ISearchIndexProvider search, IBlobStore blobs) : ITenantExportContributor
 {
     public string Section => "datasets";
 
-    public async Task<int> ExportAsync(TenantId workspace, IWorkspaceExportWriter writer, CancellationToken cancellationToken)
+    public async Task<int> ExportAsync(TenantId tenant, ITenantExportWriter writer, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(writer);
         var datasets = await context.Datasets.AsNoTracking().Live().OrderBy(dataset => dataset.CreatedAt).ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -201,7 +242,7 @@ internal sealed class KnowledgeExportContributor(KnowledgeDbContext context, ISe
 
                 if (row.Document.ActiveGeneration > 0)
                 {
-                    var scan = new ScanRequest(new IndexScope(workspace, dataset.Id)) { Filter = ChunkStore.Of(row.Document.Id, row.Document.ActiveGeneration), IncludeUnavailable = true };
+                    var scan = new ScanRequest(new IndexScope(tenant, dataset.Id)) { Filter = ChunkStore.Of(row.Document.Id, row.Document.ActiveGeneration), IncludeUnavailable = true };
                     await writer.WriteJsonLinesAsync($"{folder}/chunks/{row.Document.Id}.jsonl", ChunksAsync(search.GetIndex(CollectionName.Chunks(dataset.EmbeddingDimensions)), scan, cancellationToken), cancellationToken).ConfigureAwait(false);
                 }
 

@@ -434,18 +434,23 @@ internal sealed class DatasetPurgeJobHandler(KnowledgeDbContext context, ISearch
 }
 
 /// <summary>
-/// The index records of a deleted workspace's datasets, live or deleted, removed by their scope when the workspace's
-/// deletion job runs (design document 02, section 11). The job runs in the workspace's scope, so the datasets read are
-/// that workspace's; its rows and blobs go after this, by the job itself.
+/// The index records of an erased tenant's datasets, live or deleted, removed by their scope when the tenant's erasure
+/// runs (L09, section 9; C6.5). The erasure runs in the tenant's scope, so the datasets read are that tenant's; its rows
+/// are still there to read, as the index goes first, and go later with the module's rows.
 /// </summary>
-internal sealed class KnowledgeIndexEraser(KnowledgeDbContext context, ISearchIndexProvider search) : IWorkspaceDataEraser
+internal sealed class KnowledgeIndexEraser(KnowledgeDbContext context, ISearchIndexProvider search) : ITenantDataEraser
 {
     public string Name => "knowledge.index";
 
-    public async Task EraseAsync(TenantId workspace, CancellationToken cancellationToken)
+    public string Module => "knowledge";
+
+    public TenantDataStore Store => TenantDataStore.Index;
+
+    public async Task<long> EraseAsync(TenantId tenant, CancellationToken cancellationToken)
     {
-        var datasets = await context.Datasets.Where(dataset => dataset.TenantId == workspace)
+        var datasets = await context.Datasets.Where(dataset => dataset.TenantId == tenant)
             .Select(dataset => new { dataset.Id, dataset.EmbeddingDimensions }).ToListAsync(cancellationToken).ConfigureAwait(false);
+        long removed = 0;
         foreach (var group in datasets.GroupBy(dataset => dataset.EmbeddingDimensions))
         {
             if (!await CollectionExistsAsync(group.Key, cancellationToken).ConfigureAwait(false))
@@ -456,9 +461,11 @@ internal sealed class KnowledgeIndexEraser(KnowledgeDbContext context, ISearchIn
             var index = search.GetIndex(CollectionName.Chunks(group.Key));
             foreach (var dataset in group)
             {
-                await index.DeleteAsync(new IndexScope(workspace, dataset.Id), Filter.Eq(IndexFields.DatasetId, dataset.Id.ToString()), cancellationToken).ConfigureAwait(false);
+                removed += await index.DeleteAsync(new IndexScope(tenant, dataset.Id), Filter.Eq(IndexFields.DatasetId, dataset.Id.ToString()), cancellationToken).ConfigureAwait(false);
             }
         }
+
+        return removed;
     }
 
     private async Task<bool> CollectionExistsAsync(int dimensions, CancellationToken cancellationToken)

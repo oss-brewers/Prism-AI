@@ -327,6 +327,15 @@ public sealed partial class JobWorker(
             var scope = scopes.CreateAsyncScope();
             await using (scope.ConfigureAwait(false))
             {
+                // A tenant being erased has its queued jobs dropped (L09, section 9): only its erasure runs.
+                if (envelope.Workspace is { IsEmpty: false } tenant && !string.Equals(envelope.JobType, TenantErasure.EraseJobType, StringComparison.Ordinal)
+                    && scope.ServiceProvider.GetService<PrismRag.Abstractions.Access.ITenantDirectory>() is { } tenants
+                    && await tenants.StateAsync(tenant, handling).ConfigureAwait(false) == PrismRag.Abstractions.Access.TenantLifecycleState.Erasing)
+                {
+                    LogDroppedForErasure(logger, envelope.JobType, envelope.JobId, tenant);
+                    return JobOutcome.Cancelled;
+                }
+
                 return await registration.Invoke(scope.ServiceProvider, new JobContext(envelope, job.Attempt, maximum), handling).ConfigureAwait(false);
             }
         }
@@ -515,6 +524,9 @@ public sealed partial class JobWorker(
 
     [LoggerMessage(EventId = 7, Level = LogLevel.Information, Message = "Job {JobType} {JobId} is tried again in {Delay} after attempt {Attempt} of {Maximum}: {Reason}")]
     private static partial void LogRetrying(ILogger logger, string jobType, string jobId, int attempt, int maximum, TimeSpan delay, string reason);
+
+    [LoggerMessage(EventId = 8, Level = LogLevel.Information, Message = "Job {JobType} {JobId} is dropped: its tenant {Tenant} is being erased")]
+    private static partial void LogDroppedForErasure(ILogger logger, string jobType, string jobId, PrismRag.SharedKernel.Ids.TenantId tenant);
 }
 
 /// <summary>

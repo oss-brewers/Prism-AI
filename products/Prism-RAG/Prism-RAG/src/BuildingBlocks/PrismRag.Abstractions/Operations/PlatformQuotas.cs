@@ -63,8 +63,8 @@ public interface IQuotaService
     /// </summary>
     Task<Result> AdmitAsync(TenantId workspace, QuotaAdmissionPoint point, QuotaDemand? demand, CancellationToken cancellationToken);
 
-    /// <summary>Every quota of the workspace: its use, its limits and where it stands.</summary>
-    Task<WorkspaceQuotasResponse> GetAsync(TenantId workspace, CancellationToken cancellationToken);
+    /// <summary>Every quota of the tenant: its use, its limits and where it stands.</summary>
+    Task<TenantQuotasResponse> GetAsync(TenantId tenant, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -90,10 +90,53 @@ public interface IQuotaMeasure
 /// <param name="Overridden">Whether the workspace has limits of its own, rather than the platform's defaults.</param>
 public sealed record QuotaResponse(string Kind, long Used, long? SoftLimit, long? HardLimit, DateOnly? PeriodStart, string State, bool Overridden);
 
-/// <summary>The quotas of a workspace.</summary>
-/// <param name="Workspace">The workspace.</param>
+/// <summary>The limits of a tenant, with what it uses of each.</summary>
+/// <param name="Tenant">The tenant.</param>
 /// <param name="Quotas">One per kind.</param>
-public sealed record WorkspaceQuotasResponse(TenantId Workspace, IReadOnlyList<QuotaResponse> Quotas);
+public sealed record TenantQuotasResponse(TenantId Tenant, IReadOnlyList<QuotaResponse> Quotas);
+
+/// <summary>The limit in effect for one kind of a tenant (L09, section 7).</summary>
+/// <param name="Kind">The kind.</param>
+/// <param name="Value">The limit; null when there is none.</param>
+/// <param name="Stored">True when the tenant has a row of its own in <c>quotas</c>; false when the defaults apply.</param>
+public sealed record TenantLimit(QuotaKind Kind, long? Value, bool Stored);
+
+/// <summary>
+/// The limits of tenants (L09, section 7; C6.5): a tenant's own, from <c>quotas</c>, else the defaults of the
+/// deployment's configuration (<c>Prism:Rag:Limits</c>), else the platform's runtime setting of the kind.
+/// </summary>
+public interface ITenantLimits
+{
+    /// <summary>The limit in effect for one kind.</summary>
+    Task<TenantLimit> GetAsync(TenantId tenant, QuotaKind kind, CancellationToken cancellationToken);
+
+    /// <summary>The limit in effect for every kind, in the order of <see cref="QuotaKinds.All"/>.</summary>
+    Task<IReadOnlyList<TenantLimit>> ListAsync(TenantId tenant, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// A tenant's own limits, as <c>PUT /admin/tenants/{tenant}/limits</c> replaces them: a kind given is stored as the
+/// tenant's limit; a kind left out has no row, so the defaults apply to it.
+/// </summary>
+/// <param name="Documents">The documents of its datasets.</param>
+/// <param name="StorageBytes">The bytes of its stored content.</param>
+/// <param name="Chunks">The chunks of its documents' active generations.</param>
+/// <param name="ConcurrentIngestion">The ingestion runs queued or running at once.</param>
+/// <param name="Datasets">Its datasets.</param>
+/// <param name="Memories">Its memories.</param>
+public sealed record SetTenantLimitsRequest(long? Documents = null, long? StorageBytes = null, long? Chunks = null, long? ConcurrentIngestion = null, long? Datasets = null, long? Memories = null)
+{
+    /// <summary>The limit the request gives a kind, if any.</summary>
+    public long? ValueOf(QuotaKind kind) => kind switch
+    {
+        QuotaKind.Storage => StorageBytes,
+        QuotaKind.Documents => Documents,
+        QuotaKind.Chunks => Chunks,
+        QuotaKind.Datasets => Datasets,
+        QuotaKind.Memories => Memories,
+        _ => ConcurrentIngestion,
+    };
+}
 
 /// <summary>The limits of one quota of a workspace; both null to go back to the platform's defaults.</summary>
 /// <param name="SoftLimit">Where a warning is given; null for the default share of the hard limit.</param>

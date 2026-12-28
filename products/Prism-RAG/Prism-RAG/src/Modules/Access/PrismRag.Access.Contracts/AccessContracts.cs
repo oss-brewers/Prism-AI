@@ -82,6 +82,9 @@ public static class AccessErrorCodes
     /// <summary>The tenant the credential names is suspended.</summary>
     public const string TenantSuspended = "access.tenant_suspended";
 
+    /// <summary>The tenant the credential names is being erased (C6.5): its requests are refused with 410.</summary>
+    public const string TenantErasing = "access.tenant_erasing";
+
     /// <summary>A token is not valid: its signature, issuer, audience or lifetime.</summary>
     public const string TokenInvalid = "access.token_invalid";
 

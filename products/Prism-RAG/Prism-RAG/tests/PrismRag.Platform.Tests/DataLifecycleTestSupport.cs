@@ -86,7 +86,7 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     /// <summary>Starts the host; with workers, it serves the ingestion queue, which parses documents and runs the jobs.</summary>
-    public static async Task<DataLifecycleApi> StartAsync(PostgresFixture server, bool workers, IReadOnlyDictionary<string, string?>? settings = null, ScriptedCompletions? script = null)
+    public static async Task<DataLifecycleApi> StartAsync(PostgresFixture server, bool workers, IReadOnlyDictionary<string, string?>? settings = null, ScriptedCompletions? script = null, Action<IServiceCollection>? services = null)
     {
         var values = new Dictionary<string, string?>(settings ?? new Dictionary<string, string?>());
         var plugins = new List<System.Reflection.Assembly>();
@@ -123,6 +123,7 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
                 {
                     script?.Configure(builder);
                     builder.Services.AddSingleton<PrismRag.Abstractions.Hosting.IKnowledgeAuditSink>(audit);
+                    services?.Invoke(builder.Services);
                 },
             },
             Cancellation)) { Audit = audit };

@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Messaging;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Security;
 using PrismRag.Infrastructure.Http;
 using PrismRag.Infrastructure.Jobs;
@@ -369,4 +370,29 @@ internal sealed class SyncWebhooks(WebhookPublisher publisher) : WebhookEvents<E
 
     private static object Data(EndedSync sync) =>
         new { dataSourceId = sync.DataSource, linkId = sync.Link, datasetId = sync.Dataset.ToString(), runId = sync.Run, kind = sync.Kind, counters = sync.Counters, error = sync.Error };
+}
+
+/// <summary>
+/// The secrets of an erased tenant's webhook subscriptions, deleted from the secret store before their rows go (L09,
+/// section 9; C6.5). It runs in the tenant's scope, so the subscriptions read are that tenant's.
+/// </summary>
+internal sealed class WebhookSecretEraser(PlatformDbContext context, ISecretStore secrets) : ITenantDataEraser
+{
+    public string Name => "platform.secrets";
+
+    public string Module => "platform";
+
+    public TenantDataStore Store => TenantDataStore.Secrets;
+
+    public async Task<long> EraseAsync(TenantId tenant, CancellationToken cancellationToken)
+    {
+        var references = await context.WebhookSubscriptions.AsNoTracking().Where(subscription => subscription.TenantId == tenant && subscription.SecretRef != string.Empty)
+            .Select(subscription => subscription.SecretRef).ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var reference in references)
+        {
+            await secrets.DeleteAsync(new SecretRef(reference), cancellationToken).ConfigureAwait(false);
+        }
+
+        return references.Count;
+    }
 }
