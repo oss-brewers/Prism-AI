@@ -286,7 +286,7 @@ public static class JsonSchemaCheck
 
         if (schema.TryGetProperty("type", out var type))
         {
-            var types = type.ValueKind == JsonValueKind.Array ? type.EnumerateArray().Select(t => t.GetString() ?? string.Empty).ToList() : [type.GetString() ?? string.Empty];
+            var types = type.ValueKind == JsonValueKind.Array ? type.EnumerateArray().Select(Named).ToList() : [Named(type)];
             if (!types.Any(t => IsType(value, t)))
             {
                 faults.Add($"{path} is {Kind(value)}, not {string.Join(" or ", types)}.");
@@ -331,12 +331,12 @@ public static class JsonSchemaCheck
                 break;
             case JsonValueKind.Array:
                 var length = value.GetArrayLength();
-                if (schema.TryGetProperty("minItems", out var minItems) && minItems.TryGetInt32(out var least) && length < least)
+                if (schema.TryGetProperty("minItems", out var minItems) && minItems.ValueKind == JsonValueKind.Number && minItems.TryGetInt32(out var least) && length < least)
                 {
                     faults.Add(string.Create(CultureInfo.InvariantCulture, $"{path} has {length} item(s), fewer than {least}."));
                 }
 
-                if (schema.TryGetProperty("maxItems", out var maxItems) && maxItems.TryGetInt32(out var most) && length > most)
+                if (schema.TryGetProperty("maxItems", out var maxItems) && maxItems.ValueKind == JsonValueKind.Number && maxItems.TryGetInt32(out var most) && length > most)
                 {
                     faults.Add(string.Create(CultureInfo.InvariantCulture, $"{path} has {length} item(s), more than {most}."));
                 }
@@ -353,17 +353,17 @@ public static class JsonSchemaCheck
                 break;
             case JsonValueKind.String:
                 var text = value.GetString()!;
-                if (schema.TryGetProperty("minLength", out var minLength) && minLength.TryGetInt32(out var shortest) && text.Length < shortest)
+                if (schema.TryGetProperty("minLength", out var minLength) && minLength.ValueKind == JsonValueKind.Number && minLength.TryGetInt32(out var shortest) && text.Length < shortest)
                 {
                     faults.Add(string.Create(CultureInfo.InvariantCulture, $"{path} has {text.Length} character(s), fewer than {shortest}."));
                 }
 
-                if (schema.TryGetProperty("maxLength", out var maxLength) && maxLength.TryGetInt32(out var longest) && text.Length > longest)
+                if (schema.TryGetProperty("maxLength", out var maxLength) && maxLength.ValueKind == JsonValueKind.Number && maxLength.TryGetInt32(out var longest) && text.Length > longest)
                 {
                     faults.Add(string.Create(CultureInfo.InvariantCulture, $"{path} has {text.Length} character(s), more than {longest}."));
                 }
 
-                if (schema.TryGetProperty("pattern", out var pattern) && pattern.GetString() is { } expression)
+                if (schema.TryGetProperty("pattern", out var pattern) && pattern.ValueKind == JsonValueKind.String && pattern.GetString() is { } expression)
                 {
                     try
                     {
@@ -381,12 +381,12 @@ public static class JsonSchemaCheck
                 break;
             case JsonValueKind.Number:
                 var number = value.GetDouble();
-                if (schema.TryGetProperty("minimum", out var minimum) && minimum.TryGetDouble(out var low) && number < low)
+                if (schema.TryGetProperty("minimum", out var minimum) && minimum.ValueKind == JsonValueKind.Number && minimum.TryGetDouble(out var low) && number < low)
                 {
                     faults.Add(string.Create(CultureInfo.InvariantCulture, $"{path} is {number}, less than {low}."));
                 }
 
-                if (schema.TryGetProperty("maximum", out var maximum) && maximum.TryGetDouble(out var high) && number > high)
+                if (schema.TryGetProperty("maximum", out var maximum) && maximum.ValueKind == JsonValueKind.Number && maximum.TryGetDouble(out var high) && number > high)
                 {
                     faults.Add(string.Create(CultureInfo.InvariantCulture, $"{path} is {number}, more than {high}."));
                 }
@@ -394,6 +394,9 @@ public static class JsonSchemaCheck
                 break;
         }
     }
+
+    // A type's name; a value that is not a name is not checked.
+    private static string Named(JsonElement type) => type.ValueKind == JsonValueKind.String ? type.GetString()! : string.Empty;
 
     private static bool IsType(JsonElement value, string type) => type switch
     {
@@ -525,7 +528,7 @@ public sealed class ModelGrader(IModelPlane? models)
         {
             using var document = JsonDocument.Parse(json[start..(end + 1)]);
             var root = document.RootElement;
-            if (!root.TryGetProperty("score", out var scored) || !scored.TryGetDouble(out var value) || value < 1 || value > 5)
+            if (!root.TryGetProperty("score", out var scored) || scored.ValueKind != JsonValueKind.Number || !scored.TryGetDouble(out var value) || value < 1 || value > 5)
             {
                 return NotGraded(grader, "The grader's answer held no score from 1 to 5.") with { Verdict = Cut(text) };
             }
