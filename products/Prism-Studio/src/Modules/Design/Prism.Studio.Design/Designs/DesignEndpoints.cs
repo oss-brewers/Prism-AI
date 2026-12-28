@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Prism.Studio.Infrastructure.Api;
 using Prism.Studio.Kernel.Paging;
 
+using Prism.Studio.Stores.PostgreSql;
 namespace Prism.Studio.Design.Designs;
 
 /// <summary>The routes of solutions, designs and drafts (T5.6; L09, sections 2.1, 2.2 and 5).</summary>
@@ -211,7 +212,10 @@ public static class DesignServiceCollectionExtensions
         services.TryAddScoped<DesignDrafts>();
         services.TryAddScoped<IDesignDrafts>(sp => sp.GetRequiredService<DesignDrafts>());
         services.TryAddSingleton<IDesignVersions, DesignVersionEntries>();
-        services.TryAddSingleton<DraftEvents>();
+        services.TryAddSingleton(sp => new DraftEvents(sp.GetService<StudioDataSource>()));
+        services.TryAddSingleton(sp => new DraftEventListener(sp.GetRequiredService<DraftEvents>(), sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<DraftEventListener>>(),
+            sp.GetService<TimeProvider>() ?? TimeProvider.System, sp.GetService<StudioDataSource>()));
+        services.AddHostedService(sp => sp.GetRequiredService<DraftEventListener>());
         services.AddEndpointModule<DesignEndpoints>();
         services.TryAddScoped<Packages.SolutionPackages>();
         services.AddEndpointModule<Packages.PackageEndpoints>();

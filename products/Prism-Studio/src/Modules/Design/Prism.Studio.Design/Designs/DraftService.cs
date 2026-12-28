@@ -21,10 +21,24 @@ namespace Prism.Studio.Design.Designs;
 /// <param name="Data">What happened.</param>
 public sealed record DraftEvent(string Type, object Data);
 
-/// <summary>The events of drafts, by design, to the streams open on this host.</summary>
-public sealed class DraftEvents
+/// <summary>A draft's event as one host tells the others.</summary>
+/// <param name="Origin">The host that published it.</param>
+/// <param name="Design">The design.</param>
+/// <param name="Type">The event's type.</param>
+/// <param name="Data">Its data.</param>
+internal sealed record DraftNotice(Guid Origin, Guid Design, string Type, JsonElement Data);
+
+/// <summary>The events of drafts, by design, to the streams open on this host, and through PostgreSQL's notifications to those open on the other
+/// hosts (<see cref="DraftEventListener"/>), so that a draft saved through one host reaches the editors connected to another.</summary>
+public sealed class DraftEvents(StudioDataSource? source = null)
 {
+    /// <summary>The notification channel the hosts share.</summary>
+    public const string NotificationChannel = "prism_studio_drafts";
+
     private readonly ConcurrentDictionary<Guid, ConcurrentDictionary<Guid, Channel<DraftEvent>>> _streams = new();
+
+    /// <summary>This host's identity in the notifications, so that it does not deliver its own twice.</summary>
+    public Guid Origin { get; } = Guid.NewGuid();
 
     /// <summary>Opens a stream of a design's events; dispose the subscription to close it.</summary>
     public (ChannelReader<DraftEvent> Reader, IDisposable Subscription) Subscribe(Guid design)
@@ -43,8 +57,42 @@ public sealed class DraftEvents
         }));
     }
 
-    /// <summary>Tells every stream of a design.</summary>
-    public void Publish(Guid design, DraftEvent item)
+    /// <summary>Tells every stream of a design on this host, then the other hosts. A notification that cannot be sent is lost for the other hosts'
+    /// editors only; the save it reports stands, and their next read shows it.</summary>
+    public async Task PublishAsync(Guid design, DraftEvent item, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        Deliver(design, item);
+        if (source is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await using var connection = await source.Inner.OpenConnectionAsync(ct);
+            await using var notify = new NpgsqlCommand("SELECT pg_notify(@channel, @payload)", connection);
+            notify.Parameters.AddWithValue("channel", NotificationChannel);
+            notify.Parameters.AddWithValue("payload", JsonSerializer.Serialize(new DraftNotice(Origin, design, item.Type, JsonSerializer.SerializeToElement(item.Data))));
+            await notify.ExecuteNonQueryAsync(ct);
+        }
+        catch (NpgsqlException)
+        {
+            // The other hosts' editors miss this event; they read the draft again when they next save or reconnect.
+        }
+    }
+
+    /// <summary>Takes a notification of another host's event and tells this host's streams; its own are left out.</summary>
+    public void Received(string payload)
+    {
+        if (JsonSerializer.Deserialize<DraftNotice>(payload) is { } notice && notice.Origin != Origin && notice.Type is { Length: > 0 } type)
+        {
+            Deliver(notice.Design, new DraftEvent(type, notice.Data));
+        }
+    }
+
+    /// <summary>Tells every stream of a design on this host.</summary>
+    public void Deliver(Guid design, DraftEvent item)
     {
         if (_streams.TryGetValue(design, out var streams))
         {
@@ -194,7 +242,7 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
         }
 
         await tx.CommitAsync(ct);
-        events.Publish(found.Value.Id, new DraftEvent("draft.saved", new { revision = current.Revision, documentHash = hash, by = by.ToString("D") }));
+        await events.PublishAsync(found.Value.Id, new DraftEvent("draft.saved", new { revision = current.Revision, documentHash = hash, by = by.ToString("D") }), ct);
         return new SaveOutcome(new DraftSavedView(current.Revision, hash, now)) { Created = created };
     }
 
@@ -322,7 +370,7 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
         }
 
         await tx.CommitAsync(ct);
-        events.Publish(found.Value.Id, new DraftEvent("draft.locked", new { by = by.ToString("D"), until }));
+        await events.PublishAsync(found.Value.Id, new DraftEvent("draft.locked", new { by = by.ToString("D"), until }), ct);
         var names = await solutions.NamesAsync([by], ct);
         return new DraftLockView(SolutionService.Person(by, names), until, Mine: true);
     }
@@ -351,7 +399,7 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
         }
 
         await tx.CommitAsync(ct);
-        events.Publish(found.Value.Id, new DraftEvent("draft.unlocked", new { by = by.ToString("D") }));
+        await events.PublishAsync(found.Value.Id, new DraftEvent("draft.unlocked", new { by = by.ToString("D") }), ct);
         return true;
     }
 
