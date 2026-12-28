@@ -115,7 +115,7 @@ public sealed partial class ViewerEditorMatrixTests(PostgresFixture server) : IA
                 foreach (var principal in new[] { "viewer", "editor" })
                 {
                     var caller = principal == "viewer" ? _viewer : _editor;
-                    using var response = await caller.SendAsync(new HttpMethod(method), path, null, workspace: team, ifMatch: method is "PATCH" or "PUT" ? "\"0\"" : null);
+                    using var response = await caller.SendAsync(new HttpMethod(method), path, _host.BodyFor(route, method), workspace: team, ifMatch: method is "PATCH" or "PUT" ? "\"0\"" : null);
                     var code = await SecurityHost.CodeOfAsync(response);
                     var expected = Expected(principal, security);
                     if (!Matches(expected, response.StatusCode, code))

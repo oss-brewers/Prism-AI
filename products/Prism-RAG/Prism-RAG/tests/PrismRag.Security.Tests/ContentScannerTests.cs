@@ -6,6 +6,7 @@ using PrismRag.Abstractions.Storage;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Plugins.Scanning.Clamd;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Plugins;
 
@@ -22,10 +23,13 @@ public sealed class ContentScannerTests(PostgresFixture server) : IAsyncLifetime
     private FakeScanningDaemon _daemon = null!;
     private SecurityHost _host = null!;
 
+    // The knowledge side's audit records go to the host's audit sink (L09, section 8), which the tests record.
+    private readonly RecordingAuditSink _audit = new();
+
     public async ValueTask InitializeAsync()
     {
         _daemon = new FakeScanningDaemon();
-        _host = await StartAsync(server, _daemon.Port, failureMode: null);
+        _host = await StartAsync(server, _daemon.Port, failureMode: null, _audit);
     }
 
     public async ValueTask DisposeAsync()
@@ -53,7 +57,7 @@ public sealed class ContentScannerTests(PostgresFixture server) : IAsyncLifetime
         (await SecurityHost.ReadAsync<JsonElement>(await owner.SendAsync(HttpMethod.Get, $"/rag/v1/datasets/{dataset}/documents", workspace: workspace))).GetProperty("items").GetArrayLength().Should().Be(0, "nothing flagged becomes a document");
         (await _host.ScalarAsync<long>("SELECT count(*) FROM ingestion_runs WHERE tenant_id = @workspace", ("workspace", workspace.Value))).Should().Be(0, "nothing flagged is parsed");
         (await _host.ScalarAsync<long>("SELECT count(*) FROM blobs WHERE tenant_id = @workspace", ("workspace", workspace.Value))).Should().Be(0, "nothing flagged is kept as content");
-        (await _host.ScalarAsync<long>("SELECT count(*) FROM audit_events WHERE action = 'upload.quarantined' AND tenant_id = @workspace AND target_id = @target", ("workspace", workspace.Value), ("target", record.Id.ToString()))).Should().Be(1);
+        await _audit.WaitForAsync(audited => audited.Action == "upload.quarantined" && audited.Tenant == workspace && audited.TargetId == record.Id.ToString(), cancellationToken: TestContext.Current.CancellationToken);
         (await _host.App.Services.GetRequiredService<IBlobStore>().HeadAsync(BlobKey.Quarantine(workspace, record.Id.ToString("N")), TestContext.Current.CancellationToken)).Should().NotBeNull("the content is kept apart, in the quarantine");
     }
 
@@ -112,7 +116,8 @@ public sealed class ContentScannerTests(PostgresFixture server) : IAsyncLifetime
         var stopped = new FakeScanningDaemon();
         var port = stopped.Port;
         await stopped.DisposeAsync();
-        var host = await StartAsync(server, port, failureMode: "Open");
+        var audit = new RecordingAuditSink();
+        var host = await StartAsync(server, port, failureMode: "Open", audit);
         await using (host)
         {
             var owner = await host.SignUpAsync("open");
@@ -122,11 +127,12 @@ public sealed class ContentScannerTests(PostgresFixture server) : IAsyncLifetime
             using var accepted = await UploadAsync(owner, workspace, $"/rag/v1/datasets/{dataset}/documents", "unscanned.txt", Encoding.UTF8.GetBytes("Unscanned, and kept."));
 
             accepted.StatusCode.Should().Be(HttpStatusCode.Created, await accepted.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-            (await host.ScalarAsync<long>("SELECT count(*) FROM audit_events WHERE action = 'upload.scan_skipped' AND tenant_id = @workspace", ("workspace", workspace.Value))).Should().Be(1, "what was kept unscanned is audited");
+            // What was kept unscanned is audited.
+            await audit.WaitForAsync(audited => audited.Action == "upload.scan_skipped" && audited.Tenant == workspace, cancellationToken: TestContext.Current.CancellationToken);
         }
     }
 
-    private static Task<SecurityHost> StartAsync(PostgresFixture server, int port, string? failureMode)
+    private static Task<SecurityHost> StartAsync(PostgresFixture server, int port, string? failureMode, RecordingAuditSink? audit = null)
     {
         var settings = new Dictionary<string, string?>
         {
@@ -141,7 +147,12 @@ public sealed class ContentScannerTests(PostgresFixture server) : IAsyncLifetime
             settings["Prism:Rag:Security:ContentScanning:FailureMode"] = failureMode;
         }
 
-        return SecurityHost.StartAsync(server, new SecurityHostOptions { Settings = settings, Plugins = [typeof(ClamdPlugin).Assembly] });
+        return SecurityHost.StartAsync(server, new SecurityHostOptions
+        {
+            Settings = settings,
+            Plugins = [typeof(ClamdPlugin).Assembly],
+            Services = services => { if (audit is not null) { services.AddSingleton<PrismRag.Abstractions.Hosting.IKnowledgeAuditSink>(audit); } },
+        });
     }
 
     private static async Task<HttpResponseMessage> UploadAsync(Caller owner, TenantId workspace, string path, string fileName, byte[] content)

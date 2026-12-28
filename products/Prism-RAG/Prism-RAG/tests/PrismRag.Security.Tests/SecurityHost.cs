@@ -132,6 +132,28 @@ internal sealed class SecurityHost : IAsyncDisposable
 
     public IEnumerable<EndpointDataSource> DataSources => ((IEndpointRouteBuilder)App).DataSources;
 
+    /// <summary>
+    /// An empty body of a content type the route accepts, for a route that accepts only others than JSON (a skill's zip or
+    /// files): routing refuses another type with 415 before the route's permission is decided. Null for the rest.
+    /// </summary>
+    public HttpContent? BodyFor(EndpointSecurityMetadata route, string method)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        var accepts = DataSources.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>()
+            .Where(endpoint => "/" + (endpoint.RoutePattern.RawText ?? string.Empty).TrimStart('/') == route.Pattern
+                && endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.HttpMethodMetadata>()?.HttpMethods.Contains(method, StringComparer.OrdinalIgnoreCase) != false)
+            .Select(endpoint => endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Http.Metadata.IAcceptsMetadata>())
+            .FirstOrDefault(metadata => metadata is not null);
+        if (accepts is null || accepts.ContentTypes.Count == 0 || accepts.ContentTypes.Any(type => type.StartsWith("application/json", StringComparison.OrdinalIgnoreCase)))
+        {
+            return null;
+        }
+
+        var content = new ByteArrayContent([]);
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(accepts.ContentTypes[0]);
+        return content;
+    }
+
     public static async Task<SecurityHost> StartAsync(PostgresFixture server, SecurityHostOptions? options = null)
     {
         options ??= new SecurityHostOptions();
@@ -214,8 +236,11 @@ internal sealed class SecurityHost : IAsyncDisposable
             ["ConnectionStrings:prismrag"] = database,
         });
         builder.Configuration.AddInMemoryCollection(TestIdentities.Settings);
+
+        // The built-in chunkers, which every built-in ingestion template names: a template the suites publish extends one.
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Prism:Rag:Plugins:Load:Enabled:19"] = "chunking.builtin" });
         builder.Configuration.AddInMemoryCollection(options.Settings.ToDictionary(setting => setting.Key, setting => setting.Value?.Replace(SecurityHostOptions.DatabasePlaceholder, database, StringComparison.Ordinal)));
-        builder.AddPrismRagApi(PluginCatalog.FromAssemblies([typeof(InMemoryPlugin).Assembly, .. options.Plugins]));
+        builder.AddPrismRagApi(PluginCatalog.FromAssemblies([typeof(InMemoryPlugin).Assembly, typeof(PrismRag.Plugins.Chunking.ChunkingPlugin).Assembly, .. options.Plugins.Where(plugin => plugin != typeof(PrismRag.Plugins.Chunking.ChunkingPlugin).Assembly)]));
         builder.Services.AddSetting(WorkspaceNote);
         options.Services?.Invoke(builder.Services);
         var app = builder.Build();

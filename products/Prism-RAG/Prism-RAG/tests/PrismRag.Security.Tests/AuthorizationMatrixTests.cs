@@ -93,7 +93,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
                     };
 
                     // The team is named in the header too, for the routes that act in the workspace of the request.
-                    using var response = await caller.SendAsync(new HttpMethod(method), path, workspace: team);
+                    using var response = await caller.SendAsync(new HttpMethod(method), path, _host.BodyFor(route, method), workspace: team);
                     var code = await SecurityHost.CodeOfAsync(response);
                     var expected = Expected(principal, permission);
                     if (!Matches(expected, response.StatusCode, code))
@@ -142,7 +142,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
                     };
 
                     // A change carries an entity tag, so that the permission filter, not the missing tag, answers.
-                    using var response = await caller.SendAsync(new HttpMethod(method), path, workspace: team, ifMatch: method == "PATCH" ? "\"0\"" : null);
+                    using var response = await caller.SendAsync(new HttpMethod(method), path, _host.BodyFor(route, method), workspace: team, ifMatch: method == "PATCH" ? "\"0\"" : null);
                     var code = await SecurityHost.CodeOfAsync(response);
                     var expected = ExpectedForSharedResource(principal, permission);
                     if (!Matches(expected, response.StatusCode, code))
@@ -184,7 +184,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
                         _ => _owner,
                     };
 
-                    using var response = await caller.SendAsync(new HttpMethod(method), path, workspace: team);
+                    using var response = await caller.SendAsync(new HttpMethod(method), path, _host.BodyFor(route, method), workspace: team);
                     var code = await SecurityHost.CodeOfAsync(response);
                     var expected = ExpectedForSharedResource(principal, permission);
                     if (!Matches(expected, response.StatusCode, code))
@@ -226,7 +226,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
                         _ => _owner,
                     };
 
-                    using var response = await caller.SendAsync(new HttpMethod(method), path, workspace: team, ifMatch: method == "PATCH" ? "\"0\"" : null);
+                    using var response = await caller.SendAsync(new HttpMethod(method), path, _host.BodyFor(route, method), workspace: team, ifMatch: method == "PATCH" ? "\"0\"" : null);
                     var code = await SecurityHost.CodeOfAsync(response);
                     var expected = ExpectedForSharedResource(principal, permission);
                     if (!Matches(expected, response.StatusCode, code))
@@ -386,6 +386,8 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
             "token" => "not-a-token",
             "name" => ApiSettings.ManagementPerMinute.Name,
             _ when match.Value.Contains(":guid", StringComparison.Ordinal) => Guid.Empty.ToString(),
+            // A value its constraint accepts, so that the route is reached and decides; another is routing's plain 404.
+            _ when match.Value.Contains(":int", StringComparison.Ordinal) => "1",
             _ => "x",
         });
     }

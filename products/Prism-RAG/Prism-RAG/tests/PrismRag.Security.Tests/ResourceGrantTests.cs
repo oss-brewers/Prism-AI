@@ -103,14 +103,14 @@ public sealed class ResourceGrantTests(PostgresFixture server) : IAsyncLifetime
     {
         var (dataset, _) = await KnowledgeSeeds.DatasetAsync(_alice, _team, "private");
 
-        using var notAUser = await _alice.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{dataset}/grants", new ResourceGrantRequest(GrantPrincipalKinds.User, "someone@example.com", "viewer"), _team);
-        using var notAGroup = await _alice.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{dataset}/grants", new ResourceGrantRequest(GrantPrincipalKinds.Group, "Finance", "viewer"), _team);
-        using var owner = await _alice.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{dataset}/grants", new ResourceGrantRequest(GrantPrincipalKinds.User, _bob.User.ToString(), "owner"), _team);
+        using var notAUser = await _alice.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{dataset}/grants", new ResourceGrantRequest(GrantPrincipalKinds.User, new string('u', 201), "viewer"), _team);
+        using var notAGroup = await _alice.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{dataset}/grants", new ResourceGrantRequest(GrantPrincipalKinds.Group, " ", "viewer"), _team);
+        using var owner = await _alice.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{dataset}/grants", new ResourceGrantRequest(GrantPrincipalKinds.User, _bob.User.ToString(), "superuser"), _team);
         using var kind = await _alice.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{dataset}/grants", new ResourceGrantRequest("team", _bob.User.ToString(), "viewer"), _team);
 
-        notAUser.StatusCode.Should().Be(HttpStatusCode.BadRequest, "the identity provider owns users, and a grant names one by id");
-        notAGroup.StatusCode.Should().Be(HttpStatusCode.BadRequest, "and groups");
-        owner.IsSuccessStatusCode.Should().BeFalse("a grant is viewer, editor or admin");
+        notAUser.StatusCode.Should().Be(HttpStatusCode.BadRequest, "a grant names a subject the identity provider issues, of at most 200 characters (C6.2)");
+        notAGroup.StatusCode.Should().Be(HttpStatusCode.BadRequest, "and a group by a name its tokens carry, never a blank one");
+        owner.IsSuccessStatusCode.Should().BeFalse("a grant is reader, editor or owner (or the older viewer, editor or admin)");
         kind.IsSuccessStatusCode.Should().BeFalse("a grant names a user or a group");
         (await GrantsAsync(_alice, dataset)).Should().BeEmpty();
     }

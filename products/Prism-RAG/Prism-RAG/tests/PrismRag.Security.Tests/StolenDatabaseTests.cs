@@ -76,7 +76,8 @@ public sealed class StolenDatabaseTests(PostgresFixture server) : IAsyncLifetime
         };
         var dump = await DumpAsync();
 
-        dump.Length.Should().BeGreaterThan(10_000, "the dump holds the platform's rows");
+        // The dump holds the rows that keep the credentials: the key's row is there, by the prefix it keeps in the clear.
+        dump.Should().Contain(apiKey.Split('_', 3)[1], "the dump holds the platform's rows");
         foreach (var (what, value) in credentials)
         {
             foreach (var form in Forms(value))

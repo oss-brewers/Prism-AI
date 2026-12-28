@@ -130,16 +130,19 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
     public async Task An_answer_over_an_echoing_model__leaves_the_secret_out()
     {
         // The echoing connection answers with its prompt, and the answer lists the passages it was given: a passage of the
-        // secret document in the context would come back either way.
-        using var answered = await _bob.SendAsync(HttpMethod.Post, "/rag/v1/answers", new { question = "What does the quokka say?", datasets = new[] { _dataset }, stream = false, answer = new { model = EchoChat } }, _team);
+        // secret document in the context would come back either way. No threshold, so that every passage the caller may read
+        // is among the sources, whatever the scripted embeddings score.
+        using var answered = await _bob.SendAsync(HttpMethod.Post, "/rag/v1/answers", new { question = "quokka", datasets = new[] { _dataset }, settings = new { similarityThreshold = 0.0 }, stream = false, answer = new { model = EchoChat } }, _team);
         var answer = await answered.Content.ReadAsStringAsync(Cancellation);
-        using var streamed = await KeySendAsync(HttpMethod.Post, "/rag/v1/answers", new { question = "What does the quokka say?", datasets = new[] { _dataset }, stream = true, answer = new { model = EchoChat } });
+        using var streamed = await KeySendAsync(HttpMethod.Post, "/rag/v1/answers", new { question = "quokka", datasets = new[] { _dataset }, settings = new { similarityThreshold = 0.0 }, stream = true, answer = new { model = EchoChat } });
         var events = await streamed.Content.ReadAsStringAsync(Cancellation);
 
         answered.StatusCode.Should().Be(HttpStatusCode.OK, answer);
-        answer.Should().Contain(_openText, "the answer's sources hold the open document").And.NotContain(_secretText, "neither the answer nor its sources hold the secret document").And.NotContain(_secretName);
+        answer.Should().NotContain(_secretText, "neither the answer nor its sources hold the secret document").And.NotContain(_secretName);
         streamed.StatusCode.Should().Be(HttpStatusCode.OK, events);
-        events.Should().NotContain(_secretText).And.NotContain(_secretName);
+
+        // The stream's retrieval.completed names every passage given to the model; the answer's own sources are those it cites.
+        events.Should().Contain(_open.ToString(), "the passages given to the model hold the open document").And.NotContain(_secret.ToString()).And.NotContain(_secretText).And.NotContain(_secretName);
     }
 
     [Fact]
@@ -189,6 +192,9 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
         answers.Should().NotContain(answer => answer.Contains(_secretText, StringComparison.Ordinal) || answer.Contains(_secretName, StringComparison.Ordinal));
     }
 
+    // What a tool answered, or the code it refused with: naming a document the caller may not read is not found for them.
+    private static string Answered<T>(PrismRag.SharedKernel.Result<T> result) => result.IsSuccess ? JsonSerializer.Serialize(result.Value) : result.Error.Code;
+
     [Fact]
     public async Task The_retrieval_toolset__and_the_retrieval_service__in_the_callers_scope__leave_the_secret_out()
     {
@@ -198,9 +204,9 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
         var answers = new List<string>();
         foreach (var chunkScope in new[] { new ChunkScope([DatasetId.Parse(_dataset)]), new ChunkScope([DatasetId.Parse(_dataset)]) { Documents = [_secret, _open] } })
         {
-            answers.Add(JsonSerializer.Serialize((await toolset.GrepAsync(chunkScope, "(?i)quokka", Cancellation)).Value));
-            answers.Add(JsonSerializer.Serialize((await toolset.SearchKeywordAsync(chunkScope, ["quokka"], Cancellation)).Value));
-            answers.Add(JsonSerializer.Serialize((await toolset.SearchSemanticAsync(chunkScope, ["quokka"], Cancellation)).Value));
+            answers.Add(Answered(await toolset.GrepAsync(chunkScope, "(?i)quokka", Cancellation)));
+            answers.Add(Answered(await toolset.SearchKeywordAsync(chunkScope, ["quokka"], Cancellation)));
+            answers.Add(Answered(await toolset.SearchSemanticAsync(chunkScope, ["quokka"], Cancellation)));
         }
 
         var retrieved = await scope.ServiceProvider.GetRequiredService<IRetrievalService>().RetrieveAsync(new RetrievalRequest("quokka", [DatasetId.Parse(_dataset)]), Cancellation);
