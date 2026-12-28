@@ -6,16 +6,16 @@ The wire shapes of the routes that are new or changed, the events of an answer a
 
 | Topic | Rule | State |
 |---|---|---|
-| Base | `/rag/v1` (the suite's API conventions, AR-1; draft 0.2 — was `/api/v1`), with `/api/v1` kept as an alias for one major version. Protocol surfaces keep their own paths: `/mcp`, `/health/live`, `/health/ready`, `/openapi/v1.json`, `/scalar`. The tenant is the credential's and is not in any path, save an operator's `/admin/tenants/{tenant}/…` | Changed |
+| Base | `/rag/v1` (the suite's API conventions, AR-1), the root every route group is mapped under (`EndpointModuleExtensions.ApiRoot`). `/api/v1` is answered as an alias for one major version by the reference API host only: `AddPrismRagLegacyRoot()` rewrites it to `/rag/v1` (L11, section 2); a host that embeds Prism-RAG serves `/rag/v1` alone. The CLI, the import tool and the OAuth callback use `/rag/v1`. Protocol surfaces keep their own paths: `/mcp`, `/health/live`, `/health/ready`, `/openapi/v1.json`, `/scalar`. The tenant is the credential's and is not in any path, save an operator's `/admin/tenants/{tenant}/…` | Changed in C6.6 |
 | Actions | A verb that is not a standard method is `POST /{resource}:{verb}` (`:reapply`, `:apply-profile`, `:test`, `:export`, `:erase`) | Stays: the design already used it |
 | Security | Every operation declares its security scheme and the permission it needs (`rag.<resource>.<action>`, L09, section 3), and has a summary (AR-2) | New |
-| Reference | Scalar at `/scalar` over the description (AR-3) | New |
+| Reference | Scalar at `/scalar` over the description (AR-3), mapped with the description by `MapPrismRagDescription()` (L11, section 2) | New |
 | JSON | Camel case; RFC 3339 times in UTC; ISO 8601 durations | Stays |
 | Paging | `?cursor=&limit=`; `{ "items": […], "nextCursor": "…" }` | Stays |
 | Writes | `Idempotency-Key` on a create; `If-Match` with an entity tag on an update | Stays |
 | Long work | `202` with an operation resource | Stays |
 | Streams | Server-sent events, a sequence as `id`, resumption by `Last-Event-ID` where the stream has stored events (ingestion). An answer's stream is not resumable: nothing of it is stored | Stays; the last sentence is new |
-| Errors | Section 7. The cross-cutting codes are the suite's shared ones (`auth.unauthenticated`, `auth.forbidden`, `tenant.unresolved`, `tenant.suspended`, `not_found`, `validation.invalid`, `precondition.failed`, `precondition.required`, `idempotency.mismatch`, `rate_limited`, `dependency.unavailable`, `internal`); every other code is in one of Prism-RAG's areas: `dataset`, `document`, `source`, `upload`, `template`, `skill`, `retrieval`, `strategy`, `citation`, `memory`, and `profile` and `ontology` with draft 0.2 (AR-5) | Changed |
+| Errors | Section 7. Every problem carries `code` and `retryable`. Authentication and tenancy keep Prism-RAG's `access.*` codes; every other code is in one of Prism-RAG's areas: `dataset`, `document`, `source`, `upload`, `template`, `skill`, `retrieval`, `strategy`, `citation`, `memory`, `tenant`, and `profile` and `ontology` with draft 0.2. **Open decision:** the suite's API-surface proposal (AR-5) names shared cross-cutting codes (`auth.unauthenticated`, `auth.forbidden`, `tenant.unresolved`, `tenant.suspended`, …); they are not adopted, and whether Prism-RAG's `access.*` codes are renamed to them is for the owner and the suite to decide. Until then no code is renamed | Changed: `retryable` |
 | YAML | A template may be sent and fetched as `application/yaml` | New |
 | Tracing | `traceparent` is continued; every answer has `X-Trace-Id` | Stays |
 
@@ -197,12 +197,19 @@ With `"stream": false` the answer is `answer.completed`'s data, with `usage` bes
 | `GET /datasets/{id}/graph/entities?q=&type=&cursor=` | `{ "items": [ { "key", "name", "type", "description", "sourceDocuments", "degree" } ] }`, each rebuilt for the caller |
 | `GET /datasets/{id}/graph/communities?level=&limit=` | `[ { "dataset", "key", "level", "title", "summary", "rating", "findings": [ { "text", "entities" } ], "members", "children", "parent", "sourceDocuments", "fallback" } ]`, best rated first, only those resting on documents the caller may read (C5.6) |
 | `GET /datasets/{id}/graph/community?key=` | One community of the shape above; `404` when there is none the caller may see. The key holds slashes, so it is a query parameter |
-| `DELETE /memories/users/{subject}` | `{ "memories": [ { "id", "name", "messages": 41, "items": 9 } ], "total": { "messages": 41, "items": 9 } }` |
+| `DELETE /memories/users/{subject}` | The caller's own subject, or a tenant administrator (L07, section 5.3). → `200` `{ "memories": [ { "id", "name", "messages": 41, "items": 9 } ], "total": { "messages": 41, "items": 9 } }`; a second call reports zeros. It runs in the request |
 | `GET /whoami` | `{ "tenant", "kind", "subject", "groups", "permissions", "datasetScope" }` |
-| `POST /api-keys` | `{ "name", "permissions": […], "datasetScope"?: […], "expiresAt"? }` → the key with `"value": "prk_…"`, shown this once |
-| `PUT /grants` | `{ "resource": { "kind": "dataset", "id": "…" }, "principal": "group:legal", "role": "reader" }` |
-| `PUT /admin/tenants/{tenant}/limits` | `{ "documents": 100000, "storageBytes": 107374182400, "chunks": 5000000, "concurrentIngestion": 4 }` |
-| `POST /admin/tenants/{tenant}:erase` | `202` with an operation whose result is counts by store and module |
+| `POST /api-keys` | `{ "name", "permissions": […], "datasetScope"?: […], "expiresAt"? }` → `{ "key": { … }, "secret": "prk_…", "value": "prk_…" }`: the key, and its value (`value` and `secret` are the same), shown this once |
+| `GET /api-keys`, `DELETE /api-keys/{id}` | A key: `{ "id", "name", "prefix", "scopes", "resourceScope", "role", "permissions", "createdBy", "expiresAt", "lastUsedAt", "revokedAt", "createdAt" }`. `permissions` and `createdBy` are new; `createdBy` is the subject the key acts as |
+| `PUT /grants` | `{ "resource": { "kind": "dataset", "id": "…" }, "principal": "group:legal", "role": "reader" }` → the grant |
+| `DELETE /grants?resourceKind=&resourceId=&principal=` | `204`. The principal as `user:<subject>` or `group:<group>` |
+| `PUT /admin/tenants/{tenant}` | `{ "displayName"?, "state"?, "ownDomains"?: ["example.org"] }`: `ownDomains` replaces the tenant's own domains, at most 50 host names. → `TenantResponse` `{ "tenant", "displayName", "state", "updatedAt", "ownDomains" }` |
+| `PUT /admin/tenants/{tenant}/limits` | `{ "documents": 100000, "storageBytes": 107374182400, "chunks": 5000000, "concurrentIngestion": 4, "datasets": 200, "memories": 50 }`: replaces the tenant's limits; a kind left out loses its row and takes the defaults (L09, section 7) |
+| `POST /admin/tenants/{tenant}:erase` | `202` with an `OperationResponse` and `Location: /operations/{id}`; the operation's result is counts by store and module. `409 tenant.erase_own` for the caller's own tenant |
+| `POST /admin/tenants/{tenant}:export` | `202`; the archive's manifest is `prismrag.tenant-export`, with the tenant. No import route |
+| `GET /admin/deletion-check?kind=tenant&tenant=` | The remnants of each store, and whether the deletion is complete |
+
+A resource that has an owner names it as `ownerSubject`, a string (it was `ownerUserId`, a UUID). A sync run's counters carry `unmapped`, the source principals that granted nobody (L05, section 8).
 
 ## 6. Ingestion events and the MCP server
 
@@ -240,7 +247,9 @@ Every tool is annotated read-only except `write_memory`, which needs the permiss
 | `access.unauthenticated`, `access.tenant_missing` | 401 | No credential; a token without a tenant |
 | `access.forbidden` | 403 | An action on something the caller can see |
 | `access.tenant_unknown`, `access.tenant_suspended` | 403 | — |
+| `access.tenant_erasing` | 410 | The tenant is being erased (`ErrorKind.Gone`) |
 | `not_found` | 404 | Also for a resource the caller may not read |
+| `tenant.erase_own`, `tenant.erase_incomplete` | 409, — | Erasing the caller's own tenant; an erasure whose check still found remnants after three passes (the operation's failure) |
 | `quota.exceeded` | 409 | A knowledge limit: the kind, the limit, the use |
 | `rate_limited` | 429 | With `Retry-After` |
 | `template.draft_changed`, `template.invalid`, `template.not_found`, `template.retired`, `template.in_use` | 409, 422, 404, 409, 409 | L04 |
@@ -259,11 +268,16 @@ Every tool is annotated read-only except `write_memory`, which needs the permiss
 
 Codes are stable. A message is for a person and may change. A client decides by `code` and `retryable`.
 
+`retryable` is on every problem, and the `Problem` schema of the description declares it. It is `true` for the statuses 408, 429, 502, 503 and 504, and `false` otherwise, unless the error that made the problem states its own (`Error.Retryable`, as Prism Gateway's codes do), which the problem keeps. The title of `ErrorKind.Gone` is given, like the other kinds' titles, in the five languages of the problem titles. `ErrorShapeTests` holds that every problem has a code of this catalogue and a `retryable`.
+
+The codes for authentication and tenancy stay `access.*`. The suite's shared codes of its API-surface proposal (AR-5: `auth.*`, `tenant.unresolved`, …) are not adopted; that is an open decision for the owner and the suite (section 1).
+
 ## 8. Compatibility
 
 | Rule | Check |
 |---|---|
-| A minor release adds routes, optional request fields and response fields, and enumeration values where a client is told to tolerate unknown ones (event types, `kind`, `via`, finding codes) | `ApiCompatibilityTests` compares the generated description with the last released one and fails on a removal, a rename, a type change, a new required field, or a narrowed enumeration |
+| A minor release adds routes, optional request fields and response fields, and enumeration values where a client is told to tolerate unknown ones (event types, `kind`, `via`, finding codes) | `ApiCompatibilityTests` compares the generated description with the last released one (`openapi/released/*`) and fails on a removal, a rename, a type change, a new required field, or a narrowed enumeration. Seeded cases of each pass today; the comparison with a released description is skipped until the first release (C7.6) records one. `openapi/v1.json` is the recorded description of the build (188 paths at C6.6), from which the .NET client (namespace `Generated.Rag.V1`) and the TypeScript client are generated |
 | The MCP tool list may grow. A tool's name and its required parameters do not change | The same test, over the generated tool list |
+| The clients follow the description | `ClientContractTests` calls each route group with the .NET client against a test host. The TypeScript client has its own tests over a stub; the Python client is built from the description by the target `python-client` |
 | The template format `prism.rag/1.0` accepts new optional properties in a minor release | A fixture of every published built-in template of earlier releases must still validate and keep its identity |
 | A deprecated route answers with a `Deprecation` header for at least 12 months | A test lists deprecated routes and their dates |

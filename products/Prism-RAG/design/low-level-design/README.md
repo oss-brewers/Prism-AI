@@ -30,7 +30,7 @@ The design documents say what Prism-RAG is made of and why. These say exactly ho
 - C# is shown as signatures and records. Bodies are given where the algorithm is the specification.
 - *Stays* marks a type, table or behaviour of the existing code that is kept as it is; its members are the code's. *Changed* marks one that is altered, and the text says how. *New* marks one to write.
 - A type of Prism Gateway is written with its namespace on first use (`Prism.Gateway.IModelGateway`). Its members are as its source had them on 2026-12-24.
-- In code the tenant is `TenantId`, a string. The existing code calls it `WorkspaceId`, a UUID; the rename and the change of its inner type are part of work package K1.4 and the baseline.
+- In code the tenant is `TenantId`, a string of 1 to 64 characters of `[A-Za-z0-9._-]` (L01, section 1); the platform's `WorkspaceId`, a UUID, is gone (C6.1). Owners and actors are subjects, strings of 1 to 200 characters (C6.2).
 - SQL is PostgreSQL. Every statement that touches a tenant's rows runs with the tenant's session setting (L02, section 2).
 - Times are UTC. Durations in JSON are ISO 8601. Identifiers are UUID version 7 unless a column says otherwise.
 - Error codes are stable strings (L10, section 7).
@@ -42,9 +42,9 @@ Reading the code found places where the platform's design documents and its code
 
 | Topic | In the code today | In this design | Where |
 |---|---|---|---|
-| The tenant | `workspace_id uuid`, a row of `workspaces` | `tenant_id text`, opaque | L02 §2 |
-| An owner | `owner_user_id uuid` | `owner_subject text` | L02 |
-| Row-level security settings | `prismrag.workspace_id`, `prismrag.scope` | `prism.tenant_id`, `prism.system_scope`, behind one constant | L02 §2 |
+| The tenant | `workspace_id uuid`, a row of `workspaces` | `tenant_id character varying(64)`, opaque (built in C6.1, schema 2.0) | L02 §2 |
+| An owner | `owner_user_id uuid` | `owner_subject text` (built in C6.2, schema 3.0) | L02 |
+| Row-level security settings | `prismrag.workspace_id`, `prismrag.scope`; policy `workspace_isolation` | `prism.tenant_id`, `prism.system_scope`, behind one constant; policy `tenant_isolation`, forced (built in C6.1) | L02 §2 |
 | Enumerations | No check constraints; mixed casing | Check constraints; lower case | L02 §1 |
 | A dataset's ingestion settings | `parsing_mode jsonb` | Rows of `dataset_templates` | L02 §3 |
 | An ingestion run's definition | `pipeline_ref`, `workflow_run_id` | `template_version_id`, `config_hash` | L02 §5 |

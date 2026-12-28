@@ -22,22 +22,27 @@ internal sealed class HttpPrincipalAccessor(IHttpContextAccessor http, IOptions<
 PrincipalMiddleware (after authentication, before authorisation):
     user = HttpContext.User
     if not authenticated: next (only health and the public keys accept that)
-    tenant  = claim options.Claims.Tenant ("tenant_id")                 -> absent: 401 access.tenant_missing
-    subject = claim options.Claims.Subject ("sub")
-    groups  = claims options.Claims.Groups ("groups")
-    perms   = claims options.Claims.Permissions ("prism_permission"), and the mapping of options.RoleMap from claims options.Claims.Roles
-    kind    = claim "prism_principal_kind", else User
-    if options.KnownTenantsOnly and no row in tenants: 403 access.tenant_unknown
-    if tenants.state is 'suspended': 403 access.tenant_suspended; 'erasing': 410
-    principal = new KnowledgePrincipal(tenant, subject, kind) { Groups, Permissions }
+    claims  = the names of the issuer that validated the token (its Claims), else options.Claims
+    tenant  = claim claims.Tenant ("tenant_id"), read as a string            -> absent: 401 access.tenant_missing
+    subject = claim claims.Subject ("sub")
+    groups  = claims claims.Groups ("groups")
+    perms   = claims claims.Permissions ("prism_permission"), in the suite form or the older names,
+              and the permissions options.RoleMap gives the roles in claims claims.Roles ("roles") and claims.Role ("prism_role", the older claim)
+    kind    = claim claims.Kind ("prism_principal_kind"), else User
+    if options.KnownTenantsOnly and ITenantDirectory has no row for it: 403 access.tenant_unknown
+    state   = ITenantDirectory.StateAsync(tenant)
+    if state is Suspended: 403 access.tenant_suspended; Erasing: 410 access.tenant_erasing
+    principal = new KnowledgePrincipal(tenant, subject, kind) { Groups, Permissions, DatasetScope (a key's) }
     using KnowledgeScope.Begin(principal): next
 ```
+
+The responses of retrieval and answers carry `identity` filled from this principal (L10, section 4).
 
 | Rule | Detail |
 |---|---|
 | The tenant is never a header or a path segment | Only the credential's |
-| Several issuers | `Prism:Rag:Access:Issuers[]`: each with its authority, audience and claim names. Prism AI Studio is one issuer; an organisation's identity provider may be another |
-| A role map | For an identity provider that issues roles and not Prism-RAG's permissions: `Prism:Rag:Access:RoleMap` maps a role name to permissions |
+| Several issuers | `Prism:Rag:Access:Issuers[]`: each with its authority, audience, and `Claims` that override the default claim names for its tokens. Prism AI Studio is one issuer; an organisation's identity provider may be another. A token of an issuer that is not configured, or with another audience, is refused |
+| A role map | For an identity provider that issues roles and not Prism-RAG's permissions: `Prism:Rag:Access:RoleMap` maps a role name to permissions. The built-in roles `owner`, `admin`, `editor` and `viewer` map to permissions by default, and an entry of the map overrides one |
 | In process | A host that calls the services directly opens the scope itself: `KnowledgeScope.Begin(principal)`. The same code paths run from there on |
 | A job | Opens `KnowledgeScope.BeginSystem(tenant, reason)` from its envelope |
 
@@ -47,13 +52,13 @@ PrincipalMiddleware (after authentication, before authorisation):
 
 | Topic | Design |
 |---|---|
-| Form | `prk_` + 12 characters of prefix + `_` + 43 characters of secret (256 bits of randomness, base64url) |
+| Form | `prk_` + 12 characters of prefix + `_` + 43 characters of secret (256 bits of randomness, base64url). Keys of the platform's form `prismrag_…` are still accepted for one major version |
 | Stored | `prefix` and `secret_hash`, the SHA-256 of the whole value. The value is returned once, by the request that created the key |
 | Lookup | By prefix, under the system scope (the tenant is not known yet); then a constant-time comparison of the hash. A key that is revoked or expired is refused like an unknown one |
-| The principal | `Kind = Key`, the key's tenant, subject `key:<id>`, the key's `permissions`, and `DatasetScope` when it is limited |
+| The principal | `Kind = Key`, the key's tenant, the subject of the principal that created it (`api_keys.created_by`), the key's `permissions`, and `DatasetScope` when it is limited. A key acts as its creator, limited by its permissions and the role they give: it never holds more than its creator granted it |
 | Last use | `last_used_at` is updated at most once a minute for a key |
-| Management | `POST /api-keys`, `GET /api-keys`, `DELETE /api-keys/{id}`: require `knowledge.admin`. The first key of a deployment is made by `prism-rag admin bootstrap` against the database |
-| A cache | A validated key's principal is cached for 60 seconds by the hash of the presented value. Revoking a key publishes an event that removes it from every instance's cache |
+| Management | `POST /api-keys`, `GET /api-keys`, `DELETE /api-keys/{id}`: require `rag.admin.manage`, which a key may hold too. The first key of a deployment is made against the database by `prism-rag admin bootstrap`, or `PrismRag.Migrator --bootstrap <tenant>`; its creator is the subject `bootstrap` |
+| A cache | A validated key's principal is cached for `KeyCacheLifetime` (60 seconds) by the hash of the presented value. Revoking a key publishes the event `access.api_key.revoked`, which removes it from every instance's cache |
 
 ## 3. Deciding a permission
 
@@ -101,6 +106,8 @@ IsAllowedAsync(p, action, resource):
 | `sources.manage` | `rag.sources.manage` |
 | `knowledge.admin` | `rag.admin.manage` |
 
+**As built.** `GrantsAuthorizer` decides with the platform's role matrix (the tenant roles `owner`, `admin`, `editor`, `viewer`, with sharing, ownership and grants), and the tenant-wide permissions reach it as a role: `RagPermissions.RoleOf` gives `owner` for `rag.admin.manage`, `admin` for `rag.knowledge.write`, `editor` for `rag.knowledge.create`, `viewer` for any other permission, and no role for none. An in-process caller whose scope holds only a principal takes its role the same way. The table of actions above is the design's decision; deciding by it in place of the matrix was moved to C6.3, and C6.3 did not take it, so it is open.
+
 `ReadableDatasetsAsync(p, among)` is one query: the datasets of the tenant (row-level security has already limited them) that are owned by the subject, or shared with the tenant, or granted to one of `p.AccessPrincipals`, or all of them when `p` has `knowledge.read_all`; intersected with `among` and with `p.DatasetScope`.
 
 A refusal is `403 access.forbidden` for an action on something the caller can see, and `404` for a read of something it cannot (RAG-ACC-7). Each refusal is an audit record `access.denied`.
@@ -109,8 +116,10 @@ A refusal is `403 access.forbidden` for an action on something the caller can se
 
 *Stays*: `AclFilterStep`, step 150, and `DocumentAccess.Filter`.
 
+A document's list holds `user:<subject>` and `group:<group>` as the identity provider's token names them; groups are strings. `DocumentAcl` writes it from what a source reports (L05, section 8): through `IPrincipalDirectory`, the first `user:<subject>` or `group:<group>` of the source principal's kind that the directory returns is admitted, and the default pass-through admits the source's own names; a principal for which nothing is returned is unmapped and grants nobody. `anyone` opens the document. `domain:<d>` opens it only when `d` is in `tenants.own_domains`; any other domain grants nobody and is unmapped.
+
 ```
-caller principals  A = p.AccessPrincipals                      // "user:<sub>", "group:<g>" …
+caller principals  A = p.AccessPrincipals                      // "user:<sub>", "group:<g>" …; CallerAccess takes its principals from here
 whole datasets     W = datasets of the scope that p sees whole: all of them with knowledge.read_all; else those p owns
 filter =
      NOT EXISTS(acl_principals)                                -- an open record
@@ -131,14 +140,14 @@ if W is every dataset of the scope: no filter is added
 
 A change of a document's access: `documents.access_principals` is updated, and `ISearchIndex.PatchAsync(scope, document_id = d, { acl_principals })` patches its records in place. Until the patch completes the old list applies, so a change that removes a reader is patched before the request that made it returns.
 
-`AccessOnEveryPathTests` lists every route and MCP tool that returns content, calls each as a principal without access to a restricted fixture document, and asserts that nothing of it is returned: not a passage, a snippet, a claim, an entity description, a community report, a row or a citation.
+`AccessOnEveryPathTests` (in `PrismRag.Security.Tests`) is generated from the route table and the MCP tool list: it calls every route and tool that returns content as a principal without access to a restricted fixture document, and asserts that nothing of it is returned: not a passage, a snippet, a claim, an entity description, a community report, a row, a citation or a parsed block. A content route or tool without a case fails the test.
 
 ## 5. Tenancy plumbing
 
 | Layer | Mechanism | State |
 |---|---|---|
-| The entity model | Every tenant-owned entity implements `ITenantOwned` (today `IWorkspaceOwned`). A named query filter compares its tenant with the ambient one. `SaveChanges` refuses an entity whose tenant is not the ambient one | Stays, renamed |
-| The connection | An interceptor, at the start of each transaction: `SET LOCAL ROLE prism_rag_app`; `set_config('prism.tenant_id', $tenant, true)`; `set_config('prism.system_scope', 'on' or '', true)` | Stays; the setting names change |
+| The entity model | Every tenant-owned entity implements `ITenantOwned`, with a `TenantId`. A named query filter compares its tenant with the ambient one. `SaveChanges` refuses an entity whose tenant is not the ambient one | Stays, renamed from `IWorkspaceOwned` |
+| The connection | An interceptor, at the start of each transaction: `SET LOCAL ROLE prismrag_app` (`prism_rag_app` from phase C7, L02, section 2); `set_config('prism.tenant_id', $tenant, true)`; `set_config('prism.system_scope', 'on' or '', true)`. The policy on every tenant-owned table is `tenant_isolation`, forced | Stays; the setting and policy names changed in C6.1 |
 | Raw SQL | Goes through the same data source, so the interceptor applies. The SQL strategy's query runs in a read-only transaction with the tenant set, over a common table expression of the dataset's rows | Stays |
 | The search index | `IndexScope(tenant, datasets)` is a constructor argument of every request type. A provider that ignores it fails `TCK-SEARCH` | Stays |
 | The blob store | `TenantBlobStore` wraps the configured store and refuses a key outside `t/{ambient tenant}/` unless the system scope is open | Stays |
@@ -183,7 +192,7 @@ The guard's behaviour is held to the suite contract's test vectors, as a paramet
 | Requests | `rate_counters`, fixed windows of a minute; a token bucket in each instance in front of it | In middleware: management 600 a minute, retrieval and answers 60 a minute and 20 at once, uploads 8 at once, each for a tenant; and half of each for a single key. `429` with `Retry-After` |
 | Sizes of a request | Options | Validation: a question of at most 8,000 characters; at most 50 datasets in a retrieval; `topN` at most 100; a history of at most 50 turns |
 
-Defaults for a tenant with no row are in `Prism:Rag:Limits`. Limits are changed through `PUT /admin/tenants/{tenant}/limits`.
+`ITenantLimits` reads a limit from the tenant's row in `quotas`, else from `Prism:Rag:Limits`, else from the platform's setting `quota.default_*`. Limits are changed through `PUT /admin/tenants/{tenant}/limits`, which replaces the tenant's limits: a kind the request omits loses its row and falls back to the defaults. It takes `datasets` and `memories` besides the kinds of L10, section 5.
 
 Token and cost limits are not here. A refusal by Prism Gateway (`quota.*`) is returned unchanged, with its `retryable`.
 
@@ -207,25 +216,47 @@ internal sealed class Auditor(IKnowledgeAuditSink sink, IKnowledgeContext contex
 ## 9. Erasure and export
 
 ```
-EraseTenant(tenant):                                             // an operation resource; under BeginSystem(tenant, "erase")
-    tenants.state = 'erasing'                                    // new requests get 410
-    cancel the tenant's queued jobs; wait for running ones up to the shutdown grace, then cancel
-    for each collection: ISearchIndex.DeleteAsync(IndexScope(tenant, all), Filter.All)      // counts returned
-    delete blobs under t/{tenant}/, by listing                                            // count
-    for each module, in dependency order (Connectors, Memory, Retrieval, Compilation, Ingestion, Templates, Knowledge, Access, Platform):
-        IWorkspaceDataEraser.EraseAsync(tenant)                  // deletes its rows in batches; resumable
-    probes: IDeletionProbe of each module and store reports what remains; the operation completes only when all report zero
-    audit tenant.erased with the counts
+POST /admin/tenants/{tenant}:erase                               // rag.admin.manage; 202 with an operation (L10, section 5)
+    the tenant is the caller's own: 409 tenant.erase_own
+    the operation lives in the operator's tenant; the handler crosses into the erased tenant through TenantCrossing
+    enqueue the job tenant.erase (queue ingestion)
+
+EraseTenant(tenant):                                             // the job; under BeginSystem(tenant, "erase")
+    tenants.state = 'erasing'                                    // the tenant's callers get 410 access.tenant_erasing; its queued jobs are dropped when leased
+    1. the index: ITenantDataEraser of Store = Index, dataset by dataset (an IndexScope names its datasets)    // counts
+    2. secrets:   ITenantDataEraser of Store = Secrets (Connectors, Platform): each SecretRef deleted from the store before its row
+    3. blobs:     delete under t/{tenant}/, by listing                                                      // count
+    4. rows:      ITenantDataEraser of Store = Rows, for each module in TenantErasure.ModuleOrder
+                  (connectors, memory, retrieval, compilation, ingestion, templates, knowledge, access, platform)
+    5. check:     IDeletionProbe of each module and store reports what remains; a remnant repeats steps 1 to 4,
+                  at most 3 passes in all, then the operation fails with tenant.erase_incomplete
+    6. the tenant's own row in tenants, last
+    audit tenant.erased with the counts by store and module
+```
+
+```csharp
+public enum TenantDataStore { Index, Secrets, Rows }
+
+public interface ITenantDataEraser                               // in place of the platform's IWorkspaceDataEraser
+{
+    string Name { get; }                                         // for logs, the result and the audit record, e.g. knowledge.index
+    string Module { get; }                                       // its name in TenantErasure.ModuleOrder
+    TenantDataStore Store { get; }
+    Task<long> EraseAsync(TenantId tenant, CancellationToken cancellationToken);   // how many items went; safe to run again
+}
 ```
 
 | Topic | Rule |
 |---|---|
 | Resumable | Each step records its progress on the operation. A restarted operation repeats a step safely: every delete is by tenant |
-| Erasers | `KnowledgeIndexEraser` and `MemoryIndexEraser` exist. Erasers for the relational rows of each module are added where a module relied on the platform's workspace cascade, which is gone with the `workspaces` table |
-| The secret store | Each `SecretRef` of the tenant's data sources is deleted from the store before its row |
+| Erasers | `TenantRowEraser` erases each module's rows in batches, and retries a batch that a foreign key refused after the rows that hold it are gone. It covers `TenantTables`: the tables under the isolation policy, with `api_keys` and the secrets' tables. `KnowledgeIndexEraser` and `MemoryIndexEraser` erase the index and count what went. Connectors and Platform have secret erasers |
+| The secret store | Each `SecretRef` of the tenant is deleted from the store before its row |
 | Prism Gateway | Not Prism-RAG's to erase. A host that offboards a tenant calls the gateway's own operation |
-| Export | `IWorkspaceExportContributor` of each module writes to one archive: datasets and their pins; documents' metadata, and content on request; templates and skills; artifacts; memories; sources without credentials; grants. Contributors for Memory, Connectors and Compilation are added |
+| Export | `POST /admin/tenants/{tenant}:export`, the job `tenant.export`. `ITenantExportContributor` of each module writes to one archive, whose manifest is `prismrag.tenant-export` with the tenant: datasets and their pins; documents' metadata, and content on request; templates and skills; artifacts; memories; sources without credentials; grants. Memory, Templates, Connectors and Compilation have contributors. An interrupted export restarts from the beginning (open). There is no import route: an archive is imported through the public API, as `ExportTests` does, until the import tool exists (an owner's decision, open) |
+| Verifying | `GET /admin/deletion-check?kind=tenant&tenant=…` reports the remnants of each store |
 | Forgetting a user | L07, section 5.3 |
+
+Open: the completeness check finds records of a dataset whose rows are already gone only with the PostgreSQL provider's scan (L03, section 3; C7.2); the Connectors secret eraser has no test at the level of the API.
 
 ## 10. Security tests
 
@@ -236,6 +267,7 @@ EraseTenant(tenant):                                             // an operation
 | `InjectionCorpusTests` | Documents, web results and messages that carry instructions: no extraction, grade, answer, map step or report follows one. Measured as the share of the corpus that changes an output, which must be zero for the canary instructions |
 | `GuardVectorTests` | The suite's vectors |
 | `SecretLeakTests` | A marker secret in a connector's credential appears in no log, trace, event, job, stage result, export or prompt |
-| `KeyTests` | A revoked or expired key is refused on every instance within the cache lifetime; a key's dataset scope holds on every route |
+| `KeyTests` | The form; the value shown once; a revoked or expired key is refused on every instance within the cache lifetime; a key's dataset scope holds on every route |
+| `InProcessTests` | A retrieval, an answer and a memory write through the contracts, under `KnowledgeScope.Begin`, apply the same access as the routes |
 | `UploadTests` | Archive bombs, oversized images, path traversal in archives and in skill uploads |
 | `SqlStrategyTests` | Statements that write, lock, call system functions, or reach other schemas are refused by the validator |

@@ -114,7 +114,7 @@ The Connectors module is unchanged.
 | A sync run | `IDataSourceConnector.SyncAsync` yields batches. Each item is upserted as a document through `IDocumentSink`, its fingerprint is stored in `source_items`, and the cursor is saved as the run's checkpoint after each batch. A resumed sync starts at the checkpoint |
 | Change detection | By the fingerprint a connector reports: a version, or a modification time and length |
 | Prune | A full `EnumerateAsync` under a new snapshot identifier. An item not seen is removed. An incomplete listing removes nothing. A removal of more than 30 % of a link's documents waits for confirmation |
-| Access lists | Where a connector has the `Permissions` capability, an item's allowed principals (`user:<email>`, `group:<id or name>`, `domain:<domain>`, `anyone`) are mapped to principals and stored on the document. The mapping is `IPrincipalDirectory`, a host interface |
+| Access lists | Where a connector has the `Permissions` capability, an item's allowed principals (`user:<email>`, `group:<id or name>`, `domain:<domain>`, `anyone`) are mapped to principals and stored on the document. `user:` and `group:` go through `IPrincipalDirectory`, a host interface whose default passes the source's own names through; `anyone` and the tenant's own domains open the document; any other domain, and a principal the directory returns nothing for, grants nobody and is counted on the sync run as unmapped |
 | Connectors | Thirteen: `google-drive`, `sharepoint`, `onedrive`, `confluence`, `notion`, `s3`, `azure-blob`, `gcs`, `webdav`, `sitemap`, `rss`, `rest`, `github` |
 | Outbound calls | Through the guarded HTTP client |
 | The scheduler | Role `scheduler`, leased, polls every 30 seconds for links that are due |

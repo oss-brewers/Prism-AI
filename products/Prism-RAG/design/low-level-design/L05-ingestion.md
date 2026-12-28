@@ -202,9 +202,10 @@ Sync(link):                                                     // one running s
             if known.fingerprint == item.Fingerprint: continue                      // unchanged
             stream = connector.FetchAsync(config, item)                             // through the guarded client
             scan, store the blob by hash
-            principals = connector has Permissions ? IPrincipalDirectory.ResolveAsync(tenant, item.AllowedPrincipals) : null
+            principals = connector has Permissions ? item.AllowedPrincipals : null
             document = IDocumentSink.UpsertAsync(dataset, known?.document_id ?? new, source document, link.auto_parse)
-            IDocumentSink.SetAccessAsync(dataset, document, principals)
+            update = IDocumentSink.SetAccessAsync(dataset, document, principals)          // DocumentAcl maps them (below)
+            run.counters.unmapped += update.Unmapped                                    // SyncCounters.Unmapped
             upsert source_items (fingerprint, document_id, permissions)
         save batch.Cursor as the run's checkpoint                                   // after the batch's documents
     link.cursor = last cursor; link.last_sync_at = now; link.next_sync_at = next by schedule
@@ -226,7 +227,8 @@ Prune(link):
 | Topic | Rule |
 |---|---|
 | A fingerprint | What the connector reports: `v:{version}`, or `m:{ticks}:{length}` |
-| Principals a source reports | `user:<email>`, `group:<id or name>`, `domain:<domain>`, `anyone`. `anyone` and a domain in the tenant's `own_domains` open the document. Others go through `IPrincipalDirectory`; one that maps to nothing grants nobody |
+| Principals a source reports | `user:<email>`, `group:<id or name>`, `domain:<domain>`, `anyone`. `DocumentAcl` maps them when the access is set: `anyone` opens the document; `domain:<d>` opens it when `d` is one of the tenant's own domains (`tenants.own_domains`, through `ITenantDirectory.OwnDomainsAsync`), and any other domain grants nobody and is counted unmapped; `user:` and `group:` go through `IPrincipalDirectory`, and the first `user:<subject>` or `group:<group>` of the principal's kind that it returns is admitted. The default directory passes the source's own names through, so that they match where the identity provider's subjects and groups are the source's. Groups are strings. A principal for which nothing is returned is unmapped and grants nobody |
+| What a sync run reports | `IDocumentSink.SetAccessAsync` returns `DocumentAccessUpdate(Changed, Unmapped)`. The run's counters carry `unmapped`, the sum over its items (`SyncCounters.Unmapped`) |
 | A permissions-only run | `sync_runs.kind = permissions`: re-reads access for items without fetching content, and patches the records of documents whose access changed |
 | OAuth | `IOAuthConnector`: the API starts the flow, the callback exchanges the code, tokens are stored as the source's secret, and refreshed by the worker before a sync when they are near expiry. A source whose refresh fails becomes `needs_authorization` |
 | The scheduler | Under a lease, every 30 seconds: links with `next_sync_at` or `next_prune_at` due get a job, deduplicated by link |

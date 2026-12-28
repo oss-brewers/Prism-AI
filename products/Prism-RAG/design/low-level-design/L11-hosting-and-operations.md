@@ -16,11 +16,13 @@ public sealed class RagHostOptions                           // Prism:Rag:Host
 
 public sealed class AccessOptions                            // Prism:Rag:Access
 {
-    public IList<IssuerOptions> Issuers { get; } = [];       // Authority, Audience ("prism-rag"), Claims
-    public ClaimNames Claims { get; set; } = new();          // Tenant "tenant_id", Subject "sub", Groups "groups", Permissions "prism_permission", Roles "roles"
-    public IDictionary<string, string[]> RoleMap { get; } = new Dictionary<string, string[]>();
+    public IList<IssuerOptions> Issuers { get; } = [];       // Authority, Audience ("prism-rag"), and Claims: names that override the defaults for that issuer's tokens
+    public ClaimNames Claims { get; set; } = new();          // Tenant "tenant_id", Subject "sub", Groups "groups", Permissions "prism_permission", Roles "roles",
+                                                             // Role "prism_role" (the platform's claim, still read), Kind "prism_principal_kind"
+    public IDictionary<string, string[]> RoleMap { get; } = new Dictionary<string, string[]>();   // over the built-in roles owner, admin, editor, viewer
     public bool KnownTenantsOnly { get; set; }
     public bool AllowApiKeys { get; set; } = true;
+    public TimeSpan KeyCacheLifetime { get; set; } = TimeSpan.FromSeconds(60);   // L09, section 2
 }
 
 public sealed class RagModelOptions                          // Prism:Rag:Models
@@ -51,16 +53,30 @@ Each module keeps its options class under its own section, as today (`Ingestion`
 | A feature in `Models:Features` has a target that does not parse | The key |
 | The old root `PrismRag:` holds any key | A warning that lists them: nothing reads that root |
 
+Of the access settings, only "no issuer and keys are off" fails start-up today. `AccessOptions.Problems()` lists the other faults of the section, each with its key and fix (an issuer without a name, without an authority or signing key, or without an audience; two issuers of one name; a role map entry that names no permission), but is not yet called at start-up.
+
 Host interfaces that are not supplied are reported once at the level Information: "strategy agentic: not supplied", "skill scripts: not supplied", "audit records go to the log", "source principals are not mapped".
 
 ## 2. Composition
 
+The project `src/Server/PrismRag.Server` (package identifier `PrismAI.RAG.Server`) holds the composition. It is not packable yet: the modules and the infrastructure it references have no packages of their own, which is open until C7.3 and C7.5.
+
 ```csharp
-public static IServiceCollection AddPrismRag(this IServiceCollection services, IConfiguration configuration, Action<PrismRagBuilder>? configure = null);
+namespace PrismRag.Server;
+
+public static class PrismRagServer
+{
+    public static IHostApplicationBuilder AddPrismRag(this IHostApplicationBuilder builder, Action<PrismRagBuilder>? configure = null);
+    public static WebApplication UsePrismRag(this WebApplication app);
+    public static RouteGroupBuilder MapPrismRag(this IEndpointRouteBuilder endpoints, PrismRagRouteGroups groups = PrismRagRouteGroups.All, string? authorizationPolicy = null);
+    public static IEndpointRouteBuilder MapPrismRagMcp(this IEndpointRouteBuilder endpoints, string path = "/mcp");
+    public static IEndpointRouteBuilder MapPrismRagDescription(this IEndpointRouteBuilder endpoints);     // /openapi/{document}.json and Scalar at /scalar
+    public static IServiceCollection AddPrismRagLegacyRoot(this IServiceCollection services);            // /api/v1 answered as /rag/v1: the reference host only
+}
 
 public sealed class PrismRagBuilder
 {
-    public PrismRagBuilder UsePlugins(Action<PluginLoadOptions>? configure = null);      // compiled-in and dynamic, filtered by the allow-list
+    public PrismRagBuilder UsePlugins(PluginCatalog? catalog = null);                    // compiled-in and dynamic, filtered by the allow-list
     public PrismRagBuilder UseBearerAndKeyAuthentication();                              // the reference host's schemes and PrincipalMiddleware
     public PrismRagBuilder UseAuthorizer<T>() where T : class, IKnowledgeAuthorizer;
     public PrismRagBuilder UsePrincipalDirectory<T>() where T : class, IPrincipalDirectory;
@@ -70,23 +86,33 @@ public sealed class PrismRagBuilder
 }
 ```
 
-Inside `AddPrismRag`, in this order: options; the infrastructure (the data source with the tenancy interceptor, the outbox, jobs, the plugin host); the nine modules; `GatewayModelResolver` as `IModelResolver`; the three adapters that give Prism Gateway Prism-RAG's secret store, guard and redactor; the default host interfaces; then `configure`.
+`AddPrismRag` takes the host's builder, not a service collection and a configuration: the modules read the host's environment as well as its configuration. `UsePlugins` takes a plugin catalogue (the compiled-in set when none is given), where the sketch had an `Action<PluginLoadOptions>`. The five `Use…<T>()` methods replace a host interface's default registration, with the default's lifetime.
+
+Inside `AddPrismRag`, in this order: options and the infrastructure (the data source with the tenancy interceptor, the outbox, jobs, the plugin host); database availability; the Access and Platform modules; the model path through Prism Gateway (`GatewayModelResolver` as `IModelResolver`, and the three adapters that give the gateway Prism-RAG's secret store, guard and redactor); the Knowledge, Ingestion, Retrieval, Compilation, Memory, Templates and Connectors modules; the MCP server; the API conventions (problem details with a trace identifier, `retryable` and a localised title; the description and its transformers); then the choices `configure` made, which replace the defaults.
+
+`UsePrismRag()` adds the request pipeline: the request's language, security headers, forwarded headers, the exception handler, database availability, deprecation headers, CORS, authentication (only when the host called `UseBearerAndKeyAuthentication`, so that a host with its own scheme keeps it), the principal, request limits, the tenant, and authorisation.
 
 ```csharp
-// PrismRag.Api/Program.cs
-var builder = WebApplication.CreateBuilder(args);
-builder.AddServiceDefaults();                                        // health, telemetry, problem details
-builder.Services.AddPrismGateway(builder.Configuration);             // engine, providers, the PostgreSQL store
-builder.Services.AddPrismRag(builder.Configuration, rag => rag.UsePlugins().UseBearerAndKeyAuthentication());
+// PrismRag.Api: ApiHost, a composition of these calls
+builder.Configuration.AddDeploymentSettings();
+builder.Services.AddPrismRagTelemetry(builder.Configuration);
+builder.AddServiceDefaults();                                        // health, telemetry
+builder.AddPrismRag(rag => rag.UsePlugins(catalog).UseBearerAndKeyAuthentication());
+builder.Services.AddPrismRagLegacyRoot();                            // callers of the releases before still use /api/v1
 var app = builder.Build();
-app.UsePrismRag();                                                   // forwarded headers, trace, database availability, problem details,
-                                                                     // rate limits, authentication, PrincipalMiddleware, idempotency
-app.MapPrismRag(PrismRagRouteGroups.All);                            // or a subset
-app.MapPrismRagMcp("/mcp");
+app.UsePrismRag();
+app.MapDefaultEndpoints();
+app.MapPrismRagDescription();
+app.MapPrismRag(PrismRagRouteGroups.All);                            // or a subset, behind a policy
+app.MapPrismRagMcp();
 app.Run();
 ```
 
-`MapPrismRag(groups, authorizationPolicy?)` maps route groups: `Knowledge`, `Ingestion`, `Templates`, `Skills`, `Catalogue`, `Compilation`, `Graph`, `Retrieval`, `Tools`, `Evaluation`, `Memory`, `Sources`, `Access`, `Administration`, `External`. A host that embeds Prism-RAG maps the groups it wants behind its own policy.
+`MapPrismRag(groups, authorizationPolicy?)` maps every route under `/rag/v1` (`EndpointModuleExtensions.ApiRoot`) and serves only the groups given: `Knowledge`, `Ingestion`, `Templates`, `Skills`, `Catalogue`, `Compilation`, `Graph`, `Retrieval`, `Tools`, `Evaluation`, `Memory`, `Sources`, `Access`, `Administration`, `External`. The routes are built once through a `GroupedRouteBuilder`, and a `GroupedEndpointDataSource` filters them by group; `PrismRagRouteGroupRules` assigns a route to a group by its path, and an action segment (`…:{verb}`) takes its resource's group. The policy, when given, is required by every route besides the permission each route asks for. A host that embeds Prism-RAG maps the groups it wants behind its own policy. `RouteGroupTests` holds that a host serving a subset serves only it, behind its policy.
+
+`AddPrismRagLegacyRoot()` adds a start-up filter that rewrites a request under `/api/v1` to `/rag/v1` before routing. Only the reference host adds it; a host that embeds Prism-RAG beside other components serves `/rag/v1` alone.
+
+An in-process caller opens `KnowledgeScope.Begin(principal)` and calls the contracts; a principal that carries only permissions takes its role from them (`RagPermissions.RoleOf`, L09, section 3). `InProcessTests` holds that a retrieval, an answer and a memory write made that way apply the same access as the routes.
 
 In the suite's host, `AddPrismRag` is called once beside the other components, with `UseAgenticRetriever` and `UseSkillScriptRunner` given by `PrismAI.Agents.PrismRag`, `UseAuditSink` by the adapter over Prism-Agents' audit writer, and `UsePrincipalDirectory` by Prism AI Studio.
 
@@ -106,7 +132,8 @@ In the suite's host, `AddPrismRag` is called once beside the other components, w
 | `ingestion.run` | Job, queue `ingestion` | On demand | L05 | Changed |
 | `ingestion.thumbnail`, `ingestion.search_maintenance`, `knowledge.dataset_purge` | Job, queue `ingestion` | On demand | — | Stays |
 | `memory.extract` | Job, queue `memory` | After a write | L07, section 5.1 | Changed |
-| `memory.forget_user`, `tenant.erase`, `tenant.export` | Job, queue `ingestion` | On demand | L07, L09 | New, or moved from the platform's workspace jobs |
+| `tenant.erase`, `tenant.export` | Job, queue `ingestion` | On demand | L09, section 9 | Changed: were the platform's `platform.*` workspace jobs |
+| `memory.forget_user` | Job, queue `ingestion` | On demand, above 10,000 rows | L07, section 5.3 | Open (C7): forgetting a user runs in the request for now |
 | `connectors.sync`, `connectors.prune` | Job, queue `connectors` | By schedule | L05, section 8 | Stays |
 | The sync scheduler | Lease | 30 s | Enqueues due links | Stays |
 | The compilation scheduler | Lease for each dataset and kind | Poll 5 s | L07, section 1.2 | Stays |
@@ -176,7 +203,9 @@ The instruments are those of designs 05, 06 and 09. Their names, units and attri
 | The search store | Collections are ensured by the indexer when first needed. A change of the record schema (the new fields of L03) is an index migration: `prism-rag admin search migrate --schema`, which adds fields where the provider can and rebuilds from stage results where it cannot |
 | Applying | `PrismRag.Migrator`: under an advisory lock, each file in a transaction, recorded in `schema_info`. It also upserts the built-in templates and skills (L04, section 7) |
 | Hosts | Refuse a schema older than they need, with the command to run. Accept a newer compatible one, for rolling upgrades |
-| Roles | The migrator's role owns the schema. `prism_rag_app` has data privileges only, and row-level security is forced for it |
+| Roles | The migrator's role owns the schema. The application's role has data privileges only, and row-level security is forced for it; Prism Gateway refuses a role that can bypass row-level security. The role is `prismrag_app` today and becomes `prism_rag_app` in phase C7, with the deployment scripts and the gateway's role (L02, section 2) |
+| Schema versions | 2.0 (C6.1, the tenant as a string), 3.0 (C6.2, subjects as text), 3.1 (C6.4, the end-user index). A major step means a host of the previous major refuses the database (L02, section 2.1) |
+| The first key | `PrismRag.Migrator --bootstrap <tenant>`, or `prism-rag admin bootstrap`, makes a tenant's first API key against the database and prints it once (L09, section 2) |
 | MySQL | `PrismRag.Infrastructure.Migrations.MySql` and the MySQL branch of `RelationalDialect` are removed in K0.4 |
 
 ## 7. Deployment

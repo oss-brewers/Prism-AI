@@ -224,7 +224,7 @@ No package references Microsoft Agent Framework, Prism-Agents or Prism AI Workfl
 | Templates cannot express what a canvas pipeline did | A workspace's custom pipeline is lost | No released installation has one. The thirteen built-in pipelines have parity tests. A graph is a flow in Prism AI Studio |
 | Corrective and global graph retrieval cost more than they return | Model calls on every question | Each is measured on the evaluation fixture before it ships, and is off by default |
 | Function calling in extraction grows into an agent | A second agent runtime in the suite | The port's rules: deterministic, pure, a fixed bound on rounds. The conformance kit enforces them |
-| Access without an identity module | Document access lists need a directory of principals | `IPrincipalDirectory` as a host interface, with a default that maps a source principal only where it equals a subject |
+| Access without an identity module | Document access lists need a directory of principals | `IPrincipalDirectory` as a host interface, with a default that passes the source's own names through, so that they match where they equal the identity provider's subjects and groups |
 | The suite documents still describe the platform | Readers find four components and seam S4 | The change document, section 8, lists each place. They are revised once the owner has decided |
 
 ## 15. Sources

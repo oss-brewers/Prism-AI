@@ -7,13 +7,18 @@ The public types of `PrismRag.Abstractions` and of the modules' contracts projec
 ```csharp
 namespace PrismRag.SharedKernel.Ids;
 
-public readonly record struct TenantId(string Value);              // changed: was WorkspaceId(Guid)
+public readonly record struct TenantId(string Value)               // in place of the platform's WorkspaceId(Guid), which is gone
+{
+    public static TenantId FromGuid(Guid value);                   // a tenant that was a workspace: the Guid's text, as uuid::text writes it
+}
 public readonly record struct DatasetId(Guid Value);               // stays
 public readonly record struct DocumentId(Guid Value);              // stays
 public readonly record struct TemplateVersionId(Guid Value);       // new
 ```
 
-`TenantId` is validated on construction: 1 to 64 characters of `[A-Za-z0-9._-]`. It is compared ordinally. It is never parsed: Prism-RAG gives no meaning to its content.
+`TenantId` is validated on construction: 1 to 64 characters of `[A-Za-z0-9._-]`. It is compared ordinally. It is never parsed: Prism-RAG gives no meaning to its content. A tenant that was a platform workspace is its Guid's text (`FromGuid`), so that data, secrets and keys made under the workspace stay readable under the tenant of that name (L02, section 2.1).
+
+Owners and actors are subjects: strings of 1 to 200 characters, the credential's `sub` (or the subject of the key's creator, L09, section 2). The platform's `UserId` is not in the contracts or the kept code.
 
 ```csharp
 namespace PrismRag.Abstractions.Access;                            // new
@@ -42,7 +47,7 @@ public static class KnowledgeScope
 }
 ```
 
-`Result<T>`, `Error` and `ValidationError` of the shared kernel stay. `Error` gains `Retryable`.
+`Result<T>`, `Error` and `ValidationError` of the shared kernel stay. `Error` gains `Retryable`, and `ErrorKind` gains `Gone`, which the API answers with `410` (a tenant being erased, L09, section 1).
 
 ## 2. Ports that stay
 
@@ -451,10 +456,14 @@ public sealed record SkillScriptRequest(TenantId Tenant, string Skill, string Ve
 | `Prism.Gateway.IModelGateway` | No: required | Fails with the name of the missing registration |
 | `IPrincipalAccessor` | The reference host's, over ASP.NET Core authentication | — |
 | `IKnowledgeAuthorizer` | `GrantsAuthorizer` | — |
-| `IPrincipalDirectory` | `IdentityDirectory`, which returns what it is given | "source principals are not mapped" |
+| `IPrincipalDirectory` | A pass-through, which admits the source's own names: the identity provider's subjects and groups | "source principals are not mapped" |
 | `IKnowledgeAuditSink` | `LoggingAuditSink` | "audit records go to the log" |
 | `IAgenticRetriever` | None | "strategy agentic: not supplied" |
 | `ISkillScriptRunner` | None | "skill scripts: not supplied" |
+
+A host supplies five of them through `PrismRagBuilder` (L11, section 2): `UseAuthorizer<T>()`, `UsePrincipalDirectory<T>()`, `UseAuditSink<T>()`, `UseAgenticRetriever<T>()` and `UseSkillScriptRunner<T>()`. A replacement keeps the default's lifetime.
+
+`IPrincipalDirectory.ResolveAsync` returns, for each source principal, the principals it stands for; the first `user:<subject>` or `group:<group>` of the source principal's kind is the one admitted, and a source principal for which nothing is returned is unmapped (L09, section 4). `ITenantDirectory` (`PrismRag.Abstractions.Access`, implemented over the `tenants` table) answers a tenant's state and its own domains: `OwnDomainsAsync` returns none by default. `IDocumentSink.SetAccessAsync` returns `DocumentAccessUpdate(Changed, Unmapped)`, from which a sync run counts unmapped principals.
 
 Prism-RAG also registers three things for Prism Gateway to use: its `ISecretStore` behind `Prism.Gateway.ISecretProvider`, its outbound guard behind `IEndpointGuard`, and its redactor behind `IRedactor`.
 

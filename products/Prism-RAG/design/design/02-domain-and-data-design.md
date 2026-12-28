@@ -12,14 +12,14 @@ What Prism-RAG stores, where, and the rules that keep it consistent. Three store
 
 | Topic | As built | Context layer |
 |---|---|---|
-| The tenant | `workspace_id uuid`, a row of the platform's own `workspaces` table | `tenant_id text`: the caller's `tenant_id`, opaque. Prism-RAG has no table of tenants. A row in `tenants` appears only when a limit or a setting is stored for one |
-| In the application | A named query filter and a save guard on every tenant-owned entity | Stays |
-| In the database | Forced row-level security, policy `workspace_isolation`, on the session settings `prismrag.workspace_id` and `prismrag.scope` | Stays, on `tenant_id`, with the settings named in one constant until the suite contract fixes a pair |
-| In the search and blob stores | `IndexScope(workspace, datasets)` is mandatory on every call; blob keys start with `ws/{workspace}/` | Stays; the prefix becomes `t/{tenant}/` |
-| Crossing tenants | `SystemScope` with `AcrossWorkspaces()`, for maintenance only | Stays |
-| Owners | `owner_user_id uuid`, a row of `users` | `owner_subject text`: a principal's subject |
+| The tenant | `workspace_id uuid`, a row of the platform's own `workspaces` table | `tenant_id character varying(64)`: the caller's `tenant_id`, opaque, a `TenantId` of 1 to 64 characters of `[A-Za-z0-9._-]`, compared ordinally. Prism-RAG has no table of tenants. A row in `tenants` appears only when a limit, a setting or its own domains are stored for one, or for every tenant when only known tenants are admitted |
+| In the application | A named query filter and a save guard on every tenant-owned entity | Stays, on `ITenantOwned` |
+| In the database | Forced row-level security, policy `workspace_isolation`, on the session settings `prismrag.workspace_id` and `prismrag.scope` | Forced row-level security, policy `tenant_isolation`, on the session settings `prism.tenant_id` and `prism.system_scope`, named in one constant, under an application role that owns no table |
+| In the search and blob stores | `IndexScope(workspace, datasets)` is mandatory on every call; blob keys start with `ws/{workspace}/` | `IndexScope(tenant, datasets)` on every call, the tenant a keyword string in every provider; blob keys start with `t/{tenant}/` |
+| Crossing tenants | `SystemScope` with `AcrossWorkspaces()`, for maintenance only | Stays: `KnowledgeScope.BeginSystem`. A request handler that must act in another tenant (an operator's erasure) crosses through `TenantCrossing`: an architecture rule keeps the system scope out of request handlers |
+| Owners and actors | `owner_user_id uuid`, a row of `users` | `owner_subject text`: a principal's subject, a string of 1 to 200 characters. A key acts as the subject that created it |
 
-Changing the tenant column's type touches every table. It is done once, in the baseline that replaces the platform's migrations ([document 11](11-traceability-test-strategy-and-plan.md)), which is possible because nothing was released.
+The tenant became a string in work package C6.1 and owners became subjects in C6.2. Both were done in place, by migrations that move every table's column without losing rows (schema 2.0, then 3.0; [L02](../low-level-design/L02-database.md), section 2.1): a tenant that was a workspace is its UUID's text, and its secrets still decrypt. The baseline that replaces the platform's migrations ([document 11](11-traceability-test-strategy-and-plan.md)) then starts from this form.
 
 ## 3. Aggregates
 
@@ -35,8 +35,8 @@ Changing the tenant column's type touches every table. It is done once, in the b
 | `Artifact`, `ArtifactEdge` | Compilation | A key unique in its dataset, kind and document. Its sources are chunk identifiers of the dataset | Changed: gains an access summary; new kinds `entity`, `community` |
 | `Memory` | Memory | Its embedding model and types are fixed once it holds messages. A size limit | Changed: `extraction` names a template |
 | `DataSource`, `DataSourceLink` | Connectors | A link joins one source and one dataset, with a scope, a schedule and a cursor. One running sync for a link | Stays |
-| `Grant` | Access | One role for a principal on a resource | Changed: from `resource_grants`, with principals as strings |
-| `ApiKey` | Access | A hash with a lookup prefix, a scope, an expiry | Stays |
+| `Grant` | Access | One role for a principal (a kind, `user` or `group`, and the subject or group as a string) on a resource | Changed: from `resource_grants`, with principals as strings |
+| `ApiKey` | Access | A hash with a lookup prefix (`prk_<prefix>_<secret>`), permissions, an optional dataset scope, an expiry; it acts as the subject that created it | Changed: permissions in place of scopes, and its creator's subject |
 
 ## 4. Tables
 

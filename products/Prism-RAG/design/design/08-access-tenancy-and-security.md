@@ -6,8 +6,8 @@ Who may read what in Prism-RAG, and what it does to stay safe. The platform had 
 
 | Credential | Presented as | Gives |
 |---|---|---|
-| An access token | `Authorization: Bearer <JWT>` from the deployment's identity provider, or from Prism AI Studio acting for a person or an app | The tenant (`tenant_id`), the subject (`sub`), groups (`groups`), tenant-wide roles and permissions (`prism_permission`), the kind of principal |
-| An API key | `Authorization: Bearer prk_<prefix>_<secret>` | The tenant, a scope of permissions, optionally the datasets it is limited to |
+| An access token | `Authorization: Bearer <JWT>` from one of the deployment's configured issuers (an identity provider, or Prism AI Studio acting for a person or an app) | The tenant (`tenant_id`, a string), the subject (`sub`), groups (`groups`), tenant-wide permissions (`prism_permission`) and roles (`roles`, or the older `prism_role`) that a role map turns into permissions, the kind of principal (`prism_principal_kind`) |
+| An API key | `Authorization: Bearer prk_<prefix>_<secret>` (the platform's `prismrag_…` keys are read for one major version) | The tenant, the subject that created the key, its permissions, optionally the datasets it is limited to |
 | In process | The ambient principal that the host set | The same as a token |
 
 ```csharp
@@ -22,9 +22,11 @@ public sealed record KnowledgePrincipal(TenantId Tenant, string Subject, Princip
 | Topic | Design |
 |---|---|
 | Who validates a token | The host's authentication: issuer, audience (`prism-rag`), signature, expiry. Prism-RAG reads claims and trusts no header for the tenant |
-| The claims' names | Configurable (`Prism:Rag:Access:Claims`), with the suite contract's as defaults |
-| Keys | Stored as a SHA-256 hash with a lookup prefix; shown once; with an expiry and a last-use time. Managed by `POST /api-keys`, which needs the tenant-wide permission to manage keys |
-| A tenant's existence | A tenant is whatever a valid credential names. The first write creates nothing special. A deployment that wants to admit only known tenants sets `Prism:Rag:Access:KnownTenantsOnly`, and tenants are then registered through the administration routes |
+| The claims' names | Configurable (`Prism:Rag:Access:Claims`), with the suite contract's as defaults; each issuer may override them for its own tokens |
+| Several issuers | Each with its authority, audience and claim names. A token of an issuer that is not configured is refused. Start-up fails only when there is no issuer and keys are off |
+| Keys | Stored as a SHA-256 hash with a lookup prefix; shown once; with an expiry and a last-use time. A key acts as the subject that created it, limited by its permissions. Managed by `POST /api-keys`, which needs the tenant-wide permission to manage keys; a validated key is cached for 60 seconds, and a revocation reaches every instance by an event. A deployment's first key is made against the database (`prism-rag admin bootstrap`) |
+| Who the caller is | `GET /whoami` answers the tenant, the kind, the subject, the groups, the permissions and the dataset scope that Prism-RAG read from the credential; retrieval and answer responses carry the same `identity` |
+| A tenant's existence | A tenant is whatever a valid credential names. The first write creates nothing special. A deployment that wants to admit only known tenants sets `Prism:Rag:Access:KnownTenantsOnly`, and tenants are then registered through the administration routes. A suspended tenant's callers are refused with `403`, an erasing tenant's with `410` |
 | The system principal | For maintenance work: the scheduler, retention, erasure. It names its reason, which goes to the audit sink |
 
 ## 2. Permissions
@@ -56,6 +58,8 @@ public interface IKnowledgeAuthorizer
 
 The default implementation decides in this order: a tenant-wide permission that covers the action; ownership; sharing, for a read; the strongest grant of the subject or any of its groups; otherwise no. A key's `DatasetScope` is intersected last.
 
+As built, the default implementation still decides with the platform's role matrix: the tenant-wide permissions (written `rag.<resource>.<action>`, or by the older names above) reach it as a tenant role, `owner` for `rag.admin.manage`, `admin` for `rag.knowledge.write`, `editor` for `rag.knowledge.create` and `viewer` for any other, and no role without a permission. Deciding by the per-action table of [L09](../low-level-design/L09-access-and-security.md), section 3, is open.
+
 A host may replace it. Prism AI Studio does not need to: it sends tokens whose claims carry a person's tenant-wide role, and creates grants through the API for what a person shares.
 
 `ReadableDatasetsAsync` is what `IDatasetCatalog` uses for retrieval's scope step. A dataset it does not return is "not found" to the caller, whether it does not exist or may not be read (RAG-ACC-7).
@@ -67,11 +71,11 @@ Unchanged in mechanism: the platform's design 07, section 3.3.
 | Topic | Design | State |
 |---|---|---|
 | Where it comes from | A connector with the `Permissions` capability reports, for each item, who may read it: `user:<email>`, `group:<id or name>`, `domain:<domain>`, `anyone`. A caller may also set a document's access through the API | Stays |
-| Mapping | Each source principal is mapped to a principal of Prism-RAG by `IPrincipalDirectory`. One that cannot be mapped grants nobody. `anyone`, or a domain the tenant lists as its own, opens the document | Changed: the directory is a host interface, where it was the Identity module |
+| Mapping | Each `user:` and `group:` source principal is mapped to a principal of Prism-RAG by `IPrincipalDirectory`: the first `user:<subject>` or `group:<group>` of its kind that the directory returns is admitted. One for which nothing is returned is unmapped and grants nobody, and a sync run counts the unmapped. `anyone` opens the document; `domain:<d>` opens it only when `d` is one of the tenant's own domains (`tenants.own_domains`, set through `PUT /admin/tenants/{tenant}`), and any other domain grants nobody | Changed: the directory is a host interface, where it was the Identity module |
 | Stored | `documents.access_principals`, and on every record of the document `acl_principals`: absent for an open document; otherwise the marker `restricted` and the principals, as `user:<subject>` and `group:<group>` | Changed: subjects and groups are the token's strings |
 | Enforced | `AclFilterStep` adds to every search: the record has no `acl_principals`, or one of them is among the caller's principals, or the record's dataset is one the caller sees whole | Stays |
 | Who sees a dataset whole | A principal with `knowledge.read_all`, and the dataset's owner | Stays |
-| Everywhere | The same filter is applied by the chunk reader behind every tool, by navigation, and by the answer service through retrieval. `TCK-SEARCH` and a route-by-route security test hold it | Stays; compiled artifacts are added ([document 06](06-compiled-knowledge-and-memory.md), section 2.4) |
+| Everywhere | The same filter is applied by the chunk reader behind every tool, by navigation, and by the answer service through retrieval, always on `KnowledgePrincipal.AccessPrincipals`. `TCK-SEARCH` (with string principals) and `AccessOnEveryPathTests`, generated from the route table and the MCP tool list, hold it | Stays; compiled artifacts are added ([document 06](06-compiled-knowledge-and-memory.md), section 2.4) |
 | A change | A change of a document's access patches its records in place, without re-indexing | Stays |
 
 ```csharp
@@ -81,7 +85,9 @@ public interface IPrincipalDirectory
 }
 ```
 
-The default maps `user:<x>` to `user:<x>` and `group:<x>` to `group:<x>`: it works where the identity provider's subject is the email address the source reports, or its groups are the source's groups. Any other deployment supplies a directory. Prism AI Studio supplies its own.
+The default passes the source's own names through: it maps `user:<x>` to `user:<x>` and `group:<x>` to `group:<x>`, so that it works where the identity provider's subject is the email address the source reports, or its groups are the source's groups. Groups are strings, as the token names them. Any other deployment supplies a directory, with `PrismRagBuilder.UsePrincipalDirectory<T>()`. Prism AI Studio supplies its own.
+
+Access lists written before C6.3 are not rewritten: `user:<uuid>` principals still match, since owners and users kept their UUID's text as their subject (C6.2), and a principal that held a platform group's UUID grants nothing until a permissions sync re-reads the source.
 
 ## 4. Tenancy
 
@@ -90,9 +96,9 @@ Three layers, as the platform has them (its ADR-022).
 | Layer | Mechanism |
 |---|---|
 | The application | The tenant is ambient, opened by middleware for a request and from the envelope for a job. Entities have a named query filter on it and a guard on save. No repository takes a tenant from its caller |
-| The database | Forced row-level security on every tenant-owned table. The connection sets the tenant as a session setting inside each transaction, under a role that owns no table |
-| The stores | Every call to the search index carries an `IndexScope` with the tenant, which a provider must turn into a filter or a routing key. Every blob key starts with the tenant's prefix, and a key that does not is refused before the store is called |
-| Crossing | Only under `SystemScope`, with a reason, for maintenance: the collector, retention, migrations, erasure |
+| The database | Forced row-level security on every tenant-owned table, policy `tenant_isolation` over `tenant_id character varying(64)`. The connection sets the tenant (`prism.tenant_id`) and the system scope (`prism.system_scope`) as session settings inside each transaction, under a role that owns no table (`prismrag_app`, named `prism_rag_app` from phase C7). Prism Gateway refuses a role that can bypass row-level security |
+| The stores | Every call to the search index carries an `IndexScope` with the tenant, a keyword string, which a provider must turn into a filter or a routing key. Every blob key starts with the tenant's prefix `t/{tenant}/`, and a key that does not is refused before the store is called |
+| Crossing | Only under the system scope (`KnowledgeScope.BeginSystem`), with a reason, for maintenance: the collector, retention, migrations, erasure. A request handler never opens it: an operator's request that acts on another tenant crosses through `TenantCrossing` |
 
 Prism Gateway is given the tenant as an argument on every model call. A model never receives content of another tenant, because a prompt is only ever assembled from the results of a scoped search.
 
@@ -142,7 +148,7 @@ Connectors, URL import, web search, remote parsers and outbound webhooks call ad
 | Tokens and cost | A tenant | By Prism Gateway. Its refusal passes through with its own code |
 | A request's size, a question's length, `topN`, datasets in one retrieval | A request | Validation |
 
-Limits are set through the administration routes, by the operator or by a host such as Prism AI Studio. A deployment's defaults are in configuration.
+Limits are set through the administration routes, by the operator or by a host such as Prism AI Studio: `PUT /admin/tenants/{tenant}/limits` replaces a tenant's limits, and a kind it leaves out takes the defaults. A limit is the tenant's own, else the deployment's default in configuration (`Prism:Rag:Limits`), else the platform's default setting.
 
 ## 9. Audit
 
@@ -176,7 +182,7 @@ Retrievals are not audit records. They are telemetry, and where the host wants t
 
 | Operation | Does |
 |---|---|
-| Erase a tenant | Every row of the tenant in every table; every record with the tenant in every collection, by a filtered delete; every blob under its prefix; its cache rows. It is an operation resource, resumable, and reports counts for each store. `IWorkspaceDataEraser` implementers of each module do the work, as today, and Compilation, Connectors, Templates and Memory gain theirs where the platform had none |
-| Forget a user | Section 4.4 of document 06. Documents are an organisation's, not a user's, and are not touched |
-| Export a tenant | Datasets with their settings and pins, documents' metadata and content, templates, skills, artifacts, memories, sources without credentials. Contributors of each module write to one archive; Memory, Connectors and Compilation gain contributors the platform lacked |
-| Verify | A deletion probe for each store reports what remains, and the operation is complete only when each reports nothing |
+| Erase a tenant | `POST /admin/tenants/{tenant}:erase`, by an operator in their own tenant (erasing one's own tenant is refused). In order: the index, dataset by dataset; the secrets, deleted from the store before their rows; the blobs under its prefix; the rows of every module in dependency order; a completeness check, repeated up to three passes; the tenant's own row last. While it runs, the tenant's callers get `410` and its queued jobs are dropped. It is an operation resource, resumable, and reports counts for each store and module. `ITenantDataEraser` implementers do the work, one for each module and store, since no cascade from a `workspaces` table exists |
+| Forget a user | Section 4.4 of document 06. Documents are an organisation's, not a user's, and are not touched. It runs in the request; an operation for a user with more than 10,000 rows is open |
+| Export a tenant | Datasets with their settings and pins, documents' metadata and content, templates, skills, artifacts, memories, sources without credentials. `ITenantExportContributor`s of each module (Memory, Templates, Connectors and Compilation among them) write to one archive, whose manifest is `prismrag.tenant-export`. There is no import route; the import tool is pending, an owner's decision |
+| Verify | A deletion probe for each store reports what remains (`GET /admin/deletion-check?kind=tenant&tenant=…`), and the operation is complete only when each reports nothing |

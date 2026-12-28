@@ -74,7 +74,7 @@ They replace what the platform had inside itself. All are in `PrismRag.Abstracti
 | `Prism.Gateway.IModelGateway` | The Models module | None: required. The reference host registers Prism Gateway | [L01](../low-level-design/L01-contracts.md) |
 | The authentication scheme, and `IPrincipalAccessor` | The Identity module's sign-in | Bearer tokens and API keys, in the reference host | [08](08-access-tenancy-and-security.md) |
 | `IKnowledgeAuthorizer` | The Identity module's permission service | Over the grants table | 08 |
-| `IPrincipalDirectory` | The Identity module's user and group directory | Maps a source principal only where it equals a subject or a group of the caller | 08 |
+| `IPrincipalDirectory` | The Identity module's user and group directory | Passes the source's own names through: `user:<x>` and `group:<x>` stand for the identity provider's subject and group of that name | 08 |
 | `IKnowledgeAuditSink` | The Platform module's hash-chained audit log | A structured log record | 08 |
 | `IAgenticRetriever` | The agentic retrieval agent of `PrismRag.AI` | Absent: the strategy `agentic` is refused | [07](07-retrieval-strategies-and-answers.md) |
 | `ISkillScriptRunner` | The sandbox, for a skill's scripts | Absent: a template that needs a script fails validation | [04](04-templates-skills-and-functions.md) |

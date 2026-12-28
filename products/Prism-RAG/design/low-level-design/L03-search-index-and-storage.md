@@ -18,6 +18,13 @@ A collection is shared by all tenants. It is ensured when the first document of 
 
 Every call carries an `IndexScope(tenant, datasets)`. A provider must turn the tenant into a filter or a routing key, and may not return a record of another tenant whatever the filter says. `TCK-SEARCH` holds it.
 
+| The tenant in a store | Rule |
+|---|---|
+| Its form | A keyword string, the `TenantId`'s value, in every provider. No provider parses it or assumes a Guid |
+| Point identifiers that include it | Qdrant's point identifiers hash the tenant's bytes with the record's identifier |
+| PostgreSQL collections partitioned by the tenant | Rebuilt by the plugin's own script `20261227_tenant` (L02, section 2.1), since a partition key cannot be altered in place; the database's routine that moves tenant columns leaves them alone |
+| Indexes of the external stores made before C6.1 | Re-indexed from stage results: these stores have no migration mechanism of their own |
+
 ## 2. The record
 
 ```csharp
@@ -50,7 +57,7 @@ public sealed record IndexRecord(string Id, TenantId Tenant, DatasetId Dataset, 
 | `priority`, `priority_share` | Float | — | Rank features. `priority_share` is written only when below 1 | Stays |
 | `available` | Boolean | Yes | False for a parent of children, and for a disabled chunk. A search filters on it unless it asks for unavailable records | Stays |
 | `is_manual` | Boolean | Yes | Added or edited by hand | Stays |
-| `acl_principals` | Keyword list | Yes | Absent: open. Otherwise `restricted` and principals `user:<subject>`, `group:<group>` | Changed: subjects, not UUIDs |
+| `acl_principals` | Keyword list | Yes | Absent: open. Otherwise `restricted` and principals `user:<subject>`, `group:<group>`, as the credential names them | Changed: subjects and groups are strings, not UUIDs. `TCK-SEARCH` holds the filter with string principals |
 | `acl_documents` | Keyword list | Yes | For a compiled record whose access is by documents: the documents a caller must be able to read | New |
 | `entity_type` | Keyword | Yes | For `kind = entity` | New |
 | `level` | Integer | Yes | For `kind = community` | New |
@@ -92,7 +99,7 @@ record id = base32(sha256(chunkId | generation))[0..26]                         
 | Operation | Used for |
 |---|---|
 | `UpsertAsync` | Writing a generation, in batches of 500 |
-| `DeleteAsync(scope, filter)` | Removing a generation; removing a document; erasing a tenant (a filter on the tenant alone, under the system scope) |
+| `DeleteAsync(scope, filter)` | Removing a generation; removing a document; erasing a tenant, dataset by dataset under the system scope, since an `IndexScope` names its datasets (L09, section 9). Records of a dataset whose rows are already gone are found only by the PostgreSQL provider's scan in the completeness check; a check for the other providers is open, for C7.2 |
 | `PatchAsync(scope, filter, patch)` | A change of `available`, of `acl_principals`, of tags or priority, without re-indexing |
 | `GetAsync` | Reading a parent chunk; reading a named chunk |
 | `SearchAsync` | Only by the retrieval pipeline, and by Memory on its own collections |
@@ -183,7 +190,7 @@ public readonly record struct BlobKey { /* stays: a validated path of at most 1,
 
 | Rule | Detail | State |
 |---|---|---|
-| The tenant prefix | A key is built by `BlobKey.ForTenant(tenant, …)`. The store wrapper refuses a key whose prefix is not the ambient tenant's, unless the system scope is open | Changed: `ws/{workspace}` becomes `t/{tenant}` |
+| The tenant prefix | A key is built by `BlobKey.ForTenant(tenant, …)`. The store wrapper refuses a key whose prefix is not the ambient tenant's, unless the system scope is open | Changed in C6.1: `ws/{workspace}` becomes `t/{tenant}`. Blobs written under `ws/` before it are not moved: they were development data |
 | Content addressing | An upload is hashed as it streams, written to `tmp`, then moved to its `cas` key if it is not there. `blobs.ref_count` counts the documents, files and skill files that point at it | Stays |
 | Collection | Content with `ref_count = 0` gets `unreferenced_since`. The collector, hourly, deletes what has been unreferenced for 24 hours. Stage results are deleted when no remaining generation lists them | Stays |
 | Ranged reads | Where the store has the capability, the viewer and the parser read ranges. Otherwise the wrapper reads and discards | Stays |

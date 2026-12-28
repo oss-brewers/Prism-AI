@@ -6,7 +6,7 @@ The interfaces of Prism-RAG, the hosts that serve them, and how a deployment is 
 
 | Interface | For | State |
 |---|---|---|
-| The REST API, `/rag/v1` (the suite's API conventions; `/api/v1` an alias for one major version) | Everything | Changed |
+| The REST API, `/rag/v1` (the suite's API conventions; `/api/v1` is answered as an alias for one major version by the reference API host only) | Everything | Changed |
 | The MCP server, `/mcp` | Agents that speak the protocol | Changed: more tools |
 | In process | A host that embeds Prism-RAG: the same contracts, without HTTP | Changed: published as `PrismAI.RAG.Abstractions` |
 | `PrismAI.RAG.Client`, and TypeScript and Python clients | Code | Changed: generated for the whole API |
@@ -22,9 +22,10 @@ Unchanged: resource-oriented routes; RFC 9457 problem details with a stable code
 | Changed | How |
 |---|---|
 | The tenant | Not in the path. It is the credential's. The platform's `workspaces/{id}` routes are gone |
-| Errors | Gain `retryable`. A model refusal carries Prism Gateway's code (`model.*`, `quota.*`, `gateway.*`) unchanged |
-| The description | Covers every route, is published with each release, and is the contract a consumer pins (RAG-API-2) |
-| The reference | *Proposed 2026-12-26 ([API surface report](../../../../design/design-changes/prism-suite-api-surface.md), section 9; AR-2, AR-3).* A [Scalar](https://github.com/scalar/scalar) reference at `/scalar`, with `Scalar.AspNetCore`, which the package file already pins, over the `v1` and `admin` documents. It is on in development and off elsewhere (`Prism:Rag:Api:Reference:Enabled`). To make it usable, every operation declares its security scheme and carries a summary. In Prism AI Studio's host the description is shown in Studio's reference, at the forwarder's address. The report also proposes the base `/rag/v1` (AR-1; its decision 3) |
+| The base path | `/rag/v1` for every route group (AR-1). The reference host also answers `/api/v1`, rewritten to `/rag/v1` before routing (`AddPrismRagLegacyRoot`); a host that embeds Prism-RAG does not |
+| Errors | Gain `retryable`, on every problem: true for 408, 429, 502, 503 and 504 unless the error says otherwise. A model refusal carries Prism Gateway's code (`model.*`, `quota.*`, `gateway.*`) and its `retryable` unchanged. Authentication and tenancy keep the `access.*` codes: the suite's shared codes (AR-5, `auth.*`) are not adopted, an open decision for the owner and the suite |
+| The description | Covers every route (188 paths at C6.6), is published with each release, and is the contract a consumer pins (RAG-API-2). `ApiCompatibilityTests` compares each build with the last released description and the MCP tool list; the comparison starts with the first release |
+| The reference | A [Scalar](https://github.com/scalar/scalar) reference at `/scalar` over the description at `/openapi/v1.json`, both mapped by `MapPrismRagDescription()` ([API surface report](../../../../design/design-changes/prism-suite-api-surface.md), section 9; AR-2, AR-3). Every operation declares its security scheme and carries a summary. In Prism AI Studio's host the description is shown in Studio's reference, at the forwarder's address |
 
 ## 3. Routes
 
@@ -47,11 +48,11 @@ Unchanged: resource-oriented routes; RFC 9457 problem details with a stable code
 | Memory | `memories` (CRUD), `…/messages`, `…/items`, `…/items/search`, `…/items/{id}/forget`; `memories/users/{subject}` (new: `DELETE`) |
 | Sources | `connectors`, `data-sources` (`:test`, `:pause`, `:resume`, `oauth/start`, `links`, `links/{id}/runs`, `:confirm-prune`), `oauth`, `datasets/{id}/data-sources` |
 | Access (new) | `api-keys`, `grants`, `whoami` |
-| Administration | `admin/tenants/{tenant}` (limits, settings, `:erase`, `:export`; changed), `admin/search` (`migrate`, `verify`, `rebuild`), `admin/storage`, `admin/jobs` (dead letters), `admin/plugins`, `admin/status`, `webhook-subscriptions`, `operations` |
+| Administration | `admin/tenants/{tenant}` (name, state and own domains, limits, retention, `:erase`, `:export` and its exports; changed), `admin/deletion-check`, `admin/search` (`migrate`, `verify`, `rebuild`), `admin/storage`, `admin/jobs` (dead letters), `admin/plugins`, `admin/status`, `webhook-subscriptions`, `operations` |
 | External | `external/retrieval`, `external/retrieval/health` |
 | Health | `/health/live`, `/health/ready` |
 
-`PrismRag.Server` maps each group with `MapPrismRag(groups, authorizationPolicy)`, so that a host exposes what it chooses: Prism AI Studio's host maps everything but administration behind its own authorisation, and forwards to it.
+`PrismRag.Server` maps the fifteen groups of [L11](../low-level-design/L11-hosting-and-operations.md), section 2, with `MapPrismRag(groups, authorizationPolicy)`, so that a host exposes what it chooses: Prism AI Studio's host maps everything but administration behind its own authorisation, and forwards to it. A route belongs to a group by its path, and an action (`…:{verb}`) to its resource's group.
 
 ## 4. The MCP server
 
@@ -69,13 +70,13 @@ A tool's description says what it returns and that its content is reference mate
 
 ## 5. In process
 
-A host that embeds Prism-RAG calls the contracts directly: `IRetrievalService`, `IAnswerService`, `ICitationService`, `IMemoryService`, `IChunkReader`, `INavigationService`, `ITemplateService`, `ISkillLibrary`. It sets the ambient principal first, with `KnowledgeScope.Begin(principal)`, and the same authorisation and access filter run as for a request.
+A host that embeds Prism-RAG calls the contracts directly: `IRetrievalService`, `IAnswerService`, `ICitationService`, `IMemoryService`, `IChunkReader`, `INavigationService`, `ITemplateService`, `ISkillLibrary`. It sets the ambient principal first, with `KnowledgeScope.Begin(principal)`, and the same authorisation and access filter run as for a request; a principal that carries only permissions takes the role they map to. `InProcessTests` holds it for a retrieval, an answer and a memory write.
 
 `PrismAI.Agents.PrismRag` uses this path when it finds the contracts registered, and the client otherwise (the suite's condition CTX-13).
 
 ## 6. The command line
 
-`prism-rag`, over the client.
+`prism-rag`, over the client, on `/rag/v1`.
 
 | Group | Commands |
 |---|---|
@@ -85,7 +86,7 @@ A host that embeds Prism-RAG calls the contracts directly: `IRetrievalService`, 
 | `skill` | `list`, `push` (a folder), `show`, `pull` |
 | `search` | `retrieve`, `answer`, `compare` |
 | `eval` | `run`, `compare`, `baseline` |
-| `admin` | `status`, `tenants`, `search migrate`, `search verify`, `search rebuild`, `models install`, `jobs`, `erase`, `export` |
+| `admin` | `bootstrap`, `status`, `tenants`, `search migrate`, `search verify`, `search rebuild`, `models install`, `jobs`, `erase`, `export` |
 | `key` | `create`, `list`, `revoke` |
 
 Gone: `auth`, `workspace`, `provider`, `model`, `agent`, `assistant`, `completion`. A template and a skill are files a person keeps in version control and pushes with this tool; that is the workflow the product is designed around when there is no Studio.
@@ -110,14 +111,18 @@ Gone: `auth`, `workspace`, `provider`, `model`, `agent`, `assistant`, `completio
 Composition, in the reference host:
 
 ```csharp
-builder.Services.AddPrismGateway(builder.Configuration);            // providers, PostgreSQL store
-builder.Services.AddPrismRag(builder.Configuration, rag =>
-{
-    rag.UsePlugins();                                               // by configuration and the allow-list
-    rag.UseBearerAndKeyAuthentication();                            // the reference host's
-});
+builder.AddPrismRag(rag => rag
+    .UsePlugins(catalog)                                            // by configuration and the allow-list
+    .UseBearerAndKeyAuthentication());                              // the reference host's
+builder.Services.AddPrismRagLegacyRoot();                           // /api/v1 as an alias: the reference host only
+var app = builder.Build();
+app.UsePrismRag();
+app.MapPrismRagDescription();                                       // /openapi/v1.json and /scalar
 app.MapPrismRag(PrismRagRouteGroups.All);
+app.MapPrismRagMcp();                                               // /mcp
 ```
+
+`AddPrismRag` takes the host's builder (`IHostApplicationBuilder`), since the modules read the host's environment, and registers the model path through Prism Gateway with the modules. `PrismRag.Server` (package `PrismAI.RAG.Server`) holds these calls, and the API host is a composition of them; the package is not packable until the modules and the infrastructure have packages (C7). [L11](../low-level-design/L11-hosting-and-operations.md), section 2, gives the signatures.
 
 In the suite's host, `AddPrismRag` is called beside the other components, Prism Gateway is registered once, and Prism-Agents' package registers `IAgenticRetriever` and `ISkillScriptRunner`.
 

@@ -148,7 +148,7 @@ A memory that names its own extraction template can decide what counts as worth 
 
 New (RAG-MEM-5, and the gap `RAG-FORGET` of Prism-Agents' status).
 
-`DELETE /memories/users/{subject}` removes, in every memory of the tenant, the messages and items whose end user is the subject, and their records, and answers with counts for each memory. An item extracted from messages of several users keeps existing with the remaining sources. It is one operation, idempotent, and audited.
+`DELETE /memories/users/{subject}` removes, in every memory of the tenant, the messages and items whose end user is the subject, and their records, and answers with counts for each memory. An item extracted from messages of several users keeps existing with the remaining sources. It is one call, idempotent, and audited (`memory.user_forgotten`), made by the user themselves or by a tenant administrator. It runs in the request whatever the size; making it an operation resource for a user with more than 10,000 rows is open, for phase C7. Indexes on the tenant and the end user of messages and items serve it.
 
 ## 5. Telemetry
 

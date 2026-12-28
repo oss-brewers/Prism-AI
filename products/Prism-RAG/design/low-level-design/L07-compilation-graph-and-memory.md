@@ -249,7 +249,8 @@ public async Task<Result<UserForgetReport>> ForgetUserAsync(string subject, Canc
 ```
 
 ```
-require the permission knowledge.admin, or a principal whose own subject is `subject`
+require a principal whose own subject is `subject`, or a tenant administrator: rag.admin.manage (older name knowledge.admin),
+    which the authoriser decides as the role matrix's ManageMembers, and for a key its scope `admin`
 for each memory of the tenant:
     messages = memory_messages where end_user = subject        -> delete rows; delete records
     items    = memory_items where end_user = subject           -> delete rows; delete records
@@ -260,7 +261,7 @@ audit memory.user_forgotten with counts by memory
 return counts by memory
 ```
 
-It runs in the request for a small memory and as an operation resource above 10,000 rows. It is idempotent: a second call finds nothing and reports zeros.
+It is `UserForgetting` in the Memory module, behind `IMemoryService.ForgetUserAsync` and `DELETE /memories/users/{subject}` (L10, section 5). It runs in the request, whatever the number of rows; running it as an operation resource above 10,000 rows is open, for phase C7. It is idempotent: a second call finds nothing and reports zeros. The indexes on (`tenant_id`, `end_user`) of messages and items (L02, section 7) serve it.
 
 ### 5.4 Search
 

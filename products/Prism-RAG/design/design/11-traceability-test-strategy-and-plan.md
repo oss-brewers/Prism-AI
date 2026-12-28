@@ -153,7 +153,7 @@ The work packages are in the change document. This is their order and what each 
 The single migration of K7.1 is where these are done, once:
 
 - The schema name `prism_rag`.
-- `tenant_id text` in place of `workspace_id uuid`, and `owner_subject text` in place of `owner_user_id uuid`.
+- `tenant_id character varying(64)` in place of `workspace_id uuid`, and `owner_subject text` in place of `owner_user_id uuid`. These two were made earlier, in place, by the migrations of C6.1 and C6.2 (schema 2.0 and 3.0); the baseline writes them as they now stand.
 - Check constraints and lower-case values for every enumeration.
 - The new tables of the Templates and Access modules, and `dataset_templates`.
 - The removal of every table that left.
