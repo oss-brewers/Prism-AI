@@ -222,7 +222,7 @@ public sealed class KeyApiTests(PostgresFixture server) : CallerApiTest(server)
         again.IsFailure.Should().BeTrue("a tenant with a usable key is bootstrapped already");
         var whoami = await WhoAmIAsync(first.Value.Value);
         (whoami.Tenant, whoami.Kind, whoami.Subject).Should().Be((tenant.Value, "key", AccessModule.BootstrapSubject));
-        whoami.Permissions.Should().Contain(RagPermissions.AdminManage);
+        whoami.Permissions.Should().Contain([RagPermissions.AdminManage, RagPermissions.KnowledgeCreate, RagPermissions.KnowledgeWrite], "the first key works in its tenant as well as administering it");
         using var made = await SendAsync(HttpMethod.Post, "api/v1/api-keys", first.Value.Value, new { name = "next", permissions = new[] { "rag.knowledge.write" } });
         made.StatusCode.Should().Be(HttpStatusCode.Created, "a key that administers its tenant manages keys");
     }

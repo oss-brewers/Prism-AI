@@ -57,7 +57,7 @@ The responses of retrieval and answers carry `identity` filled from this princip
 | Lookup | By prefix, under the system scope (the tenant is not known yet); then a constant-time comparison of the hash. A key that is revoked or expired is refused like an unknown one |
 | The principal | `Kind = Key`, the key's tenant, the subject of the principal that created it (`api_keys.created_by`), the key's `permissions`, and `DatasetScope` when it is limited. A key acts as its creator, limited by its permissions and the role they give: it never holds more than its creator granted it |
 | Last use | `last_used_at` is updated at most once a minute for a key |
-| Management | `POST /api-keys`, `GET /api-keys`, `DELETE /api-keys/{id}`: require `rag.admin.manage`, which a key may hold too. The first key of a deployment is made against the database by `prism-rag admin bootstrap`, or `PrismRag.Migrator --bootstrap <tenant>`; its creator is the subject `bootstrap` |
+| Management | `POST /api-keys`, `GET /api-keys`, `DELETE /api-keys/{id}`: require `rag.admin.manage`, which a key may hold too. The first key of a deployment is made against the database by `prism-rag admin bootstrap`, or `PrismRag.Migrator --bootstrap <tenant>`; its creator is the subject `bootstrap`, and it carries every scope, so that it works in its tenant as well as administering it |
 | A cache | A validated key's principal is cached for `KeyCacheLifetime` (60 seconds) by the hash of the presented value. Revoking a key publishes the event `access.api_key.revoked`, which removes it from every instance's cache |
 
 ## 3. Deciding a permission

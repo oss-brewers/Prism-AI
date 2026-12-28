@@ -428,7 +428,7 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
 
     private static Dictionary<string, int> Queues(Dictionary<string, string?> settings) =>
         settings.Where(setting => setting.Key.StartsWith("Prism:Rag:Jobs:Queues:", StringComparison.Ordinal) && setting.Key.EndsWith(":Concurrency", StringComparison.Ordinal))
-            .ToDictionary(setting => setting.Key.Split(':')[3], setting => int.Parse(setting.Value!, CultureInfo.InvariantCulture), StringComparer.Ordinal);
+            .ToDictionary(setting => setting.Key.Split(':')[4], setting => int.Parse(setting.Value!, CultureInfo.InvariantCulture), StringComparer.Ordinal);
 
     // The ready jobs of a queue made to have waited the time given: their enqueue moved back, as if no worker had served it.
     private async Task WaitedAsync(string queue, TimeSpan waited)

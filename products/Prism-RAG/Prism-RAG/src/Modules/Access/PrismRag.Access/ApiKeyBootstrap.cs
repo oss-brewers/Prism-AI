@@ -8,7 +8,7 @@ namespace PrismRag.Access;
 
 /// <summary>
 /// Makes the first API key of a deployment's tenant against the database (L09, section 2; <c>prism-rag admin bootstrap</c>):
-/// a key that administers the tenant (<c>rag.admin.manage</c>, the role <c>owner</c>), made by the subject
+/// a key that administers the tenant and works in it (every scope, so <c>rag.admin.manage</c> and the knowledge permissions; the role <c>owner</c>), made by the subject
 /// <see cref="Subject"/>, with which every other key and grant can then be made over the API. It refuses a tenant that has a
 /// usable key already, so that it is not a way around the API to more keys.
 /// </summary>
@@ -65,7 +65,8 @@ internal static class ApiKeyBootstrap
             insert.Parameters.AddWithValue("name", name);
             insert.Parameters.AddWithValue("prefix", secret.Prefix);
             insert.Parameters.AddWithValue("hash", secret.Hash);
-            insert.Parameters.AddWithValue("scopes", new[] { Scopes.Admin });
+            // Every scope: the first key both administers the tenant and works in it (journey J1 goes from it to an answer).
+            insert.Parameters.AddWithValue("scopes", Scopes.All.ToArray());
             insert.Parameters.AddWithValue("role", WorkspaceRole.Owner.ToWireName());
             insert.Parameters.AddWithValue("now", now);
             await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
