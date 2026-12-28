@@ -193,9 +193,9 @@ public sealed class RateLimitingMiddleware : IMiddleware, IDisposable
         }
 
         var path = context.Request.Path;
-        return path.StartsWithSegments("/api/v1/auth", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Authentication
-            : path.StartsWithSegments("/api/v1/public", StringComparison.OrdinalIgnoreCase) ? EndpointClass.PublicEmbed
-            : path.StartsWithSegments("/api/v1/hooks", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Webhook
+        return path.StartsWithSegments("/rag/v1/auth", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Authentication
+            : path.StartsWithSegments("/rag/v1/public", StringComparison.OrdinalIgnoreCase) ? EndpointClass.PublicEmbed
+            : path.StartsWithSegments("/rag/v1/hooks", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Webhook
             : path.StartsWithSegments("/openai", StringComparison.OrdinalIgnoreCase) || path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Inference
             : EndpointClass.Management;
     }

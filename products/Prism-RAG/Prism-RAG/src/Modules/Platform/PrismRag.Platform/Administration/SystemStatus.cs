@@ -115,7 +115,7 @@ internal sealed partial class PostgresHostHeartbeatWriter(IServiceProvider servi
     private static partial void LogUnwritten(ILogger logger, Exception exception);
 }
 
-/// <summary>The system status (FR-ADM-002), as <c>GET /api/v1/admin/status</c> answers it.</summary>
+/// <summary>The system status (FR-ADM-002), as <c>GET /rag/v1/admin/status</c> answers it.</summary>
 /// <param name="At">When it was taken.</param>
 /// <param name="State">The worst of what follows: <c>healthy</c>, <c>degraded</c> or <c>unhealthy</c>.</param>
 /// <param name="Dependencies">The health of the database and of each infrastructure provider.</param>

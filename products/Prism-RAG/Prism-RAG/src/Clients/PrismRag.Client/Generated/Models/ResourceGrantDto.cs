@@ -17,7 +17,15 @@ namespace PrismRag.Client.Generated.Models
         public DateTimeOffset? CreatedAt { get; set; }
         /// <summary>The grant&apos;s id.</summary>
         public Guid? Id { get; set; }
-        /// <summary>The user&apos;s or the group&apos;s id.</summary>
+        /// <summary>The principal as L09 writes it: `user:&amp;lt;subject&amp;gt;` or `group:&amp;lt;group&amp;gt;`.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Principal { get; set; }
+#nullable restore
+#else
+        public string Principal { get; set; }
+#endif
+        /// <summary>The user&apos;s subject or the group&apos;s name, as the identity provider&apos;s tokens name them.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? PrincipalId { get; set; }
@@ -77,6 +85,7 @@ namespace PrismRag.Client.Generated.Models
             {
                 { "createdAt", n => { CreatedAt = n.GetDateTimeOffsetValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
+                { "principal", n => { Principal = n.GetStringValue(); } },
                 { "principalId", n => { PrincipalId = n.GetStringValue(); } },
                 { "principalKind", n => { PrincipalKind = n.GetStringValue(); } },
                 { "resourceId", n => { ResourceId = n.GetStringValue(); } },
@@ -93,6 +102,7 @@ namespace PrismRag.Client.Generated.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteDateTimeOffsetValue("createdAt", CreatedAt);
             writer.WriteGuidValue("id", Id);
+            writer.WriteStringValue("principal", Principal);
             writer.WriteStringValue("principalId", PrincipalId);
             writer.WriteStringValue("principalKind", PrincipalKind);
             writer.WriteStringValue("resourceId", ResourceId);

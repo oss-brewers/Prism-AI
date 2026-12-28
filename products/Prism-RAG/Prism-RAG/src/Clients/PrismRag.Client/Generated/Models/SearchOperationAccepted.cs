@@ -8,7 +8,7 @@ using System;
 namespace PrismRag.Client.Generated.Models
 {
     /// <summary>
-    /// A maintenance operation started; follow it at `/api/v1/operations/{operationId}`.
+    /// A maintenance operation started; follow it at `/rag/v1/operations/{operationId}`.
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class SearchOperationAccepted : IParsable

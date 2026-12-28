@@ -104,8 +104,12 @@ public sealed class WorkspaceContext : IKnowledgeContext, PrismRag.Abstractions.
     /// <inheritdoc cref="IKnowledgeContext.User" />
     public string? User => WorkspaceScope.CurrentUser ?? (KnowledgeScope.Current is { Kind: not PrincipalKind.System } principal ? principal.Subject : null);
 
-    /// <summary>The user's role in the current workspace, for the modules that leave.</summary>
-    public WorkspaceRole? Role => WorkspaceScope.CurrentRole;
+    /// <summary>
+    /// The caller's role in the current tenant: the request's, or for in-process work that opened only a knowledge scope
+    /// (C6.6, <c>KnowledgeScope.Begin</c>), the role its principal's permissions give, as the principal middleware gives it.
+    /// </summary>
+    public WorkspaceRole? Role => WorkspaceScope.CurrentRole
+        ?? (KnowledgeScope.Current is { Kind: not PrincipalKind.System } principal ? RagPermissions.RoleOf(principal.Permissions) : null);
 
     /// <inheritdoc cref="IKnowledgeContext.IsSystem" />
     public bool IsSystem => WorkspaceScope.IsSystem || KnowledgeScope.SystemReason is not null;

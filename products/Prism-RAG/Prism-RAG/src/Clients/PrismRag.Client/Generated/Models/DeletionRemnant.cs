@@ -23,7 +23,7 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Location { get; set; }
 #endif
-        /// <summary>Where: `database`, `index`, `blobs` or a module&apos;s own store.</summary>
+        /// <summary>Where: `database`, `index`, `blobs`, `secrets` or a module&apos;s own store.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? Store { get; set; }

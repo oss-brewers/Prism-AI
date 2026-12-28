@@ -131,7 +131,7 @@ internal sealed class TenantExportService(PlatformDbContext context, IJobSchedul
         return (await blobs.OpenReadAsync(key, null, cancellationToken).ConfigureAwait(false), $"tenant-{target}-{row.CreatedAt.UtcDateTime:yyyyMMdd-HHmmss}.zip");
     }
 
-    public static string DownloadPath(TenantId target, Guid id) => $"/api/v1/admin/tenants/{target}/exports/{id}/download";
+    public static string DownloadPath(TenantId target, Guid id) => $"/rag/v1/admin/tenants/{target}/exports/{id}/download";
 
     public static TenantExportResult? ResultOf(Operation row) =>
         row.Result is { Length: > 0 } json ? JsonSerializer.Deserialize<TenantExportResult>(json, JsonSerializerOptions.Web) : null;

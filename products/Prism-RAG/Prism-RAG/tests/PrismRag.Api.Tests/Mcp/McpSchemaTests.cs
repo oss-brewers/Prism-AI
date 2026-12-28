@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Server;
 using NSubstitute;
-using PrismRag.Api.Mcp;
+using PrismRag.Server.Mcp;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Retrieval.Contracts;
 

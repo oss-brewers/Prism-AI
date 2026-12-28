@@ -11,11 +11,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
-    <PackageReference Include="ModelContextProtocol.AspNetCore" />
-  </ItemGroup>
-
-  <ItemGroup>
     <!-- The security suites build the host as production does. -->
     <InternalsVisibleTo Include="PrismRag.Api.Tests" />
     <InternalsVisibleTo Include="PrismRag.Security.Tests" />
@@ -23,17 +18,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
     <ProjectReference Include="../../BuildingBlocks/PrismRag.ServiceDefaults/PrismRag.ServiceDefaults.csproj" />
-    <ProjectReference Include="../../Modules/Access/PrismRag.Access/PrismRag.Access.csproj" />
-    <ProjectReference Include="../../Modules/Platform/PrismRag.Platform/PrismRag.Platform.csproj" />
-    <ProjectReference Include="../../Modules/Knowledge/PrismRag.Knowledge/PrismRag.Knowledge.csproj" />
-    <ProjectReference Include="../../Modules/Ingestion/PrismRag.Ingestion/PrismRag.Ingestion.csproj" />
-    <ProjectReference Include="../../Modules/Retrieval/PrismRag.Retrieval/PrismRag.Retrieval.csproj" />
-    <ProjectReference Include="../../Modules/Compilation/PrismRag.Compilation/PrismRag.Compilation.csproj" />
-    <ProjectReference Include="../../Modules/Memory/PrismRag.Memory/PrismRag.Memory.csproj" />
-    <ProjectReference Include="../../Modules/Templates/PrismRag.Templates/PrismRag.Templates.csproj" />
-    <ProjectReference Include="../../Modules/Connectors/PrismRag.Connectors/PrismRag.Connectors.csproj" />
+    <ProjectReference Include="../../Server/PrismRag.Server/PrismRag.Server.csproj" />
     <!-- The parser host, installed next to this host: an ingestion role runs isolated parsers in it (WP-5.1). -->
     <ProjectReference Include="../PrismRag.ParserHost/PrismRag.ParserHost.csproj" />
   </ItemGroup>

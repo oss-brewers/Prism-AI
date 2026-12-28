@@ -62,10 +62,10 @@ namespace PrismRag.Client.Generated.Models
         /// <summary>The user who created it.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public string? OwnerUserId { get; set; }
+        public string? OwnerSubject { get; set; }
 #nullable restore
 #else
-        public string OwnerUserId { get; set; }
+        public string OwnerSubject { get; set; }
 #endif
         /// <summary>How its documents are parsed and chunked.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -121,7 +121,7 @@ namespace PrismRag.Client.Generated.Models
                 { "isTagSource", n => { IsTagSource = n.GetBoolValue(); } },
                 { "language", n => { Language = n.GetStringValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
-                { "ownerUserId", n => { OwnerUserId = n.GetStringValue(); } },
+                { "ownerSubject", n => { OwnerSubject = n.GetStringValue(); } },
                 { "parsingMode", n => { ParsingMode = n.GetObjectValue<global::PrismRag.Client.Generated.Models.ParsingMode>(global::PrismRag.Client.Generated.Models.ParsingMode.CreateFromDiscriminatorValue); } },
                 { "priority", n => { Priority = n.GetIntValue(); } },
                 { "sharingScope", n => { SharingScope = n.GetStringValue(); } },
@@ -144,7 +144,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteBoolValue("isTagSource", IsTagSource);
             writer.WriteStringValue("language", Language);
             writer.WriteStringValue("name", Name);
-            writer.WriteStringValue("ownerUserId", OwnerUserId);
+            writer.WriteStringValue("ownerSubject", OwnerSubject);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.ParsingMode>("parsingMode", ParsingMode);
             writer.WriteIntValue("priority", Priority);
             writer.WriteStringValue("sharingScope", SharingScope);

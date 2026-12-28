@@ -23,6 +23,8 @@ namespace PrismRag.Client.Generated.Models
         public int? Removed { get; set; }
         /// <summary>Items unchanged since the last sync, which were not fetched.</summary>
         public int? Skipped { get; set; }
+        /// <summary>How many of the source principals the run gave documents map to no one, and so grant nobody (C6.3).</summary>
+        public int? Unmapped { get; set; }
         /// <summary>Items whose documents were given new content.</summary>
         public int? Updated { get; set; }
         /// <summary>
@@ -55,6 +57,7 @@ namespace PrismRag.Client.Generated.Models
                 { "permissions", n => { Permissions = n.GetIntValue(); } },
                 { "removed", n => { Removed = n.GetIntValue(); } },
                 { "skipped", n => { Skipped = n.GetIntValue(); } },
+                { "unmapped", n => { Unmapped = n.GetIntValue(); } },
                 { "updated", n => { Updated = n.GetIntValue(); } },
             };
         }
@@ -70,6 +73,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteIntValue("permissions", Permissions);
             writer.WriteIntValue("removed", Removed);
             writer.WriteIntValue("skipped", Skipped);
+            writer.WriteIntValue("unmapped", Unmapped);
             writer.WriteIntValue("updated", Updated);
         }
     }

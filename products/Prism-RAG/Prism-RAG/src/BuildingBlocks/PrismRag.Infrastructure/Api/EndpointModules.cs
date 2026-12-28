@@ -45,14 +45,24 @@ public static class EndpointModuleExtensions
     }
 
     /// <summary>
-    /// The group of a module's routes under <c>/api/v1</c>, with the module's tag: the convention every module
+    /// The root of every route of the context layer (C6.6; the suite's API surface, AR-1): <c>/rag/v1</c>, so that the
+    /// routes do not collide with another component's in one host. The reference host also answers <c>/api/v1</c>, the
+    /// root of the releases before, as an alias.
+    /// </summary>
+    public const string ApiRoot = "/rag/v1";
+
+    /// <summary>The root of the releases before C6.6, which the reference host answers as an alias of <see cref="ApiRoot"/>.</summary>
+    public const string LegacyApiRoot = "/api/v1";
+
+    /// <summary>
+    /// The group of a module's routes under <see cref="ApiRoot"/>, with the module's tag: the convention every module
     /// follows (FR-API-001).
     /// </summary>
     public static RouteGroupBuilder MapApiGroup(this IEndpointRouteBuilder endpoints, string prefix, string tag)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
         ArgumentException.ThrowIfNullOrWhiteSpace(prefix);
-        return endpoints.MapGroup("/api/v1/" + prefix.TrimStart('/')).WithTags(tag);
+        return endpoints.MapGroup(ApiRoot + "/" + prefix.TrimStart('/')).WithTags(tag);
     }
 }
 

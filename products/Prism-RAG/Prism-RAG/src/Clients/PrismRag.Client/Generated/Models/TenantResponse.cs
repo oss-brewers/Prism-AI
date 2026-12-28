@@ -21,6 +21,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string DisplayName { get; set; }
 #endif
+        /// <summary>The tenant&apos;s own domains: a source item shared with one of them is open to every reader of its dataset (C6.3).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<string>? OwnDomains { get; set; }
+#nullable restore
+#else
+        public List<string> OwnDomains { get; set; }
+#endif
         /// <summary>Its state.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -58,6 +66,7 @@ namespace PrismRag.Client.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "displayName", n => { DisplayName = n.GetStringValue(); } },
+                { "ownDomains", n => { OwnDomains = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "state", n => { State = n.GetStringValue(); } },
                 { "tenant", n => { Tenant = n.GetStringValue(); } },
                 { "updatedAt", n => { UpdatedAt = n.GetDateTimeOffsetValue(); } },
@@ -71,6 +80,7 @@ namespace PrismRag.Client.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteStringValue("displayName", DisplayName);
+            writer.WriteCollectionOfPrimitiveValues<string>("ownDomains", OwnDomains);
             writer.WriteStringValue("state", State);
             writer.WriteStringValue("tenant", Tenant);
             writer.WriteDateTimeOffsetValue("updatedAt", UpdatedAt);

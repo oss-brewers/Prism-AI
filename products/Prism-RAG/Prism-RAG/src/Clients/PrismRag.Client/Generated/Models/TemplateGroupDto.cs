@@ -36,10 +36,10 @@ namespace PrismRag.Client.Generated.Models
         /// <summary>Its creator.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public string? OwnerUserId { get; set; }
+        public string? OwnerSubject { get; set; }
 #nullable restore
 #else
-        public string OwnerUserId { get; set; }
+        public string OwnerSubject { get; set; }
 #endif
         /// <summary>`private` or `workspace`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -81,7 +81,7 @@ namespace PrismRag.Client.Generated.Models
                 { "description", n => { Description = n.GetStringValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
-                { "ownerUserId", n => { OwnerUserId = n.GetStringValue(); } },
+                { "ownerSubject", n => { OwnerSubject = n.GetStringValue(); } },
                 { "sharingScope", n => { SharingScope = n.GetStringValue(); } },
                 { "templates", n => { Templates = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.TemplateDto>(global::PrismRag.Client.Generated.Models.TemplateDto.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "updatedAt", n => { UpdatedAt = n.GetDateTimeOffsetValue(); } },
@@ -98,7 +98,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteStringValue("description", Description);
             writer.WriteGuidValue("id", Id);
             writer.WriteStringValue("name", Name);
-            writer.WriteStringValue("ownerUserId", OwnerUserId);
+            writer.WriteStringValue("ownerSubject", OwnerSubject);
             writer.WriteStringValue("sharingScope", SharingScope);
             writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.TemplateDto>("templates", Templates);
             writer.WriteDateTimeOffsetValue("updatedAt", UpdatedAt);

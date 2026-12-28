@@ -6,7 +6,7 @@ using Microsoft.Kiota.Serialization.Form;
 using Microsoft.Kiota.Serialization.Json;
 using Microsoft.Kiota.Serialization.Multipart;
 using Microsoft.Kiota.Serialization.Text;
-using PrismRag.Client.Generated.Api;
+using PrismRag.Client.Generated.Rag;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -19,10 +19,10 @@ namespace PrismRag.Client.Generated
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class PrismRagApiClient : BaseRequestBuilder
     {
-        /// <summary>The api property</summary>
-        public global::PrismRag.Client.Generated.Api.ApiRequestBuilder Api
+        /// <summary>The rag property</summary>
+        public global::PrismRag.Client.Generated.Rag.RagRequestBuilder Rag
         {
-            get => new global::PrismRag.Client.Generated.Api.ApiRequestBuilder(PathParameters, RequestAdapter);
+            get => new global::PrismRag.Client.Generated.Rag.RagRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.PrismRagApiClient"/> and sets the default values.

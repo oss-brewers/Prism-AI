@@ -50,7 +50,7 @@ internal static class AuthCommands
                 : context.ReadSecret(context.Parsed.GetValue(keyFromInput), "API key", "API key", "--api-key-stdin");
             using (var connected = context.Connect(profile))
             {
-                using var response = await connected.Client.Http.GetAsync(new Uri("api/v1/datasets?limit=1", UriKind.Relative), cancellationToken);
+                using var response = await connected.Client.Http.GetAsync(new Uri("rag/v1/datasets?limit=1", UriKind.Relative), cancellationToken);
                 if (!response.IsSuccessStatusCode)
                 {
                     throw new CliException($"{profile.Server} did not accept the {(token ? "access token" : "API key")}: {(int)response.StatusCode}.", CliExitCodes.NotSignedIn);

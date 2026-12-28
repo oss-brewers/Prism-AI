@@ -10,6 +10,7 @@
   "rateLimited": "Zu viele Anfragen.",
   "notImplemented": "Dies wird nicht unterstützt.",
   "dependencyFailed": "Ein Dienst, den diese Anfrage benötigt, ist nicht verfügbar.",
+  "gone": "Die Ressource ist nicht mehr vorhanden.",
   "unexpected": "Ein unerwarteter Fehler ist aufgetreten.",
   "unexpectedDetail": "Die Anfrage konnte nicht abgeschlossen werden. Geben Sie die Trace-ID an, wenn Sie dies melden."
 }

@@ -13,7 +13,7 @@ namespace PrismRag.Client.Generated.Models
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class ResourceGrantRequest : IParsable
     {
-        /// <summary>The user&apos;s or the group&apos;s id.</summary>
+        /// <summary>The user&apos;s subject or the group&apos;s name.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? PrincipalId { get; set; }
@@ -29,7 +29,7 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string PrincipalKind { get; set; }
 #endif
-        /// <summary>`viewer`, `editor` or `admin`.</summary>
+        /// <summary>`reader`, `editor` or `owner` (or the older `viewer`, `editor` or `admin`).</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? Role { get; set; }

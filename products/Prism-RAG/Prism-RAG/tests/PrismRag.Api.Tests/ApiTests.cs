@@ -61,7 +61,7 @@ public sealed class ProblemDetailsTests
 
         problem.Status.Should().Be(expected);
         problem.Title.Should().NotBeNullOrEmpty();
-        Enum.GetValues<ErrorKind>().Should().HaveCount(12, "a new kind of error needs a status of its own and a row in this test");
+        Enum.GetValues<ErrorKind>().Should().HaveCount(13, "a new kind of error needs a status of its own and a row in this test");
     }
 
     [Fact]

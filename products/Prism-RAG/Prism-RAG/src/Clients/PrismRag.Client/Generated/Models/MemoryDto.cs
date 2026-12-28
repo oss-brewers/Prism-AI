@@ -82,10 +82,10 @@ namespace PrismRag.Client.Generated.Models
         /// <summary>Who created it.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public string? OwnerUserId { get; set; }
+        public string? OwnerSubject { get; set; }
 #nullable restore
 #else
-        public string OwnerUserId { get; set; }
+        public string OwnerSubject { get; set; }
 #endif
         /// <summary>`private` or `workspace`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -139,7 +139,7 @@ namespace PrismRag.Client.Generated.Models
                 { "locked", n => { Locked = n.GetBoolValue(); } },
                 { "messages", n => { Messages = n.GetLongValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
-                { "ownerUserId", n => { OwnerUserId = n.GetStringValue(); } },
+                { "ownerSubject", n => { OwnerSubject = n.GetStringValue(); } },
                 { "sharingScope", n => { SharingScope = n.GetStringValue(); } },
                 { "sizeBytes", n => { SizeBytes = n.GetLongValue(); } },
                 { "sizeLimitBytes", n => { SizeLimitBytes = n.GetLongValue(); } },
@@ -166,7 +166,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteBoolValue("locked", Locked);
             writer.WriteLongValue("messages", Messages);
             writer.WriteStringValue("name", Name);
-            writer.WriteStringValue("ownerUserId", OwnerUserId);
+            writer.WriteStringValue("ownerSubject", OwnerSubject);
             writer.WriteStringValue("sharingScope", SharingScope);
             writer.WriteLongValue("sizeBytes", SizeBytes);
             writer.WriteLongValue("sizeLimitBytes", SizeLimitBytes);

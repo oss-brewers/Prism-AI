@@ -234,7 +234,7 @@ internal static class AdminCommands
             {
                 try
                 {
-                    system = await api.SendAsync(HttpMethod.Get, "api/v1/admin/status", cancellationToken: cancellationToken);
+                    system = await api.SendAsync(HttpMethod.Get, "rag/v1/admin/status", cancellationToken: cancellationToken);
                 }
                 catch (CliException failure) when (failure.ExitCode is CliExitCodes.Failed or CliExitCodes.NotSignedIn)
                 {

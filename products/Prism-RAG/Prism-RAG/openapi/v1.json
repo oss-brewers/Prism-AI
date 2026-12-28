@@ -11,20 +11,69 @@
     }
   ],
   "paths": {
-    "/api/v1/system/info": {
+    "/rag/v1/whoami": {
       "get": {
         "tags": [
-          "System"
+          "Access"
         ],
-        "summary": "The version, the roles and the plugins of this host.",
-        "operationId": "GetSystemInfo",
+        "operationId": "WhoAmI",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SystemInfo"
+                  "$ref": "#/components/schemas/WhoAmIResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -32,7 +81,7 @@
         }
       }
     },
-    "/api/v1/api-keys": {
+    "/rag/v1/api-keys": {
       "get": {
         "tags": [
           "API keys"
@@ -183,7 +232,7 @@
         }
       }
     },
-    "/api/v1/api-keys/{keyId}": {
+    "/rag/v1/api-keys/{keyId}": {
       "delete": {
         "tags": [
           "API keys"
@@ -257,7 +306,171 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/grants": {
+    "/rag/v1/grants": {
+      "put": {
+        "tags": [
+          "Access"
+        ],
+        "operationId": "PutGrant",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceGrantDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Access"
+        ],
+        "operationId": "DeleteGrant",
+        "parameters": [
+          {
+            "name": "resourceKind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "resourceId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "principal",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rag/v1/datasets/{datasetId}/grants": {
       "get": {
         "tags": [
           "Datasets"
@@ -408,7 +621,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/grants/{grantId}": {
+    "/rag/v1/datasets/{datasetId}/grants/{grantId}": {
       "delete": {
         "tags": [
           "Datasets"
@@ -481,7 +694,7 @@
         }
       }
     },
-    "/api/v1/memories/{memoryId}/grants": {
+    "/rag/v1/memories/{memoryId}/grants": {
       "get": {
         "tags": [
           "Memories"
@@ -632,7 +845,7 @@
         }
       }
     },
-    "/api/v1/memories/{memoryId}/grants/{grantId}": {
+    "/rag/v1/memories/{memoryId}/grants/{grantId}": {
       "delete": {
         "tags": [
           "Memories"
@@ -705,7 +918,28 @@
         }
       }
     },
-    "/api/v1/system/providers": {
+    "/rag/v1/system/info": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "The version, the roles and the plugins of this host.",
+        "operationId": "GetSystemInfo",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rag/v1/system/providers": {
       "get": {
         "tags": [
           "System"
@@ -779,7 +1013,7 @@
         }
       }
     },
-    "/api/v1/admin/status": {
+    "/rag/v1/admin/status": {
       "get": {
         "tags": [
           "Administration"
@@ -849,7 +1083,7 @@
         }
       }
     },
-    "/api/v1/admin/plugins": {
+    "/rag/v1/admin/plugins": {
       "get": {
         "tags": [
           "Administration"
@@ -922,7 +1156,7 @@
         }
       }
     },
-    "/api/v1/admin/jobs/dead-letters": {
+    "/rag/v1/admin/jobs/dead-letters": {
       "get": {
         "tags": [
           "Administration"
@@ -1021,7 +1255,7 @@
         }
       }
     },
-    "/api/v1/admin/jobs/dead-letters/{deadLetterId}/redrive": {
+    "/rag/v1/admin/jobs/dead-letters/{deadLetterId}/redrive": {
       "post": {
         "tags": [
           "Administration"
@@ -1094,7 +1328,7 @@
         }
       }
     },
-    "/api/v1/admin/jobs/dead-letters/{deadLetterId}": {
+    "/rag/v1/admin/jobs/dead-letters/{deadLetterId}": {
       "delete": {
         "tags": [
           "Administration"
@@ -1167,7 +1401,7 @@
         }
       }
     },
-    "/api/v1/admin/secrets/rotate": {
+    "/rag/v1/admin/secrets/rotate": {
       "post": {
         "tags": [
           "Administration"
@@ -1230,7 +1464,7 @@
         }
       }
     },
-    "/api/v1/operations/{operationId}": {
+    "/rag/v1/operations/{operationId}": {
       "get": {
         "tags": [
           "Operations"
@@ -1311,7 +1545,7 @@
         }
       }
     },
-    "/api/v1/admin/settings": {
+    "/rag/v1/admin/settings": {
       "get": {
         "tags": [
           "Administration"
@@ -1384,7 +1618,7 @@
         }
       }
     },
-    "/api/v1/admin/settings/{name}": {
+    "/rag/v1/admin/settings/{name}": {
       "put": {
         "tags": [
           "Administration"
@@ -1538,7 +1772,7 @@
         }
       }
     },
-    "/api/v1/webhook-subscriptions": {
+    "/rag/v1/webhook-subscriptions": {
       "get": {
         "tags": [
           "Webhooks"
@@ -1689,7 +1923,7 @@
         }
       }
     },
-    "/api/v1/webhook-subscriptions/{subscriptionId}": {
+    "/rag/v1/webhook-subscriptions/{subscriptionId}": {
       "get": {
         "tags": [
           "Webhooks"
@@ -1931,7 +2165,7 @@
         }
       }
     },
-    "/api/v1/webhook-subscriptions/{subscriptionId}/deliveries": {
+    "/rag/v1/webhook-subscriptions/{subscriptionId}/deliveries": {
       "get": {
         "tags": [
           "Webhooks"
@@ -2015,7 +2249,7 @@
         }
       }
     },
-    "/api/v1/webhook-subscriptions/{subscriptionId}/deliveries/{deliveryId}:redeliver": {
+    "/rag/v1/webhook-subscriptions/{subscriptionId}/deliveries/{deliveryId}:redeliver": {
       "post": {
         "tags": [
           "Webhooks"
@@ -2105,7 +2339,7 @@
         }
       }
     },
-    "/api/v1/admin/tenants/{tenant}": {
+    "/rag/v1/admin/tenants/{tenant}": {
       "get": {
         "tags": [
           "Administration"
@@ -2273,7 +2507,7 @@
         }
       }
     },
-    "/api/v1/admin/tenants/{tenant}:erase": {
+    "/rag/v1/admin/tenants/{tenant}:erase": {
       "post": {
         "tags": [
           "Administration"
@@ -2295,7 +2529,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TenantResponse"
+                  "$ref": "#/components/schemas/OperationResponse"
                 }
               }
             }
@@ -2353,7 +2587,95 @@
         }
       }
     },
-    "/api/v1/admin/tenants/{tenant}/limits": {
+    "/rag/v1/admin/tenants/{tenant}/limits": {
+      "put": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "ReplaceTenantLimits",
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTenantLimitsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantQuotasResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
       "get": {
         "tags": [
           "Administration"
@@ -2375,7 +2697,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkspaceQuotasResponse"
+                  "$ref": "#/components/schemas/TenantQuotasResponse"
                 }
               }
             }
@@ -2433,7 +2755,7 @@
         }
       }
     },
-    "/api/v1/admin/tenants/{tenant}/limits/{kind}": {
+    "/rag/v1/admin/tenants/{tenant}/limits/{kind}": {
       "put": {
         "tags": [
           "Administration"
@@ -2473,7 +2795,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkspaceQuotasResponse"
+                  "$ref": "#/components/schemas/TenantQuotasResponse"
                 }
               }
             }
@@ -2531,7 +2853,7 @@
         }
       }
     },
-    "/api/v1/admin/tenants/{tenant}/retention": {
+    "/rag/v1/admin/tenants/{tenant}/retention": {
       "get": {
         "tags": [
           "Administration"
@@ -2614,7 +2936,7 @@
         }
       }
     },
-    "/api/v1/admin/tenants/{tenant}/retention/{category}": {
+    "/rag/v1/admin/tenants/{tenant}/retention/{category}": {
       "put": {
         "tags": [
           "Administration"
@@ -2715,7 +3037,7 @@
         }
       }
     },
-    "/api/v1/admin/tenants/{tenant}:export": {
+    "/rag/v1/admin/tenants/{tenant}:export": {
       "post": {
         "tags": [
           "Administration"
@@ -2737,7 +3059,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkspaceExportResponse"
+                  "$ref": "#/components/schemas/TenantExportResponse"
                 }
               }
             }
@@ -2795,7 +3117,7 @@
         }
       }
     },
-    "/api/v1/admin/tenants/{tenant}/exports": {
+    "/rag/v1/admin/tenants/{tenant}/exports": {
       "get": {
         "tags": [
           "Administration"
@@ -2819,7 +3141,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/WorkspaceExportResponse"
+                    "$ref": "#/components/schemas/TenantExportResponse"
                   }
                 }
               }
@@ -2878,7 +3200,7 @@
         }
       }
     },
-    "/api/v1/admin/tenants/{tenant}/exports/{exportId}": {
+    "/rag/v1/admin/tenants/{tenant}/exports/{exportId}": {
       "get": {
         "tags": [
           "Administration"
@@ -2909,7 +3231,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkspaceExportResponse"
+                  "$ref": "#/components/schemas/TenantExportResponse"
                 }
               }
             }
@@ -2967,7 +3289,7 @@
         }
       }
     },
-    "/api/v1/admin/tenants/{tenant}/exports/{exportId}/download": {
+    "/rag/v1/admin/tenants/{tenant}/exports/{exportId}/download": {
       "get": {
         "tags": [
           "Administration"
@@ -3049,7 +3371,7 @@
         }
       }
     },
-    "/api/v1/admin/deletion-check": {
+    "/rag/v1/admin/deletion-check": {
       "get": {
         "tags": [
           "Administration"
@@ -3073,7 +3395,7 @@
             }
           },
           {
-            "name": "workspace",
+            "name": "tenant",
             "in": "query",
             "required": true,
             "schema": {
@@ -3152,7 +3474,7 @@
         }
       }
     },
-    "/api/v1/datasets": {
+    "/rag/v1/datasets": {
       "get": {
         "tags": [
           "Knowledge"
@@ -3346,7 +3668,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}": {
+    "/rag/v1/datasets/{datasetId}": {
       "get": {
         "tags": [
           "Knowledge"
@@ -3585,7 +3907,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/tag-source": {
+    "/rag/v1/datasets/{datasetId}/tag-source": {
       "put": {
         "tags": [
           "Knowledge"
@@ -3675,7 +3997,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/tags": {
+    "/rag/v1/datasets/{datasetId}/tags": {
       "get": {
         "tags": [
           "Knowledge"
@@ -3758,7 +4080,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/tags:rename": {
+    "/rag/v1/datasets/{datasetId}/tags:rename": {
       "post": {
         "tags": [
           "Knowledge"
@@ -3848,7 +4170,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/tags:merge": {
+    "/rag/v1/datasets/{datasetId}/tags:merge": {
       "post": {
         "tags": [
           "Knowledge"
@@ -3938,7 +4260,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/tags/{tag}": {
+    "/rag/v1/datasets/{datasetId}/tags/{tag}": {
       "delete": {
         "tags": [
           "Knowledge"
@@ -4026,7 +4348,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/stats": {
+    "/rag/v1/datasets/{datasetId}/stats": {
       "get": {
         "tags": [
           "Knowledge"
@@ -4106,7 +4428,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/documents": {
+    "/rag/v1/datasets/{datasetId}/documents": {
       "get": {
         "tags": [
           "Knowledge"
@@ -4336,7 +4658,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/documents:batch": {
+    "/rag/v1/datasets/{datasetId}/documents:batch": {
       "post": {
         "tags": [
           "Knowledge"
@@ -4426,7 +4748,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/documents/{documentId}": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}": {
       "get": {
         "tags": [
           "Knowledge"
@@ -4689,7 +5011,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/chunks": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/chunks": {
       "get": {
         "tags": [
           "Knowledge"
@@ -4924,7 +5246,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/chunks:batch": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/chunks:batch": {
       "post": {
         "tags": [
           "Knowledge"
@@ -5022,7 +5344,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/chunks/{chunkId}": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/chunks/{chunkId}": {
       "patch": {
         "tags": [
           "Knowledge"
@@ -5215,7 +5537,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/edits": {
+    "/rag/v1/datasets/{datasetId}/edits": {
       "get": {
         "tags": [
           "Knowledge"
@@ -5295,7 +5617,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/edits": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/edits": {
       "get": {
         "tags": [
           "Knowledge"
@@ -5383,7 +5705,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/parsed": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/parsed": {
       "get": {
         "tags": [
           "Knowledge"
@@ -5471,7 +5793,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/metadata": {
+    "/rag/v1/datasets/{datasetId}/metadata": {
       "get": {
         "tags": [
           "Knowledge"
@@ -5639,7 +5961,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/metadata/fields": {
+    "/rag/v1/datasets/{datasetId}/metadata/fields": {
       "post": {
         "tags": [
           "Knowledge"
@@ -5729,7 +6051,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/metadata/fields/{name}": {
+    "/rag/v1/datasets/{datasetId}/metadata/fields/{name}": {
       "patch": {
         "tags": [
           "Knowledge"
@@ -5906,7 +6228,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/embedding-model:check": {
+    "/rag/v1/datasets/{datasetId}/embedding-model:check": {
       "post": {
         "tags": [
           "Knowledge"
@@ -5996,7 +6318,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/uploads": {
+    "/rag/v1/datasets/{datasetId}/uploads": {
       "post": {
         "tags": [
           "Knowledge"
@@ -6086,7 +6408,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/uploads/{uploadId}": {
+    "/rag/v1/datasets/{datasetId}/uploads/{uploadId}": {
       "get": {
         "tags": [
           "Knowledge"
@@ -6255,7 +6577,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/uploads/{uploadId}/parts/{number}": {
+    "/rag/v1/datasets/{datasetId}/uploads/{uploadId}/parts/{number}": {
       "put": {
         "tags": [
           "Knowledge"
@@ -6365,7 +6687,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/uploads/{uploadId}/complete": {
+    "/rag/v1/datasets/{datasetId}/uploads/{uploadId}/complete": {
       "post": {
         "tags": [
           "Knowledge"
@@ -6464,7 +6786,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/images/{imageId}": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/images/{imageId}": {
       "get": {
         "tags": [
           "Knowledge"
@@ -6553,7 +6875,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/thumbnail": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/thumbnail": {
       "get": {
         "tags": [
           "Knowledge"
@@ -6634,7 +6956,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/templates": {
+    "/rag/v1/datasets/{datasetId}/templates": {
       "get": {
         "tags": [
           "Knowledge"
@@ -6804,7 +7126,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/content": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/content": {
       "get": {
         "tags": [
           "Knowledge"
@@ -6885,7 +7207,7 @@
         }
       }
     },
-    "/api/v1/documents/{documentId}": {
+    "/rag/v1/documents/{documentId}": {
       "get": {
         "tags": [
           "Knowledge"
@@ -7124,7 +7446,7 @@
         }
       }
     },
-    "/api/v1/catalog/parsers": {
+    "/rag/v1/catalog/parsers": {
       "get": {
         "tags": [
           "Knowledge"
@@ -7197,7 +7519,7 @@
         }
       }
     },
-    "/api/v1/catalog/parsing-modes": {
+    "/rag/v1/catalog/parsing-modes": {
       "get": {
         "tags": [
           "Knowledge"
@@ -7270,7 +7592,7 @@
         }
       }
     },
-    "/api/v1/uploads/quarantine": {
+    "/rag/v1/uploads/quarantine": {
       "get": {
         "tags": [
           "Knowledge"
@@ -7343,7 +7665,7 @@
         }
       }
     },
-    "/api/v1/files": {
+    "/rag/v1/files": {
       "get": {
         "tags": [
           "Files"
@@ -7522,7 +7844,7 @@
         }
       }
     },
-    "/api/v1/files/{fileId}": {
+    "/rag/v1/files/{fileId}": {
       "get": {
         "tags": [
           "Files"
@@ -7764,7 +8086,7 @@
         }
       }
     },
-    "/api/v1/files/{fileId}/content": {
+    "/rag/v1/files/{fileId}/content": {
       "get": {
         "tags": [
           "Files"
@@ -7838,7 +8160,7 @@
         }
       }
     },
-    "/api/v1/files/{fileId}/preview": {
+    "/rag/v1/files/{fileId}/preview": {
       "get": {
         "tags": [
           "Files"
@@ -7912,7 +8234,7 @@
         }
       }
     },
-    "/api/v1/files:import": {
+    "/rag/v1/files:import": {
       "post": {
         "tags": [
           "Files"
@@ -7992,7 +8314,7 @@
         }
       }
     },
-    "/api/v1/files:move": {
+    "/rag/v1/files:move": {
       "post": {
         "tags": [
           "Files"
@@ -8072,7 +8394,7 @@
         }
       }
     },
-    "/api/v1/files:delete": {
+    "/rag/v1/files:delete": {
       "post": {
         "tags": [
           "Files"
@@ -8152,7 +8474,7 @@
         }
       }
     },
-    "/api/v1/files:link": {
+    "/rag/v1/files:link": {
       "post": {
         "tags": [
           "Files"
@@ -8232,7 +8554,7 @@
         }
       }
     },
-    "/api/v1/folders": {
+    "/rag/v1/folders": {
       "post": {
         "tags": [
           "Files"
@@ -8312,7 +8634,7 @@
         }
       }
     },
-    "/api/v1/folders/{folderId}": {
+    "/rag/v1/folders/{folderId}": {
       "patch": {
         "tags": [
           "Files"
@@ -8475,7 +8797,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/documents:parse": {
+    "/rag/v1/datasets/{datasetId}/documents:parse": {
       "post": {
         "tags": [
           "Ingestion"
@@ -8568,7 +8890,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/documents:reapply": {
+    "/rag/v1/datasets/{datasetId}/documents:reapply": {
       "post": {
         "tags": [
           "Ingestion"
@@ -8659,7 +8981,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/documents:cancel": {
+    "/rag/v1/datasets/{datasetId}/documents:cancel": {
       "post": {
         "tags": [
           "Ingestion"
@@ -8749,7 +9071,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/documents:retry": {
+    "/rag/v1/datasets/{datasetId}/documents:retry": {
       "post": {
         "tags": [
           "Ingestion"
@@ -8842,7 +9164,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/ingestion-runs": {
+    "/rag/v1/datasets/{datasetId}/ingestion-runs": {
       "get": {
         "tags": [
           "Ingestion"
@@ -8982,7 +9304,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/events": {
+    "/rag/v1/datasets/{datasetId}/events": {
       "get": {
         "tags": [
           "Ingestion"
@@ -9055,7 +9377,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/reembed": {
+    "/rag/v1/datasets/{datasetId}/reembed": {
       "post": {
         "tags": [
           "Ingestion"
@@ -9145,7 +9467,7 @@
         }
       }
     },
-    "/api/v1/admin/search/migrate": {
+    "/rag/v1/admin/search/migrate": {
       "post": {
         "tags": [
           "Administration"
@@ -9225,7 +9547,7 @@
         }
       }
     },
-    "/api/v1/admin/search/verify": {
+    "/rag/v1/admin/search/verify": {
       "post": {
         "tags": [
           "Administration"
@@ -9305,7 +9627,7 @@
         }
       }
     },
-    "/api/v1/admin/search/rebuild": {
+    "/rag/v1/admin/search/rebuild": {
       "post": {
         "tags": [
           "Administration"
@@ -9385,7 +9707,7 @@
         }
       }
     },
-    "/api/v1/admin/storage/migrate": {
+    "/rag/v1/admin/storage/migrate": {
       "post": {
         "tags": [
           "Administration"
@@ -9465,7 +9787,7 @@
         }
       }
     },
-    "/api/v1/ingestion-runs": {
+    "/rag/v1/ingestion-runs": {
       "get": {
         "tags": [
           "Ingestion"
@@ -9581,7 +9903,7 @@
         }
       }
     },
-    "/api/v1/ingestion-runs/{runId}": {
+    "/rag/v1/ingestion-runs/{runId}": {
       "get": {
         "tags": [
           "Ingestion"
@@ -9661,7 +9983,7 @@
         }
       }
     },
-    "/api/v1/retrieval": {
+    "/rag/v1/retrieval": {
       "post": {
         "tags": [
           "Retrieval"
@@ -9741,7 +10063,7 @@
         }
       }
     },
-    "/api/v1/answers": {
+    "/rag/v1/answers": {
       "post": {
         "tags": [
           "Answers"
@@ -9827,7 +10149,7 @@
         }
       }
     },
-    "/api/v1/citations:attribute": {
+    "/rag/v1/citations:attribute": {
       "post": {
         "tags": [
           "Answers"
@@ -9908,7 +10230,7 @@
         }
       }
     },
-    "/api/v1/tools/grep-chunks": {
+    "/rag/v1/tools/grep-chunks": {
       "post": {
         "tags": [
           "Tools"
@@ -9989,7 +10311,7 @@
         }
       }
     },
-    "/api/v1/tools/search-keyword-chunks": {
+    "/rag/v1/tools/search-keyword-chunks": {
       "post": {
         "tags": [
           "Tools"
@@ -10070,7 +10392,7 @@
         }
       }
     },
-    "/api/v1/tools/search-semantic-chunks": {
+    "/rag/v1/tools/search-semantic-chunks": {
       "post": {
         "tags": [
           "Tools"
@@ -10151,7 +10473,7 @@
         }
       }
     },
-    "/api/v1/tools/read-chunks": {
+    "/rag/v1/tools/read-chunks": {
       "post": {
         "tags": [
           "Tools"
@@ -10232,7 +10554,7 @@
         }
       }
     },
-    "/api/v1/tools/search-metadata": {
+    "/rag/v1/tools/search-metadata": {
       "post": {
         "tags": [
           "Tools"
@@ -10313,7 +10635,7 @@
         }
       }
     },
-    "/api/v1/tools/navigate-tree": {
+    "/rag/v1/tools/navigate-tree": {
       "post": {
         "tags": [
           "Tools"
@@ -10394,7 +10716,7 @@
         }
       }
     },
-    "/api/v1/tools/navigate-structure": {
+    "/rag/v1/tools/navigate-structure": {
       "post": {
         "tags": [
           "Tools"
@@ -10475,7 +10797,7 @@
         }
       }
     },
-    "/api/v1/tools/graph-neighbours": {
+    "/rag/v1/tools/graph-neighbours": {
       "post": {
         "tags": [
           "Tools"
@@ -10556,7 +10878,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/evaluation-sets": {
+    "/rag/v1/datasets/{datasetId}/evaluation-sets": {
       "get": {
         "tags": [
           "Retrieval"
@@ -10727,7 +11049,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/evaluation-sets/{setId}": {
+    "/rag/v1/datasets/{datasetId}/evaluation-sets/{setId}": {
       "get": {
         "tags": [
           "Retrieval"
@@ -10993,7 +11315,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/evaluation-sets/{setId}/runs": {
+    "/rag/v1/datasets/{datasetId}/evaluation-sets/{setId}/runs": {
       "post": {
         "tags": [
           "Retrieval"
@@ -11182,7 +11504,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/evaluation-sets/{setId}/runs/{runId}": {
+    "/rag/v1/datasets/{datasetId}/evaluation-sets/{setId}/runs/{runId}": {
       "get": {
         "tags": [
           "Retrieval"
@@ -11280,7 +11602,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/evaluation-sets/{setId}/comparison": {
+    "/rag/v1/datasets/{datasetId}/evaluation-sets/{setId}/comparison": {
       "get": {
         "tags": [
           "Retrieval"
@@ -11387,7 +11709,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/saved-queries": {
+    "/rag/v1/datasets/{datasetId}/saved-queries": {
       "get": {
         "tags": [
           "Retrieval"
@@ -11558,7 +11880,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/saved-queries/{queryId}": {
+    "/rag/v1/datasets/{datasetId}/saved-queries/{queryId}": {
       "delete": {
         "tags": [
           "Retrieval"
@@ -11640,7 +11962,7 @@
         }
       }
     },
-    "/api/v1/retrieval/comparison": {
+    "/rag/v1/retrieval/comparison": {
       "post": {
         "tags": [
           "Retrieval"
@@ -11720,7 +12042,7 @@
         }
       }
     },
-    "/api/v1/compilation-template-groups": {
+    "/rag/v1/compilation-template-groups": {
       "get": {
         "tags": [
           "Compilation"
@@ -11871,7 +12193,7 @@
         }
       }
     },
-    "/api/v1/compilation-template-groups/{groupId}": {
+    "/rag/v1/compilation-template-groups/{groupId}": {
       "get": {
         "tags": [
           "Compilation"
@@ -12110,7 +12432,7 @@
         }
       }
     },
-    "/api/v1/compilation-templates/builtins": {
+    "/rag/v1/compilation-templates/builtins": {
       "get": {
         "tags": [
           "Compilation"
@@ -12183,7 +12505,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/compilation/status": {
+    "/rag/v1/datasets/{datasetId}/compilation/status": {
       "get": {
         "tags": [
           "Compilation"
@@ -12263,7 +12585,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/artifacts:regenerate": {
+    "/rag/v1/datasets/{datasetId}/artifacts:regenerate": {
       "post": {
         "tags": [
           "Compilation"
@@ -12353,7 +12675,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/artifacts": {
+    "/rag/v1/datasets/{datasetId}/artifacts": {
       "get": {
         "tags": [
           "Compilation"
@@ -12484,7 +12806,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/graph/entities": {
+    "/rag/v1/datasets/{datasetId}/graph/entities": {
       "get": {
         "tags": [
           "Compilation"
@@ -12587,7 +12909,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/graph/neighbours": {
+    "/rag/v1/datasets/{datasetId}/graph/neighbours": {
       "get": {
         "tags": [
           "Compilation"
@@ -12703,7 +13025,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/graph/communities": {
+    "/rag/v1/datasets/{datasetId}/graph/communities": {
       "get": {
         "tags": [
           "Compilation"
@@ -12811,7 +13133,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/graph/community": {
+    "/rag/v1/datasets/{datasetId}/graph/community": {
       "get": {
         "tags": [
           "Compilation"
@@ -12900,7 +13222,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/artifacts/graph": {
+    "/rag/v1/datasets/{datasetId}/artifacts/graph": {
       "get": {
         "tags": [
           "Compilation"
@@ -12980,7 +13302,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/artifacts/{artifactId}": {
+    "/rag/v1/datasets/{datasetId}/artifacts/{artifactId}": {
       "get": {
         "tags": [
           "Compilation"
@@ -13246,7 +13568,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/navigation": {
+    "/rag/v1/datasets/{datasetId}/navigation": {
       "get": {
         "tags": [
           "Compilation"
@@ -13329,7 +13651,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/navigation/{nodeId}/children": {
+    "/rag/v1/datasets/{datasetId}/navigation/{nodeId}/children": {
       "get": {
         "tags": [
           "Compilation"
@@ -13421,7 +13743,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/skills": {
+    "/rag/v1/datasets/{datasetId}/skills": {
       "get": {
         "tags": [
           "Compilation"
@@ -13504,7 +13826,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/structure": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/structure": {
       "get": {
         "tags": [
           "Compilation"
@@ -13592,7 +13914,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/documents/{documentId}/claims": {
+    "/rag/v1/datasets/{datasetId}/documents/{documentId}/claims": {
       "get": {
         "tags": [
           "Compilation"
@@ -13690,7 +14012,88 @@
         }
       }
     },
-    "/api/v1/memories": {
+    "/rag/v1/memories/users/{subject}": {
+      "delete": {
+        "tags": [
+          "Memory"
+        ],
+        "summary": "Forgets an end user across every memory of the tenant: their messages and items, and their messages among other users\u0027 sources. The user themselves, or a tenant administrator.",
+        "operationId": "ForgetMemoryUser",
+        "parameters": [
+          {
+            "name": "subject",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserForgetReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rag/v1/memories": {
       "get": {
         "tags": [
           "Memory"
@@ -13841,7 +14244,7 @@
         }
       }
     },
-    "/api/v1/memories/{memoryId}": {
+    "/rag/v1/memories/{memoryId}": {
       "get": {
         "tags": [
           "Memory"
@@ -14083,7 +14486,7 @@
         }
       }
     },
-    "/api/v1/memories/{memoryId}/messages": {
+    "/rag/v1/memories/{memoryId}/messages": {
       "get": {
         "tags": [
           "Memory"
@@ -14290,7 +14693,7 @@
         }
       }
     },
-    "/api/v1/memories/{memoryId}/items": {
+    "/rag/v1/memories/{memoryId}/items": {
       "get": {
         "tags": [
           "Memory"
@@ -14422,7 +14825,7 @@
         }
       }
     },
-    "/api/v1/memories/{memoryId}/items/search": {
+    "/rag/v1/memories/{memoryId}/items/search": {
       "post": {
         "tags": [
           "Memory"
@@ -14516,7 +14919,7 @@
         }
       }
     },
-    "/api/v1/memories/{memoryId}/items/{itemId}": {
+    "/rag/v1/memories/{memoryId}/items/{itemId}": {
       "patch": {
         "tags": [
           "Memory"
@@ -14697,7 +15100,7 @@
         }
       }
     },
-    "/api/v1/memories/{memoryId}/items/{itemId}/forget": {
+    "/rag/v1/memories/{memoryId}/items/{itemId}/forget": {
       "post": {
         "tags": [
           "Memory"
@@ -14787,7 +15190,7 @@
         }
       }
     },
-    "/api/v1/memories/{memoryId}/items/{itemId}/source": {
+    "/rag/v1/memories/{memoryId}/items/{itemId}/source": {
       "get": {
         "tags": [
           "Memory"
@@ -14877,7 +15280,7 @@
         }
       }
     },
-    "/api/v1/templates": {
+    "/rag/v1/templates": {
       "get": {
         "tags": [
           "Templates"
@@ -14967,7 +15370,7 @@
         }
       }
     },
-    "/api/v1/templates/{kind}/{name}": {
+    "/rag/v1/templates/{kind}/{name}": {
       "get": {
         "tags": [
           "Templates"
@@ -15056,7 +15459,7 @@
         }
       }
     },
-    "/api/v1/templates/{kind}/builtin/{name}": {
+    "/rag/v1/templates/{kind}/builtin/{name}": {
       "get": {
         "tags": [
           "Templates"
@@ -15145,7 +15548,7 @@
         }
       }
     },
-    "/api/v1/templates/{kind}/{name}/versions/{number}": {
+    "/rag/v1/templates/{kind}/{name}/versions/{number}": {
       "get": {
         "tags": [
           "Templates"
@@ -15256,7 +15659,7 @@
         }
       }
     },
-    "/api/v1/templates/{kind}/builtin/{name}/versions/{number}": {
+    "/rag/v1/templates/{kind}/builtin/{name}/versions/{number}": {
       "get": {
         "tags": [
           "Templates"
@@ -15367,7 +15770,7 @@
         }
       }
     },
-    "/api/v1/templates/{kind}/{name}/usage": {
+    "/rag/v1/templates/{kind}/{name}/usage": {
       "get": {
         "tags": [
           "Templates"
@@ -15456,7 +15859,7 @@
         }
       }
     },
-    "/api/v1/templates/{kind}/{name}/draft": {
+    "/rag/v1/templates/{kind}/{name}/draft": {
       "put": {
         "tags": [
           "Templates"
@@ -15567,7 +15970,7 @@
         }
       }
     },
-    "/api/v1/templates/{kind}/{name}:publish": {
+    "/rag/v1/templates/{kind}/{name}:publish": {
       "post": {
         "tags": [
           "Templates"
@@ -15666,7 +16069,7 @@
         }
       }
     },
-    "/api/v1/templates/{kind}/{name}:retire": {
+    "/rag/v1/templates/{kind}/{name}:retire": {
       "post": {
         "tags": [
           "Templates"
@@ -15765,7 +16168,7 @@
         }
       }
     },
-    "/api/v1/templates/{kind}/{name}:restore": {
+    "/rag/v1/templates/{kind}/{name}:restore": {
       "post": {
         "tags": [
           "Templates"
@@ -15864,7 +16267,7 @@
         }
       }
     },
-    "/api/v1/templates/{kind}/{name}:set-current": {
+    "/rag/v1/templates/{kind}/{name}:set-current": {
       "post": {
         "tags": [
           "Templates"
@@ -15963,7 +16366,7 @@
         }
       }
     },
-    "/api/v1/templates:validate": {
+    "/rag/v1/templates:validate": {
       "post": {
         "tags": [
           "Templates"
@@ -16044,7 +16447,7 @@
         }
       }
     },
-    "/api/v1/templates:export": {
+    "/rag/v1/templates:export": {
       "post": {
         "tags": [
           "Templates"
@@ -16118,7 +16521,7 @@
         }
       }
     },
-    "/api/v1/templates:import": {
+    "/rag/v1/templates:import": {
       "post": {
         "tags": [
           "Templates"
@@ -16200,7 +16603,7 @@
         }
       }
     },
-    "/api/v1/templates:test": {
+    "/rag/v1/templates:test": {
       "post": {
         "tags": [
           "Templates"
@@ -16281,7 +16684,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}:apply-profile": {
+    "/rag/v1/datasets/{datasetId}:apply-profile": {
       "post": {
         "tags": [
           "Templates"
@@ -16382,7 +16785,7 @@
         }
       }
     },
-    "/api/v1/catalog/chunkers": {
+    "/rag/v1/catalog/chunkers": {
       "get": {
         "tags": [
           "Catalogue"
@@ -16456,7 +16859,7 @@
         }
       }
     },
-    "/api/v1/catalog/enrichers": {
+    "/rag/v1/catalog/enrichers": {
       "get": {
         "tags": [
           "Catalogue"
@@ -16530,7 +16933,7 @@
         }
       }
     },
-    "/api/v1/catalog/compilers": {
+    "/rag/v1/catalog/compilers": {
       "get": {
         "tags": [
           "Catalogue"
@@ -16604,7 +17007,7 @@
         }
       }
     },
-    "/api/v1/catalog/templates": {
+    "/rag/v1/catalog/templates": {
       "get": {
         "tags": [
           "Catalogue"
@@ -16675,7 +17078,7 @@
         }
       }
     },
-    "/api/v1/catalog/functions": {
+    "/rag/v1/catalog/functions": {
       "get": {
         "tags": [
           "Catalogue"
@@ -16749,7 +17152,7 @@
         }
       }
     },
-    "/api/v1/catalog/ontologies": {
+    "/rag/v1/catalog/ontologies": {
       "get": {
         "tags": [
           "Catalogue"
@@ -16823,7 +17226,7 @@
         }
       }
     },
-    "/api/v1/catalog/strategies": {
+    "/rag/v1/catalog/strategies": {
       "get": {
         "tags": [
           "Catalogue"
@@ -16897,7 +17300,7 @@
         }
       }
     },
-    "/api/v1/catalog/profiles": {
+    "/rag/v1/catalog/profiles": {
       "get": {
         "tags": [
           "Catalogue"
@@ -16971,7 +17374,7 @@
         }
       }
     },
-    "/api/v1/catalog/capabilities": {
+    "/rag/v1/catalog/capabilities": {
       "get": {
         "tags": [
           "Catalogue"
@@ -17042,7 +17445,7 @@
         }
       }
     },
-    "/api/v1/skills": {
+    "/rag/v1/skills": {
       "get": {
         "tags": [
           "Skills"
@@ -17134,7 +17537,7 @@
         }
       }
     },
-    "/api/v1/skills/{name}/versions": {
+    "/rag/v1/skills/{name}/versions": {
       "put": {
         "tags": [
           "Skills"
@@ -17232,7 +17635,7 @@
         }
       }
     },
-    "/api/v1/skills/{name}/versions/{version}": {
+    "/rag/v1/skills/{name}/versions/{version}": {
       "get": {
         "tags": [
           "Skills"
@@ -17321,7 +17724,7 @@
         }
       }
     },
-    "/api/v1/skills/{name}/versions/{version}/files/{path}": {
+    "/rag/v1/skills/{name}/versions/{version}/files/{path}": {
       "get": {
         "tags": [
           "Skills"
@@ -17411,7 +17814,7 @@
         }
       }
     },
-    "/api/v1/skills/{name}/versions/{version}/prompt": {
+    "/rag/v1/skills/{name}/versions/{version}/prompt": {
       "get": {
         "tags": [
           "Skills"
@@ -17512,7 +17915,7 @@
         }
       }
     },
-    "/api/v1/skills/builtin/{name}/versions/{version}": {
+    "/rag/v1/skills/builtin/{name}/versions/{version}": {
       "get": {
         "tags": [
           "Skills"
@@ -17601,7 +18004,7 @@
         }
       }
     },
-    "/api/v1/skills/builtin/{name}/versions/{version}/files/{path}": {
+    "/rag/v1/skills/builtin/{name}/versions/{version}/files/{path}": {
       "get": {
         "tags": [
           "Skills"
@@ -17691,7 +18094,7 @@
         }
       }
     },
-    "/api/v1/skills/builtin/{name}/versions/{version}/prompt": {
+    "/rag/v1/skills/builtin/{name}/versions/{version}/prompt": {
       "get": {
         "tags": [
           "Skills"
@@ -17792,7 +18195,7 @@
         }
       }
     },
-    "/api/v1/connectors": {
+    "/rag/v1/connectors": {
       "get": {
         "tags": [
           "Connectors"
@@ -17865,7 +18268,7 @@
         }
       }
     },
-    "/api/v1/data-sources": {
+    "/rag/v1/data-sources": {
       "get": {
         "tags": [
           "Connectors"
@@ -18016,7 +18419,7 @@
         }
       }
     },
-    "/api/v1/data-sources/{dataSourceId}": {
+    "/rag/v1/data-sources/{dataSourceId}": {
       "get": {
         "tags": [
           "Connectors"
@@ -18258,7 +18661,7 @@
         }
       }
     },
-    "/api/v1/data-sources/{dataSourceId}:test": {
+    "/rag/v1/data-sources/{dataSourceId}:test": {
       "post": {
         "tags": [
           "Connectors"
@@ -18339,7 +18742,7 @@
         }
       }
     },
-    "/api/v1/data-sources/{dataSourceId}:pause": {
+    "/rag/v1/data-sources/{dataSourceId}:pause": {
       "post": {
         "tags": [
           "Connectors"
@@ -18420,7 +18823,7 @@
         }
       }
     },
-    "/api/v1/data-sources/{dataSourceId}:resume": {
+    "/rag/v1/data-sources/{dataSourceId}:resume": {
       "post": {
         "tags": [
           "Connectors"
@@ -18501,7 +18904,7 @@
         }
       }
     },
-    "/api/v1/data-sources/{dataSourceId}/oauth/start": {
+    "/rag/v1/data-sources/{dataSourceId}/oauth/start": {
       "post": {
         "tags": [
           "Connectors"
@@ -18598,7 +19001,7 @@
         }
       }
     },
-    "/api/v1/data-sources/{dataSourceId}/links": {
+    "/rag/v1/data-sources/{dataSourceId}/links": {
       "get": {
         "tags": [
           "Connectors"
@@ -18771,7 +19174,7 @@
         }
       }
     },
-    "/api/v1/data-sources/{dataSourceId}/links/{linkId}": {
+    "/rag/v1/data-sources/{dataSourceId}/links/{linkId}": {
       "put": {
         "tags": [
           "Connectors"
@@ -18952,7 +19355,7 @@
         }
       }
     },
-    "/api/v1/data-sources/{dataSourceId}/links/{linkId}:sync": {
+    "/rag/v1/data-sources/{dataSourceId}/links/{linkId}:sync": {
       "post": {
         "tags": [
           "Connectors"
@@ -19042,7 +19445,7 @@
         }
       }
     },
-    "/api/v1/data-sources/{dataSourceId}/links/{linkId}:resume": {
+    "/rag/v1/data-sources/{dataSourceId}/links/{linkId}:resume": {
       "post": {
         "tags": [
           "Connectors"
@@ -19132,7 +19535,7 @@
         }
       }
     },
-    "/api/v1/data-sources/{dataSourceId}/links/{linkId}:rebuild": {
+    "/rag/v1/data-sources/{dataSourceId}/links/{linkId}:rebuild": {
       "post": {
         "tags": [
           "Connectors"
@@ -19222,7 +19625,7 @@
         }
       }
     },
-    "/api/v1/data-sources/{dataSourceId}/links/{linkId}:sync-permissions": {
+    "/rag/v1/data-sources/{dataSourceId}/links/{linkId}:sync-permissions": {
       "post": {
         "tags": [
           "Connectors"
@@ -19312,7 +19715,7 @@
         }
       }
     },
-    "/api/v1/data-sources/{dataSourceId}/links/{linkId}:prune": {
+    "/rag/v1/data-sources/{dataSourceId}/links/{linkId}:prune": {
       "post": {
         "tags": [
           "Connectors"
@@ -19402,7 +19805,7 @@
         }
       }
     },
-    "/api/v1/data-sources/{dataSourceId}/links/{linkId}:confirm-prune": {
+    "/rag/v1/data-sources/{dataSourceId}/links/{linkId}:confirm-prune": {
       "post": {
         "tags": [
           "Connectors"
@@ -19492,7 +19895,7 @@
         }
       }
     },
-    "/api/v1/data-sources/{dataSourceId}/links/{linkId}/runs": {
+    "/rag/v1/data-sources/{dataSourceId}/links/{linkId}/runs": {
       "get": {
         "tags": [
           "Connectors"
@@ -19585,7 +19988,7 @@
         }
       }
     },
-    "/api/v1/data-sources/{dataSourceId}/runs": {
+    "/rag/v1/data-sources/{dataSourceId}/runs": {
       "get": {
         "tags": [
           "Connectors"
@@ -19669,7 +20072,7 @@
         }
       }
     },
-    "/api/v1/data-sources:test": {
+    "/rag/v1/data-sources:test": {
       "post": {
         "tags": [
           "Connectors"
@@ -19749,7 +20152,7 @@
         }
       }
     },
-    "/api/v1/datasets/{datasetId}/data-sources": {
+    "/rag/v1/datasets/{datasetId}/data-sources": {
       "get": {
         "tags": [
           "Connectors"
@@ -19920,7 +20323,7 @@
         }
       }
     },
-    "/api/v1/oauth/callback/{connector}": {
+    "/rag/v1/oauth/callback/{connector}": {
       "get": {
         "tags": [
           "Connectors"
@@ -20630,6 +21033,20 @@
             "type": "string",
             "description": "When it was made.",
             "format": "date-time"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The tenant-wide permissions the key reaches, in the suite form."
+          },
+          "createdBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The subject who made the key."
           }
         },
         "additionalProperties": false,
@@ -21736,8 +22153,7 @@
       },
       "CreateApiKeyRequest": {
         "required": [
-          "name",
-          "scopes"
+          "name"
         ],
         "type": "object",
         "properties": {
@@ -21746,11 +22162,14 @@
             "description": "Its name, at most 100 characters."
           },
           "scopes": {
-            "type": "array",
+            "type": [
+              "null",
+              "array"
+            ],
             "items": {
               "type": "string"
             },
-            "description": "What it may do: \u0060datasets:read\u0060, \u0060datasets:write\u0060 or \u0060admin\u0060."
+            "description": "The older form of what it may do: \u0060datasets:read\u0060, \u0060datasets:write\u0060, \u0060agents:run\u0060 or \u0060admin\u0060."
           },
           "expiresAt": {
             "type": [
@@ -21769,10 +22188,30 @@
               "type": "string"
             },
             "description": "The resources it is limited to, as \u0060kind:id\u0060."
+          },
+          "permissions": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "What it may do, as tenant-wide permissions in either form (\u0060rag.knowledge.read\u0060 or \u0060knowledge.read_all\u0060)."
+          },
+          "datasetScope": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The datasets it is limited to."
           }
         },
         "additionalProperties": false,
-        "description": "A key to make."
+        "description": "A key to make (L10, section 5): with permissions, or with the older scopes; one of the two."
       },
       "CreatedApiKeyResponse": {
         "required": [
@@ -21787,7 +22226,11 @@
           },
           "secret": {
             "type": "string",
-            "description": "The whole key, which the caller sends as \u0060Authorization: Bearer\u0060."
+            "description": "The whole key, \u0060prk_\u2026\u0060, which the caller sends as \u0060Authorization: Bearer\u0060."
+          },
+          "value": {
+            "type": "string",
+            "description": "The whole key, as L10 names it; the same as string CreatedApiKeyResponse.Secret."
           }
         },
         "additionalProperties": false,
@@ -21968,7 +22411,7 @@
           "description",
           "language",
           "sharingScope",
-          "ownerUserId",
+          "ownerSubject",
           "embeddingModel",
           "embeddingDimensions",
           "priority",
@@ -22002,7 +22445,7 @@
             "type": "string",
             "description": "Who in the workspace sees it: \u0060private\u0060 or \u0060workspace\u0060."
           },
-          "ownerUserId": {
+          "ownerSubject": {
             "type": "string",
             "description": "The user who created it."
           },
@@ -22517,7 +22960,7 @@
         "properties": {
           "store": {
             "type": "string",
-            "description": "Where: \u0060database\u0060, \u0060index\u0060, \u0060blobs\u0060 or a module\u0027s own store."
+            "description": "Where: \u0060database\u0060, \u0060index\u0060, \u0060blobs\u0060, \u0060secrets\u0060 or a module\u0027s own store."
           },
           "location": {
             "type": "string",
@@ -22540,7 +22983,7 @@
         "required": [
           "kind",
           "id",
-          "workspace",
+          "tenant",
           "complete",
           "remnants",
           "checked",
@@ -22550,15 +22993,15 @@
         "properties": {
           "kind": {
             "type": "string",
-            "description": "\u0060document\u0060, \u0060dataset\u0060 or \u0060workspace\u0060."
+            "description": "\u0060document\u0060, \u0060dataset\u0060 or \u0060tenant\u0060."
           },
           "id": {
             "type": "string",
             "description": "What was checked."
           },
-          "workspace": {
-            "type": "string",
-            "description": "Its workspace."
+          "tenant": {
+            "description": "Its tenant.",
+            "$ref": "#/components/schemas/TenantId"
           },
           "complete": {
             "type": "boolean",
@@ -23941,6 +24384,49 @@
         "additionalProperties": false,
         "description": "A supporting function as the catalogue lists it (GET /catalog/functions)."
       },
+      "GrantRequest": {
+        "required": [
+          "resource",
+          "principal",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "resource": {
+            "description": "The resource.",
+            "$ref": "#/components/schemas/GrantResource"
+          },
+          "principal": {
+            "type": "string",
+            "description": "\u0060user:\u0026lt;subject\u0026gt;\u0060 or \u0060group:\u0026lt;group\u0026gt;\u0060, as the identity provider\u0027s tokens name them."
+          },
+          "role": {
+            "type": "string",
+            "description": "\u0060reader\u0060, \u0060editor\u0060 or \u0060owner\u0060."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The body of \u0060PUT /grants\u0060 (L10, section 5): a role on a resource for a principal; granting again changes the role."
+      },
+      "GrantResource": {
+        "required": [
+          "kind",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "\u0060dataset\u0060 or \u0060memory\u0060."
+          },
+          "id": {
+            "type": "string",
+            "description": "The resource\u0027s id."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A resource that takes grants, by its kind and id."
+      },
       "GraphCommunity": {
         "required": [
           "dataset",
@@ -25143,7 +25629,7 @@
           "isolation",
           "extraction",
           "sharingScope",
-          "ownerUserId",
+          "ownerSubject",
           "locked",
           "messages",
           "items",
@@ -25220,7 +25706,7 @@
             "type": "string",
             "description": "\u0060private\u0060 or \u0060workspace\u0060."
           },
-          "ownerUserId": {
+          "ownerSubject": {
             "type": "string",
             "description": "Who created it."
           },
@@ -25313,6 +25799,75 @@
         },
         "additionalProperties": false,
         "description": "How items are extracted (FR-MEM-005)."
+      },
+      "MemoryForgetCount": {
+        "required": [
+          "id",
+          "name",
+          "messages",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The memory.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "messages": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The user\u0027s messages removed.",
+            "format": "int32"
+          },
+          "items": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The items removed: the user\u0027s, and other users\u0027 left with no source in a memory that is not shared.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "What forgetting a user removed from one memory (C6.4)."
+      },
+      "MemoryForgetTotal": {
+        "required": [
+          "messages",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "messages": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The messages removed.",
+            "format": "int32"
+          },
+          "items": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The items removed.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The totals of forgetting a user."
       },
       "MemoryItemDto": {
         "required": [
@@ -27245,6 +27800,10 @@
           "traceId": {
             "type": "string"
           },
+          "retryable": {
+            "type": "boolean",
+            "description": "Whether the same request may succeed later."
+          },
           "errors": {
             "type": "object",
             "additionalProperties": {
@@ -27541,7 +28100,10 @@
             "description": "How it arrived: \u0060upload\u0060, \u0060file\u0060, \u0060import\u0060 or \u0060connector\u0060."
           },
           "uploadedBy": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "description": "Who uploaded it, when a person did."
           },
           "quarantinedAt": {
@@ -28051,7 +28613,7 @@
           },
           "principalId": {
             "type": "string",
-            "description": "The user\u0027s or the group\u0027s id."
+            "description": "The user\u0027s subject or the group\u0027s name, as the identity provider\u0027s tokens name them."
           },
           "role": {
             "type": "string",
@@ -28061,6 +28623,13 @@
             "type": "string",
             "description": "When it was granted.",
             "format": "date-time"
+          },
+          "principal": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The principal as L09 writes it: \u0060user:\u0026lt;subject\u0026gt;\u0060 or \u0060group:\u0026lt;group\u0026gt;\u0060."
           }
         },
         "additionalProperties": false,
@@ -28080,11 +28649,11 @@
           },
           "principalId": {
             "type": "string",
-            "description": "The user\u0027s or the group\u0027s id."
+            "description": "The user\u0027s subject or the group\u0027s name."
           },
           "role": {
             "type": "string",
-            "description": "\u0060viewer\u0060, \u0060editor\u0060 or \u0060admin\u0060."
+            "description": "\u0060reader\u0060, \u0060editor\u0060 or \u0060owner\u0060 (or the older \u0060viewer\u0060, \u0060editor\u0060 or \u0060admin\u0060)."
           }
         },
         "additionalProperties": false,
@@ -28715,7 +29284,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "A maintenance operation started; follow it at \u0060/api/v1/operations/{operationId}\u0060."
+        "description": "A maintenance operation started; follow it at \u0060/rag/v1/operations/{operationId}\u0060."
       },
       "SearchRebuildRequest": {
         "type": "object",
@@ -28886,6 +29455,73 @@
         },
         "additionalProperties": false,
         "description": "A new value for a setting."
+      },
+      "SetTenantLimitsRequest": {
+        "type": "object",
+        "properties": {
+          "documents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The documents of its datasets.",
+            "format": "int64"
+          },
+          "storageBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The bytes of its stored content.",
+            "format": "int64"
+          },
+          "chunks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The chunks of its documents\u0027 active generations.",
+            "format": "int64"
+          },
+          "concurrentIngestion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The ingestion runs queued or running at once.",
+            "format": "int64"
+          },
+          "datasets": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Its datasets.",
+            "format": "int64"
+          },
+          "memories": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Its memories.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A tenant\u0027s own limits, as \u0060PUT /admin/tenants/{tenant}/limits\u0060 replaces them: a kind given is stored as the\ntenant\u0027s limit; a kind left out has no row, so the defaults apply to it."
       },
       "SettingResponse": {
         "required": [
@@ -29259,9 +29895,16 @@
             "type": "string",
             "description": "The provider key of the store to copy into, such as \u0060s3\u0060; its plugin must be enabled."
           },
-          "workspaceId": {
-            "type": "string",
-            "description": "Only the blobs of this workspace; every blob of the store when none is given."
+          "tenantId": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Only the blobs of this workspace; every blob of the store when none is given.",
+                "$ref": "#/components/schemas/TenantId"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -29473,6 +30116,15 @@
             "description": "Items whose documents were given a new access list from the source\u0027s permissions, without being fetched (FR-CON-011).",
             "format": "int32",
             "default": 0
+          },
+          "unmapped": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many of the source principals the run gave documents map to no one, and so grant nobody (C6.3).",
+            "format": "int32"
           }
         },
         "additionalProperties": false,
@@ -29828,7 +30480,7 @@
           "description",
           "sharingScope",
           "templates",
-          "ownerUserId",
+          "ownerSubject",
           "createdAt",
           "updatedAt"
         ],
@@ -29861,7 +30513,7 @@
             },
             "description": "Its templates."
           },
-          "ownerUserId": {
+          "ownerSubject": {
             "type": "string",
             "description": "Its creator."
           },
@@ -30589,6 +31241,101 @@
         "additionalProperties": false,
         "description": "What pins one version."
       },
+      "TenantExportResponse": {
+        "required": [
+          "operationId",
+          "status",
+          "downloadPath",
+          "expiresAt",
+          "sizeBytes",
+          "sections",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "description": "The operation to follow at \u0060/rag/v1/operations/{id}\u0060.",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "description": "\u0060running\u0060, \u0060succeeded\u0060, \u0060failed\u0060 or \u0060expired\u0060."
+          },
+          "downloadPath": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The path of the API the archive is downloaded from until it expires; null before it is ready and after."
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the download stops working.",
+            "format": "date-time"
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The archive\u0027s size, once ready.",
+            "format": "int64"
+          },
+          "sections": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "description": "The items each section holds, once ready."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was asked for.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A tenant\u0027s export as it is followed: its operation and, once done, its download."
+      },
+      "TenantId": {
+        "description": "A tenant (L01, section 1; C6.1): an opaque string the host chooses, 1 to 64 characters of \u0060[A-Za-z0-9._-]\u0060, compared\nordinally. Prism-RAG gives no meaning to its content and never parses it. It replaces the workspace\u0027s Guid: a tenant\nthat was a workspace is that Guid\u0027s text, as the migration writes it."
+      },
+      "TenantQuotasResponse": {
+        "required": [
+          "tenant",
+          "quotas"
+        ],
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "description": "The tenant.",
+            "$ref": "#/components/schemas/TenantId"
+          },
+          "quotas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuotaResponse"
+            },
+            "description": "One per kind."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The limits of a tenant, with what it uses of each."
+      },
       "TenantResponse": {
         "required": [
           "tenant",
@@ -30620,6 +31367,13 @@
             ],
             "description": "When an operator last changed it; none for a tenant the deployment keeps nothing of.",
             "format": "date-time"
+          },
+          "ownDomains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The tenant\u0027s own domains: a source item shared with one of them is open to every reader of its dataset (C6.3)."
           }
         },
         "additionalProperties": false,
@@ -31090,6 +31844,16 @@
               "string"
             ],
             "description": "\u0060active\u0060 or \u0060suspended\u0060; unchanged when not given."
+          },
+          "ownDomains": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The tenant\u0027s own domains, such as \u0060example.org\u0060, replacing those it had; unchanged when not given."
           }
         },
         "additionalProperties": false,
@@ -31172,6 +31936,28 @@
         },
         "additionalProperties": false,
         "description": "An upload session: its parts so far and when it expires."
+      },
+      "UserForgetReport": {
+        "required": [
+          "memories",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "memories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemoryForgetCount"
+            },
+            "description": "The memories that held something of the user."
+          },
+          "total": {
+            "description": "The totals.",
+            "$ref": "#/components/schemas/MemoryForgetTotal"
+          }
+        },
+        "additionalProperties": false,
+        "description": "What forgetting a user removed (L10, section 5; C6.4): by memory, the memories where nothing was found left out."
       },
       "ValidateTemplateRequest": {
         "required": [
@@ -31443,97 +32229,56 @@
         "additionalProperties": false,
         "description": "A new subscription, or a change to one."
       },
-      "WorkspaceExportResponse": {
+      "WhoAmIResponse": {
         "required": [
-          "operationId",
-          "status",
-          "downloadPath",
-          "expiresAt",
-          "sizeBytes",
-          "sections",
-          "createdAt"
+          "tenant",
+          "kind",
+          "subject",
+          "groups",
+          "permissions",
+          "datasetScope"
         ],
         "type": "object",
         "properties": {
-          "operationId": {
+          "tenant": {
             "type": "string",
-            "description": "The operation to follow at \u0060/api/v1/operations/{id}\u0060.",
-            "format": "uuid"
+            "description": "The tenant the credential acts in."
           },
-          "status": {
+          "kind": {
             "type": "string",
-            "description": "\u0060running\u0060, \u0060succeeded\u0060, \u0060failed\u0060 or \u0060expired\u0060."
+            "description": "\u0060user\u0060, \u0060app\u0060, \u0060key\u0060 or \u0060service\u0060."
           },
-          "downloadPath": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "The path of the API the archive is downloaded from until it expires; null before it is ready and after."
-          },
-          "expiresAt": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "When the download stops working.",
-            "format": "date-time"
-          },
-          "sizeBytes": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "description": "The archive\u0027s size, once ready.",
-            "format": "int64"
-          },
-          "sections": {
-            "type": [
-              "null",
-              "object"
-            ],
-            "additionalProperties": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
-              "format": "int32"
-            },
-            "description": "The items each section holds, once ready."
-          },
-          "createdAt": {
+          "subject": {
             "type": "string",
-            "description": "When it was asked for.",
-            "format": "date-time"
-          }
-        },
-        "additionalProperties": false,
-        "description": "A workspace export as it is followed: its operation and, once done, its download."
-      },
-      "WorkspaceQuotasResponse": {
-        "required": [
-          "workspace",
-          "quotas"
-        ],
-        "type": "object",
-        "properties": {
-          "workspace": {
-            "type": "string",
-            "description": "The workspace."
+            "description": "The subject, as the credential names it; for a key, the subject that made it."
           },
-          "quotas": {
+          "groups": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/QuotaResponse"
+              "type": "string"
             },
-            "description": "One per kind."
+            "description": "The groups the credential names."
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The tenant-wide permissions held, in the suite form \u0060rag.\u0026lt;resource\u0026gt;.\u0026lt;action\u0026gt;\u0060."
+          },
+          "datasetScope": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The datasets a key is limited to; null for every dataset."
           }
         },
         "additionalProperties": false,
-        "description": "The quotas of a workspace."
+        "description": "The caller as Prism-RAG sees it (\u0060GET /whoami\u0060; L10, section 5)."
       },
       "WriteMemoryRequest": {
         "required": [
@@ -31556,13 +32301,13 @@
     "securitySchemes": {
       "accessToken": {
         "type": "http",
-        "description": "An access token of an issuer the deployment trusts (Prism:Rag:Access:Issuers), which names the tenant, the subject, the groups and the role.",
+        "description": "An access token of an issuer the deployment trusts (Prism:Rag:Access:Issuers), which names the tenant, the subject, the groups and the permissions (rag.\u003Cresource\u003E.\u003Caction\u003E), or roles the deployment maps to them.",
         "scheme": "bearer",
         "bearerFormat": "JWT"
       },
       "apiKey": {
         "type": "http",
-        "description": "An API key, prismrag_\u003Cprefix\u003E_\u003Csecret\u003E.",
+        "description": "An API key, prk_\u003Cprefix\u003E_\u003Csecret\u003E; one of the older form prismrag_\u003Cprefix\u003E_\u003Csecret\u003E is still accepted.",
         "scheme": "bearer"
       }
     }
@@ -31570,6 +32315,9 @@
   "tags": [
     {
       "name": "API keys"
+    },
+    {
+      "name": "Access"
     },
     {
       "name": "Administration"
@@ -31633,8 +32381,10 @@
     "access.key_revoked",
     "access.not_found",
     "access.subject_missing",
+    "access.tenant_erasing",
     "access.tenant_missing",
     "access.tenant_suspended",
+    "access.tenant_unknown",
     "access.token_invalid",
     "access.token_required",
     "auth.https_required",
@@ -31668,23 +32418,9 @@
     "ingestion.reembedding",
     "ingestion.run_not_found",
     "job.dead_letter_not_found",
-    "model.auth_failed",
-    "model.bad_request",
     "model.capability_missing",
-    "model.disabled",
-    "model.exists",
-    "model.group_name_taken",
-    "model.group_not_found",
-    "model.instance_name_taken",
-    "model.instance_not_found",
-    "model.invalid",
     "model.not_configured",
-    "model.not_found",
-    "model.provider_unknown",
-    "model.rate_limited",
     "model.reference_invalid",
-    "model.timeout",
-    "model.unavailable",
     "operation.not_found",
     "permission.forbidden",
     "precondition.failed",
@@ -31718,6 +32454,8 @@
     "template.test_invalid",
     "template.test_rate_limited",
     "template.test_unsupported",
+    "tenant.erase_incomplete",
+    "tenant.erase_own",
     "tenant.erasing",
     "tenant.invalid",
     "tenant.invalid_state",

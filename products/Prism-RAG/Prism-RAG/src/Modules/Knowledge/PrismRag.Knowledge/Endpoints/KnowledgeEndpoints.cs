@@ -182,7 +182,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
 
     private static async Task<IResult> AddChunkAsync(string datasetId, string documentId, AddChunkRequest request, ChunkEditor editor, HttpContext context) =>
         (await editor.AddAsync(Dataset(datasetId), Document(documentId), request, context.RequestAborted).ConfigureAwait(false))
-            .Match(chunk => Results.Created(new Uri($"/api/v1/datasets/{datasetId}/documents/{documentId}/chunks/{chunk.Id}", UriKind.Relative), chunk), error => error.ToProblem());
+            .Match(chunk => Results.Created(new Uri($"/rag/v1/datasets/{datasetId}/documents/{documentId}/chunks/{chunk.Id}", UriKind.Relative), chunk), error => error.ToProblem());
 
     private static async Task<IResult> BatchChunksAsync(string datasetId, string documentId, ChunkBatchRequest request, ChunkEditor editor, HttpContext context) =>
         (await editor.BatchAsync(Dataset(datasetId), Document(documentId), request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
@@ -211,7 +211,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
 
     private static async Task<IResult> AddMetadataFieldAsync(string datasetId, MetadataFieldDefinition request, MetadataCatalog catalog, HttpContext context) =>
         (await catalog.AddFieldAsync(Dataset(datasetId), request, context.RequestAborted).ConfigureAwait(false))
-            .Match(field => Results.Created(new Uri($"/api/v1/datasets/{datasetId}/metadata/fields/{field.Name}", UriKind.Relative), field), error => error.ToProblem());
+            .Match(field => Results.Created(new Uri($"/rag/v1/datasets/{datasetId}/metadata/fields/{field.Name}", UriKind.Relative), field), error => error.ToProblem());
 
     private static async Task<IResult> UpdateMetadataFieldAsync(string datasetId, string name, MetadataFieldUpdate request, MetadataCatalog catalog, HttpContext context) =>
         (await catalog.UpdateFieldAsync(Dataset(datasetId), name, request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
@@ -233,7 +233,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
         }
 
         var result = await uploader.UploadAsync(Dataset(datasetId), FilesOfAsync(new MultipartReader(boundary, context.Request.Body), context.RequestAborted), autoParse ?? false, expectedSha256: null, context.RequestAborted).ConfigureAwait(false);
-        return result.Match(documents => Results.Created(new Uri($"/api/v1/datasets/{datasetId}/documents", UriKind.Relative), documents), error => error.ToProblem());
+        return result.Match(documents => Results.Created(new Uri($"/rag/v1/datasets/{datasetId}/documents", UriKind.Relative), documents), error => error.ToProblem());
     }
 
     // Each file part as it arrives, read once and in order; the other parts are skipped.
@@ -284,7 +284,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
 
     private static async Task<IResult> CreateUploadAsync(string datasetId, CreateUploadRequest request, ResumableUploadService uploads, HttpContext context) =>
         (await uploads.CreateAsync(Dataset(datasetId), request, context.RequestAborted).ConfigureAwait(false))
-            .Match(session => Results.Created(new Uri($"/api/v1/datasets/{datasetId}/uploads/{session.Id}", UriKind.Relative), session), error => error.ToProblem());
+            .Match(session => Results.Created(new Uri($"/rag/v1/datasets/{datasetId}/uploads/{session.Id}", UriKind.Relative), session), error => error.ToProblem());
 
     private static async Task<IResult> GetUploadAsync(string datasetId, Guid uploadId, ResumableUploadService uploads, HttpContext context) =>
         (await uploads.GetAsync(Dataset(datasetId), uploadId, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
@@ -294,7 +294,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
 
     private static async Task<IResult> CompleteUploadAsync(string datasetId, Guid uploadId, CompleteUploadRequest request, ResumableUploadService uploads, HttpContext context) =>
         (await uploads.CompleteAsync(Dataset(datasetId), uploadId, request, context.RequestAborted).ConfigureAwait(false))
-            .Match(document => Results.Created(new Uri($"/api/v1/datasets/{datasetId}/documents/{document.Id}", UriKind.Relative), document), error => error.ToProblem());
+            .Match(document => Results.Created(new Uri($"/rag/v1/datasets/{datasetId}/documents/{document.Id}", UriKind.Relative), document), error => error.ToProblem());
 
     private static async Task<IResult> AbortUploadAsync(string datasetId, Guid uploadId, ResumableUploadService uploads, HttpContext context) =>
         (await uploads.AbortAsync(Dataset(datasetId), uploadId, context.RequestAborted).ConfigureAwait(false)).Match(_ => Results.NoContent(), error => error.ToProblem());
@@ -397,7 +397,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
 
         EntityTags.Set(context.Response, result.Value.Version);
         return status == StatusCodes.Status201Created
-            ? Results.Created(new Uri($"/api/v1/datasets/{result.Value.Dataset.Id}", UriKind.Relative), result.Value.Dataset)
+            ? Results.Created(new Uri($"/rag/v1/datasets/{result.Value.Dataset.Id}", UriKind.Relative), result.Value.Dataset)
             : Results.Ok(result.Value.Dataset);
     }
 

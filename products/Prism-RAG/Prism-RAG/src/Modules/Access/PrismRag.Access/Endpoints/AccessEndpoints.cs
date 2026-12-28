@@ -28,23 +28,23 @@ internal static class AccessEndpoints
 
     public static void Map(IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGroup("/api/v1/whoami").WithTags("Access").Protected()
+        endpoints.MapGroup("/rag/v1/whoami").WithTags("Access").Protected()
             .RequireSignedIn("The caller's own principal.")
             .MapGet("/", WhoAmI).WithName("WhoAmI").Produces<WhoAmIResponse>();
 
-        var keys = endpoints.MapGroup("/api/v1/api-keys").WithTags("API keys").Protected()
+        var keys = endpoints.MapGroup("/rag/v1/api-keys").WithTags("API keys").Protected()
             .RequireSignedIn("A caller's own keys in the tenant of their credential; every key of it for an administrator.");
         keys.MapGet("/", ListKeysAsync).WithName("ListApiKeys").Produces<IReadOnlyList<ApiKeyResponse>>();
         keys.MapPost("/", CreateKeyAsync).WithName("CreateApiKey").Produces<CreatedApiKeyResponse>(StatusCodes.Status201Created).Audited("api_key.create", "api_key");
         keys.MapDelete("/{keyId:guid}", RevokeKeyAsync).WithName("RevokeApiKey").Produces(StatusCodes.Status204NoContent).Audited("api_key.revoke", "api_key", "keyId");
 
-        var grants = endpoints.MapGroup("/api/v1/grants").WithTags("Access").Protected()
+        var grants = endpoints.MapGroup("/rag/v1/grants").WithTags("Access").Protected()
             .RequireSignedIn("Whoever may change the resource's sharing, which each call checks for the resource it names.");
         grants.MapPut("/", PutGrantAsync).WithName("PutGrant").Produces<ResourceGrantDto>().Audited("resource.grant", "grant");
         grants.MapDelete("/", DeleteGrantAsync).WithName("DeleteGrant").Produces(StatusCodes.Status204NoContent).Audited("resource.revoke_grant", "grant");
 
-        MapGrants(endpoints, GrantableResources.Dataset, "/api/v1/datasets/{datasetId}/grants", "datasetId", "Datasets", "Dataset");
-        MapGrants(endpoints, GrantableResources.Memory, "/api/v1/memories/{memoryId:guid}/grants", "memoryId", "Memories", "Memory");
+        MapGrants(endpoints, GrantableResources.Dataset, "/rag/v1/datasets/{datasetId}/grants", "datasetId", "Datasets", "Dataset");
+        MapGrants(endpoints, GrantableResources.Memory, "/rag/v1/memories/{memoryId:guid}/grants", "memoryId", "Memories", "Memory");
     }
 
     private static void MapGrants(IEndpointRouteBuilder endpoints, string kind, string template, string routeValue, string tag, string name)
@@ -88,7 +88,7 @@ internal static class AccessEndpoints
         }
 
         context.SetAuditTarget(result.Value.Key.Id.ToString());
-        return Results.Created(new Uri($"/api/v1/api-keys/{result.Value.Key.Id}", UriKind.Relative), result.Value);
+        return Results.Created(new Uri($"/rag/v1/api-keys/{result.Value.Key.Id}", UriKind.Relative), result.Value);
     }
 
     private static async Task<IResult> RevokeKeyAsync(Guid keyId, HttpContext context, IWorkspaceContext workspace, ApiKeyService keys)

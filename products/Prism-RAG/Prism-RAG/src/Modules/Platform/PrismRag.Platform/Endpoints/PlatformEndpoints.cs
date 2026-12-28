@@ -12,9 +12,9 @@ using PrismRag.SharedKernel;
 namespace PrismRag.Platform.Endpoints;
 
 /// <summary>
-/// The Platform module's routes: <c>/api/v1/operations/{id}</c> for a member of the operation's workspace,
-/// <c>/api/v1/admin/settings</c>, <c>/api/v1/admin/status</c>, <c>/api/v1/admin/plugins</c>
-/// and <c>/api/v1/admin/jobs</c> for platform administrators (FR-ADM-002, 003, 005, 008), and <c>/api/v1/system/info</c>.
+/// The Platform module's routes: <c>/rag/v1/operations/{id}</c> for a member of the operation's workspace,
+/// <c>/rag/v1/admin/settings</c>, <c>/rag/v1/admin/status</c>, <c>/rag/v1/admin/plugins</c>
+/// and <c>/rag/v1/admin/jobs</c> for platform administrators (FR-ADM-002, 003, 005, 008), and <c>/rag/v1/system/info</c>.
 /// </summary>
 internal sealed class PlatformEndpointModule : IEndpointModule
 {

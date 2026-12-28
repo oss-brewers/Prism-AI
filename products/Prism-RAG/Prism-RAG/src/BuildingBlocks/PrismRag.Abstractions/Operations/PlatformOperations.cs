@@ -4,7 +4,7 @@ namespace PrismRag.Abstractions.Operations;
 
 /// <summary>
 /// Long-running operations (design document 02, section 4.10): work a request starts and a client follows at
-/// <c>/api/v1/operations/{id}</c>, such as the deletion of a workspace. Each belongs to the workspace it was started in.
+/// <c>/rag/v1/operations/{id}</c>, such as the deletion of a workspace. Each belongs to the workspace it was started in.
 /// </summary>
 public interface IOperationTracker
 {

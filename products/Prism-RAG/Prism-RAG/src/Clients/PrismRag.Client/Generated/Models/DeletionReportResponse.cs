@@ -33,7 +33,7 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Id { get; set; }
 #endif
-        /// <summary>`document`, `dataset` or `workspace`.</summary>
+        /// <summary>`document`, `dataset` or `tenant`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? Kind { get; set; }
@@ -49,13 +49,13 @@ namespace PrismRag.Client.Generated.Models
 #else
         public List<global::PrismRag.Client.Generated.Models.DeletionRemnant> Remnants { get; set; }
 #endif
-        /// <summary>Its workspace.</summary>
+        /// <summary>Its tenant.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public string? Workspace { get; set; }
+        public UntypedNode? Tenant { get; set; }
 #nullable restore
 #else
-        public string Workspace { get; set; }
+        public UntypedNode Tenant { get; set; }
 #endif
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
@@ -81,7 +81,7 @@ namespace PrismRag.Client.Generated.Models
                 { "id", n => { Id = n.GetStringValue(); } },
                 { "kind", n => { Kind = n.GetStringValue(); } },
                 { "remnants", n => { Remnants = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.DeletionRemnant>(global::PrismRag.Client.Generated.Models.DeletionRemnant.CreateFromDiscriminatorValue)?.AsList(); } },
-                { "workspace", n => { Workspace = n.GetStringValue(); } },
+                { "tenant", n => { Tenant = n.GetObjectValue<UntypedNode>(UntypedNode.CreateFromDiscriminatorValue); } },
             };
         }
         /// <summary>
@@ -97,7 +97,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteStringValue("id", Id);
             writer.WriteStringValue("kind", Kind);
             writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.DeletionRemnant>("remnants", Remnants);
-            writer.WriteStringValue("workspace", Workspace);
+            writer.WriteObjectValue<UntypedNode>("tenant", Tenant);
         }
     }
 }

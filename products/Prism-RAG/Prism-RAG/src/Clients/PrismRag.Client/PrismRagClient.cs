@@ -6,7 +6,7 @@ using Microsoft.Kiota.Bundle;
 using Microsoft.Kiota.Http.HttpClientLibrary;
 using Microsoft.Kiota.Http.HttpClientLibrary.Middleware.Options;
 using PrismRag.Client.Generated;
-using PrismRag.Client.Generated.Api.V1;
+using PrismRag.Client.Generated.Rag.V1;
 using PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Client;
@@ -45,7 +45,7 @@ public sealed class PrismRagClient : IDisposable
     public PrismRagApiClient Api { get; }
 
     /// <summary>Version 1 of the management API, such as <c>V1.Me.GetAsync()</c>.</summary>
-    public V1RequestBuilder V1 => Api.Api.V1;
+    public V1RequestBuilder V1 => Api.Rag.V1;
 
     /// <summary>Datasets beyond the generated API: <see cref="DatasetOperations.UploadAsync(string, Stream, string, UploadOptions?, CancellationToken)"/>, a file sent in parts that resumes after a failed part.</summary>
     public DatasetOperations Datasets { get; }
@@ -116,7 +116,7 @@ public sealed class PrismRagClient : IDisposable
     /// is not resumed when its connection drops: ask for it again. A failure before the stream begins is thrown as the
     /// <see cref="Problem"/> the API answered with.
     /// </summary>
-    /// <param name="path">The address, relative to the deployment, such as <c>/api/v1/models/chat</c>.</param>
+    /// <param name="path">The address, relative to the deployment, such as <c>/rag/v1/models/chat</c>.</param>
     /// <param name="body">The request, a model of the generated client.</param>
     /// <param name="cancellationToken">Stops the request and the reading.</param>
     /// <returns>The events, until the server ends the stream.</returns>

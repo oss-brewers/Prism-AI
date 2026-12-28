@@ -99,7 +99,7 @@ internal sealed class IngestionEndpointModule : IEndpointModule
         Accepted(await starter.RebuildAsync(request, context.RequestAborted).ConfigureAwait(false));
 
     private static IResult Accepted(PrismRag.SharedKernel.Result<SearchOperationAccepted> result) =>
-        result.Match(started => Results.Accepted($"/api/v1/operations/{started.OperationId}", started), error => error.ToProblem());
+        result.Match(started => Results.Accepted($"/rag/v1/operations/{started.OperationId}", started), error => error.ToProblem());
 
     private static async Task<IResult> ListDatasetRunsAsync(string datasetId, PageRequest page, string? status, DateTimeOffset? from, DateTimeOffset? to, IngestionQueries queries, HttpContext context) =>
         (await queries.ListAsync(Dataset(datasetId), status, from, to, activeOnly: false, page, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();

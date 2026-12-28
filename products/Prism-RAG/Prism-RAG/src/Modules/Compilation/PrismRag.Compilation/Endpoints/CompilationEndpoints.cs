@@ -155,7 +155,7 @@ internal sealed class CompilationEndpointModule : IEndpointModule
     private static async Task<IResult> CreateAsync(TemplateGroupRequest request, IDispatcher dispatcher, HttpContext context)
     {
         var result = await dispatcher.SendAsync(new CreateTemplateGroupCommand(request), context.RequestAborted).ConfigureAwait(false);
-        return result.Match(group => Results.Created(new Uri($"/api/v1/compilation-template-groups/{group.Id}", UriKind.Relative), group), error => error.ToProblem());
+        return result.Match(group => Results.Created(new Uri($"/rag/v1/compilation-template-groups/{group.Id}", UriKind.Relative), group), error => error.ToProblem());
     }
 
     private static async Task<IResult> GetAsync(string groupId, IDispatcher dispatcher, HttpContext context) =>

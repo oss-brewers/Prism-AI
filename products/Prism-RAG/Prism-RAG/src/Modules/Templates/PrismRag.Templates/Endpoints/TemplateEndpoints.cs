@@ -52,7 +52,7 @@ internal sealed class TemplateEndpointModule : IEndpointModule
             .Produces<TemplateResponse>().RequirePermission(Permission.Edit, WriteScope).Audited("template.retire");
         templates.MapPost("/{kind}/{name}:restore", RestoreAsync).WithName("RestoreTemplateVersion").WithSummary("Restores a retired version.")
             .Produces<TemplateResponse>().RequirePermission(Permission.Edit, WriteScope).Audited("template.restore");
-        var actions = endpoints.MapGroup("/api/v1").WithTags("Templates").Protected();
+        var actions = endpoints.MapGroup("/rag/v1").WithTags("Templates").Protected();
         actions.MapPost("/templates:validate", ValidateAsync).WithName("ValidateTemplate").WithSummary("Validates a document without saving it, and gives its findings, identity and resolved form.")
             .Produces<ValidateTemplateResponse>().RequirePermission(Permission.Read, ReadScope);
         actions.MapPost("/templates:export", ExportAsync).WithName("ExportTemplates").WithSummary("An archive of templates with the tenant templates and skills they name, each pinned by identity.")

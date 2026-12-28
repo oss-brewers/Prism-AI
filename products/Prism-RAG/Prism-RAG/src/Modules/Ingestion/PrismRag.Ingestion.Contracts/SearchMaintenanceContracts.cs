@@ -42,7 +42,7 @@ public sealed record SearchRebuildRequest(IReadOnlyList<DatasetId>? DatasetIds =
 /// <param name="Model">The embedding model, as <c>model@instance@provider</c>.</param>
 public sealed record ReembedRequest(string Model);
 
-/// <summary>A maintenance operation started; follow it at <c>/api/v1/operations/{operationId}</c>.</summary>
+/// <summary>A maintenance operation started; follow it at <c>/rag/v1/operations/{operationId}</c>.</summary>
 /// <param name="OperationId">The operation.</param>
 public sealed record SearchOperationAccepted(Guid OperationId);
 

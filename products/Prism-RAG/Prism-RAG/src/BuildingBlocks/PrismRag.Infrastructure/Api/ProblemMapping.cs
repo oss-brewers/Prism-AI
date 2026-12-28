@@ -21,6 +21,15 @@ public static class ProblemMapping
     /// <summary>The extension member that holds the messages of a validation error by field.</summary>
     public const string ErrorsExtension = "errors";
 
+    /// <summary>
+    /// The extension that says whether the same request may succeed later (L10, section 7): true for a timeout, a rate
+    /// limit and a dependency that does not answer; a problem passed through from Prism Gateway keeps its own.
+    /// </summary>
+    public const string RetryableExtension = "retryable";
+
+    /// <summary>Whether a problem of the status is worth retrying unchanged.</summary>
+    public static bool IsRetryable(int? status) => status is 408 or 429 or 502 or 503 or 504;
+
     /// <summary>The code of an error nobody foresaw.</summary>
     public const string UnexpectedCode = "internal.error";
 

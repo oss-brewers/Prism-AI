@@ -199,7 +199,7 @@ public interface ITenantExportContributor
 }
 
 /// <summary>A tenant's export as it is followed: its operation and, once done, its download.</summary>
-/// <param name="OperationId">The operation to follow at <c>/api/v1/operations/{id}</c>.</param>
+/// <param name="OperationId">The operation to follow at <c>/rag/v1/operations/{id}</c>.</param>
 /// <param name="Status"><c>running</c>, <c>succeeded</c>, <c>failed</c> or <c>expired</c>.</param>
 /// <param name="DownloadPath">The path of the API the archive is downloaded from until it expires; null before it is ready and after.</param>
 /// <param name="ExpiresAt">When the download stops working.</param>

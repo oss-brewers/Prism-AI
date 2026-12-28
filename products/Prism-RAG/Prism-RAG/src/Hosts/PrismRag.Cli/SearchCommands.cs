@@ -32,7 +32,7 @@ internal static class SearchCommands
         {
             using var api = DatasetCommands.Api.Connect(context);
             var id = await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken);
-            var started = await api.SendAsync(HttpMethod.Post, $"api/v1/datasets/{id}/reembed", new { model = context.Parsed.GetValue(model) }, cancellationToken: cancellationToken);
+            var started = await api.SendAsync(HttpMethod.Post, $"rag/v1/datasets/{id}/reembed", new { model = context.Parsed.GetValue(model) }, cancellationToken: cancellationToken);
             return await FollowAsync(context, api, started, context.Parsed.GetValue(wait), "The re-embedding", cancellationToken);
         }));
         return command;
@@ -47,7 +47,7 @@ internal static class SearchCommands
         var target = Target();
         var wait = Wait();
         var command = new Command("migrate", "Copy every record of the search store, with its vectors, into another store. A migration that stopped carries on where it was.") { target, wait };
-        command.SetAction(Admin(environment, wait, "The migration", context => ("api/v1/admin/search/migrate", new { target = context.Parsed.GetValue(target) })));
+        command.SetAction(Admin(environment, wait, "The migration", context => ("rag/v1/admin/search/migrate", new { target = context.Parsed.GetValue(target) })));
         return command;
     }
 
@@ -57,7 +57,7 @@ internal static class SearchCommands
         var samples = new Option<int>("--samples") { Description = "How many records of each dataset to read back from the other store and compare.", DefaultValueFactory = _ => 3 };
         var wait = Wait();
         var command = new Command("verify", "Compare the search store with another: each dataset's count of records, and samples read back from the other.") { target, samples, wait };
-        command.SetAction(Admin(environment, wait, "The verification", context => ("api/v1/admin/search/verify", new { target = context.Parsed.GetValue(target), samples = context.Parsed.GetValue(samples) })));
+        command.SetAction(Admin(environment, wait, "The verification", context => ("rag/v1/admin/search/verify", new { target = context.Parsed.GetValue(target), samples = context.Parsed.GetValue(samples) })));
         return command;
     }
 
@@ -66,7 +66,7 @@ internal static class SearchCommands
         var datasets = new Option<string[]>("--dataset") { Description = "A dataset to rebuild, by its id; every dataset of every workspace when none is named.", AllowMultipleArgumentsPerToken = true };
         var wait = Wait();
         var command = new Command("rebuild", "Build the search index again from the stored parsing and chunking results and the embedding cache, keeping the chunks changed by hand.") { datasets, wait };
-        command.SetAction(Admin(environment, wait, "The rebuild", context => ("api/v1/admin/search/rebuild", new { datasetIds = context.Parsed.GetValue(datasets) ?? [] })));
+        command.SetAction(Admin(environment, wait, "The rebuild", context => ("rag/v1/admin/search/rebuild", new { datasetIds = context.Parsed.GetValue(datasets) ?? [] })));
         return command;
     }
 
@@ -85,14 +85,14 @@ internal static class SearchCommands
         var id = started.GetProperty("operationId").GetString()!;
         if (!wait)
         {
-            context.Output.Result(started, $"{what} started as the operation {id}; follow it with --wait, or at /api/v1/operations/{id}.");
+            context.Output.Result(started, $"{what} started as the operation {id}; follow it with --wait, or at /rag/v1/operations/{id}.");
             return CliExitCodes.Success;
         }
 
         string? said = null;
         while (true)
         {
-            var operation = await api.SendAsync(HttpMethod.Get, $"api/v1/operations/{id}", cancellationToken: cancellationToken);
+            var operation = await api.SendAsync(HttpMethod.Get, $"rag/v1/operations/{id}", cancellationToken: cancellationToken);
             var status = operation.GetProperty("status").GetString();
             var message = operation.TryGetProperty("message", out var text) && text.ValueKind == JsonValueKind.String ? text.GetString() : null;
             if (message is not null && message != said)

@@ -63,7 +63,7 @@ internal sealed class MemoryEndpointModule : IEndpointModule
     private static async Task<IResult> CreateAsync(MemoryRequest request, Memories memories, HttpContext context)
     {
         var result = await memories.CreateAsync(request, context.RequestAborted).ConfigureAwait(false);
-        return result.Match(memory => Results.Created(new Uri($"/api/v1/memories/{memory.Id}", UriKind.Relative), memory), error => error.ToProblem());
+        return result.Match(memory => Results.Created(new Uri($"/rag/v1/memories/{memory.Id}", UriKind.Relative), memory), error => error.ToProblem());
     }
 
     private static async Task<IResult> GetAsync(Guid memoryId, Memories memories, HttpContext context) =>

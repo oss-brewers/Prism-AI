@@ -55,7 +55,7 @@ internal static class PlatformCommands
         list.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
         {
             using var api = Api.Connect(context);
-            var all = await api.SendAsync(HttpMethod.Get, "api/v1/admin/settings", cancellationToken: cancellationToken);
+            var all = await api.SendAsync(HttpMethod.Get, "rag/v1/admin/settings", cancellationToken: cancellationToken);
             context.Output.Rows(
                 [.. Items(all)],
                 ("Name", row => Text(row, "name")),
@@ -72,7 +72,7 @@ internal static class PlatformCommands
         {
             using var api = Api.Connect(context);
             var wanted = context.Parsed.GetValue(name)!;
-            var all = await api.SendAsync(HttpMethod.Get, "api/v1/admin/settings", cancellationToken: cancellationToken);
+            var all = await api.SendAsync(HttpMethod.Get, "rag/v1/admin/settings", cancellationToken: cancellationToken);
             var found = Items(all).FirstOrDefault(item => string.Equals(Text(item, "name"), wanted, StringComparison.OrdinalIgnoreCase));
             if (found.ValueKind != JsonValueKind.Object)
             {
@@ -91,7 +91,7 @@ internal static class PlatformCommands
         {
             using var api = Api.Connect(context);
             var setting = context.Parsed.GetValue(setName)!;
-            var answer = await api.SendAsync(HttpMethod.Put, $"api/v1/admin/settings/{Uri.EscapeDataString(setting)}", new { value = Value(context.Parsed.GetValue(value)!) }, cancellationToken: cancellationToken);
+            var answer = await api.SendAsync(HttpMethod.Put, $"rag/v1/admin/settings/{Uri.EscapeDataString(setting)}", new { value = Value(context.Parsed.GetValue(value)!) }, cancellationToken: cancellationToken);
             context.Output.Result(answer.ValueKind == JsonValueKind.Undefined ? new { name = setting, value = context.Parsed.GetValue(value) } : answer, $"Set {setting} to {context.Parsed.GetValue(value)}.");
             return CliExitCodes.Success;
         }));
@@ -103,7 +103,7 @@ internal static class PlatformCommands
         {
             using var api = Api.Connect(context);
             var setting = context.Parsed.GetValue(resetName)!;
-            await api.SendAsync(HttpMethod.Delete, $"api/v1/admin/settings/{Uri.EscapeDataString(setting)}", cancellationToken: cancellationToken);
+            await api.SendAsync(HttpMethod.Delete, $"rag/v1/admin/settings/{Uri.EscapeDataString(setting)}", cancellationToken: cancellationToken);
             context.Output.Result(new { name = setting, reset = true }, $"Reset {setting} to its default.");
             return CliExitCodes.Success;
         }));
@@ -134,7 +134,7 @@ internal static class PlatformCommands
         list.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
         {
             using var api = Api.Connect(context);
-            var all = await api.SendAsync(HttpMethod.Get, "api/v1/admin/plugins", cancellationToken: cancellationToken);
+            var all = await api.SendAsync(HttpMethod.Get, "rag/v1/admin/plugins", cancellationToken: cancellationToken);
             context.Output.Rows(
                 [.. Items(all)],
                 ("Plugin", row => Text(row, "id")),
@@ -158,7 +158,7 @@ internal static class PlatformCommands
         {
             using var api = Api.Connect(context);
             var filter = context.Parsed.GetValue(queue) is { } named ? $"&queue={Uri.EscapeDataString(named)}" : string.Empty;
-            var page = await api.SendAsync(HttpMethod.Get, $"api/v1/admin/jobs/dead-letters?limit=200{filter}", cancellationToken: cancellationToken);
+            var page = await api.SendAsync(HttpMethod.Get, $"rag/v1/admin/jobs/dead-letters?limit=200{filter}", cancellationToken: cancellationToken);
             if (page.TryGetProperty("supported", out var supported) && supported.ValueKind == JsonValueKind.False)
             {
                 context.Output.Message("The deployment's queue keeps no dead letters an operator can reach.");
@@ -182,7 +182,7 @@ internal static class PlatformCommands
         {
             using var api = Api.Connect(context);
             var id = context.Parsed.GetValue(redriven)!;
-            await api.SendAsync(HttpMethod.Post, $"api/v1/admin/jobs/dead-letters/{Uri.EscapeDataString(id)}/redrive", cancellationToken: cancellationToken);
+            await api.SendAsync(HttpMethod.Post, $"rag/v1/admin/jobs/dead-letters/{Uri.EscapeDataString(id)}/redrive", cancellationToken: cancellationToken);
             context.Output.Result(new { id, redriven = true }, $"Put {id} back on its queue.");
             return CliExitCodes.Success;
         }));
@@ -200,7 +200,7 @@ internal static class PlatformCommands
             }
 
             using var api = Api.Connect(context);
-            await api.SendAsync(HttpMethod.Delete, $"api/v1/admin/jobs/dead-letters/{Uri.EscapeDataString(id)}", cancellationToken: cancellationToken);
+            await api.SendAsync(HttpMethod.Delete, $"rag/v1/admin/jobs/dead-letters/{Uri.EscapeDataString(id)}", cancellationToken: cancellationToken);
             context.Output.Result(new { id, discarded = true }, $"Discarded {id}.");
             return CliExitCodes.Success;
         }));
@@ -221,7 +221,7 @@ internal static class PlatformCommands
             }
 
             using var api = Api.Connect(context);
-            await api.SendAsync(HttpMethod.Post, "api/v1/admin/secrets/rotate", cancellationToken: cancellationToken);
+            await api.SendAsync(HttpMethod.Post, "rag/v1/admin/secrets/rotate", cancellationToken: cancellationToken);
             context.Output.Result(new { rotated = true }, "Rotated the keys of the secret store; every stored secret is encrypted with the new key. Back up the key ring.");
             return CliExitCodes.Success;
         }));
@@ -246,11 +246,11 @@ internal static class PlatformCommands
             };
             foreach (var (file, path) in new[]
             {
-                ("info.json", "api/v1/system/info"),
-                ("status.json", "api/v1/admin/status"),
-                ("plugins.json", "api/v1/admin/plugins"),
-                ("settings.json", "api/v1/admin/settings"),
-                ("dead-letters.json", "api/v1/admin/jobs/dead-letters?limit=200"),
+                ("info.json", "rag/v1/system/info"),
+                ("status.json", "rag/v1/admin/status"),
+                ("plugins.json", "rag/v1/admin/plugins"),
+                ("settings.json", "rag/v1/admin/settings"),
+                ("dead-letters.json", "rag/v1/admin/jobs/dead-letters?limit=200"),
             })
             {
                 try

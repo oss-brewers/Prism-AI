@@ -22,6 +22,9 @@
   <Folder Name="/src/Clients/">
     <Project Path="src/Clients/PrismRag.Client/PrismRag.Client.csproj" />
   </Folder>
+  <Folder Name="/src/Server/">
+    <Project Path="src/Server/PrismRag.Server/PrismRag.Server.csproj" />
+  </Folder>
   <Folder Name="/src/Hosts/">
     <Project Path="src/Hosts/PrismRag.Api/PrismRag.Api.csproj" />
     <Project Path="src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj" />

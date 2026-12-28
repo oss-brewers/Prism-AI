@@ -45,15 +45,15 @@ internal sealed record PluginInfo(string Id, string DisplayName, string Version,
 /// <param name="Since">When it took that state.</param>
 internal sealed record ProviderHealthResponse(string Instance, string State, DateTimeOffset Since);
 
-/// <summary>The endpoints under <c>/api/v1/system</c>.</summary>
+/// <summary>The endpoints under <c>/rag/v1/system</c>.</summary>
 internal static class SystemEndpoints
 {
-    /// <summary>Maps <c>GET /api/v1/system/info</c>.</summary>
+    /// <summary>Maps <c>GET /rag/v1/system/info</c>.</summary>
     public static IEndpointRouteBuilder MapSystemEndpoints(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        endpoints.MapGet("/api/v1/system/info", GetInfo)
+        endpoints.MapGet("/rag/v1/system/info", GetInfo)
             .WithName("GetSystemInfo")
             .WithTags("System")
             .AllowAnonymousBecause("The version, roles and plugins of the host, which the web client reads before sign-in.")

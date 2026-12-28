@@ -58,7 +58,7 @@ internal static class TemplateCommands
         command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
         {
             using var api = Api.Connect(context);
-            var path = "api/v1/templates" + (context.Parsed.GetValue(kind) is { } only ? "?kind=" + Uri.EscapeDataString(only) : string.Empty);
+            var path = "rag/v1/templates" + (context.Parsed.GetValue(kind) is { } only ? "?kind=" + Uri.EscapeDataString(only) : string.Empty);
             var list = await api.SendAsync(HttpMethod.Get, path, cancellationToken: cancellationToken);
             context.Output.Rows(
                 [.. list.EnumerateArray()],
@@ -80,7 +80,7 @@ internal static class TemplateCommands
         {
             var document = await ReadDocumentAsync(context.Parsed.GetValue(file)!, cancellationToken);
             using var api = Api.Connect(context);
-            var report = await api.SendAsync(HttpMethod.Post, "api/v1/templates:validate", new { document }, cancellationToken: cancellationToken);
+            var report = await api.SendAsync(HttpMethod.Post, "rag/v1/templates:validate", new { document }, cancellationToken: cancellationToken);
             var findings = report.GetProperty("findings").EnumerateArray().ToList();
             if (context.Output.Format == OutputFormat.Json)
             {
@@ -118,7 +118,7 @@ internal static class TemplateCommands
             var file = context.Parsed.GetValue(sample)!;
             var content = await File.ReadAllBytesAsync(file.FullName, cancellationToken);
             using var api = Api.Connect(context);
-            var answer = await api.SendAsync(HttpMethod.Post, "api/v1/templates:test", new
+            var answer = await api.SendAsync(HttpMethod.Post, "rag/v1/templates:test", new
             {
                 template = target,
                 sample = new { content = Convert.ToBase64String(content), fileName = file.Name, mediaType = context.Parsed.GetValue(mediaType) ?? MediaTypeOf(file.Name) },
@@ -162,7 +162,7 @@ internal static class TemplateCommands
             var document = await ReadDocumentAsync(source, cancellationToken);
             var kind = document["kind"]?.GetValue<string>() ?? throw new CliException("The template names no kind.");
             var templateName = context.Parsed.GetValue(name) ?? Path.GetFileNameWithoutExtension(source.Name);
-            var path = $"api/v1/templates/{Uri.EscapeDataString(kind)}/{Uri.EscapeDataString(templateName)}";
+            var path = $"rag/v1/templates/{Uri.EscapeDataString(kind)}/{Uri.EscapeDataString(templateName)}";
             using var api = Api.Connect(context);
             string? baseHash = null;
             try
@@ -193,7 +193,7 @@ internal static class TemplateCommands
         command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
         {
             using var api = Api.Connect(context);
-            var retired = await api.SendAsync(HttpMethod.Post, $"api/v1/templates/{Uri.EscapeDataString(context.Parsed.GetValue(kind)!)}/{Uri.EscapeDataString(context.Parsed.GetValue(name)!)}:retire", new { version = context.Parsed.GetValue(version) }, cancellationToken: cancellationToken);
+            var retired = await api.SendAsync(HttpMethod.Post, $"rag/v1/templates/{Uri.EscapeDataString(context.Parsed.GetValue(kind)!)}/{Uri.EscapeDataString(context.Parsed.GetValue(name)!)}:retire", new { version = context.Parsed.GetValue(version) }, cancellationToken: cancellationToken);
             context.Output.Result(retired, $"Retired version {context.Parsed.GetValue(version)}.");
             return CliExitCodes.Success;
         }));
@@ -222,7 +222,7 @@ internal static class TemplateCommands
             }).ToList();
             using var api = Api.Connect(context);
             var target = context.Parsed.GetValue(output)!;
-            var bytes = await api.PostForBytesAsync("api/v1/templates:export", new { templates = items }, cancellationToken);
+            var bytes = await api.PostForBytesAsync("rag/v1/templates:export", new { templates = items }, cancellationToken);
             await File.WriteAllBytesAsync(target.FullName, bytes, cancellationToken);
             context.Output.Message($"Wrote {target.FullName} ({bytes.Length:N0} bytes).");
             return CliExitCodes.Success;
@@ -239,7 +239,7 @@ internal static class TemplateCommands
             using var content = new ByteArrayContent(await File.ReadAllBytesAsync(context.Parsed.GetValue(archive)!.FullName, cancellationToken));
             content.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
             using var api = Api.Connect(context);
-            var report = await api.SendContentAsync(HttpMethod.Post, "api/v1/templates:import", content, cancellationToken);
+            var report = await api.SendContentAsync(HttpMethod.Post, "rag/v1/templates:import", content, cancellationToken);
             if (context.Output.Format == OutputFormat.Json)
             {
                 context.Output.Result(report, string.Empty);
@@ -267,7 +267,7 @@ internal static class TemplateCommands
         var command = new Command("diff", "Compare two versions of a template, resolved, line by line.") { kind, name, from, to };
         command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
         {
-            var path = $"api/v1/templates/{Uri.EscapeDataString(context.Parsed.GetValue(kind)!)}/{(context.Parsed.GetValue(name)!.StartsWith("builtin/", StringComparison.Ordinal) ? "builtin/" + Uri.EscapeDataString(context.Parsed.GetValue(name)!["builtin/".Length..]) : Uri.EscapeDataString(context.Parsed.GetValue(name)!))}/versions/";
+            var path = $"rag/v1/templates/{Uri.EscapeDataString(context.Parsed.GetValue(kind)!)}/{(context.Parsed.GetValue(name)!.StartsWith("builtin/", StringComparison.Ordinal) ? "builtin/" + Uri.EscapeDataString(context.Parsed.GetValue(name)!["builtin/".Length..]) : Uri.EscapeDataString(context.Parsed.GetValue(name)!))}/versions/";
             using var api = Api.Connect(context);
             var older = await api.SendAsync(HttpMethod.Get, path + context.Parsed.GetValue(from), cancellationToken: cancellationToken);
             var newer = await api.SendAsync(HttpMethod.Get, path + context.Parsed.GetValue(to), cancellationToken: cancellationToken);
@@ -285,7 +285,7 @@ internal static class TemplateCommands
         command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
         {
             using var api = Api.Connect(context);
-            var list = await api.SendAsync(HttpMethod.Get, "api/v1/skills" + (context.Parsed.GetValue(query) is { } q ? "?q=" + Uri.EscapeDataString(q) : string.Empty), cancellationToken: cancellationToken);
+            var list = await api.SendAsync(HttpMethod.Get, "rag/v1/skills" + (context.Parsed.GetValue(query) is { } q ? "?q=" + Uri.EscapeDataString(q) : string.Empty), cancellationToken: cancellationToken);
             context.Output.Rows([.. list.GetProperty("items").EnumerateArray()],
                 ("Name", row => Text(row, "name")),
                 ("Latest", row => Text(row, "latestVersion")),
@@ -327,7 +327,7 @@ internal static class TemplateCommands
             var skillName = context.Parsed.GetValue(name) ?? source.Name;
             var query = context.Parsed.GetValue(label) is { } text ? "?label=" + Uri.EscapeDataString(text) : string.Empty;
             using var api = Api.Connect(context);
-            var put = await api.SendContentAsync(HttpMethod.Put, $"api/v1/skills/{Uri.EscapeDataString(skillName)}/versions{query}", content, cancellationToken);
+            var put = await api.SendContentAsync(HttpMethod.Put, $"rag/v1/skills/{Uri.EscapeDataString(skillName)}/versions{query}", content, cancellationToken);
             context.Output.Result(put, put.GetProperty("created").GetBoolean() ? $"Pushed {skillName} {Text(put, "version")}." : $"{skillName} already has these files: {Text(put, "version")}.");
             return CliExitCodes.Success;
         }));
@@ -399,7 +399,7 @@ internal static class TemplateCommands
         {
             using var api = Api.Connect(context);
             var id = await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken);
-            var pins = await api.SendAsync(HttpMethod.Get, $"api/v1/datasets/{id}/templates", cancellationToken: cancellationToken);
+            var pins = await api.SendAsync(HttpMethod.Get, $"rag/v1/datasets/{id}/templates", cancellationToken: cancellationToken);
             context.Output.Rows([.. pins.GetProperty("pins").EnumerateArray()], ("Position", row => Number(row, "position")), ("Name", row => Text(row, "name")), ("Version", row => Number(row, "version")), ("Identity", row => Text(row, "identity")));
             return CliExitCodes.Success;
         }));
@@ -415,7 +415,7 @@ internal static class TemplateCommands
         {
             using var api = Api.Connect(context);
             var id = await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken);
-            var set = await api.SendAsync(HttpMethod.Put, $"api/v1/datasets/{id}/templates", new { templates = context.Parsed.GetValue(templates) }, cancellationToken: cancellationToken);
+            var set = await api.SendAsync(HttpMethod.Put, $"rag/v1/datasets/{id}/templates", new { templates = context.Parsed.GetValue(templates) }, cancellationToken: cancellationToken);
             context.Output.Result(set, $"Set {set.GetProperty("pins").GetArrayLength()} templates; {Number(set, "affectedDocuments")} documents ingest differently now (see prism-rag dataset reapply).");
             return CliExitCodes.Success;
         }));
@@ -431,7 +431,7 @@ internal static class TemplateCommands
         {
             using var api = Api.Connect(context);
             var id = await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken);
-            var answer = await api.SendAsync(HttpMethod.Post, $"api/v1/datasets/{id}/documents:reapply", new { dryRun = context.Parsed.GetValue(dryRun) }, cancellationToken: cancellationToken);
+            var answer = await api.SendAsync(HttpMethod.Post, $"rag/v1/datasets/{id}/documents:reapply", new { dryRun = context.Parsed.GetValue(dryRun) }, cancellationToken: cancellationToken);
             var changed = answer.GetProperty("changed").GetArrayLength();
             context.Output.Result(answer, context.Parsed.GetValue(dryRun)
                 ? $"{changed} documents would be ingested again; {Number(answer, "unchanged")} are unchanged."
@@ -448,12 +448,12 @@ internal static class TemplateCommands
         var bare = builtIn ? name["builtin/".Length..] : name;
         if (version is null)
         {
-            var list = await api.SendAsync(HttpMethod.Get, "api/v1/skills?q=" + Uri.EscapeDataString(bare), cancellationToken: cancellationToken);
+            var list = await api.SendAsync(HttpMethod.Get, "rag/v1/skills?q=" + Uri.EscapeDataString(bare), cancellationToken: cancellationToken);
             version = list.GetProperty("items").EnumerateArray().Where(item => Text(item, "name") == name).Select(item => Text(item, "latestVersion")).FirstOrDefault()
                 ?? throw new CliException($"There is no skill '{name}'; see prism-rag skill list.");
         }
 
-        return ($"api/v1/skills/{(builtIn ? "builtin/" : string.Empty)}{Uri.EscapeDataString(bare)}/versions/{Uri.EscapeDataString(version)}", version);
+        return ($"rag/v1/skills/{(builtIn ? "builtin/" : string.Empty)}{Uri.EscapeDataString(bare)}/versions/{Uri.EscapeDataString(version)}", version);
     }
 
     /// <summary>A template file's document: YAML or JSON, as JSON.</summary>

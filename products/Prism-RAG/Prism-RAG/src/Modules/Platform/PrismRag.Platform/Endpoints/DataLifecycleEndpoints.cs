@@ -60,7 +60,7 @@ internal sealed class DataLifecycleEndpointModule : IEndpointModule
         }
 
         var started = await tenants.EraseAsync(target, context.RequestAborted).ConfigureAwait(false);
-        return started.IsFailure ? started.Error.ToProblem() : Results.Accepted($"/api/v1/operations/{started.Value.Id}", started.Value);
+        return started.IsFailure ? started.Error.ToProblem() : Results.Accepted($"/rag/v1/operations/{started.Value.Id}", started.Value);
     }
 
     private static async Task<IResult> ReplaceLimitsAsync(string tenant, SetTenantLimitsRequest request, QuotaAdministration quotas, HttpContext context) =>
@@ -126,7 +126,7 @@ internal sealed class DataLifecycleEndpointModule : IEndpointModule
         using (crossing.Enter(target))
         {
             var started = await exports.StartAsync(target, context.RequestAborted).ConfigureAwait(false);
-            return Results.Accepted($"/api/v1/admin/tenants/{target}/exports/{started.OperationId}", started);
+            return Results.Accepted($"/rag/v1/admin/tenants/{target}/exports/{started.OperationId}", started);
         }
     }
 

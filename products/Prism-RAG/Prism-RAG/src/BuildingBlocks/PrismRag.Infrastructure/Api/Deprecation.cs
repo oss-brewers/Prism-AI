@@ -25,7 +25,7 @@ public sealed record ApiDeprecation
     /// <summary>Creates the deprecation of an operation.</summary>
     /// <param name="since">When the operation was deprecated: the release date of the version that deprecated it.</param>
     /// <param name="sunset">The earliest moment it may be removed; at least <see cref="MinimumSupportMonths"/> months after <paramref name="since"/>.</param>
-    /// <param name="successor">The path of the operation that replaces it, such as <c>/api/v1/datasets/{datasetId}/documents</c>; null when none does.</param>
+    /// <param name="successor">The path of the operation that replaces it, such as <c>/rag/v1/datasets/{datasetId}/documents</c>; null when none does.</param>
     /// <exception cref="ArgumentException">The sunset is earlier than the policy allows.</exception>
     public ApiDeprecation(DateTimeOffset since, DateTimeOffset sunset, string? successor = null)
     {

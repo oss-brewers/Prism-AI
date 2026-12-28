@@ -8,7 +8,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Npgsql;
 using PrismRag.Abstractions.Search;
-using PrismRag.Api.Mcp;
+using PrismRag.Server.Mcp;
 using PrismRag.Client;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;

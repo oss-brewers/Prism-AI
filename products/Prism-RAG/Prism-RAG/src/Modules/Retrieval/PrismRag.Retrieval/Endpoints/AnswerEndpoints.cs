@@ -30,7 +30,7 @@ internal sealed class AnswerEndpointModule : IEndpointModule
         answers.MapPost("/", AnswerAsync).WithName("Answer").WithSummary("A cited answer to a question, streamed as server-sent events or given whole; nothing of it is stored.")
             .Produces<AnswerResponse>().ProducesAlternate<RouteHandlerBuilder, AnswerResponse>(StatusCodes.Status200OK, "text/event-stream")
             .RequirePermission(Permission.Read, RetrievalEndpointModule.ReadScope).InClass(EndpointClass.Inference);
-        var actions = endpoints.MapGroup("/api/v1").WithTags("Answers").Protected();
+        var actions = endpoints.MapGroup("/rag/v1").WithTags("Answers").Protected();
         actions.MapPost("/citations:attribute", AttributeAsync).WithName("AttributeCitations").WithSummary("Attributes a text's markers, and its uncited sentences by similarity, to passages named by handle or supplied as text.")
             .Produces<CitedAnswer>().RequirePermission(Permission.Read, RetrievalEndpointModule.ReadScope).InClass(EndpointClass.Inference);
     }

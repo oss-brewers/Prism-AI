@@ -74,6 +74,7 @@ src/Plugins/Storage/PrismRag.Plugins.Storage.Gcs/PrismRag.Plugins.Storage.Gcs.cs
 src/Plugins/Storage/PrismRag.Plugins.Storage.S3/PrismRag.Plugins.Storage.S3.csproj
 src/Plugins/WebSearch/PrismRag.Plugins.WebSearch.Brave/PrismRag.Plugins.WebSearch.Brave.csproj
 src/Plugins/WebSearch/PrismRag.Plugins.WebSearch.SearXng/PrismRag.Plugins.WebSearch.SearXng.csproj
+src/Server/PrismRag.Server/PrismRag.Server.csproj
 tests/PrismRag.Abstractions.Tests/PrismRag.Abstractions.Tests.csproj
 tests/PrismRag.Access.Tests/PrismRag.Access.Tests.csproj
 tests/PrismRag.Api.Tests/PrismRag.Api.Tests.csproj

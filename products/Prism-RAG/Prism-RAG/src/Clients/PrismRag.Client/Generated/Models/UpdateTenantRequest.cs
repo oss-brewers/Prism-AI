@@ -21,6 +21,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string DisplayName { get; set; }
 #endif
+        /// <summary>The tenant&apos;s own domains, such as `example.org`, replacing those it had; unchanged when not given.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<string>? OwnDomains { get; set; }
+#nullable restore
+#else
+        public List<string> OwnDomains { get; set; }
+#endif
         /// <summary>`active` or `suspended`; unchanged when not given.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -48,6 +56,7 @@ namespace PrismRag.Client.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "displayName", n => { DisplayName = n.GetStringValue(); } },
+                { "ownDomains", n => { OwnDomains = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "state", n => { State = n.GetStringValue(); } },
             };
         }
@@ -59,6 +68,7 @@ namespace PrismRag.Client.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteStringValue("displayName", DisplayName);
+            writer.WriteCollectionOfPrimitiveValues<string>("ownDomains", OwnDomains);
             writer.WriteStringValue("state", State);
         }
     }

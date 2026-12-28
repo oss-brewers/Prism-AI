@@ -67,7 +67,7 @@ internal static class SourceCommands
         command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
         {
             using var api = DatasetCommands.Api.Connect(context);
-            var sources = await api.SendAsync(HttpMethod.Get, "api/v1/data-sources", cancellationToken: cancellationToken);
+            var sources = await api.SendAsync(HttpMethod.Get, "rag/v1/data-sources", cancellationToken: cancellationToken);
             context.Output.Rows(
                 [.. sources.EnumerateArray()],
                 ("Id", row => Text(row, "id")),
@@ -109,7 +109,7 @@ internal static class SourceCommands
 
             var settings = Settings(context.Parsed.GetValue(setting) ?? [], context.Parsed.GetValue(settingsFile));
             using var api = DatasetCommands.Api.Connect(context);
-            var created = await api.SendAsync(HttpMethod.Post, "api/v1/data-sources", new { name = context.Parsed.GetValue(name), connectorId = context.Parsed.GetValue(connector), settings, credential }, cancellationToken: cancellationToken);
+            var created = await api.SendAsync(HttpMethod.Post, "rag/v1/data-sources", new { name = context.Parsed.GetValue(name), connectorId = context.Parsed.GetValue(connector), settings, credential }, cancellationToken: cancellationToken);
             var id = Text(created, "id");
             context.Output.Result(created, $"Added the data source {Text(created, "name")} ({id}). Test it: prism-rag source test {id}"
                 + (Text(created, "authMethod") is null && credential is null ? $"{Environment.NewLine}A source that signs in with OAuth is signed in from its page in the web client." : string.Empty));
@@ -125,7 +125,7 @@ internal static class SourceCommands
         command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
         {
             using var api = DatasetCommands.Api.Connect(context);
-            var result = await api.SendAsync(HttpMethod.Post, $"api/v1/data-sources/{context.Parsed.GetValue(id)}:test", cancellationToken: cancellationToken);
+            var result = await api.SendAsync(HttpMethod.Post, $"rag/v1/data-sources/{context.Parsed.GetValue(id)}:test", cancellationToken: cancellationToken);
             var valid = result.GetProperty("valid").GetBoolean();
             var problems = result.GetProperty("problems").EnumerateArray().Select(problem => problem.GetString()).ToList();
             context.Output.Result(result, valid ? "The source answered." : $"The test failed:{Environment.NewLine}{string.Join(Environment.NewLine, problems.Select(problem => $"- {problem}"))}");
@@ -157,7 +157,7 @@ internal static class SourceCommands
             }
 
             using var api = DatasetCommands.Api.Connect(context);
-            await api.SendAsync(HttpMethod.Delete, $"api/v1/data-sources/{sourceId}", cancellationToken: cancellationToken);
+            await api.SendAsync(HttpMethod.Delete, $"rag/v1/data-sources/{sourceId}", cancellationToken: cancellationToken);
             context.Output.Result(new { id = sourceId, removed = true }, $"Removed the data source {sourceId}.");
             return CliExitCodes.Success;
         }));
@@ -180,7 +180,7 @@ internal static class SourceCommands
             var scopes = context.Parsed.GetValue(scope) ?? [];
             var created = await api.SendAsync(
                 HttpMethod.Post,
-                $"api/v1/data-sources/{context.Parsed.GetValue(source)}/links",
+                $"rag/v1/data-sources/{context.Parsed.GetValue(source)}/links",
                 new { dataset = datasetId, schedule = context.Parsed.GetValue(schedule), timeZone = context.Parsed.GetValue(timeZone), autoParse = !context.Parsed.GetValue(noAutoParse), scope = scopes.Length == 0 ? null : Settings(scopes, null) },
                 cancellationToken: cancellationToken);
             context.Output.Result(created, $"Linked the dataset; its first sync has started. The link is {Text(created, "id")}, syncing every {Text(created, "schedule")}.");
@@ -200,7 +200,7 @@ internal static class SourceCommands
         {
             using var api = DatasetCommands.Api.Connect(context);
             var chosen = context.Parsed.GetValue(action)!;
-            var answer = await api.SendAsync(HttpMethod.Post, $"api/v1/data-sources/{context.Parsed.GetValue(source)}/links/{context.Parsed.GetValue(link)}:{chosen}", cancellationToken: cancellationToken);
+            var answer = await api.SendAsync(HttpMethod.Post, $"rag/v1/data-sources/{context.Parsed.GetValue(source)}/links/{context.Parsed.GetValue(link)}:{chosen}", cancellationToken: cancellationToken);
             context.Output.Result(answer, $"Asked for a {Text(answer, "kind")} of the link. Follow it: prism-rag source link logs {context.Parsed.GetValue(source)}");
             return CliExitCodes.Success;
         }));
@@ -216,8 +216,8 @@ internal static class SourceCommands
         {
             using var api = DatasetCommands.Api.Connect(context);
             var path = context.Parsed.GetValue(link) is { } linkId
-                ? $"api/v1/data-sources/{context.Parsed.GetValue(source)}/links/{linkId}/runs"
-                : $"api/v1/data-sources/{context.Parsed.GetValue(source)}/runs";
+                ? $"rag/v1/data-sources/{context.Parsed.GetValue(source)}/links/{linkId}/runs"
+                : $"rag/v1/data-sources/{context.Parsed.GetValue(source)}/runs";
             var runs = await api.SendAsync(HttpMethod.Get, path, cancellationToken: cancellationToken);
             context.Output.Rows(
                 [.. runs.EnumerateArray()],

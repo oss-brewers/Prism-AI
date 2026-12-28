@@ -21,13 +21,21 @@ namespace PrismRag.Client.Generated.Models
 #else
         public global::PrismRag.Client.Generated.Models.ApiKeyResponse Key { get; set; }
 #endif
-        /// <summary>The whole key, which the caller sends as `Authorization: Bearer`.</summary>
+        /// <summary>The whole key, `prk_…`, which the caller sends as `Authorization: Bearer`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? Secret { get; set; }
 #nullable restore
 #else
         public string Secret { get; set; }
+#endif
+        /// <summary>The whole key, as L10 names it; the same as string CreatedApiKeyResponse.Secret.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Value { get; set; }
+#nullable restore
+#else
+        public string Value { get; set; }
 #endif
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
@@ -49,6 +57,7 @@ namespace PrismRag.Client.Generated.Models
             {
                 { "key", n => { Key = n.GetObjectValue<global::PrismRag.Client.Generated.Models.ApiKeyResponse>(global::PrismRag.Client.Generated.Models.ApiKeyResponse.CreateFromDiscriminatorValue); } },
                 { "secret", n => { Secret = n.GetStringValue(); } },
+                { "value", n => { Value = n.GetStringValue(); } },
             };
         }
         /// <summary>
@@ -60,6 +69,7 @@ namespace PrismRag.Client.Generated.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.ApiKeyResponse>("key", Key);
             writer.WriteStringValue("secret", Secret);
+            writer.WriteStringValue("value", Value);
         }
     }
 }
