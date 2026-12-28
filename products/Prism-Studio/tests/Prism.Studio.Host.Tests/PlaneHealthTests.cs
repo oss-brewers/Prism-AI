@@ -37,17 +37,21 @@ public sealed class PlaneHealthCheckTests
     }
 
     [Fact]
-    public void A_role_that_loads_no_component_has_no_plane_check_and_the_null_context_plane()
+    public void A_role_that_loads_no_component_checks_the_planes_it_reaches_over_http_and_has_the_null_context_plane()
     {
         var builder = HostCompositionTests.Builder(
             ("Prism:Studio:Host:Roles", "design"), ("Prism:Studio:Host:PublicAddress", "https://studio.example"),
             ("Prism:Studio:Planes:Model:Binding", "Http"), ("Prism:Studio:Planes:Model:Address", "http://gateway"),
             ("Prism:Studio:Planes:Agent:Binding", "Http"), ("Prism:Studio:Planes:Agent:Address", "http://agents"),
-            ("Prism:Studio:Planes:Run:Binding", "Http"), ("Prism:Studio:Planes:Run:Address", "http://workflow"));
+            ("Prism:Studio:Planes:Run:Binding", "Http"), ("Prism:Studio:Planes:Run:Address", "http://workflow"),
+            ("Prism:Studio:Stores:PostgreSql:ConnectionString", "Host=localhost;Database=studio"));
         builder.AddPrismStudioHost();
         using var provider = builder.Services.BuildServiceProvider();
+        // T12.3: a plane bound over HTTP has its check, its breaker's state and the component's reachability, so that a part reaching a stopped
+        // component is unready; the context plane, absent here, has none.
         provider.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value.Registrations.Select(r => r.Name)
-            .Should().NotContain(n => n.StartsWith("prism-studio-plane-", StringComparison.Ordinal));
+            .Where(n => n.StartsWith("prism-studio-plane-", StringComparison.Ordinal))
+            .Should().BeEquivalentTo(["prism-studio-plane-model", "prism-studio-plane-agent", "prism-studio-plane-run"]);
         provider.GetRequiredService<IContextPlane>().Should().BeSameAs(NullContextPlane.Instance);
     }
 }

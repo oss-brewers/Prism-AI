@@ -306,8 +306,11 @@ public sealed class ServiceTokenSource(SigningKeyRing keys, ServiceTokenOptions 
     /// <summary>The longest life of a token.</summary>
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
 
+    /// <summary>The audience of the design part's runtime routes (L09, section 7), which a runtime host calls as itself, with no permission.</summary>
+    public const string StudioAudience = "prism-studio";
+
     /// <summary>The audiences.</summary>
-    public static IReadOnlyList<string> Audiences { get; } = [PermissionMap.Gateway, PermissionMap.Agents, PermissionMap.Workflow, PermissionMap.Rag];
+    public static IReadOnlyList<string> Audiences { get; } = [PermissionMap.Gateway, PermissionMap.Agents, PermissionMap.Workflow, PermissionMap.Rag, StudioAudience];
 
     private readonly ConcurrentDictionary<string, (string Token, DateTimeOffset Until)> _cache = new(StringComparer.Ordinal);
 
@@ -373,6 +376,17 @@ public sealed class ServiceTokenSource(SigningKeyRing keys, ServiceTokenOptions 
             payload["prism_app"] = principal.Subject[4..];
         }
 
+        // What the components' reference hosts read, so that each validates Studio's tokens by configuration alone (T12.3): Prism Gateway's
+        // authoriser reads the tenant from prism_tenant (STU-DEP-11), and Prism-Agents reads a decider's groups from role.
+        if (audience == PermissionMap.Gateway)
+        {
+            payload["prism_tenant"] = principal.Workspace.Value;
+        }
+        else if (audience == PermissionMap.Agents && principal.Groups.Count > 0)
+        {
+            payload["role"] = new JsonArray([.. principal.Groups.Select(g => (JsonNode)g)]);
+        }
+
         var signingInput = $"{SigningKeyRing.Base64Url(Encoding.UTF8.GetBytes(header.ToJsonString()))}.{SigningKeyRing.Base64Url(Encoding.UTF8.GetBytes(payload.ToJsonString()))}";
         var signature = sign(Encoding.ASCII.GetBytes(signingInput));
         var token = $"{signingInput}.{SigningKeyRing.Base64Url(signature)}";
@@ -380,7 +394,7 @@ public sealed class ServiceTokenSource(SigningKeyRing keys, ServiceTokenOptions 
         return token;
     }
 
-    private static HashSet<string> PermissionsOf(string audience) => Enum.GetValues<WorkspaceRole>().SelectMany(r => PermissionMap.For(r, audience))
+    private static HashSet<string> PermissionsOf(string audience) => audience == StudioAudience ? [] : Enum.GetValues<WorkspaceRole>().SelectMany(r => PermissionMap.For(r, audience))
         .Concat(PermissionMap.ForApp(audience)).Concat(PermissionMap.SystemReasons.SelectMany(s => PermissionMap.ForSystem(s, audience))).ToHashSet(StringComparer.Ordinal);
 }
 
@@ -396,6 +410,9 @@ public sealed class CredentialEndpoints : IEndpointModule
 {
     /// <summary>Where the public keys are published.</summary>
     public const string JwksPath = "/.well-known/jwks.json";
+
+    /// <summary>Where the discovery document of the issuer of service tokens is published.</summary>
+    public const string DiscoveryPath = "/.well-known/openid-configuration";
 
     /// <inheritdoc />
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
@@ -430,6 +447,18 @@ public sealed class CredentialEndpoints : IEndpointModule
         endpoints.MapGet(JwksPath, async (SigningKeyRing ring, CancellationToken ct) =>
                 Results.Text(Jwks.Document(await ring.PublishedAsync(ct)).ToJsonString(), "application/json"))
             .WithName("GetJwks").WithTags("Keys").WithSummary("The public keys that verify Studio's service tokens.").AllowAnonymous();
+
+        // The discovery document of the issuer of service tokens (T12.3), so that a component's host validates them by configuration alone: its
+        // bearer scheme's Authority is the design part's address, and it finds the keys above through this document. Not part of Studio's API.
+        endpoints.MapGet(DiscoveryPath, (ServiceTokenOptions options) => Results.Text(new JsonObject
+        {
+            ["issuer"] = options.Issuer,
+            ["jwks_uri"] = options.Issuer.TrimEnd('/') + JwksPath,
+            ["id_token_signing_alg_values_supported"] = new JsonArray("ES256"),
+            ["response_types_supported"] = new JsonArray("token"),
+            ["subject_types_supported"] = new JsonArray("public"),
+        }.ToJsonString(), "application/json"))
+            .WithName("GetServiceTokenDiscovery").AllowAnonymous().ExcludeFromDescription();
     }
 
     private static IResult Created<T>(Result<T> result) => result.IsSuccess ? Results.Json(result.Value, statusCode: StatusCodes.Status201Created) : result.Error!.ToProblem();

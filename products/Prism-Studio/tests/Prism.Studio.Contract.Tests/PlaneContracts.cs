@@ -96,6 +96,12 @@ public abstract class AgentPlaneContract
 {
     protected abstract IPlaneBinding Binding { get; }
 
+    /// <summary>Whether a started run keeps the identifier Studio made; over HTTP Prism-Agents makes its own (T12.3).</summary>
+    protected virtual bool KeepsStudiosRunId => true;
+
+    /// <summary>Whether the binding reads the audit chain; over HTTP it is not offered (L06, section 9).</summary>
+    protected virtual bool ReadsAudit => true;
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private async Task<Principal> TenantAsync(WorkspaceRole role = WorkspaceRole.Admin, params string[] groups)
@@ -123,7 +129,12 @@ public abstract class AgentPlaneContract
         var ana = await TenantAsync(WorkspaceRole.Admin, ApproverGroup);
         var run = RunId.New(TimeProvider.System);
         var started = await Binding.Agents.StartRunAsync(ana, new AgentRunStart(Agent, AgentVersion, run) { Input = [new ChatMessage(ChatRole.User, "Delete the report.")] }, Ct);
-        started.Run.Should().Be(run);
+        if (KeepsStudiosRunId)
+        {
+            started.Run.Should().Be(run);
+        }
+
+        run = started.Run;
         started.Session.Should().NotBeNullOrEmpty();
 
         var waiting = await WaitForAsync(Binding.Agents, ana, run, "WaitingForApproval", Ct);
@@ -151,8 +162,7 @@ public abstract class AgentPlaneContract
     {
         var ana = await TenantAsync(WorkspaceRole.Admin, ApproverGroup);
         var bob = await TenantAsync(WorkspaceRole.Owner, ApproverGroup);
-        var run = RunId.New(TimeProvider.System);
-        await Binding.Agents.StartRunAsync(ana, new AgentRunStart(Agent, AgentVersion, run) { Input = [new ChatMessage(ChatRole.User, "Delete it.")] }, Ct);
+        var run = (await Binding.Agents.StartRunAsync(ana, new AgentRunStart(Agent, AgentVersion, RunId.New(TimeProvider.System)) { Input = [new ChatMessage(ChatRole.User, "Delete it.")] }, Ct)).Run;
         var waiting = await WaitForAsync(Binding.Agents, ana, run, "WaitingForApproval", Ct);
 
         (await Binding.Agents.GetRunAsync(bob, run, Ct)).Should().BeNull();
@@ -166,8 +176,7 @@ public abstract class AgentPlaneContract
     public async Task A_decider_outside_the_assignees_is_refused()
     {
         var ana = await TenantAsync(WorkspaceRole.Admin);
-        var run = RunId.New(TimeProvider.System);
-        await Binding.Agents.StartRunAsync(ana, new AgentRunStart(Agent, AgentVersion, run) { Input = [new ChatMessage(ChatRole.User, "Delete it.")] }, Ct);
+        var run = (await Binding.Agents.StartRunAsync(ana, new AgentRunStart(Agent, AgentVersion, RunId.New(TimeProvider.System)) { Input = [new ChatMessage(ChatRole.User, "Delete it.")] }, Ct)).Run;
         var waiting = await WaitForAsync(Binding.Agents, ana, run, "WaitingForApproval", Ct);
         await FluentActions.Awaiting(async () => await Binding.Agents.DecideAsync(ana, run, waiting.Pending[0].Id, new ApprovalDecision(ApprovalVerdict.Approve, ana.Subject), Ct))
             .Should().ThrowAsync<PlaneException>();
@@ -191,6 +200,14 @@ public abstract class AgentPlaneContract
         var ana = await TenantAsync();
         var bob = await TenantAsync();
         var entry = new AuditEntry("user", ana.Subject, "contract.check", "design", "d1", "succeeded", DateTimeOffset.UtcNow);
+        if (!ReadsAudit)
+        {
+            // Over HTTP the record goes to the outbox that the runtime host delivers, and the chain is read where the plane is in process.
+            await FluentActions.Awaiting(async () => await Binding.Agents.QueryAuditAsync(ana, new AuditQuery { Action = "contract.check" }, Ct))
+                .Should().ThrowAsync<PlaneException>().Where(e => e.Error.Code == StudioErrors.PlaneUnsupported);
+            return;
+        }
+
         await Binding.Agents.WriteAuditAsync(ana.Workspace, entry, Ct);
         (await Binding.Agents.QueryAuditAsync(ana, new AuditQuery { Action = "contract.check" }, Ct)).Records.Should().ContainSingle()
             .Which.Entry.TargetId.Should().Be("d1");

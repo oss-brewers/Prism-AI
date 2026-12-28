@@ -27,6 +27,9 @@
     <PackageVersion Include="PrismAI.Gateway.Providers.OpenAI" Version="$(PrismGatewayVersion)" />
     <PackageVersion Include="PrismAI.Gateway.Providers.Ollama" Version="$(PrismGatewayVersion)" />
     <PackageVersion Include="PrismAI.Gateway.Testing" Version="$(PrismGatewayVersion)" />
+    <!-- The components' HTTP APIs, which a runtime host serves to the planes of the parts that run apart from it (T12.3): the host only. -->
+    <PackageVersion Include="PrismAI.Gateway.Server" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Agents.Server" Version="$(PrismAgentsVersion)" />
     <PackageVersion Include="PrismAI.Workflow" Version="$(PrismWorkflowVersion)" />
     <PackageVersion Include="PrismAI.Workflow.Stores.PostgreSql" Version="$(PrismWorkflowVersion)" />
     <PackageVersion Include="PrismAI.Workflow.Messaging.PostgreSql" Version="$(PrismWorkflowVersion)" />

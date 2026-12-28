@@ -56,6 +56,51 @@ public sealed class PlaneOptions
 
     /// <summary>The time limit of a write.</summary>
     public TimeSpan WriteTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>Over HTTP, the path under the address at which the component's API is mapped; by default <c>agents-api</c> for Prism-Agents, as its
+    /// reference host and a runtime host serve it, and the root for the other two.</summary>
+    public string? PathBase { get; set; }
+
+    /// <summary>Over HTTP, how many times a read, or a write with an idempotency key, is tried again.</summary>
+    public int Retries { get; set; } = 2;
+
+    /// <summary>Over HTTP, the consecutive failures that open the plane's circuit.</summary>
+    public int BreakerFailures { get; set; } = 5;
+
+    /// <summary>Over HTTP, how long an open circuit refuses calls.</summary>
+    public TimeSpan BreakerOpenFor { get; set; } = TimeSpan.FromSeconds(15);
+
+    /// <summary>Over HTTP, the most calls that may wait on the component at once.</summary>
+    public int MaxConcurrentCalls { get; set; } = 64;
+}
+
+/// <summary>Where the runtime reads published artefacts from (L11, section 1).</summary>
+public enum ArtefactReaderKind
+{
+    /// <summary>Studio's schema, on the shared data source.</summary>
+    PostgreSql,
+
+    /// <summary>The design part's runtime routes (L09, section 7).</summary>
+    Http,
+}
+
+/// <summary>The options of published artefacts: <c>Prism:Studio:Artefacts</c> (L11, section 1).</summary>
+public sealed class StudioArtefactOptions
+{
+    /// <summary>The configuration section.</summary>
+    public const string Section = "Prism:Studio:Artefacts";
+
+    /// <summary>Where the runtime reads them from.</summary>
+    public ArtefactReaderKind Reader { get; set; } = ArtefactReaderKind.PostgreSql;
+
+    /// <summary>The design part's address; required when the reader is <see cref="ArtefactReaderKind.Http"/>.</summary>
+    public Uri? DesignPart { get; set; }
+
+    /// <summary>The subject this runtime host calls the design part as.</summary>
+    public string Subject { get; set; } = "runtime";
+
+    /// <summary>On the design part: the subjects of the runtime hosts that may call the runtime's routes.</summary>
+    public IList<string> RuntimeHosts { get; } = [];
 }
 
 /// <summary>Everything the host decides at start-up, read once from configuration and validated (L11, section 1). A failure names the key
@@ -91,6 +136,22 @@ public sealed class StudioHostSettings
 
     /// <summary>Whether the context plane is on.</summary>
     public bool ContextEnabled { get; private init; }
+
+    /// <summary>The options of published artefacts.</summary>
+    public StudioArtefactOptions Artefacts { get; private init; } = new();
+
+    /// <summary>The setting that makes a runtime host serve the components' APIs to planes bound over HTTP (T12.3).</summary>
+    public const string ServeComponentApisKey = "Prism:Studio:Runtime:ServeComponentApis";
+
+    /// <summary>Whether this runtime host serves Prism Gateway's, Prism-Agents' and Prism AI Workflow's APIs to the planes of the other parts, with
+    /// Studio's service tokens validated by its published keys.</summary>
+    public bool ServesComponentApis { get; private init; }
+
+    /// <summary>Whether a role of this host reaches the components through planes: every role but runtime and context.</summary>
+    public bool UsesPlanes => (Roles & (HostRoles.Design | HostRoles.Apps | HostRoles.Scheduler | HostRoles.Channels)) != 0;
+
+    /// <summary>Whether any plane a role of this host uses is bound over HTTP.</summary>
+    public bool UsesHttpPlanes => UsesPlanes && (Model.Binding == PlaneBinding.Http || Agent.Binding == PlaneBinding.Http || Run.Binding == PlaneBinding.Http);
 
     /// <summary>The connection string of the data source that Studio and the components share.</summary>
     public string? ConnectionString { get; private init; }
@@ -134,6 +195,8 @@ public sealed class StudioHostSettings
             Agent = ReadPlane(configuration, "Agent", errors),
             Run = ReadPlane(configuration, "Run", errors),
             ContextEnabled = contextEnabled,
+            Artefacts = ReadArtefacts(configuration, errors),
+            ServesComponentApis = ReadBool(configuration, ServeComponentApisKey, false, errors),
             ConnectionString = configuration[ConnectionStringKey] is { Length: > 0 } cs ? cs : null,
             Tenancy = ReadTenancy(configuration, errors),
             ContentKey = ReadContentKey(configuration[ContentKeyKey], errors),
@@ -152,6 +215,38 @@ public sealed class StudioHostSettings
         if (settings.Has(HostRoles.Context) && !contextEnabled)
         {
             errors.Add($"The role 'context' embeds Prism-RAG; set '{PlanesSection}:Context:Enabled' to true, or remove the role.");
+        }
+
+        // Each role with the planes it needs (L11, sections 1 and 2): a plane over HTTP is called with service tokens, which are signed by the key ring
+        // in Studio's schema and name the design part's address as their issuer.
+        if (settings.UsesHttpPlanes && settings.ConnectionString is null)
+        {
+            errors.Add($"'{ConnectionStringKey}' is required: a plane bound over HTTP is called with service tokens, signed by the key ring in Studio's schema.");
+        }
+
+        if (settings.UsesHttpPlanes && settings.PublicAddress is null)
+        {
+            errors.Add($"'{HostSection}:PublicAddress' is required when a plane is bound over HTTP: it is the issuer the components check on Studio's service tokens.");
+        }
+
+        if (settings.Has(HostRoles.Runtime) && settings.Artefacts.Reader == ArtefactReaderKind.Http && settings.Artefacts.DesignPart is null)
+        {
+            errors.Add($"'{StudioArtefactOptions.Section}:DesignPart' is required when '{StudioArtefactOptions.Section}:Reader' is Http: the runtime reads published artefacts from the design part.");
+        }
+
+        if (settings.Has(HostRoles.Runtime) && settings.Artefacts.Reader == ArtefactReaderKind.Http && settings.Artefacts.Subject.Length == 0)
+        {
+            errors.Add($"'{StudioArtefactOptions.Section}:Subject' is empty: the runtime calls the design part as a subject its '{StudioArtefactOptions.Section}:RuntimeHosts' lists.");
+        }
+
+        if (settings.ServesComponentApis && !settings.Has(HostRoles.Runtime))
+        {
+            errors.Add($"'{ServeComponentApisKey}' is true on a host without the role 'runtime': only the runtime part holds the components whose APIs it would serve.");
+        }
+
+        if (settings.ServesComponentApis && settings.PublicAddress is null)
+        {
+            errors.Add($"'{HostSection}:PublicAddress' is required when '{ServeComponentApisKey}' is true: it is the issuer of the service tokens the components' APIs accept.");
         }
 
         if (settings.LoadsComponents && settings.ConnectionString is null)
@@ -249,6 +344,11 @@ public sealed class StudioHostSettings
         }
 
         options.Address = ReadUri(section["Address"], $"{key}:Address", errors);
+        options.PathBase = section["PathBase"] is { Length: > 0 } pathBase ? pathBase.Trim('/') : null;
+        options.Retries = ReadInt(section["Retries"], $"{key}:Retries", options.Retries, 0, errors);
+        options.BreakerFailures = ReadInt(section["BreakerFailures"], $"{key}:BreakerFailures", options.BreakerFailures, 1, errors);
+        options.BreakerOpenFor = ReadTimeSpan(section["BreakerOpenFor"], $"{key}:BreakerOpenFor", options.BreakerOpenFor, errors);
+        options.MaxConcurrentCalls = ReadInt(section["MaxConcurrentCalls"], $"{key}:MaxConcurrentCalls", options.MaxConcurrentCalls, 1, errors);
         options.ReadTimeout = ReadTimeSpan(section["ReadTimeout"], $"{key}:ReadTimeout", options.ReadTimeout, errors);
         options.WriteTimeout = ReadTimeSpan(section["WriteTimeout"], $"{key}:WriteTimeout", options.WriteTimeout, errors);
         if (options.Binding == PlaneBinding.Http && options.Address is null)
@@ -257,6 +357,56 @@ public sealed class StudioHostSettings
         }
 
         return options;
+    }
+
+    private static StudioArtefactOptions ReadArtefacts(IConfiguration configuration, List<string> errors)
+    {
+        var section = configuration.GetSection(StudioArtefactOptions.Section);
+        var options = new StudioArtefactOptions();
+        if (section["Reader"] is { Length: > 0 } reader)
+        {
+            if (Enum.TryParse<ArtefactReaderKind>(reader, ignoreCase: true, out var parsed))
+            {
+                options.Reader = parsed;
+            }
+            else
+            {
+                errors.Add($"'{StudioArtefactOptions.Section}:Reader' is '{reader}'; it is PostgreSql or Http.");
+            }
+        }
+
+        options.DesignPart = ReadUri(section["DesignPart"], $"{StudioArtefactOptions.Section}:DesignPart", errors);
+        if (section["Subject"] is { } subject)
+        {
+            options.Subject = subject.Trim();
+        }
+
+        foreach (var host in section.GetSection("RuntimeHosts").GetChildren().Select(c => c.Value).OfType<string>().Concat(
+                     (section["RuntimeHosts"] ?? string.Empty).Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)))
+        {
+            if (!options.RuntimeHosts.Contains(host))
+            {
+                options.RuntimeHosts.Add(host);
+            }
+        }
+
+        return options;
+    }
+
+    private static int ReadInt(string? value, string key, int fallback, int least, List<string> errors)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return fallback;
+        }
+
+        if (int.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var number) && number >= least)
+        {
+            return number;
+        }
+
+        errors.Add($"'{key}' is '{value}', which is not a whole number of at least {least}.");
+        return fallback;
     }
 
     private static Uri? ReadUri(string? value, string key, List<string> errors)

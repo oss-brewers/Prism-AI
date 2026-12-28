@@ -36,6 +36,12 @@ public sealed class InProcessBinding : IPlaneBinding, IAsyncLifetime
     /// <summary>The owner's connection to the binding's database, for a test that makes Studio's own rows (a workspace) first.</summary>
     public string OwnerConnection { get; private set; } = string.Empty;
 
+    /// <summary>The hosts' connection to the binding's database, for another part of Studio that runs apart from this one (T12.3).</summary>
+    public string AppConnection { get; private set; } = string.Empty;
+
+    /// <summary>The runtime host's server, which other parts reach the components through.</summary>
+    public TestServer Server => (TestServer)Services.GetRequiredService<Microsoft.AspNetCore.Hosting.Server.IServer>();
+
     private T Service<T>()
         where T : notnull => Services.GetRequiredService<T>();
 
@@ -50,6 +56,7 @@ public sealed class InProcessBinding : IPlaneBinding, IAsyncLifetime
         await _postgres.InitializeAsync();
         var (owner, app) = await _postgres.CreateMigratedDatabaseAsync();
         OwnerConnection = owner;
+        AppConnection = app;
         var provider = new ScriptedModelProvider();
         provider.AddChatModel("chat");
         provider.SetChatClient("chat", new ToolThenAnswer());
@@ -61,6 +68,10 @@ public sealed class InProcessBinding : IPlaneBinding, IAsyncLifetime
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
         builder.WebHost.UseTestServer();
         builder.Configuration["Prism:Studio:Host:Roles"] = "runtime";
+
+        // The same host serves the components' APIs to the HTTP bindings (T12.3), which call it with service tokens of this issuer.
+        builder.Configuration["Prism:Studio:Host:PublicAddress"] = HttpBinding.Issuer;
+        builder.Configuration["Prism:Studio:Runtime:ServeComponentApis"] = "true";
         builder.Configuration["Prism:Studio:Stores:PostgreSql:ConnectionString"] = app;
         builder.Configuration["Prism:Gateway:Stores:PostgreSql:AllowInsecureTransport"] = "true";
         builder.Configuration["Prism:Agents:Stores:PostgreSql:AllowInsecureTransport"] = "true";

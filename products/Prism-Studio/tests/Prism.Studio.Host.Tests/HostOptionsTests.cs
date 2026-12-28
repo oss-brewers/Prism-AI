@@ -61,9 +61,8 @@ public sealed class HostOptionsTests
             ("Prism:Studio:Host:Roles", "design"), Address,
             ("Prism:Studio:Planes:Model:Binding", "Http"), ("Prism:Studio:Planes:Model:Address", "http://gateway"),
             ("Prism:Studio:Planes:Agent:Binding", "Http"), ("Prism:Studio:Planes:Agent:Address", "http://agents"),
-            ("Prism:Studio:Planes:Run:Binding", "Http"), ("Prism:Studio:Planes:Run:Address", "http://workflow")));
-        settings.LoadsComponents.Should().BeFalse();
-        settings.ConnectionString.Should().BeNull();
+            ("Prism:Studio:Planes:Run:Binding", "Http"), ("Prism:Studio:Planes:Run:Address", "http://workflow"), Connection));
+        settings.LoadsComponents.Should().BeFalse("the planes are reached over HTTP; the database only holds the key ring that signs their tokens");
     }
 
     [Fact]
@@ -81,7 +80,7 @@ public sealed class HostOptionsTests
                 ("Prism:Studio:Planes:Model:Binding", "Http"), ("Prism:Studio:Planes:Model:Address", "http://g"),
                 ("Prism:Studio:Planes:Agent:Binding", "Http"), ("Prism:Studio:Planes:Agent:Address", "http://a"),
                 ("Prism:Studio:Planes:Run:Binding", "Http"), ("Prism:Studio:Planes:Run:Address", "http://w"))
-            .Problems.Should().ContainSingle().Which.Should().Contain("Prism:Studio:Stores:PostgreSql:ConnectionString");
+            .Problems.Should().Contain(p => p.Contains("Prism:Studio:Stores:PostgreSql:ConnectionString", StringComparison.Ordinal) && p.Contains("Tenancy:Mode", StringComparison.Ordinal));
 
     [Fact]
     public void The_listen_addresses_come_from_urls_or_ports()

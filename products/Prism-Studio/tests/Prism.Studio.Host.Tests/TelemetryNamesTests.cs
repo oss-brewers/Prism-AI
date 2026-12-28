@@ -72,6 +72,7 @@ public sealed class TelemetryNamesTests
         ("Prism:Studio:Planes:Model:Binding", "Http"), ("Prism:Studio:Planes:Model:Address", "http://gateway"),
         ("Prism:Studio:Planes:Agent:Binding", "Http"), ("Prism:Studio:Planes:Agent:Address", "http://agents"),
         ("Prism:Studio:Planes:Run:Binding", "Http"), ("Prism:Studio:Planes:Run:Address", "http://workflow"),
+            ("Prism:Studio:Stores:PostgreSql:ConnectionString", "Host=localhost;Database=studio"),
     ];
 
     [Fact]

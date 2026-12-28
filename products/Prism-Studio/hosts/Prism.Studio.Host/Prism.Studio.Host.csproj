@@ -14,6 +14,7 @@
     <ProjectReference Include="..\..\src\Stores\Prism.Studio.Stores.PostgreSql\Prism.Studio.Stores.PostgreSql.csproj" />
     <ProjectReference Include="..\..\src\Modules\Workspaces\Prism.Studio.Workspaces\Prism.Studio.Workspaces.csproj" />
     <ProjectReference Include="..\..\src\Planes\Prism.Studio.Planes.InProcess\Prism.Studio.Planes.InProcess.csproj" />
+    <ProjectReference Include="..\..\src\Planes\Prism.Studio.Planes.Http\Prism.Studio.Planes.Http.csproj" />
     <ProjectReference Include="..\..\src\Server\Prism.Studio.Server\Prism.Studio.Server.csproj" />
     <!-- The server's references to its modules are private to its package (T12.1): the host names the module it uses directly. -->
     <ProjectReference Include="..\..\src\Modules\Apps\Prism.Studio.Apps\Prism.Studio.Apps.csproj" />
@@ -47,6 +48,8 @@
     <PackageReference Include="PrismAI.Agents" />
     <PackageReference Include="PrismAI.Agents.Stores.PostgreSql" />
     <PackageReference Include="PrismAI.Agents.PrismWorkflow" />
+    <PackageReference Include="PrismAI.Gateway.Server" />
+    <PackageReference Include="PrismAI.Agents.Server" />
     <PackageReference Include="Npgsql" />
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />

@@ -38,7 +38,8 @@ public sealed class HostCompositionTests
             ("Prism:Studio:Host:Roles", "design"), ("Prism:Studio:Host:PublicAddress", "https://studio.example"),
             ("Prism:Studio:Planes:Model:Binding", "Http"), ("Prism:Studio:Planes:Model:Address", "http://gateway"),
             ("Prism:Studio:Planes:Agent:Binding", "Http"), ("Prism:Studio:Planes:Agent:Address", "http://agents"),
-            ("Prism:Studio:Planes:Run:Binding", "Http"), ("Prism:Studio:Planes:Run:Address", "http://workflow"));
+            ("Prism:Studio:Planes:Run:Binding", "Http"), ("Prism:Studio:Planes:Run:Address", "http://workflow"),
+            ("Prism:Studio:Stores:PostgreSql:ConnectionString", "Host=localhost;Database=studio"));
         builder.AddPrismStudioHost();
         builder.Services.Where(FromComponent).Should().BeEmpty();
     }
@@ -65,7 +66,8 @@ public sealed class HostCompositionTests
             ("Prism:Studio:Stores:PostgreSql:ConnectionString", "Host=localhost;Database=unused"),
             ("Prism:Studio:Planes:Model:Binding", "Http"), ("Prism:Studio:Planes:Model:Address", "http://gateway"),
             ("Prism:Studio:Planes:Agent:Binding", "Http"), ("Prism:Studio:Planes:Agent:Address", "http://agents"),
-            ("Prism:Studio:Planes:Run:Binding", "Http"), ("Prism:Studio:Planes:Run:Address", "http://workflow"));
+            ("Prism:Studio:Planes:Run:Binding", "Http"), ("Prism:Studio:Planes:Run:Address", "http://workflow"),
+            ("Prism:Studio:Stores:PostgreSql:ConnectionString", "Host=localhost;Database=studio"));
         if (roles == "all")
         {
             builder = Builder(("Prism:Studio:Host:Roles", roles), ("Prism:Studio:Host:PublicAddress", "https://studio.example"),

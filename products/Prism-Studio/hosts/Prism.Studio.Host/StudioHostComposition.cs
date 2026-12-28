@@ -18,6 +18,7 @@ using Prism.Studio.Operate;
 using Prism.Studio.Planes;
 using Prism.Studio.Planes.InProcess;
 using Prism.Studio.Publishing;
+using Prism.Studio.Publishing.Runtime;
 using Prism.Studio.Runtime;
 using Prism.Studio.Runtime.Secrets;
 using Prism.Studio.Server;
@@ -67,7 +68,7 @@ public static class StudioHostComposition
 
             // Service tokens prove to a component, over HTTP, who Studio acts for, and stand for a run's user (T4.7). The issuer is the design
             // part's public address.
-            services.AddPrismStudioServiceTokens(new ServiceTokenOptions { Issuer = settings.PublicAddress?.ToString().TrimEnd('/') ?? "https://studio.invalid" });
+            services.AddPrismStudioServiceTokens(new ServiceTokenOptions { Issuer = Issuer(settings) });
             health.AddCheck<StudioStoreHealthCheck>(StudioStoreHealthCheck.Name, HealthStatus.Unhealthy, [ReadyTag]);
             if (settings.Has(HostRoles.Design) || settings.Has(HostRoles.Apps))
             {
@@ -89,8 +90,27 @@ public static class StudioHostComposition
                 services.AddPrismStudioDesign();
                 services.AddPrismStudioPublishing();
 
+                // The runtime's routes (L09, section 7): published artefacts for a runtime host that reads them over HTTP (T12.3).
+                if (settings.Has(HostRoles.Design))
+                {
+                    var routes = new Prism.Studio.Publishing.Runtime.RuntimeRouteOptions();
+                    foreach (var host in settings.Artefacts.RuntimeHosts)
+                    {
+                        routes.RuntimeHosts.Add(host);
+                    }
+
+                    services.AddPrismStudioRuntimeRoutes(routes, Issuer(settings));
+                }
+
                 // People sign in to the parts that serve them (L08, section 1; T4.1): sessions, second factors, external sign-in and SCIM.
                 services.AddIdentityModule(builder.Configuration, builder.Environment);
+            }
+
+            if (settings.Has(HostRoles.Design) && !settings.Has(HostRoles.Apps))
+            {
+                // A design part that runs apart (T12.3) manages apps and reads their runs through the Apps module's services, without the apps
+                // role's followers and triggers, which run in the apps part.
+                services.AddPrismStudioApps();
             }
 
             if (settings.Has(HostRoles.Apps))
@@ -127,6 +147,24 @@ public static class StudioHostComposition
             {
                 services.AddWorkflowFormatRoutes();
             }
+        }
+
+        // The planes bound over HTTP (T12.3; L06, section 1), each in place of its in-process binding, for the roles that use planes: a host with
+        // design alone and every plane over HTTP loads no component at all (L11, section 2).
+        if (settings.UsesHttpPlanes && settings.ConnectionString is not null)
+        {
+            HttpPlaneComposition.Add(services, settings);
+        }
+
+        if (settings.LoadsComponents || (settings.UsesHttpPlanes && settings.ConnectionString is not null))
+        {
+            AddPlaneHealth(services, settings, health);
+        }
+
+        // A runtime host serves the components' APIs to the planes of the parts that run apart from it (T12.3).
+        if (settings.ServesComponentApis && settings.LoadsComponents)
+        {
+            ComponentApiComposition.Add(builder, settings);
         }
 
         // The chat platforms moved from Prism-RAG (T9.6), where channels are served or followed; their HTTP calls go through the guarded client, the
@@ -204,13 +242,23 @@ public static class StudioHostComposition
         if (settings.Has(HostRoles.Runtime))
         {
             // The tool plugins moved from Prism-RAG (T7.5) are its tool sources: web search and pages, email, reference search and SQL.
-            services.AddPrismStudioRuntime(r => r
-                .UsePostgreSqlArtefacts()
-                .ConfigureOutbound(o => configuration.GetSection(OutboundHttpOptions.Section).Bind(o))
-                .AddPlugin(new Prism.Studio.Plugins.Tools.Web.WebToolsPlugin())
-                .AddPlugin(new Prism.Studio.Plugins.Tools.Email.EmailToolPlugin())
-                .AddPlugin(new Prism.Studio.Plugins.Tools.Scholar.ScholarToolsPlugin())
-                .AddPlugin(new Prism.Studio.Plugins.Tools.Sql.SqlToolPlugin()));
+            services.AddPrismStudioRuntime(r =>
+            {
+                r.UsePostgreSqlArtefacts()
+                    .ConfigureOutbound(o => configuration.GetSection(OutboundHttpOptions.Section).Bind(o))
+                    .AddPlugin(new Prism.Studio.Plugins.Tools.Web.WebToolsPlugin())
+                    .AddPlugin(new Prism.Studio.Plugins.Tools.Email.EmailToolPlugin())
+                    .AddPlugin(new Prism.Studio.Plugins.Tools.Scholar.ScholarToolsPlugin())
+                    .AddPlugin(new Prism.Studio.Plugins.Tools.Sql.SqlToolPlugin());
+
+                // Published artefacts read from the design part's runtime routes (L09, section 7; T12.3), behind the same cache: a version read once
+                // keeps building while the design part is down.
+                if (settings.Artefacts.Reader == ArtefactReaderKind.Http)
+                {
+                    HttpPlaneComposition.AddArtefactReader(services, settings);
+                    r.UseArtefacts(sp => sp.GetRequiredService<Prism.Studio.Planes.Http.HttpPublishedArtifactReader>());
+                }
+            });
 
             // The runtime's redactor needs content encrypted at rest under Prism-Agents' durable host, so that a waiting call's arguments survive a
             // restart exactly (Prism-Agents' ADR-017). The content keys are Studio's (T4.7): a data key for each workspace, wrapped by the host's
@@ -239,8 +287,14 @@ public static class StudioHostComposition
         // Test publications' artefacts expire an hour after they are written; the sweep deletes them, sparing a test run that still waits (T6.6).
         services.AddHostedService<ArtefactSweepService>();
         services.AddSingleton<ComponentHealth>();
-        // Each plane's check carries the tags of the host's roles that need it (L11, section 2), so that /health/ready/{role} leaves out a plane a
-        // role does not need: a stopped gateway makes design unready and leaves apps ready. The context plane is never a readiness check.
+    }
+
+    // Each plane's check carries the tags of the host's roles that need it (L11, section 2), so that /health/ready/{role} leaves out a plane a role
+    // does not need: a stopped gateway makes design unready and leaves apps ready. The context plane is never a readiness check. Over HTTP the check
+    // asks the component's readiness at its address, and an open circuit reads as unready.
+    private static void AddPlaneHealth(IServiceCollection services, StudioHostSettings settings, IHealthChecksBuilder health)
+    {
+        _ = services;
         health.Add(new HealthCheckRegistration(PlaneHealthCheck.NameOf("model"), sp => new PlaneHealthCheck(sp.GetRequiredService<IModelPlane>()), HealthStatus.Unhealthy,
             [ReadyTag, .. RoleTags(settings, HostRoles.Design | HostRoles.Runtime)]));
         health.Add(new HealthCheckRegistration(PlaneHealthCheck.NameOf("agent"), sp => new PlaneHealthCheck(sp.GetRequiredService<IAgentPlane>()), HealthStatus.Unhealthy,
@@ -248,6 +302,9 @@ public static class StudioHostComposition
         health.Add(new HealthCheckRegistration(PlaneHealthCheck.NameOf("run"), sp => new PlaneHealthCheck(sp.GetRequiredService<IRunPlane>()), HealthStatus.Unhealthy,
             [ReadyTag, .. RoleTags(settings, AllRoles)]));
     }
+
+    /// <summary>The issuer of the host's service tokens: the design part's public address.</summary>
+    internal static string Issuer(StudioHostSettings settings) => settings.PublicAddress?.ToString().TrimEnd('/') ?? "https://studio.invalid";
 
     /// <summary>The roles whose readiness a plane belongs to: every role but context, which needs only Prism-RAG.</summary>
     private const HostRoles AllRoles = HostRoles.Design | HostRoles.Apps | HostRoles.Runtime | HostRoles.Scheduler | HostRoles.Channels;
@@ -284,6 +341,12 @@ public static class StudioHostComposition
         if (webClient is not null)
         {
             app.UsePrismStudioWebClient(webClient);
+        }
+
+        // The components' APIs, on a runtime host that serves them to the planes of the other parts (T12.3).
+        if (app.Services.GetService<StudioHostSettings>() is { ServesComponentApis: true, LoadsComponents: true })
+        {
+            ComponentApiComposition.Map(app, serves);
         }
 
         app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = r => r.Tags.Contains(LiveTag) });

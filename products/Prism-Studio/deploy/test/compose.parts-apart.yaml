@@ -1,0 +1,106 @@
+# The parts of Prism AI Studio as separate processes, for the deployment tests (T12.3; L11, sections 1 and 2): design, apps, runtime, scheduler and
+# channels, each its own host on one PostgreSQL database, and context with the profile "context". The runtime part loads Prism Gateway, Prism AI
+# Workflow and Prism-Agents and serves their APIs; every other part reaches them through its planes over HTTP, with Studio's service tokens, and
+# the runtime reads published artefacts from the design part's runtime routes. Stopping the design part stops no run and no app:
+#   docker compose -f deploy/test/compose.parts-apart.yaml up -d --build     (from products/Prism-Studio, after ./build.ps1 feeds)
+#   docker compose -f deploy/test/compose.parts-apart.yaml stop design
+# The images are built from the repository until T12.4 publishes them. Credentials here are for a local test database only.
+name: prism-studio-parts-apart
+
+x-host: &host
+  image: mcr.microsoft.com/dotnet/sdk:11.0
+  working_dir: /src/products/Prism-Studio
+  volumes: ["../../../..:/src"]
+  command: ["dotnet", "run", "--project", "hosts/Prism.Studio.Host", "--urls", "http://0.0.0.0:8080"]
+  depends_on: { migrate: { condition: service_completed_successfully } }
+  healthcheck:
+    test: ["CMD", "dotnet", "hosts/Prism.Studio.Host/bin/Debug/net11.0/Prism.Studio.Host.dll", "probe", "http://localhost:8080/health/ready"]
+    interval: 5s
+    retries: 60
+
+x-environment: &environment
+  ASPNETCORE_ENVIRONMENT: Development
+  # Every part names the design part's address as the issuer of service tokens, which the runtime part checks.
+  Prism__Studio__Host__PublicAddress: http://design:8080
+  Prism__Studio__Stores__PostgreSql__ConnectionString: Host=db;Database=prism;Username=prism_app;Password=prism-app-test
+  Prism__Gateway__Stores__PostgreSql__AllowInsecureTransport: "true"
+  Prism__Agents__Stores__PostgreSql__AllowInsecureTransport: "true"
+
+x-planes: &planes
+  Prism__Studio__Planes__Model__Binding: Http
+  Prism__Studio__Planes__Model__Address: http://runtime:8080
+  Prism__Studio__Planes__Agent__Binding: Http
+  Prism__Studio__Planes__Agent__Address: http://runtime:8080
+  Prism__Studio__Planes__Run__Binding: Http
+  Prism__Studio__Planes__Run__Address: http://runtime:8080
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: prism_owner
+      POSTGRES_PASSWORD: prism-owner-test
+      POSTGRES_DB: prism
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "prism_owner", "-d", "prism"]
+      interval: 2s
+      retries: 30
+
+  migrate:
+    image: mcr.microsoft.com/dotnet/sdk:11.0
+    working_dir: /src/products/Prism-Studio
+    volumes: ["../../../..:/src"]
+    command: ["dotnet", "run", "--project", "hosts/Prism.Studio.Migrator", "--", "migrate", "--all", "--allow-insecure-transport", "--app-login", "prism_app"]
+    environment:
+      Prism__Studio__Stores__PostgreSql__OwnerConnectionString: Host=db;Database=prism;Username=prism_owner;Password=prism-owner-test
+      Prism__Studio__Stores__PostgreSql__AppPassword: prism-app-test
+    depends_on: { db: { condition: service_healthy } }
+
+  runtime:
+    <<: *host
+    environment:
+      <<: *environment
+      Prism__Studio__Host__Roles: runtime
+      Prism__Studio__Runtime__ServeComponentApis: "true"
+      Prism__Studio__Artefacts__Reader: Http
+      Prism__Studio__Artefacts__DesignPart: http://design:8080
+      Prism__Studio__Artefacts__Subject: runtime-1
+
+  design:
+    <<: *host
+    ports: ["8080:8080"]
+    environment:
+      <<: [*environment, *planes]
+      Prism__Studio__Host__Roles: design
+      Prism__Studio__Artefacts__RuntimeHosts__0: runtime-1
+
+  apps:
+    <<: *host
+    ports: ["8081:8080"]
+    environment:
+      <<: [*environment, *planes]
+      Prism__Studio__Host__Roles: apps
+
+  # The scheduler role holds no lease of its own yet: schedules fire in the apps part (T9.4). It is here so that its process exists when it does.
+  scheduler:
+    <<: *host
+    environment:
+      <<: [*environment, *planes]
+      Prism__Studio__Host__Roles: scheduler
+
+  # The channels role alone does not compose yet: the Apps module's routes it carries need the Workspaces module (open for T12.4).
+  channels:
+    <<: *host
+    profiles: ["channels"]
+    environment:
+      <<: [*environment, *planes]
+      Prism__Studio__Host__Roles: channels
+
+  context:
+    <<: *host
+    profiles: ["context"]
+    command: ["dotnet", "run", "--project", "hosts/Prism.Studio.Host", "-p:PrismStudioContext=true", "--urls", "http://0.0.0.0:8080"]
+    environment:
+      <<: [*environment, *planes]
+      Prism__Studio__Host__Roles: context
+      Prism__Studio__Planes__Context__Enabled: "true"
