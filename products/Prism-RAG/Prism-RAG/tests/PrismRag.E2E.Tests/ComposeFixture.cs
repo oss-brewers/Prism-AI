@@ -63,8 +63,8 @@ public partial class ComposeFixture : IAsyncLifetime
 
     /// <summary>
     /// The deployment's settings that make the scripted endpoint its only Prism Gateway connection, with its chat and
-    /// embedding models as the defaults, the embedding model's width (which its listing does not give) in the gateway's
-    /// catalogue, and the endpoint's host allowed by the outbound guard, since it is a private address. Each line is
+    /// embedding models as the defaults, both in the gateway's catalogue (the chat model with what it can do, the embedding
+    /// model with its width, neither of which its listing gives), and the endpoint's host allowed by the outbound guard, since it is a private address. Each line is
     /// indented for a service's <c>environment</c> map of a Compose file.
     /// </summary>
     protected string ModelSettings => string.Join('\n', ModelVariables.Select(variable => $"      {variable.Key}: '{variable.Value}'"));
@@ -77,6 +77,10 @@ public partial class ComposeFixture : IAsyncLifetime
         ["Prism__Gateway__Connections__scripted__AllowInsecureTransport"] = "true",
         ["Prism__Gateway__Defaults__Chat"] = $"scripted/{ScriptedOpenAIEndpoint.ChatModel}",
         ["Prism__Gateway__Defaults__Embedding"] = $"scripted/{ScriptedOpenAIEndpoint.EmbeddingModel}",
+        [$"Prism__Gateway__Catalogue__scripted/{ScriptedOpenAIEndpoint.ChatModel}__Kind"] = "Chat",
+        [$"Prism__Gateway__Catalogue__scripted/{ScriptedOpenAIEndpoint.ChatModel}__Capabilities__0"] = "Streaming",
+        [$"Prism__Gateway__Catalogue__scripted/{ScriptedOpenAIEndpoint.ChatModel}__Capabilities__1"] = "StructuredOutput",
+        [$"Prism__Gateway__Catalogue__scripted/{ScriptedOpenAIEndpoint.ChatModel}__Capabilities__2"] = "Tools",
         [$"Prism__Gateway__Catalogue__scripted/{ScriptedOpenAIEndpoint.EmbeddingModel}__Kind"] = "Embedding",
         [$"Prism__Gateway__Catalogue__scripted/{ScriptedOpenAIEndpoint.EmbeddingModel}__EmbeddingDimensions"] = PrismRag.Testing.Models.HashEmbeddingGenerator.DefaultDimensions.ToString(System.Globalization.CultureInfo.InvariantCulture),
         ["Prism__Rag__Http__Outbound__AllowedHosts__0"] = EndpointFromContainer.Host,

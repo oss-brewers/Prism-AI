@@ -72,6 +72,7 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
     private readonly Dictionary<string, ApiTestHost> _hosts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Dictionary<string, string?>> _deployments = new(StringComparer.Ordinal);
     private readonly MetricRecorder _metrics = new();
+    private readonly TestIdentities _identities = new();
     private string _database = string.Empty;
     private int _generation;
 
@@ -208,7 +209,8 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
             await IngestedAsync(resumed, runbook, _runbook.Length + 2);
             var found = await OkAsync(resumed, HttpMethod.Post, "rag/v1/retrieval", new { question = "What runs first during an upgrade?", datasets = new[] { runbook } });
             found.GetProperty("chunks").EnumerateArray().Should().Contain(chunk => chunk.GetProperty("text").GetString()!.Contains("migrator runs first", StringComparison.Ordinal), "the document that waited through the upgrade is ingested by the new hosts");
-            var answered = await OkAsync(resumed, HttpMethod.Post, "rag/v1/answers", new { question = "What runs first during an upgrade?", datasets = new[] { runbook }, stream = false });
+            // The echo connection of the tests' gateway answers with the prompt it is given, so the answer needs no script.
+            var answered = await OkAsync(resumed, HttpMethod.Post, "rag/v1/answers", new { question = "What runs first during an upgrade?", datasets = new[] { runbook }, stream = false, answer = new { model = "echo/" + PrismRag.Testing.Models.ScriptedModelProvider.ChatModel } });
             answered.GetProperty("text").GetString().Should().NotBeNullOrWhiteSpace("the new hosts answer through Prism Gateway");
         }
 
@@ -373,6 +375,9 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
             {
                 Database = database,
                 PostgresSearch = true,
+
+                // One identity provider behind every host of the platform, and behind it again after an upgrade.
+                Identities = _identities,
                 Settings = settings,
                 Plugins =
                 [

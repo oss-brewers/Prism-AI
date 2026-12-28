@@ -65,6 +65,12 @@ public sealed class ApiTestHostOptions
     /// migrator records it, such as the Prism Workflow host's.
     /// </summary>
     public IReadOnlyList<PluginSchema> PluginSchemas { get; init; } = [];
+
+    /// <summary>
+    /// The identity provider of another host, whose tokens this one trusts as well: its users keep their ids, tenants and
+    /// roles across the hosts of one deployment, and across a host started again. A new one by default.
+    /// </summary>
+    public TestIdentities? Identities { get; init; }
 }
 
 /// <summary>
@@ -166,7 +172,7 @@ public sealed class ApiTestHost : IAsyncDisposable
         }
 
         builder.Configuration.AddInMemoryCollection(options.Settings);
-        var identities = new TestIdentities();
+        var identities = options.Identities ?? new TestIdentities();
         if (options.MapSourcePrincipals)
         {
             builder.Services.AddSingleton(identities.Directory);
