@@ -101,6 +101,10 @@
       "message": "A context layer needs a dataset, and every route starts at one.",
       "fix": "Add a dataset, and start every route from one."
     },
+    "CNV-234": {
+      "message": "Prism-RAG can't route documents by this condition.",
+      "fix": "Compare the document's media type, its path or a metadata field, or remove the condition."
+    },
     "CNV-301": {
       "message": "{{type}} isn't a step this kind of design can use.",
       "fix": "Replace the step with one this kind of design offers."

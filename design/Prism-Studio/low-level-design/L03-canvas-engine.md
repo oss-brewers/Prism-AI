@@ -213,8 +213,9 @@ Pass 2 — Structure
 | CNV-221 | Team | Every member is reachable from the lead or the entry |
 | CNV-230 | Context | No edge joins the ingestion lane and the retrieval lane |
 | CNV-231 | Context | Along a route the stages appear in the fixed order, each at most once; `parse`, `chunk` and `index` are present |
-| CNV-232 | Context | Exactly one route of a dataset has no condition, and it is the last |
+| CNV-232 | Context | Exactly one route of a dataset has no condition, and it is the last in the order the compiler tries routes, their node ids |
 | CNV-233 | Context | At least one `dataset`; every route starts at one |
+| CNV-234 | Context | A route's rule says only what a template's `match` can: the media type, the path by a glob's pattern, metadata conditions under `all` or one group of `any` |
 
 Pass 3 — Configuration
 

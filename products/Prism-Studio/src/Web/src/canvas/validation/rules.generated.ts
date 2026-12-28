@@ -37,6 +37,7 @@ export const generatedRules: readonly GeneratedRule[] = [
   { code: 'CNV-231', pass: 2, severity: 'error', clientSide: true, kinds: ['context'], messageKey: 'rule.cnv231', fixKey: 'fix.cnv231' },
   { code: 'CNV-232', pass: 2, severity: 'error', clientSide: false, kinds: ['context'], messageKey: 'rule.cnv232', fixKey: 'fix.cnv232' },
   { code: 'CNV-233', pass: 2, severity: 'error', clientSide: true, kinds: ['context'], messageKey: 'rule.cnv233', fixKey: 'fix.cnv233' },
+  { code: 'CNV-234', pass: 2, severity: 'error', clientSide: false, kinds: ['context'], messageKey: 'rule.cnv234', fixKey: 'fix.cnv234' },
   { code: 'CNV-301', pass: 3, severity: 'error', clientSide: true, kinds: [], messageKey: 'rule.cnv301', fixKey: 'fix.cnv301' },
   { code: 'CNV-302', pass: 3, severity: 'error', clientSide: true, kinds: [], messageKey: 'rule.cnv302', fixKey: 'fix.cnv302' },
   { code: 'CNV-303', pass: 3, severity: 'error', clientSide: true, kinds: [], messageKey: 'rule.cnv303', fixKey: 'fix.cnv303' },

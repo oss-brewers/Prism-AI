@@ -29,7 +29,7 @@ internal static partial class Named
                 foreach (var (pointer, value) in Values(located.Node.Config, field.Pointer, located.Pointer + "/config"))
                 {
                     var text = field.Accepts!.Kind == "model" ? ModelTarget(value, field.Accepts) : value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-                    if (text is { Length: > 0 } && !text.Contains("{{", StringComparison.Ordinal))
+                    if (text is { Length: > 0 } && !text.Contains("{{", StringComparison.Ordinal) && !AcceptedValues.PrismRagSkill(context.Document.Kind, field.Accepts!, text))
                     {
                         yield return new NamedValue(located, field.Accepts!, text, pointer, located.Node.Config);
                     }

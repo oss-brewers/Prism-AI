@@ -207,6 +207,82 @@ public sealed class RecordedRagHost : IAsyncDisposable
         return context.Response.WriteAsync(new JsonObject { ["status"] = status, ["code"] = code, ["detail"] = detail, ["retryable"] = false }.ToJsonString());
     }
 
+    /// <summary>What the format of a template says of it, without a catalogue: a kind of the four, a name, and for each kind the members it needs, of
+    /// the types the format gives them (Prism-RAG's L04, section 1). A plugin, a function or a skill it names is not checked here.</summary>
+    internal static JsonArray FormatFindings(JsonObject template)
+    {
+        var findings = new JsonArray();
+        void Add(string pointer, string message) => findings.Add(new JsonObject { ["code"] = "TPL-100", ["pointer"] = pointer, ["message"] = message, ["severity"] = "error" });
+        var kind = (string?)template["kind"];
+        if (template["name"] is not JsonValue name || !name.TryGetValue<string>(out var text) || text.Length == 0)
+        {
+            Add("/name", "A template has a name.");
+        }
+
+        switch (kind)
+        {
+            case "ingestion":
+                if (template["match"] is { } match && match is not JsonObject)
+                {
+                    Add("/match", "A match is an object.");
+                }
+
+                if (template["stages"] is not JsonObject stages)
+                {
+                    Add("/stages", "An ingestion template has stages.");
+                }
+                else
+                {
+                    foreach (var (stage, value) in stages)
+                    {
+                        var expected = stage switch { "enrich" or "extract" => "list", "compile" => "text", _ => "object" };
+                        var fits = expected switch { "list" => value is JsonArray, "text" => value is JsonValue v && v.TryGetValue<string>(out _), _ => value is JsonObject };
+                        if (stage is not ("parse" or "chunk" or "enrich" or "extract" or "compile" or "embed" or "index"))
+                        {
+                            Add("/stages/" + stage, $"There is no stage '{stage}'.");
+                        }
+                        else if (!fits)
+                        {
+                            Add("/stages/" + stage, $"The stage '{stage}' is an {expected}.");
+                        }
+                    }
+                }
+
+                break;
+            case "extraction":
+                if (template["skill"] is null && template["instructions"] is null)
+                {
+                    Add("/skill", "An extraction names a skill or gives instructions.");
+                }
+
+                if ((string?)template["scope"] is { } scope && scope is not ("chunk" or "document" or "dataset" or "message"))
+                {
+                    Add("/scope", "A scope is chunk, document, dataset or message.");
+                }
+
+                break;
+            case "compilation":
+                if (template["compilers"] is not JsonArray)
+                {
+                    Add("/compilers", "A compilation template lists its compilers.");
+                }
+
+                break;
+            case "retrieval":
+                if (template["strategy"] is not JsonValue strategy || !strategy.TryGetValue<string>(out _))
+                {
+                    Add("/strategy", "A retrieval template names its strategy.");
+                }
+
+                break;
+            default:
+                Add("/kind", "A template is of the kind ingestion, extraction, compilation or retrieval.");
+                break;
+        }
+
+        return findings;
+    }
+
     private static IResult Json(JsonNode node, int status = 200) => Results.Text(node.ToJsonString(), "application/json", Encoding.UTF8, status);
 
     private void Map(IEndpointRouteBuilder app)
@@ -237,12 +313,16 @@ public sealed class RecordedRagHost : IAsyncDisposable
             return Json(items);
         });
 
-        app.MapPost("/rag/v1/templates:validate", () => Json(new JsonObject
+        // A template written in the format prism.rag/1.0 is answered for itself, by the format's own rules that need no catalogue (T10.3); any other
+        // document by the recorded finding.
+        app.MapPost("/rag/v1/templates:validate", async (HttpContext context) =>
         {
-            ["findings"] = new JsonArray(new JsonObject { ["code"] = "TPL-210", ["pointer"] = "/stages/1/chunker", ["message"] = "No such chunker.", ["severity"] = "error" }),
-            ["identity"] = null,
-            ["resolved"] = null,
-        }));
+            var request = JsonNode.Parse(await new StreamReader(context.Request.Body).ReadToEndAsync(context.RequestAborted)) as JsonObject;
+            var findings = request?["document"] is JsonObject document && (string?)document["template"] == "prism.rag/1.0"
+                ? FormatFindings(document)
+                : new JsonArray(new JsonObject { ["code"] = "TPL-210", ["pointer"] = "/stages/1/chunker", ["message"] = "No such chunker.", ["severity"] = "error" });
+            return Json(new JsonObject { ["findings"] = findings, ["identity"] = null, ["resolved"] = null });
+        });
         app.MapPost("/rag/v1/templates:test", () => Json(new JsonObject
         {
             ["template"] = "contracts",

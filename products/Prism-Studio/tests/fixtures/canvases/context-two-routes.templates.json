@@ -1,0 +1,58 @@
+[
+  {
+    "template": "prism.rag/1.0",
+    "kind": "extraction",
+    "name": "context-two-routes-x1",
+    "instructions": "Find the parties to the contract.",
+    "output": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "party": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  {
+    "template": "prism.rag/1.0",
+    "kind": "ingestion",
+    "name": "context-two-routes-pdf",
+    "match": {
+      "mediaTypes": [
+        "application/pdf"
+      ]
+    },
+    "stages": {
+      "parse": {
+        "parser": "layout"
+      },
+      "chunk": {
+        "chunker": "title"
+      },
+      "extract": [
+        "context-two-routes-x1"
+      ],
+      "index": {}
+    }
+  },
+  {
+    "template": "prism.rag/1.0",
+    "kind": "ingestion",
+    "name": "context-two-routes-rest",
+    "stages": {
+      "parse": {},
+      "chunk": {
+        "chunker": "token"
+      },
+      "index": {}
+    }
+  },
+  {
+    "template": "prism.rag/1.0",
+    "kind": "retrieval",
+    "name": "context-two-routes-s",
+    "strategy": "graph"
+  }
+]

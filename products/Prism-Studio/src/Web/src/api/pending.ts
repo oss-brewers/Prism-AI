@@ -505,11 +505,7 @@ export interface pendingPaths {
     post: Write<Params<Ws & { solution: string; design: string }>, { version: number }, Operation, 202>;
   };
 
-  // Catalogue (design 08, section 2.3)
-  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:sample': {
-    parameters: Params<Ws & { solution: string; design: string }>;
-    post: Write<Params<Ws & { solution: string; design: string }>, Record<string, never>, DraftSample>;
-  };
+  // Catalogue (design 08, section 2.3): a context layer's sample is served from T10.3
 
   // Apps and runs (design 08, section 2.4)
 
@@ -530,7 +526,6 @@ export interface PendingRoute {
 }
 
 export const pendingRoutes = [
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:sample', servedBy: 'T10.3' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions:from-template', servedBy: 'T12.2' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/gallery', servedBy: 'T12.2' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate', servedBy: 'T10.4' },

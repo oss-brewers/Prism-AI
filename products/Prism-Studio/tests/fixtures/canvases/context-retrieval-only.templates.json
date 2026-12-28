@@ -1,0 +1,14 @@
+[
+  {
+    "template": "prism.rag/1.0",
+    "kind": "retrieval",
+    "name": "context-retrieval-only-s",
+    "strategy": "agentic",
+    "datasets": [
+      "faq"
+    ],
+    "answer": {
+      "instructions": "Cite every claim."
+    }
+  }
+]

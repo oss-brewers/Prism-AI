@@ -24,7 +24,7 @@ public static class RuleCatalogue
         new DocumentSchemaRule(), new SchemaVersionRule(), new NodeIdRule(), new SizeRule(), new VariableKeyRule(), new SecretEntryRule(), new SettingsRule(),
         new EdgeEndsRule(), new EdgePortRule(), new InputConnectedRule(), new RepeatableRule(), new BeginRule(), new ReachableRule(), new CycleRule(),
         new ContainerBodyRule(), new AnswersRule(), new HubRule(), new AttachmentRule(), new SingleAttachmentRule(), new TeamPatternRule(),
-        new TeamReachRule(), new LaneRule(), new StageOrderRule(), new LastRouteRule(), new DatasetRule(),
+        new TeamReachRule(), new LaneRule(), new StageOrderRule(), new LastRouteRule(), new DatasetRule(), new RouteRuleRule(),
         new KnownTypeRule(), new CapabilityRule(), new ConfigSchemaRule(), new NodeCheckRule(), new ErrorPolicyRule(), new TypeVersionRule(),
         new NeverRunsRule(), new SomePathsRule(), new EnclosingRule(), new SelfRule(), new InsideOtherRule(), new OtherBranchRule(), new AbsentPathRule(),
         new SecretUseRule(), new ParseRule(), new DeclaredRule(), new ScopeProviderRule(),

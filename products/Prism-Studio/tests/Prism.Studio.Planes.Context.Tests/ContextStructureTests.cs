@@ -56,7 +56,7 @@ public sealed class ContextStructureTests
             Index.Replace("\"i\"", "\"i" + suffix + "\"", StringComparison.Ordinal));
 
     // A literal condition: a reference to the document a route reads is the context compiler's (T10.3), and is CNV-411 until then.
-    private const string Pdf = """{"all":[{"left":"application/pdf","operator":"equals","right":"application/pdf"}]}""";
+    private const string Pdf = """{"all":[{"left":"{{item.mediaType}}","operator":"equals","right":"application/pdf"}]}""";
 
     private static string TwoRoutes(string? first, string? second) =>
         Layer(string.Join(",", Dataset, Route("r1", first), Stages("1"), Route("r2", second), Stages("2")),

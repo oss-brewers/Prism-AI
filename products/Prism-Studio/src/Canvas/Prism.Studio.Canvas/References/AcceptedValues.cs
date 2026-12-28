@@ -41,7 +41,7 @@ public static class AcceptedValues
                 {
                     var text = accepts.Kind == "model" ? ModelTargets.Of(value, accepts.Arguments.Count > 0 ? accepts.Arguments[0] : "chat")
                         : value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-                    if (text is { Length: > 0 } && !text.Contains("{{", StringComparison.Ordinal))
+                    if (text is { Length: > 0 } && !text.Contains("{{", StringComparison.Ordinal) && !PrismRagSkill(document.Kind, accepts, text))
                     {
                         found.Add(new AcceptedValue(located.Node.Id, accepts, text, pointer));
                     }
@@ -51,4 +51,9 @@ public static class AcceptedValues
 
         return found;
     }
+
+    /// <summary>True for a skill a context layer names that is Prism-RAG's own (<see cref="ContextCompiler.IsPrismRagSkill"/>): no item of
+    /// Studio's catalogue, so neither checked against it nor resolved (T10.3).</summary>
+    internal static bool PrismRagSkill(CanvasKind kind, AcceptsSpec accepts, string value) =>
+        kind == CanvasKind.Context && accepts.Kind == "catalogue" && accepts.Arguments is ["skill"] && ContextCompiler.IsPrismRagSkill(value);
 }

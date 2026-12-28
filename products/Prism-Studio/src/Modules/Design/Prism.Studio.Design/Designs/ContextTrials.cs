@@ -102,6 +102,12 @@ public sealed class ContextTrials(StudioDataSource source, IWorkspaceContext con
 
     private readonly IContextPlane? _plane = planes.FirstOrDefault(p => p.IsAvailable);
 
+    /// <summary>True when the deployment has Prism-RAG to try a draft in.</summary>
+    public bool Installed => _plane is not null;
+
+    /// <summary>What a trial answers without Prism-RAG.</summary>
+    public static Error NotInstalled { get; } = StudioErrors.Create(StudioErrors.ContextNotInstalled, "A context layer is tried in Prism-RAG, which this deployment does not have.");
+
     /// <summary>The draft's ingestion template for the route a sample takes, tried on it: the route of <paramref name="node"/> (the route, one of
     /// its stages, or a dataset with no route) when named, otherwise the first route of the first dataset whose media types take the sample.</summary>
     public async Task<Result<DraftSampleView>> SampleAsync(string solution, string design, string fileName, string? mediaType, ReadOnlyMemory<byte> content, string? node,
@@ -174,6 +180,11 @@ public sealed class ContextTrials(StudioDataSource source, IWorkspaceContext con
     /// <summary>The draft's retrieval templates tried on a question, against the datasets each names, or the layer's when it names none.</summary>
     public async Task<Result<RetrievalTrialsView>> TryRetrievalAsync(string solution, string design, TryRetrievalBody? body, CancellationToken ct)
     {
+        if (_plane is null)
+        {
+            return NotInstalled;
+        }
+
         if (body?.Question is not { } question || string.IsNullOrWhiteSpace(question))
         {
             return Field("question", "Ask a question.");
@@ -249,7 +260,7 @@ public sealed class ContextTrials(StudioDataSource source, IWorkspaceContext con
     {
         if (_plane is null)
         {
-            return StudioErrors.Create(StudioErrors.ContextNotInstalled, "A context layer is tried in Prism-RAG, which this deployment does not have.");
+            return NotInstalled;
         }
 
         var found = await solutions.FindDesignAsync(solution, design, Permission.RunTests, ct);

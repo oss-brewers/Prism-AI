@@ -83,6 +83,44 @@ internal sealed class Rig
 public sealed class ResolverTests
 {
     [Fact]
+    public async Task A_context_layers_catalogue_skill_comes_with_its_files_and_a_skill_of_prism_rags_own_is_not_looked_up()
+    {
+        var rig = new Rig();
+        var version = new string('d', 64);
+        var files = new List<SkillFile> { new("SKILL.md", new string('e', 64), "skill") };
+        rig.Catalogue.FindSkillAsync("contracts", null, Arg.Any<CancellationToken>()).Returns(Lookup.Found(new SkillEntry(new SkillPlan("contracts", version), HasScripts: false) { Files = files }));
+        var document = CanvasReader.Read("""
+            {"schemaVersion":"2.0","kind":"context","settings":{"binding":"main"},"nodes":[{"id":"x","type":"extract","config":{"skill":"contracts"}},
+             {"id":"y","type":"extract","config":{"skill":"builtin/claims"}},{"id":"z","type":"extract","config":{"skill":"notes@2"}}],"edges":[]}
+            """).Document!;
+
+        var result = await rig.ResolveAsync(document);
+
+        result.IsSuccess.Should().BeTrue(result.IsSuccess ? "" : string.Join("; ", result.Error!.Fields.Select(f => f.Message)));
+        result.Value.References.SkillFiles["contracts"].Should().BeSameAs(files);
+        result.Value.Pins.Skills.Should().ContainSingle().Which.Should().Be(new KeyValuePair<string, string>("contracts", version));
+        await rig.Catalogue.Received(1).FindSkillAsync(Arg.Any<string>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
+
+        var plan = ContextCompiler.Plan(new CompilationInput
+        {
+            Workspace = Rig.Acme,
+            SolutionSlug = "support",
+            DesignSlug = "kb",
+            Document = document,
+            DocumentHash = CanvasWriter.Hash(document),
+            References = result.Value.References,
+            Nodes = Rig.Nodes,
+            Mode = PublicationMode.Publish,
+            VersionNumber = 1,
+        }).Plan;
+        plan.Skills.Should().ContainSingle().Which.Files.Should().BeSameAs(files);
+        plan.Templates.Select(t => t.Body.GetProperty("skill").GetString()).Should().Equal($"contracts@sha256:{version}", "builtin/claims", "notes@2");
+
+        var agent = await rig.ResolveAsync(Rig.Agent("""{"id":"s","type":"skill","config":{"skill":"builtin/claims"}}"""));
+        agent.IsSuccess.Should().BeFalse("only a context layer names Prism-RAG's skills; an agent's is a catalogue skill");
+    }
+
+    [Fact]
     public async Task Everything_an_agent_names_is_found_and_handed_to_the_compiler_as_values_with_its_pins()
     {
         var rig = new Rig();

@@ -4,7 +4,7 @@ using Prism.Studio.TestSupport;
 
 namespace Prism.Studio.Server.Tests;
 
-/// <summary>T10.1, STU-PLT-4: with the context plane off, every route of the context plane's package answers <c>studio.context.not_installed</c>, the
+/// <summary>T10.1, STU-PLT-4: with the context plane off, every route of the context plane's package, and a context layer's trials (T10.3), answers <c>studio.context.not_installed</c>, the
 /// capabilities name no context and no binding, and nothing of Prism-RAG or of the context packages is loaded.</summary>
 [Collection(PostgreSqlCollection.Name)]
 [Trait("Category", "Component")]
@@ -18,6 +18,7 @@ public sealed class ContextAbsentTests(PostgreSqlFixture postgres)
     [InlineData("POST", "context/main/rag/v1/datasets")]
     [InlineData("GET", "context/main/rag/v1/admin/status")]
     [InlineData("DELETE", "context/main/rag/v1/memories/users/user:ana")]
+    [InlineData("POST", "solutions/support/designs/kb/draft:try-retrieval")]
     public async Task Every_route_answers_not_installed(string method, string path)
     {
         await using var rig = await ServerRig.CreateAsync(postgres);
@@ -25,6 +26,19 @@ public sealed class ContextAbsentTests(PostgreSqlFixture postgres)
         response.StatusCode.Should().Be(HttpStatusCode.Conflict, body.ToString());
         body.GetProperty("code").GetString().Should().Be(StudioErrors.ContextNotInstalled);
         body.GetProperty("retryable").GetBoolean().Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_sample_of_a_context_layer_answers_not_installed()
+    {
+        await using var rig = await ServerRig.CreateAsync(postgres);
+        using var request = rig.Request(HttpMethod.Post, "solutions/support/designs/kb/draft:sample", ServerRig.Admin);
+        request.Content = new MultipartFormDataContent { { new ByteArrayContent("x"u8.ToArray()), "file", "a.pdf" } };
+
+        var response = await rig.Client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Should().Contain(StudioErrors.ContextNotInstalled);
     }
 
     [Fact]

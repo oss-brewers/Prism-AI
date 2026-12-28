@@ -74,6 +74,78 @@ public static class TemplateForm
         }
     }
 
+    /// <summary>The pattern a route's rule compares <c>{{item.path}}</c> with (<c>matches</c>) for a template's <c>match.path</c> glob, as Prism-RAG reads
+    /// the glob: <c>**/</c> any folders or none, <c>**</c> anything, <c>*</c> and <c>?</c> within one folder, every other character as itself.</summary>
+    public static string GlobPattern(string glob)
+    {
+        ArgumentNullException.ThrowIfNull(glob);
+        var pattern = new StringBuilder("^");
+        for (var i = 0; i < glob.Length; i++)
+        {
+            var c = glob[i];
+            if (c == '*' && i + 1 < glob.Length && glob[i + 1] == '*')
+            {
+                var folders = i + 2 < glob.Length && glob[i + 2] == '/';
+                pattern.Append(folders ? AnyFolders : Anything);
+                i += folders ? 2 : 1;
+            }
+            else
+            {
+                pattern.Append(c switch
+                {
+                    '*' => OneFolder,
+                    '?' => OneCharacter,
+                    _ => System.Text.RegularExpressions.Regex.Escape(c.ToString()),
+                });
+            }
+        }
+
+        return pattern.Append('$').ToString();
+    }
+
+    /// <summary>The glob a pattern is the <see cref="GlobPattern"/> of, or null when it is a pattern no glob gives: what a template's <c>match.path</c>
+    /// cannot say.</summary>
+    public static string? GlobOf(string pattern)
+    {
+        ArgumentNullException.ThrowIfNull(pattern);
+        if (pattern.Length < 2 || pattern[0] != '^' || pattern[^1] != '$')
+        {
+            return null;
+        }
+
+        var glob = new StringBuilder();
+        var body = pattern[1..^1];
+        for (var i = 0; i < body.Length;)
+        {
+            if (Tokens.FirstOrDefault(t => string.CompareOrdinal(body, i, t.Pattern, 0, t.Pattern.Length) == 0) is { Pattern: not null } token)
+            {
+                glob.Append(token.Glob);
+                i += token.Pattern.Length;
+            }
+            else if (body[i] == '\\' && i + 1 < body.Length)
+            {
+                glob.Append(body[i + 1]);
+                i += 2;
+            }
+            else
+            {
+                glob.Append(body[i]);
+                i++;
+            }
+        }
+
+        // What the walk read as a glob must give the pattern back: a pattern of the regular expressions' own (a class, a group, a quantifier) does not.
+        var text = glob.ToString();
+        return GlobPattern(text) == pattern ? text : null;
+    }
+
+    private const string AnyFolders = "(?:.*/)?";
+    private const string Anything = ".*";
+    private const string OneFolder = "[^/]*";
+    private const string OneCharacter = "[^/]";
+
+    private static readonly (string Pattern, string Glob)[] Tokens = [(AnyFolders, "**/"), (Anything, "**"), (OneFolder, "*"), (OneCharacter, "?")];
+
     /// <summary>The patch that <see cref="Merge"/> turns <paramref name="current"/> into <paramref name="target"/> with; empty when they are equal.
     /// Null members of the target count as absent.</summary>
     public static JsonObject Difference(JsonObject target, JsonObject current)

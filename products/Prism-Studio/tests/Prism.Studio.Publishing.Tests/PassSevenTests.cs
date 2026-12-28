@@ -11,7 +11,7 @@ namespace Prism.Studio.Publishing.Tests;
 
 /// <summary>Pass 7 in the Publishing module (T10.2): the templates a context layer compiles to go to its binding's Prism-RAG, and what comes back lands
 /// on the nodes; nothing is asked before a test, without a binding or without a context plane; a Prism-RAG that does not answer is a warning's
-/// silence in a draft and an error at publication. Until the context compiler, no template is sent.</summary>
+/// silence in a draft and an error at publication. With the context compiler (T10.3) the layer's own templates are sent, named after its design.</summary>
 public sealed class PassSevenTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -113,5 +113,26 @@ public sealed class PassSevenTests
 
         (await new ContextPassSeven(plane, new OneTemplate()).PrepareAsync(Ana, flow, PublicationStage.Publish, Ct)).Should().BeNull();
         await plane.DidNotReceiveWithAnyArgs().GetCatalogueAsync(default!, default!, default);
+    }
+
+    [Fact]
+    public async Task With_the_context_compiler_the_layers_templates_go_named_after_its_design_and_findings_land_on_their_nodes()
+    {
+        var plane = Plane();
+        IReadOnlyList<TemplateDocument>? sent = null;
+        plane.ValidateTemplatesAsync(Arg.Any<Principal>(), "main", Arg.Do<IReadOnlyList<TemplateDocument>>(t => sent = t), Arg.Any<CancellationToken>()).Returns(
+            [new Finding("TPL-210", FindingSeverity.Error, null, "/templates/0/stages/chunk/chunker", "context.template.finding")
+            {
+                Arguments = new Dictionary<string, string> { ["template"] = "help-ds", ["message"] = "No chunker 'semantic'." },
+            }]);
+        IContextLayerCheck check = new ContextPassSeven(plane, new ContextCompiler());
+
+        check.Installed.Should().BeTrue();
+        var findings = await check.CheckAsync(Ana, Layer(), "help", Nodes, PublicationStage.Draft, Ct);
+
+        sent!.Select(t => (t.Kind, t.Name)).Should().Equal(("ingestion", "help-ds"), ("retrieval", "help-s"));
+        findings.Should().ContainSingle().Which.Should().Match<Finding>(f => f.Code == "CNV-701" && f.NodeId == "c" && f.Pointer == "/nodes/2/config/chunker" && f.Severity == FindingSeverity.Warning);
+        (await new ContextPassSeven(plane, new ContextCompiler()).ValidateAsync(Ana, Layer(), Nodes, PublicationStage.Publish, Ct)).Should().ContainSingle().Which.Severity.Should().Be(FindingSeverity.Error);
+        sent!.Select(t => t.Name).Should().Equal(["layer-ds", "layer-s"], "without a design, templates are named after the layer");
     }
 }

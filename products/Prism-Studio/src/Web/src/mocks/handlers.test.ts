@@ -72,10 +72,10 @@ describe('the mock server', () => {
 
   it('says which package serves a route it has no behaviour for', async () => {
     // Every action route has a behaviour by now; the answer a route without one would get is checked as it is made.
-    const answer = noBehaviour({ method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:sample', servedBy: 'T10.3' });
+    const answer = noBehaviour({ method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate', servedBy: 'T10.4' });
     expect(answer.status).toBe(501);
     const body = await answer.json() as { code: string; title: string };
     expect(body.code).toBe('studio.plane.unsupported');
-    expect(body.title).toContain('T10.3');
+    expect(body.title).toContain('T10.4');
   });
 });

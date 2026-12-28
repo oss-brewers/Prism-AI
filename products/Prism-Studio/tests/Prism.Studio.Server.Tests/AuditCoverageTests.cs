@@ -199,6 +199,8 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         ["DELETE /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}"] = ("studio.design.deleted", null),
         ["PUT /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft"] = (null, "a draft's save, kept in its history; what is published is recorded"),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:validate"] = (null, "a check, whose findings are kept beside the draft"),
+        ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:sample"] = (null, "a trial of a context layer's draft on a sample in Prism-RAG, which keeps nothing of it; it changes nothing of the workspace"),
+        ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:try-retrieval"] = (null, "a trial of a context layer's draft on a question in Prism-RAG, which keeps nothing of it; it changes nothing of the workspace"),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:lock"] = (null, "a lock of editing, told to the draft's events"),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:unlock"] = (null, "a lock of editing, told to the draft's events"),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish"] = ("studio.design.published", null),
@@ -210,8 +212,6 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         ["POST /api/v1/workspaces/{workspace}/package:import"] = ("studio.solution.imported", null),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:export-workflow"] = ("studio.design.exported", null),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:run"] = (null, "a test publication that expires and a test run, which Prism-Agents records with the mode test"),
-        ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:sample"] = (null, "a trial of the draft's template on a sample, through Prism-RAG's test; nothing of Studio changes"),
-        ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:try-retrieval"] = (null, "a trial of the draft's retrieval template on a question; nothing of Studio changes"),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/nodes/{node}:run"] = (null, "a node run alone, from T7: refused until then"),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number:int}:restore"] = (null, "a draft's save, kept in its history; what is published is recorded"),
     };

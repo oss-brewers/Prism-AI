@@ -1,0 +1,119 @@
+{
+  "name": "context-route-scope",
+  "description": "A route's rule reads the document as item, its own scope (T10.3); a stage does not have it.",
+  "capabilities": [
+    "context",
+    "sandbox"
+  ],
+  "document": {
+    "schemaVersion": "2.0",
+    "kind": "context",
+    "settings": {},
+    "variables": {
+      "conversation": [],
+      "environment": []
+    },
+    "nodes": [
+      {
+        "id": "ds",
+        "type": "dataset",
+        "config": {
+          "dataset": "handbook"
+        }
+      },
+      {
+        "id": "r1",
+        "type": "route",
+        "config": {
+          "match": {
+            "all": [
+              {
+                "left": "{{item.mediaType}}",
+                "operator": "equals",
+                "right": "application/pdf"
+              },
+              {
+                "left": "{{item.metadata.region}}",
+                "operator": "equals",
+                "right": "uk"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "p",
+        "type": "parse"
+      },
+      {
+        "id": "c",
+        "type": "chunk"
+      },
+      {
+        "id": "i",
+        "type": "index"
+      },
+      {
+        "id": "r2",
+        "type": "route"
+      },
+      {
+        "id": "p2",
+        "type": "parse",
+        "config": {
+          "plugin": "{{item.name}}"
+        }
+      },
+      {
+        "id": "c2",
+        "type": "chunk"
+      },
+      {
+        "id": "i2",
+        "type": "index"
+      }
+    ],
+    "edges": [
+      {
+        "from": "ds",
+        "to": "r1"
+      },
+      {
+        "from": "r1",
+        "to": "p"
+      },
+      {
+        "from": "p",
+        "to": "c"
+      },
+      {
+        "from": "c",
+        "to": "i"
+      },
+      {
+        "from": "ds",
+        "to": "r2"
+      },
+      {
+        "from": "r2",
+        "to": "p2"
+      },
+      {
+        "from": "p2",
+        "to": "c2"
+      },
+      {
+        "from": "c2",
+        "to": "i2"
+      }
+    ],
+    "layout": {}
+  },
+  "expected": [
+    {
+      "code": "CNV-411",
+      "nodeId": "p2",
+      "pointer": "/nodes/6/config/plugin"
+    }
+  ]
+}

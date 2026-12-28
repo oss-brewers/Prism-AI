@@ -520,7 +520,9 @@ internal sealed class StageOrderRule() : CanvasRule("CNV-231", 2, FindingSeverit
     }
 }
 
-/// <summary>CNV-232: of a dataset's routes, exactly one has no condition, and it is the last.</summary>
+/// <summary>CNV-232: of a dataset's routes, exactly one has no condition, and it is the last in the order the compiler tries them, their node ids
+/// (T10.3). A condition is a rule (<c>match</c>) or a template's own match kept under <c>extra</c>; a route that uses an existing template has that
+/// template's match, which the canvas does not judge.</summary>
 internal sealed class LastRouteRule() : CanvasRule("CNV-232", 2, FindingSeverity.Error, false, CanvasKind.Context)
 {
     public override void Check(RuleContext context)
@@ -532,23 +534,32 @@ internal sealed class LastRouteRule() : CanvasRule("CNV-232", 2, FindingSeverity
                 .Select(e => document.Nodes.FirstOrDefault(n => n.Id == e.To))
                 .OfType<CanvasNode>()
                 .Where(n => Structure.Hint(context.DescriptorOf(n), "route") == "true")
+                .DistinctBy(n => n.Id)
+                .OrderBy(n => n.Id, StringComparer.Ordinal)
                 .ToList();
             if (routes.Count == 0)
             {
                 continue;
             }
 
-            var open = routes.Where(r => !(r.Config.ValueKind == JsonValueKind.Object && r.Config.TryGetProperty("match", out var m) && m.ValueKind == JsonValueKind.Object)).ToList();
-            if (open.Count != 1)
+            var open = routes.Where(r => !Conditional(r) && !Member(r.Config, "template", JsonValueKind.String)).ToList();
+            if (open.Count > 1 || (open.Count == 0 && !routes.Any(r => Member(r.Config, "template", JsonValueKind.String))))
             {
                 context.Add(dataset.Id, Structure.NodePointer(string.Empty, document.Graph, dataset.Id), ("open", open.Count.ToString(CultureInfo.InvariantCulture)));
             }
-            else if (open[0] != routes[^1])
+            else if (open.Count == 1 && open[0] != routes[^1])
             {
                 context.Add(open[0].Id, Structure.NodePointer(string.Empty, document.Graph, open[0].Id));
             }
         }
     }
+
+    private static bool Conditional(CanvasNode route) =>
+        Member(route.Config, "match", JsonValueKind.Object)
+        || (route.Config.ValueKind == JsonValueKind.Object && route.Config.TryGetProperty("extra", out var extra) && Member(extra, "match", JsonValueKind.Object));
+
+    private static bool Member(JsonElement config, string name, JsonValueKind kind) =>
+        config.ValueKind == JsonValueKind.Object && config.TryGetProperty(name, out var value) && value.ValueKind == kind;
 }
 
 /// <summary>CNV-233: a context layer has a dataset, and every route starts at one.</summary>
@@ -569,6 +580,32 @@ internal sealed class DatasetRule() : CanvasRule("CNV-233", 2, FindingSeverity.E
             if (!graph.Predecessors(route.Id).Any(p => document.Nodes.FirstOrDefault(n => n.Id == p) is { } source && Hint(source, "source") == "true"))
             {
                 context.Add(route.Id, Structure.NodePointer(string.Empty, document.Graph, route.Id));
+            }
+        }
+    }
+}
+
+/// <summary>CNV-234: a route's rule says only what a template's <c>match</c> can (T10.3): the media type equal to one or in a list, the path matching a
+/// glob's pattern, and metadata conditions by the operators of Prism-RAG's filter, under the rule's <c>all</c> or one group of <c>any</c>. Each other
+/// part, which the compiler would leave out of the template and so take more documents than drawn, is reported where it is.</summary>
+internal sealed class RouteRuleRule() : CanvasRule("CNV-234", 2, FindingSeverity.Error, false, CanvasKind.Context)
+{
+    public override void Check(RuleContext context)
+    {
+        var document = context.Document;
+        foreach (var route in document.Nodes.Where(n => Structure.Hint(context.DescriptorOf(n), "route") == "true"))
+        {
+            if (route.Config.ValueKind != JsonValueKind.Object || !route.Config.TryGetProperty("match", out var rule) || rule.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            var unexpressed = new List<string>();
+            _ = Compilation.ContextCompiler.Builder.Match(rule, unexpressed);
+            var at = Structure.NodePointer(string.Empty, document.Graph, route.Id) + "/config/match";
+            foreach (var pointer in unexpressed)
+            {
+                context.Add(route.Id, at + pointer);
             }
         }
     }

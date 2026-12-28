@@ -52,8 +52,10 @@ public sealed record ResolutionResult(ResolvedReferences References, Pins Pins);
 public sealed record Unresolved(string Kind, string Name, string Reason, string Pointer);
 
 /// <summary>Resolves what a document names (T6.4; L04, section 8). It walks every field whose schema has <c>x-accepts</c>, looks each value up once,
-/// and answers the values a compiler reads with the pins a version records; or the names that did not resolve, each with why. A context layer resolves
-/// to nothing until T10.3: a document that names one is <c>studio.context.not_installed</c>.</summary>
+/// and answers the values a compiler reads with the pins a version records; or the names that did not resolve, each with why. A skill comes with the
+/// files of its version, which a context layer sends to Prism-RAG (T10.3); a skill of Prism-RAG's own that a context layer names is not looked up
+/// (<see cref="AcceptedValues"/>). A context layer named as a reference resolves to nothing until T10.4: a document that names one is
+/// <c>studio.context.not_installed</c>.</summary>
 public sealed class ReferenceResolver(IDesignReader designs, ICatalogueReader catalogue, IWorkspaceContext workspace, IEnumerable<IModelPlane> models)
 {
     private readonly IDesignReader _designs = designs;
@@ -135,6 +137,7 @@ public sealed class ReferenceResolver(IDesignReader designs, ICatalogueReader ca
         private readonly Dictionary<string, ToolPlan> _tools = new(StringComparer.Ordinal);
         private readonly Dictionary<string, ResolvedMcpServer> _mcp = new(StringComparer.Ordinal);
         private readonly Dictionary<string, SkillPlan> _skills = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, IReadOnlyList<SkillFile>> _skillFiles = new(StringComparer.Ordinal);
         private readonly HashSet<string> _scripted = new(StringComparer.Ordinal);
         private readonly Dictionary<string, ResolvedPrompt> _prompts = new(StringComparer.Ordinal);
         private readonly Dictionary<string, GuardrailPlan> _guardrails = new(StringComparer.Ordinal);
@@ -169,6 +172,7 @@ public sealed class ReferenceResolver(IDesignReader designs, ICatalogueReader ca
                 Tools = _tools.ToFrozenDictionary(StringComparer.Ordinal),
                 McpServers = _mcp.ToFrozenDictionary(StringComparer.Ordinal),
                 Skills = _skills.ToFrozenDictionary(StringComparer.Ordinal),
+                SkillFiles = _skillFiles.ToFrozenDictionary(StringComparer.Ordinal),
                 SkillsWithScripts = _scripted.ToFrozenSet(StringComparer.Ordinal),
                 Prompts = _prompts.ToFrozenDictionary(StringComparer.Ordinal),
                 Guardrails = _guardrails.ToFrozenDictionary(StringComparer.Ordinal),
@@ -225,6 +229,7 @@ public sealed class ReferenceResolver(IDesignReader designs, ICatalogueReader ca
                     return Keep(await owner._catalogue.FindSkillAsync(name, null, ct), skill =>
                     {
                         _skills[name] = skill.Plan;
+                        _skillFiles[name] = skill.Files;
                         if (skill.HasScripts)
                         {
                             _scripted.Add(name);

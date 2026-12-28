@@ -13,7 +13,7 @@ public sealed partial class RuleCatalogueTests
     [Fact]
     public void Every_code_of_l03_is_in_the_catalogue_once_with_its_pass()
     {
-        string[] codes = [.. Range(101, 107), .. Range(201, 212), "CNV-220", "CNV-221", .. Range(230, 233), .. Range(301, 306), .. Range(401, 411), .. Range(501, 511), .. Range(601, 608), .. Range(701, 703)];
+        string[] codes = [.. Range(101, 107), .. Range(201, 212), "CNV-220", "CNV-221", .. Range(230, 234), .. Range(301, 306), .. Range(401, 411), .. Range(501, 511), .. Range(601, 608), .. Range(701, 703)];
 
         RuleCatalogue.All.Select(r => r.Code).Should().Equal(codes);
         RuleCatalogue.All.Should().AllSatisfy(r => r.Pass.Should().Be(r.Code[4] - '0'));
@@ -23,6 +23,7 @@ public sealed partial class RuleCatalogueTests
         RuleCatalogue.Find("CNV-606")!.Severity.Should().Be(FindingSeverity.Info);
         RuleCatalogue.Find("CNV-210")!.Kinds.Should().Equal(CanvasKind.Agent);
         RuleCatalogue.Find("CNV-701")!.Kinds.Should().Equal(CanvasKind.Context);
+        RuleCatalogue.Find("CNV-234")!.Kinds.Should().Equal(CanvasKind.Context);
 
         static IEnumerable<string> Range(int from, int to) => Enumerable.Range(from, to - from + 1).Select(n => $"CNV-{n}");
     }

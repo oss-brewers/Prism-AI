@@ -17,7 +17,11 @@ public sealed record McpServerEntry(string Slug, string AcceptedHash, string Cur
 /// <summary>A skill at a version.</summary>
 /// <param name="Plan">What the agent plan names.</param>
 /// <param name="HasScripts">Whether the skill carries scripts, which need a sandbox (<c>CNV-507</c>).</param>
-public sealed record SkillEntry(SkillPlan Plan, bool HasScripts);
+public sealed record SkillEntry(SkillPlan Plan, bool HasScripts)
+{
+    /// <summary>The version's files, in path order: what a context layer sends to Prism-RAG with the skill (T10.3).</summary>
+    public IReadOnlyList<SkillFile> Files { get; init; } = [];
+}
 
 /// <summary>A prompt at a version.</summary>
 /// <param name="Slug">Its slug.</param>

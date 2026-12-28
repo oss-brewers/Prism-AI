@@ -1,0 +1,31 @@
+[
+  {
+    "template": "prism.rag/1.0",
+    "kind": "ingestion",
+    "name": "context-handbook-r1",
+    "stages": {
+      "parse": {
+        "parser": "default"
+      },
+      "chunk": {
+        "chunker": "token"
+      },
+      "embed": {},
+      "index": {}
+    }
+  },
+  {
+    "template": "prism.rag/1.0",
+    "kind": "retrieval",
+    "name": "context-handbook-s",
+    "strategy": "hybrid",
+    "settings": {
+      "topN": 8
+    },
+    "answer": {
+      "citations": {
+        "markers": true
+      }
+    }
+  }
+]

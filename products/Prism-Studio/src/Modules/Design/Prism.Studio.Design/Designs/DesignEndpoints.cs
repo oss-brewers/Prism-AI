@@ -86,6 +86,11 @@ public sealed class DesignEndpoints : IEndpointModule
     // The sample: the form's file, within the size the client allows, and the node of the route to try, when the form names one.
     private static async Task<IResult> SampleAsync(ContextTrials trials, string solution, string design, HttpRequest request, CancellationToken ct)
     {
+        if (!trials.Installed)
+        {
+            return ContextTrials.NotInstalled.ToProblem();
+        }
+
         if (request.ContentLength > ContextTrials.MaxSampleBytes)
         {
             return new Error("studio.validation", $"A sample is at most {ContextTrials.MaxSampleBytes} bytes.", ErrorKind.TooLarge).ToProblem();

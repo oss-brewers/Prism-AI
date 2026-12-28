@@ -642,6 +642,15 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
       { nodeId: 'index', stage: '7', label: 'Index', summary: '12 chunks indexed', items: ['keyword and vector index'] },
     ] });
   },
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:try-retrieval': async (request) => {
+    const { question, node, compare } = await body(request) as { question?: string; node?: string; compare?: string };
+    if (!question?.trim()) return problem('studio.validation', 'Ask a question.');
+    const trial = (nodeId: string) => ({ nodeId, template: `layer-${nodeId}`, steps: [
+      { stage: 'retrieve', status: 'succeeded', output: { chunks: [{ text: 'Refunds are issued within 14 days…' }] }, durationMs: 42 },
+      { stage: 'answer', status: 'succeeded', output: { text: 'Within 14 days.' }, durationMs: 380 },
+    ] });
+    return HttpResponse.json({ question, trials: [trial(node ?? 'strategy'), ...(compare ? [trial(compare)] : [])] });
+  },
   // Operate (design 12, section 6.11)
   'GET /api/v1/workspaces/{workspace}/usage': (_r, p, url) => {
     const days = new Map<string, { cost: number | null; inputTokens: number; outputTokens: number; unpricedCalls: number }>();
@@ -1294,6 +1303,19 @@ for (const served of servedByT11_6) {
   const [method, path] = served.split(' ') as [Method, string];
   const resolver = special[served] ?? generic;
   const route = { method, path, servedBy: 'T11.6' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
+// T10.3 serves a context layer's trials: a sample through its draft and a question through its retrieval templates; the mock keeps answering them in
+// mock mode, as it did while the sample was pending.
+const servedByT10_3 = [
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:sample',
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:try-retrieval',
+] as const;
+for (const served of servedByT10_3) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy: 'T10.3' } as unknown as PendingRoute;
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 

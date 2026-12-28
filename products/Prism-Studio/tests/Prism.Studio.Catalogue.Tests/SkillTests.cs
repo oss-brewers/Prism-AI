@@ -189,8 +189,14 @@ public sealed class SkillImportTests(PostgreSqlFixture postgres)
         var latest = await reader.FindSkillAsync("refund-rules", null, Ct);
         var older = await reader.FindSkillAsync("refund-rules", 1, Ct);
 
-        latest.Value!.Should().Be(new SkillEntry(new SkillPlan("refund-rules", second.Version) { Description = "Works out a refund from the rules of the shop." }, HasScripts: true));
+        latest.Value!.Plan.Should().Be(new SkillPlan("refund-rules", second.Version) { Description = "Works out a refund from the rules of the shop." });
+        latest.Value.HasScripts.Should().BeTrue();
+        latest.Value.Files.Should().NotBeEmpty("a context layer sends a skill's files to Prism-RAG with it (T10.3)");
+        latest.Value.Files.Select(f => f.Path).Should().BeInAscendingOrder(StringComparer.Ordinal);
+        latest.Value.Files.Should().AllSatisfy(f => f.Hash.Should().HaveLength(64));
+        latest.Value.Files.Should().Contain(f => f.Role == "script");
         older.Value!.Plan.Version.Should().Be(first.Version);
+        older.Value.Files.Should().NotContain(f => f.Role == "script");
         older.Value.HasScripts.Should().BeFalse();
         (await reader.FindSkillAsync("nothing", null, Ct)).State.Should().Be(LookupState.Missing);
         using (CatalogueRig.As(WorkspaceRole.Viewer))

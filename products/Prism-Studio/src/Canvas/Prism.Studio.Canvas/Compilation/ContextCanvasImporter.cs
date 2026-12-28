@@ -93,6 +93,7 @@ public static class ContextCanvasImporter
         private readonly HashSet<string> _ids = new(StringComparer.Ordinal);
         private readonly Dictionary<string, (TemplateDocument Template, JsonObject Body)> _byName = new(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _drawn = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> _useIds = new(StringComparer.Ordinal);
 
         public CanvasDocument Draw()
         {
@@ -127,7 +128,7 @@ public static class ContextCanvasImporter
                 _drawn["compilation/" + BaseName(template.Name)] = Compilation(template, Id(template.Name, "compile")).Id;
             }
 
-            // Routes: their ids sort in the order every dataset tries them, those with a condition first, so that the compiler pins them so.
+            // Routes: their ids sort in the order every dataset tries them, so that the compiler pins them so.
             var ingestion = Ordered("ingestion").ToList();
             var routeIds = RouteIds(ingestion);
             foreach (var template in ingestion)
@@ -230,18 +231,39 @@ public static class ContextCanvasImporter
                 derived[template.Name] = id;
             }
 
-            // A dataset tries its conditional routes in id order: when the ids do not sort as the pins have them, number them.
+            // A dataset tries its routes in the order of their ids, as the compiler does and CNV-232 judges: when the ids do not sort as the pins have
+            // them, the routes (those of templates the layer does not draw too) are numbered in the pins' order.
+            string? Drawn(string reference) => ingestion.FirstOrDefault(i => BaseName(i.Name) == BaseName(reference))?.Name;
+            string IdOf(string reference) => Drawn(reference) is { } name ? derived[name] : Slug("use-" + reference, "route");
             var inOrder = input.Pins.All(pin =>
             {
-                var ids = pin.Templates.Select(t => ingestion.FirstOrDefault(i => BaseName(i.Name) == BaseName(t)))
-                    .OfType<TemplateDocument>().Where(t => HasMatch(t)).Select(t => derived[t.Name]).ToList();
+                var ids = pin.Templates.Select(IdOf).ToList();
                 return ids.SequenceEqual(ids.Order(StringComparer.Ordinal));
             });
-            var number = 0;
-            var ordered = inOrder ? derived : input.Pins.SelectMany(p => p.Templates).Select(BaseName).Distinct(StringComparer.Ordinal)
-                .Select(n => ingestion.FirstOrDefault(i => BaseName(i.Name) == n)).OfType<TemplateDocument>()
-                .Concat(ingestion).DistinctBy(t => t.Name)
-                .ToDictionary(t => t.Name, t => string.Create(CultureInfo.InvariantCulture, $"r{++number:000}-{derived[t.Name]}"), StringComparer.Ordinal);
+            var ordered = derived;
+            if (!inOrder)
+            {
+                var number = 0;
+                string Numbered(string id) => string.Create(CultureInfo.InvariantCulture, $"r{++number:000}-{id}");
+                ordered = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (var reference in input.Pins.SelectMany(p => p.Templates).Distinct(StringComparer.Ordinal))
+                {
+                    if (Drawn(reference) is { } name)
+                    {
+                        ordered.TryAdd(name, Numbered(derived[name]));
+                    }
+                    else
+                    {
+                        _useIds.TryAdd(reference, Numbered(IdOf(reference)));
+                    }
+                }
+
+                foreach (var template in ingestion.Where(t => !ordered.ContainsKey(t.Name)))
+                {
+                    ordered[template.Name] = Numbered(derived[template.Name]);
+                }
+            }
+
             foreach (var id in ordered.Values)
             {
                 _ids.Add(id);
@@ -249,8 +271,6 @@ public static class ContextCanvasImporter
 
             return ordered;
         }
-
-        private bool HasMatch(TemplateDocument template) => _byName["ingestion/" + BaseName(template.Name)].Body["match"] is JsonObject;
 
         // ---- nodes ----
 
@@ -641,7 +661,7 @@ public static class ContextCanvasImporter
                     else
                     {
                         // A template the layer does not draw: a route that uses it as it is.
-                        var routeId = Unique(Slug("use-" + reference, "route"));
+                        var routeId = Unique(_useIds.GetValueOrDefault(reference) ?? Slug("use-" + reference, "route"));
                         Add(routeId, "route", new JsonObject { ["template"] = reference });
                         Edge(id, routeId);
                     }
@@ -708,7 +728,7 @@ public static class ContextCanvasImporter
 
             if (match["path"] is JsonValue path && path.TryGetValue<string>(out var glob))
             {
-                all.Add(new JsonObject { ["left"] = ContextCompiler.Path, ["operator"] = "matches", ["right"] = glob });
+                all.Add(new JsonObject { ["left"] = ContextCompiler.Path, ["operator"] = "matches", ["right"] = TemplateForm.GlobPattern(glob), ["ignoreCase"] = true });
             }
 
             if (match["metadata"] is JsonObject metadata)
@@ -732,7 +752,7 @@ public static class ContextCanvasImporter
             foreach (var item in (list as JsonArray ?? []).OfType<JsonObject>())
             {
                 if (item["key"] is JsonValue k && k.TryGetValue<string>(out var key) && item["operator"] is JsonValue o && o.TryGetValue<string>(out var op)
-                    && ContextCompiler.Operators.FirstOrDefault(p => p.Value == op).Key is { } rule && !key.Contains('}', StringComparison.Ordinal))
+                    && ContextCompiler.Operators.FirstOrDefault(p => p.Value == op).Key is { } rule && key.Length > 0 && !key.Contains('}', StringComparison.Ordinal))
                 {
                     var leaf = new JsonObject { ["left"] = ContextCompiler.MetadataPrefix + key + "}}", ["operator"] = rule };
                     if (item["value"] is { } value)

@@ -31,7 +31,7 @@ public sealed record ContextCompilation(ContextPlan Plan, IReadOnlyList<Template
 /// </list>
 /// <para>A node that makes a template may name it (<c>config.name</c>), and may hold, under <c>config.extra</c>, members the canvas has no field
 /// for, merged over its template last: the importer puts there what of a template it could not draw, so that any template is drawn back.
-/// Routes are tried in the order of their node ids, those with a condition before the one without. The functions of a stage or an extraction are
+/// Routes are tried in the order of their node ids, as <c>CNV-232</c> judges which is last. The functions of a stage or an extraction are
 /// in the order of their node ids. Templates are sent extraction first, then compilation, ingestion and retrieval, each in node id order.</para>
 /// </remarks>
 public sealed class ContextCompiler : IDesignCompiler, IContextTemplateCompiler
@@ -121,6 +121,14 @@ public sealed class ContextCompiler : IDesignCompiler, IContextTemplateCompiler
         return index + 1;
     }
 
+    /// <summary>True for a skill a context layer names that is Prism-RAG's own, not one of Studio's catalogue: a reference with <c>/</c> or <c>@</c>, such
+    /// as <c>builtin/claims</c>. It is written into the template as it is, and neither resolved nor packaged.</summary>
+    public static bool IsPrismRagSkill(string skill)
+    {
+        ArgumentNullException.ThrowIfNull(skill);
+        return skill.Contains('/', StringComparison.Ordinal) || skill.Contains('@', StringComparison.Ordinal);
+    }
+
     /// <summary>The fields of a <c>strategy</c> node that are not a strategy's settings.</summary>
     internal static IReadOnlySet<string> StrategyFields { get; } = new HashSet<string>(StringComparer.Ordinal) { "strategy", "datasets", "topK", "settings", "name", "extra" };
 
@@ -190,7 +198,7 @@ public sealed class ContextCompiler : IDesignCompiler, IContextTemplateCompiler
                     routes = [dataset];
                 }
 
-                foreach (var route in routes.OrderBy(r => r.Type == "route" && !HasMatch(r)).ThenBy(r => r.Id, StringComparer.Ordinal))
+                foreach (var route in routes.OrderBy(r => r.Id, StringComparer.Ordinal))
                 {
                     if (route.Type == "route" && Text(route.Config, "template") is { } existing)
                     {
@@ -243,12 +251,6 @@ public sealed class ContextCompiler : IDesignCompiler, IContextTemplateCompiler
             Text(node.Config, "name") is { Length: > 0 } name ? name
             : node.Config.ValueKind == JsonValueKind.Object && node.Config.TryGetProperty("extra", out var extra) && Text(extra, "name") is { Length: > 0 } named ? named
             : TemplateForm.Name(_design, node.Id);
-
-        // A route with a condition: its rule, or a match it holds as it is.
-        private static bool HasMatch(CanvasNode route) =>
-            route.Config.ValueKind == JsonValueKind.Object
-            && ((route.Config.TryGetProperty("match", out var m) && m.ValueKind == JsonValueKind.Object)
-                || (route.Config.TryGetProperty("extra", out var extra) && extra.ValueKind == JsonValueKind.Object && extra.TryGetProperty("match", out var e) && e.ValueKind == JsonValueKind.Object));
 
         // ---- ingestion ----
 
@@ -341,38 +343,49 @@ public sealed class ContextCompiler : IDesignCompiler, IContextTemplateCompiler
             return (new TemplateDocument("ingestion", TemplateName(route), Element(body)), origins);
         }
 
-        /// <summary>A route's rule as the <c>match</c> of a template: <c>{{item.mediaType}}</c> equal to or in a list gives <c>mediaTypes</c>,
-        /// <c>{{item.path}}</c> matching a glob gives <c>path</c>, and <c>{{item.metadata.&lt;key&gt;}}</c> a metadata condition, in <c>all</c> when
-        /// it is in the rule's <c>all</c> and in <c>any</c> when it is in a group of <c>any</c> there. What else the rule holds is not drawn from a
-        /// template and is left out.</summary>
-        internal static JsonObject Match(JsonElement rule)
+        /// <summary>A route's rule as the <c>match</c> of a template, leaving out what a <c>match</c> cannot say (<c>CNV-234</c>
+        /// reports it).</summary>
+        internal static JsonObject Match(JsonElement rule) => Match(rule, []);
+
+        /// <summary>A route's rule as the <c>match</c> of a template: <c>{{item.mediaType}}</c> equal to a text or in a list of texts gives
+        /// <c>mediaTypes</c>, <c>{{item.path}}</c> matching the pattern of a glob gives <c>path</c>, and <c>{{item.metadata.&lt;key&gt;}}</c> a
+        /// metadata condition, in <c>all</c> when the rule's <c>all</c> holds it and in <c>any</c> when one group of <c>any</c> there does (or the
+        /// rule is that group). Each part of the rule a <c>match</c> cannot say (another value, operator or nesting, a second media type or path
+        /// condition, one of them under <c>any</c>, a second group of <c>any</c>) is left out, and its pointer in the rule added to
+        /// <paramref name="unexpressed"/>.</summary>
+        internal static JsonObject Match(JsonElement rule, List<string> unexpressed)
         {
             var match = new JsonObject();
             var types = new JsonArray();
             var all = new JsonArray();
             var any = new JsonArray();
-            void Leaf(JsonElement leaf, JsonArray conditions)
+            var typed = false;
+            void Leaf(JsonElement leaf, string at, bool inAny)
             {
                 var left = Text(leaf, "left");
                 var op = Text(leaf, "operator");
                 leaf.TryGetProperty("right", out var right);
-                if (left == MediaType && op == "equals" && right.ValueKind == JsonValueKind.String)
+                if (!inAny && !typed && left == MediaType && op == "equals" && right.ValueKind == JsonValueKind.String)
                 {
+                    typed = true;
                     types.Add(right.GetString());
                 }
-                else if (left == MediaType && op == "in" && right.ValueKind == JsonValueKind.Array)
+                else if (!inAny && !typed && left == MediaType && op == "in" && right.ValueKind == JsonValueKind.Array && right.GetArrayLength() > 0
+                         && right.EnumerateArray().All(t => t.ValueKind == JsonValueKind.String))
                 {
-                    foreach (var type in right.EnumerateArray().Where(t => t.ValueKind == JsonValueKind.String))
+                    typed = true;
+                    foreach (var type in right.EnumerateArray())
                     {
                         types.Add(type.GetString());
                     }
                 }
-                else if (left == Path && op == "matches" && right.ValueKind == JsonValueKind.String)
+                else if (!inAny && !match.ContainsKey("path") && left == Path && op == "matches" && right.ValueKind == JsonValueKind.String
+                         && TemplateForm.GlobOf(right.GetString()!) is { } glob)
                 {
-                    match["path"] = right.GetString();
+                    match["path"] = glob;
                 }
                 else if (left is not null && left.StartsWith(MetadataPrefix, StringComparison.Ordinal) && left.EndsWith("}}", StringComparison.Ordinal)
-                         && op is not null && Operators.TryGetValue(op, out var filter))
+                         && left.Length > MetadataPrefix.Length + 2 && op is not null && Operators.TryGetValue(op, out var filter))
                 {
                     var condition = new JsonObject { ["key"] = left[MetadataPrefix.Length..^2], ["operator"] = filter };
                     if (right.ValueKind != JsonValueKind.Undefined)
@@ -380,40 +393,72 @@ public sealed class ContextCompiler : IDesignCompiler, IContextTemplateCompiler
                         condition["value"] = JsonNode.Parse(right.GetRawText());
                     }
 
-                    conditions.Add(condition);
+                    (inAny ? any : all).Add(condition);
+                }
+                else
+                {
+                    unexpressed.Add(at);
                 }
             }
 
-            var top = rule.TryGetProperty("all", out var a) && a.ValueKind == JsonValueKind.Array ? a
-                : rule.TryGetProperty("any", out var o) && o.ValueKind == JsonValueKind.Array && o.GetArrayLength() == 1 ? o
-                : default;
-            if (top.ValueKind == JsonValueKind.Array)
+            static bool IsLeaf(JsonElement item) => item.ValueKind == JsonValueKind.Object && !item.TryGetProperty("all", out _) && !item.TryGetProperty("any", out _);
+            void Group(JsonElement items, string at, bool inAny)
             {
-                foreach (var item in top.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.Object))
+                foreach (var (item, i) in items.EnumerateArray().Select((item, i) => (item, i)))
                 {
-                    if (item.TryGetProperty("any", out var group) && group.ValueKind == JsonValueKind.Array)
+                    var here = at + "/" + i.ToString(CultureInfo.InvariantCulture);
+                    if (IsLeaf(item))
                     {
-                        foreach (var leaf in group.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.Object))
-                        {
-                            Leaf(leaf, any);
-                        }
-                    }
-                    else if (item.TryGetProperty("all", out var nested) && nested.ValueKind == JsonValueKind.Array)
-                    {
-                        foreach (var leaf in nested.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.Object))
-                        {
-                            Leaf(leaf, all);
-                        }
+                        Leaf(item, here, inAny);
                     }
                     else
                     {
-                        Leaf(item, all);
+                        unexpressed.Add(here);
                     }
                 }
             }
-            else if (rule.TryGetProperty("left", out _))
+
+            if (rule.ValueKind != JsonValueKind.Object)
             {
-                Leaf(rule, all);
+                unexpressed.Add(string.Empty);
+            }
+            else if (rule.TryGetProperty("all", out var top) && top.ValueKind == JsonValueKind.Array)
+            {
+                var grouped = false;
+                foreach (var (item, i) in top.EnumerateArray().Select((item, i) => (item, i)))
+                {
+                    var here = "/all/" + i.ToString(CultureInfo.InvariantCulture);
+                    if (IsLeaf(item))
+                    {
+                        Leaf(item, here, inAny: false);
+                    }
+                    else if (item.ValueKind == JsonValueKind.Object && item.TryGetProperty("all", out var nested) && nested.ValueKind == JsonValueKind.Array)
+                    {
+                        Group(nested, here + "/all", inAny: false);
+                    }
+                    else if (!grouped && item.ValueKind == JsonValueKind.Object && item.TryGetProperty("any", out var group) && group.ValueKind == JsonValueKind.Array)
+                    {
+                        grouped = true;
+                        Group(group, here + "/any", inAny: true);
+                    }
+                    else
+                    {
+                        unexpressed.Add(here);
+                    }
+                }
+            }
+            else if (rule.TryGetProperty("any", out var either) && either.ValueKind == JsonValueKind.Array)
+            {
+                // One condition under any is that condition; more are a metadata group of any.
+                Group(either, "/any", inAny: either.GetArrayLength() > 1);
+            }
+            else if (IsLeaf(rule) && rule.TryGetProperty("left", out _))
+            {
+                Leaf(rule, string.Empty, inAny: false);
+            }
+            else
+            {
+                unexpressed.Add(string.Empty);
             }
 
             if (types.Count > 0)
@@ -587,7 +632,7 @@ public sealed class ContextCompiler : IDesignCompiler, IContextTemplateCompiler
         /// Prism-RAG's own (one with <c>/</c> or <c>@</c>) as written; a catalogue skill unpinned when there is no resolution (pass 7).</summary>
         private string Skill(string skill)
         {
-            if (IsPrismRagReference(skill) || _references is null)
+            if (IsPrismRagSkill(skill) || _references is null)
             {
                 return skill;
             }
@@ -596,8 +641,6 @@ public sealed class ContextCompiler : IDesignCompiler, IContextTemplateCompiler
             return pinned.Version.Length == 64 && pinned.Version.All(char.IsAsciiHexDigitLower) ? $"{skill}@sha256:{pinned.Version}" : $"{skill}@{pinned.Version}";
         }
 
-        internal static bool IsPrismRagReference(string skill) => skill.Contains('/', StringComparison.Ordinal) || skill.Contains('@', StringComparison.Ordinal);
-
         private List<SkillPackage> Skills()
         {
             if (_references is null)
@@ -605,7 +648,7 @@ public sealed class ContextCompiler : IDesignCompiler, IContextTemplateCompiler
                 return [];
             }
 
-            return Of("extract").Select(n => Text(n.Config, "skill")).OfType<string>().Where(s => !IsPrismRagReference(s)).Distinct(StringComparer.Ordinal)
+            return Of("extract").Select(n => Text(n.Config, "skill")).OfType<string>().Where(s => !IsPrismRagSkill(s)).Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal)
                 .Select(s =>
                 {
