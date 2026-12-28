@@ -28,7 +28,7 @@ public sealed class PublicationTelemetryTests(PostgreSqlFixture postgres) : IDis
     {
         _listener = new ActivityListener
         {
-            ShouldListenTo = source => source.Name == "Prism.Studio.Publishing",
+            ShouldListenTo = source => source.Name is "Prism.Studio.Publishing" or "Prism.Studio.Design",
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
             ActivityStopped = span => _spans.Enqueue(span),
         };
@@ -37,22 +37,24 @@ public sealed class PublicationTelemetryTests(PostgreSqlFixture postgres) : IDis
         {
             InstrumentPublished = (instrument, listener) =>
             {
-                if (instrument.Name is "prism.studio.publications" or "prism.studio.publication.duration")
+                if (instrument.Name is "prism.studio.publications" or "prism.studio.publication.duration" or "prism.studio.validation.findings")
                 {
                     listener.EnableMeasurementEvents(instrument);
                 }
             },
         };
-        _meter.SetMeasurementEventCallback<long>((instrument, value, tags, _) => _measures.Enqueue((instrument.Name, value, Outcome(tags))));
+        _meter.SetMeasurementEventCallback<long>((instrument, value, tags, _) => _measures.Enqueue((instrument.Name, value, Outcome(tags) ?? Tag(tags, "prism.studio.code"))));
         _meter.SetMeasurementEventCallback<double>((instrument, value, tags, _) => _measures.Enqueue((instrument.Name, value, Outcome(tags))));
         _meter.Start();
     }
 
-    private static string? Outcome(ReadOnlySpan<KeyValuePair<string, object?>> tags)
+    private static string? Outcome(ReadOnlySpan<KeyValuePair<string, object?>> tags) => Tag(tags, "outcome");
+
+    private static string? Tag(ReadOnlySpan<KeyValuePair<string, object?>> tags, string name)
     {
         foreach (var tag in tags)
         {
-            if (tag.Key == "outcome")
+            if (tag.Key == name)
             {
                 return tag.Value as string;
             }
@@ -85,5 +87,26 @@ public sealed class PublicationTelemetryTests(PostgreSqlFixture postgres) : IDis
         _measures.Where(m => m.Instrument == "prism.studio.publications").Select(m => (m.Value, m.Outcome)).Should().Equal((1d, "ok"), (1d, "studio.design.draft_changed"));
         _measures.Where(m => m.Instrument == "prism.studio.publication.duration").Select(m => m.Outcome).Should().Equal("ok", "studio.design.draft_changed");
         _measures.Where(m => m.Instrument == "prism.studio.publication.duration").Should().OnlyContain(m => m.Value >= 0);
+    }
+
+    [Fact]
+    public async Task A_validation_leaves_a_span_with_its_stage_and_findings_by_severity_and_counts_each_finding_by_its_code()
+    {
+        await using var rig = await ServerRig.CreateAsync(postgres);
+        var (ada, _, design) = await PublishRoutesTests.DesignAsync(rig);
+        var hash = await PublishRoutesTests.SaveAsync(ada, design, PublishRoutesTests.Agent(""));
+        Listen();
+
+        var (validated, checklist) = await ada.SendAsync(HttpMethod.Post, $"{design}/draft:validate", new { baseHash = hash });
+
+        validated.StatusCode.Should().Be(HttpStatusCode.OK, checklist.ToString());
+        var errors = checklist.GetProperty("counts").GetProperty("error").GetInt32();
+        var span = _spans.Where(s => s.OperationName == "studio.validate").Should().ContainSingle().Subject;
+        span.GetTagItem("prism.studio.stage").Should().Be("draft");
+        span.GetTagItem("prism.studio.findings.error").Should().Be(errors);
+        span.GetTagItem("prism.tenant.id").Should().Be("acme");
+        var counted = _measures.Where(m => m.Instrument == "prism.studio.validation.findings").ToList();
+        counted.Should().NotBeEmpty("an agent without instructions has findings");
+        counted.Should().OnlyContain(m => m.Value == 1 && m.Outcome != null && m.Outcome.StartsWith("CNV-", StringComparison.Ordinal));
     }
 }

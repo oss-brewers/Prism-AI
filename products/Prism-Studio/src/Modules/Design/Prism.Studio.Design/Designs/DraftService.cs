@@ -232,7 +232,7 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
 
         var listing = _catalogue is null ? null : await _catalogue.ListAsync(ct);
         var validation = await ContextAsync(found.Value, ct, listing: listing, document: document);
-        var report = new CanvasValidator().Validate(document, validation);
+        var report = ValidationTelemetry.Validate(document, validation, "draft");
         var hash = report.DocumentHash ?? string.Empty;
         var findings = report.Findings.Select(Finding).ToList();
 

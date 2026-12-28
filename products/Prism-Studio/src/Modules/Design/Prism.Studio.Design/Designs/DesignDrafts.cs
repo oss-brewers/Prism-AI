@@ -55,7 +55,7 @@ public sealed class DesignDrafts(SolutionService solutions, DraftService drafts,
             validation = validation with { Solution = (validation.Solution ?? new SolutionIndex()) with { Release = release } };
         }
 
-        var report = new CanvasValidator().Validate(json, validation);
+        var report = ValidationTelemetry.Validate(json, validation, forTest ? "test" : "publish");
         return new DesignValidation(report.Findings, (await policies.GetEffectiveAsync(ct)).Version);
     }
 }
