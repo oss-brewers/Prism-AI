@@ -36,4 +36,19 @@
     <None Include="$(MSBuildThisFileDirectory)..\..\LICENSE" Pack="true" PackagePath="" Visible="false" Condition="Exists('$(MSBuildThisFileDirectory)..\..\LICENSE')" />
     <None Include="$(MSBuildThisFileDirectory)NOTICE" Pack="true" PackagePath="" Visible="false" />
   </ItemGroup>
+  <!-- A package that carries the modules it composes (T12.1): Prism.Studio.Server. Its references to modules are private (PrivateAssets="all"),
+       so that the package depends on no module; the modules' assemblies and documentation go into its lib folder instead, and what the modules
+       need from outside (the building blocks, the canvas library, the store, their third-party packages) the project references directly, so
+       that the package depends on it. PackageSetTests checks that every assembly a package holds finds what it references in the package or in
+       its dependencies. -->
+  <PropertyGroup Condition="'$(PrismStudioBundlesModules)' == 'true'">
+    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);PrismStudioBundleModules</TargetsForTfmSpecificBuildOutput>
+  </PropertyGroup>
+  <Target Name="PrismStudioBundleModules" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <_PrismStudioModuleOutput Include="@(ReferenceCopyLocalPaths)"
+                                Condition="'%(ReferenceCopyLocalPaths.ReferenceSourceTarget)' == 'ProjectReference' and $([System.String]::Copy('%(ReferenceCopyLocalPaths.MSBuildSourceProjectFile)').Replace('\', '/').Contains('/src/Modules/')) and ('%(ReferenceCopyLocalPaths.Extension)' == '.dll' or '%(ReferenceCopyLocalPaths.Extension)' == '.xml')" />
+      <BuildOutputInPackage Include="@(_PrismStudioModuleOutput)" />
+    </ItemGroup>
+  </Target>
 </Project>

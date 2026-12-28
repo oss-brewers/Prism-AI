@@ -203,6 +203,11 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:unlock"] = (null, "a lock of editing, told to the draft's events"),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish"] = ("studio.design.published", null),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/releases"] = ("studio.design.published", null),
+        // Packages (T12.1).
+        ["POST /api/v1/workspaces/{workspace}/solutions/{solution}:export"] = ("studio.solution.exported", null),
+        ["POST /api/v1/workspaces/{workspace}/solutions:import"] = ("studio.solution.imported", null),
+        ["POST /api/v1/workspaces/{workspace}/package:export"] = ("studio.workspace.exported", null),
+        ["POST /api/v1/workspaces/{workspace}/package:import"] = ("studio.solution.imported", null),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:run"] = (null, "a test publication that expires and a test run, which Prism-Agents records with the mode test"),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/nodes/{node}:run"] = (null, "a node run alone, from T7: refused until then"),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number:int}:restore"] = (null, "a draft's save, kept in its history; what is published is recorded"),

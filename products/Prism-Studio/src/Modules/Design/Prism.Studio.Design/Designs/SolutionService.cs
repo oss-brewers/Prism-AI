@@ -362,6 +362,13 @@ public sealed class SolutionService(StudioDataSource source, IWorkspaceContext c
         return await permissions.CheckAsync(principal, Permission.Read, ResourceOf(rows[0]), ct) ? (LookupState.Found, rows[0]) : (LookupState.NotPermitted, null);
     }
 
+    /// <summary>A solution's row, when the caller may edit it: where an import adds designs (T12.1).</summary>
+    internal async Task<SolutionRow> SolutionRowAsync(string slug, CancellationToken ct)
+    {
+        var found = await ReadableSolutionAsync(slug, Permission.Edit, ct);
+        return found.IsSuccess ? found.Value.Row : throw new InvalidOperationException($"The solution '{slug}' was just made and cannot be read: {found.Error.Message}");
+    }
+
     /// <summary>The designs of a solution, as pass 5 sees them (slug, kind, whether published, what each names).</summary>
     internal async Task<IReadOnlyList<DesignRow>> DesignsOfAsync(WorkspaceId workspace, SolutionRow solution, CancellationToken ct) =>
         await ReadDesignsAsync(workspace, solution, slug: null, ct);

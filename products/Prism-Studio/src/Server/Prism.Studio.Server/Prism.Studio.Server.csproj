@@ -3,18 +3,26 @@
        run routes and the generated OpenAPI description. The modules add their own routes as endpoint modules. -->
   <PropertyGroup>
     <RootNamespace>Prism.Studio.Server</RootNamespace>
-    <Description>The API of Prism AI Studio: conventions, the run routes and the OpenAPI description.</Description>
+    <Description>The API of Prism AI Studio: conventions, the run routes and the OpenAPI description, with the modules it composes.</Description>
+    <!-- The package carries the modules this project references (T12.1; Directory.Build.targets): they are never packages of their own. -->
+    <PrismStudioBundlesModules>true</PrismStudioBundlesModules>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\Modules\Apps\Prism.Studio.Apps\Prism.Studio.Apps.csproj" />
-    <ProjectReference Include="..\..\Modules\Publishing\Prism.Studio.Publishing\Prism.Studio.Publishing.csproj" />
-    <ProjectReference Include="..\..\Modules\Workspaces\Prism.Studio.Workspaces.Contracts\Prism.Studio.Workspaces.Contracts.csproj" />
+    <ProjectReference Include="..\..\Modules\Apps\Prism.Studio.Apps\Prism.Studio.Apps.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\..\Modules\Publishing\Prism.Studio.Publishing\Prism.Studio.Publishing.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\..\Modules\Workspaces\Prism.Studio.Workspaces.Contracts\Prism.Studio.Workspaces.Contracts.csproj" PrivateAssets="all" />
     <ProjectReference Include="..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
+    <!-- What the bundled modules reference outside the modules, so that the package depends on it. -->
+    <ProjectReference Include="..\..\BuildingBlocks\Prism.Studio.Kernel\Prism.Studio.Kernel.csproj" />
+    <ProjectReference Include="..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Canvas\Prism.Studio.Canvas\Prism.Studio.Canvas.csproj" />
+    <ProjectReference Include="..\..\Stores\Prism.Studio.Stores.PostgreSql\Prism.Studio.Stores.PostgreSql.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Cronos" />
   </ItemGroup>
 </Project>

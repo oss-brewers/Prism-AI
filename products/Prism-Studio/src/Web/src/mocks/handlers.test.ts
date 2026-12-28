@@ -11,7 +11,7 @@ describe('the mock server', () => {
   it('splits a parameter from an action where the path does', () => {
     const { pattern } = compile('/api/v1/workspaces/{workspace}/solutions/{solution}:export');
     expect(pattern.exec('/api/v1/workspaces/default/solutions/support:export')?.slice(1)).toEqual(['default', 'support']);
-    expect(match('POST', '/api/v1/workspaces/default/solutions:import')?.route.path).toBe('/api/v1/workspaces/{workspace}/solutions:import');
+    expect(match('POST', '/api/v1/workspaces/default/solutions:from-template')?.route.path).toBe('/api/v1/workspaces/{workspace}/solutions:from-template');
     expect(match('POST', '/api/v1/workspaces/default/solutions/support/designs/helper:activate')?.params).toEqual({ workspace: 'default', solution: 'support', design: 'helper' });
   });
 

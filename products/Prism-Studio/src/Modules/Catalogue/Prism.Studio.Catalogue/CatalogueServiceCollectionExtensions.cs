@@ -40,6 +40,7 @@ public static class CatalogueServiceCollectionExtensions
         services.TryAddSingleton<Reading.CatalogueReader>();
         services.TryAddSingleton<ICatalogueReader>(sp => sp.GetRequiredService<Reading.CatalogueReader>());
         services.TryAddSingleton<ICatalogueIndexReader>(sp => sp.GetRequiredService<Reading.CatalogueReader>());
+        services.TryAddSingleton<ICataloguePackaging, Packaging.CataloguePackaging>();
         services.AddEndpointModule<GuardrailEndpoints>();
         services.AddEndpointModule<SandboxEndpoints>();
         services.AddEndpointModule<PromptEndpoints>();

@@ -55,7 +55,7 @@ $targets = [ordered]@{
     'build-tests'          = @{ Does = 'The tests of build.ps1 and its gates (tests/build, Pester 3)'; From = 'T0.1'; Ready = $true }
     'status'               = @{ Does = 'Check the plan and regenerate its matrix (tools/prism-studio-plan.py at the repository root)'; From = 'T0.2'; Ready = $true }
     'migrate'              = @{ Does = "Apply every component's migrations, then Studio's, to a database"; From = 'T0.4'; Ready = $true }
-    'pack'                 = @{ Does = 'Pack the packages'; From = 'T12.1'; Ready = $false }
+    'pack'                 = @{ Does = 'Pack the packages into artifacts/packages and check them against build/packages.txt (PackageSetTests)'; From = 'T12.1'; Ready = $true }
     'images'               = @{ Does = 'Build the container images'; From = 'T12.4'; Ready = $false }
     'release-check'        = @{ Does = 'The release criteria'; From = 'T12.7'; Ready = $false }
 }
@@ -115,6 +115,29 @@ function Invoke-Tests([string[]] $Arguments, [string] $Label) {
     if ($failed.Count -gt 0) { throw "Tests failed in: $($failed -join ', ')" }
     # Every project passed or had no test of the tier (exit code 8): the script must not end with that 8, which a pipeline step reads as a failure.
     $global:LASTEXITCODE = 0
+}
+
+# Prism.Studio.Client's Generated/ from openapi/v1.json (T12.1), by the Kiota of .config/dotnet-tools.json. Without -Fix, a difference fails.
+function Assert-GeneratedClient([switch] $Fix) {
+    $committed = Join-Path $PSScriptRoot 'src/Clients/Prism.Studio.Client/Generated'
+    $output = if ($Fix) { $committed } else { Join-Path ([System.IO.Path]::GetTempPath()) "prism-studio-client-$PID" }
+    dotnet tool restore | Out-Null
+    dotnet tool run kiota generate -l CSharp -d (Join-Path $PSScriptRoot 'openapi/v1.json') -c StudioApiClient -n Prism.Studio.Client.Generated -o $output `
+        --exclude-backward-compatible --clean-output --log-level Error | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw 'Kiota failed.' }
+    Remove-Item (Join-Path $output 'kiota-lock.json') -ErrorAction SilentlyContinue
+    if ($Fix) { return }
+    try {
+        $relative = { param($root) Get-ChildItem $root -Recurse -File | ForEach-Object { [System.IO.Path]::GetRelativePath($root, $_.FullName).Replace('\', '/') } | Sort-Object }
+        $left = & $relative $committed; $right = & $relative $output
+        $differ = @(Compare-Object $left $right | ForEach-Object InputObject)
+        foreach ($file in ($left | Where-Object { $right -contains $_ })) {
+            # Compared as text with LF line ends: Git keeps the committed copy with LF, and Kiota writes the platform's.
+            if ((Get-Content -Raw (Join-Path $committed $file)).Replace("`r`n", "`n") -ne (Get-Content -Raw (Join-Path $output $file)).Replace("`r`n", "`n")) { $differ += $file }
+        }
+        if ($differ.Count -gt 0) { throw "The generated client is stale ($($differ.Count) files, such as $($differ[0])): ./build.ps1 openapi-check -Fix writes it." }
+    }
+    finally { Remove-Item $output -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
 function Invoke-Tier([string] $Tier) { Invoke-Tests @('--filter-trait', "Category=$Tier") $Tier.ToLowerInvariant() }
@@ -198,6 +221,8 @@ switch ($Target) {
     'openapi-check' {
         $Project = 'Prism.Studio.Server.Tests'
         Invoke-Tests @('--filter-class', '*ApiDescriptionTests') 'openapi'
+        # The .NET client is generated from the committed description by Kiota (T12.1): regenerated here and compared, or with -Fix written.
+        Invoke-Step 'client' { Assert-GeneratedClient -Fix:$Fix }
     }
     'coverage' { Invoke-Step 'coverage' { Merge-Coverage -Root $PSScriptRoot } }
     'coverage-gate' { Invoke-Step 'coverage-gate' { Assert-CoverageGate -Root $PSScriptRoot } }
@@ -227,5 +252,26 @@ switch ($Target) {
     }
     'migrate' {
         Invoke-Step 'migrate' { dotnet run --project hosts/Prism.Studio.Migrator -c $Configuration --nologo -- migrate --all }
+    }
+    'pack' {
+        # Every packable project (Directory.Build.props, PrismStudioPackages; the command line as a .NET tool), then PackageSetTests over what
+        # was made: the set equals build/packages.txt, the names are PrismAI.Studio.* over Prism.Studio.* assemblies, and no package depends on a
+        # module.
+        $packages = Join-Path $PSScriptRoot 'artifacts/packages'
+        if (Test-Path $packages) { Remove-Item $packages -Recurse -Force }
+        # Each project of src/ and hosts/ is packed on its own: a pack of the solution file packs only the projects whose own file sets IsPackable,
+        # and these take it from Directory.Build.props. A project that is not packable makes nothing.
+        $projects = Get-ChildItem src, hosts -Recurse -Filter *.csproj | Where-Object {
+            $_.FullName -notmatch '[\\/](bin|obj|node_modules)[\\/]' -and -not (Select-String -Path $_.FullName -Pattern '<PrismStudioReceiving>true</PrismStudioReceiving>' -Quiet)
+        }
+        foreach ($packed in $projects) {
+            Invoke-Step "pack $($packed.BaseName)" { dotnet pack $packed.FullName -c $Configuration -o $packages --nologo -v q | Out-Host }
+        }
+        $env:PRISM_STUDIO_PACKAGES = $packages
+        try {
+            $Project = 'Prism.Studio.ArchitectureTests'
+            Invoke-Tests @('--filter-class', '*PackageSetTests') 'pack'
+        }
+        finally { Remove-Item Env:PRISM_STUDIO_PACKAGES -ErrorAction SilentlyContinue }
     }
 }

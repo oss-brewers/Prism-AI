@@ -30,9 +30,18 @@
     <IsPrismStudioHost Condition="$(MSBuildProjectDirectory.Contains('$([System.IO.Path]::DirectorySeparatorChar)hosts$([System.IO.Path]::DirectorySeparatorChar)'))">true</IsPrismStudioHost>
   </PropertyGroup>
 
+  <!-- The projects that are packed (T12.1; design 01, section 2): each as PrismAI.Studio.<name>, with the assembly and root namespace
+       Prism.Studio.<name>. build/packages.txt lists the packages ./build.ps1 pack must make, and PackageSetTests holds the two in step. A module
+       is never a package of its own: Prism.Studio.Server carries the modules it composes (PrismStudioBundlesModules), and no package depends on
+       one. The command line, a host, is packed as a .NET tool by its own project file. -->
+  <PropertyGroup>
+    <PrismStudioPackages>;Prism.Studio.Abstractions;Prism.Studio.Kernel;Prism.Studio.Infrastructure;Prism.Studio.Canvas;Prism.Studio.Runtime;Prism.Studio.Nodes;Prism.Studio.Nodes.Context;Prism.Studio.Planes.InProcess;Prism.Studio.Planes.Http;Prism.Studio.Planes.Context;Prism.Studio.Stores.PostgreSql;Prism.Studio.Server;Prism.Studio.Client;Prism.Studio.Testing;</PrismStudioPackages>
+  </PropertyGroup>
+
   <PropertyGroup Condition="'$(IsPrismStudioSource)' == 'true'">
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <IsPackable>true</IsPackable>
+    <IsPackable>false</IsPackable>
+    <IsPackable Condition="$(PrismStudioPackages.Contains(';$(MSBuildProjectName);'))">true</IsPackable>
     <PackageId>$(MSBuildProjectName.Replace('Prism.Studio', 'PrismAI.Studio'))</PackageId>
     <PackageTags>ai;agents;rag;no-code;canvas;studio;prism</PackageTags>
     <IncludeSymbols>true</IncludeSymbols>

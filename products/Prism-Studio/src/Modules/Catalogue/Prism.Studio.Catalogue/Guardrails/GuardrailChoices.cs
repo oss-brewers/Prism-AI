@@ -161,7 +161,7 @@ public sealed partial class GuardrailChoiceService(StudioDataSource source, IEnu
         });
     }
 
-    private async Task<IReadOnlyList<GuardrailChoiceView>> ReadAsync(WorkspaceId ws, CancellationToken ct)
+    internal async Task<IReadOnlyList<GuardrailChoiceView>> ReadAsync(WorkspaceId ws, CancellationToken ct)
     {
         await using var tx = await source.BeginForAsync(ws, ct);
         await using var read = tx.Command("""

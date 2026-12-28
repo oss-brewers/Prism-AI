@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The command line prism-studio (T12.1; design 08, section 4; design 04, section 10): sign in, move solutions between workspaces and deployments
+       as files, validate, publish, release, set live and evaluate for a delivery pipeline, migrate a database and list the plans the next release
+       drops. It talks to a deployment through the public API only, with the .NET client; migrate starts the migrator, and admin plans reads the
+       database as its owner. Its conventions (output formats, exit codes, the profile file) are the Prism-RAG command line's. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>prism-studio</AssemblyName>
+    <RootNamespace>Prism.Studio.Cli</RootNamespace>
+    <Description>The prism-studio command line: solutions as files, and validation, publication, evaluation and release for a pipeline, without a browser.</Description>
+    <!-- Packed as a .NET tool (dotnet tool install -g PrismAI.Studio.Cli). -->
+    <IsPackable>true</IsPackable>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>prism-studio</ToolCommandName>
+    <PackageId>PrismAI.Studio.Cli</PackageId>
+    <PackageTags>ai;agents;studio;prism;cli;tool</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Prism.Studio.E2E.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Clients\Prism.Studio.Client\Prism.Studio.Client.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+</Project>

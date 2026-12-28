@@ -42,3 +42,9 @@ dotnet_diagnostic.CA1040.severity = none
 [*.cs]
 # Interface members take no accessibility modifier; every other member states its own.
 dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
+
+# Kiota writes the generated client from openapi/v1.json (T12.1); openapi-check regenerates it and fails on any difference. Its public surface is
+# the description's, which ApiDescriptionTests guards.
+[src/Clients/Prism.Studio.Client/Generated/**.cs]
+generated_code = true
+dotnet_diagnostic.CS1591.severity = none

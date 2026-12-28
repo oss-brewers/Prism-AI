@@ -500,14 +500,6 @@ export interface pendingPaths {
     post: Write<Params<Ws>, { template: string; name: string }, Solution, 201>;
   };
   '/api/v1/workspaces/{workspace}/gallery': { parameters: Params<Ws, { kind?: DesignKind }>; get: Read<Params<Ws, { kind?: DesignKind }>, Page<GalleryTemplate>> };
-  '/api/v1/workspaces/{workspace}/solutions/{solution}:export': {
-    parameters: Params<Ws & { solution: string }>;
-    post: Write<Params<Ws & { solution: string }>, { designs?: string[] }, Operation, 202>;
-  };
-  '/api/v1/workspaces/{workspace}/solutions:import': {
-    parameters: Params<Ws>;
-    post: Write<Params<Ws>, { blob: string }, Operation, 202>;
-  };
   '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate': {
     parameters: Params<Ws & { solution: string; design: string }>;
     post: Write<Params<Ws & { solution: string; design: string }>, { version: number }, Operation, 202>;
@@ -541,8 +533,6 @@ export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:sample', servedBy: 'T10.3' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions:from-template', servedBy: 'T12.2' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/gallery', servedBy: 'T12.2' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}:export', servedBy: 'T12.1' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions:import', servedBy: 'T12.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate', servedBy: 'T10.4' },
 ] as const satisfies readonly PendingRoute[];
 

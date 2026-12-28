@@ -5,6 +5,9 @@
     <ProjectReference Include="..\..\hosts\Prism.Studio.Host\Prism.Studio.Host.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\hosts\Prism.Studio.Migrator\Prism.Studio.Migrator.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Prism.Studio.TestSupport\Prism.Studio.TestSupport.csproj" />
+    <!-- The client and the command line, against the host (T12.1: ClientLibraryTests, CliTests). -->
+    <ProjectReference Include="..\..\src\Clients\Prism.Studio.Client\Prism.Studio.Client.csproj" />
+    <ProjectReference Include="..\..\hosts\Prism.Studio.Cli\Prism.Studio.Cli.csproj" />
   </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

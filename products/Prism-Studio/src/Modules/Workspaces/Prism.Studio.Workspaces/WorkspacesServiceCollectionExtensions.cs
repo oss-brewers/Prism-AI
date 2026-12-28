@@ -83,6 +83,7 @@ public static class WorkspacesServiceCollectionExtensions
         services.AddOptions<Retention.RetentionBounds>().BindConfiguration(Retention.RetentionBounds.Section);
         services.TryAddSingleton<Retention.RetentionStore>();
         services.TryAddSingleton<Retention.RetentionService>();
+        services.TryAddSingleton<IWorkspaceSettingsPackaging, WorkspaceSettingsPackaging>();
         services.TryAddSingleton<Retention.PrivacyStore>();
         services.TryAddSingleton<Retention.PrivacyService>();
         services.AddEndpointModule<Retention.RetentionEndpoints>();

@@ -38,7 +38,7 @@ public sealed class ServerRig : IAsyncDisposable
 {
     public const string Builder = "dev-builder-0123456789abcdef", Viewer = "dev-viewer-0123456789abcdef", Admin = "dev-admin-0123456789abcdef",
         Key = "dev-key-0123456789abcdefghij", OtherKey = "dev-other-0123456789abcdefgh", Finance = "dev-finance-0123456789abcdef",
-        OwnerKey = "dev-owner-0123456789abcdefgh";
+        OwnerKey = "dev-owner-0123456789abcdefgh", GlobexAdmin = "dev-globex-admin-0123456789ab";
 
     public static readonly WorkspaceId Acme = new("acme");
 
@@ -118,6 +118,10 @@ public sealed class ServerRig : IAsyncDisposable
             ["Prism:Studio:Development:Keys:6:Workspace"] = "acme",
             ["Prism:Studio:Development:Keys:6:Subject"] = "user:olu",
             ["Prism:Studio:Development:Keys:6:Role"] = "Owner",
+            ["Prism:Studio:Development:Keys:7:Key"] = GlobexAdmin,
+            ["Prism:Studio:Development:Keys:7:Workspace"] = "globex",
+            ["Prism:Studio:Development:Keys:7:Subject"] = "user:gil",
+            ["Prism:Studio:Development:Keys:7:Role"] = "Admin",
         };
         var (keys, problems) = DevelopmentKeys.Read(new ConfigurationBuilder().AddInMemoryCollection(config).Build(), production: false);
         problems.Should().BeEmpty();
@@ -188,11 +192,12 @@ public sealed class ServerRig : IAsyncDisposable
         return rig;
     }
 
-    public async Task WorkspaceAsync(string state)
+    public async Task WorkspaceAsync(string state, string id = "acme")
     {
         await using var connection = new NpgsqlConnection(Owner);
         await connection.OpenAsync();
-        await using var command = new NpgsqlCommand("INSERT INTO prism_studio.workspaces (id, name, state, created_by, created_at, state_changed_at) VALUES ('acme', 'acme', @s, gen_random_uuid(), now(), now()) ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state", connection);
+        await using var command = new NpgsqlCommand("INSERT INTO prism_studio.workspaces (id, name, state, created_by, created_at, state_changed_at) VALUES (@id, @id, @s, gen_random_uuid(), now(), now()) ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state", connection);
+        command.Parameters.AddWithValue("id", id);
         command.Parameters.AddWithValue("s", state);
         await command.ExecuteNonQueryAsync();
     }

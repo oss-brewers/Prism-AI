@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The .NET client's own tests (T12.1): the event-stream reader and the problems. Against the end-to-end host: ClientLibraryTests in the E2E tier. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Clients\Prism.Studio.Client\Prism.Studio.Client.csproj" />
+  </ItemGroup>
+</Project>

@@ -4,6 +4,9 @@
       <Project Path="src/BuildingBlocks/Prism.Studio.Infrastructure/Prism.Studio.Infrastructure.csproj" />
       <Project Path="src/BuildingBlocks/Prism.Studio.Kernel/Prism.Studio.Kernel.csproj" />
     </Folder>
+    <Folder Name="/src/Clients/">
+      <Project Path="src/Clients/Prism.Studio.Client/Prism.Studio.Client.csproj" />
+    </Folder>
     <Folder Name="/src/Canvas/">
       <Project Path="src/Canvas/Prism.Studio.Canvas/Prism.Studio.Canvas.csproj" />
     </Folder>
@@ -45,6 +48,7 @@
     </Folder>
   </Folder>
   <Folder Name="/hosts/">
+    <Project Path="hosts/Prism.Studio.Cli/Prism.Studio.Cli.csproj" />
     <Project Path="hosts/Prism.Studio.Host/Prism.Studio.Host.csproj" />
     <Project Path="hosts/Prism.Studio.Migrator/Prism.Studio.Migrator.csproj" />
   </Folder>
@@ -54,6 +58,7 @@
     <Project Path="tests/Prism.Studio.ArchitectureTests/Prism.Studio.ArchitectureTests.csproj" />
     <Project Path="tests/Prism.Studio.Contract.Tests/Prism.Studio.Contract.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Canvas.Tests/Prism.Studio.Canvas.Tests.csproj" />
+    <Project Path="tests/Prism.Studio.Client.Tests/Prism.Studio.Client.Tests.csproj" />
     <Project Path="tests/Prism.Studio.E2E.Tests/Prism.Studio.E2E.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Host.Tests/Prism.Studio.Host.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Infrastructure.Tests/Prism.Studio.Infrastructure.Tests.csproj" />
