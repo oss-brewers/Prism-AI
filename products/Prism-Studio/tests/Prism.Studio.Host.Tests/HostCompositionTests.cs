@@ -45,6 +45,24 @@ public sealed class HostCompositionTests
     }
 
     [Fact]
+    public void A_design_part_apart_from_the_runtime_has_the_tool_sources_so_that_it_registers_and_tries_tools()
+    {
+        var builder = Builder(
+            ("Prism:Studio:Host:Roles", "design"), ("Prism:Studio:Host:PublicAddress", "https://studio.example"),
+            ("Prism:Studio:Planes:Model:Binding", "Http"), ("Prism:Studio:Planes:Model:Address", "http://gateway"),
+            ("Prism:Studio:Planes:Agent:Binding", "Http"), ("Prism:Studio:Planes:Agent:Address", "http://agents"),
+            ("Prism:Studio:Planes:Run:Binding", "Http"), ("Prism:Studio:Planes:Run:Address", "http://workflow"),
+            ("Prism:Studio:Stores:PostgreSql:ConnectionString", "Host=localhost;Database=studio"));
+        builder.AddPrismStudioHost();
+        using var provider = builder.Services.BuildServiceProvider();
+
+        var kinds = provider.GetServices<Prism.Studio.Extensions.IToolSource>().Select(s => s.Kind).ToList();
+        kinds.Should().Contain(["builtin", "http"]).And.OnlyHaveUniqueItems();
+        kinds.Count.Should().BeGreaterThan(2, "the tool plugins' sources are there too");
+        builder.Services.Where(FromComponent).Should().BeEmpty("the sources are Studio's own");
+    }
+
+    [Fact]
     public void Development_keys_stop_a_host_in_production()
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });

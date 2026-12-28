@@ -205,6 +205,24 @@ public static class StudioHostComposition
             var outbound = new OutboundHttpOptions();
             builder.Configuration.GetSection(OutboundHttpOptions.Section).Bind(outbound);
             services.TryAddSingleton(_ => new GuardedHttpClientFactory(outbound));
+
+        }
+
+        // A design part apart from the runtime (T12.3) registers and tries tools: it needs the tool sources for their settings' schemas, their
+        // checks, their built-in tools and their trials, and the guarded outbound client a trial calls through, though it never builds an agent.
+        if (settings.Has(HostRoles.Design) && !settings.Has(HostRoles.Runtime))
+        {
+            var outbound = new OutboundHttpOptions();
+            builder.Configuration.GetSection(OutboundHttpOptions.Section).Bind(outbound);
+            services.TryAddSingleton(_ => new GuardedHttpClientFactory(outbound));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<Prism.Studio.Extensions.IToolSource, Prism.Studio.Runtime.Tools.BuiltinToolSource>());
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<Prism.Studio.Extensions.IToolSource, Prism.Studio.Runtime.Tools.HttpToolSource>(sp =>
+                new Prism.Studio.Runtime.Tools.HttpToolSource(sp.GetRequiredService<GuardedHttpClientFactory>())));
+            var tools = new StudioPluginBuilder(services);
+            foreach (var plugin in ToolPlugins())
+            {
+                plugin.Register(tools);
+            }
         }
 
         // Prism-RAG is optional (STU-CTX-1): the context plane is composed only when the deployment enables it (T10.1), and otherwise is the null
@@ -266,15 +284,15 @@ public static class StudioHostComposition
         // store; its outbound calls follow Prism:Studio:Http:Outbound.
         if (settings.Has(HostRoles.Runtime))
         {
-            // The tool plugins moved from Prism-RAG (T7.5) are its tool sources: web search and pages, email, reference search and SQL.
+            // The tool plugins (ToolPlugins) are its tool sources.
             services.AddPrismStudioRuntime(r =>
             {
                 r.UsePostgreSqlArtefacts()
-                    .ConfigureOutbound(o => configuration.GetSection(OutboundHttpOptions.Section).Bind(o))
-                    .AddPlugin(new Prism.Studio.Plugins.Tools.Web.WebToolsPlugin())
-                    .AddPlugin(new Prism.Studio.Plugins.Tools.Email.EmailToolPlugin())
-                    .AddPlugin(new Prism.Studio.Plugins.Tools.Scholar.ScholarToolsPlugin())
-                    .AddPlugin(new Prism.Studio.Plugins.Tools.Sql.SqlToolPlugin());
+                    .ConfigureOutbound(o => configuration.GetSection(OutboundHttpOptions.Section).Bind(o));
+                foreach (var plugin in ToolPlugins())
+                {
+                    r.AddPlugin(plugin);
+                }
 
                 // Published artefacts read from the design part's runtime routes (L09, section 7; T12.3), behind the same cache: a version read once
                 // keeps building while the design part is down.
@@ -332,6 +350,13 @@ public static class StudioHostComposition
     internal static string Issuer(StudioHostSettings settings) => settings.PublicAddress?.ToString().TrimEnd('/') ?? "https://studio.invalid";
 
     /// <summary>The roles whose readiness a plane belongs to: every role but context, which needs only Prism-RAG.</summary>
+    // The tool plugins moved from Prism-RAG (T7.5): web search and pages, email, reference search and SQL.
+    private static IStudioPlugin[] ToolPlugins() =>
+    [
+        new Prism.Studio.Plugins.Tools.Web.WebToolsPlugin(), new Prism.Studio.Plugins.Tools.Email.EmailToolPlugin(),
+        new Prism.Studio.Plugins.Tools.Scholar.ScholarToolsPlugin(), new Prism.Studio.Plugins.Tools.Sql.SqlToolPlugin(),
+    ];
+
     private const HostRoles AllRoles = HostRoles.Design | HostRoles.Apps | HostRoles.Runtime | HostRoles.Scheduler | HostRoles.Channels;
 
     /// <summary>The tag of the checks of one role's readiness.</summary>
