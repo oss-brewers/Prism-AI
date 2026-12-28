@@ -1,7 +1,7 @@
 template: prism.rag/1.0
 kind: extraction
 name: builtin/claims
-description: "Extracts the claims a passage makes, each with the quote it rests on."
+description: 'Extracts the claims a passage makes, each with the quote it rests on.'
 scope: chunk
 skill: builtin/claims
 output:
@@ -14,9 +14,9 @@ output:
         items:
           type: object
           properties:
-            statement: { type: string, description: "The claim, stated on its own" }
-            quote: { type: string, description: "The words of the passage it rests on, quoted exactly" }
-            chunk: { type: string, description: "The identifier of the source the quote is in" }
+            statement: { type: string, description: 'The claim, stated on its own' }
+            quote: { type: string, description: 'The words of the passage it rests on, quoted exactly' }
+            chunk: { type: string, description: 'The identifier of the source the quote is in' }
           required: [statement, quote]
     required: [claims]
 onInvalid: drop

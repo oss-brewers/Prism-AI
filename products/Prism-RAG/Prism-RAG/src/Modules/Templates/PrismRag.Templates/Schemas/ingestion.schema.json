@@ -78,10 +78,7 @@
                   },
                   "value": {}
                 },
-                "required": [
-                  "key",
-                  "operator"
-                ],
+                "required": ["key", "operator"],
                 "additionalProperties": false
               }
             },
@@ -115,10 +112,7 @@
                   },
                   "value": {}
                 },
-                "required": [
-                  "key",
-                  "operator"
-                ],
+                "required": ["key", "operator"],
                 "additionalProperties": false
               }
             }
@@ -138,11 +132,7 @@
               "type": "string"
             },
             "isolation": {
-              "enum": [
-                "auto",
-                "in-process",
-                "host"
-              ]
+              "enum": ["auto", "in-process", "host"]
             }
           },
           "additionalProperties": true
@@ -211,13 +201,7 @@
             "fields": {
               "type": "array",
               "items": {
-                "enum": [
-                  "indexText",
-                  "text",
-                  "questions",
-                  "summary",
-                  "keywords"
-                ]
+                "enum": ["indexText", "text", "questions", "summary", "keywords"]
               },
               "minItems": 1
             },
@@ -293,9 +277,6 @@
       "additionalProperties": false
     }
   },
-  "required": [
-    "template",
-    "kind"
-  ],
+  "required": ["template", "kind"],
   "additionalProperties": true
 }

@@ -2,10 +2,10 @@ using System.ComponentModel;
 using System.Text.Json;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel.Ids;
-using PrismRag.Abstractions.Retrieval;
 
 namespace PrismRag.Server.Mcp;
 

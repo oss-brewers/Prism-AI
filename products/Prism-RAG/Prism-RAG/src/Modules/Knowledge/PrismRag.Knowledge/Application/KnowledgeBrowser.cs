@@ -1,5 +1,5 @@
-using PrismRag.Abstractions.Access;
 using Microsoft.EntityFrameworkCore;
+using PrismRag.Abstractions.Access;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Knowledge.Contracts;

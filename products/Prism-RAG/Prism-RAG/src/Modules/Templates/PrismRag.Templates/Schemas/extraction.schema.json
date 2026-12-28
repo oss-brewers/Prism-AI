@@ -32,12 +32,7 @@
       }
     },
     "scope": {
-      "enum": [
-        "chunk",
-        "document",
-        "dataset",
-        "message"
-      ]
+      "enum": ["chunk", "document", "dataset", "message"]
     },
     "skill": {
       "type": "string",
@@ -57,13 +52,7 @@
       "type": "object",
       "properties": {
         "select": {
-          "enum": [
-            "all",
-            "spread",
-            "first",
-            "outline",
-            "search"
-          ]
+          "enum": ["all", "spread", "first", "outline", "search"]
         },
         "chunks": {
           "type": "integer",
@@ -106,10 +95,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "target",
-        "schema"
-      ],
+      "required": ["target", "schema"],
       "additionalProperties": false
     },
     "map": {
@@ -149,11 +135,7 @@
       }
     },
     "onInvalid": {
-      "enum": [
-        "repair-once",
-        "drop",
-        "fail"
-      ]
+      "enum": ["repair-once", "drop", "fail"]
     },
     "model": {
       "type": "string",
@@ -184,10 +166,6 @@
       "type": "boolean"
     }
   },
-  "required": [
-    "template",
-    "kind",
-    "output"
-  ],
+  "required": ["template", "kind", "output"],
   "additionalProperties": true
 }

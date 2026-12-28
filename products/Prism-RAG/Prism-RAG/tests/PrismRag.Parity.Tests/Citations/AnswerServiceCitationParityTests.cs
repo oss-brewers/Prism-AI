@@ -4,6 +4,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Infrastructure.Text;
 using PrismRag.Parity.Tests.Infrastructure;
 using PrismRag.Plugins.Analysis.Standard;
@@ -11,7 +12,6 @@ using PrismRag.Retrieval;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
-using PrismRag.Abstractions.Retrieval;
 
 namespace PrismRag.Parity.Tests.Citations;
 

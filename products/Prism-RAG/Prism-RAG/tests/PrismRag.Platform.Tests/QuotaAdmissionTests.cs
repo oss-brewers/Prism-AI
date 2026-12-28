@@ -1,7 +1,7 @@
-using PrismRag.Abstractions.Operations;
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Platform.Application;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;

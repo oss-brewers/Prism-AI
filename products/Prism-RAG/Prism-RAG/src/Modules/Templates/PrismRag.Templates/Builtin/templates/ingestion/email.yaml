@@ -1,7 +1,7 @@
 template: prism.rag/1.0
 kind: ingestion
 name: builtin/email
-description: "A chunk of the headers, the body by size, and each attachment chunked under the subject."
+description: 'A chunk of the headers, the body by size, and each attachment chunked under the subject.'
 stages:
   parse: { parser: auto }
   chunk: { chunker: email, chunkSize: 512, overlapPercent: 0, delimiters: "\n。！？.!?" }

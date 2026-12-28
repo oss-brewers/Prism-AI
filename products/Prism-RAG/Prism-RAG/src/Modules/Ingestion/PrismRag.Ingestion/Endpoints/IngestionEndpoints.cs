@@ -1,9 +1,9 @@
-using PrismRag.Abstractions.Access;
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using PrismRag.Abstractions.Access;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Ingestion.Application;
 using PrismRag.Ingestion.Contracts;

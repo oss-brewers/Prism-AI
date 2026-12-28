@@ -1,14 +1,14 @@
-using PrismRag.Templates.Contracts;
-using PrismRag.Abstractions.Retrieval;
-using System.Text.Json;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
+using PrismRag.Templates.Contracts;
 
 namespace PrismRag.Retrieval.Answers;
 

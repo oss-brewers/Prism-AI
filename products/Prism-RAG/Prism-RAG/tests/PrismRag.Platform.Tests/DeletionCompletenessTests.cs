@@ -1,6 +1,6 @@
+using System.Net;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Platform.Contracts;
-using System.Net;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;

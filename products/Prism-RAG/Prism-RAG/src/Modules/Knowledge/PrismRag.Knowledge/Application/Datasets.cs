@@ -1,11 +1,11 @@
-using PrismRag.Abstractions.Operations;
-using PrismRag.Abstractions.Hosting;
-using PrismRag.Abstractions.Access;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using PrismRag.Abstractions.Access;
 using PrismRag.Abstractions.Errors;
+using PrismRag.Abstractions.Hosting;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Search;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;

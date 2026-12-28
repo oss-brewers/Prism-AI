@@ -69,13 +69,7 @@
                   "pattern": "^[a-z][A-Za-z0-9_]{0,63}$"
                 },
                 "type": {
-                  "enum": [
-                    "string",
-                    "number",
-                    "integer",
-                    "boolean",
-                    "date"
-                  ]
+                  "enum": ["string", "number", "integer", "boolean", "date"]
                 },
                 "description": {
                   "type": "string",
@@ -87,17 +81,12 @@
                   "description": "A function reference id@version"
                 }
               },
-              "required": [
-                "name",
-                "type"
-              ],
+              "required": ["name", "type"],
               "additionalProperties": false
             }
           }
         },
-        "required": [
-          "name"
-        ],
+        "required": ["name"],
         "additionalProperties": false
       },
       "maxItems": 200
@@ -133,11 +122,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "name",
-          "from",
-          "to"
-        ],
+        "required": ["name", "from", "to"],
         "additionalProperties": false
       },
       "maxItems": 300
@@ -146,26 +131,15 @@
       "type": "object",
       "properties": {
         "unknownEntityType": {
-          "enum": [
-            "map-or-drop",
-            "keep-as-other",
-            "fail"
-          ]
+          "enum": ["map-or-drop", "keep-as-other", "fail"]
         },
         "unknownRelationType": {
-          "enum": [
-            "drop",
-            "keep",
-            "fail"
-          ]
+          "enum": ["drop", "keep", "fail"]
         }
       },
       "additionalProperties": false
     }
   },
-  "required": [
-    "template",
-    "kind"
-  ],
+  "required": ["template", "kind"],
   "additionalProperties": true
 }

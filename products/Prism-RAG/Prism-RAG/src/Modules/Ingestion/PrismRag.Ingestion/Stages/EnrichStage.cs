@@ -1,4 +1,3 @@
-using PrismRag.Abstractions.Models;
 using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
@@ -8,6 +7,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Errors;
+using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;

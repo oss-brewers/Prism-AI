@@ -1,9 +1,9 @@
 using System.Text;
 using System.Text.Json;
-using PrismRag.Abstractions.Documents;
-using PrismRag.Abstractions.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Abstractions.Documents;
+using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Ingestion.Domain;

@@ -1,14 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Retrieval;
+using PrismRag.Abstractions.Search;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.Retrieval.Pipeline;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
-using PrismRag.Testing.Plugins;
-using PrismRag.Abstractions.Retrieval;
 using PrismRag.Testing.Infrastructure;
+using PrismRag.Testing.Plugins;
 
 namespace PrismRag.Retrieval.Tests;
 

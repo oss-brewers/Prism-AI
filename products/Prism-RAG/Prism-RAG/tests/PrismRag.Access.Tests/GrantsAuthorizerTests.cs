@@ -3,8 +3,8 @@ using PrismRag.Abstractions.Access;
 using PrismRag.Access.Application;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
-using static PrismRag.Access.Tests.AccessFakes;
 using PrismRag.Testing.Infrastructure;
+using static PrismRag.Access.Tests.AccessFakes;
 
 namespace PrismRag.Access.Tests;
 

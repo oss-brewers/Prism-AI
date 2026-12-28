@@ -1,4 +1,3 @@
-using PrismRag.Abstractions.Operations;
 using System.Net;
 using System.Net.Sockets;
 using Microsoft.AspNetCore.Builder;
@@ -10,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Api;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Migrations.Postgres;

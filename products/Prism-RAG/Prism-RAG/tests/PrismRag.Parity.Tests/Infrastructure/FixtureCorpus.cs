@@ -1,5 +1,3 @@
-using PrismRag.Abstractions.Operations;
-using PrismRag.Abstractions.Access;
 using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -7,8 +5,10 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using PrismRag.Abstractions.Access;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Search;
 using PrismRag.Infrastructure.Text;
 using PrismRag.Knowledge.Contracts;

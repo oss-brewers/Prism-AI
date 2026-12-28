@@ -3,9 +3,9 @@ using System.Text;
 using System.Text.Json;
 using Npgsql;
 using PrismRag.Client;
+using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
-using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Templates.Tests;
 

@@ -272,6 +272,7 @@ Every tool is annotated read-only except `write_memory`, which needs the permiss
 | `access.forbidden` | 403 | An action on something the caller can see |
 | `access.tenant_unknown`, `access.tenant_suspended` | 403 | — |
 | `access.tenant_erasing` | 410 | The tenant is being erased (`ErrorKind.Gone`) |
+| `request.invalid` | 400 | A body the request cannot read: a property the request does not have, or a value of the wrong type (C7.4; it was `internal` before) |
 | `not_found` | 404 | Also for a resource the caller may not read |
 | `tenant.erase_own`, `tenant.erase_incomplete` | 409, — | Erasing the caller's own tenant; an erasure whose check still found remnants after three passes (the operation's failure) |
 | `quota.exceeded` | 409 | A knowledge limit: the kind, the limit, the use |

@@ -1,7 +1,8 @@
-using PrismRag.Abstractions.Access;
-using PrismRag.Abstractions.Models;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.AI;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Retrieval.Analysis;
@@ -9,7 +10,6 @@ using PrismRag.Retrieval.Contracts;
 using PrismRag.Retrieval.Pipeline;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
-using PrismRag.Abstractions.Retrieval;
 
 namespace PrismRag.Retrieval.Reading;
 

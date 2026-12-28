@@ -1,9 +1,9 @@
-using PrismRag.Abstractions.Hosting;
-using PrismRag.Abstractions.Access;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Hosting;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 

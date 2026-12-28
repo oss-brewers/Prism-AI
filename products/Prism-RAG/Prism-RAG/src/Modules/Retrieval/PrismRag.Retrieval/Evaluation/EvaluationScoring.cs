@@ -1,5 +1,5 @@
-using PrismRag.Retrieval.Contracts;
 using PrismRag.Abstractions.Retrieval;
+using PrismRag.Retrieval.Contracts;
 
 namespace PrismRag.Retrieval.Evaluation;
 

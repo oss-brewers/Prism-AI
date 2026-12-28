@@ -1,5 +1,3 @@
-using PrismRag.Abstractions.Access;
-using PrismRag.Abstractions.Operations;
 using System.Collections.Concurrent;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Platform.Domain;

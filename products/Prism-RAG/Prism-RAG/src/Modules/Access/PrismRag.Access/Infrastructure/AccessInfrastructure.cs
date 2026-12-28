@@ -5,10 +5,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
-using PrismRag.SharedKernel;
 using PrismRag.Access.Domain;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Security;
+using PrismRag.SharedKernel;
 
 namespace PrismRag.Access.Infrastructure;
 

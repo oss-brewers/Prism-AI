@@ -1,6 +1,6 @@
-using PrismRag.Abstractions.Models;
 using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Errors;
+using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
 using PrismRag.Infrastructure.Text;

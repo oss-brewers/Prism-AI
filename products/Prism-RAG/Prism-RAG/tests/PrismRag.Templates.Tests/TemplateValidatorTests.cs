@@ -5,11 +5,11 @@ using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Functions;
 using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Templates.Application;
 using PrismRag.Templates.Contracts;
-using PrismRag.Abstractions.Retrieval;
 
 namespace PrismRag.Templates.Tests;
 

@@ -1,5 +1,3 @@
-using PrismRag.Abstractions.Operations;
-using PrismRag.Abstractions.Access;
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
@@ -9,14 +7,16 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
-using PrismRag.Api;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Access.Contracts;
-using PrismRag.Testing.ApiHost;
+using PrismRag.Api;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Migrations.Postgres;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Plugins;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Plugins;
 

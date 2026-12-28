@@ -1,8 +1,8 @@
-using PrismRag.Abstractions.Documents;
-using PrismRag.Abstractions.Access;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Documents;
 using PrismRag.Compilation.Application;
 using PrismRag.Compilation.Contracts;
 using PrismRag.Infrastructure.Api;

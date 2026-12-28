@@ -1,9 +1,9 @@
-using PrismRag.Abstractions.Access;
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using PrismRag.Abstractions.Access;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
@@ -126,7 +126,8 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
                     services?.Invoke(builder.Services);
                 },
             },
-            Cancellation)) { Audit = audit };
+            Cancellation))
+        { Audit = audit };
     }
 
     public BrowserClient NewBrowser()

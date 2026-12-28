@@ -1,5 +1,3 @@
-using PrismRag.Abstractions.Operations;
-using PrismRag.Abstractions.Access;
 using System.Net;
 using System.Security.Claims;
 using System.Text;
@@ -14,6 +12,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;

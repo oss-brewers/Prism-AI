@@ -4,20 +4,51 @@ name: builtin/organisation
 description: The vocabulary of an organisation's own documents - people, teams, projects, decisions, policies and systems.
 extends: builtin/general@1
 entityTypes:
-  - { name: Person, description: "A named person: an employee, contractor, customer or contact", aliases: [employee, staff, contact, manager], attributes: [ { name: role, type: string } ] }
-  - { name: Team, description: "A team, department or business unit", aliases: [department, unit, division, squad] }
-  - { name: Organisation, description: "A company, customer, supplier or partner", aliases: [company, customer, supplier, vendor, partner, client] }
-  - { name: Project, description: "A named project, programme or initiative", aliases: [programme, program, initiative, workstream], attributes: [ { name: status, type: string }, { name: dueDate, type: date, normalise: dates.normalise@1 } ] }
-  - { name: Decision, description: "A decision that was taken, with its date", aliases: [resolution, approval], attributes: [ { name: date, type: date, normalise: dates.normalise@1 } ] }
-  - { name: Policy, description: "A policy, procedure, standard or guideline", aliases: [procedure, guideline, standard, process] }
-  - { name: System, description: "A software system, application, service or tool in use", aliases: [application, app, service, platform, tool] }
-  - { name: Product, description: "A product or offering the organisation makes or sells", aliases: [offering, goods, line] }
-  - { name: Document, description: "A named document, report or specification", aliases: [report, specification, memo] }
+  - {
+      name: Person,
+      description: 'A named person: an employee, contractor, customer or contact',
+      aliases: [employee, staff, contact, manager],
+      attributes: [{ name: role, type: string }],
+    }
+  - { name: Team, description: 'A team, department or business unit', aliases: [department, unit, division, squad] }
+  - {
+      name: Organisation,
+      description: 'A company, customer, supplier or partner',
+      aliases: [company, customer, supplier, vendor, partner, client],
+    }
+  - {
+      name: Project,
+      description: 'A named project, programme or initiative',
+      aliases: [programme, program, initiative, workstream],
+      attributes: [{ name: status, type: string }, { name: dueDate, type: date, normalise: dates.normalise@1 }],
+    }
+  - {
+      name: Decision,
+      description: 'A decision that was taken, with its date',
+      aliases: [resolution, approval],
+      attributes: [{ name: date, type: date, normalise: dates.normalise@1 }],
+    }
+  - {
+      name: Policy,
+      description: 'A policy, procedure, standard or guideline',
+      aliases: [procedure, guideline, standard, process],
+    }
+  - {
+      name: System,
+      description: 'A software system, application, service or tool in use',
+      aliases: [application, app, service, platform, tool],
+    }
+  - {
+      name: Product,
+      description: 'A product or offering the organisation makes or sells',
+      aliases: [offering, goods, line],
+    }
+  - { name: Document, description: 'A named document, report or specification', aliases: [report, specification, memo] }
 relationTypes:
   - { name: MEMBER_OF, from: [Person], to: [Team] }
   - { name: LEADS, from: [Person], to: [Team, Project] }
   - { name: REPORTS_TO, from: [Person], to: [Person] }
-  - { name: OWNS, description: "Is accountable for", from: [Person, Team], to: [Project, System, Policy] }
+  - { name: OWNS, description: 'Is accountable for', from: [Person, Team], to: [Project, System, Policy] }
   - { name: WORKS_ON, from: [Person, Team], to: [Project] }
   - { name: DECIDED, from: [Person, Team], to: [Decision] }
   - { name: AFFECTS, from: [Decision, Policy], to: [Project, System, Team, Policy] }

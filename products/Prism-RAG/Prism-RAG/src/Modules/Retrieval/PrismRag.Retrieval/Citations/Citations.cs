@@ -1,10 +1,10 @@
-using PrismRag.Abstractions.Models;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Errors;
+using PrismRag.Abstractions.Models;
 using PrismRag.Infrastructure.Text;
 using PrismRag.Retrieval.Analysis;
 using PrismRag.Retrieval.Contracts;

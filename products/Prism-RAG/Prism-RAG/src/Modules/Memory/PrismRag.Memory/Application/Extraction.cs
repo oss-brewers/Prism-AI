@@ -1,4 +1,3 @@
-using PrismRag.Abstractions.Models;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -7,6 +6,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Messaging;
+using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Search;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;

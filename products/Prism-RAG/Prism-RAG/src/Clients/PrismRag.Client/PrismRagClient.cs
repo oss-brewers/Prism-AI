@@ -6,8 +6,8 @@ using Microsoft.Kiota.Bundle;
 using Microsoft.Kiota.Http.HttpClientLibrary;
 using Microsoft.Kiota.Http.HttpClientLibrary.Middleware.Options;
 using PrismRag.Client.Generated;
-using PrismRag.Client.Generated.Rag.V1;
 using PrismRag.Client.Generated.Models;
+using PrismRag.Client.Generated.Rag.V1;
 
 namespace PrismRag.Client;
 

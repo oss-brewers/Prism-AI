@@ -59,7 +59,7 @@ public static class SearchKit
     /// </summary>
     public static CollectionSpec ChunkSpec { get; } = new(new CollectionName($"tck_schema_d{Dimensions}"), ChunkCollection.Spec(Dimensions).Fields);
 
-        /// <summary>The vector the dense cases search with.</summary>
+    /// <summary>The vector the dense cases search with.</summary>
     public static ReadOnlyMemory<float> QueryVector { get; } = new float[] { 1, 0, 0, 0 };
 
     /// <summary>The description of the collection.</summary>

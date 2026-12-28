@@ -2,8 +2,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
-using PrismRag.Server.ExternalRetrieval;
 using PrismRag.Api.Tests.Mcp;
+using PrismRag.Server.ExternalRetrieval;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Api.Tests;

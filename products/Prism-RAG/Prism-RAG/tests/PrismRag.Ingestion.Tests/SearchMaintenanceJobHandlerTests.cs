@@ -1,15 +1,15 @@
-using PrismRag.Abstractions.Operations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Errors;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Infrastructure;
 using PrismRag.Ingestion.Maintenance;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Testing.Models;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.Models;
 
 namespace PrismRag.Ingestion.Tests;
 

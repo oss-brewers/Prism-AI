@@ -1,5 +1,3 @@
-using PrismRag.Abstractions.Operations;
-using PrismRag.Abstractions.Access;
 using System.Globalization;
 using System.Reflection;
 using System.Security.Claims;
@@ -9,6 +7,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.SharedKernel;
 

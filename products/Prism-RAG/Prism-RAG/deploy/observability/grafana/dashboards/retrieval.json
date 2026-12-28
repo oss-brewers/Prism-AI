@@ -2,9 +2,7 @@
   "uid": "prismrag-retrieval",
   "title": "Prism-RAG — Retrieval",
   "description": "Retrieval latency, hit counts and the cache of query vectors; the strategies' rounds and grades, and the sentences the answer check removed.",
-  "tags": [
-    "prismrag"
-  ],
+  "tags": ["prismrag"],
   "editable": true,
   "schemaVersion": 39,
   "version": 1,

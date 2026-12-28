@@ -7,7 +7,7 @@ entityTypes:
     description: A named human being
     aliases: [individual, people, human]
     attributes:
-      - { name: role, type: string, description: "Their role or title, as the text gives it" }
+      - { name: role, type: string, description: 'Their role or title, as the text gives it' }
   - name: Organisation
     description: A company, institution, agency, team or other named group
     aliases: [organization, company, institution, agency, group, firm]
@@ -29,14 +29,50 @@ entityTypes:
     description: A named document, standard, law, policy or publication
     aliases: [publication, standard, policy, report, law]
 relationTypes:
-  - { name: WORKS_FOR, description: "A person is employed by or works for an organisation", from: [Person], to: [Organisation] }
-  - { name: MEMBER_OF, description: "A person or organisation belongs to an organisation", from: [Person, Organisation], to: [Organisation] }
-  - { name: LOCATED_IN, description: "Something is situated in a place", from: [Person, Organisation, Event, Place, Product], to: [Place] }
-  - { name: PARTICIPATED_IN, description: "A person or organisation took part in an event", from: [Person, Organisation], to: [Event] }
-  - { name: PRODUCES, description: "An organisation makes or provides a product", from: [Organisation], to: [Product] }
-  - { name: AUTHORED, description: "A person or organisation wrote or issued a document", from: [Person, Organisation], to: [Document] }
-  - { name: MENTIONS, description: "A document refers to something", from: [Document], to: [Person, Organisation, Place, Event, Concept, Product, Document] }
-  - { name: RELATED_TO, description: "A general relation the other types do not cover", from: [Person, Organisation, Place, Event, Concept, Product, Document], to: [Person, Organisation, Place, Event, Concept, Product, Document], symmetric: true }
+  - {
+      name: WORKS_FOR,
+      description: 'A person is employed by or works for an organisation',
+      from: [Person],
+      to: [Organisation],
+    }
+  - {
+      name: MEMBER_OF,
+      description: 'A person or organisation belongs to an organisation',
+      from: [Person, Organisation],
+      to: [Organisation],
+    }
+  - {
+      name: LOCATED_IN,
+      description: 'Something is situated in a place',
+      from: [Person, Organisation, Event, Place, Product],
+      to: [Place],
+    }
+  - {
+      name: PARTICIPATED_IN,
+      description: 'A person or organisation took part in an event',
+      from: [Person, Organisation],
+      to: [Event],
+    }
+  - { name: PRODUCES, description: 'An organisation makes or provides a product', from: [Organisation], to: [Product] }
+  - {
+      name: AUTHORED,
+      description: 'A person or organisation wrote or issued a document',
+      from: [Person, Organisation],
+      to: [Document],
+    }
+  - {
+      name: MENTIONS,
+      description: 'A document refers to something',
+      from: [Document],
+      to: [Person, Organisation, Place, Event, Concept, Product, Document],
+    }
+  - {
+      name: RELATED_TO,
+      description: 'A general relation the other types do not cover',
+      from: [Person, Organisation, Place, Event, Concept, Product, Document],
+      to: [Person, Organisation, Place, Event, Concept, Product, Document],
+      symmetric: true,
+    }
 rules:
   unknownEntityType: map-or-drop
   unknownRelationType: drop

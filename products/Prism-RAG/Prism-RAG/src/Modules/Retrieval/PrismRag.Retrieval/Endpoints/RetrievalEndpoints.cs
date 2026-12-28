@@ -1,10 +1,10 @@
-using PrismRag.Abstractions.Access;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Retrieval.Contracts;
-using PrismRag.Abstractions.Retrieval;
 
 namespace PrismRag.Retrieval.Endpoints;
 

@@ -1,5 +1,5 @@
-using PrismRag.Abstractions.Hosting;
 using Microsoft.EntityFrameworkCore;
+using PrismRag.Abstractions.Hosting;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Domain;
 using PrismRag.Knowledge.Infrastructure;

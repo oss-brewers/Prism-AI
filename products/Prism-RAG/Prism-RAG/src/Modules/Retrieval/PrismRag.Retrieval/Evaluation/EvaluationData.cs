@@ -2,11 +2,11 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel.Ids;
-using PrismRag.Abstractions.Retrieval;
 
 namespace PrismRag.Retrieval.Evaluation;
 

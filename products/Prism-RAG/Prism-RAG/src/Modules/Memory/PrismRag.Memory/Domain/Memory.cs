@@ -1,6 +1,6 @@
+using System.Text;
 using PrismRag.Abstractions.Access;
 using PrismRag.Abstractions.Models;
-using System.Text;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Memory.Contracts;
 using PrismRag.SharedKernel;

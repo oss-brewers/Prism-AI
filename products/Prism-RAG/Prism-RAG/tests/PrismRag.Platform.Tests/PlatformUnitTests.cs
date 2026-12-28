@@ -1,4 +1,3 @@
-using PrismRag.Abstractions.Operations;
 using System.IO.Compression;
 using System.Text;
 using Microsoft.Extensions.Configuration;
@@ -8,6 +7,7 @@ using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using PrismRag.Abstractions.Messaging;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Plugins;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Plugins;

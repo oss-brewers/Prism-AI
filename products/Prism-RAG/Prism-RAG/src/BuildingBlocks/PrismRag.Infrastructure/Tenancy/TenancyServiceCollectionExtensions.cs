@@ -1,6 +1,6 @@
-using PrismRag.Abstractions.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using PrismRag.Abstractions.Access;
 
 namespace PrismRag.Infrastructure.Tenancy;
 

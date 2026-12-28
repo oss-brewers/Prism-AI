@@ -1,8 +1,8 @@
-using PrismRag.Abstractions.Models;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Errors;
+using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Search;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;

@@ -1,18 +1,18 @@
 // Runs the background roles. It serves no public HTTP: the web server is here for the health endpoints only.
 using Microsoft.AspNetCore.Builder;
+using PrismRag.Access;
 using PrismRag.Compilation;
 using PrismRag.Connectors;
-using PrismRag.Access;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Models;
 using PrismRag.Infrastructure.Telemetry;
 using PrismRag.Ingestion;
 using PrismRag.Knowledge;
 using PrismRag.Memory;
-using PrismRag.Templates;
 using PrismRag.Platform;
 using PrismRag.Retrieval;
 using PrismRag.ServiceDefaults;
+using PrismRag.Templates;
 
 // A container's health check runs the host with --healthcheck, which asks the running host whether it is ready.
 if (HealthCheckCommand.IsRequested(args))

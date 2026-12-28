@@ -42,7 +42,7 @@ Every error is an RFC 9457 problem document (`application/problem+json`):
 
 | Status | Meaning |
 |---|---|
-| 400, 422 | Not valid, or understood but not possible (also a reused idempotency key) |
+| 400, 422 | Not valid (`request.invalid` for a body with a property the request does not have, or a value of the wrong type), or understood but not possible (also a reused idempotency key) |
 | 401 | No credential, or one that is not valid (`access.unauthenticated`, `access.tenant_missing`) |
 | 403 | Authenticated, but not allowed (`access.forbidden`, `access.tenant_suspended`) |
 | 404 | Not found, **or** not readable by the caller: Prism-RAG prefers `404` to `403` so that ids reveal nothing |

@@ -1,7 +1,7 @@
-using PrismRag.Abstractions.Models;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using PrismRag.Abstractions.Models;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;

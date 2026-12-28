@@ -8,13 +8,19 @@ requires: [HostRetriever]
 parameters:
   type: object
   properties:
-    chatModel: { type: string, description: "The model that writes answers; the deployment's default when empty", x-prism-ref: model }
-    topK: { type: integer, minimum: 1, maximum: 100, default: 10, description: "Passages an answer is written from" }
-    effort: { enum: [low, medium, high, ultra], default: medium, description: "How hard the agent works before it answers" }
+    chatModel:
+      {
+        type: string,
+        description: "The model that writes answers; the deployment's default when empty",
+        x-prism-ref: model,
+      }
+    topK: { type: integer, minimum: 1, maximum: 100, default: 10, description: 'Passages an answer is written from' }
+    effort:
+      { enum: [low, medium, high, ultra], default: medium, description: 'How hard the agent works before it answers' }
 ingestion: [builtin/general@1]
 compilation: builtin/standard@1
 retrieval: builtin/agentic@1
 bindings:
-  chatModel: [ "retrieval:/answer/model" ]
-  topK: [ "retrieval:/settings/topN" ]
-  effort: [ "retrieval:/agentic/effort" ]
+  chatModel: ['retrieval:/answer/model']
+  topK: ['retrieval:/settings/topN']
+  effort: ['retrieval:/agentic/effort']

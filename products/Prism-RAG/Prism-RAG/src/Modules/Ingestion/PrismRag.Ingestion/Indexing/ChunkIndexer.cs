@@ -1,8 +1,8 @@
-using PrismRag.Abstractions.Models;
 using System.Text;
 using System.Text.Json;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Errors;
+using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Ingestion.Stages;

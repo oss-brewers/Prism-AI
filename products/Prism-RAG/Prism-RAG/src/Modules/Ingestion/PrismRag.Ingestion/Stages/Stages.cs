@@ -1,10 +1,10 @@
-using PrismRag.Abstractions.Models;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Errors;
+using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Infrastructure.Documents;

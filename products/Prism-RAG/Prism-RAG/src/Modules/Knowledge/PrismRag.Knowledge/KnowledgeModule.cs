@@ -8,10 +8,10 @@ using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Resilience;
+using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Application;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Endpoints;
-using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Infrastructure;
 
 namespace PrismRag.Knowledge;

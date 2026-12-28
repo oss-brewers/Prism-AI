@@ -17,11 +17,11 @@ using PrismRag.Infrastructure.Migrations.Postgres;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Testing.Models;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
-using PrismRag.Testing.Infrastructure;
 using PrismRag.Templates.Contracts;
+using PrismRag.Testing.Infrastructure;
+using PrismRag.Testing.Models;
 
 namespace PrismRag.Compilation.Tests;
 

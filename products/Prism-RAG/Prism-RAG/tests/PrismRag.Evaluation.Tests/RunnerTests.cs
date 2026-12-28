@@ -188,7 +188,8 @@ public sealed class EvaluationComparisonTests
     [
         new CaseResult("r1", "retrieval", "q", new Dictionary<string, double> { ["recall@10"] = recall }, "1. a.md"),
         new CaseResult("r2", "retrieval", "q", new Dictionary<string, double> { ["recall@10"] = 1 }, "1. b.md"),
-    ]) with { Strategy = strategy, Cost = new Dictionary<string, double> { ["cost.answer_tokens"] = tokens } };
+    ]) with
+    { Strategy = strategy, Cost = new Dictionary<string, double> { ["cost.answer_tokens"] = tokens } };
 
     [Fact]
     public void Two_strategies__are_compared_by_metric__by_case__and_by_cost()

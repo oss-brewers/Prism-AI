@@ -1,7 +1,7 @@
 template: prism.rag/1.0
 kind: ingestion
 name: builtin/paper
-description: "Keeps the title, the authors and the abstract together, chunks the sections by their headings, and ranks the references lower."
+description: 'Keeps the title, the authors and the abstract together, chunks the sections by their headings, and ranks the references lower.'
 stages:
   parse: { parser: auto }
   chunk: { chunker: paper, chunkSize: 512, overlapPercent: 0, delimiters: "\n。！？.!?" }

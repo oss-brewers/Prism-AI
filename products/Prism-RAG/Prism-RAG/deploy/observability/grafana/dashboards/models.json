@@ -2,9 +2,7 @@
   "uid": "prismrag-models",
   "title": "Prism-RAG — Models",
   "description": "Model calls by provider and model: rate, errors, latency, tokens and the providers' circuits.",
-  "tags": [
-    "prismrag"
-  ],
+  "tags": ["prismrag"],
   "editable": true,
   "schemaVersion": 39,
   "version": 1,

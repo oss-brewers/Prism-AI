@@ -1,5 +1,5 @@
-using PrismRag.Abstractions.Operations;
 using Npgsql;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;

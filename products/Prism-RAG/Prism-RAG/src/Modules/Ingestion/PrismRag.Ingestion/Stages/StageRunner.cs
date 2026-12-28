@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
-using PrismRag.Infrastructure.Telemetry;
 using System.Text.Json;
 using PrismRag.Abstractions.Errors;
+using PrismRag.Infrastructure.Telemetry;
 
 namespace PrismRag.Ingestion.Stages;
 

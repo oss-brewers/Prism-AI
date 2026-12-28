@@ -1,5 +1,5 @@
-using PrismRag.SharedKernel.Ids;
 using System.Globalization;
+using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Infrastructure.Persistence;
 

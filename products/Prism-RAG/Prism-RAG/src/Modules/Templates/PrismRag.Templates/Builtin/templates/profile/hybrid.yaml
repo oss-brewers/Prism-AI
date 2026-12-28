@@ -8,12 +8,17 @@ requires: []
 parameters:
   type: object
   properties:
-    chatModel: { type: string, description: "The model that writes answers; the deployment's default when empty", x-prism-ref: model }
-    topK: { type: integer, minimum: 1, maximum: 100, default: 8, description: "Passages an answer is written from" }
-    rerankModel: { type: string, description: "The reranking model; none to skip reranking", x-prism-ref: model }
+    chatModel:
+      {
+        type: string,
+        description: "The model that writes answers; the deployment's default when empty",
+        x-prism-ref: model,
+      }
+    topK: { type: integer, minimum: 1, maximum: 100, default: 8, description: 'Passages an answer is written from' }
+    rerankModel: { type: string, description: 'The reranking model; none to skip reranking', x-prism-ref: model }
 ingestion: [builtin/general@1]
 retrieval: builtin/hybrid@1
 bindings:
-  chatModel: [ "retrieval:/answer/model" ]
-  topK: [ "retrieval:/settings/topN" ]
-  rerankModel: [ "retrieval:/settings/rerankModel" ]
+  chatModel: ['retrieval:/answer/model']
+  topK: ['retrieval:/settings/topN']
+  rerankModel: ['retrieval:/settings/rerankModel']

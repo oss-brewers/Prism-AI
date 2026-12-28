@@ -1,11 +1,11 @@
-using PrismRag.Abstractions.Operations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Npgsql;
-using PrismRag.Abstractions.Storage;
 using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Operations;
+using PrismRag.Abstractions.Storage;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;

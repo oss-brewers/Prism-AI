@@ -1,7 +1,7 @@
 using PrismRag.Abstractions.Documents;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
-using PrismRag.Abstractions.Retrieval;
 
 namespace PrismRag.Retrieval.Contracts;
 

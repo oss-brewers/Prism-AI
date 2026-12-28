@@ -1,8 +1,8 @@
-using PrismRag.Abstractions.Hosting;
-using PrismRag.Abstractions.Access;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Hosting;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Domain;

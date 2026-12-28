@@ -8,10 +8,15 @@ requires: []
 parameters:
   type: object
   properties:
-    chatModel: { type: string, description: "The model that writes answers; the deployment's default when empty", x-prism-ref: model }
-    topK: { type: integer, minimum: 1, maximum: 100, default: 6, description: "Passages an answer is written from" }
+    chatModel:
+      {
+        type: string,
+        description: "The model that writes answers; the deployment's default when empty",
+        x-prism-ref: model,
+      }
+    topK: { type: integer, minimum: 1, maximum: 100, default: 6, description: 'Passages an answer is written from' }
 ingestion: [builtin/general@1]
 retrieval: builtin/naive@1
 bindings:
-  chatModel: [ "retrieval:/answer/model" ]
-  topK: [ "retrieval:/settings/topN" ]
+  chatModel: ['retrieval:/answer/model']
+  topK: ['retrieval:/settings/topN']

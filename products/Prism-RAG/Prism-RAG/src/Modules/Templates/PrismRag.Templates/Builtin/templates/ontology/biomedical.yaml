@@ -3,14 +3,41 @@ kind: ontology
 name: builtin/biomedical
 description: The vocabulary of clinical and biomedical literature - diseases, drugs, genes, trials and outcomes.
 entityTypes:
-  - { name: Disease, description: "A disease, disorder, condition or syndrome", aliases: [disorder, condition, syndrome, illness, indication] }
-  - { name: Drug, description: "A drug, compound, therapy or vaccine", aliases: [compound, medication, medicine, therapy, treatment, vaccine], attributes: [ { name: dose, type: string } ] }
-  - { name: Gene, description: "A gene or protein", aliases: [protein, biomarker, target] }
-  - { name: Symptom, description: "A symptom, sign or adverse event", aliases: [sign, adverse event, side effect] }
-  - { name: Trial, description: "A clinical trial or study", aliases: [study, clinical trial], attributes: [ { name: phase, type: string }, { name: participants, type: integer } ] }
-  - { name: Outcome, description: "A measured result or endpoint", aliases: [endpoint, result, finding], attributes: [ { name: value, type: string } ] }
-  - { name: Organism, description: "A species, pathogen or cell line", aliases: [pathogen, species, virus, bacterium, cell line] }
-  - { name: Procedure, description: "A clinical or laboratory procedure", aliases: [intervention, surgery, assay, test] }
+  - {
+      name: Disease,
+      description: 'A disease, disorder, condition or syndrome',
+      aliases: [disorder, condition, syndrome, illness, indication],
+    }
+  - {
+      name: Drug,
+      description: 'A drug, compound, therapy or vaccine',
+      aliases: [compound, medication, medicine, therapy, treatment, vaccine],
+      attributes: [{ name: dose, type: string }],
+    }
+  - { name: Gene, description: 'A gene or protein', aliases: [protein, biomarker, target] }
+  - { name: Symptom, description: 'A symptom, sign or adverse event', aliases: [sign, adverse event, side effect] }
+  - {
+      name: Trial,
+      description: 'A clinical trial or study',
+      aliases: [study, clinical trial],
+      attributes: [{ name: phase, type: string }, { name: participants, type: integer }],
+    }
+  - {
+      name: Outcome,
+      description: 'A measured result or endpoint',
+      aliases: [endpoint, result, finding],
+      attributes: [{ name: value, type: string }],
+    }
+  - {
+      name: Organism,
+      description: 'A species, pathogen or cell line',
+      aliases: [pathogen, species, virus, bacterium, cell line],
+    }
+  - {
+      name: Procedure,
+      description: 'A clinical or laboratory procedure',
+      aliases: [intervention, surgery, assay, test],
+    }
 relationTypes:
   - { name: TREATS, from: [Drug, Procedure], to: [Disease, Symptom] }
   - { name: CAUSES, from: [Organism, Drug, Gene, Disease], to: [Disease, Symptom] }

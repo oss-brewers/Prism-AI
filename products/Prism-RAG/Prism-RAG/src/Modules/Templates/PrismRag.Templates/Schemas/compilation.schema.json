@@ -40,10 +40,7 @@
             "type": "string"
           },
           "scope": {
-            "enum": [
-              "document",
-              "dataset"
-            ]
+            "enum": ["document", "dataset"]
           },
           "extraction": {
             "type": "string",
@@ -67,9 +64,7 @@
             }
           }
         },
-        "required": [
-          "compiler"
-        ],
+        "required": ["compiler"],
         "additionalProperties": true
       },
       "minItems": 1
@@ -86,9 +81,6 @@
       "maximum": 86400
     }
   },
-  "required": [
-    "template",
-    "kind"
-  ],
+  "required": ["template", "kind"],
   "additionalProperties": true
 }

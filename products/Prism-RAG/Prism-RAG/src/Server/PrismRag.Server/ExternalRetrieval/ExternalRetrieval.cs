@@ -1,13 +1,13 @@
-using PrismRag.Abstractions.Access;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http.HttpResults;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
-using PrismRag.Abstractions.Retrieval;
 
 namespace PrismRag.Server.ExternalRetrieval;
 

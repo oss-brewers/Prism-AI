@@ -4,9 +4,9 @@ using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Search;
 using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Maintenance;
-using PrismRag.Testing.Models;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.Models;
 
 namespace PrismRag.Ingestion.Tests;
 

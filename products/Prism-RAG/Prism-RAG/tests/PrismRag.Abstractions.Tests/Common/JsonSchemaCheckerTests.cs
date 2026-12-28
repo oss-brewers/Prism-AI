@@ -1,5 +1,5 @@
-using PrismRag.Abstractions.Common;
 using System.Text.Json;
+using PrismRag.Abstractions.Common;
 
 namespace PrismRag.Abstractions.Tests.Common;
 

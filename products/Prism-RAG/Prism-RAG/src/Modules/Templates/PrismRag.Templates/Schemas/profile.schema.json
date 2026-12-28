@@ -32,16 +32,7 @@
       }
     },
     "architecture": {
-      "enum": [
-        "naive",
-        "hybrid",
-        "graph",
-        "corrective",
-        "agentic",
-        "structured",
-        "wiki",
-        "custom"
-      ]
+      "enum": ["naive", "hybrid", "graph", "corrective", "agentic", "structured", "wiki", "custom"]
     },
     "summary": {
       "type": "string",
@@ -50,14 +41,7 @@
     "requires": {
       "type": "array",
       "items": {
-        "enum": [
-          "Graph",
-          "Communities",
-          "GraderModel",
-          "HostRetriever",
-          "RowProjection",
-          "WebSearch"
-        ]
+        "enum": ["Graph", "Communities", "GraderModel", "HostRetriever", "RowProjection", "WebSearch"]
       }
     },
     "parameters": {
@@ -105,9 +89,6 @@
       }
     }
   },
-  "required": [
-    "template",
-    "kind"
-  ],
+  "required": ["template", "kind"],
   "additionalProperties": true
 }

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
 using PrismRag.Access.Contracts;
 using PrismRag.Infrastructure.Api;
@@ -16,7 +17,6 @@ using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
-using PrismRag.Abstractions.Retrieval;
 
 namespace PrismRag.Security.Tests;
 

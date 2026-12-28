@@ -8,8 +8,8 @@ using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Client;
 using PrismRag.SharedKernel.Ids;
-using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.ApiHost;
+using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
 
 namespace PrismRag.Templates.Tests;

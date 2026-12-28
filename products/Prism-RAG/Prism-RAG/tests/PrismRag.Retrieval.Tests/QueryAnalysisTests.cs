@@ -1,6 +1,6 @@
-using PrismRag.Abstractions.Operations;
 using System.Text.Json;
 using CsCheck;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Search;
 using PrismRag.Infrastructure.Text;
 using PrismRag.Plugins.Analysis.Standard;

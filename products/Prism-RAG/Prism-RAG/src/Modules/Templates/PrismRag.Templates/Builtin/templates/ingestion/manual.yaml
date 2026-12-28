@@ -1,7 +1,7 @@
 template: prism.rag/1.0
 kind: ingestion
 name: builtin/manual
-description: "Chunks by section, merging small sections under the same heading up to the chunk size; tables and figures stay in their section."
+description: 'Chunks by section, merging small sections under the same heading up to the chunk size; tables and figures stay in their section.'
 stages:
   parse: { parser: auto }
   chunk: { chunker: manual, chunkSize: 512, overlapPercent: 0, delimiters: "\n。！？.!?" }

@@ -8,14 +8,20 @@ requires: [GraderModel]
 parameters:
   type: object
   properties:
-    chatModel: { type: string, description: "The model that writes answers; the deployment's default when empty", x-prism-ref: model }
-    topK: { type: integer, minimum: 1, maximum: 100, default: 8, description: "Passages an answer is written from" }
-    graderModel: { type: string, description: "The model that grades passages and checks the answer", x-prism-ref: model }
-    maxRounds: { type: integer, minimum: 1, maximum: 3, default: 2, description: "Correction rounds at most" }
+    chatModel:
+      {
+        type: string,
+        description: "The model that writes answers; the deployment's default when empty",
+        x-prism-ref: model,
+      }
+    topK: { type: integer, minimum: 1, maximum: 100, default: 8, description: 'Passages an answer is written from' }
+    graderModel:
+      { type: string, description: 'The model that grades passages and checks the answer', x-prism-ref: model }
+    maxRounds: { type: integer, minimum: 1, maximum: 3, default: 2, description: 'Correction rounds at most' }
 ingestion: [builtin/general@1]
 retrieval: builtin/corrective@1
 bindings:
-  chatModel: [ "retrieval:/answer/model" ]
-  topK: [ "retrieval:/settings/topN" ]
-  graderModel: [ "retrieval:/corrective/graderModel" ]
-  maxRounds: [ "retrieval:/corrective/maxRounds" ]
+  chatModel: ['retrieval:/answer/model']
+  topK: ['retrieval:/settings/topN']
+  graderModel: ['retrieval:/corrective/graderModel']
+  maxRounds: ['retrieval:/corrective/maxRounds']

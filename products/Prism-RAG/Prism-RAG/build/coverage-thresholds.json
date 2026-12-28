@@ -22,47 +22,27 @@
         "PrismRag.Plugins.Chunking",
         "PrismRag.Plugins.Analysis.Standard"
       ],
-      "excludeNamespaces": [
-        "*.Infrastructure.Migrations*",
-        "*.Endpoints"
-      ]
+      "excludeNamespaces": ["*.Infrastructure.Migrations*", "*.Endpoints"]
     },
     "contracts": {
       "line": 95,
       "branch": 90,
-      "assemblies": [
-        "PrismRag.Abstractions"
-      ]
+      "assemblies": ["PrismRag.Abstractions"]
     },
     "plugins": {
       "line": 80,
       "branch": 70,
-      "assemblies": [
-        "PrismRag.Plugins.*"
-      ]
+      "assemblies": ["PrismRag.Plugins.*"]
     },
     "web": {
       "line": 80,
       "branch": 70,
-      "paths": [
-        "src/Clients/prismrag-client-ts/src/**"
-      ],
-      "excludeFiles": [
-        "**/src/test/**",
-        "**/*.d.ts",
-        "**/schema.d.ts",
-        "**/*.test.ts",
-        "**/*.json"
-      ]
+      "paths": ["src/Clients/prismrag-client-ts/src/**"],
+      "excludeFiles": ["**/src/test/**", "**/*.d.ts", "**/schema.d.ts", "**/*.test.ts", "**/*.json"]
     }
   },
   "exclude": {
-    "assemblies": [
-      "*.Tests",
-      "PrismRag.ArchitectureTests",
-      "PrismRag.Testing.ApiHost",
-      "PrismRag.Fixtures.*"
-    ],
+    "assemblies": ["*.Tests", "PrismRag.ArchitectureTests", "PrismRag.Testing.ApiHost", "PrismRag.Fixtures.*"],
     "files": [
       "**/Migrations/**",
       "**/*.g.cs",

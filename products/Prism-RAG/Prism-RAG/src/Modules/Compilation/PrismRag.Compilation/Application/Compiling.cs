@@ -1,5 +1,3 @@
-using PrismRag.Abstractions.Search;
-using PrismRag.Abstractions.Models;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -7,6 +5,8 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Documents;
+using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Search;
 using PrismRag.Compilation.Contracts;
 using PrismRag.Compilation.Domain;
 using PrismRag.Compilation.Infrastructure;

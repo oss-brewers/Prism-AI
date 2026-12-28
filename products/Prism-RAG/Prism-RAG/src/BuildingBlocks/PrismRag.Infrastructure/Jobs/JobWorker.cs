@@ -1,4 +1,3 @@
-using PrismRag.Abstractions.Operations;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
@@ -9,6 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Messaging;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Plugins;
 using PrismRag.Infrastructure.Tenancy;

@@ -3,9 +3,9 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Documents;
+using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
-using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Templates.Tests;
 

@@ -1,19 +1,19 @@
-using PrismRag.Abstractions.Operations;
-using PrismRag.Abstractions.Access;
 using System.Collections.Concurrent;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Abstractions.Access;
 using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Operations;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
 using PrismRag.Testing.Plugins;
-using PrismRag.Abstractions.Retrieval;
-using PrismRag.Testing.Infrastructure;
 
 namespace PrismRag.Retrieval.Tests;
 

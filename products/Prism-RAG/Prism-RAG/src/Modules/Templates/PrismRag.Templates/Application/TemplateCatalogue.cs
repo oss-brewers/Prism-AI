@@ -1,9 +1,9 @@
-using PrismRag.Abstractions.Retrieval;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Functions;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Templates.Contracts;
 using PrismRag.Templates.Engine;
 

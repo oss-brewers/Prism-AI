@@ -3,9 +3,9 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Server;
 using NSubstitute;
-using PrismRag.Server.Mcp;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Retrieval.Contracts;
+using PrismRag.Server.Mcp;
 
 namespace PrismRag.Api.Tests.Mcp;
 

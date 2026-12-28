@@ -1,7 +1,7 @@
 template: prism.rag/1.0
 kind: compilation
 name: builtin/wiki
-description: "A compiled wiki of the dataset: topic pages written from the documents, each with its sources."
+description: 'A compiled wiki of the dataset: topic pages written from the documents, each with its sources.'
 compilers:
   - compiler: compilation.wiki
     scope: dataset

@@ -83,7 +83,15 @@ public sealed class GatewayHostInterfaceTests
 
         await new GatewayAuditToSink(sink).WriteAsync(new Gateway.GatewayAuditRecord
         {
-            Tenant = _tenant.ToString(), At = DateTimeOffset.UnixEpoch, ActorKind = "user", ActorId = "u_1", Action = "settings.write", TargetKind = "connection", TargetId = "openai", Outcome = "success", TraceId = "t_1",
+            Tenant = _tenant.ToString(),
+            At = DateTimeOffset.UnixEpoch,
+            ActorKind = "user",
+            ActorId = "u_1",
+            Action = "settings.write",
+            TargetKind = "connection",
+            TargetId = "openai",
+            Outcome = "success",
+            TraceId = "t_1",
         }, Cancellation);
 
         sink.Records.Single().Should().BeEquivalentTo(new { Tenant = (TenantId?)_tenant, Action = "settings.write", TargetId = "openai", Outcome = "success", TraceId = "t_1" }, options => options.ExcludingMissingMembers());

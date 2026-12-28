@@ -1,5 +1,5 @@
-using PrismRag.Abstractions.Models;
 using Microsoft.Extensions.AI;
+using PrismRag.Abstractions.Models;
 using PrismRag.SharedKernel;
 
 namespace PrismRag.Infrastructure.Text;

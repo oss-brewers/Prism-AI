@@ -5,8 +5,8 @@ using PrismRag.Memory.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Templates.Contracts;
-using MemoryAggregate = PrismRag.Memory.Domain.Memory;
 using PrismRag.Testing.Infrastructure;
+using MemoryAggregate = PrismRag.Memory.Domain.Memory;
 
 namespace PrismRag.Memory.Tests;
 

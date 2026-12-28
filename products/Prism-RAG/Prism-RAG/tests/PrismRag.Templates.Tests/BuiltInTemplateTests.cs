@@ -1,8 +1,8 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using PrismRag.SharedKernel.Ids;
 using PrismRag.Templates.Application;
 using PrismRag.Templates.Contracts;
-using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Templates.Tests;
 

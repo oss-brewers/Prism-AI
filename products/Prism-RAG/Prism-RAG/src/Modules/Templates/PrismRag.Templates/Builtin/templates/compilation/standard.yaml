@@ -1,7 +1,7 @@
 template: prism.rag/1.0
 kind: compilation
 name: builtin/standard
-description: "The standard compilation: a summary tree of each document with the claims its passages make, and its dated events as a timeline."
+description: 'The standard compilation: a summary tree of each document with the claims its passages make, and its dated events as a timeline.'
 compilers:
   - compiler: compilation.tree
     scope: document
