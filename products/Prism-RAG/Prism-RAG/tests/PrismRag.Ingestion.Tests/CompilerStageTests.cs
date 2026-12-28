@@ -41,7 +41,7 @@ internal sealed class ScriptedDocumentCompilation(Func<DocumentCompilationReques
 [Trait("Category", "Component")]
 public sealed class CompilerStageTests
 {
-    private static readonly Guid _group = Guid.Parse("0193a000-0000-7000-8000-000000000001");
+    private const string Template = "builtin/graph@sha256:0193a000";
 
     private static Chunk Record(DocumentId document) => new()
     {
@@ -57,7 +57,7 @@ public sealed class CompilerStageTests
         var compilation = answer is null ? null : new ScriptedDocumentCompilation(answer);
         var stages = await StageHarness.CreateAsync(configure: services =>
         {
-            services.Replace(ServiceDescriptor.Singleton<IPipelineCatalog>(new CompilerPipelines(config ?? new { templateGroup = _group.ToString(), chatModel = "chat@main@scripted" })));
+            services.Replace(ServiceDescriptor.Singleton<IPipelineCatalog>(new CompilerPipelines(config ?? new { template = Template })));
             if (compilation is not null)
             {
                 services.AddSingleton<IDocumentCompilation>(compilation);
@@ -84,7 +84,7 @@ public sealed class CompilerStageTests
 
         outcome.Should().Be(JobOutcome.Completed);
         var request = compilation!.Requests.Should().ContainSingle().Subject;
-        (request.Workspace, request.Dataset, request.Document, request.DocumentName, request.TemplateGroup, request.ChatModel).Should().Be((stages.Harness.Workspace, stages.Harness.Dataset, document.Id, "report.txt", _group, "chat@main@scripted"));
+        (request.Workspace, request.Dataset, request.Document, request.DocumentName, request.Template).Should().Be((stages.Harness.Workspace, stages.Harness.Dataset, document.Id, "report.txt", Template));
         request.Generation.Should().Be(stages.Seen.Single().Generation);
         request.Chunks.Should().NotBeEmpty().And.OnlyContain(chunk => chunk.Kind != ChunkKind.Summary);
         chunks.Should().HaveCount(request.Chunks.Count + 1);
@@ -108,7 +108,7 @@ public sealed class CompilerStageTests
     [Fact]
     public async Task A_compilation_that_fails__or_a_host_without_the_module__fails_the_run_at_the_stage()
     {
-        var (failing, _) = await HarnessAsync(_ => Error.NotFound("compilation.template_group_not_found", "The pipeline's template group does not exist."));
+        var (failing, _) = await HarnessAsync(_ => Error.NotFound("compilation.template_not_found", "The compilation template does not exist."));
         await using var first = failing;
         var (missing, _) = await HarnessAsync(null);
         await using var second = missing;
@@ -124,19 +124,16 @@ public sealed class CompilerStageTests
             stages.Seen.Should().BeEmpty("the indexer is not reached");
         }
 
-        (await failing.Harness.MessagesAsync(failedRun)).Should().Contain(message => message.Contains("template group does not exist", StringComparison.Ordinal));
+        (await failing.Harness.MessagesAsync(failedRun)).Should().Contain(message => message.Contains("compilation template does not exist", StringComparison.Ordinal));
         (await missing.Harness.MessagesAsync(missingRun)).Should().Contain(message => message.Contains("no Compilation module", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void The_settings__name_a_template_group_and_a_chat_model()
+    public void The_settings__name_a_compilation_template()
     {
-        CompileStage.TemplateGroup(JsonSerializer.SerializeToElement(new { templateGroup = _group.ToString() })).Should().Be(_group);
-        CompileStage.TemplateGroup(JsonSerializer.SerializeToElement(new { templateGroup = "not a group" })).Should().BeNull();
-        CompileStage.TemplateGroup(JsonSerializer.SerializeToElement(new { templateGroup = 7 })).Should().BeNull();
-        CompileStage.TemplateGroup(default).Should().BeNull();
-        CompileStage.ChatModel(JsonSerializer.SerializeToElement(new { chatModel = "m@i@p" })).Should().Be("m@i@p");
-        CompileStage.ChatModel(JsonSerializer.SerializeToElement(new { chatModel = "" })).Should().BeNull();
-        CompileStage.ChatModel(default).Should().BeNull();
+        CompileStage.Template(JsonSerializer.SerializeToElement(new { template = Template })).Should().Be(Template);
+        CompileStage.Template(JsonSerializer.SerializeToElement(new { template = "" })).Should().BeNull();
+        CompileStage.Template(JsonSerializer.SerializeToElement(new { template = 7 })).Should().BeNull();
+        CompileStage.Template(default).Should().BeNull();
     }
 }

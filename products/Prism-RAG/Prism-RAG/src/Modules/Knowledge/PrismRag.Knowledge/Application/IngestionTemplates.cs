@@ -430,6 +430,12 @@ internal static partial class TemplateMatch
     }
 }
 
+/// <summary>What a document ingests with: the configuration, and the extraction and compilation templates its template names.</summary>
+/// <param name="Mode">The stage settings.</param>
+/// <param name="Extractions">The extraction templates, pinned.</param>
+/// <param name="Compilation">The compilation template, pinned; null when there is none.</param>
+internal sealed record EffectiveIngestion(IngestionConfiguration Mode, IReadOnlyList<string> Extractions, string? Compilation);
+
 /// <summary>What of a document an ingestion template's <c>match</c> reads.</summary>
 /// <param name="MediaType">Its media type.</param>
 /// <param name="Path">Its folder path and name.</param>
@@ -575,11 +581,11 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
         EffectiveModeAsync(dataset, settings, DocumentForMatch.Unmatched, cancellationToken);
 
     /// <summary>The configuration a document ingests with, and the extraction templates its ingestion template names (C4.7).</summary>
-    public async Task<(IngestionConfiguration Mode, IReadOnlyList<string> Extractions)> EffectiveAsync(DatasetId dataset, DatasetSettings settings, DocumentForMatch document, CancellationToken cancellationToken)
+    public async Task<EffectiveIngestion> EffectiveAsync(DatasetId dataset, DatasetSettings settings, DocumentForMatch document, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        var (mode, extractions) = await TemplateModeAsync(dataset, document, cancellationToken).ConfigureAwait(false);
-        return (WithDataset(mode, settings), extractions);
+        var effective = await TemplateModeAsync(dataset, document, cancellationToken).ConfigureAwait(false);
+        return effective with { Mode = WithDataset(effective.Mode, settings) };
     }
 
     /// <summary>
@@ -605,12 +611,12 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
         };
     }
 
-    private async Task<(IngestionConfiguration Mode, IReadOnlyList<string> Extractions)> TemplateModeAsync(DatasetId dataset, DocumentForMatch document, CancellationToken cancellationToken)
+    private async Task<EffectiveIngestion> TemplateModeAsync(DatasetId dataset, DocumentForMatch document, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(document);
         if (document.TemplateVersionId is { } own && await templates.GetAsync(new TemplateVersionId(own), cancellationToken).ConfigureAwait(false) is { IsSuccess: true } pinned)
         {
-            return (ModeOf(pinned.Value), ExtractionsOf(pinned.Value));
+            return Of(pinned.Value);
         }
 
         var pins = await PinsAsync(dataset, cancellationToken).ConfigureAwait(false);
@@ -632,14 +638,15 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
         }
 
         // A dataset always has a pin; one whose pinned versions cannot all be read ingests with the general method's defaults.
-        return chosen is null ? (IngestionDefaults.For(IngestionDefaults.DefaultTemplate), []) : (ModeOf(chosen), ExtractionsOf(chosen));
+        return chosen is null ? new EffectiveIngestion(IngestionDefaults.For(IngestionDefaults.DefaultTemplate), [], null) : Of(chosen);
     }
 
     // What decides a document's configuration: its mode and the extractions, as text to compare.
-    private static string Fingerprint((IngestionConfiguration Mode, IReadOnlyList<string> Extractions) effective) =>
-        IngestionTemplateMapping.Canonical(effective.Mode) + "|" + string.Join(',', effective.Extractions);
+    private static string Fingerprint(EffectiveIngestion effective) =>
+        IngestionTemplateMapping.Canonical(effective.Mode) + "|" + string.Join(',', effective.Extractions) + "|" + effective.Compilation;
 
-    private static IReadOnlyList<string> ExtractionsOf(ResolvedTemplate template) => ExtractionsOf(template.Document);
+    private static EffectiveIngestion Of(ResolvedTemplate template) => new(ModeOf(template), ExtractionsOf(template.Document), CompilationOf(template.Document));
+
 
     /// <inheritdoc />
     public async Task<TemplateDataset?> FindAsync(string nameOrId, CancellationToken cancellationToken)
@@ -674,6 +681,12 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
     /// <summary>The parsing mode of a resolved ingestion template's document.</summary>
     internal static IngestionConfiguration ModeOf(JsonElement document) =>
         IngestionTemplateMapping.FromStages(JsonNode.Parse(document.GetRawText())?["stages"] as JsonObject ?? []);
+
+    /// <summary>The compilation template a resolved ingestion template's document names, pinned; null when it names none.</summary>
+    internal static string? CompilationOf(JsonElement document) =>
+        document.TryGetProperty("stages", out var stages) && stages.TryGetProperty("compile", out var compile) && compile.ValueKind == JsonValueKind.String && compile.GetString() is { Length: > 0 } reference
+            ? reference
+            : null;
 
     /// <summary>The extraction templates a resolved ingestion template's document names.</summary>
     internal static IReadOnlyList<string> ExtractionsOf(JsonElement document) =>

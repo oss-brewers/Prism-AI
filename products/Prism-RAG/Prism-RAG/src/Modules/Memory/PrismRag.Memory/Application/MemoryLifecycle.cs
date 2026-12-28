@@ -52,9 +52,9 @@ internal sealed class MemoryDeletionProbe(IServiceScopeFactory scopes) : IDeleti
 /// <param name="SizeLimitBytes">Its size limit.</param>
 /// <param name="ForgettingPolicy">What it forgets first when full.</param>
 /// <param name="Isolation">Whose records a search sees.</param>
-/// <param name="Extraction">Its extraction settings, as JSON.</param>
+/// <param name="ExtractionTemplateVersionId">The extraction template version its items are extracted with; null for the built-in one.</param>
 /// <param name="CreatedAt">When it was made.</param>
-internal sealed record MemoryExport(Guid Id, string Name, string? Description, string EmbeddingModel, int EmbeddingDimensions, string? ChatModel, IReadOnlyList<string> Types, long SizeLimitBytes, string ForgettingPolicy, string Isolation, string Extraction, DateTimeOffset CreatedAt);
+internal sealed record MemoryExport(Guid Id, string Name, string? Description, string EmbeddingModel, int EmbeddingDimensions, string? ChatModel, IReadOnlyList<string> Types, long SizeLimitBytes, string ForgettingPolicy, string Isolation, Guid? ExtractionTemplateVersionId, DateTimeOffset CreatedAt);
 
 /// <summary>
 /// The memories of a tenant's export (NFR-PRIV-004; L09, section 9; C6.5): <c>memories/memories.json</c> with each
@@ -71,7 +71,7 @@ internal sealed class MemoryExportContributor(MemoryDbContext context) : ITenant
         var memories = await context.Memories.AsNoTracking().Where(memory => memory.TenantId == tenant).OrderBy(memory => memory.CreatedAt).ToListAsync(cancellationToken).ConfigureAwait(false);
         await writer.WriteJsonAsync(
             "memories/memories.json",
-            memories.Select(memory => new MemoryExport(memory.Id, memory.Name, memory.Description, memory.EmbeddingModel, memory.EmbeddingDimensions, memory.ChatModel, memory.Types, memory.SizeLimitBytes, memory.ForgettingPolicy, memory.Isolation, memory.Extraction, memory.CreatedAt)).ToList(),
+            memories.Select(memory => new MemoryExport(memory.Id, memory.Name, memory.Description, memory.EmbeddingModel, memory.EmbeddingDimensions, memory.ChatModel, memory.Types, memory.SizeLimitBytes, memory.ForgettingPolicy, memory.Isolation, memory.ExtractionTemplateVersionId, memory.CreatedAt)).ToList(),
             cancellationToken).ConfigureAwait(false);
         foreach (var memory in memories)
         {

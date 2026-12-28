@@ -216,6 +216,13 @@ internal static class BuiltInStagePlan
             plan.Insert(plan.FindIndex(stage => stage.NodeType == IngestionStageTypes.Indexer), new PlannedStage("extract", IngestionStageTypes.Extractor, JsonSerializer.SerializeToElement(extract)));
         }
 
+        if (configuration.Compilation is { } compilation)
+        {
+            // The compile stage (C7.1) runs last before the index, with the compilation template the ingestion template names:
+            // its document-scope compilers over the chunks, its dataset-scope ones queued for the scheduler.
+            plan.Insert(plan.FindIndex(stage => stage.NodeType == IngestionStageTypes.Indexer), new PlannedStage("compile", IngestionStageTypes.Compiler, JsonSerializer.SerializeToElement(new JsonObject { ["template"] = compilation })));
+        }
+
         return plan;
     }
 

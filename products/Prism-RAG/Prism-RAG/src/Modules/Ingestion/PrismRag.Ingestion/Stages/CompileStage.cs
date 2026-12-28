@@ -8,9 +8,10 @@ using PrismRag.Infrastructure.Tenancy;
 namespace PrismRag.Ingestion.Stages;
 
 /// <summary>
-/// The Compiler node of a pipeline (design document 05, section 13; FR-KC-020): after the chunker and the transformer,
-/// it hands the document's chunks to the Compilation module, which compiles the template group's document-scope kinds at
-/// once and queues its dataset-scope kinds for the scheduler. The records the compilers return (summaries, tree nodes,
+/// The compile stage (design document 05, section 13; FR-KC-020; C7.1): after the chunker, the enrichments and the
+/// extraction, it hands the document's chunks to the Compilation module with the compilation template its ingestion
+/// template names, which compiles the template's document-scope compilers at once and queues its dataset-scope ones for
+/// the scheduler. The records the compilers return (summaries, tree nodes,
 /// claims) are added to the chunks, so that the Indexer writes them with the same generation. A test run compiles
 /// nothing: its sample belongs to no dataset.
 /// </summary>
@@ -21,16 +22,10 @@ internal sealed class CompileStage : IIngestionStage
 
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
 
-    /// <summary>The template group a node's settings name, or null when they name none that is valid.</summary>
-    public static Guid? TemplateGroup(JsonElement config) =>
-        config.ValueKind == JsonValueKind.Object && config.TryGetProperty("templateGroup", out var value) && value.ValueKind == JsonValueKind.String && Guid.TryParse(value.GetString(), out var group)
-            ? group
-            : null;
-
-    /// <summary>The chat model a node's settings name, or null for the workspace's default.</summary>
-    public static string? ChatModel(JsonElement config) =>
-        config.ValueKind == JsonValueKind.Object && config.TryGetProperty("chatModel", out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } model
-            ? model
+    /// <summary>The compilation template a stage's settings name, pinned, or null when they name none.</summary>
+    public static string? Template(JsonElement config) =>
+        config.ValueKind == JsonValueKind.Object && config.TryGetProperty("template", out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } template
+            ? template
             : null;
 
     public string NodeType => IngestionStageTypes.Compiler;
@@ -51,7 +46,7 @@ internal sealed class CompileStage : IIngestionStage
             return new StageOutcome(handoff);
         }
 
-        var group = TemplateGroup(config) ?? throw new PermanentPortException("The compiler names no template group.");
+        var template = Template(config) ?? throw new PermanentPortException("The compile stage names no compilation template.");
         var workspace = WorkspaceScope.CurrentWorkspace ?? throw new InvalidOperationException("A pipeline runs in a workspace scope.");
         var store = new StageResultStore(services.GetRequiredService<IBlobStore>());
         var chunks = ChunkStage.ReadChunks(await store.ReadAsync(BlobKey.Parse(handoff.Chunks), handoff.ChunksHash, cancellationToken).ConfigureAwait(false)).ToList();
@@ -64,7 +59,7 @@ internal sealed class CompileStage : IIngestionStage
                 ?? throw new PermanentPortException("The pipeline has a compiler, and this host has no Compilation module.");
             var document = await provider.GetRequiredService<Knowledge.Contracts.IDocumentLifecycle>().IndexContextAsync(handoff.Document, cancellationToken).ConfigureAwait(false)
                 ?? throw new PermanentPortException($"The document {handoff.Document} does not exist any more.");
-            var request = new DocumentCompilationRequest(workspace, document.Dataset, handoff.Document, document.Name, handoff.Generation, group, chunks) { ChatModel = ChatModel(config) };
+            var request = new DocumentCompilationRequest(workspace, document.Dataset, handoff.Document, document.Name, handoff.Generation, template, chunks);
             var result = await compilation.CompileAsync(request, cancellationToken).ConfigureAwait(false);
             outcome = result.IsSuccess ? result.Value : throw new PermanentPortException(result.Error.Message);
         }

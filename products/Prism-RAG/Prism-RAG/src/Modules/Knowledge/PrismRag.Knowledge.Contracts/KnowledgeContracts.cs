@@ -587,8 +587,11 @@ public enum DocumentIngestionStatus
 /// <param name="StorageKey">The blob key of its content in the blob store.</param>
 public sealed record IngestibleDocument(DocumentId Id, DatasetId Dataset, string Name, string MediaType, long SizeBytes, string Sha256, string Status, int ActiveGeneration, IngestionConfiguration Configuration, string EmbeddingModel, string StorageKey)
 {
-    /// <summary>The extraction templates its ingestion template names, pinned (C4.7); empty for a dataset that ingests with its parsing mode.</summary>
+    /// <summary>The extraction templates its ingestion template names, pinned (C4.7); empty when it names none.</summary>
     public IReadOnlyList<string> Extractions { get; init; } = [];
+
+    /// <summary>The compilation template its ingestion template names, pinned (C7.1); null when it names none.</summary>
+    public string? Compilation { get; init; }
 }
 
 /// <summary>

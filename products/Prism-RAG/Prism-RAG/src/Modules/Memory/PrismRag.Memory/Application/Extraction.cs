@@ -83,42 +83,40 @@ internal static class ExtractionPrompts
 /// <param name="ValidTo">Until when it holds.</param>
 internal sealed record ExtractedItem(string Content, IReadOnlyList<MemoryMessage> Sources, DateTimeOffset At, DateTimeOffset? ValidFrom, DateTimeOffset? ValidTo);
 
-/// <summary>Asks the chat model for the items of one type in a group of messages, with the memory's prompts and temperature.</summary>
+/// <summary>Extracts the items of one type in a group of messages, with the memory's extraction template.</summary>
 internal static class ItemExtractor
 {
-    /// <summary>The extraction template a memory runs for a type it has no prompts of its own for (C4.8).</summary>
+    /// <summary>The extraction template a memory runs when it names none of its own (C4.8, C7.1).</summary>
     public const string Template = "builtin/memory-items@1";
 
-    public static async Task<IReadOnlyList<ExtractedItem>> ExtractAsync(IChatClient client, MemoryAggregate memory, string type, IReadOnlyList<MemoryMessage> messages, CancellationToken cancellationToken) =>
-        await ExtractAsync(client, null, memory, type, messages, cancellationToken).ConfigureAwait(false);
-
-    public static async Task<IReadOnlyList<ExtractedItem>> ExtractAsync(IChatClient client, IExtractionService? extraction, MemoryAggregate memory, string type, IReadOnlyList<MemoryMessage> messages, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<ExtractedItem>> ExtractAsync(IChatClient client, MemoryAggregate memory, string type, IReadOnlyList<MemoryMessage> messages, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(client);
-        return await ExtractAsync(_ => ValueTask.FromResult(client), extraction, memory, type, messages, cancellationToken).ConfigureAwait(false);
+        return await ExtractAsync(_ => ValueTask.FromResult(client), null, Template, memory, type, messages, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>The items of one type; the chat model is resolved only when the memory's own prompts are asked.</summary>
-    public static async Task<IReadOnlyList<ExtractedItem>> ExtractAsync(Func<CancellationToken, ValueTask<IChatClient>> chat, IExtractionService? extraction, MemoryAggregate memory, string type, IReadOnlyList<MemoryMessage> messages, CancellationToken cancellationToken)
+    /// <summary>
+    /// The items of one type: by the memory's extraction template where the host has the extraction service, and otherwise
+    /// by the chat model with the type's default prompts. The chat model is resolved only for the second.
+    /// </summary>
+    public static async Task<IReadOnlyList<ExtractedItem>> ExtractAsync(Func<CancellationToken, ValueTask<IChatClient>> chat, IExtractionService? extraction, string template, MemoryAggregate memory, string type, IReadOnlyList<MemoryMessage> messages, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(chat);
         ArgumentNullException.ThrowIfNull(memory);
-        var settings = ExtractionSettings.Parse(memory.Extraction);
-        var (system, user) = ExtractionPrompts.Defaults(type);
-        var custom = settings.Prompts.GetValueOrDefault(type);
-        if (custom is null && extraction is not null)
+        if (extraction is not null)
         {
-            return await TemplateAsync(extraction, memory, type, messages, cancellationToken).ConfigureAwait(false);
+            return await TemplateAsync(extraction, template, memory, type, messages, cancellationToken).ConfigureAwait(false);
         }
 
+        var (system, user) = ExtractionPrompts.Defaults(type);
         List<ChatMessage> prompt =
         [
-            new(ChatRole.System, custom?.SystemPrompt ?? system),
-            new(ChatRole.User, ExtractionPrompts.Render(custom?.UserPrompt ?? user, type, messages)),
+            new(ChatRole.System, system),
+            new(ChatRole.User, ExtractionPrompts.Render(user, type, messages)),
         ];
         var options = new ChatOptions
         {
-            Temperature = (float)settings.Temperature,
+            Temperature = 0,
             ResponseFormat = ChatResponseFormat.ForJsonSchema(ExtractionPrompts.Schema, "memory_items", $"The {type} items of the messages."),
         };
         var client = await chat(cancellationToken).ConfigureAwait(false);
@@ -126,8 +124,8 @@ internal static class ItemExtractor
         return Parse(response.Text, messages);
     }
 
-    // The memory-items template over the messages, which are its sources; a failed run leaves the messages waiting.
-    private static async Task<IReadOnlyList<ExtractedItem>> TemplateAsync(IExtractionService extraction, MemoryAggregate memory, string type, IReadOnlyList<MemoryMessage> messages, CancellationToken cancellationToken)
+    // The memory's extraction template over the messages, which are its sources; a failed run leaves the messages waiting.
+    private static async Task<IReadOnlyList<ExtractedItem>> TemplateAsync(IExtractionService extraction, string template, MemoryAggregate memory, string type, IReadOnlyList<MemoryMessage> messages, CancellationToken cancellationToken)
     {
         if (messages.Count == 0)
         {
@@ -136,7 +134,7 @@ internal static class ItemExtractor
 
         var byId = messages.ToDictionary(message => message.Id.ToString("N"), StringComparer.Ordinal);
         var sources = messages.Select(message => new ExtractionSource(message.Id.ToString("N"), string.Create(CultureInfo.InvariantCulture, $"{message.Role} ({message.At:yyyy-MM-dd HH:mm} UTC): {message.Content}")) { Kind = "message" }).ToList();
-        var outcome = await extraction.ExtractAsync(new ExtractionRequest(Template, sources)
+        var outcome = await extraction.ExtractAsync(new ExtractionRequest(template, sources)
         {
             ResourceId = memory.Id.ToString(),
             Model = memory.ChatModel,
@@ -402,18 +400,19 @@ internal sealed partial class MemoryExtractionJobHandler(
         var types = memory.ExtractedTypes;
         if (types.Count > 0)
         {
-            // The chat model is resolved once, and only for a type the memory has prompts of its own for.
+            // The chat model is resolved once, and only in a host without the extraction service.
             IChatClient? client = null;
             async ValueTask<IChatClient> ChatAsync(CancellationToken token) =>
                 client ??= await models.ChatAsync(new ModelUse(Feature, memory.Id.ToString()) { Lane = ModelLane.Background }, memory.ChatModel is { } chat ? chat : null, token).ConfigureAwait(false);
             var extraction = services.GetService(typeof(IExtractionService)) as IExtractionService;
+            var template = await Memories.ExtractionTemplateReferenceAsync(services, memory.ExtractionTemplateVersionId, cancellationToken).ConfigureAwait(false);
             var kept = new List<(MemoryItem Item, ReadOnlyMemory<float> Vector)>();
             foreach (var group in waiting.GroupBy(message => (message.EndUser, message.AgentId, message.SessionId)).OrderBy(group => group.Min(message => message.Seq)))
             {
                 var messages = group.ToList();
                 foreach (var type in types)
                 {
-                    var extracted = await ItemExtractor.ExtractAsync(ChatAsync, extraction, memory, type, messages, cancellationToken).ConfigureAwait(false);
+                    var extracted = await ItemExtractor.ExtractAsync(ChatAsync, extraction, template, memory, type, messages, cancellationToken).ConfigureAwait(false);
                     if (extracted.Count > 0)
                     {
                         await KeepAsync(memory, type, group.Key, extracted, kept, now, cancellationToken).ConfigureAwait(false);

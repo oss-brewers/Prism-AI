@@ -96,7 +96,7 @@ public sealed class ArtifactStoreTests
             var context = services.GetRequiredService<CompilationDbContext>();
             foreach (var kind in new[] { ArtifactKinds.Wiki, ArtifactKinds.PageIndex })
             {
-                context.Runs.Add(new CompileRun { Id = IdFactory.System.NewGuid(), TenantId = harness.Workspace, DatasetId = harness.Dataset, Kind = kind, TemplateGroupId = group, Status = CompileRunStates.Succeeded, StartedAt = harness.Clock.GetUtcNow() });
+                context.Runs.Add(new CompileRun { Id = IdFactory.System.NewGuid(), TenantId = harness.Workspace, DatasetId = harness.Dataset, Kind = kind, TemplateVersionId = group, Status = CompileRunStates.Succeeded, StartedAt = harness.Clock.GetUtcNow() });
             }
 
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);

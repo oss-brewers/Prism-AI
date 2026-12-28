@@ -74,21 +74,6 @@ public static class MemoryRoles
     public static IReadOnlyList<string> All { get; } = [User, Assistant];
 }
 
-/// <summary>The prompts of the extraction of one type; a prompt left out is the type's default.</summary>
-/// <param name="SystemPrompt">What the model is told it does.</param>
-/// <param name="UserPrompt">The request with the messages, at <c>{messages}</c>.</param>
-public sealed record MemoryPromptRequest(string? SystemPrompt = null, string? UserPrompt = null);
-
-/// <summary>How items are extracted (FR-MEM-005).</summary>
-public sealed record MemoryExtractionRequest
-{
-    /// <summary>The sampling temperature, from 0 to 1; 0 when left out.</summary>
-    public double? Temperature { get; init; }
-
-    /// <summary>The prompts of each extracted type that differ from its defaults.</summary>
-    public IReadOnlyDictionary<string, MemoryPromptRequest>? Prompts { get; init; }
-}
-
 /// <summary>A memory as it is created or replaced (FR-MEM-001).</summary>
 /// <param name="Name">Its name.</param>
 public sealed record MemoryRequest(string Name)
@@ -111,25 +96,16 @@ public sealed record MemoryRequest(string Name)
     /// <summary><c>shared</c>, the default, or <c>per_user</c>.</summary>
     public string? Isolation { get; init; }
 
-    /// <summary>How items are extracted.</summary>
-    public MemoryExtractionRequest? Extraction { get; init; }
+    /// <summary>
+    /// The extraction template its items are extracted with (L06; C7.1): <c>name</c>, <c>name@version</c> or
+    /// <c>name@sha256:…</c>, pinned when the memory is saved; <c>builtin/memory-items</c> when left out. A tenant template
+    /// that extends it carries prompts or a model of its own.
+    /// </summary>
+    public string? ExtractionTemplate { get; init; }
 
     /// <summary><c>private</c> or <c>workspace</c>; a new memory's is private and a memory's own is kept when left out.</summary>
     public string? SharingScope { get; init; }
 }
-
-/// <summary>The prompts the extraction of one type uses.</summary>
-/// <param name="SystemPrompt">What the model is told it does.</param>
-/// <param name="UserPrompt">The request with the messages.</param>
-/// <param name="Custom">Whether they differ from the type's defaults.</param>
-[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record MemoryPromptDto(string SystemPrompt, string UserPrompt, bool Custom);
-
-/// <summary>How a memory's items are extracted.</summary>
-/// <param name="Temperature">The sampling temperature.</param>
-/// <param name="Prompts">The prompts of each extracted type, by type.</param>
-[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record MemoryExtractionDto(double Temperature, IReadOnlyDictionary<string, MemoryPromptDto> Prompts);
 
 /// <summary>A memory.</summary>
 /// <param name="Id">Its id.</param>
@@ -142,7 +118,7 @@ public sealed record MemoryExtractionDto(double Temperature, IReadOnlyDictionary
 /// <param name="SizeBytes">How many it holds.</param>
 /// <param name="ForgettingPolicy">How it makes room: <c>fifo</c>, the oldest first.</param>
 /// <param name="Isolation"><c>shared</c> or <c>per_user</c>.</param>
-/// <param name="Extraction">How items are extracted.</param>
+/// <param name="ExtractionTemplate">The extraction template its items are extracted with, as pinned (<c>name@version</c>).</param>
 /// <param name="SharingScope"><c>private</c> or <c>workspace</c>.</param>
 /// <param name="OwnerSubject">Who created it.</param>
 /// <param name="Locked">Whether it holds messages, which fixes its embedding model and types.</param>
@@ -162,7 +138,7 @@ public sealed record MemoryDto(
     long SizeBytes,
     string ForgettingPolicy,
     string Isolation,
-    MemoryExtractionDto Extraction,
+    string ExtractionTemplate,
     string SharingScope,
     string OwnerSubject,
     bool Locked,

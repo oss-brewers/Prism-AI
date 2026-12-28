@@ -4,20 +4,16 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Abstractions.Documents;
 
-/// <summary>The compilation of one document that the ingestion pipeline's Compiler stage asks for (design document 05, section 13.1).</summary>
+/// <summary>The compilation of one document that an ingestion run's compile stage asks for (design document 05, section 13.1).</summary>
 /// <param name="Workspace">The workspace.</param>
 /// <param name="Dataset">The dataset.</param>
 /// <param name="Document">The document.</param>
 /// <param name="DocumentName">Its name.</param>
 /// <param name="Generation">The index generation the stage writes, which the extra records join.</param>
-/// <param name="TemplateGroup">The template group the stage names (design document 05, section 13).</param>
+/// <param name="Template">The compilation template the document's ingestion template names, pinned (L04; C7.1). Its <c>model</c> is the chat model the compilers call.</param>
 /// <param name="Chunks">The document's chunks, in reading order.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record DocumentCompilationRequest(TenantId Workspace, DatasetId Dataset, DocumentId Document, string DocumentName, int Generation, Guid TemplateGroup, IReadOnlyList<Chunk> Chunks)
-{
-    /// <summary>The chat model the compilers call, <c>model@instance@provider</c>; the workspace's default when not given.</summary>
-    public string? ChatModel { get; init; }
-}
+public sealed record DocumentCompilationRequest(TenantId Workspace, DatasetId Dataset, DocumentId Document, string DocumentName, int Generation, string Template, IReadOnlyList<Chunk> Chunks);
 
 /// <summary>What the compilation of a document gave.</summary>
 /// <param name="Records">Records to index with the document's chunks in the same generation: summaries, tree nodes, claims.</param>
@@ -28,13 +24,13 @@ public sealed record DocumentCompilationOutcome(IReadOnlyList<Chunk> Records, in
 
 /// <summary>
 /// The document scope of compilation (FR-KC-020), which the Compilation module provides and the ingestion pipeline calls
-/// without depending on it: the Compiler stage of an ingestion run hands it a document's chunks; the
-/// document-scope templates of the group are compiled at once, their artifacts stored and their records handed back, and
-/// the dataset-scope templates are queued for the background scheduler, so that the document never waits for them.
+/// without depending on it: the compile stage of an ingestion run hands it a document's chunks; the document-scope
+/// compilers of the compilation template are run at once, their artifacts stored and their records handed back, and the
+/// dataset-scope compilers are queued for the background scheduler, so that the document never waits for them.
 /// </summary>
 public interface IDocumentCompilation
 {
-    /// <summary>Compiles a document's chunks with a template group.</summary>
+    /// <summary>Compiles a document's chunks with a compilation template.</summary>
     Task<Result<DocumentCompilationOutcome>> CompileAsync(DocumentCompilationRequest request, CancellationToken cancellationToken);
 }
 

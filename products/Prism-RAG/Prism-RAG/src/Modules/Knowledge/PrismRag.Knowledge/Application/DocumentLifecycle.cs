@@ -421,10 +421,11 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IKnowledgeAu
     // settings take the place of those (FR-ING-008), so they change its configuration hash too.
     private async Task<IngestibleDocument> IngestibleAsync(Row row, CancellationToken cancellationToken)
     {
-        var (mode, extractions) = await templates.EffectiveAsync(row.Dataset, row.Settings, new DocumentForMatch(row.MediaType, row.Name, row.Metadata, row.TemplateVersionId), cancellationToken).ConfigureAwait(false);
+        var (mode, extractions, compilation) = await templates.EffectiveAsync(row.Dataset, row.Settings, new DocumentForMatch(row.MediaType, row.Name, row.Metadata, row.TemplateVersionId), cancellationToken).ConfigureAwait(false);
         return new(row.Id, row.Dataset, row.Name, row.MediaType, row.SizeBytes, row.Sha256, DocumentTransitions.Name(row.Status), row.ActiveGeneration, mode with { Parser = DocumentOverrides.Merge(mode.Parser, row.Overrides) }, row.EmbeddingModel, row.StorageKey)
         {
             Extractions = extractions,
+            Compilation = compilation,
         };
     }
 

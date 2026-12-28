@@ -10,27 +10,10 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Memory.Domain;
 
-/// <summary>The extraction settings of a memory as its <c>extraction</c> column keeps them.</summary>
-internal sealed record ExtractionSettings
-{
-    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
-
-    /// <summary>The sampling temperature, from 0 to 1.</summary>
-    public double Temperature { get; init; }
-
-    /// <summary>The prompts of each extracted type that differ from its defaults.</summary>
-    public Dictionary<string, MemoryPromptRequest> Prompts { get; init; } = new(StringComparer.Ordinal);
-
-    public static ExtractionSettings Parse(string? json) =>
-        string.IsNullOrWhiteSpace(json) ? new ExtractionSettings() : JsonSerializer.Deserialize<ExtractionSettings>(json, _json) ?? new ExtractionSettings();
-
-    public string ToJson() => JsonSerializer.Serialize(this, _json);
-}
-
 /// <summary>
 /// A memory (FR-MEM-001…005, FR-MEM-009; table <c>memories</c>): the types it keeps, raw always among them; the embedding
 /// model its records are indexed with; the chat model of the extraction; a size limit that the oldest messages and items
-/// are forgotten to keep within; the extraction's temperature and prompts; and whether end users' items are kept apart.
+/// are forgotten to keep within; the extraction template its items are extracted with; and whether end users' items are kept apart.
 /// The embedding model and the types are fixed once it holds messages; the chat model can change at any time.
 /// </summary>
 internal sealed class Memory : AggregateRoot<Guid>, ITenantOwned, IShareable
@@ -38,8 +21,6 @@ internal sealed class Memory : AggregateRoot<Guid>, ITenantOwned, IShareable
     public const int MaximumNameLength = 128;
 
     public const int MaximumDescriptionLength = 2000;
-
-    public const int MaximumPromptLength = 8000;
 
     /// <summary>The default size limit and, unless the operator raises it, the largest: 5 MiB (FR-MEM-004).</summary>
     public const long DefaultSizeLimitBytes = 5L * 1024 * 1024;
@@ -79,8 +60,8 @@ internal sealed class Memory : AggregateRoot<Guid>, ITenantOwned, IShareable
 
     public string ForgettingPolicy { get; private set; } = Fifo;
 
-    /// <summary>The extraction settings as JSON.</summary>
-    public string Extraction { get; private set; } = "{}";
+    /// <summary>The extraction template version its items are extracted with; null for <c>builtin/memory-items</c>.</summary>
+    public Guid? ExtractionTemplateVersionId { get; private set; }
 
     public string Isolation { get; private set; } = MemoryIsolations.Shared;
 
@@ -104,10 +85,10 @@ internal sealed class Memory : AggregateRoot<Guid>, ITenantOwned, IShareable
     /// A new memory, or the problems of its request. The embedding model is the one resolved for it, with the dimensions
     /// of its vectors; the largest size limit is the operator's.
     /// </summary>
-    public static Result<Memory> Create(Guid id, TenantId workspace, string owner, MemoryRequest request, (string Model, int Dimensions) embedding, long largestSizeLimit, DateTimeOffset now)
+    public static Result<Memory> Create(Guid id, TenantId workspace, string owner, MemoryRequest request, (string Model, int Dimensions) embedding, Guid? extractionTemplate, long largestSizeLimit, DateTimeOffset now)
     {
         var memory = new Memory(id) { TenantId = workspace, OwnerSubject = owner, CreatedAt = now, EmbeddingModel = embedding.Model, EmbeddingDimensions = embedding.Dimensions };
-        var applied = memory.Apply(request, embedding, largestSizeLimit, now);
+        var applied = memory.Apply(request, embedding, extractionTemplate, largestSizeLimit, now);
         return applied.IsFailure ? applied.Error : memory;
     }
 
@@ -115,7 +96,7 @@ internal sealed class Memory : AggregateRoot<Guid>, ITenantOwned, IShareable
     /// Replaces its settings with the request's. A memory that held messages keeps its embedding model and its types: a
     /// request that changes either is refused with <see cref="MemoryErrors.ConfigLocked"/>.
     /// </summary>
-    public Result Replace(MemoryRequest request, (string Model, int Dimensions) embedding, long largestSizeLimit, DateTimeOffset now) => Apply(request, embedding, largestSizeLimit, now);
+    public Result Replace(MemoryRequest request, (string Model, int Dimensions) embedding, Guid? extractionTemplate, long largestSizeLimit, DateTimeOffset now) => Apply(request, embedding, extractionTemplate, largestSizeLimit, now);
 
     /// <summary>Takes places for messages written now, and answers the first; the memory is fixed from now on.</summary>
     public long Append(int count, DateTimeOffset now)
@@ -134,21 +115,11 @@ internal sealed class Memory : AggregateRoot<Guid>, ITenantOwned, IShareable
     /// <summary>How many bytes are over its limit; none when it is within it.</summary>
     public long Excess => Math.Max(0, SizeBytes - SizeLimitBytes);
 
-    public MemoryDto ToDto(long messages, long items, Func<string, (string System, string User)> defaults)
-    {
-        ArgumentNullException.ThrowIfNull(defaults);
-        var settings = ExtractionSettings.Parse(Extraction);
-        var prompts = ExtractedTypes.ToDictionary(type => type, type =>
-        {
-            var (system, user) = defaults(type);
-            var custom = settings.Prompts.GetValueOrDefault(type);
-            return new MemoryPromptDto(custom?.SystemPrompt ?? system, custom?.UserPrompt ?? user, custom?.SystemPrompt is not null || custom?.UserPrompt is not null);
-        }, StringComparer.Ordinal);
-        return new MemoryDto(Id, Name, Description, EmbeddingModel, ChatModel, [.. Types], SizeLimitBytes, SizeBytes, ForgettingPolicy, Isolation,
-            new MemoryExtractionDto(settings.Temperature, prompts), SharingScope.ToWireName(), OwnerSubject, Locked, messages, items, CreatedAt, UpdatedAt);
-    }
+    public MemoryDto ToDto(long messages, long items, string extractionTemplate) =>
+        new(Id, Name, Description, EmbeddingModel, ChatModel, [.. Types], SizeLimitBytes, SizeBytes, ForgettingPolicy, Isolation,
+            extractionTemplate, SharingScope.ToWireName(), OwnerSubject, Locked, messages, items, CreatedAt, UpdatedAt);
 
-    private Result Apply(MemoryRequest request, (string Model, int Dimensions) embedding, long largestSizeLimit, DateTimeOffset now)
+    private Result Apply(MemoryRequest request, (string Model, int Dimensions) embedding, Guid? extractionTemplate, long largestSizeLimit, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(request);
         var failures = new List<KeyValuePair<string, string>>();
@@ -183,7 +154,6 @@ internal sealed class Memory : AggregateRoot<Guid>, ITenantOwned, IShareable
             failures.Add(new("sharingScope", "The sharing scope is private or workspace."));
         }
 
-        var extraction = Settings(request.Extraction, types, failures);
         if (request.ChatModel is { Length: > 500 } || request.ChatModel is { } chat && !ModelTarget.IsValid(chat))
         {
             failures.Add(new("chatModel", "Write the model as model@instance@provider, such as gpt-4o-mini@main@openai."));
@@ -209,7 +179,7 @@ internal sealed class Memory : AggregateRoot<Guid>, ITenantOwned, IShareable
         SizeLimitBytes = limit;
         Isolation = isolation;
         SharingScope = scope;
-        Extraction = extraction.ToJson();
+        ExtractionTemplateVersionId = extractionTemplate;
         UpdatedAt = now;
         return Result.Success();
     }
@@ -234,49 +204,6 @@ internal sealed class Memory : AggregateRoot<Guid>, ITenantOwned, IShareable
         }
 
         return [.. MemoryTypes.All.Where(type => requested.Contains(type, StringComparer.Ordinal))];
-    }
-
-    private static ExtractionSettings Settings(MemoryExtractionRequest? request, string[] types, List<KeyValuePair<string, string>> failures)
-    {
-        if (request is null)
-        {
-            return new ExtractionSettings();
-        }
-
-        var temperature = request.Temperature ?? 0;
-        if (!double.IsFinite(temperature) || temperature is < 0 or > 1)
-        {
-            failures.Add(new("extraction.temperature", "The temperature is from 0 to 1."));
-        }
-
-        var prompts = new Dictionary<string, MemoryPromptRequest>(StringComparer.Ordinal);
-        foreach (var (type, prompt) in request.Prompts ?? new Dictionary<string, MemoryPromptRequest>())
-        {
-            if (!MemoryTypes.Extracted.Contains(type, StringComparer.Ordinal))
-            {
-                failures.Add(new($"extraction.prompts.{type}", $"Prompts are given for the extracted types: {string.Join(", ", MemoryTypes.Extracted)}."));
-                continue;
-            }
-
-            if (prompt is null || !types.Contains(type, StringComparer.Ordinal))
-            {
-                continue;
-            }
-
-            if (prompt.SystemPrompt is { Length: > MaximumPromptLength } || prompt.UserPrompt is { Length: > MaximumPromptLength })
-            {
-                failures.Add(new($"extraction.prompts.{type}", $"A prompt has at most {MaximumPromptLength} characters."));
-            }
-
-            var system = string.IsNullOrWhiteSpace(prompt.SystemPrompt) ? null : prompt.SystemPrompt;
-            var user = string.IsNullOrWhiteSpace(prompt.UserPrompt) ? null : prompt.UserPrompt;
-            if (system is not null || user is not null)
-            {
-                prompts[type] = new MemoryPromptRequest(system, user);
-            }
-        }
-
-        return new ExtractionSettings { Temperature = double.IsFinite(temperature) ? Math.Clamp(temperature, 0, 1) : 0, Prompts = prompts };
     }
 }
 

@@ -43,7 +43,6 @@ internal sealed class MemoryConfiguration : IEntityTypeConfiguration<MemoryAggre
         builder.Property(memory => memory.ChatModel).HasMaxLength(500);
         builder.Property(memory => memory.ForgettingPolicy).HasMaxLength(16);
         builder.Property(memory => memory.Isolation).HasMaxLength(16);
-        builder.Property(memory => memory.Extraction).HasColumnType("jsonb");
         builder.HasIndex(memory => new { memory.TenantId, memory.Name });
     }
 }

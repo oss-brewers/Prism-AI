@@ -37,7 +37,7 @@ public static class CompilationModule
         services.AddPrismRagDispatching();
         services.AddRequestHandlersFrom(typeof(CompilationModule).Assembly);
         services.AddPrismRagEndpointSecurity();
-        services.AddScoped<IResourceRefResolver, TemplateGroupRefResolver>();
+        services.AddScoped<CompilationTemplates>();
         services.AddScoped<PrismRag.Templates.Contracts.ITemplateTrialRunner, Application.CompilationTrial>();
 
         services.TryAddSingleton<CompilerRegistry>();

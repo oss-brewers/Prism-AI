@@ -23,7 +23,7 @@ public sealed class CompilationStatusTests
         {
             var context = services.GetRequiredService<CompilationDbContext>();
             var at = harness.Clock.GetUtcNow().AddMinutes(-minutesAgo);
-            context.Runs.Add(new CompileRun { Id = IdFactory.System.NewGuid(), TenantId = harness.Workspace, DatasetId = harness.Dataset, Kind = kind, TemplateGroupId = group, Status = status, Error = error, StartedAt = at, FinishedAt = status == CompileRunStates.Running ? null : at });
+            context.Runs.Add(new CompileRun { Id = IdFactory.System.NewGuid(), TenantId = harness.Workspace, DatasetId = harness.Dataset, Kind = kind, TemplateVersionId = group, Status = status, Error = error, StartedAt = at, FinishedAt = status == CompileRunStates.Running ? null : at });
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
@@ -89,25 +89,17 @@ public sealed class CompilationStatusTests
         badKind.Error.Code.Should().Be(CompilationErrors.Invalid);
         all.Value.Enqueued.Should().Be(2);
         one.Value.Enqueued.Should().Be(1);
-        (await harness.CountAsync($"SELECT count(*) FROM compile_backlog WHERE reason = 'manual' AND template_group_id = '{group}' AND document_id IS NULL")).Should().Be(2);
+        (await harness.CountAsync($"SELECT count(*) FROM compile_backlog WHERE reason = 'manual' AND template_version_id = '{group}' AND document_id IS NULL")).Should().Be(2);
         (await harness.CountAsync($"SELECT count(*) FROM compile_backlog WHERE reason = 'manual' AND document_id = '{document.Value}' AND kind = 'wiki'")).Should().Be(1);
     }
 
     [Fact]
-    public async Task A_regeneration_of_another_workspace_s_dataset__or_of_a_missing_group__is_not_found()
+    public async Task A_regeneration_of_another_workspace_s_dataset__is_not_found()
     {
         await using var harness = await CompilationHarness.CreateAsync();
         var (_, otherDataset) = harness.OtherDataset();
-        var missing = IdFactory.System.NewGuid();
-
         var regenerated = await harness.InAsync(services => services.GetRequiredService<ICommandHandler<RegenerateArtifactsCommand, RegenerateArtifactsResponse>>().HandleAsync(new RegenerateArtifactsCommand(otherDataset, new RegenerateArtifactsRequest()), TestContext.Current.CancellationToken));
-        var updated = await harness.InAsync(services => services.GetRequiredService<ICommandHandler<UpdateTemplateGroupCommand, TemplateGroupDto>>().HandleAsync(new UpdateTemplateGroupCommand(missing, new TemplateGroupRequest("Gone")), TestContext.Current.CancellationToken));
-        var deleted = await harness.InAsync(services => services.GetRequiredService<ICommandHandler<DeleteTemplateGroupCommand, bool>>().HandleAsync(new DeleteTemplateGroupCommand(missing), TestContext.Current.CancellationToken));
-        var created = await harness.InAsync(services => services.GetRequiredService<ICommandHandler<CreateTemplateGroupCommand, TemplateGroupDto>>().HandleAsync(new CreateTemplateGroupCommand(new TemplateGroupRequest("No user")), TestContext.Current.CancellationToken));
 
         regenerated.Error.Code.Should().Be(CompilationErrors.DatasetNotFound);
-        updated.Error.Code.Should().Be(CompilationErrors.TemplateGroupNotFound);
-        deleted.Error.Code.Should().Be(CompilationErrors.TemplateGroupNotFound);
-        created.Error.Kind.Should().Be(ErrorKind.Forbidden, "a group is created by a user in a workspace");
     }
 }

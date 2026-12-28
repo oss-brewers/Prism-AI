@@ -17,7 +17,7 @@ internal sealed record DocumentOverrides(string? Template = null, ParserSettings
 }
 
 /// <summary>
-/// The configuration a document is ingested with (design document 05, section 2.3): its dataset's parsing mode, with what
+/// The configuration a document is ingested with (design document 05, section 2.3): its ingestion template's, with what
 /// the document sets for itself taking precedence, and a hash of it that is the same however the settings are ordered and
 /// changes with any value, by which the result of a stage is found again (FR-ING-012).
 /// </summary>
@@ -28,23 +28,35 @@ internal sealed record EffectiveConfiguration(IngestionConfiguration Mode)
     /// <summary>The extraction templates the document's ingestion template names, pinned (C4.7).</summary>
     public IReadOnlyList<string> Extractions { get; init; } = [];
 
+    /// <summary>The compilation template the document's ingestion template names, pinned (C7.1); null when none.</summary>
+    public string? Compilation { get; init; }
+
     /// <summary>
-    /// The hash of the configuration: of the mode, as it always was, and of the extractions when there are any, so that a
-    /// configuration without them keeps its hash.
+    /// The hash of the configuration: of the mode, as it always was, and of the extractions and the compilation when there
+    /// are any, so that a configuration without them keeps its hash.
     /// </summary>
-    public string ConfigHash => Extractions.Count == 0 ? Hash(Mode) : HashJson(WithExtractions(Mode, Extractions));
+    public string ConfigHash => Extractions.Count == 0 && Compilation is null ? Hash(Mode) : HashJson(WithTemplates(Mode, Extractions, Compilation));
 
     /// <summary>The configuration a document ingests with.</summary>
     public static EffectiveConfiguration Of(IngestibleDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        return From(document.Configuration) with { Extractions = document.Extractions };
+        return From(document.Configuration) with { Extractions = document.Extractions, Compilation = document.Compilation };
     }
 
-    private static JsonNode WithExtractions(IngestionConfiguration mode, IReadOnlyList<string> extractions)
+    private static JsonNode WithTemplates(IngestionConfiguration mode, IReadOnlyList<string> extractions, string? compilation)
     {
         var node = JsonSerializer.SerializeToNode(mode, _options)!;
-        node["extract"] = new JsonArray([.. extractions.Select(reference => (JsonNode?)JsonValue.Create(reference))]);
+        if (extractions.Count > 0)
+        {
+            node["extract"] = new JsonArray([.. extractions.Select(reference => (JsonNode?)JsonValue.Create(reference))]);
+        }
+
+        if (compilation is not null)
+        {
+            node["compile"] = compilation;
+        }
+
         return node;
     }
 

@@ -190,16 +190,16 @@ internal sealed record BacklogClaim(TenantId Workspace, DatasetId Dataset, strin
 internal sealed class BacklogStore(CompilationDbContext context, SystemScope system)
 {
     /// <summary>Queues a change; one already waiting is brought up to date, and one being compiled is compiled again.</summary>
-    public async Task EnqueueAsync(TenantId workspace, DatasetId dataset, DocumentId? document, string kind, Guid group, string? chatModel, string reason, DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task EnqueueAsync(TenantId workspace, DatasetId dataset, DocumentId? document, string kind, Guid templateVersion, string reason, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var id = IdFactory.System.NewGuid();
         var documentValue = document?.Value;
         await context.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO compile_backlog (id, tenant_id, dataset_id, document_id, kind, template_group_id, reason, chat_model, enqueued_at, available_at, attempts, again)
-            VALUES ({id}, {workspace.Value}, {dataset.Value}, {documentValue}, {kind}, {group}, {reason}, {chatModel}, {now}, {now}, 0, false)
+            INSERT INTO compile_backlog (id, tenant_id, dataset_id, document_id, kind, template_version_id, reason, enqueued_at, available_at, attempts, again)
+            VALUES ({id}, {workspace.Value}, {dataset.Value}, {documentValue}, {kind}, {templateVersion}, {reason}, {now}, {now}, 0, false)
             ON CONFLICT (dataset_id, kind, document_id) DO UPDATE
-            SET reason = EXCLUDED.reason, template_group_id = EXCLUDED.template_group_id, chat_model = EXCLUDED.chat_model,
+            SET reason = EXCLUDED.reason, template_version_id = EXCLUDED.template_version_id,
                 enqueued_at = EXCLUDED.enqueued_at, available_at = EXCLUDED.available_at, attempts = 0,
                 again = compile_backlog.claimed_by IS NOT NULL
             """,

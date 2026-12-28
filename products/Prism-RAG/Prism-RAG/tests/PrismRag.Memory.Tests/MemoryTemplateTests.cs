@@ -51,8 +51,10 @@ public sealed class MemoryTemplateTests
         }
     }
 
-    private static MemoryAggregate Memory(MemoryExtractionRequest? extraction = null) =>
-        MemoryAggregate.Create(IdFactory.System.NewGuid(), TenantId.New(), TestSubjects.New(), new MemoryRequest("Preferences") { ChatModel = "route:memory", Extraction = extraction }, ("embed@main@scripted", 64), MemoryAggregate.DefaultSizeLimitBytes, _at).Value;
+    private static MemoryAggregate Memory() =>
+        MemoryAggregate.Create(IdFactory.System.NewGuid(), TenantId.New(), TestSubjects.New(), new MemoryRequest("Preferences") { ChatModel = "route:memory" }, ("embed@main@scripted", 64), null, MemoryAggregate.DefaultSizeLimitBytes, _at).Value;
+
+    private static Func<CancellationToken, ValueTask<IChatClient>> Of(Chat chat) => _ => ValueTask.FromResult<IChatClient>(chat);
 
     private static List<Domain.MemoryMessage> Messages() =>
     [
@@ -64,7 +66,7 @@ public sealed class MemoryTemplateTests
         new ExtractionOutcome("builtin/memory-items", "sha256:x", "memory", "message", items, []);
 
     [Fact]
-    public async Task A_type_without_a_prompt_of_its_own__runs_the_template__and_keeps_the_items_of_its_type()
+    public async Task The_memorys_extraction_template_runs__and_the_items_of_its_type_are_kept()
     {
         var messages = Messages();
         var first = messages[0].Id.ToString("N");
@@ -74,7 +76,7 @@ public sealed class MemoryTemplateTests
             new ExtractionItem(new JsonObject { ["content"] = "Dana is a customer." }, ["unknown"])));
         var chat = new Chat();
 
-        var items = await ItemExtractor.ExtractAsync(chat, extraction, Memory(), MemoryTypes.Semantic, messages, TestContext.Current.CancellationToken);
+        var items = await ItemExtractor.ExtractAsync(Of(chat), extraction, ItemExtractor.Template, Memory(), MemoryTypes.Semantic, messages, TestContext.Current.CancellationToken);
 
         items.Select(item => item.Content).Should().Equal("Dana prefers tea.", "Dana is a customer.");
         items[0].Sources.Should().Equal(messages[0]);
@@ -87,19 +89,24 @@ public sealed class MemoryTemplateTests
     }
 
     [Fact]
-    public async Task A_type_with_a_prompt_of_its_own__asks_the_chat_model()
+    public async Task A_tenant_extraction_template__is_the_one_run()
     {
         var extraction = new Extraction(_ => Outcome());
-        var chat = new Chat();
-        var memory = Memory(new MemoryExtractionRequest
-        {
-            Prompts = new Dictionary<string, MemoryPromptRequest>(StringComparer.Ordinal) { [MemoryTypes.Semantic] = new("Keep facts.", "Facts of: {messages}") },
-        });
 
-        var items = await ItemExtractor.ExtractAsync(chat, extraction, memory, MemoryTypes.Semantic, Messages(), TestContext.Current.CancellationToken);
+        await ItemExtractor.ExtractAsync(Of(new Chat()), extraction, "preferences@sha256:abc", Memory(), MemoryTypes.Semantic, Messages(), TestContext.Current.CancellationToken);
+
+        extraction.Requests.Should().ContainSingle().Which.Template.Should().Be("preferences@sha256:abc");
+    }
+
+    [Fact]
+    public async Task A_host_without_the_extraction_service__asks_the_chat_model_with_the_types_default_prompts()
+    {
+        var chat = new Chat();
+
+        var items = await ItemExtractor.ExtractAsync(Of(chat), null, ItemExtractor.Template, Memory(), MemoryTypes.Semantic, Messages(), TestContext.Current.CancellationToken);
 
         items.Should().ContainSingle().Which.Content.Should().Be("From the prompt.");
-        extraction.Requests.Should().BeEmpty();
+        chat.Calls.Should().Be(1);
     }
 
     [Fact]
@@ -107,7 +114,7 @@ public sealed class MemoryTemplateTests
     {
         var extraction = new Extraction(_ => Error.Unprocessable(ExtractionErrorCodes.Failed, "The model failed."));
 
-        var act = () => ItemExtractor.ExtractAsync(new Chat(), extraction, Memory(), MemoryTypes.Semantic, Messages(), TestContext.Current.CancellationToken);
+        var act = () => ItemExtractor.ExtractAsync(Of(new Chat()), extraction, ItemExtractor.Template, Memory(), MemoryTypes.Semantic, Messages(), TestContext.Current.CancellationToken);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
     }

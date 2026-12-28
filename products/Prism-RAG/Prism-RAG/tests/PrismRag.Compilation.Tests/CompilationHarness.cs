@@ -22,6 +22,7 @@ using PrismRag.Testing.Models;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
+using PrismRag.Templates.Contracts;
 
 namespace PrismRag.Compilation.Tests;
 
@@ -128,6 +129,7 @@ internal sealed class CompilationHarness : IAsyncDisposable
         services.AddSingleton<IScriptedModelResolver>(harness.Models);
         services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IScriptedModelResolver>());
         services.AddSingleton(Substitute.For<PrismRag.Abstractions.Hosting.IKnowledgeAuthorizer>());
+        services.AddSingleton<ITemplateResolver>(harness.Templates);
         services.AddCompilationModule(configuration);
         harness.Provider = services.BuildServiceProvider();
         return harness;
@@ -182,22 +184,27 @@ internal sealed class CompilationHarness : IAsyncDisposable
         }, workspace);
 
     /// <summary>A template group of the workspace with a template of each kind given, and answers its id.</summary>
+    /// <summary>The compilation templates the harness publishes, by version.</summary>
+    public CompilationTemplateStore Templates { get; } = new();
+
+    /// <summary>
+    /// Publishes a compilation template with a compiler of each kind, each told to be brief, and the scripted chat model;
+    /// its version's id, which the backlog and the runs record (C7.1).
+    /// </summary>
     public Task<Guid> GroupAsync(TenantId? workspace = null, params string[] kinds) =>
-        InAsync(async services =>
+        InAsync(services =>
         {
             var registry = services.GetRequiredService<CompilerRegistry>();
-            var request = new TemplateGroupRequest("Group " + IdFactory.System.NewGuid().ToString("N")) { Templates = [.. kinds.Select(kind => new TemplateRequest(kind) { GlobalRules = "Be brief." })] };
-            var group = TemplateGroup.Create(IdFactory.System.NewGuid(), workspace ?? Workspace, Owner, request, registry.Schemas, Clock.GetUtcNow());
-            group.IsSuccess.Should().BeTrue(group.IsFailure ? group.Error.Message : null);
-            var context = services.GetRequiredService<CompilationDbContext>();
-            context.Groups.Add(group.Value);
-            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
-            return group.Value.Id;
+            var compilers = kinds.Select(kind => new { compiler = registry.Find(kind)?.Descriptor.Id ?? "compilation." + kind, globalRules = "Be brief." });
+            return Task.FromResult(Templates.Publish(new { template = "prism.rag/1.0", kind = "compilation", model = "chat@main@scripted", compilers }));
         }, workspace);
+
+    /// <summary>The pinned reference of a template the harness published.</summary>
+    public string ReferenceOf(Guid version) => Templates.ReferenceOf(version);
 
     /// <summary>Queues a change as a document's ingestion or deletion would.</summary>
     public Task EnqueueAsync(Guid group, DocumentId? document, string kind = ArtifactKinds.Wiki, string reason = BacklogReasons.Changed, TenantId? workspace = null, DatasetId? dataset = null) =>
-        InAsync(services => services.GetRequiredService<BacklogStore>().EnqueueAsync(workspace ?? Workspace, dataset ?? Dataset, document, kind, group, null, reason, Clock.GetUtcNow(), TestContext.Current.CancellationToken), workspace);
+        InAsync(services => services.GetRequiredService<BacklogStore>().EnqueueAsync(workspace ?? Workspace, dataset ?? Dataset, document, kind, group, reason, Clock.GetUtcNow(), TestContext.Current.CancellationToken), workspace);
 
     public Task<long> CountAsync(string sql) => CompilationServer.CountAsync(Database, sql);
 
@@ -454,4 +461,31 @@ internal sealed class StubDatasetCompiler : IKnowledgeCompiler
             Interlocked.Decrement(ref _running);
         }
     }
+}
+
+/// <summary>Compilation templates kept in memory, as the template store would resolve them.</summary>
+internal sealed class CompilationTemplateStore : ITemplateResolver
+{
+    private readonly ConcurrentDictionary<Guid, ResolvedTemplate> _versions = new();
+
+    public Guid Publish(object document)
+    {
+        var id = IdFactory.System.NewGuid();
+        var name = "compiled-" + id.ToString("N")[..12];
+        var identity = id.ToString("N") + id.ToString("N");
+        _versions[id] = new ResolvedTemplate(new TemplateVersionId(id), TemplateKind.Compilation, name, 1, identity, JsonSerializer.SerializeToElement(document));
+        return id;
+    }
+
+    public string ReferenceOf(Guid version) => $"{_versions[version].Name}@sha256:{_versions[version].Identity}";
+
+    public Task<Result<ResolvedTemplate>> ResolveAsync(TemplateKind kind, string reference, bool forNewPin, CancellationToken cancellationToken) =>
+        Task.FromResult(_versions.Values.FirstOrDefault(found => reference == $"{found.Name}@sha256:{found.Identity}" || reference == found.Name) is { } template
+            ? Result.Success(template)
+            : Result.Failure<ResolvedTemplate>(Error.NotFound("template.not_found", $"There is no template '{reference}'.")));
+
+    public Task<Result<ResolvedTemplate>> GetAsync(TemplateVersionId id, CancellationToken cancellationToken) =>
+        Task.FromResult(_versions.TryGetValue(id.Value, out var template)
+            ? Result.Success(template)
+            : Result.Failure<ResolvedTemplate>(Error.NotFound("template.not_found", "There is no such template version.")));
 }
