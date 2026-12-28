@@ -302,7 +302,7 @@ public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IA
         Component = AppKinds.Name(link.Component),
         App = app is null ? item?.AppSlug is { } slug && link.App is { } appId ? new AppView(appId, slug) : null : new AppView(app.Id, app.Slug),
         Design = item is null ? null : new RunDesignView(link.Design, item.DesignSlug, item.DesignKind) { Solution = item.SolutionSlug },
-        Version = link.Version ?? item?.Version ?? app?.LiveVersion,
+        Version = link.Version ?? item?.Version,
         Mode = AppKinds.Name(link.Mode),
         Trigger = AppKinds.Name(link.Trigger),
         StartedBy = new StartedByView(link.StartedByKind, link.StartedBy),

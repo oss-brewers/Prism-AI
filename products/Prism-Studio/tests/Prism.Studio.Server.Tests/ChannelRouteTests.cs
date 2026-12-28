@@ -82,4 +82,49 @@ public sealed class ChannelRouteTests(PostgreSqlFixture postgres)
             .Should().Equal("studio.channel.created", "studio.channel.changed", "studio.channel.deleted");
         System.Text.Json.JsonSerializer.Serialize(audit).Should().NotContain("secret-token");
     }
+
+    [Fact]
+    public async Task A_channel_is_read_by_id__refused_where_unknown_or_not_allowed__renamed_only_to_a_free_name__and_enabled_only_with_settings_the_platform_accepts()
+    {
+        await using var rig = await ServerRig.CreateAsync(postgres);
+        var app = await ChannelAppAsync(rig);
+        var missing = Guid.CreateVersion7();
+        object Body(string name) => new { name, platform = "telegram", app, settings = new { botToken = "4242:" + "first-token", apiBaseUrl = "http://127.0.0.1:9" } };
+        var (_, first) = await rig.SendAsync(HttpMethod.Post, "channels", ServerRig.Admin, Body("Support"));
+        var (_, second) = await rig.SendAsync(HttpMethod.Post, "channels", ServerRig.Admin, Body("Sales"));
+        var id = first.GetProperty("id").GetString();
+        var other = second.GetProperty("id").GetString();
+
+        // Read by id: a builder reads, a viewer does not, and an unknown channel is not found.
+        (await rig.SendAsync(HttpMethod.Get, $"channels/{id}", ServerRig.Builder)).Body.GetProperty("name").GetString().Should().Be("Support");
+        (await rig.SendAsync(HttpMethod.Get, $"channels/{id}", ServerRig.Viewer)).Response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await rig.SendAsync(HttpMethod.Get, $"channels/{missing}", ServerRig.Builder)).Response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        // A platform no plugin brings is refused with the field that names it.
+        var (unknown, why) = await rig.SendAsync(HttpMethod.Post, "channels", ServerRig.Admin, new { name = "Elsewhere", platform = "pigeon", app });
+        unknown.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        why.GetProperty("errors")[0].GetProperty("field").GetString().Should().Be("platform");
+
+        // Changes: only an administrator, only of a channel that exists, and never to another channel's name; a new secret value is kept, unseen.
+        (await rig.SendAsync(HttpMethod.Put, $"channels/{id}", ServerRig.Builder, new { name = "Support", app })).Response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await rig.SendAsync(HttpMethod.Put, $"channels/{missing}", ServerRig.Admin, new { name = "Support", app })).Response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await rig.SendAsync(HttpMethod.Put, $"channels/{other}", ServerRig.Admin, new { name = "Support", app })).Response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var (rotated, kept) = await rig.SendAsync(HttpMethod.Put, $"channels/{id}", ServerRig.Admin, new { name = "Support", app, settings = new { botToken = "4242:" + "second-token" } });
+        rotated.StatusCode.Should().Be(HttpStatusCode.OK, kept.ToString());
+        kept.GetProperty("secretSettings").EnumerateArray().Select(s => s.GetString()).Should().Equal("botToken");
+        kept.ToString().Should().NotContain("second-token");
+
+        // Enabling asks the platform, which cannot be reached here, so the channel stays off; disabling needs no platform.
+        (await rig.SendAsync(HttpMethod.Post, $"channels/{id}:enable", ServerRig.Builder)).Response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await rig.SendAsync(HttpMethod.Post, $"channels/{missing}:enable", ServerRig.Admin)).Response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var (enabled, refusal) = await rig.SendAsync(HttpMethod.Post, $"channels/{id}:enable", ServerRig.Admin);
+        enabled.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, refusal.ToString());
+        var (disabled, off) = await rig.SendAsync(HttpMethod.Post, $"channels/{id}:disable", ServerRig.Admin);
+        disabled.StatusCode.Should().Be(HttpStatusCode.OK, off.ToString());
+        off.GetProperty("enabled").GetBoolean().Should().BeFalse();
+
+        // Deleting: only an administrator, only a channel that exists.
+        (await rig.SendAsync(HttpMethod.Delete, $"channels/{id}", ServerRig.Builder)).Response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await rig.SendAsync(HttpMethod.Delete, $"channels/{missing}", ServerRig.Admin)).Response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
 }

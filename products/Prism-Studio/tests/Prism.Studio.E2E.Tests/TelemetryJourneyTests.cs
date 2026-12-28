@@ -161,12 +161,13 @@ internal static class TelemetryJourney
 [Trait("Category", "E2E")]
 public sealed class TelemetryScopeTests(PostgreSqlFixture postgres)
 {
-    /// <summary>Studio's work that belongs to no workspace: the host's start and stop, system scopes, deliveries across workspaces.</summary>
+    /// <summary>Studio's work that belongs to no workspace: the host's start and stop, system scopes, deliveries across workspaces, the hourly
+    /// retention across workspaces.</summary>
     private static readonly string[] SystemCategories =
     [
         "Prism.Studio.Infrastructure.Tenancy.LoggingSystemScopeAuditor", "Prism.Studio.Host", "Prism.Studio.Runtime.StudioRuntimeValidation",
         "Prism.Studio.Stores.PostgreSql.OutboxDispatcher", "Prism.Studio.Stores.PostgreSql.AuditDeliveryService", "Prism.Studio.Stores.PostgreSql.AuditDelivery",
-        "Prism.Studio.Identity.Infrastructure.BootstrapCode",
+        "Prism.Studio.Identity.Infrastructure.BootstrapCode", "Prism.Studio.Workspaces.Retention.RetentionWork",
     ];
 
     [Fact]

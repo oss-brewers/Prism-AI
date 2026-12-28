@@ -254,12 +254,15 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             return StudioErrors.Create(StudioErrors.AuthForbidden, "Only a builder may run a version other than the live one.");
         }
 
-        var number = request.Version ?? app.LiveVersion;
         var (entry, designVersion) = await EntryAsync(app, request.Version, ct);
         if (entry.IsFailure)
         {
             return entry.Error!;
         }
+
+        // The version the run is on, when it is one of the design's: an app of the development command runs its own entry and no version,
+        // whatever its live version says.
+        var number = designVersion is null ? null : request.Version ?? app.LiveVersion;
 
         // 2. Authorise.
         var principal = await AuthoriseAsync(request.Caller, app, permissions, ct);

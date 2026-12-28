@@ -138,6 +138,48 @@ public sealed class ChannelOutboundTests : IAsyncLifetime
     }
 
     [Fact]
+    public void A_source_is_named_by_its_document_its_title_or_its_number__and_linked_where_it_has_a_link()
+    {
+        var citations = JsonSerializer.SerializeToElement(new
+        {
+            sources = new object[]
+            {
+                new { title = "Returns", link = "https://docs.example/returns" },
+                new { documentName = "Price list" },
+                new { id = 3 },
+            },
+        });
+
+        ChannelReplier.Compose("See these.", citations).Should().Be("See these.\n\nSources:\n[1] [Returns](https://docs.example/returns)\n[2] Price list\n[3] Source 3");
+        ChannelReplier.Compose("None.", JsonSerializer.SerializeToElement(new { sources = Array.Empty<object>() })).Should().Be("None.");
+        ChannelReplier.Compose("Plain.", null).Should().Be("Plain.");
+    }
+
+    [Fact]
+    public async Task A_snapshot_replaces_what_was_written__and_citations_on_the_final_message_are_listed_after_it()
+    {
+        var clock = new ManualClock();
+        var citations = new { sources = new[] { new { id = 1, documentName = "Shipping policy", sourceUrl = "https://docs.example/shipping" } } };
+        var events = Script(
+        [
+            (Event("run.started", new { runId = "run_7" }, "1.0"), TimeSpan.Zero),
+            (Event("content.delta", new { text = "A first try" }), TimeSpan.FromMilliseconds(100)),
+            (Event("message.snapshot", new { text = "" }), TimeSpan.FromMilliseconds(100)),
+            (Event("content.delta", new { text = "It shipped." }), TimeSpan.FromMilliseconds(100)),
+            (Event("message.completed", new { citations }, "4.1"), TimeSpan.FromMilliseconds(100)),
+            (Event("run.completed", new { runId = "run_7" }, "4.2"), TimeSpan.Zero),
+        ], clock);
+
+        var progress = await Replier(clock).ReplyAsync(_telegram.Channel, _telegram.Config, Target("807"), events, Ct);
+
+        progress.Should().Be(new ReplyProgress("4.2", Ended: true));
+        // What was written first is shown at once, and the message is then edited in place to the answer after the snapshot, with its sources.
+        _telegram.Received.Where(r => r.Conversation == "807").Select(r => r.Text).Should().Equal("A first try");
+        var final = _telegram.Edits.Where(e => e.Conversation == "807").Select(e => e.Text).Last();
+        final.Should().Contain("It shipped.").And.Contain("Shipping policy").And.NotContain("A first try");
+    }
+
+    [Fact]
     public void Text_is_split_at_a_paragraph_a_line_a_sentence_or_a_word__and_markdown_is_made_plain()
     {
         ChannelReplier.Split("one two three four", 9).Should().Equal("one two", "three", "four");

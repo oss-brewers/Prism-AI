@@ -143,8 +143,8 @@ public sealed class FlowMilestoneTests(PostgreSqlFixture postgres)
         await using var fourth = HostProcess.Start(settings);
         (await fourth.WaitForAsync("/health/ready", TimeSpan.FromSeconds(90), Ct)).Should().Be(HttpStatusCode.OK, fourth.Output);
         using var member = Client(fourth);
-        var inbox = await SendAsync(member, HttpMethod.Get, "inbox", null, HttpStatusCode.OK, fourth);
-        var item = inbox.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("runId").GetString() == run);
+        var (inbox, item) = await InboxItemAsync(member, run, fourth);
+        item.GetProperty("kind").GetString().Should().Be("stepApproval", inbox.ToString());
         item.GetProperty("canDecide").GetBoolean().Should().BeTrue(inbox.ToString());
         await SendAsync(member, HttpMethod.Post, $"inbox/{item.GetProperty("id").GetString()}/decision", new { decision = "approve", comment = "As asked." }, HttpStatusCode.OK, fourth);
 
@@ -153,6 +153,27 @@ public sealed class FlowMilestoneTests(PostgreSqlFixture postgres)
         model.Lookups.Should().ContainSingle("the lookup is done once across three kills");
         model.Cancelled.Should().Equal(["A-1009"], "the cancellation is done once");
         model.Requests.Should().ContainSingle("the agent answers once");
+    }
+
+    // The run may still wait for its agent's child run when the host comes back: the approval arrives in the inbox once it reaches the step.
+    private static async Task<(JsonElement Inbox, JsonElement Item)> InboxItemAsync(HttpClient client, string run, HostProcess host)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(90);
+        JsonElement inbox = default;
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            inbox = await SendAsync(client, HttpMethod.Get, "inbox", null, HttpStatusCode.OK, host);
+            var items = inbox.GetProperty("items").EnumerateArray().Where(i => i.GetProperty("runId").GetString() == run).ToList();
+            if (items.Count > 0)
+            {
+                items.Should().ContainSingle(inbox.ToString());
+                return (inbox, items[0]);
+            }
+
+            await Task.Delay(500, Ct);
+        }
+
+        throw new InvalidOperationException($"No inbox item for the run {run}: {inbox}\n{Tail(host)}");
     }
 
     private static async Task<bool> UntilAsync(Func<bool> condition)
