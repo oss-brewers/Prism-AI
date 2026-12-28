@@ -5,5 +5,11 @@
   <ItemGroup>
     <!-- The golden documents of T5.1 and the documents of schema 1.0 of T5.2. -->
     <None Include="..\fixtures\canvases\**\*" Link="fixtures\canvases\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- T12.1: the flows exported as Prism AI Workflow documents, and the documents they give. -->
+    <None Include="..\fixtures\workflow-export\**\*" Link="fixtures\workflow-export\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- T12.1: an exported document is checked by Prism AI Workflow's own validator. -->
+    <PackageReference Include="PrismAI.Workflow" />
   </ItemGroup>
 </Project>

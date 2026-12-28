@@ -121,6 +121,12 @@ public static class StudioHostComposition
             {
                 services.AddPrismStudioWorkspaceSaga();
             }
+
+            // Prism AI Workflow's routes that describe its document format, behind Studio's authorisation, where builders are served (STU-DEP-3).
+            if (settings.ConnectionString is not null && settings.Has(HostRoles.Design))
+            {
+                services.AddWorkflowFormatRoutes();
+            }
         }
 
         // The chat platforms moved from Prism-RAG (T9.6), where channels are served or followed; their HTTP calls go through the guarded client, the
@@ -269,6 +275,10 @@ public static class StudioHostComposition
 
             app.UsePrismStudioWorkspaces();
             app.MapPrismStudioServer();
+            if (app.Services.GetService<Prism.Workflows.Dsl.Hosting.DslRegistry>() is not null)
+            {
+                app.MapWorkflowFormatRoutes();
+            }
         }
 
         if (webClient is not null)

@@ -47,7 +47,7 @@ internal sealed class CliException : Exception
     public int ExitCode { get; } = CliExitCodes.Failed;
 }
 
-/// <summary>The command tree of <c>prism-studio</c> (T12.1): <c>login</c>, <c>solution</c>, <c>design</c>, <c>release</c>, <c>app</c>, <c>eval</c>,
+/// <summary>The command tree of <c>prism-studio</c> (T12.1): <c>login</c>, <c>solution</c>, <c>design</c>, <c>flow</c>, <c>release</c>, <c>app</c>, <c>eval</c>,
 /// <c>migrate</c> and <c>admin</c>, with <c>--profile</c>, <c>--output</c>, <c>--server</c> and <c>--workspace</c> on every command. A pipeline needs
 /// no profile: <c>PRISM_STUDIO_SERVER</c>, <c>PRISM_STUDIO_WORKSPACE</c> and <c>PRISM_STUDIO_KEY</c> give the deployment, the workspace and the key.</summary>
 internal static class CommandTree
@@ -126,6 +126,7 @@ internal static class CommandTree
             Commands.Login(environment),
             Commands.Solution(environment),
             Commands.Design(environment),
+            Commands.Flow(environment),
             Commands.Release(environment),
             Commands.App(environment),
             Commands.Eval(environment),

@@ -6,9 +6,11 @@ using Prism.Studio.Client;
 namespace Prism.Studio.Cli;
 
 /// <summary>The commands that call a deployment: <c>login</c>, <c>solution export</c> and <c>import</c>, <c>design validate</c> and <c>publish</c>,
-/// <c>release create</c>, <c>app set-live</c> and <c>eval run</c>.</summary>
+/// <c>flow export</c>, <c>release create</c>, <c>app set-live</c> and <c>eval run</c>.</summary>
 internal static class Commands
 {
+    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
     public static Command Login(CliEnvironment environment)
     {
         var keyFromInput = new Option<bool>("--api-key-stdin") { Description = $"Read the key from standard input; {CliEnvironment.KeyVariable} when not given." };
@@ -136,6 +138,43 @@ internal static class Commands
         design.Add(validate);
         design.Add(publish);
         return design;
+    }
+
+    public static Command Flow(CliEnvironment environment)
+    {
+        var flow = new Command("flow", "Flows.");
+        var path = new Argument<string>("design") { Description = "The flow, as <solution>/<design>." };
+        var format = new Option<string>("--format") { Description = "The format to write: prism-workflow, a Prism AI Workflow document.", DefaultValueFactory = _ => "prism-workflow" };
+        format.AcceptOnlyFromAmong("prism-workflow");
+        var version = new Option<int?>("--version") { Description = "The version to export; the draft when not given." };
+        var file = new Option<string?>("--file", "-f") { Description = "Where to write the document; <design>.workflow.json, here, when not given." };
+        var export = new Command("export", "Write a flow as a Prism AI Workflow document where it uses only what that format expresses; otherwise list the nodes that prevent it, with exit code 4.")
+        {
+            path, format, version, file,
+        };
+        export.SetAction(CommandTree.Run(environment, async (context, ct) =>
+        {
+            var (solution, slug) = Split(context.Parsed.GetValue(path)!);
+            using var client = context.Connect();
+            var number = context.Parsed.GetValue(version);
+            var result = await client.SendJsonAsync(HttpMethod.Post, client.WorkspacePath($"solutions/{solution}/designs/{slug}:export-workflow"),
+                number is { } n ? new { version = n } : new { }, ct);
+            if (!result.TryGetProperty("exportable", out var exportable) || exportable.ValueKind != JsonValueKind.True)
+            {
+                var lines = new List<string> { $"{Uri.UnescapeDataString(solution)}/{Uri.UnescapeDataString(slug)} cannot be written as a Prism AI Workflow document:" };
+                lines.AddRange(result.GetProperty("blockers").EnumerateArray().Select(b => $"  {(Text(b, "node") is { } node ? node + ": " : string.Empty)}{Text(b, "reason")}"));
+                context.Output.Result(result, [.. lines]);
+                return CliExitCodes.Rejected;
+            }
+
+            var target = environment.PathOf(context.Parsed.GetValue(file) ?? Text(result, "fileName")!);
+            var document = result.GetProperty("document");
+            await File.WriteAllTextAsync(target, JsonSerializer.Serialize(document, Indented).ReplaceLineEndings("\n") + "\n", ct);
+            context.Output.Result(new { file = target, version = Text(result, "version") }, $"Wrote {target} ({Text(result, "version")}).");
+            return CliExitCodes.Success;
+        }));
+        flow.Add(export);
+        return flow;
     }
 
     public static Command Release(CliEnvironment environment)

@@ -1,0 +1,143 @@
+{
+  "dsl": "prism.workflow/1.0",
+  "name": "order-settlement",
+  "version": "3.0.0",
+  "description": "Settles an order once finance approves.",
+  "context": {
+    "type": "object",
+    "properties": {
+      "orderId": {
+        "type": "string",
+        "title": "Order"
+      },
+      "amount": {
+        "type": "number"
+      },
+      "currency": {
+        "type": "string",
+        "enum": [
+          "EUR",
+          "GBP"
+        ]
+      }
+    },
+    "required": [
+      "orderId",
+      "amount"
+    ]
+  },
+  "start": "fetch-order",
+  "nodes": [
+    {
+      "id": "fetch-order",
+      "kind": "http",
+      "url": "https://orders.example.com/v1/orders/{{ $ctx.orderId }}",
+      "headers": {
+        "Accept": "application/json"
+      },
+      "timeoutSeconds": 10,
+      "allowedHosts": [
+        "orders.example.com"
+      ]
+    },
+    {
+      "id": "summarise",
+      "kind": "llm",
+      "model": "route:fast",
+      "system": "You summarise orders for the finance team.",
+      "prompt": "Summarise this order for the request '{{ $ctx.query }}': {{ $.body.items }}"
+    },
+    {
+      "id": "approve",
+      "kind": "approval",
+      "description": "The summary is in the request.",
+      "gate": {
+        "mode": "requireApproval",
+        "reason": "Settle a large order?",
+        "assignTo": [
+          "group:finance"
+        ],
+        "requireApprovers": 2,
+        "expiresAfter": "PT8H",
+        "onExpiry": {
+          "action": "reject"
+        },
+        "onRejection": "deadStop"
+      }
+    },
+    {
+      "id": "cool-off",
+      "kind": "delay",
+      "for": "PT15M"
+    },
+    {
+      "id": "settle",
+      "kind": "http",
+      "method": "POST",
+      "url": "https://ledger.example.com/v1/settlements",
+      "body": "{\"order\":\"{{ $ctx.orderId }}\",\"ledger\":\"eu-ledger\",\"summary\":\"{{ $.text }}\"}",
+      "allowedHosts": [
+        "ledger.example.com"
+      ]
+    },
+    {
+      "id": "settle-small",
+      "kind": "http",
+      "method": "POST",
+      "url": "https://ledger.example.com/v1/settlements",
+      "body": "{\"order\":\"{{ $ctx.orderId }}\",\"currency\":\"{{ $ctx.currency }}\"}",
+      "allowedHosts": [
+        "ledger.example.com"
+      ]
+    },
+    {
+      "id": "report-missing",
+      "kind": "http",
+      "method": "POST",
+      "url": "https://ops.example.com/v1/missing-orders",
+      "body": "{\"order\":\"{{ $ctx.orderId }}\",\"status\":{{ $.status }}}",
+      "allowedHosts": [
+        "ops.example.com"
+      ]
+    },
+    {
+      "id": "await-receipt",
+      "kind": "wait-event",
+      "topic": "ledger.settled",
+      "timeout": "P1D"
+    }
+  ],
+  "edges": [
+    {
+      "from": "fetch-order",
+      "to": "summarise",
+      "when": "($.status == 200) && ($ctx.amount >= 1000)"
+    },
+    {
+      "from": "fetch-order",
+      "to": "settle-small",
+      "when": "($.status == 200) && (!(($.status == 200) && ($ctx.amount >= 1000)))"
+    },
+    {
+      "from": "fetch-order",
+      "to": "report-missing",
+      "when": "(!(($.status == 200) && ($ctx.amount >= 1000))) && (!($.status == 200))"
+    },
+    {
+      "from": "summarise",
+      "to": "approve"
+    },
+    {
+      "from": "approve",
+      "to": "cool-off"
+    },
+    {
+      "from": "cool-off",
+      "to": "settle"
+    },
+    {
+      "from": "settle",
+      "to": "await-receipt"
+    }
+  ]
+}

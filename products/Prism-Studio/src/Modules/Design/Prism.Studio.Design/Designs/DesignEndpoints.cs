@@ -210,6 +210,8 @@ public static class DesignServiceCollectionExtensions
         services.AddEndpointModule<DesignEndpoints>();
         services.TryAddScoped<Packages.SolutionPackages>();
         services.AddEndpointModule<Packages.PackageEndpoints>();
+        services.TryAddScoped<WorkflowExports>();
+        services.AddEndpointModule<WorkflowExportEndpoints>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Workspaces.IRetentionParticipant, DesignRetention>());
         return services;
     }

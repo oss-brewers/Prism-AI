@@ -68,9 +68,9 @@ public sealed class CliTests(PostgreSqlFixture postgres) : IDisposable
         return text.Length > 0 && text[0] is '{' or '[' ? JsonElement.Parse(text) : default;
     }
 
-    private static async Task DesignAsync(HostProcess host, string solution, string design, object document)
+    private static async Task DesignAsync(HostProcess host, string solution, string design, object document, string kind = "agent")
     {
-        await SendAsync(host, HttpMethod.Post, $"solutions/{solution}/designs", new { slug = design, name = design, kind = "agent" });
+        await SendAsync(host, HttpMethod.Post, $"solutions/{solution}/designs", new { slug = design, name = design, kind });
         var draft = await SendAsync(host, HttpMethod.Get, $"solutions/{solution}/designs/{design}/draft", null);
         await SendAsync(host, HttpMethod.Put, $"solutions/{solution}/designs/{design}/draft", new { baseHash = draft.GetProperty("documentHash").GetString(), document });
     }
@@ -188,5 +188,48 @@ public sealed class CliTests(PostgreSqlFixture postgres) : IDisposable
         model.Then(new ScriptedModelServer.Turn("Released and answering."));
         var run = await SendAsync(host, HttpMethod.Post, "apps/help/runs", new { input = new { text = "Are you there?" }, wait = "PT60S" });
         run.GetProperty("run").GetProperty("status").GetString().Should().Be("completed", run.ToString());
+    }
+
+    [Fact]
+    public async Task Flow_export_writes_a_workflow_document_or_lists_the_nodes_that_prevent_it()
+    {
+        var (host, model, _) = await ClientLibraryTests.StartAsync(postgres);
+        await using var _host = host;
+        await using var _model = model;
+        await SendAsync(host, HttpMethod.Post, "solutions", new { slug = "orders", name = "Orders" });
+        await DesignAsync(host, "orders", "settle", new
+        {
+            schemaVersion = "2.0",
+            kind = "flow",
+            nodes = new object[]
+            {
+                new { id = "begin", type = "begin", config = new { mode = "task" } },
+                new { id = "fetch", type = "http-request", config = new { url = "https://orders.example.com/v1/orders/{{sys.query}}" } },
+            },
+            edges = new object[] { new { from = "begin", to = "fetch" } },
+        }, "flow");
+        await DesignAsync(host, "orders", "triage", new
+        {
+            schemaVersion = "2.0",
+            kind = "flow",
+            nodes = new object[] { new { id = "begin", type = "begin", config = new { mode = "task" } }, new { id = "triage", type = "agent", config = new { instructions = "Triage." } } },
+            edges = new object[] { new { from = "begin", to = "triage" } },
+        }, "flow");
+
+        var written = await RunAsync(host, null, null, "flow", "export", "orders/settle", "--format", "prism-workflow");
+        written.Exit.Should().Be(0, written.Out + written.Error);
+        var document = JsonElement.Parse(File.ReadAllText(Path.Combine(_folder, "settle.workflow.json")));
+        document.GetProperty("dsl").GetString().Should().Be("prism.workflow/1.0");
+        document.GetProperty("nodes")[0].GetProperty("url").GetString().Should().Be("https://orders.example.com/v1/orders/{{ $ctx.query }}");
+
+        var named = await RunAsync(host, null, null, "flow", "export", "orders/settle", "--file", "named.json", "-o", "json");
+        named.Exit.Should().Be(0, named.Error);
+        JsonElement.Parse(named.Out).GetProperty("version").GetString().Should().StartWith("0.0.0-draft.");
+        File.Exists(Path.Combine(_folder, "named.json")).Should().BeTrue();
+
+        var refused = await RunAsync(host, null, null, "flow", "export", "orders/triage");
+        refused.Exit.Should().Be(4, refused.Out + refused.Error);
+        refused.Out.Should().Contain("triage: ").And.Contain("STU-DEP-10");
+        (await RunAsync(host, null, null, "flow", "export", "orders/settle", "--format", "yaml")).Exit.Should().Be(2, "prism-workflow is the one format");
     }
 }

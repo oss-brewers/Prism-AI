@@ -6,6 +6,8 @@ using Microsoft.Kiota.Abstractions;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.Draft;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.DraftLock;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.DraftRun;
+using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.DraftSample;
+using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.DraftTryRetrieval;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.DraftUnlock;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.DraftValidate;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.Versions;
@@ -37,6 +39,16 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.De
         public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.DraftRun.DraftRunRequestBuilder DraftRun
         {
             get => new global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.DraftRun.DraftRunRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The draftSample property</summary>
+        public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.DraftSample.DraftSampleRequestBuilder DraftSample
+        {
+            get => new global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.DraftSample.DraftSampleRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The draftTryRetrieval property</summary>
+        public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.DraftTryRetrieval.DraftTryRetrievalRequestBuilder DraftTryRetrieval
+        {
+            get => new global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.DraftTryRetrieval.DraftTryRetrievalRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The draftUnlock property</summary>
         public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.DraftUnlock.DraftUnlockRequestBuilder DraftUnlock

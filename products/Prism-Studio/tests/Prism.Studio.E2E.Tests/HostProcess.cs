@@ -78,13 +78,18 @@ public sealed class HostProcess : IAsyncDisposable
         return (process.ExitCode, await output + await error);
     }
 
-    /// <summary>Waits until the route answers 200, the process exits, or the time runs out.</summary>
-    public async Task<HttpStatusCode?> WaitForAsync(string path, TimeSpan timeout, CancellationToken ct)
+    /// <summary>Waits until the route answers 200, the process exits, or the time runs out. A request that is refused or that times out on the
+    /// client means the host is not ready yet; only the caller's own cancellation ends the wait early.</summary>
+    public Task<HttpStatusCode?> WaitForAsync(string path, TimeSpan timeout, CancellationToken ct) =>
+        PollAsync(Address, path, timeout, TimeSpan.FromSeconds(5), () => _process.HasExited, ct);
+
+    /// <summary>The wait of <see cref="WaitForAsync"/>, for any address: each request may take <paramref name="requestTimeout"/>.</summary>
+    internal static async Task<HttpStatusCode?> PollAsync(Uri address, string path, TimeSpan timeout, TimeSpan requestTimeout, Func<bool> exited, CancellationToken ct)
     {
-        using var client = new HttpClient { BaseAddress = Address, Timeout = TimeSpan.FromSeconds(5) };
+        using var client = new HttpClient { BaseAddress = address, Timeout = requestTimeout };
         var deadline = DateTimeOffset.UtcNow + timeout;
         HttpStatusCode? last = null;
-        while (DateTimeOffset.UtcNow < deadline && !_process.HasExited)
+        while (DateTimeOffset.UtcNow < deadline && !exited())
         {
             try
             {
@@ -98,6 +103,10 @@ public sealed class HostProcess : IAsyncDisposable
             catch (HttpRequestException)
             {
             }
+            catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+            {
+                // The client's own timeout: a host still starting may take longer than one request's five seconds to answer.
+            }
 
             await Task.Delay(500, ct);
         }
@@ -105,12 +114,35 @@ public sealed class HostProcess : IAsyncDisposable
         return last;
     }
 
+    /// <summary>Kills the host and every process it started, and waits for them to end, so that no host outlives its test.</summary>
     public async ValueTask DisposeAsync()
     {
-        if (!_process.HasExited)
+        try
         {
-            _process.Kill(entireProcessTree: true);
-            await _process.WaitForExitAsync();
+            if (!_process.HasExited)
+            {
+                _process.Kill(entireProcessTree: true);
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // It ended between the check and the kill.
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // It is ending already: the wait below sees it go.
+        }
+
+        using (var wait = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
+        {
+            try
+            {
+                await _process.WaitForExitAsync(wait.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                // A process that does not end within the time is left to the operating system rather than hanging the test run.
+            }
         }
 
         _process.Dispose();

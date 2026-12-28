@@ -31,7 +31,18 @@ public sealed class ClientLibraryTests(PostgreSqlFixture postgres)
         var model = await ScriptedModelServer.StartAsync();
         await HandPublishedAgentTests.PublishAsync(owner, HandPublishedAgentTests.Plan(model), "first");
         var host = HostProcess.Start(HandPublishedAgentTests.Settings(connection, model, "all"));
-        (await host.WaitForAsync("/health/ready", TimeSpan.FromSeconds(90), Ct)).Should().Be(HttpStatusCode.OK, host.Output);
+        try
+        {
+            (await host.WaitForAsync("/health/ready", TimeSpan.FromSeconds(90), Ct)).Should().Be(HttpStatusCode.OK, host.Output);
+        }
+        catch
+        {
+            // A host that never became ready is not returned, so its caller cannot dispose of it: it is killed here.
+            await host.DisposeAsync();
+            await model.DisposeAsync();
+            throw;
+        }
+
         return (host, model, owner);
     }
 

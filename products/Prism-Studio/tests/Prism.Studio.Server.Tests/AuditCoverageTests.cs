@@ -208,7 +208,10 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         ["POST /api/v1/workspaces/{workspace}/solutions:import"] = ("studio.solution.imported", null),
         ["POST /api/v1/workspaces/{workspace}/package:export"] = ("studio.workspace.exported", null),
         ["POST /api/v1/workspaces/{workspace}/package:import"] = ("studio.solution.imported", null),
+        ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:export-workflow"] = ("studio.design.exported", null),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:run"] = (null, "a test publication that expires and a test run, which Prism-Agents records with the mode test"),
+        ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:sample"] = (null, "a trial of the draft's template on a sample, through Prism-RAG's test; nothing of Studio changes"),
+        ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:try-retrieval"] = (null, "a trial of the draft's retrieval template on a question; nothing of Studio changes"),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/nodes/{node}:run"] = (null, "a node run alone, from T7: refused until then"),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number:int}:restore"] = (null, "a draft's save, kept in its history; what is published is recorded"),
     };
