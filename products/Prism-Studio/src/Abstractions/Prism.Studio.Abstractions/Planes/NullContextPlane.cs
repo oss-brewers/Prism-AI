@@ -28,6 +28,9 @@ public sealed class NullContextPlane : IContextPlane
         new(StudioErrors.Create(StudioErrors.ContextNotInstalled, "This deployment has no context layer: Prism-RAG is not installed."));
 
     /// <inheritdoc />
+    public ValueTask<PlaneHealth> CheckBindingAsync(Principal by, string binding, CancellationToken ct) => throw NotInstalled();
+
+    /// <inheritdoc />
     public ValueTask<ContextCatalogue> GetCatalogueAsync(Principal by, string binding, CancellationToken ct) => throw NotInstalled();
 
     /// <inheritdoc />

@@ -142,8 +142,13 @@ public static class StudioHostComposition
             services.TryAddSingleton(_ => new GuardedHttpClientFactory(outbound));
         }
 
-        // Prism-RAG is optional (STU-CTX-1): until a deployment binds it (T10.1), the context plane is the null one, and nothing of Prism-RAG
-        // is loaded.
+        // Prism-RAG is optional (STU-CTX-1): the context plane is composed only when the deployment enables it (T10.1), and otherwise is the null
+        // one, with nothing of Prism-RAG or of the plane's package loaded. Its health is never a readiness check (L06, section 8).
+        if (settings.ContextEnabled && settings.ConnectionString is not null)
+        {
+            ContextPlaneComposition.Add(builder);
+        }
+
         services.TryAddSingleton<IContextPlane>(NullContextPlane.Instance);
 
         return settings;

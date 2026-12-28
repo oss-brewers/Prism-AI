@@ -24,9 +24,10 @@ internal sealed class SagaRig : IAsyncDisposable
         Jobs = new PostgreSqlJobQueue(Source, Time);
         Lifecycle = new WorkspaceLifecycle(Source, Jobs, System, Time);
         Policies = new PostgreSqlPolicyStore(Source, new DeploymentPolicy(), [new ProjectionVersions(Time)]);
-        IProvisioningApplier applier = projecting ? new SettingsProjector(Agents, Models, Policies) : new ComponentProvisioningApplier(Agents, Models);
+        ContextBindings = new PostgreSqlContextBindings(Source, Time);
+        IProvisioningApplier applier = projecting ? new SettingsProjector(Agents, Models, Policies, context: Context) : new ComponentProvisioningApplier(Agents, Models, Context);
         Saga = new WorkspaceSaga(Source, System, new HookedApplier(applier, this), Agents, Models, Runs, Audit, new OutboxWriter(Time), Erasures, Time,
-            NullLogger<WorkspaceSaga>.Instance);
+            NullLogger<WorkspaceSaga>.Instance, Context, ContextBindings);
     }
 
     /// <summary>Called with the target before each apply.</summary>
@@ -45,6 +46,11 @@ internal sealed class SagaRig : IAsyncDisposable
     public FakeModelPlane Models { get; } = new();
 
     public FakeRunPlane Runs { get; } = new();
+
+    /// <summary>Prism-RAG, with the tenants each binding holds (T10.1).</summary>
+    public FakeContextPlane Context { get; } = new();
+
+    public PostgreSqlContextBindings ContextBindings { get; }
 
     public RecordingAuditor Audit { get; } = new();
 

@@ -85,6 +85,13 @@ public sealed class ReferenceRuleTests
         ReferenceRules.Rule6(Graph(new ProjectNode("Prism.Studio.Host", "hosts/Prism.Studio.Host/", ["Prism.Studio.Planes.Context"], []))).Should().BeEmpty();
 
     [Fact]
+    public void Rule_6_allows_a_context_packages_own_tests_and_no_other_test_project() =>
+        ReferenceRules.Rule6(Graph(
+            new ProjectNode("Prism.Studio.Planes.Context.Tests", "tests/Prism.Studio.Planes.Context.Tests/", ["Prism.Studio.Planes.Context"], []),
+            new ProjectNode("Prism.Studio.Server.Tests", "tests/Prism.Studio.Server.Tests/", ["Prism.Studio.Planes.Context"], []))).Should().ContainSingle()
+            .Which.Should().StartWith("Prism.Studio.Server.Tests");
+
+    [Fact]
     public void Rule_7_holds() => ReferenceRules.Rule7(Solution).Should().BeEmpty();
 
     [Fact]

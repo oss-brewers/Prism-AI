@@ -51,7 +51,9 @@ public sealed partial class WorkspaceSaga(
     OutboxWriter outbox,
     IEnumerable<IWorkspaceErasure> erasures,
     TimeProvider time,
-    ILogger<WorkspaceSaga> logger)
+    ILogger<WorkspaceSaga> logger,
+    IContextPlane? context = null,
+    IContextBindingSource? contextBindings = null)
 {
     /// <summary>The longest wait before a failed step is tried again.</summary>
     public static readonly TimeSpan MaxBackoff = TimeSpan.FromMinutes(10);
@@ -324,7 +326,7 @@ public sealed partial class WorkspaceSaga(
                 {
                     "runs" => await EraseRunsAsync(workspace, operation, by, ct),
                     "agents" => await DeleteAgentsTenantAsync(workspace, operation, by, ct),
-                    "context" => await RecordAsync(workspace, operation, new OperationStep("context", "done", time.GetUtcNow()) { Detail = "No context binding." }, ct),
+                    "context" => await EraseContextAsync(workspace, operation, by, ct),
                     "gateway" => await DeleteGatewayTenantAsync(workspace, operation, by, ct),
                     "studio" => await EraseStudioAsync(workspace, operation, ct),
                     "audit" => await CloseAsync(workspace, operation, ct),
@@ -399,6 +401,41 @@ public sealed partial class WorkspaceSaga(
             "Failed" or "Withdrawn" => throw new PlaneException(StudioErrors.Create(StudioErrors.PlaneUnavailable, $"Prism-Agents' deletion {requested} ended {current.State}.")),
             _ => await WaitAsync(workspace, operation, new OperationStep("agents", "waiting", time.GetUtcNow()) { Detail = requested }, ct),
         };
+    }
+
+    /// <summary>Step 4: the workspace's tenant in each context binding's Prism-RAG is erased (T10.1). An erasure that continues as Prism-RAG's operation
+    /// is asked about again at the next pass; the binding rows themselves go with Studio's rows in step 6.</summary>
+    private async Task<SagaOutcome?> EraseContextAsync(WorkspaceId workspace, WorkspaceOperationView operation, Principal by, CancellationToken ct)
+    {
+        var bindings = contextBindings is null ? [] : await contextBindings.ListAsync(workspace, ct);
+        if (bindings.Count == 0)
+        {
+            return await RecordAsync(workspace, operation, new OperationStep("context", "done", time.GetUtcNow()) { Detail = "No context binding." }, ct);
+        }
+
+        var plane = context ?? NullContextPlane.Instance;
+        var removed = new Dictionary<string, long>(StringComparer.Ordinal);
+        var waiting = new List<string>();
+        foreach (var binding in bindings)
+        {
+            var report = await plane.EraseTenantAsync(by, binding.Slug, ct);
+            if (!report.Completed)
+            {
+                waiting.Add($"{binding.Slug}: {report.Detail ?? report.Operation ?? "erasing"}");
+                continue;
+            }
+
+            foreach (var (kind, count) in report.Removed)
+            {
+                removed[$"{binding.Slug}.{kind}"] = count;
+            }
+
+            removed[binding.Slug] = removed.GetValueOrDefault(binding.Slug) + 1;
+        }
+
+        return waiting.Count == 0
+            ? await RecordAsync(workspace, operation, new OperationStep("context", "done", time.GetUtcNow()) { Report = removed, Detail = $"{bindings.Count} binding(s) erased." }, ct)
+            : await WaitAsync(workspace, operation, new OperationStep("context", "waiting", time.GetUtcNow()) { Detail = Cut(string.Join("; ", waiting)) }, ct);
     }
 
     /// <summary>Step 5, late on purpose: the ledger is the record of what the workspace cost, and it goes once nothing can add to it.</summary>

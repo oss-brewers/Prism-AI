@@ -107,6 +107,10 @@ public static class Desired
         };
     }
 
+    /// <summary>The tenant's limits in a binding's Prism-RAG (target <c>context:&lt;binding&gt;</c>; L06, section 5). The policy has no limits of a
+    /// context layer yet, so that none is set and Prism-RAG's deployment's apply; the target exists so that they are written where they belong.</summary>
+    public static ContextLimits Context() => new();
+
     /// <summary>The runs and sessions Prism-Agents keeps, as long as the workspace keeps their links and sessions (T11.6); null for the
     /// component's own when the workspace keeps them until they are deleted.</summary>
     public static AgentRetention? Retention(RetentionSettings settings)
@@ -154,10 +158,10 @@ public sealed record AgentsProjection
 /// field Studio does not project; the tenant's approval policy, replaced; and Prism AI Workflow's gate overrides, which have nothing to carry until
 /// flows are live (T7). Each read of what is desired is in its own transaction of Studio's tables.</summary>
 public sealed class SettingsProjector(IAgentPlane agents, IModelPlane models, PostgreSqlPolicyStore policies, IEnumerable<ISandboxCeilingReader>? sandboxes = null,
-    IEnumerable<IMcpServerProjectionReader>? mcpServers = null, Retention.RetentionStore? retention = null)
+    IEnumerable<IMcpServerProjectionReader>? mcpServers = null, Retention.RetentionStore? retention = null, IContextPlane? context = null)
     : IProvisioningApplier
 {
-    private readonly ComponentProvisioningApplier _creation = new(agents, models);
+    private readonly ComponentProvisioningApplier _creation = new(agents, models, context);
 
     /// <inheritdoc />
     public async ValueTask<int?> ApplyAsync(WorkspaceId workspace, string target, CancellationToken ct)

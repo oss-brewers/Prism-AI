@@ -630,7 +630,7 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
   },
   'POST /api/v1/workspaces/{workspace}/context-bindings/{binding}:check': (_r, p) => {
     const b = db.find('context-bindings', p.binding!);
-    return HttpResponse.json(b?.state === 'reachable' ? { ok: true, version: b.version } : { ok: false, message: String(b?.message ?? 'It did not answer.') });
+    return HttpResponse.json(b?.state === 'reachable' ? { ok: true, state: 'reachable', version: b.version } : { ok: false, state: String(b?.state ?? 'unreachable'), message: String(b?.message ?? 'It did not answer.') });
   },
   'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:sample': async (request) => {
     const form = await request.formData().catch(() => null);
@@ -1294,6 +1294,18 @@ for (const served of servedByT11_6) {
   const [method, path] = served.split(' ') as [Method, string];
   const resolver = special[served] ?? generic;
   const route = { method, path, servedBy: 'T11.6' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
+// T10.1 serves the context bindings and their check; the mock keeps answering them in mock mode, from its seeded row.
+const servedByT10_1 = [
+  'GET /api/v1/workspaces/{workspace}/context-bindings', 'POST /api/v1/workspaces/{workspace}/context-bindings',
+  'POST /api/v1/workspaces/{workspace}/context-bindings/{binding}:check',
+] as const;
+for (const served of servedByT10_1) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy: 'T10.1' } as unknown as PendingRoute;
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 

@@ -17,12 +17,25 @@ public interface ISecretWriter
     ValueTask<long> EraseAsync(WorkspaceId workspace, CancellationToken ct);
 }
 
+/// <summary>Reads a workspace's secret by its name at the moment of use (L08, section 5), through the host's secret provider: the context plane reads a
+/// binding's credential through it at each call (T10.1). The host supplies it where it has a secret provider.</summary>
+public interface IWorkspaceSecretReader
+{
+    /// <summary>The secret's value.</summary>
+    ValueTask<string> ReadAsync(WorkspaceId workspace, string name, CancellationToken ct);
+}
+
 /// <summary>Mints the token that proves to a component, over HTTP, who Studio acts for (L06, section 2.2): ES256, signed by the host's key ring,
 /// for one audience, living at most five minutes.</summary>
 public interface IServiceTokenSource
 {
     /// <summary>A token of the principal for an audience: <c>prism-gateway</c>, <c>prism-agents</c>, <c>prism-workflow</c> or <c>prism-rag</c>.</summary>
     ValueTask<string> MintAsync(Principal principal, string audience, CancellationToken ct);
+
+    /// <summary>The same token, signed HS256 by a key Studio shares with the component instead of by the key ring: for a context binding whose
+    /// Prism-RAG trusts a shared key rather than Studio's published keys (T10.1). The key is at least 256 bits.</summary>
+    ValueTask<string> MintSharedAsync(Principal principal, string audience, byte[] sharedKey, CancellationToken ct) =>
+        throw new NotSupportedException("This token source signs with its key ring only.");
 }
 
 /// <summary>The forms of Studio's credentials (L08, section 1.2): a kind's prefix, 12 characters of lookup prefix and 43 of secret.</summary>

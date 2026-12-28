@@ -22,6 +22,8 @@ public static class StoresServiceCollectionExtensions
         services.TryAddSingleton(sp => new StudioDataSource(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IJobQueue, PostgreSqlJobQueue>();
         services.TryAddSingleton<PostgreSqlSecretNames>();
+        services.TryAddSingleton<PostgreSqlContextBindings>();
+        services.TryAddSingleton<Prism.Studio.Planes.IContextBindingSource>(sp => sp.GetRequiredService<PostgreSqlContextBindings>());
         services.TryAddSingleton<Prism.Studio.Effects.IRunEffectLedger, PostgreSqlRunEffectLedger>();
         services.TryAddSingleton<Prism.Studio.Effects.IRuntimeTimerStore, PostgreSqlRuntimeTimerStore>();
         services.TryAddSingleton<ILeaseStore, PostgreSqlLeaseStore>();

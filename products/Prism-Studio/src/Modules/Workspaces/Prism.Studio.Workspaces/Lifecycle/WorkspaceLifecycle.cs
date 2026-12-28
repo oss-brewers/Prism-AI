@@ -24,8 +24,18 @@ public static class ProvisioningTargets
     /// <summary>Prism AI Workflow: the gate overrides of the workspace's live flows.</summary>
     public const string Workflow = "workflow";
 
-    /// <summary>The targets every workspace has.</summary>
+    /// <summary>The targets every workspace has; a context binding adds its own, <c>context:&lt;slug&gt;</c>.</summary>
     public static IReadOnlyList<string> All { get; } = [Gateway, Agents, AgentsApprovals, Workflow];
+
+    /// <summary>The prefix of a context binding's target: the workspace's tenant in that binding's Prism-RAG, with its limits (T10.1).</summary>
+    public const string ContextPrefix = "context:";
+
+    /// <summary>The target of a context binding.</summary>
+    public static string OfContextBinding(string binding) => ContextPrefix + binding;
+
+    /// <summary>The binding of a context binding's target, or null for another target.</summary>
+    public static string? ContextBinding(string target) =>
+        target is { Length: > 8 } && target.StartsWith(ContextPrefix, StringComparison.Ordinal) ? target[ContextPrefix.Length..] : null;
 }
 
 /// <summary>A step of an operation and its outcome.</summary>

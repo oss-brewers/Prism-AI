@@ -10,6 +10,7 @@ public sealed class FakeContextPlane : FakePlane, IContextPlane
 {
     private readonly Dictionary<WorkspaceId, List<string>> _bindings = [];
     private readonly List<(string Member, Principal By, string Binding)> _calls = [];
+    private readonly HashSet<(WorkspaceId Workspace, string Binding)> _tenants = [];
 
     /// <inheritdoc />
     public override string Component => "prism-rag";
@@ -28,6 +29,18 @@ public sealed class FakeContextPlane : FakePlane, IContextPlane
             lock (Gate)
             {
                 return [.. _calls];
+            }
+        }
+    }
+
+    /// <summary>The tenants each binding holds: made by <see cref="EnsureTenantAsync"/>, removed by <see cref="EraseTenantAsync"/>.</summary>
+    public IReadOnlyList<(WorkspaceId Workspace, string Binding)> Tenants
+    {
+        get
+        {
+            lock (Gate)
+            {
+                return [.. _tenants];
             }
         }
     }
@@ -69,6 +82,13 @@ public sealed class FakeContextPlane : FakePlane, IContextPlane
 
             _calls.Add((member, by, binding));
         }
+    }
+
+    /// <inheritdoc />
+    public ValueTask<PlaneHealth> CheckBindingAsync(Principal by, string binding, CancellationToken ct)
+    {
+        Call(nameof(CheckBindingAsync), by, binding);
+        return ValueTask.FromResult(Health);
     }
 
     /// <inheritdoc />
@@ -117,6 +137,11 @@ public sealed class FakeContextPlane : FakePlane, IContextPlane
     public ValueTask EnsureTenantAsync(Principal by, string binding, ContextLimits limits, CancellationToken ct)
     {
         Call(nameof(EnsureTenantAsync), by, binding);
+        lock (Gate)
+        {
+            _tenants.Add((by.Workspace, binding));
+        }
+
         return ValueTask.CompletedTask;
     }
 
@@ -124,6 +149,11 @@ public sealed class FakeContextPlane : FakePlane, IContextPlane
     public ValueTask<ErasureReport> EraseTenantAsync(Principal by, string binding, CancellationToken ct)
     {
         Call(nameof(EraseTenantAsync), by, binding);
+        lock (Gate)
+        {
+            _tenants.Remove((by.Workspace, binding));
+        }
+
         return ValueTask.FromResult(new ErasureReport(Component));
     }
 

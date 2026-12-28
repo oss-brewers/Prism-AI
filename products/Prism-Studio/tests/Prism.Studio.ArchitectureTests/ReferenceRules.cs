@@ -96,7 +96,8 @@ public static class ReferenceRules
         where ComponentPrefixes.Any(prefix => package.StartsWith(prefix, StringComparison.Ordinal))
         select $"{p.Name} references {package}; only {string.Join(", ", RuntimeProjects)} may";
 
-    /// <summary>Rule 6: only Nodes.Context and Planes.Context reference Prism-RAG's packages, and only the host references those two.</summary>
+    /// <summary>Rule 6: only Nodes.Context and Planes.Context reference Prism-RAG's packages, and only the host references those two, besides the test
+    /// projects of the context packages themselves (T10.1), which run in a process of their own.</summary>
     public static IEnumerable<string> Rule6(ProjectGraph graph)
     {
         foreach (var p in graph.Projects.Where(p => !ContextProjects.Contains(p.Name)))
@@ -106,7 +107,7 @@ public static class ReferenceRules
                 yield return $"{p.Name} references {package}; only {string.Join(" and ", ContextProjects)} may";
             }
 
-            if (!p.IsHost)
+            if (!p.IsHost && !(p.IsTest && ContextProjects.Any(c => p.Name == c + ".Tests")))
             {
                 foreach (var project in p.Projects.Where(ContextProjects.Contains))
                 {

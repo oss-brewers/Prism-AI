@@ -28,6 +28,11 @@
     <ProjectReference Include="..\..\src\Modules\Channels\Prism.Studio.Channels\Prism.Studio.Channels.csproj" />
     <ProjectReference Include="..\..\src\Plugins\Channels\Prism.Studio.Plugins.Channels\Prism.Studio.Plugins.Channels.csproj" />
   </ItemGroup>
+  <!-- The context plane (T10.1) is in a host built with -p:PrismStudioContext=true, for a deployment with Prism-RAG; otherwise the host carries
+       nothing of it, and ContextPlaneComposition finds it by name when the plane is enabled. -->
+  <ItemGroup Condition="'$(PrismStudioContext)' == 'true'">
+    <ProjectReference Include="..\..\src\Planes\Prism.Studio.Planes.Context\Prism.Studio.Planes.Context.csproj" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="PrismAI.Gateway" />
     <PackageReference Include="PrismAI.Gateway.Stores.PostgreSql" />

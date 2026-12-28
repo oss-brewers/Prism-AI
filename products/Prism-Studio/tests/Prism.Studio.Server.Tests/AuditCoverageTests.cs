@@ -130,6 +130,13 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         [$"POST {Ws}/models/connections/{{name}}:check"] = (null, "reads only: whether the provider answers with the workspace's credential"),
         [$"POST {Ws}/playground/completions"] = (null, "saves nothing; Prism Gateway's ledger records each call under studio.playground"),
         [$"POST {Ws}/audit:verify"] = (null, "reads only: whether the audit chain is intact"),
+        // Context bindings and the forwarding of the Context area (T10.1).
+        [$"POST {Ws}/context-bindings"] = ("studio.catalogue.changed", null),
+        [$"POST {Ws}/context-bindings/{{binding}}:check"] = (null, "reads Prism-RAG's health and version, and records only the binding's state"),
+        [$"POST {Ws}/context/{{binding}}/{{**path}}"] = (null, "Prism-RAG records each change in its own trail, as the person whose token it validated"),
+        [$"PUT {Ws}/context/{{binding}}/{{**path}}"] = (null, "Prism-RAG records each change in its own trail, as the person whose token it validated"),
+        [$"PATCH {Ws}/context/{{binding}}/{{**path}}"] = (null, "Prism-RAG records each change in its own trail, as the person whose token it validated"),
+        [$"DELETE {Ws}/context/{{binding}}/{{**path}}"] = (null, "Prism-RAG records each change in its own trail, as the person whose token it validated"),
         [$"POST {Ws}/audit:export"] = (null, "copies records the audit trail already holds into a file for its administrators; it changes no record"),
 
         // Workspaces, members and invitations (T4.2).
@@ -219,7 +226,7 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Each_route_with_an_action_writes_its_record_and_no_record_holds_a_secret()
     {
-        await using var rig = await ServerRig.CreateAsync(postgres);
+        await using var rig = await ServerRig.CreateAsync(postgres, configure: s => s.AddSingleton<IContextPlane>(new Prism.Studio.Testing.FakeContextPlane()));
         var plain = await rig.AppIdAsync("plain");
 
         await Expect(rig, "studio.policy.changed", HttpMethod.Put, "policy", ServerRig.Admin, new { tools = new { maxRisk = "StateChanging" } });
@@ -241,6 +248,7 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         await Expect(rig, "studio.catalogue.changed", HttpMethod.Delete, "mcp-servers/crm", ServerRig.Admin);
         await Expect(rig, "studio.catalogue.changed", HttpMethod.Put, "sandboxes/py", ServerRig.Admin, new { isolation = "UserSpaceKernel" });
         await Expect(rig, "studio.catalogue.changed", HttpMethod.Delete, "sandboxes/py", ServerRig.Admin);
+        await Expect(rig, "studio.catalogue.changed", HttpMethod.Post, "context-bindings", ServerRig.Admin, new { id = "main", name = "Main", mode = "inprocess" });
         await Expect(rig, "studio.workspace.deleted", HttpMethod.Delete, "/api/v1/workspaces/acme", ServerRig.OwnerKey);
 
         var records = await rig.Agents.QueryAuditAsync(Reader(), new AuditQuery { Limit = 500 }, TestContext.Current.CancellationToken);

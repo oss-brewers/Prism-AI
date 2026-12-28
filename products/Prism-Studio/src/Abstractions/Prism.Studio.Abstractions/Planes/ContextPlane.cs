@@ -8,8 +8,11 @@ namespace Prism.Studio.Planes;
 /// registered and every member but <see cref="Bindings"/> is <c>studio.context.not_installed</c>.</summary>
 public interface IContextPlane : IPlane
 {
-    /// <summary>The workspace's context bindings.</summary>
+    /// <summary>The workspace's context bindings, as this process last read them.</summary>
     IReadOnlyList<string> Bindings(WorkspaceId workspace);
+
+    /// <summary>Whether one binding's Prism-RAG answers, at which API version, and whether this Studio supports it (L06, section 8).</summary>
+    ValueTask<PlaneHealth> CheckBindingAsync(Principal by, string binding, CancellationToken ct);
 
     /// <summary>The parsers, chunkers, enrichers, compilers, functions and strategies of a binding.</summary>
     ValueTask<ContextCatalogue> GetCatalogueAsync(Principal by, string binding, CancellationToken ct);

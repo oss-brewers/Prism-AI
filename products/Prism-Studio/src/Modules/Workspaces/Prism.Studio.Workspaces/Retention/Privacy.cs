@@ -389,3 +389,44 @@ public sealed class AgentsPrivacy(IAgentPlane agents) : IPrivacyParticipant
             : new PrivacyPart(Name, 1);
     }
 }
+
+/// <summary>Prism-RAG's part (T10.1; L06, section 7.1): the person is forgotten in each context binding of the workspace, their messages and memory
+/// items removed by Prism-RAG. Without the context plane, or without a binding, there is nothing to remove.</summary>
+public sealed class ContextPrivacy(IContextPlane context, IContextBindingSource bindings) : IPrivacyParticipant
+{
+    /// <inheritdoc />
+    public string Name => "prism-rag";
+
+    /// <inheritdoc />
+    public ValueTask<PrivacyPart> ExportAsync(Principal by, string subject, CancellationToken ct) =>
+
+        // Prism-RAG's memories of a person are read in the Context area; a request names what Studio's own parts hold.
+        ValueTask.FromResult(new PrivacyPart(Name, 0));
+
+    /// <inheritdoc />
+    public async ValueTask<PrivacyPart> DeleteAsync(Principal by, string subject, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(by);
+        if (!context.IsAvailable)
+        {
+            return new PrivacyPart(Name, 0);
+        }
+
+        long removed = 0;
+        var errors = new List<string>();
+        foreach (var binding in await bindings.ListAsync(by.Workspace, ct))
+        {
+            try
+            {
+                var report = await context.ForgetUserAsync(by, binding.Slug, subject, ct);
+                removed += report.Removed.Values.Sum();
+            }
+            catch (PlaneException exception)
+            {
+                errors.Add($"{binding.Slug}: {exception.Error.Code}");
+            }
+        }
+
+        return new PrivacyPart(Name, (int)Math.Min(removed, int.MaxValue)) { Error = errors.Count == 0 ? null : $"Prism-RAG did not forget the person in {string.Join(", ", errors)}." };
+    }
+}

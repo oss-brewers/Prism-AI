@@ -312,7 +312,18 @@ public sealed class ServiceTokenSource(SigningKeyRing keys, ServiceTokenOptions 
     private readonly ConcurrentDictionary<string, (string Token, DateTimeOffset Until)> _cache = new(StringComparer.Ordinal);
 
     /// <inheritdoc />
-    public async ValueTask<string> MintAsync(Principal principal, string audience, CancellationToken ct)
+    public ValueTask<string> MintAsync(Principal principal, string audience, CancellationToken ct) => MintAsync(principal, audience, sharedKey: null, ct);
+
+    /// <inheritdoc />
+    public ValueTask<string> MintSharedAsync(Principal principal, string audience, byte[] sharedKey, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(sharedKey);
+        return sharedKey.Length < 32
+            ? throw new ArgumentException("A shared key has at least 256 bits.", nameof(sharedKey))
+            : MintAsync(principal, audience, sharedKey, ct);
+    }
+
+    private async ValueTask<string> MintAsync(Principal principal, string audience, byte[]? sharedKey, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(principal);
         if (!Audiences.Contains(audience))
@@ -322,14 +333,28 @@ public sealed class ServiceTokenSource(SigningKeyRing keys, ServiceTokenOptions 
 
         var now = time.GetUtcNow();
         var permissions = principal.Permissions.Where(PermissionsOf(audience).Contains).Order(StringComparer.Ordinal).ToArray();
-        var key = $"{principal.Workspace.Value}\n{principal.Subject}\n{principal.Kind}\n{audience}\n{string.Join(',', permissions)}\n{string.Join(',', principal.Groups)}";
+        var signedBy = sharedKey is null ? "ring" : Convert.ToHexString(SHA256.HashData(sharedKey));
+        var key = $"{principal.Workspace.Value}\n{principal.Subject}\n{principal.Kind}\n{audience}\n{string.Join(',', permissions)}\n{string.Join(',', principal.Groups)}\n{signedBy}";
         if (_cache.TryGetValue(key, out var cached) && cached.Until > now)
         {
             return cached.Token;
         }
 
-        var (kid, signer) = await keys.CurrentAsync(ct);
-        var header = new JsonObject { ["alg"] = "ES256", ["typ"] = "JWT", ["kid"] = kid };
+        JsonObject header;
+        Func<byte[], byte[]> sign;
+        if (sharedKey is null)
+        {
+            var (kid, signer) = await keys.CurrentAsync(ct);
+            header = new JsonObject { ["alg"] = "ES256", ["typ"] = "JWT", ["kid"] = kid };
+            sign = input => signer.SignData(input, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+        }
+        else
+        {
+            // A binding whose Prism-RAG cannot read Studio's published keys trusts a key the two share (T10.1): HS256 by that key, the same claims.
+            header = new JsonObject { ["alg"] = "HS256", ["typ"] = "JWT" };
+            sign = input => HMACSHA256.HashData(sharedKey, input);
+        }
+
         var payload = new JsonObject
         {
             ["iss"] = options.Issuer,
@@ -349,7 +374,7 @@ public sealed class ServiceTokenSource(SigningKeyRing keys, ServiceTokenOptions 
         }
 
         var signingInput = $"{SigningKeyRing.Base64Url(Encoding.UTF8.GetBytes(header.ToJsonString()))}.{SigningKeyRing.Base64Url(Encoding.UTF8.GetBytes(payload.ToJsonString()))}";
-        var signature = signer.SignData(Encoding.ASCII.GetBytes(signingInput), HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+        var signature = sign(Encoding.ASCII.GetBytes(signingInput));
         var token = $"{signingInput}.{SigningKeyRing.Base64Url(signature)}";
         _cache[key] = (token, now + (Lifetime / 2));
         return token;

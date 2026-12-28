@@ -191,6 +191,55 @@ public sealed class WorkspaceDeletionTests(PostgreSqlFixture postgres)
     }
 
     [Fact]
+    public async Task Each_context_binding_gets_the_workspaces_tenant_and_after_a_deletion_nothing_of_it_is_left_in_prism_rag()
+    {
+        await using var rig = await TwoWorkspacesAsync(postgres);
+        foreach (var workspace in new[] { SagaRig.Acme, SagaRig.Globex })
+        {
+            foreach (var binding in new[] { "main", "archive" })
+            {
+                rig.Context.Bind(workspace, binding);
+                (await rig.ContextBindings.AddAsync(workspace, new ContextBinding(binding, binding, ContextBindingMode.InProcess), "user:ana", Ct)).Should().BeTrue();
+            }
+
+            (await rig.SettleAsync(workspace)).Done.Should().BeTrue();
+        }
+
+        rig.Context.Tenants.Should().BeEquivalentTo([(SagaRig.Acme, "main"), (SagaRig.Acme, "archive"), (SagaRig.Globex, "main"), (SagaRig.Globex, "archive")],
+            "the target context:<binding> makes the workspace's tenant in each binding's Prism-RAG");
+        (await rig.ScalarAsync<long>("SELECT count(*) FROM prism_studio.workspace_provisioning WHERE target LIKE 'context:%' AND state = 'applied'")).Should().Be(4);
+
+        await rig.Lifecycle.DeleteAsync(SagaRig.Acme, "user:ana", Ct);
+        (await rig.SettleAsync(SagaRig.Acme)).Done.Should().BeTrue();
+
+        rig.Context.Tenants.Should().BeEquivalentTo([(SagaRig.Globex, "main"), (SagaRig.Globex, "archive")], "nothing of the deleted workspace is left in Prism-RAG");
+        rig.Context.Calls.Where(c => c.Member == nameof(IContextPlane.EraseTenantAsync)).Should().OnlyContain(c => c.By.Workspace == SagaRig.Acme && c.By.Kind == PrincipalKind.System);
+        var operation = (await rig.Lifecycle.LatestAsync(SagaRig.Acme, "delete", Ct))!;
+        operation.Steps.Single(s => s.Step == "context" && s.Outcome == "done").Report.Should().ContainKeys("main", "archive");
+        (await rig.ScalarAsync<long>("SELECT count(*) FROM prism_studio.context_bindings WHERE workspace_id = 'acme'")).Should().Be(0);
+        (await rig.ScalarAsync<long>("SELECT count(*) FROM prism_studio.context_bindings WHERE workspace_id = 'globex'")).Should().Be(2);
+    }
+
+    [Fact]
+    public async Task A_context_erasure_that_fails_leaves_the_deletion_waiting_and_is_tried_again()
+    {
+        await using var rig = await TwoWorkspacesAsync(postgres);
+        rig.Context.Bind(SagaRig.Acme, "main");
+        await rig.ContextBindings.AddAsync(SagaRig.Acme, new ContextBinding("main", "Main", ContextBindingMode.InProcess), "user:ana", Ct);
+        await rig.SettleAsync(SagaRig.Acme);
+        rig.Context.Failure = SagaRig.Down("prism-rag");
+
+        await rig.Lifecycle.DeleteAsync(SagaRig.Acme, "user:ana", Ct);
+        (await rig.Saga.AdvanceAsync(SagaRig.Acme, Ct)).Done.Should().BeFalse();
+        (await rig.StateAsync(SagaRig.Acme)).Should().Be("deleting");
+        (await rig.Lifecycle.LatestAsync(SagaRig.Acme, "delete", Ct))!.Steps.Should().Contain(s => s.Step == "context" && s.Outcome == "failed");
+
+        rig.Context.Failure = null;
+        (await rig.SettleAsync(SagaRig.Acme)).Done.Should().BeTrue();
+        rig.Context.Tenants.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task After_a_deletion_nothing_of_the_workspace_is_left_and_another_is_untouched()
     {
         await using var rig = await TwoWorkspacesAsync(postgres);

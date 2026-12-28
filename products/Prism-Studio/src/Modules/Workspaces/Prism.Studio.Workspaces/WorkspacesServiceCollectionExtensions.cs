@@ -89,6 +89,8 @@ public static class WorkspacesServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Infrastructure.Operations.IOperationSource, Retention.PrivacyOperations>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IPrivacyParticipant, Retention.MembershipPrivacy>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IPrivacyParticipant, Retention.AgentsPrivacy>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IPrivacyParticipant, Retention.ContextPrivacy>(sp =>
+            new Retention.ContextPrivacy(sp.GetService<IContextPlane>() ?? NullContextPlane.Instance, sp.GetRequiredService<IContextBindingSource>())));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService, Retention.RetentionWork>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService, Retention.PrivacyWorker>());
 

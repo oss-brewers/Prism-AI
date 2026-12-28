@@ -57,6 +57,12 @@ public static class CatalogueServiceCollectionExtensions
 
         // Models and the playground (T8.1), after the node catalogue so that the API description only grows.
         services.AddEndpointModule<ModelEndpoints>();
+
+        // Context bindings and the forwarding of the Context area to Prism-RAG (T10.1). Every route answers studio.context.not_installed while
+        // the deployment's context plane is the null one.
+        services.TryAddSingleton<Context.ContextBindingService>();
+        services.TryAddSingleton<Context.ContextForwarding>();
+        services.AddEndpointModule<Context.ContextEndpoints>();
         return services;
     }
 }

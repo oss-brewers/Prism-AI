@@ -1064,6 +1064,35 @@ Prism.Studio.Planes.ConnectionCheckResult.ModelsFound.get -> int?
 Prism.Studio.Planes.ConnectionCheckResult.ModelsFound.init -> void
 Prism.Studio.Planes.ConnectionCheckResult.Reachable.get -> bool
 Prism.Studio.Planes.ConnectionCheckResult.Reachable.init -> void
+Prism.Studio.Planes.ContextBinding
+Prism.Studio.Planes.ContextBinding.<Clone>$() -> Prism.Studio.Planes.ContextBinding!
+Prism.Studio.Planes.ContextBinding.ApiVersion.get -> string?
+Prism.Studio.Planes.ContextBinding.ApiVersion.init -> void
+Prism.Studio.Planes.ContextBinding.CheckedAt.get -> System.DateTimeOffset?
+Prism.Studio.Planes.ContextBinding.CheckedAt.init -> void
+Prism.Studio.Planes.ContextBinding.ContextBinding(string! Slug, string! Name, Prism.Studio.Planes.ContextBindingMode Mode) -> void
+Prism.Studio.Planes.ContextBinding.CredentialSecret.get -> string?
+Prism.Studio.Planes.ContextBinding.CredentialSecret.init -> void
+Prism.Studio.Planes.ContextBinding.Deconstruct(out string! Slug, out string! Name, out Prism.Studio.Planes.ContextBindingMode Mode) -> void
+Prism.Studio.Planes.ContextBinding.Endpoint.get -> System.Uri?
+Prism.Studio.Planes.ContextBinding.Endpoint.init -> void
+Prism.Studio.Planes.ContextBinding.Equals(Prism.Studio.Planes.ContextBinding? other) -> bool
+Prism.Studio.Planes.ContextBinding.Mode.get -> Prism.Studio.Planes.ContextBindingMode
+Prism.Studio.Planes.ContextBinding.Mode.init -> void
+Prism.Studio.Planes.ContextBinding.Name.get -> string!
+Prism.Studio.Planes.ContextBinding.Name.init -> void
+Prism.Studio.Planes.ContextBinding.Slug.get -> string!
+Prism.Studio.Planes.ContextBinding.Slug.init -> void
+Prism.Studio.Planes.ContextBinding.State.get -> Prism.Studio.Planes.ContextBindingState
+Prism.Studio.Planes.ContextBinding.State.init -> void
+Prism.Studio.Planes.ContextBindingMode
+Prism.Studio.Planes.ContextBindingMode.Http = 1 -> Prism.Studio.Planes.ContextBindingMode
+Prism.Studio.Planes.ContextBindingMode.InProcess = 0 -> Prism.Studio.Planes.ContextBindingMode
+Prism.Studio.Planes.ContextBindingState
+Prism.Studio.Planes.ContextBindingState.Ready = 1 -> Prism.Studio.Planes.ContextBindingState
+Prism.Studio.Planes.ContextBindingState.Unchecked = 0 -> Prism.Studio.Planes.ContextBindingState
+Prism.Studio.Planes.ContextBindingState.Unreachable = 2 -> Prism.Studio.Planes.ContextBindingState
+Prism.Studio.Planes.ContextBindingState.Unsupported = 3 -> Prism.Studio.Planes.ContextBindingState
 Prism.Studio.Planes.ContextCatalogue
 Prism.Studio.Planes.ContextCatalogue.<Clone>$() -> Prism.Studio.Planes.ContextCatalogue!
 Prism.Studio.Planes.ContextCatalogue.Chunkers.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextComponent!>!
@@ -1245,10 +1274,14 @@ Prism.Studio.Planes.IAgentPlane.UpdateApprovalPolicyAsync(Prism.Studio.Principal
 Prism.Studio.Planes.IAgentPlane.UpdateTenantSettingsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AgentTenantSettings! settings, int expectedVersion, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.Versioned<Prism.Studio.Planes.AgentTenantSettings!>!>
 Prism.Studio.Planes.IAgentPlane.VerifyAuditAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AuditRange! range, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AuditVerification!>
 Prism.Studio.Planes.IAgentPlane.WriteAuditAsync(Prism.Studio.WorkspaceId? workspace, Prism.Studio.Planes.AuditEntry! entry, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IContextBindingSource
+Prism.Studio.Planes.IContextBindingSource.FindAsync(Prism.Studio.WorkspaceId workspace, string! slug, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ContextBinding?>
+Prism.Studio.Planes.IContextBindingSource.ListAsync(Prism.Studio.WorkspaceId workspace, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextBinding!>!>
 Prism.Studio.Planes.IContextPlane
 Prism.Studio.Planes.IContextPlane.ActivateAsync(Prism.Studio.Principal! by, string! binding, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DatasetPin!>! pins, Prism.Studio.Planes.ReapplyMode reapply, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 Prism.Studio.Planes.IContextPlane.AttributeCitationsAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.CitationRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.CitationResult!>
 Prism.Studio.Planes.IContextPlane.Bindings(Prism.Studio.WorkspaceId workspace) -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Planes.IContextPlane.CheckBindingAsync(Prism.Studio.Principal! by, string! binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.PlaneHealth!>
 Prism.Studio.Planes.IContextPlane.EnsureTenantAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.ContextLimits! limits, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 Prism.Studio.Planes.IContextPlane.EraseTenantAsync(Prism.Studio.Principal! by, string! binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
 Prism.Studio.Planes.IContextPlane.ForgetUserAsync(Prism.Studio.Principal! by, string! binding, string! subject, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
@@ -1444,6 +1477,7 @@ Prism.Studio.Planes.NullContextPlane.ActivateAsync(Prism.Studio.Principal! by, s
 Prism.Studio.Planes.NullContextPlane.AttributeCitationsAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.CitationRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.CitationResult!>
 Prism.Studio.Planes.NullContextPlane.Bindings(Prism.Studio.WorkspaceId workspace) -> System.Collections.Generic.IReadOnlyList<string!>!
 Prism.Studio.Planes.NullContextPlane.CheckAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.PlaneHealth!>
+Prism.Studio.Planes.NullContextPlane.CheckBindingAsync(Prism.Studio.Principal! by, string! binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.PlaneHealth!>
 Prism.Studio.Planes.NullContextPlane.Component.get -> string!
 Prism.Studio.Planes.NullContextPlane.EnsureTenantAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.ContextLimits! limits, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 Prism.Studio.Planes.NullContextPlane.EraseTenantAsync(Prism.Studio.Principal! by, string! binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
@@ -2503,6 +2537,9 @@ override Prism.Studio.Planes.ComponentEvent.ToString() -> string!
 override Prism.Studio.Planes.ConnectionCheckResult.Equals(object? obj) -> bool
 override Prism.Studio.Planes.ConnectionCheckResult.GetHashCode() -> int
 override Prism.Studio.Planes.ConnectionCheckResult.ToString() -> string!
+override Prism.Studio.Planes.ContextBinding.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ContextBinding.GetHashCode() -> int
+override Prism.Studio.Planes.ContextBinding.ToString() -> string!
 override Prism.Studio.Planes.ContextCatalogue.Equals(object? obj) -> bool
 override Prism.Studio.Planes.ContextCatalogue.GetHashCode() -> int
 override Prism.Studio.Planes.ContextCatalogue.ToString() -> string!
@@ -2879,6 +2916,8 @@ static Prism.Studio.Planes.ComponentEvent.operator !=(Prism.Studio.Planes.Compon
 static Prism.Studio.Planes.ComponentEvent.operator ==(Prism.Studio.Planes.ComponentEvent? left, Prism.Studio.Planes.ComponentEvent? right) -> bool
 static Prism.Studio.Planes.ConnectionCheckResult.operator !=(Prism.Studio.Planes.ConnectionCheckResult? left, Prism.Studio.Planes.ConnectionCheckResult? right) -> bool
 static Prism.Studio.Planes.ConnectionCheckResult.operator ==(Prism.Studio.Planes.ConnectionCheckResult? left, Prism.Studio.Planes.ConnectionCheckResult? right) -> bool
+static Prism.Studio.Planes.ContextBinding.operator !=(Prism.Studio.Planes.ContextBinding? left, Prism.Studio.Planes.ContextBinding? right) -> bool
+static Prism.Studio.Planes.ContextBinding.operator ==(Prism.Studio.Planes.ContextBinding? left, Prism.Studio.Planes.ContextBinding? right) -> bool
 static Prism.Studio.Planes.ContextCatalogue.operator !=(Prism.Studio.Planes.ContextCatalogue? left, Prism.Studio.Planes.ContextCatalogue? right) -> bool
 static Prism.Studio.Planes.ContextCatalogue.operator ==(Prism.Studio.Planes.ContextCatalogue? left, Prism.Studio.Planes.ContextCatalogue? right) -> bool
 static Prism.Studio.Planes.ContextComponent.operator !=(Prism.Studio.Planes.ContextComponent? left, Prism.Studio.Planes.ContextComponent? right) -> bool

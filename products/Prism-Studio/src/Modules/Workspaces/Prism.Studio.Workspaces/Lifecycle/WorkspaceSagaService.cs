@@ -13,7 +13,7 @@ namespace Prism.Studio.Workspaces.Lifecycle;
 /// <summary>Applies each target of creation (L06, section 6): the gateway by an edit that writes the default document where there is none and
 /// nothing the second time; Prism-Agents' tenant, which Ensure reads first; nothing yet for the approval policy and Prism AI Workflow, whose
 /// settings the projection writes (T4.6).</summary>
-public sealed class ComponentProvisioningApplier(IAgentPlane agents, IModelPlane models) : IProvisioningApplier
+public sealed class ComponentProvisioningApplier(IAgentPlane agents, IModelPlane models, IContextPlane? context = null) : IProvisioningApplier
 {
     /// <inheritdoc />
     public async ValueTask<int?> ApplyAsync(WorkspaceId workspace, string target, CancellationToken ct)
@@ -40,6 +40,12 @@ public sealed class ComponentProvisioningApplier(IAgentPlane agents, IModelPlane
             case ProvisioningTargets.Agents:
                 await agents.EnsureTenantAsync(by, ct);
                 return (await agents.GetTenantSettingsAsync(by, ct)).Version;
+
+            case not null when ProvisioningTargets.ContextBinding(target) is { } binding:
+                // The workspace's tenant in a binding's Prism-RAG, made if it is not there, with its limits replaced (L06, sections 5 and 6; T10.1).
+                // Without the context plane the row fails with studio.context.not_installed and waits, as a stopped component's would.
+                await (context ?? NullContextPlane.Instance).EnsureTenantAsync(by, binding, Desired.Context(), ct);
+                return null;
 
             default:
                 return null;

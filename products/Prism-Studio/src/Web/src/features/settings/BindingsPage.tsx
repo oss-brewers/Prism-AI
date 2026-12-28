@@ -15,6 +15,9 @@ const useStyles = makeStyles({
   card: { display: 'flex', gap: tokens.spacingHorizontalM, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' },
 });
 
+/** A binding's state as the server words it (T10.1): its check's outcome, or unknown before the first. */
+type BindingState = 'reachable' | 'unreachable' | 'unsupported' | 'unknown';
+
 export default function BindingsPage() {
   const { t } = useTranslation();
   const styles = useStyles();
@@ -23,7 +26,7 @@ export default function BindingsPage() {
   const bindings = useQuery({ queryKey: key(ws, 'context', 'bindings'), queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/context-bindings', { signal, params: { path: { workspace: ws } } })).data! });
   const [checks, setChecks] = useState<Record<string, { ok: boolean; text: string }>>({});
   const check = useMutation({
-    mutationFn: async (binding: string) => ({ binding, r: (await api.POST('/api/v1/workspaces/{workspace}/context-bindings/{binding}:check', { params: { path: { workspace: ws, binding } }, body: {} })).data! }),
+    mutationFn: async (binding: string) => ({ binding, r: (await api.POST('/api/v1/workspaces/{workspace}/context-bindings/{binding}:check', { params: { path: { workspace: ws, binding } } })).data! }),
     onSuccess: ({ binding, r }) => {
       setChecks((c) => ({ ...c, [binding]: { ok: r.ok, text: r.ok ? t('settings.bindingsPage.ok', { version: r.version ?? '' }) : (r.message ?? t('settings.bindingsPage.failed')) } }));
       void client.invalidateQueries({ queryKey: key(ws, 'context', 'bindings') });
@@ -39,7 +42,7 @@ export default function BindingsPage() {
           <Card className={styles.card} role="group" aria-label={b.name}>
             <span>
               <Text weight="semibold">{b.name}</Text>{' '}
-              <Badge appearance="tint" color={b.state === 'reachable' ? 'success' : b.state === 'unknown' ? 'informative' : 'danger'}>{t(`settings.bindingsPage.state.${b.state}`)}</Badge>
+              <Badge appearance="tint" color={b.state === 'reachable' ? 'success' : b.state === 'unknown' ? 'informative' : 'danger'}>{t(`settings.bindingsPage.state.${b.state as BindingState}`)}</Badge>
               <Caption1 block>{[b.url, b.version ? t('settings.bindingsPage.version', { version: b.version }) : ''].filter(Boolean).join(' · ')}</Caption1>
               {checks[b.id] && <Caption1 block role="status">{checks[b.id]!.text}</Caption1>}
             </span>

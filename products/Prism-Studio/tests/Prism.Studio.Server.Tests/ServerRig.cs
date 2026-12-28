@@ -75,9 +75,14 @@ public sealed class ServerRig : IAsyncDisposable
     public async Task<Guid> AppIdAsync(string slug) => (await App.Services.GetRequiredService<IAppStore>().FindBySlugAsync(Acme, slug, CancellationToken.None))!.Id;
 
     public static WebApplication Build(string connection, StreamLimits? limits = null, Workspaces.Policy.DeploymentPolicy? policy = null, bool ephemeralKeys = false,
-        Action<IServiceCollection>? configure = null)
+        Action<IServiceCollection>? configure = null, IReadOnlyDictionary<string, string?>? settings = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
+        if (settings is not null)
+        {
+            builder.Configuration.AddInMemoryCollection(settings);
+        }
+
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
         var capture = new LogCapture();
@@ -164,10 +169,10 @@ public sealed class ServerRig : IAsyncDisposable
     }
 
     public static async Task<ServerRig> CreateAsync(PostgreSqlFixture postgres, StreamLimits? limits = null, Workspaces.Policy.DeploymentPolicy? policy = null,
-        Action<IServiceCollection>? configure = null)
+        Action<IServiceCollection>? configure = null, IReadOnlyDictionary<string, string?>? settings = null)
     {
         var (owner, connection) = await postgres.CreateMigratedDatabaseAsync();
-        var app = Build(connection, limits, policy, configure: configure);
+        var app = Build(connection, limits, policy, configure: configure, settings: settings);
         await app.StartAsync();
         var rig = new ServerRig(app, owner) { Connection = connection };
         await rig.WorkspaceAsync("active");

@@ -200,16 +200,6 @@ export interface AdminWorkspace {
   usage?: { cost?: string | null; currency: string; unpricedCalls?: number };
 }
 
-/** A connection to a context component (design 08, section 2.3): its state is checked, and an unreachable one is said in a banner. */
-export interface ContextBinding {
-  id: string;
-  name: string;
-  url?: string;
-  state: 'reachable' | 'unreachable' | 'unsupported' | 'unknown';
-  version?: string;
-  message?: string;
-}
-
 /** A context layer's draft run over one document (the sample pane): each stage's result in order. */
 export interface DraftSample {
   document: string;
@@ -524,18 +514,9 @@ export interface pendingPaths {
   };
 
   // Catalogue (design 08, section 2.3)
-  '/api/v1/workspaces/{workspace}/context-bindings': {
-    parameters: Params<Ws>;
-    get: Read<Params<Ws>, Page<ContextBinding>>;
-    post: Write<Params<Ws>, Record<string, unknown>, ContextBinding, 201>;
-  };
   '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:sample': {
     parameters: Params<Ws & { solution: string; design: string }>;
     post: Write<Params<Ws & { solution: string; design: string }>, Record<string, never>, DraftSample>;
-  };
-  '/api/v1/workspaces/{workspace}/context-bindings/{binding}:check': {
-    parameters: Params<Ws & { binding: string }>;
-    post: Write<Params<Ws & { binding: string }>, Record<string, never>, { ok: boolean; version?: string; message?: string }>;
   };
 
   // Apps and runs (design 08, section 2.4)
@@ -563,9 +544,6 @@ export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}:export', servedBy: 'T12.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions:import', servedBy: 'T12.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate', servedBy: 'T10.4' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings/{binding}:check', servedBy: 'T10.1' },
 ] as const satisfies readonly PendingRoute[];
 
 // The compiler holds the list and the interface in step: every (method, path) of one is in the other.

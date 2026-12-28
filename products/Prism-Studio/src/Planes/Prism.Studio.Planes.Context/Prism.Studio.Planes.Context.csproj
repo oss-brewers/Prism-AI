@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The context plane (T10.1; L06, sections 1, 2, 7 and 8): Prism-RAG reached as the person who asks, over HTTP with a service token for the
+       audience prism-rag, or in process through Prism-RAG's request pipeline with the same token and no socket. One of the two projects that
+       may reference Prism-RAG's packages, and only the host references it (design 01, section 3, rule 6). It is loaded only when the
+       deployment enables the context plane: without it the host registers NullContextPlane and loads nothing of this. -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Planes.Context</RootNamespace>
+    <Description>The context plane of Prism AI Studio: Prism-RAG over HTTP or in process, as the person who asks.</Description>
+    <!-- The API version of Prism-RAG's published description (products/Prism-RAG/Prism-RAG/openapi/v1.json, info.version) that this build was
+         written and tested against (L06, section 8). ContextApiVersionTests holds it equal to the description's. -->
+    <PrismRagApiVersion>1.0.0</PrismRagApiVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="PrismStudio.Tested.prism-rag" Value="$(PrismRagApiVersion)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
