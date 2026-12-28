@@ -130,7 +130,7 @@ internal sealed class MemoryHarness : IAsyncDisposable
 
     public TenantId Workspace { get; } = TenantId.New();
 
-    public UserId Owner { get; } = UserId.New();
+    public string Owner { get; } = TestSubjects.New();
 
     public InMemorySearchIndexProvider Search { get; } = new();
 

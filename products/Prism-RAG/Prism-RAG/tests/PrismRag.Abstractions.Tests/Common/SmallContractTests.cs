@@ -141,7 +141,7 @@ public sealed class SmallContractTests
     [Fact]
     public void RetrievalContext__a_step_can_change_the_working_state_but_not_the_question()
     {
-        var context = new RetrievalContext(_workspace, "What grew?") { User = UserId.New() };
+        var context = new RetrievalContext(_workspace, "What grew?") { User = "user-1" };
 
         context.Query = "revenue growth";
         context.QueryVector = new float[] { 0.5f };

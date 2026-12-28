@@ -223,7 +223,7 @@ public sealed class OperationTrackerTests(PostgresFixture server)
     {
         await using var platform = await PlatformHarness.CreateAsync(server);
         var workspace = TenantId.New();
-        using var _ = WorkspaceScope.Begin(workspace, UserId.New());
+        using var _ = WorkspaceScope.Begin(workspace, TestSubjects.New());
         await using var scope = platform.Services.CreateAsyncScope();
         var tracker = scope.ServiceProvider.GetRequiredService<OperationTracker>();
 

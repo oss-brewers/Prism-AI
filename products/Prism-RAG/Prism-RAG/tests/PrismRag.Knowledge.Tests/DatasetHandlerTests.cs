@@ -35,7 +35,7 @@ public sealed class DatasetHandlerTests(KnowledgeHost fixture) : IClassFixture<K
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    private async Task<Result<T>> DispatchAsync<T>(Func<IDispatcher, Task<Result<T>>> send, UserId? user = null)
+    private async Task<Result<T>> DispatchAsync<T>(Func<IDispatcher, Task<Result<T>>> send, string? user = null)
     {
         await using var scope = fixture.Host.App.Services.CreateAsyncScope();
         using var acting = WorkspaceScope.Begin(TenantId.Parse(fixture.Team), user, user is null ? null : WorkspaceRole.Owner);

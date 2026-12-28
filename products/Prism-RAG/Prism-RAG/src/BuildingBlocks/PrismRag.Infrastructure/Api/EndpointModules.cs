@@ -89,10 +89,11 @@ public static class AuditContext
         context.Items[TargetKey] = target;
     }
 
-    /// <summary>The user the call acted for, when the request carried no credential of theirs, such as a sign-in.</summary>
-    public static void SetAuditActor(this HttpContext context, UserId actor)
+    /// <summary>The subject the call acted for, when the request carried no credential of theirs, such as a sign-in.</summary>
+    public static void SetAuditActor(this HttpContext context, string actor)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentException.ThrowIfNullOrWhiteSpace(actor);
         context.Items[ActorKey] = actor;
     }
 
@@ -108,7 +109,7 @@ public static class AuditContext
 
     internal static string? FailureOf(HttpContext context) => context.Items.TryGetValue(FailureKey, out var value) ? value as string : null;
 
-    internal static UserId? ActorOf(HttpContext context) => context.Items.TryGetValue(ActorKey, out var value) && value is UserId actor ? actor : null;
+    internal static string? ActorOf(HttpContext context) => context.Items.TryGetValue(ActorKey, out var value) ? value as string : null;
 }
 
 /// <summary>
@@ -181,13 +182,14 @@ public sealed class AuditEndpointFilter : IEndpointFilter
             details["sharingScope"] = sharing;
         }
 
-        var actor = AuditContext.ActorOf(http) ?? (UserId.TryParse(http.User.FindFirstValue(PrismRagClaimTypes.UserId), out var user) ? user : null);
+        var actor = AuditContext.ActorOf(http) ?? http.User.FindFirstValue(PrismRagClaimTypes.Subject);
+        var actorKind = actor is null ? "system" : http.User.FindFirstValue(PrismRagClaimTypes.PrincipalKind) ?? "user";
         var clock = http.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System;
         await log.RecordAsync(
             new KnowledgeAuditRecord(
                 workspace,
-                actor is null ? "system" : "user",
-                actor?.ToString(),
+                actorKind,
+                actor,
                 action,
                 audited.TargetKind,
                 target,
@@ -215,7 +217,7 @@ public static class AuditTrail
         IServiceProvider services,
         string action,
         TenantId? workspace,
-        UserId? actor,
+        string? actor,
         string targetKind,
         string targetId,
         IReadOnlyDictionary<string, string>? details,
@@ -227,7 +229,7 @@ public static class AuditTrail
         {
             var clock = services.GetService<TimeProvider>() ?? TimeProvider.System;
             await log.RecordAsync(
-                new KnowledgeAuditRecord(workspace, actor is null ? "system" : "user", actor?.ToString(), action, targetKind, targetId, KnowledgeAuditRecord.Success, clock.GetUtcNow())
+                new KnowledgeAuditRecord(workspace, actor is null ? "system" : "user", actor, action, targetKind, targetId, KnowledgeAuditRecord.Success, clock.GetUtcNow())
                 {
                     Details = details ?? new Dictionary<string, string>(StringComparer.Ordinal),
                 },

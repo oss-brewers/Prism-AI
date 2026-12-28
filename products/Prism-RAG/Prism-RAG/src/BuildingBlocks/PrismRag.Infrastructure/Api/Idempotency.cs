@@ -191,7 +191,7 @@ public sealed class IdempotencyEndpointFilter : IEndpointFilter
             return Error.Validation(ApiErrorCodes.IdempotencyKeyInvalid, "The Idempotency-Key is at most 200 characters.").ToProblem();
         }
 
-        var principal = http.User.FindFirstValue(PrismRagClaimTypes.CredentialId) ?? http.User.FindFirstValue(PrismRagClaimTypes.UserId) ?? "address:" + http.Connection.RemoteIpAddress;
+        var principal = http.User.FindFirstValue(PrismRagClaimTypes.CredentialId) ?? http.User.FindFirstValue(PrismRagClaimTypes.Subject) ?? "address:" + http.Connection.RemoteIpAddress;
         var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{http.Request.Method} {http.Request.Path}\n{JsonSerializer.Serialize(context.Arguments.Where(argument => argument is not (HttpContext or CancellationToken) && argument?.GetType().Namespace?.StartsWith("PrismRag", StringComparison.Ordinal) == true), JsonSerializerOptions.Web)}")));
         var claim = await store.ClaimAsync(principal, key, hash, http.RequestAborted).ConfigureAwait(false);
         switch (claim.Kind)

@@ -10,21 +10,21 @@ namespace PrismRag.Access.Tests;
 /// <summary>The callers and stores the authoriser's tests make it decide for.</summary>
 internal static class AccessFakes
 {
-    public static ClaimsPrincipal Token(UserId user, TenantId tenant, WorkspaceRole? role, params Guid[] groups) =>
+    public static ClaimsPrincipal Token(string user, TenantId tenant, WorkspaceRole? role, params Guid[] groups) =>
         new(new ClaimsIdentity(
             [
-                new Claim(PrismRagClaimTypes.UserId, user.ToString()),
+                new Claim(PrismRagClaimTypes.Subject, user.ToString()),
                 new Claim(PrismRagClaimTypes.Credential, CredentialKinds.Token),
                 new Claim(PrismRagClaimTypes.Workspace, tenant.ToString()),
                 .. role is { } held ? [new Claim(PrismRagClaimTypes.WorkspaceRole, held.ToWireName())] : Array.Empty<Claim>(),
-                .. groups.Select(group => new Claim(AccessClaimTypes.Group, group.ToString())),
+                .. groups.Select(group => new Claim(PrismRagClaimTypes.Group, group.ToString())),
             ],
             "test"));
 
-    public static ClaimsPrincipal Key(UserId user, TenantId tenant, WorkspaceRole role, string[] scopes, string[]? resources = null) =>
+    public static ClaimsPrincipal Key(string user, TenantId tenant, WorkspaceRole role, string[] scopes, string[]? resources = null) =>
         new(new ClaimsIdentity(
             [
-                new Claim(PrismRagClaimTypes.UserId, user.ToString()),
+                new Claim(PrismRagClaimTypes.Subject, user.ToString()),
                 new Claim(PrismRagClaimTypes.Credential, CredentialKinds.ApiKey),
                 new Claim(PrismRagClaimTypes.Workspace, tenant.ToString()),
                 new Claim(PrismRagClaimTypes.WorkspaceRole, role.ToWireName()),
@@ -33,13 +33,13 @@ internal static class AccessFakes
             ],
             "test"));
 
-    internal sealed record Item(UserId OwnerUserId, SharingScope SharingScope) : IShareable;
+    internal sealed record Item(string OwnerSubject, SharingScope SharingScope) : IShareable;
 
-    internal sealed class Context(TenantId? current, UserId? user, WorkspaceRole? role) : IWorkspaceContext, IKnowledgeContext
+    internal sealed class Context(TenantId? current, string? user, WorkspaceRole? role) : IWorkspaceContext, IKnowledgeContext
     {
         public TenantId? Current => current;
 
-        public UserId? User => user;
+        public string? User => user;
 
         public WorkspaceRole? Role => role;
 
@@ -56,30 +56,30 @@ internal static class AccessFakes
     /// <summary>Grants held in memory, to users and to groups.</summary>
     internal sealed class Grants : IGrantLookup
     {
-        private readonly List<(string Kind, Guid Principal, ResourceKey Resource, WorkspaceRole Role)> _grants = [];
+        private readonly List<(string Kind, string Principal, ResourceKey Resource, WorkspaceRole Role)> _grants = [];
 
-        public Grants To(UserId user, ResourceKey resource, WorkspaceRole role)
+        public Grants To(string user, ResourceKey resource, WorkspaceRole role)
         {
-            _grants.Add((GrantPrincipalKinds.User, user.Value, resource, role));
+            _grants.Add((GrantPrincipalKinds.User, user, resource, role));
             return this;
         }
 
         public Grants ToGroup(Guid group, ResourceKey resource, WorkspaceRole role)
         {
-            _grants.Add((GrantPrincipalKinds.Group, group, resource, role));
+            _grants.Add((GrantPrincipalKinds.Group, group.ToString(), resource, role));
             return this;
         }
 
-        public Task<WorkspaceRole?> RoleOnAsync(UserId user, IReadOnlyCollection<Guid> groups, TenantId workspace, ResourceKey resource, CancellationToken cancellationToken)
+        public Task<WorkspaceRole?> RoleOnAsync(string user, IReadOnlyCollection<string> groups, TenantId workspace, ResourceKey resource, CancellationToken cancellationToken)
         {
             var roles = Held(user, groups).Where(grant => grant.Resource == resource).Select(grant => (WorkspaceRole?)grant.Role).ToList();
             return Task.FromResult(roles.Count == 0 ? null : roles.Max());
         }
 
-        public Task<IReadOnlyCollection<string>> GrantedIdsAsync(UserId user, IReadOnlyCollection<Guid> groups, TenantId workspace, string kind, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyCollection<string>> GrantedIdsAsync(string user, IReadOnlyCollection<string> groups, TenantId workspace, string kind, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyCollection<string>>([.. Held(user, groups).Where(grant => grant.Resource.Kind == kind).Select(grant => grant.Resource.Id).Distinct()]);
 
-        private IEnumerable<(string Kind, Guid Principal, ResourceKey Resource, WorkspaceRole Role)> Held(UserId user, IReadOnlyCollection<Guid> groups) =>
-            _grants.Where(grant => (grant.Kind == GrantPrincipalKinds.User && grant.Principal == user.Value) || (grant.Kind == GrantPrincipalKinds.Group && groups.Contains(grant.Principal)));
+        private IEnumerable<(string Kind, string Principal, ResourceKey Resource, WorkspaceRole Role)> Held(string user, IReadOnlyCollection<string> groups) =>
+            _grants.Where(grant => (grant.Kind == GrantPrincipalKinds.User && grant.Principal == user) || (grant.Kind == GrantPrincipalKinds.Group && groups.Contains(grant.Principal)));
     }
 }

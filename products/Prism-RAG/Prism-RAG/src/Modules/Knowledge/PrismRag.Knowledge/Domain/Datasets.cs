@@ -295,7 +295,7 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, ITenantOwned, IShareab
 
     public TenantId TenantId { get; private set; }
 
-    public UserId OwnerUserId { get; private set; }
+    public string OwnerSubject { get; private set; } = string.Empty;
 
     public string Name { get; private set; } = string.Empty;
 
@@ -332,7 +332,7 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, ITenantOwned, IShareab
     public static Result<Dataset> Create(
         DatasetId id,
         TenantId workspace,
-        UserId owner,
+        string owner,
         string name,
         string? description,
         string? language,
@@ -362,7 +362,7 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, ITenantOwned, IShareab
         var dataset = new Dataset(id)
         {
             TenantId = workspace,
-            OwnerUserId = owner,
+            OwnerSubject = owner,
             Name = checkedName,
             NameKey = Normalise(checkedName),
             Description = Blank(description),
@@ -557,7 +557,7 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, ITenantOwned, IShareab
 }
 
 /// <summary>A dataset was created.</summary>
-internal sealed record DatasetOpened(DatasetId Dataset, TenantId Workspace, UserId Owner, string EmbeddingModel, int EmbeddingDimensions, DateTimeOffset OccurredAt) : IDomainEvent;
+internal sealed record DatasetOpened(DatasetId Dataset, TenantId Workspace, string Owner, string EmbeddingModel, int EmbeddingDimensions, DateTimeOffset OccurredAt) : IDomainEvent;
 
 /// <summary>A dataset's settings changed.</summary>
 internal sealed record DatasetChanged(DatasetId Dataset, TenantId Workspace, SharingScope Scope, bool SharingChanged, bool ParsingChanged, DateTimeOffset OccurredAt) : IDomainEvent;

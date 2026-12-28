@@ -83,7 +83,7 @@ public sealed class WorkspaceResolutionMiddleware : IMiddleware
         }
 
         // A credential bound to a workspace may have no user (an embed token); a header needs a signed-in user.
-        UserId? user = UserId.TryParse(context.User.FindFirstValue(PrismRagClaimTypes.UserId), out var signedIn) ? signedIn : null;
+        var user = context.User.FindFirstValue(PrismRagClaimTypes.Subject) is { Length: > 0 } signedIn ? signedIn : null;
         if (context.User.Identity?.IsAuthenticated != true || (bound is null && user is null))
         {
             await RefuseAsync(context, StatusCodes.Status401Unauthorized, WorkspaceResolutionCodes.Unauthenticated, "A workspace can be named only by a signed-in user or a key.").ConfigureAwait(false);
@@ -147,7 +147,7 @@ public sealed class WorkspaceResolutionMiddleware : IMiddleware
     private static async Task PersonalAsync(HttpContext context, RequestDelegate next)
     {
         if (context.User.Identity?.IsAuthenticated == true
-            && UserId.TryParse(context.User.FindFirstValue(PrismRagClaimTypes.UserId), out var user)
+            && context.User.FindFirstValue(PrismRagClaimTypes.Subject) is { Length: > 0 } user
             && context.RequestServices.GetService<IMembershipLookup>() is { } lookup
             && await lookup.PersonalWorkspaceOfAsync(user, context.RequestAborted).ConfigureAwait(false) is { } personal
             && await lookup.RoleOfAsync(user, personal, context.RequestAborted).ConfigureAwait(false) is { } role)

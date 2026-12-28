@@ -26,18 +26,45 @@ public static class GrantableResources
 /// <param name="ResourceKind">The kind of resource.</param>
 /// <param name="ResourceId">The resource's id.</param>
 /// <param name="PrincipalKind"><c>user</c> or <c>group</c>.</param>
-/// <param name="PrincipalId">The user's or the group's id.</param>
+/// <param name="PrincipalId">The user's subject or the group's name, as the identity provider's tokens name them.</param>
 /// <param name="Role"><c>viewer</c>, <c>editor</c> or <c>admin</c>.</param>
 /// <param name="CreatedAt">When it was granted.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record ResourceGrantDto(Guid Id, string ResourceKind, string ResourceId, string PrincipalKind, string PrincipalId, string Role, DateTimeOffset CreatedAt);
+public sealed record ResourceGrantDto(Guid Id, string ResourceKind, string ResourceId, string PrincipalKind, string PrincipalId, string Role, DateTimeOffset CreatedAt)
+{
+    /// <summary>The principal as L09 writes it: <c>user:&lt;subject&gt;</c> or <c>group:&lt;group&gt;</c>.</summary>
+    public string? Principal { get; init; }
+}
 
 /// <summary>A grant to make, or to change when the principal holds one on the resource already.</summary>
 /// <param name="PrincipalKind"><c>user</c> or <c>group</c>.</param>
-/// <param name="PrincipalId">The user's or the group's id.</param>
-/// <param name="Role"><c>viewer</c>, <c>editor</c> or <c>admin</c>.</param>
+/// <param name="PrincipalId">The user's subject or the group's name.</param>
+/// <param name="Role"><c>reader</c>, <c>editor</c> or <c>owner</c> (or the older <c>viewer</c>, <c>editor</c> or <c>admin</c>).</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
 public sealed record ResourceGrantRequest(string PrincipalKind, string PrincipalId, string Role);
+
+/// <summary>A resource that takes grants, by its kind and id.</summary>
+/// <param name="Kind"><c>dataset</c> or <c>memory</c>.</param>
+/// <param name="Id">The resource's id.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record GrantResource(string Kind, string Id);
+
+/// <summary>The body of <c>PUT /grants</c> (L10, section 5): a role on a resource for a principal; granting again changes the role.</summary>
+/// <param name="Resource">The resource.</param>
+/// <param name="Principal"><c>user:&lt;subject&gt;</c> or <c>group:&lt;group&gt;</c>, as the identity provider's tokens name them.</param>
+/// <param name="Role"><c>reader</c>, <c>editor</c> or <c>owner</c>.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record GrantRequest(GrantResource Resource, string Principal, string Role);
+
+/// <summary>The caller as Prism-RAG sees it (<c>GET /whoami</c>; L10, section 5).</summary>
+/// <param name="Tenant">The tenant the credential acts in.</param>
+/// <param name="Kind"><c>user</c>, <c>app</c>, <c>key</c> or <c>service</c>.</param>
+/// <param name="Subject">The subject, as the credential names it; for a key, the subject that made it.</param>
+/// <param name="Groups">The groups the credential names.</param>
+/// <param name="Permissions">The tenant-wide permissions held, in the suite form <c>rag.&lt;resource&gt;.&lt;action&gt;</c>.</param>
+/// <param name="DatasetScope">The datasets a key is limited to; null for every dataset.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record WhoAmIResponse(string Tenant, string Kind, string Subject, IReadOnlyList<string> Groups, IReadOnlyList<string> Permissions, IReadOnlyList<string>? DatasetScope);
 
 /// <summary>An API key, without its secret.</summary>
 /// <param name="Id">Its id.</param>
@@ -51,21 +78,42 @@ public sealed record ResourceGrantRequest(string PrincipalKind, string Principal
 /// <param name="RevokedAt">When it was revoked, if it was.</param>
 /// <param name="CreatedAt">When it was made.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record ApiKeyResponse(Guid Id, string Name, string Prefix, IReadOnlyList<string> Scopes, IReadOnlyList<string>? ResourceScope, string Role, DateTimeOffset? ExpiresAt, DateTimeOffset? LastUsedAt, DateTimeOffset? RevokedAt, DateTimeOffset CreatedAt);
+public sealed record ApiKeyResponse(Guid Id, string Name, string Prefix, IReadOnlyList<string> Scopes, IReadOnlyList<string>? ResourceScope, string Role, DateTimeOffset? ExpiresAt, DateTimeOffset? LastUsedAt, DateTimeOffset? RevokedAt, DateTimeOffset CreatedAt)
+{
+    /// <summary>The tenant-wide permissions the key reaches, in the suite form.</summary>
+    public IReadOnlyList<string> Permissions { get; init; } = [];
 
-/// <summary>A key to make.</summary>
+    /// <summary>The subject who made the key.</summary>
+    public string? CreatedBy { get; init; }
+}
+
+/// <summary>A key to make (L10, section 5): with permissions, or with the older scopes; one of the two.</summary>
 /// <param name="Name">Its name, at most 100 characters.</param>
-/// <param name="Scopes">What it may do: <c>datasets:read</c>, <c>datasets:write</c> or <c>admin</c>.</param>
+/// <param name="Scopes">The older form of what it may do: <c>datasets:read</c>, <c>datasets:write</c>, <c>agents:run</c> or <c>admin</c>.</param>
 /// <param name="ExpiresAt">When it expires; never when not given.</param>
 /// <param name="ResourceScope">The resources it is limited to, as <c>kind:id</c>.</param>
+/// <param name="Permissions">What it may do, as tenant-wide permissions in either form (<c>rag.knowledge.read</c> or <c>knowledge.read_all</c>).</param>
+/// <param name="DatasetScope">The datasets it is limited to.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record CreateApiKeyRequest(string Name, IReadOnlyList<string> Scopes, DateTimeOffset? ExpiresAt = null, IReadOnlyList<string>? ResourceScope = null);
+public sealed record CreateApiKeyRequest(string Name, IReadOnlyList<string>? Scopes = null, DateTimeOffset? ExpiresAt = null, IReadOnlyList<string>? ResourceScope = null, IReadOnlyList<string>? Permissions = null, IReadOnlyList<string>? DatasetScope = null);
 
 /// <summary>A key just made: the one time its secret is shown.</summary>
 /// <param name="Key">The key.</param>
-/// <param name="Secret">The whole key, which the caller sends as <c>Authorization: Bearer</c>.</param>
+/// <param name="Secret">The whole key, <c>prk_…</c>, which the caller sends as <c>Authorization: Bearer</c>.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record CreatedApiKeyResponse(ApiKeyResponse Key, string Secret);
+public sealed record CreatedApiKeyResponse(ApiKeyResponse Key, string Secret)
+{
+    /// <summary>The whole key, as L10 names it; the same as <see cref="Secret"/>.</summary>
+    public string Value => Secret;
+}
+
+/// <summary>The first key of a tenant, as <c>prism-rag admin bootstrap</c> made it against the database.</summary>
+/// <param name="Id">The key's id.</param>
+/// <param name="Tenant">Its tenant.</param>
+/// <param name="Prefix">Its prefix, which <c>GET /api-keys</c> shows.</param>
+/// <param name="Value">The whole key, <c>prk_…</c>: shown this once, and kept nowhere.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record BootstrappedKey(Guid Id, string Tenant, string Prefix, string Value);
 
 /// <summary>The stable codes of the Access module's errors (L09, sections 1 to 3).</summary>
 public static class AccessErrorCodes
@@ -78,6 +126,9 @@ public static class AccessErrorCodes
 
     /// <summary>A token names no subject.</summary>
     public const string SubjectMissing = "access.subject_missing";
+
+    /// <summary>The tenant the credential names is not one the deployment knows, and only known tenants are admitted.</summary>
+    public const string TenantUnknown = "access.tenant_unknown";
 
     /// <summary>The tenant the credential names is suspended.</summary>
     public const string TenantSuspended = "access.tenant_suspended";

@@ -122,7 +122,7 @@ internal sealed class DatasetConfiguration : IEntityTypeConfiguration<Dataset>
         builder.Property(dataset => dataset.Stats).AsJson();
 
         // A name is unique among the owner's datasets that are not deleted, whatever its case (FR-DS-001).
-        builder.HasIndex(dataset => new { dataset.TenantId, dataset.OwnerUserId, dataset.NameKey }).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName("ix_datasets_owner_name");
+        builder.HasIndex(dataset => new { dataset.TenantId, dataset.OwnerSubject, dataset.NameKey }).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName("ix_datasets_owner_name");
         builder.HasIndex(dataset => new { dataset.TenantId, dataset.DeletedAt });
     }
 }
@@ -317,9 +317,9 @@ internal sealed class DatasetRefResolver(KnowledgeDbContext context) : IResource
         }
 
         var found = await context.Datasets.Live().Where(dataset => dataset.Id == id)
-            .Select(dataset => new { dataset.TenantId, dataset.OwnerUserId, dataset.SharingScope })
+            .Select(dataset => new { dataset.TenantId, dataset.OwnerSubject, dataset.SharingScope })
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return found is null ? null : new ResourceRef(found.TenantId, Kind, id.ToString(), found.OwnerUserId, found.SharingScope);
+        return found is null ? null : new ResourceRef(found.TenantId, Kind, id.ToString(), found.OwnerSubject, found.SharingScope);
     }
 }
 
@@ -352,7 +352,7 @@ internal sealed class DocumentRefResolver(KnowledgeDbContext context, SystemScop
             var found = await (from document in context.Documents.AcrossWorkspaces()
                                join dataset in context.Datasets.AcrossWorkspaces() on document.DatasetId equals dataset.Id
                                where document.Id == id && dataset.DeletedAt == null
-                               select new { dataset.TenantId, DatasetId = dataset.Id, dataset.OwnerUserId, dataset.SharingScope, document.UploadedBy })
+                               select new { dataset.TenantId, DatasetId = dataset.Id, dataset.OwnerSubject, dataset.SharingScope, document.UploadedBy })
                 .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
             if (found is null)
             {
@@ -361,7 +361,7 @@ internal sealed class DocumentRefResolver(KnowledgeDbContext context, SystemScop
 
             httpContext.Items[DatasetItem] = (found.TenantId, found.DatasetId);
             // The dataset's grants decide for its documents (FR-ID-024).
-            return new ResourceRef(found.TenantId, Kind, id.ToString(), found.OwnerUserId, found.SharingScope)
+            return new ResourceRef(found.TenantId, Kind, id.ToString(), found.OwnerSubject, found.SharingScope)
             {
                 Uploader = found.UploadedBy,
                 GrantSource = new ResourceKey(DatasetRefResolver.Kind, found.DatasetId.ToString()),
@@ -391,7 +391,7 @@ internal sealed class DocumentWorkspace(SystemScope system)
             return Application.Documents.NotFound.ToProblem();
         }
 
-        UserId? user = UserId.TryParse(httpContext.User.FindFirst(PrismRagClaimTypes.UserId)?.Value, out var caller) ? caller : null;
+        var user = httpContext.User.FindFirst(PrismRagClaimTypes.Subject)?.Value;
         using (system.Begin("Acting on a document by its id in its own workspace (FR-ID-022)"))
         using (WorkspaceScope.Begin(workspace, user))
         {

@@ -3,6 +3,7 @@ using PrismRag.Access.Application;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using static PrismRag.Access.Tests.AccessFakes;
+using PrismRag.Testing.Infrastructure;
 
 namespace PrismRag.Access.Tests;
 
@@ -15,7 +16,7 @@ namespace PrismRag.Access.Tests;
 [Trait("Category", "Unit")]
 public sealed class AccessParityTests
 {
-    private static readonly UserId _user = UserId.New();
+    private static readonly string _user = TestSubjects.New();
     private static readonly TenantId _workspace = TenantId.New();
     private static readonly Guid _group = IdFactory.System.NewGuid();
 
@@ -51,7 +52,7 @@ public sealed class AccessParityTests
     [MemberData(nameof(Cells))]
     public async Task The_authoriser__decides_as_the_permission_service_recorded(Permission permission, WorkspaceRole role, SharingScope scope, bool owns, WorkspaceRole? granted, bool toGroup)
     {
-        var resource = new ResourceRef(_workspace, "dataset", "d1", owns ? _user : UserId.New(), scope);
+        var resource = new ResourceRef(_workspace, "dataset", "d1", owns ? _user : TestSubjects.New(), scope);
         var grants = new Grants();
         if (granted is { } held)
         {

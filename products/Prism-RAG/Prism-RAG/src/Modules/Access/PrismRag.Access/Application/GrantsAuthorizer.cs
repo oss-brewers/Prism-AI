@@ -12,13 +12,6 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Access.Application;
 
-/// <summary>The claims the Access module adds to a caller's principal beyond those of <see cref="PrismRagClaimTypes"/>.</summary>
-internal static class AccessClaimTypes
-{
-    /// <summary>A group the caller's token names; one claim per group.</summary>
-    public const string Group = "prismrag:group";
-}
-
 /// <summary>
 /// The role matrix of the platform (product document 02, section 1.1, with the sharing rules of design document 07, section
 /// 3.1), as one table-driven decision: a private resource is invisible to everyone but its owner; tenant-level actions are
@@ -39,7 +32,7 @@ internal static class RoleMatrix
         [Permission.ManageWorkspace] = WorkspaceRole.Owner,
     };
 
-    public static PermissionDecision Decide(Permission permission, WorkspaceRole role, ResourceRef resource, UserId caller)
+    public static PermissionDecision Decide(Permission permission, WorkspaceRole role, ResourceRef resource, string caller)
     {
         ArgumentNullException.ThrowIfNull(resource);
         if (resource.IsWorkspace || permission is Permission.ManageIntegrations or Permission.ManageMembers or Permission.ViewUsage or Permission.ManageWorkspace)
@@ -47,7 +40,7 @@ internal static class RoleMatrix
             return Allowed(role.IsAtLeast(_workspaceLevel[permission]));
         }
 
-        var owns = resource.Owner == caller;
+        var owns = string.Equals(resource.Owner, caller, StringComparison.Ordinal);
         if ((resource.Scope ?? SharingScope.Workspace) == SharingScope.Private && !owns)
         {
             // Not-found over forbidden: a private resource of another caller does not exist for this one.
@@ -76,8 +69,8 @@ internal static class RoleMatrix
 /// </summary>
 internal static class DocumentUploaderAccessRule
 {
-    public static bool Allows(Permission permission, ResourceRef resource, UserId caller) =>
-        resource.Uploader is { } uploader && uploader == caller && permission is Permission.Read or Permission.Edit or Permission.Delete;
+    public static bool Allows(Permission permission, ResourceRef resource, string caller) =>
+        resource.Uploader is { } uploader && string.Equals(uploader, caller, StringComparison.Ordinal) && permission is Permission.Read or Permission.Edit or Permission.Delete;
 }
 
 /// <summary>
@@ -159,7 +152,7 @@ internal sealed class GrantsAuthorizer(IWorkspaceContext workspace, IHttpContext
             return source.Where(_ => false);
         }
 
-        return source.Where(resource => resource.SharingScope == SharingScope.Workspace || resource.OwnerUserId == user);
+        return source.Where(resource => resource.SharingScope == SharingScope.Workspace || resource.OwnerSubject == user);
     }
 
     /// <inheritdoc />
@@ -179,7 +172,7 @@ internal sealed class GrantsAuthorizer(IWorkspaceContext workspace, IHttpContext
             return FilterReadable(source);
         }
 
-        Expression<Func<T, bool>> readable = resource => resource.SharingScope == SharingScope.Workspace || resource.OwnerUserId == user;
+        Expression<Func<T, bool>> readable = resource => resource.SharingScope == SharingScope.Workspace || resource.OwnerSubject == user;
         return source.Where(Predicates.OrElse(readable, granted(ids)));
     }
 }
@@ -187,9 +180,9 @@ internal sealed class GrantsAuthorizer(IWorkspaceContext workspace, IHttpContext
 /// <summary>What the caller's claims say beyond the tenant, the user and the role.</summary>
 internal static class CallerClaims
 {
-    /// <summary>The groups the caller's token names, as far as they are ids.</summary>
-    public static IReadOnlyList<Guid> Groups(ClaimsPrincipal? principal) =>
-        [.. (principal?.FindAll(AccessClaimTypes.Group) ?? []).Select(claim => Guid.TryParse(claim.Value, out var group) ? group : Guid.Empty).Where(group => group != Guid.Empty).Distinct()];
+    /// <summary>The groups the caller's token names, as it names them.</summary>
+    public static IReadOnlyList<string> Groups(ClaimsPrincipal? principal) =>
+        [.. (principal?.FindAll(PrismRagClaimTypes.Group) ?? []).Select(claim => claim.Value).Distinct(StringComparer.Ordinal)];
 }
 
 /// <summary>
@@ -208,7 +201,7 @@ internal sealed class HttpPrincipalAccessor(IWorkspaceContext workspace, IKnowle
     {
         _current ??= workspace.User is not { } user
             ? CallerAccess.Nobody
-            : new CallerAccess(user, workspace.Role, [DocumentAccess.User(user), .. CallerClaims.Groups(http.HttpContext?.User).Order().Select(DocumentAccess.Group)]);
+            : new CallerAccess(user, workspace.Role, [DocumentAccess.User(user), .. CallerClaims.Groups(http.HttpContext?.User).Order(StringComparer.Ordinal).Select(DocumentAccess.Group)]);
         return Task.FromResult(_current);
     }
 }

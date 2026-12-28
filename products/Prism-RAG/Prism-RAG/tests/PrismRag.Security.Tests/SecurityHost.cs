@@ -36,7 +36,7 @@ internal sealed class Caller(HttpClient client, string name, TestIdentities? ide
 {
     public string Name { get; } = name;
 
-    public UserId User { get; set; } = account?.Id ?? default;
+    public string User { get; set; } = account?.Id ?? string.Empty;
 
     public string Email { get; set; } = account?.Email ?? string.Empty;
 

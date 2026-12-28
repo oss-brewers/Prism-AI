@@ -59,8 +59,8 @@ public sealed record UsageRecord
     /// <summary>When the call finished.</summary>
     public required DateTimeOffset OccurredAt { get; init; }
 
-    /// <summary>The user on whose behalf the call was made, when there is one.</summary>
-    public UserId? User { get; init; }
+    /// <summary>The subject on whose behalf the call was made, when there is one.</summary>
+    public string? User { get; init; }
 
     /// <summary>The run the call belongs to, when there is one.</summary>
     public RunId? Run { get; init; }

@@ -43,7 +43,7 @@ public sealed class GatewayPathTests
     {
         public TenantId? Current => _tenant;
 
-        public UserId? User => null;
+        public string? User => null;
 
         public bool IsSystem => false;
 

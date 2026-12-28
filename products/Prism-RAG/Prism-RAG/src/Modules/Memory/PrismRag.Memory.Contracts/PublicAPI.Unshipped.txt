@@ -8,7 +8,6 @@ PrismRag.Memory.Contracts.MemoryDto.ChatModel.get -> string?
 PrismRag.Memory.Contracts.MemoryDto.ChatModel.init -> void
 PrismRag.Memory.Contracts.MemoryDto.CreatedAt.get -> System.DateTimeOffset
 PrismRag.Memory.Contracts.MemoryDto.CreatedAt.init -> void
-PrismRag.Memory.Contracts.MemoryDto.Deconstruct(out System.Guid Id, out string! Name, out string? Description, out string! EmbeddingModel, out string? ChatModel, out System.Collections.Generic.IReadOnlyList<string!>! Types, out long SizeLimitBytes, out long SizeBytes, out string! ForgettingPolicy, out string! Isolation, out PrismRag.Memory.Contracts.MemoryExtractionDto! Extraction, out string! SharingScope, out PrismRag.SharedKernel.Ids.UserId OwnerUserId, out bool Locked, out long Messages, out long Items, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
 PrismRag.Memory.Contracts.MemoryDto.Description.get -> string?
 PrismRag.Memory.Contracts.MemoryDto.Description.init -> void
 PrismRag.Memory.Contracts.MemoryDto.EmbeddingModel.get -> string!
@@ -26,13 +25,10 @@ PrismRag.Memory.Contracts.MemoryDto.Items.get -> long
 PrismRag.Memory.Contracts.MemoryDto.Items.init -> void
 PrismRag.Memory.Contracts.MemoryDto.Locked.get -> bool
 PrismRag.Memory.Contracts.MemoryDto.Locked.init -> void
-PrismRag.Memory.Contracts.MemoryDto.MemoryDto(System.Guid Id, string! Name, string? Description, string! EmbeddingModel, string? ChatModel, System.Collections.Generic.IReadOnlyList<string!>! Types, long SizeLimitBytes, long SizeBytes, string! ForgettingPolicy, string! Isolation, PrismRag.Memory.Contracts.MemoryExtractionDto! Extraction, string! SharingScope, PrismRag.SharedKernel.Ids.UserId OwnerUserId, bool Locked, long Messages, long Items, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
 PrismRag.Memory.Contracts.MemoryDto.Messages.get -> long
 PrismRag.Memory.Contracts.MemoryDto.Messages.init -> void
 PrismRag.Memory.Contracts.MemoryDto.Name.get -> string!
 PrismRag.Memory.Contracts.MemoryDto.Name.init -> void
-PrismRag.Memory.Contracts.MemoryDto.OwnerUserId.get -> PrismRag.SharedKernel.Ids.UserId
-PrismRag.Memory.Contracts.MemoryDto.OwnerUserId.init -> void
 PrismRag.Memory.Contracts.MemoryDto.SharingScope.get -> string!
 PrismRag.Memory.Contracts.MemoryDto.SharingScope.init -> void
 PrismRag.Memory.Contracts.MemoryDto.SizeBytes.get -> long
@@ -384,3 +380,7 @@ static PrismRag.Memory.Contracts.UpdateMemoryItemRequest.operator !=(PrismRag.Me
 static PrismRag.Memory.Contracts.UpdateMemoryItemRequest.operator ==(PrismRag.Memory.Contracts.UpdateMemoryItemRequest? left, PrismRag.Memory.Contracts.UpdateMemoryItemRequest? right) -> bool
 static PrismRag.Memory.Contracts.WriteMemoryRequest.operator !=(PrismRag.Memory.Contracts.WriteMemoryRequest? left, PrismRag.Memory.Contracts.WriteMemoryRequest? right) -> bool
 static PrismRag.Memory.Contracts.WriteMemoryRequest.operator ==(PrismRag.Memory.Contracts.WriteMemoryRequest? left, PrismRag.Memory.Contracts.WriteMemoryRequest? right) -> bool
+PrismRag.Memory.Contracts.MemoryDto.Deconstruct(out System.Guid Id, out string! Name, out string? Description, out string! EmbeddingModel, out string? ChatModel, out System.Collections.Generic.IReadOnlyList<string!>! Types, out long SizeLimitBytes, out long SizeBytes, out string! ForgettingPolicy, out string! Isolation, out PrismRag.Memory.Contracts.MemoryExtractionDto! Extraction, out string! SharingScope, out string! OwnerSubject, out bool Locked, out long Messages, out long Items, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Memory.Contracts.MemoryDto.MemoryDto(System.Guid Id, string! Name, string? Description, string! EmbeddingModel, string? ChatModel, System.Collections.Generic.IReadOnlyList<string!>! Types, long SizeLimitBytes, long SizeBytes, string! ForgettingPolicy, string! Isolation, PrismRag.Memory.Contracts.MemoryExtractionDto! Extraction, string! SharingScope, string! OwnerSubject, bool Locked, long Messages, long Items, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Memory.Contracts.MemoryDto.OwnerSubject.get -> string!
+PrismRag.Memory.Contracts.MemoryDto.OwnerSubject.init -> void

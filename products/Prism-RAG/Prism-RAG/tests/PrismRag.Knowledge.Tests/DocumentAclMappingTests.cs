@@ -2,6 +2,7 @@ using PrismRag.Abstractions.Connectors;
 using PrismRag.Abstractions.Search;
 using PrismRag.Knowledge.Domain;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.Infrastructure;
 
 namespace PrismRag.Knowledge.Tests;
 
@@ -13,11 +14,11 @@ namespace PrismRag.Knowledge.Tests;
 [Trait("Category", "Unit")]
 public sealed class DocumentAclMappingTests
 {
-    private static readonly UserId _ada = UserId.New();
+    private static readonly string _ada = TestSubjects.New();
     private static readonly Guid _engineering = IdFactory.System.NewGuid();
 
     private static DirectoryMatches Found() => new(
-        new Dictionary<string, UserId>(StringComparer.OrdinalIgnoreCase) { ["ada@example.org"] = _ada },
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["ada@example.org"] = _ada },
         new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase) { ["engineering@example.org"] = _engineering });
 
     [Fact]
@@ -26,10 +27,10 @@ public sealed class DocumentAclMappingTests
         var acl = DocumentAcl.Map(["user:Ada@Example.org", "group:engineering@example.org", "user:grace@example.org", "group:unknown", "role:reader"], Found());
 
         acl.Should().NotBeNull();
-        acl!.Principals.Should().Equal(DocumentAccess.Group(_engineering), DocumentAccess.User(_ada));
+        acl!.Principals.Should().Equal(DocumentAccess.Group(_engineering.ToString("D")), DocumentAccess.User(_ada));
         acl.Unmapped.Should().Be(3);
         acl.Source.Should().Equal("group:engineering@example.org", "group:unknown", "role:reader", "user:ada@example.org", "user:grace@example.org");
-        acl.IndexField.Should().Equal(DocumentAccess.Restricted, DocumentAccess.Group(_engineering), DocumentAccess.User(_ada));
+        acl.IndexField.Should().Equal(DocumentAccess.Restricted, DocumentAccess.Group(_engineering.ToString("D")), DocumentAccess.User(_ada));
     }
 
     [Fact]
@@ -83,7 +84,7 @@ public sealed class DocumentAclMappingTests
     public void A_document__changes_its_access_only_when_who_may_read_it_changes()
     {
         var now = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
-        var document = Document.Create(DocumentId.New(), TenantId.New(), DatasetId.New(), Blob.Create(IdFactory.System.NewGuid(), TenantId.New(), new string('a', 64), 1, "text/plain", "t/blob", now), "a.txt", UserId.New(), now).Value;
+        var document = Document.Create(DocumentId.New(), TenantId.New(), DatasetId.New(), Blob.Create(IdFactory.System.NewGuid(), TenantId.New(), new string('a', 64), 1, "text/plain", "t/blob", now), "a.txt", TestSubjects.New(), now).Value;
         var restricted = DocumentAcl.Map(["user:ada@example.org"], Found());
         var sameReaders = DocumentAcl.Map(["user:ada@example.org", "user:grace@example.org"], Found());
 

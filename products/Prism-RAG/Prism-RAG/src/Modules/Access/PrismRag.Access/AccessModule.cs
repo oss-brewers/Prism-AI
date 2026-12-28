@@ -8,18 +8,22 @@ using Microsoft.Extensions.Hosting;
 using PrismRag.Abstractions.Access;
 using PrismRag.Abstractions.Hosting;
 using PrismRag.Access.Application;
+using PrismRag.Access.Contracts;
 using PrismRag.Access.Endpoints;
 using PrismRag.Access.Infrastructure;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
+using PrismRag.SharedKernel;
+using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Access;
 
 /// <summary>
-/// The Access module (design 08; L09; work package C3.4): who the caller is, from a token of a configured issuer or an API
-/// key; what they may do, by the role their credential carries in its tenant and the grants on each resource; API keys and
-/// grants with their routes; and the hosts' Data Protection key ring.
+/// The Access module (design 08; L09; work packages C3.4 and C6.2): who the caller is, from a token of one of the configured
+/// issuers or an API key, as a principal with a subject, a kind, groups and permissions; what they may do, by the
+/// permissions their credential carries in its tenant and the grants on each resource; the caller's own principal, API keys
+/// and grants with their routes; and the hosts' Data Protection key ring.
 /// </summary>
 public static class AccessModule
 {
@@ -32,6 +36,11 @@ public static class AccessModule
 
         var options = new AccessOptions();
         configuration.GetSection(AccessOptions.Section).Bind(options);
+        if (options.Issuers.Count == 0 && !options.AllowApiKeys)
+        {
+            throw new InvalidOperationException($"No way to authenticate a caller: configure {AccessOptions.Section}:Issuers, or allow API keys.");
+        }
+
         services.AddSingleton(options);
         services.TryAddSingleton(TimeProvider.System);
         services.AddModuleDbContext<AccessDbContext>();
@@ -57,6 +66,9 @@ public static class AccessModule
 
         // An API key or a token of a configured issuer; the default scheme sends each request to the scheme of its credential.
         services.AddScoped<ApiKeyAuthenticator>();
+        services.TryAddSingleton<ApiKeyPrincipalCache>();
+        services.AddHostedService<ApiKeyRevocationRelay>();
+        services.TryAddSingleton<KnownTenants>();
         services.AddSingleton<PrincipalMiddleware>();
         var issuers = options.Issuers.ToList();
         services.AddAuthentication(authentication =>
@@ -71,12 +83,31 @@ public static class AccessModule
         return services;
     }
 
-    /// <summary>Refuses a credential that names no tenant or user, or a suspended tenant: after authentication, before the tenant scope.</summary>
+    /// <summary>
+    /// Refuses a credential that names no tenant or subject, an unknown tenant where only known ones are admitted, or a
+    /// suspended tenant, and opens the caller's knowledge scope: after authentication, before the tenant scope.
+    /// </summary>
     public static IApplicationBuilder UseAccessPrincipal(this IApplicationBuilder app)
     {
         ArgumentNullException.ThrowIfNull(app);
         return app.UseMiddleware<PrincipalMiddleware>();
     }
+
+    /// <summary>
+    /// Makes the first API key of a tenant against the database (<c>prism-rag admin bootstrap</c>; L09, section 2): a key
+    /// that administers the tenant, with which every other key and grant is made over the API. A tenant that has a usable
+    /// key already is refused.
+    /// </summary>
+    /// <param name="connectionString">The database, with a role that may write <c>api_keys</c> (the migrator's).</param>
+    /// <param name="tenant">The tenant.</param>
+    /// <param name="name">The key's name.</param>
+    /// <param name="clock">Where the time comes from.</param>
+    /// <param name="cancellationToken">Cancels the work.</param>
+    public static Task<Result<BootstrappedKey>> CreateFirstKeyAsync(string connectionString, TenantId tenant, string name, TimeProvider clock, CancellationToken cancellationToken) =>
+        ApiKeyBootstrap.CreateAsync(connectionString, tenant, name, clock, cancellationToken);
+
+    /// <summary>The subject the first key is made by, and acts with.</summary>
+    public const string BootstrapSubject = ApiKeyBootstrap.Subject;
 
     /// <summary>Maps the module's routes, for a host that maps modules one by one.</summary>
     public static IEndpointRouteBuilder MapAccessEndpoints(this IEndpointRouteBuilder endpoints)

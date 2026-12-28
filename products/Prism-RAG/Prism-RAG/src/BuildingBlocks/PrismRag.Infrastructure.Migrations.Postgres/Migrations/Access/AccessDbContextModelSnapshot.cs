@@ -16,7 +16,7 @@ partial class AccessDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227205645_TenantAsString";
+    public override string LastMigrationId => "20261227231543_SubjectsAsText";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -36,6 +36,11 @@ partial class AccessDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
 
                 b.Property<DateTimeOffset?>("ExpiresAt")
                     .HasColumnType("timestamp with time zone")
@@ -59,8 +64,8 @@ partial class AccessDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Prefix")
                     .IsRequired()
-                    .HasMaxLength(8)
-                    .HasColumnType("character varying(8)")
+                    .HasMaxLength(12)
+                    .HasColumnType("character varying(12)")
                     .HasColumnName("prefix");
 
                 b.PrimitiveCollection<string[]>("ResourceScope")
@@ -88,10 +93,6 @@ partial class AccessDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(64)")
                     .HasColumnName("tenant_id");
 
-                b.Property<Guid>("UserId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("user_id");
-
                 b.Property<uint>("xmin")
                     .IsConcurrencyToken()
                     .ValueGeneratedOnAddOrUpdate()
@@ -101,15 +102,15 @@ partial class AccessDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_api_keys");
 
+                b.HasIndex("CreatedBy")
+                    .HasDatabaseName("ix_api_keys_created_by");
+
                 b.HasIndex("Prefix")
                     .IsUnique()
                     .HasDatabaseName("ix_api_keys_prefix");
 
-                b.HasIndex("UserId")
-                    .HasDatabaseName("ix_api_keys_user_id");
-
-                b.HasIndex("TenantId", "UserId")
-                    .HasDatabaseName("ix_api_keys_tenant_id_user_id");
+                b.HasIndex("TenantId", "CreatedBy")
+                    .HasDatabaseName("ix_api_keys_tenant_id_created_by");
 
                 b.ToTable("api_keys");
             });
@@ -124,12 +125,14 @@ partial class AccessDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
-                b.Property<Guid>("GrantedBy")
-                    .HasColumnType("uuid")
+                b.Property<string>("GrantedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
                     .HasColumnName("granted_by");
 
-                b.Property<Guid>("PrincipalId")
-                    .HasColumnType("uuid")
+                b.Property<string>("PrincipalId")
+                    .IsRequired()
+                    .HasColumnType("text")
                     .HasColumnName("principal_id");
 
                 b.Property<string>("PrincipalKind")

@@ -147,7 +147,7 @@ public sealed class RateLimitingMiddleware : IMiddleware, IDisposable
         var settings = context.RequestServices.GetService<ISettings>();
         var limit = settings is null ? Default(endpointClass) : await settings.GetAsync(Key(endpointClass), null, context.RequestAborted).ConfigureAwait(false);
         var address = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-        var credential = context.User.FindFirstValue(PrismRagClaimTypes.CredentialId) ?? context.User.FindFirstValue(PrismRagClaimTypes.UserId);
+        var credential = context.User.FindFirstValue(PrismRagClaimTypes.CredentialId) ?? context.User.FindFirstValue(PrismRagClaimTypes.Subject);
         var partition = endpointClass switch
         {
             EndpointClass.Authentication => address,

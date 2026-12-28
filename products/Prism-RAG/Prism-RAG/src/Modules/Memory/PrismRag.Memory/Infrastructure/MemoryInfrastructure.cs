@@ -101,9 +101,9 @@ internal sealed class MemoryRefResolver(MemoryDbContext context) : IResourceRefR
         }
 
         var found = await context.Memories.Where(memory => memory.Id == id)
-            .Select(memory => new { memory.TenantId, memory.OwnerUserId, memory.SharingScope })
+            .Select(memory => new { memory.TenantId, memory.OwnerSubject, memory.SharingScope })
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return found is null ? null : new ResourceRef(found.TenantId, MemoryResources.Memory, id.ToString(), found.OwnerUserId, found.SharingScope);
+        return found is null ? null : new ResourceRef(found.TenantId, MemoryResources.Memory, id.ToString(), found.OwnerSubject, found.SharingScope);
     }
 }
 

@@ -34,7 +34,7 @@ internal sealed class Memories(
 {
     public static readonly Error ItemNotFound = Error.NotFound(MemoryErrors.ItemNotFound, "The item does not exist in this memory.");
 
-    public static ResourceRef Reference(MemoryAggregate memory) => new(memory.TenantId, MemoryResources.Memory, memory.Id.ToString(), memory.OwnerUserId, memory.SharingScope);
+    public static ResourceRef Reference(MemoryAggregate memory) => new(memory.TenantId, MemoryResources.Memory, memory.Id.ToString(), memory.OwnerSubject, memory.SharingScope);
 
     public async Task<Result<MemoryDto>> CreateAsync(MemoryRequest request, CancellationToken cancellationToken)
     {

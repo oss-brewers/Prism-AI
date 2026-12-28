@@ -16,7 +16,7 @@ partial class CompilationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227205716_TenantAsString";
+    public override string LastMigrationId => "20261227231548_SubjectsAsText";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -445,9 +445,10 @@ partial class CompilationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(128)")
                     .HasColumnName("name");
 
-                b.Property<Guid>("OwnerUserId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("owner_user_id");
+                b.Property<string>("OwnerSubject")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("owner_subject");
 
                 b.Property<int>("SharingScope")
                     .HasColumnType("integer")

@@ -5,6 +5,7 @@ using PrismRag.Compilation.Contracts;
 using PrismRag.Compilation.Domain;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.Infrastructure;
 
 namespace PrismRag.Compilation.Tests;
 
@@ -16,7 +17,7 @@ public sealed class TemplateGroupTests
     private static readonly DateTimeOffset _now = new(2026, 12, 3, 9, 0, 0, TimeSpan.Zero);
 
     private static Result<TemplateGroup> Create(params TemplateRequest[] templates) =>
-        TemplateGroup.Create(IdFactory.System.NewGuid(), TenantId.New(), UserId.New(), new TemplateGroupRequest("Contracts") { Templates = templates }, _registry.Schemas, _now);
+        TemplateGroup.Create(IdFactory.System.NewGuid(), TenantId.New(), TestSubjects.New(), new TemplateGroupRequest("Contracts") { Templates = templates }, _registry.Schemas, _now);
 
     private static IEnumerable<string> Fields(Result<TemplateGroup> result) =>
         ((ValidationError)result.Error).Errors.Keys;
@@ -49,7 +50,7 @@ public sealed class TemplateGroupTests
     public void A_kind_no_compiler_makes__a_blank_name_and_long_rules__are_rejected()
     {
         var unknown = Create(new TemplateRequest(ArtifactKinds.Timeline));
-        var blank = TemplateGroup.Create(IdFactory.System.NewGuid(), TenantId.New(), UserId.New(), new TemplateGroupRequest("  ") { SharingScope = "everyone" }, _registry.Schemas, _now);
+        var blank = TemplateGroup.Create(IdFactory.System.NewGuid(), TenantId.New(), TestSubjects.New(), new TemplateGroupRequest("  ") { SharingScope = "everyone" }, _registry.Schemas, _now);
         var rules = Create(new TemplateRequest(ArtifactKinds.Wiki) { GlobalRules = new string('x', TemplateGroup.MaximumRulesLength + 1) });
 
         ((ValidationError)unknown.Error).Errors.Values.Single().Single().Should().Contain("page_index, wiki");
@@ -123,7 +124,7 @@ public sealed class TemplateGroupTests
     {
         var request = new TemplateGroupRequest("Contracts") { Description = new string('d', TemplateGroup.MaximumDescriptionLength + 1), Templates = [null!, new TemplateRequest(" ")] };
 
-        var result = TemplateGroup.Create(IdFactory.System.NewGuid(), TenantId.New(), UserId.New(), request, _registry.Schemas, _now);
+        var result = TemplateGroup.Create(IdFactory.System.NewGuid(), TenantId.New(), TestSubjects.New(), request, _registry.Schemas, _now);
 
         Fields(result).Should().BeEquivalentTo("description", "templates[0].kind", "templates[1].kind");
     }

@@ -397,6 +397,6 @@ public sealed class RowLevelSecurityTests(PostgresFixture server)
     {
         public List<string> Reasons { get; } = [];
 
-        public void Opened(string reason, TenantId? workspace, UserId? user, DateTimeOffset at) => Reasons.Add(reason);
+        public void Opened(string reason, TenantId? workspace, string? user, DateTimeOffset at) => Reasons.Add(reason);
     }
 }

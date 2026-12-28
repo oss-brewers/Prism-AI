@@ -120,7 +120,7 @@ internal sealed partial class ContentScanning(
         var quarantine = BlobKey.Quarantine(upload.Workspace, id.ToString("N"));
         await blobs.CopyAsync(key, quarantine, cancellationToken).ConfigureAwait(false);
         var now = timeProvider.GetUtcNow();
-        Guid? uploadedBy = workspace.User is { } user ? user.Value : null;
+        var uploadedBy = workspace.User;
         var fileName = Truncate(upload.FileName, Document.MaximumNameLength);
         var threatName = Truncate(threat, QuarantinedUpload.MaximumThreatLength);
         var scannerName = Truncate(scanner, 100);

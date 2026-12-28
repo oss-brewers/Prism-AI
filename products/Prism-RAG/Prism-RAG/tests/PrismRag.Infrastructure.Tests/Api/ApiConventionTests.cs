@@ -66,7 +66,7 @@ internal static class ConventionHost
     {
         protected override Task<AuthenticateResult> HandleAuthenticateAsync() =>
             Task.FromResult(Request.Headers[UserHeader].ToString() is { Length: > 0 } user
-                ? AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity([new Claim(PrismRagClaimTypes.UserId, user)], "test")), "test"))
+                ? AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity([new Claim(PrismRagClaimTypes.Subject, user)], "test")), "test"))
                 : AuthenticateResult.NoResult());
     }
 }
@@ -360,7 +360,7 @@ public sealed class RateLimitingTests
     private static async Task<HttpResponseMessage> GetAsync(HttpClient client, string user)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/thing");
-        request.Headers.Add(ConventionHost.UserHeader, UserId.New().ToString().Length > 0 ? user : user);
+        request.Headers.Add(ConventionHost.UserHeader, TestSubjects.New().ToString().Length > 0 ? user : user);
         return await client.SendAsync(request, Cancellation);
     }
 

@@ -113,14 +113,6 @@ PrismRag.SharedKernel.Ids.TenantId.TenantId(string! value) -> void
 PrismRag.SharedKernel.Ids.TenantId.Value.get -> string!
 PrismRag.SharedKernel.Ids.TenantIdJsonConverter
 PrismRag.SharedKernel.Ids.TenantIdJsonConverter.TenantIdJsonConverter() -> void
-PrismRag.SharedKernel.Ids.UserId
-PrismRag.SharedKernel.Ids.UserId.Deconstruct(out System.Guid Value) -> void
-PrismRag.SharedKernel.Ids.UserId.Equals(PrismRag.SharedKernel.Ids.UserId other) -> bool
-PrismRag.SharedKernel.Ids.UserId.IsEmpty.get -> bool
-PrismRag.SharedKernel.Ids.UserId.UserId() -> void
-PrismRag.SharedKernel.Ids.UserId.UserId(System.Guid Value) -> void
-PrismRag.SharedKernel.Ids.UserId.Value.get -> System.Guid
-PrismRag.SharedKernel.Ids.UserId.Value.init -> void
 PrismRag.SharedKernel.Paging.Cursor
 PrismRag.SharedKernel.Paging.Page<T>
 PrismRag.SharedKernel.Paging.Page<T>.<Clone>$() -> PrismRag.SharedKernel.Paging.Page<T>!
@@ -219,8 +211,6 @@ override PrismRag.SharedKernel.Ids.TenantIdJsonConverter.Read(ref System.Text.Js
 override PrismRag.SharedKernel.Ids.TenantIdJsonConverter.ReadAsPropertyName(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> PrismRag.SharedKernel.Ids.TenantId
 override PrismRag.SharedKernel.Ids.TenantIdJsonConverter.Write(System.Text.Json.Utf8JsonWriter! writer, PrismRag.SharedKernel.Ids.TenantId value, System.Text.Json.JsonSerializerOptions! options) -> void
 override PrismRag.SharedKernel.Ids.TenantIdJsonConverter.WriteAsPropertyName(System.Text.Json.Utf8JsonWriter! writer, PrismRag.SharedKernel.Ids.TenantId value, System.Text.Json.JsonSerializerOptions! options) -> void
-override PrismRag.SharedKernel.Ids.UserId.GetHashCode() -> int
-override PrismRag.SharedKernel.Ids.UserId.ToString() -> string!
 override PrismRag.SharedKernel.Paging.Page<T>.Equals(object? obj) -> bool
 override PrismRag.SharedKernel.Paging.Page<T>.GetHashCode() -> int
 override PrismRag.SharedKernel.Paging.Page<T>.ToString() -> string!
@@ -335,14 +325,6 @@ static PrismRag.SharedKernel.Ids.TenantId.operator <=(PrismRag.SharedKernel.Ids.
 static PrismRag.SharedKernel.Ids.TenantId.operator ==(PrismRag.SharedKernel.Ids.TenantId left, PrismRag.SharedKernel.Ids.TenantId right) -> bool
 static PrismRag.SharedKernel.Ids.TenantId.operator >(PrismRag.SharedKernel.Ids.TenantId left, PrismRag.SharedKernel.Ids.TenantId right) -> bool
 static PrismRag.SharedKernel.Ids.TenantId.operator >=(PrismRag.SharedKernel.Ids.TenantId left, PrismRag.SharedKernel.Ids.TenantId right) -> bool
-static PrismRag.SharedKernel.Ids.UserId.FromGuid(System.Guid value) -> PrismRag.SharedKernel.Ids.UserId
-static PrismRag.SharedKernel.Ids.UserId.New() -> PrismRag.SharedKernel.Ids.UserId
-static PrismRag.SharedKernel.Ids.UserId.New(PrismRag.SharedKernel.Ids.IdFactory! factory) -> PrismRag.SharedKernel.Ids.UserId
-static PrismRag.SharedKernel.Ids.UserId.Parse(string! text) -> PrismRag.SharedKernel.Ids.UserId
-static PrismRag.SharedKernel.Ids.UserId.Prefix.get -> string!
-static PrismRag.SharedKernel.Ids.UserId.TryParse(string? text, out PrismRag.SharedKernel.Ids.UserId id) -> bool
-static PrismRag.SharedKernel.Ids.UserId.operator !=(PrismRag.SharedKernel.Ids.UserId left, PrismRag.SharedKernel.Ids.UserId right) -> bool
-static PrismRag.SharedKernel.Ids.UserId.operator ==(PrismRag.SharedKernel.Ids.UserId left, PrismRag.SharedKernel.Ids.UserId right) -> bool
 static PrismRag.SharedKernel.Paging.Cursor.Decode(string? token, System.ReadOnlySpan<byte> key) -> PrismRag.SharedKernel.Result<byte[]!>
 static PrismRag.SharedKernel.Paging.Cursor.DecodeString(string? token, System.ReadOnlySpan<byte> key) -> PrismRag.SharedKernel.Result<string!>
 static PrismRag.SharedKernel.Paging.Cursor.Encode(System.ReadOnlySpan<byte> payload, System.ReadOnlySpan<byte> key) -> string!
@@ -387,6 +369,5 @@ virtual PrismRag.SharedKernel.Error.PrintMembers(System.Text.StringBuilder! buil
 ~override PrismRag.SharedKernel.Ids.DocumentId.Equals(object obj) -> bool
 ~override PrismRag.SharedKernel.Ids.RunId.Equals(object obj) -> bool
 ~override PrismRag.SharedKernel.Ids.TenantId.Equals(object obj) -> bool
-~override PrismRag.SharedKernel.Ids.UserId.Equals(object obj) -> bool
 ~override PrismRag.SharedKernel.Paging.PageRequest.Equals(object obj) -> bool
 ~override PrismRag.SharedKernel.Paging.PageRequest.ToString() -> string

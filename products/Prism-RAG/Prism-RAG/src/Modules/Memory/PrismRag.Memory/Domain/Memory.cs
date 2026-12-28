@@ -57,7 +57,7 @@ internal sealed class Memory : AggregateRoot<Guid>, ITenantOwned, IShareable
 
     public TenantId TenantId { get; private set; }
 
-    public UserId OwnerUserId { get; private set; }
+    public string OwnerSubject { get; private set; } = string.Empty;
 
     public SharingScope SharingScope { get; private set; }
 
@@ -104,9 +104,9 @@ internal sealed class Memory : AggregateRoot<Guid>, ITenantOwned, IShareable
     /// A new memory, or the problems of its request. The embedding model is the one resolved for it, with the dimensions
     /// of its vectors; the largest size limit is the operator's.
     /// </summary>
-    public static Result<Memory> Create(Guid id, TenantId workspace, UserId owner, MemoryRequest request, (string Model, int Dimensions) embedding, long largestSizeLimit, DateTimeOffset now)
+    public static Result<Memory> Create(Guid id, TenantId workspace, string owner, MemoryRequest request, (string Model, int Dimensions) embedding, long largestSizeLimit, DateTimeOffset now)
     {
-        var memory = new Memory(id) { TenantId = workspace, OwnerUserId = owner, CreatedAt = now, EmbeddingModel = embedding.Model, EmbeddingDimensions = embedding.Dimensions };
+        var memory = new Memory(id) { TenantId = workspace, OwnerSubject = owner, CreatedAt = now, EmbeddingModel = embedding.Model, EmbeddingDimensions = embedding.Dimensions };
         var applied = memory.Apply(request, embedding, largestSizeLimit, now);
         return applied.IsFailure ? applied.Error : memory;
     }
@@ -145,7 +145,7 @@ internal sealed class Memory : AggregateRoot<Guid>, ITenantOwned, IShareable
             return new MemoryPromptDto(custom?.SystemPrompt ?? system, custom?.UserPrompt ?? user, custom?.SystemPrompt is not null || custom?.UserPrompt is not null);
         }, StringComparer.Ordinal);
         return new MemoryDto(Id, Name, Description, EmbeddingModel, ChatModel, [.. Types], SizeLimitBytes, SizeBytes, ForgettingPolicy, Isolation,
-            new MemoryExtractionDto(settings.Temperature, prompts), SharingScope.ToWireName(), OwnerUserId, Locked, messages, items, CreatedAt, UpdatedAt);
+            new MemoryExtractionDto(settings.Temperature, prompts), SharingScope.ToWireName(), OwnerSubject, Locked, messages, items, CreatedAt, UpdatedAt);
     }
 
     private Result Apply(MemoryRequest request, (string Model, int Dimensions) embedding, long largestSizeLimit, DateTimeOffset now)

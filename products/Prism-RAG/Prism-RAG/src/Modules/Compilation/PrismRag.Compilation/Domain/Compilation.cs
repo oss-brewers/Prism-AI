@@ -49,7 +49,7 @@ internal sealed class TemplateGroup : AggregateRoot<Guid>, ITenantOwned, ISharea
 
     public TenantId TenantId { get; private set; }
 
-    public UserId OwnerUserId { get; private set; }
+    public string OwnerSubject { get; private set; } = string.Empty;
 
     public SharingScope SharingScope { get; private set; }
 
@@ -67,9 +67,9 @@ internal sealed class TemplateGroup : AggregateRoot<Guid>, ITenantOwned, ISharea
     /// A new group, or the problems of its request. The schemas are the settings schema of each kind the platform
     /// compiles; a kind not in them is unknown.
     /// </summary>
-    public static Result<TemplateGroup> Create(Guid id, TenantId workspace, UserId owner, TemplateGroupRequest request, IReadOnlyDictionary<string, Abstractions.Common.JsonSchemaDocument> schemas, DateTimeOffset now)
+    public static Result<TemplateGroup> Create(Guid id, TenantId workspace, string owner, TemplateGroupRequest request, IReadOnlyDictionary<string, Abstractions.Common.JsonSchemaDocument> schemas, DateTimeOffset now)
     {
-        var group = new TemplateGroup(id) { TenantId = workspace, OwnerUserId = owner, CreatedAt = now };
+        var group = new TemplateGroup(id) { TenantId = workspace, OwnerSubject = owner, CreatedAt = now };
         var applied = group.Apply(request, schemas, now);
         return applied.IsFailure ? applied.Error : group;
     }
@@ -78,7 +78,7 @@ internal sealed class TemplateGroup : AggregateRoot<Guid>, ITenantOwned, ISharea
     public Result Replace(TemplateGroupRequest request, IReadOnlyDictionary<string, Abstractions.Common.JsonSchemaDocument> schemas, DateTimeOffset now) => Apply(request, schemas, now);
 
     public TemplateGroupDto ToDto() =>
-        new(Id, Name, Description, SharingScope.ToWireName(), [.. _templates.OrderBy(template => Order(template.Kind)).Select(template => template.ToDto())], OwnerUserId, CreatedAt, UpdatedAt);
+        new(Id, Name, Description, SharingScope.ToWireName(), [.. _templates.OrderBy(template => Order(template.Kind)).Select(template => template.ToDto())], OwnerSubject, CreatedAt, UpdatedAt);
 
     /// <summary>The template of a kind, or null.</summary>
     public Template? Of(string kind) => _templates.Find(template => string.Equals(template.Kind, kind, StringComparison.Ordinal));

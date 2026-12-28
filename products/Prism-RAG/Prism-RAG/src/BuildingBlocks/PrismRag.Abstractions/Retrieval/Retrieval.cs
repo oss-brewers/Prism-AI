@@ -32,8 +32,8 @@ public sealed class RetrievalContext
     /// <summary>The question as it was asked.</summary>
     public string Question { get; }
 
-    /// <summary>The user who asked, when there is one.</summary>
-    public UserId? User { get; init; }
+    /// <summary>The subject who asked, when there is one.</summary>
+    public string? User { get; init; }
 
     /// <summary>The workspace and datasets to search. The scope step sets it; a later step never widens it.</summary>
     public IndexScope? Scope { get; set; }

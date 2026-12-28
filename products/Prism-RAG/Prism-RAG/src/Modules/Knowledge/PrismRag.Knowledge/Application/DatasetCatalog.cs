@@ -24,11 +24,11 @@ internal sealed class DatasetCatalog(KnowledgeDbContext context, IKnowledgeAutho
 
         var found = await (await ReadableDatasets.FilterAsync(permissions, context.Datasets.Live().Where(dataset => ids.Contains(dataset.Id)), cancellationToken).ConfigureAwait(false))
             .AsNoTracking()
-            .Select(dataset => new { Searchable = new SearchableDataset(dataset.Id, dataset.TenantId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority), dataset.ParsingMode, dataset.OwnerUserId })
+            .Select(dataset => new { Searchable = new SearchableDataset(dataset.Id, dataset.TenantId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority), dataset.ParsingMode, dataset.OwnerSubject })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return [.. found.Select(dataset => dataset.Searchable with
         {
-            Owner = dataset.OwnerUserId,
+            Owner = dataset.OwnerSubject,
             MetadataFields = MetadataFieldsOf(dataset.ParsingMode.Enrichment),
             Template = dataset.ParsingMode.Template,
             TagSource = dataset.ParsingMode.Enrichment?.AutoTags?.TagSource,
@@ -48,7 +48,7 @@ internal sealed class DatasetCatalog(KnowledgeDbContext context, IKnowledgeAutho
             .AsNoTracking()
             .OrderBy(dataset => dataset.SharingScope)
             .ThenBy(dataset => dataset.CreatedAt)
-            .Select(dataset => new SearchableDataset(dataset.Id, dataset.TenantId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority) { Owner = dataset.OwnerUserId })
+            .Select(dataset => new SearchableDataset(dataset.Id, dataset.TenantId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority) { Owner = dataset.OwnerSubject })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 

@@ -158,7 +158,7 @@ internal sealed class Document : AggregateRoot<DocumentId>, ITenantOwned
 
     public DocumentStats Stats { get; private set; } = DocumentStats.Empty;
 
-    public UserId UploadedBy { get; private set; }
+    public string UploadedBy { get; private set; } = string.Empty;
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -281,7 +281,7 @@ internal sealed class Document : AggregateRoot<DocumentId>, ITenantOwned
         UpdatedAt = Times.Stored(now);
     }
 
-    public static Result<Document> Create(DocumentId id, TenantId workspace, DatasetId dataset, Blob blob, string name, UserId uploadedBy, DateTimeOffset now, Guid? file = null)
+    public static Result<Document> Create(DocumentId id, TenantId workspace, DatasetId dataset, Blob blob, string name, string uploadedBy, DateTimeOffset now, Guid? file = null)
     {
         var checkedName = CheckName(name);
         if (checkedName.IsFailure)

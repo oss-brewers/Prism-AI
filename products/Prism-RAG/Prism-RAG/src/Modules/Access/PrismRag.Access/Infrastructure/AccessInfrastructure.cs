@@ -69,8 +69,8 @@ internal sealed class ApiKeyConfiguration : IEntityTypeConfiguration<ApiKey>
         builder.Property(key => key.KeyHash).HasMaxLength(64);
         builder.Property(key => key.Role).HasConversion(role => role.ToWireName(), name => RoleColumn.Parse(name)).HasMaxLength(10);
         builder.HasIndex(key => key.Prefix).IsUnique();
-        builder.HasIndex(key => key.UserId);
-        builder.HasIndex(key => new { key.TenantId, key.UserId });
+        builder.HasIndex(key => key.CreatedBy);
+        builder.HasIndex(key => new { key.TenantId, key.CreatedBy });
     }
 }
 

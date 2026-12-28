@@ -3,6 +3,7 @@ using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Domain;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.Infrastructure;
 
 namespace PrismRag.Knowledge.Tests;
 
@@ -15,7 +16,7 @@ public sealed class DatasetTests
         Dataset.Create(
             DatasetId.New(new IdFactory(_time)),
             TenantId.New(new IdFactory(_time)),
-            UserId.New(new IdFactory(_time)),
+            TestSubjects.New(),
             name,
             description,
             language,

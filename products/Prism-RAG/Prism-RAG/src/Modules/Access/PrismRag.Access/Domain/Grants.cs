@@ -16,7 +16,7 @@ internal sealed class Grant : ITenantOwned
     /// <summary>The longest resource id.</summary>
     public const int MaximumResourceIdLength = 100;
 
-    public Grant(Guid id, TenantId tenantId, ResourceKey resource, string principalKind, Guid principalId, WorkspaceRole role, UserId grantedBy, DateTimeOffset now)
+    public Grant(Guid id, TenantId tenantId, ResourceKey resource, string principalKind, string principalId, WorkspaceRole role, string grantedBy, DateTimeOffset now)
     {
         Id = id;
         TenantId = tenantId;
@@ -31,7 +31,7 @@ internal sealed class Grant : ITenantOwned
 
     private Grant()
     {
-        ResourceKind = ResourceId = PrincipalKind = string.Empty;
+        ResourceKind = ResourceId = PrincipalKind = PrincipalId = GrantedBy = string.Empty;
     }
 
     public Guid Id { get; private set; }
@@ -45,20 +45,21 @@ internal sealed class Grant : ITenantOwned
     /// <summary><see cref="GrantPrincipalKinds.User"/> or <see cref="GrantPrincipalKinds.Group"/>.</summary>
     public string PrincipalKind { get; private set; }
 
-    /// <summary>The user's or the group's id.</summary>
-    public Guid PrincipalId { get; private set; }
+    /// <summary>The user's subject or the group's name, as the identity provider's tokens name them.</summary>
+    public string PrincipalId { get; private set; }
 
     /// <summary>The role on the resource: viewer, editor or admin.</summary>
     public WorkspaceRole Role { get; private set; }
 
-    public UserId GrantedBy { get; private set; }
+    /// <summary>The subject who granted it, or last changed it.</summary>
+    public string GrantedBy { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
     /// <summary>Changes the role, as granting again does.</summary>
-    public void Change(WorkspaceRole role, UserId by, DateTimeOffset now)
+    public void Change(WorkspaceRole role, string by, DateTimeOffset now)
     {
         Role = role;
         GrantedBy = by;
@@ -74,6 +75,33 @@ internal static class GrantMatrix
 {
     /// <summary>The roles a grant may hold.</summary>
     public static IReadOnlyList<WorkspaceRole> Roles { get; } = [WorkspaceRole.Viewer, WorkspaceRole.Editor, WorkspaceRole.Admin];
+
+    /// <summary>
+    /// The role a grant's role name names: the platform's <c>viewer</c>, <c>editor</c> and <c>admin</c>, or L09's
+    /// <c>reader</c>, <c>editor</c> and <c>owner</c>, which are the same three.
+    /// </summary>
+    public static bool TryParse(string? name, out WorkspaceRole role)
+    {
+        switch (name?.Trim())
+        {
+            case "reader":
+                role = WorkspaceRole.Viewer;
+                return true;
+            case "owner":
+                role = WorkspaceRole.Admin;
+                return true;
+            default:
+                return WorkspaceRoles.TryParse(name, out role) && Roles.Contains(role);
+        }
+    }
+
+    /// <summary>L09's name of a grant's role: <c>reader</c>, <c>editor</c> or <c>owner</c>.</summary>
+    public static string SuiteName(WorkspaceRole role) => role switch
+    {
+        WorkspaceRole.Viewer => "reader",
+        WorkspaceRole.Editor => "editor",
+        _ => "owner",
+    };
 
     public static bool Allows(WorkspaceRole role, Permission permission) => permission switch
     {

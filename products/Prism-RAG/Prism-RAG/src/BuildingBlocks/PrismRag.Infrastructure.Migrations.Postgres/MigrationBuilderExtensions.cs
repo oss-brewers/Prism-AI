@@ -95,6 +95,53 @@ public static class MigrationBuilderExtensions
         return migrationBuilder;
     }
 
+    /// <summary>
+    /// Moves a column that held a user's id to the subject (C6.2): it becomes text in place, its data kept as the uuid's
+    /// text, and takes its new name where it has one. Every index on it is rebuilt by PostgreSQL with the new type. Each
+    /// context's migration of C6.2 calls it in place of the drop and add that EF Core scaffolds for a renamed property.
+    /// </summary>
+    /// <param name="migrationBuilder">The builder.</param>
+    /// <param name="table">The table: a plain lower-case identifier.</param>
+    /// <param name="column">The column, as it is named now.</param>
+    /// <param name="renameTo">Its new name, or null to keep the name.</param>
+    public static MigrationBuilder MoveUserToSubject(this MigrationBuilder migrationBuilder, string table, string column, string? renameTo = null)
+    {
+        ArgumentNullException.ThrowIfNull(migrationBuilder);
+        SqlIdentifier.Require(table, nameof(table));
+        SqlIdentifier.Require(column, nameof(column));
+        Statement(migrationBuilder, $"ALTER TABLE \"{table}\" ALTER COLUMN {column} TYPE text USING {column}::text");
+        if (renameTo is not null)
+        {
+            SqlIdentifier.Require(renameTo, nameof(renameTo));
+            Statement(migrationBuilder, $"ALTER TABLE \"{table}\" RENAME COLUMN {column} TO {renameTo}");
+        }
+
+        return migrationBuilder;
+    }
+
+    /// <summary>
+    /// The reverse of <see cref="MoveUserToSubject"/>, for the Down of C6.2: the column takes back its old name and becomes
+    /// uuid again, which fails for a subject that is not a uuid's text, as it must.
+    /// </summary>
+    /// <param name="migrationBuilder">The builder.</param>
+    /// <param name="table">The table.</param>
+    /// <param name="column">The column, as it was named before C6.2.</param>
+    /// <param name="renamedTo">The name C6.2 gave it, or null when it kept its name.</param>
+    public static MigrationBuilder MoveSubjectBackToUser(this MigrationBuilder migrationBuilder, string table, string column, string? renamedTo = null)
+    {
+        ArgumentNullException.ThrowIfNull(migrationBuilder);
+        SqlIdentifier.Require(table, nameof(table));
+        SqlIdentifier.Require(column, nameof(column));
+        if (renamedTo is not null)
+        {
+            SqlIdentifier.Require(renamedTo, nameof(renamedTo));
+            Statement(migrationBuilder, $"ALTER TABLE \"{table}\" RENAME COLUMN {renamedTo} TO {column}");
+        }
+
+        Statement(migrationBuilder, $"ALTER TABLE \"{table}\" ALTER COLUMN {column} TYPE uuid USING {column}::uuid");
+        return migrationBuilder;
+    }
+
     /// <summary>Creates the monthly partitions of a table partitioned by month, from the month the migration runs in.</summary>
     /// <param name="migrationBuilder">The migration.</param>
     /// <param name="table">The partitioned table: a plain lower-case identifier.</param>

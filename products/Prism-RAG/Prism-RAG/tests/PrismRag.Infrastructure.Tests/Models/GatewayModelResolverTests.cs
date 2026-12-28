@@ -165,7 +165,7 @@ public sealed class GatewayModelResolverTests
     {
         public TenantId? Current => tenant;
 
-        public UserId? User => null;
+        public string? User => null;
 
         public bool IsSystem => system;
 

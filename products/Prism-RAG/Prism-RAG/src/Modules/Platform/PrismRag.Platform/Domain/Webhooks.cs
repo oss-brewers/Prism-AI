@@ -37,7 +37,7 @@ internal sealed class WebhookSubscription : ITenantOwned
 
     public bool Enabled { get; set; } = true;
 
-    public UserId CreatedBy { get; set; }
+    public string CreatedBy { get; set; } = string.Empty;
 
     public DateTimeOffset CreatedAt { get; set; }
 

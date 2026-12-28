@@ -6,6 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 using PrismRag.Abstractions.Connectors;
 using PrismRag.Abstractions.Hosting;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.Infrastructure;
 
 namespace PrismRag.Testing.ApiHost;
 
@@ -14,7 +15,7 @@ namespace PrismRag.Testing.ApiHost;
 /// <param name="Email">The address the tests know them by; Prism-RAG never sees it.</param>
 /// <param name="PersonalTenant">The tenant of their own, in which they are the owner.</param>
 /// <param name="PlatformAdmin">Whether their tokens say they administer the deployment.</param>
-public sealed record TestUser(UserId Id, string Email, string PersonalTenant, bool PlatformAdmin)
+public sealed record TestUser(string Id, string Email, string PersonalTenant, bool PlatformAdmin)
 {
     /// <summary>The groups their tokens name.</summary>
     public ConcurrentBag<Guid> Groups { get; } = [];
@@ -44,7 +45,7 @@ public sealed class TestIdentities
     private static readonly SymmetricSecurityKey _key = new(Encoding.UTF8.GetBytes("the signing key of the issuer of the Prism-RAG tests, 256 bits or more"));
 
     private readonly ConcurrentDictionary<string, TestUser> _users = new(StringComparer.OrdinalIgnoreCase);
-    private readonly ConcurrentDictionary<(UserId User, string Tenant), string> _roles = new();
+    private readonly ConcurrentDictionary<(string User, string Tenant), string> _roles = new();
 
     /// <summary>The settings that make the host trust the issuer.</summary>
     public static IReadOnlyDictionary<string, string?> Settings { get; } = new Dictionary<string, string?>
@@ -60,7 +61,7 @@ public sealed class TestIdentities
     public TestUser Register(string email, bool platformAdmin = false) =>
         _users.GetOrAdd(email, address =>
         {
-            var user = new TestUser(StronglyTypedId.New<UserId>(), address, NewTenant(), platformAdmin);
+            var user = new TestUser(TestSubjects.New(), address, NewTenant(), platformAdmin);
             _roles[(user.Id, user.PersonalTenant)] = "owner";
             return user;
         });

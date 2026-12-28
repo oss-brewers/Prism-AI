@@ -4,6 +4,7 @@ using PrismRag.Access.Application;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using static PrismRag.Access.Tests.AccessFakes;
+using PrismRag.Testing.Infrastructure;
 
 namespace PrismRag.Access.Tests;
 
@@ -11,8 +12,8 @@ namespace PrismRag.Access.Tests;
 [Trait("Category", "Unit")]
 public sealed class RoleMatrixTests
 {
-    private static readonly UserId _caller = UserId.New();
-    private static readonly UserId _other = UserId.New();
+    private static readonly string _caller = TestSubjects.New();
+    private static readonly string _other = TestSubjects.New();
     private static readonly TenantId _workspace = TenantId.New();
 
     public static TheoryData<Permission, WorkspaceRole, bool> WorkspaceLevel()
@@ -79,7 +80,7 @@ public sealed class RoleMatrixTests
 [Trait("Category", "Unit")]
 public sealed class GrantsAuthorizerTests
 {
-    private readonly UserId _user = UserId.New();
+    private readonly string _user = TestSubjects.New();
     private readonly TenantId _workspace = TenantId.New();
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -90,7 +91,7 @@ public sealed class GrantsAuthorizerTests
         var authorizer = new GrantsAuthorizer(new Context(null, null, null), new Accessor(null), new Grants());
 
         (await authorizer.DecideAsync(Permission.Read, ResourceRef.ForWorkspace(_workspace), null, Cancellation)).Should().Be(PermissionDecision.DenyNotFound);
-        authorizer.FilterReadable(new[] { new Item(UserId.New(), SharingScope.Workspace) }.AsQueryable()).Should().BeEmpty();
+        authorizer.FilterReadable(new[] { new Item(TestSubjects.New(), SharingScope.Workspace) }.AsQueryable()).Should().BeEmpty();
     }
 
     [Fact]
@@ -141,7 +142,7 @@ public sealed class GrantsAuthorizerTests
     [Fact]
     public async Task The_uploader__keeps_their_document__with_a_token_but_not_with_a_key()
     {
-        var document = new ResourceRef(TenantId.New(), "document", "doc1", UserId.New(), SharingScope.Private) { Uploader = _user };
+        var document = new ResourceRef(TenantId.New(), "document", "doc1", TestSubjects.New(), SharingScope.Private) { Uploader = _user };
 
         (await Authorizer(WorkspaceRole.Viewer).DecideAsync(Permission.Delete, document, null, Cancellation)).Should().Be(PermissionDecision.Allow);
         (await Authorizer(WorkspaceRole.Viewer).DecideAsync(Permission.ManageWorkspace, document, null, Cancellation)).Should().Be(PermissionDecision.DenyNotFound, "the rule gives nothing else");
@@ -151,7 +152,7 @@ public sealed class GrantsAuthorizerTests
     [Fact]
     public async Task A_grant__finds_a_private_resource__and_allows_what_its_role_allows()
     {
-        var resource = new ResourceRef(_workspace, "dataset", "d1", UserId.New(), SharingScope.Private);
+        var resource = new ResourceRef(_workspace, "dataset", "d1", TestSubjects.New(), SharingScope.Private);
         var authorizer = Authorizer(WorkspaceRole.Viewer, grants: new Grants().To(_user, resource.GrantKey, WorkspaceRole.Editor));
 
         (await authorizer.DecideAsync(Permission.Read, resource, null, Cancellation)).Should().Be(PermissionDecision.Allow);
@@ -163,7 +164,7 @@ public sealed class GrantsAuthorizerTests
     public async Task A_grant_to_a_group__reaches_a_caller_whose_token_names_the_group__and_no_one_else()
     {
         var group = IdFactory.System.NewGuid();
-        var resource = new ResourceRef(_workspace, "dataset", "d1", UserId.New(), SharingScope.Private);
+        var resource = new ResourceRef(_workspace, "dataset", "d1", TestSubjects.New(), SharingScope.Private);
         var grants = new Grants().ToGroup(group, resource.GrantKey, WorkspaceRole.Viewer);
 
         (await Authorizer(WorkspaceRole.Viewer, Token(_user, _workspace, WorkspaceRole.Viewer, group), grants).DecideAsync(Permission.Read, resource, null, Cancellation)).Should().Be(PermissionDecision.Allow);
@@ -173,7 +174,7 @@ public sealed class GrantsAuthorizerTests
     [Fact]
     public async Task A_document__is_decided_by_the_grants_of_its_dataset()
     {
-        var document = new ResourceRef(_workspace, "document", "doc1", UserId.New(), SharingScope.Private) { GrantSource = new ResourceKey("dataset", "d1") };
+        var document = new ResourceRef(_workspace, "document", "doc1", TestSubjects.New(), SharingScope.Private) { GrantSource = new ResourceKey("dataset", "d1") };
         var authorizer = Authorizer(WorkspaceRole.Viewer, grants: new Grants().To(_user, new ResourceKey("dataset", "d1"), WorkspaceRole.Viewer));
 
         (await authorizer.DecideAsync(Permission.Read, document, null, Cancellation)).Should().Be(PermissionDecision.Allow);
@@ -185,7 +186,7 @@ public sealed class GrantsAuthorizerTests
         var authorizer = Authorizer(WorkspaceRole.Viewer);
 
         (await authorizer.EnsureAsync(Permission.Edit, Shared(), Cancellation)).Error.Code.Should().Be(PermissionErrorCodes.Forbidden);
-        (await authorizer.EnsureAsync(Permission.Read, new ResourceRef(_workspace, "dataset", "d1", UserId.New(), SharingScope.Private), Cancellation)).Error.Code.Should().Be(PermissionErrorCodes.NotFound);
+        (await authorizer.EnsureAsync(Permission.Read, new ResourceRef(_workspace, "dataset", "d1", TestSubjects.New(), SharingScope.Private), Cancellation)).Error.Code.Should().Be(PermissionErrorCodes.NotFound);
         (await authorizer.CanAsync(Permission.Read, Shared(), Cancellation)).Should().BeTrue();
     }
 
@@ -193,9 +194,9 @@ public sealed class GrantsAuthorizerTests
     public async Task Lists__hold_own_private_every_shared__and_what_a_grant_names()
     {
         var mine = new Item(_user, SharingScope.Private);
-        var shared = new Item(UserId.New(), SharingScope.Workspace);
-        var theirs = new Item(UserId.New(), SharingScope.Private);
-        var granted = new Item(UserId.New(), SharingScope.Private);
+        var shared = new Item(TestSubjects.New(), SharingScope.Workspace);
+        var theirs = new Item(TestSubjects.New(), SharingScope.Private);
+        var granted = new Item(TestSubjects.New(), SharingScope.Private);
         var items = new[] { mine, shared, theirs, granted };
         var authorizer = Authorizer(WorkspaceRole.Viewer, grants: new Grants().To(_user, new ResourceKey("item", "granted"), WorkspaceRole.Viewer));
 
@@ -212,13 +213,13 @@ public sealed class GrantsAuthorizerTests
 
         var access = await caller.CurrentAsync(Cancellation);
 
-        access.Principals.Should().Equal(PrismRag.Abstractions.Search.DocumentAccess.User(_user), PrismRag.Abstractions.Search.DocumentAccess.Group(group));
+        access.Principals.Should().Equal(PrismRag.Abstractions.Search.DocumentAccess.User(_user), PrismRag.Abstractions.Search.DocumentAccess.Group(group.ToString()));
         access.Role.Should().Be(WorkspaceRole.Editor);
         caller.Current!.Tenant.Should().Be(_workspace);
         (await new IdentityDirectory().ResolveAsync(_workspace, ["a@example.com"], Cancellation)).Should().Equal("a@example.com");
     }
 
-    private ResourceRef Shared(string id = "d1") => new(_workspace, "dataset", id, UserId.New(), SharingScope.Workspace);
+    private ResourceRef Shared(string id = "d1") => new(_workspace, "dataset", id, TestSubjects.New(), SharingScope.Workspace);
 
     private GrantsAuthorizer Authorizer(WorkspaceRole? role, ClaimsPrincipal? principal = null, Grants? grants = null) =>
         new(new Context(_workspace, _user, role), new Accessor(principal ?? Token(_user, _workspace, role)), grants ?? new Grants());

@@ -29,7 +29,7 @@ internal sealed class UploadSession : ITenantOwned
 
     public string FileName { get; private set; } = string.Empty;
 
-    public UserId CreatedBy { get; private set; }
+    public string CreatedBy { get; private set; } = string.Empty;
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -38,7 +38,7 @@ internal sealed class UploadSession : ITenantOwned
     /// <summary>The parts received, by number.</summary>
     public List<UploadPart> Parts { get; private set; } = [];
 
-    public static UploadSession Create(Guid id, TenantId workspace, DatasetId dataset, string fileName, UserId createdBy, DateTimeOffset now, TimeSpan lifetime) => new()
+    public static UploadSession Create(Guid id, TenantId workspace, DatasetId dataset, string fileName, string createdBy, DateTimeOffset now, TimeSpan lifetime) => new()
     {
         Id = id,
         TenantId = workspace,
@@ -87,7 +87,7 @@ internal sealed class ResumableUploadService(KnowledgeDbContext context, IBlobSt
             return Error.PayloadTooLarge(DocumentErrorCodes.TooLarge, $"The file is larger than the {options.Value.MaxFileBytes} bytes the deployment accepts.");
         }
 
-        var session = UploadSession.Create(new IdFactory(timeProvider).NewGuid(), dataset.TenantId, dataset.Id, name, workspace.User.GetValueOrDefault(), timeProvider.GetUtcNow(), Lifetime);
+        var session = UploadSession.Create(new IdFactory(timeProvider).NewGuid(), dataset.TenantId, dataset.Id, name, workspace.User ?? string.Empty, timeProvider.GetUtcNow(), Lifetime);
         context.UploadSessions.Add(session);
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return ToDto(session);

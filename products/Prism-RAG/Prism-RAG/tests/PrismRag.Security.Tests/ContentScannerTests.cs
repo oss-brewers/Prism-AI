@@ -48,7 +48,7 @@ public sealed class ContentScannerTests(PostgresFixture server) : IAsyncLifetime
         (await SecurityHost.CodeOfAsync(refused)).Should().Be(UploadErrorCodes.Quarantined);
         var quarantined = await QuarantineAsync(owner, workspace);
         var record = quarantined.Should().ContainSingle().Subject;
-        record.Should().BeEquivalentTo(new { FileName = "invoice.txt", Threat = FakeScanningDaemon.Signature, Scanner = ClamdScanner.Name, Source = "upload", SizeBytes = (long)content.Length, UploadedBy = (UserId?)owner.User });
+        record.Should().BeEquivalentTo(new { FileName = "invoice.txt", Threat = FakeScanningDaemon.Signature, Scanner = ClamdScanner.Name, Source = "upload", SizeBytes = (long)content.Length, UploadedBy = (string?)owner.User });
         record.Sha256.Should().Be(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(content)));
         (await SecurityHost.ReadAsync<JsonElement>(await owner.SendAsync(HttpMethod.Get, $"/api/v1/datasets/{dataset}/documents", workspace: workspace))).GetProperty("items").GetArrayLength().Should().Be(0, "nothing flagged becomes a document");
         (await _host.ScalarAsync<long>("SELECT count(*) FROM ingestion_runs WHERE tenant_id = @workspace", ("workspace", workspace.Value))).Should().Be(0, "nothing flagged is parsed");

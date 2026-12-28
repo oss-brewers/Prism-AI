@@ -51,7 +51,7 @@ internal enum OperationStatus
 /// <summary>A long-running operation of a workspace, which a client follows until it ends.</summary>
 internal sealed class Operation : ITenantOwned
 {
-    public Operation(Guid id, string kind, string? resource, UserId? createdBy, DateTimeOffset now)
+    public Operation(Guid id, string kind, string? resource, string? createdBy, DateTimeOffset now)
     {
         Id = id;
         Kind = kind;
@@ -87,7 +87,7 @@ internal sealed class Operation : ITenantOwned
 
     public string? ErrorMessage { get; private set; }
 
-    public UserId? CreatedBy { get; private set; }
+    public string? CreatedBy { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 

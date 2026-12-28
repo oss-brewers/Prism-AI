@@ -4,27 +4,44 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Hosting;
 using PrismRag.Access.Application;
 using PrismRag.Access.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Access.Endpoints;
 
 /// <summary>
-/// The routes of API keys (L09, section 2) and of grants (L09, section 3). Keys are managed with an access token, never
-/// with a key; grants on a resource by whoever may change its sharing.
+/// The routes of the caller (<c>GET /whoami</c>), of API keys (L09, section 2) and of grants (L09, section 3; L10, section
+/// 5). Keys are managed with an access token, or with a key that administers its tenant; grants on a resource by whoever
+/// may change its sharing.
 /// </summary>
 internal static class AccessEndpoints
 {
+    // The route value each kind of resource that takes grants is named by, for the resolvers of the permission filter.
+    private static readonly Dictionary<string, string> _routeValues = new(StringComparer.Ordinal)
+    {
+        [GrantableResources.Dataset] = "datasetId",
+        [GrantableResources.Memory] = "memoryId",
+    };
+
     public static void Map(IEndpointRouteBuilder endpoints)
     {
+        endpoints.MapGroup("/api/v1/whoami").WithTags("Access").Protected()
+            .RequireSignedIn("The caller's own principal.")
+            .MapGet("/", WhoAmI).WithName("WhoAmI").Produces<WhoAmIResponse>();
+
         var keys = endpoints.MapGroup("/api/v1/api-keys").WithTags("API keys").Protected()
-            .RequireSignedIn("A user's own keys in the tenant of their token.");
+            .RequireSignedIn("A caller's own keys in the tenant of their credential; every key of it for an administrator.");
         keys.MapGet("/", ListKeysAsync).WithName("ListApiKeys").Produces<IReadOnlyList<ApiKeyResponse>>();
         keys.MapPost("/", CreateKeyAsync).WithName("CreateApiKey").Produces<CreatedApiKeyResponse>(StatusCodes.Status201Created).Audited("api_key.create", "api_key");
         keys.MapDelete("/{keyId:guid}", RevokeKeyAsync).WithName("RevokeApiKey").Produces(StatusCodes.Status204NoContent).Audited("api_key.revoke", "api_key", "keyId");
+
+        var grants = endpoints.MapGroup("/api/v1/grants").WithTags("Access").Protected()
+            .RequireSignedIn("Whoever may change the resource's sharing, which each call checks for the resource it names.");
+        grants.MapPut("/", PutGrantAsync).WithName("PutGrant").Produces<ResourceGrantDto>().Audited("resource.grant", "grant");
+        grants.MapDelete("/", DeleteGrantAsync).WithName("DeleteGrant").Produces(StatusCodes.Status204NoContent).Audited("resource.revoke_grant", "grant");
 
         MapGrants(endpoints, GrantableResources.Dataset, "/api/v1/datasets/{datasetId}/grants", "datasetId", "Datasets", "Dataset");
         MapGrants(endpoints, GrantableResources.Memory, "/api/v1/memories/{memoryId:guid}/grants", "memoryId", "Memories", "Memory");
@@ -41,19 +58,30 @@ internal static class AccessEndpoints
             .WithName($"Revoke{name}Grant").Produces(StatusCodes.Status204NoContent).Audited("resource.revoke_grant", kind, routeValue);
     }
 
+    private static IResult WhoAmI(IKnowledgeContext knowledge) =>
+        knowledge.Principal is { Kind: not PrincipalKind.System } principal
+            ? Results.Ok(new WhoAmIResponse(
+                principal.Tenant.ToString(),
+                principal.Kind.ToWireName(),
+                principal.Subject,
+                principal.Groups,
+                [.. principal.Permissions.Order(StringComparer.Ordinal)],
+                principal.DatasetScope?.Select(dataset => dataset.ToString()).ToList()))
+            : Error.Unauthenticated(AccessErrorCodes.CredentialRequired, "Send an access token or an API key as Authorization: Bearer.").ToProblem();
+
     private static async Task<IResult> ListKeysAsync(HttpContext context, IWorkspaceContext workspace, ApiKeyService keys) =>
-        Caller(context, workspace) is { } caller
-            ? Results.Ok(await keys.ListAsync(caller.User, caller.Tenant, context.RequestAborted).ConfigureAwait(false))
+        Manager(context, workspace) is { } caller
+            ? Results.Ok(await keys.ListAsync(caller, context.RequestAborted).ConfigureAwait(false))
             : Refusal(context);
 
     private static async Task<IResult> CreateKeyAsync(CreateApiKeyRequest request, HttpContext context, IWorkspaceContext workspace, ApiKeyService keys)
     {
-        if (Caller(context, workspace) is not { } caller)
+        if (Manager(context, workspace) is not { } caller)
         {
             return Refusal(context);
         }
 
-        var result = await keys.CreateAsync(caller.User, caller.Tenant, caller.Role, request, context.RequestAborted).ConfigureAwait(false);
+        var result = await keys.CreateAsync(caller, request, context.RequestAborted).ConfigureAwait(false);
         if (result.IsFailure)
         {
             return result.Error.ToProblem();
@@ -65,25 +93,86 @@ internal static class AccessEndpoints
 
     private static async Task<IResult> RevokeKeyAsync(Guid keyId, HttpContext context, IWorkspaceContext workspace, ApiKeyService keys)
     {
-        if (Caller(context, workspace) is not { } caller)
+        if (Manager(context, workspace) is not { } caller)
         {
             return Refusal(context);
         }
 
-        var result = await keys.RevokeAsync(caller.User, caller.Tenant, keyId, context.RequestAborted).ConfigureAwait(false);
+        var result = await keys.RevokeAsync(caller, keyId, context.RequestAborted).ConfigureAwait(false);
         return result.IsFailure ? result.Error.ToProblem() : Results.NoContent();
     }
 
-    // A token's user, with a role, in the tenant of the token; a request with a key gets nothing here.
-    private static (UserId User, TenantId Tenant, WorkspaceRole Role)? Caller(HttpContext context, IWorkspaceContext workspace) =>
-        IsToken(context) && workspace.User is { } user && workspace.Current is { } tenant && workspace.Role is { } role ? (user, tenant, role) : null;
+    // A token's subject with a role, in the tenant of the token; a key only when it administers its tenant.
+    private static KeyManager? Manager(HttpContext context, IWorkspaceContext workspace)
+    {
+        var administers = context.User.HasClaim(PrismRagClaimTypes.Permission, RagPermissions.AdminManage);
+        return (IsToken(context) || administers) && workspace.User is { } user && workspace.Current is { } tenant && workspace.Role is { } role
+            ? new KeyManager(user, tenant, role, administers)
+            : null;
+    }
 
     private static IResult Refusal(HttpContext context) =>
         !IsToken(context)
-            ? Error.Forbidden(AccessErrorCodes.TokenRequired, "Manage API keys with an access token, not with a key.").ToProblem()
-            : Error.Forbidden(PermissionErrorCodes.Forbidden, "The token carries no role in its tenant.").ToProblem();
+            ? Error.Forbidden(AccessErrorCodes.TokenRequired, "Manage API keys with an access token, or with a key that holds rag.admin.manage.").ToProblem()
+            : Error.Forbidden(PermissionErrorCodes.Forbidden, "The token carries no permission in its tenant.").ToProblem();
 
     private static bool IsToken(HttpContext context) => context.User.FindFirstValue(PrismRagClaimTypes.Credential) == CredentialKinds.Token;
+
+    private static async Task<IResult> PutGrantAsync(GrantRequest request, HttpContext context, IKnowledgeAuthorizer authorizer, ResourceGrantService service)
+    {
+        if (request?.Resource is null)
+        {
+            return new ValidationError("resource", "Name the resource as { \"kind\": \"dataset\", \"id\": \"…\" }.").ToProblem();
+        }
+
+        var resource = await AuthorisedAsync(request.Resource.Kind, request.Resource.Id, context, authorizer).ConfigureAwait(false);
+        if (resource.IsFailure)
+        {
+            return resource.Error.ToProblem();
+        }
+
+        context.SetAuditTarget($"{resource.Value.Kind}:{resource.Value.Id}");
+        return (await service.PutAsync(resource.Value, request.Principal, request.Role, context.RequestAborted).ConfigureAwait(false)).Match(Results.Ok, error => error.ToProblem());
+    }
+
+    private static async Task<IResult> DeleteGrantAsync(string? resourceKind, string? resourceId, string? principal, HttpContext context, IKnowledgeAuthorizer authorizer, ResourceGrantService service)
+    {
+        var resource = await AuthorisedAsync(resourceKind, resourceId, context, authorizer).ConfigureAwait(false);
+        if (resource.IsFailure)
+        {
+            return resource.Error.ToProblem();
+        }
+
+        context.SetAuditTarget($"{resource.Value.Kind}:{resource.Value.Id}");
+        var result = await service.RevokeAsync(resource.Value, principal, context.RequestAborted).ConfigureAwait(false);
+        return result.IsFailure ? result.Error.ToProblem() : Results.NoContent();
+    }
+
+    // The resource a body or a query names, found by its kind's resolver as a route would name it, when the caller may
+    // change its sharing; a resource the caller may not see does not exist for them.
+    private static async Task<Result<ResourceKey>> AuthorisedAsync(string? kind, string? id, HttpContext context, IKnowledgeAuthorizer authorizer)
+    {
+        if (kind is null || !_routeValues.TryGetValue(kind, out var routeValue))
+        {
+            return new ValidationError("resource.kind", $"A grant is on one of {string.Join(", ", GrantableResources.All)}.");
+        }
+
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            return new ValidationError("resource.id", "Name the resource's id.");
+        }
+
+        context.Request.RouteValues[routeValue] = id;
+        var resolver = context.RequestServices.GetServices<IResourceRefResolver>().FirstOrDefault(candidate => candidate.Kind == kind);
+        var resource = resolver is null ? null : await resolver.ResolveAsync(context, context.RequestAborted).ConfigureAwait(false);
+        if (resource is null)
+        {
+            return AccessErrors.NotFound;
+        }
+
+        var allowed = AccessErrors.Of(await authorizer.DecideAsync(Permission.Delete, resource, scope: null, context.RequestAborted).ConfigureAwait(false));
+        return allowed.IsFailure ? allowed.Error : new ResourceKey(kind, resource.Id);
+    }
 
     private static async Task<IResult> ListGrantsAsync(string kind, string routeValue, HttpContext context, ResourceGrantService service) =>
         Results.Ok(await service.ListAsync(await KeyAsync(kind, routeValue, context).ConfigureAwait(false), context.RequestAborted).ConfigureAwait(false));

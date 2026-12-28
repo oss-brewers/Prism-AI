@@ -24,8 +24,8 @@ internal sealed class PrismRagOpenApiTransformer : IOpenApiDocumentTransformer
         document.Info.Description = "The management and inference API of Prism-RAG. Errors are RFC 9457 problem documents with a stable code.";
         document.Components ??= new OpenApiComponents();
         document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
-        document.Components.SecuritySchemes[AccessTokenScheme] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT", Description = "An access token of an issuer the deployment trusts (Prism:Rag:Access:Issuers), which names the tenant, the subject, the groups and the role." };
-        document.Components.SecuritySchemes[ApiKeyScheme] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", Description = "An API key, prismrag_<prefix>_<secret>." };
+        document.Components.SecuritySchemes[AccessTokenScheme] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT", Description = "An access token of an issuer the deployment trusts (Prism:Rag:Access:Issuers), which names the tenant, the subject, the groups and the permissions (rag.<resource>.<action>), or roles the deployment maps to them." };
+        document.Components.SecuritySchemes[ApiKeyScheme] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", Description = "An API key, prk_<prefix>_<secret>; one of the older form prismrag_<prefix>_<secret> is still accepted." };
         document.Components.Schemas ??= new Dictionary<string, IOpenApiSchema>();
         document.Components.Schemas["Problem"] = new OpenApiSchema
         {

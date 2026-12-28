@@ -17,7 +17,7 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227205650_TenantAsString";
+    public override string LastMigrationId => "20261227231552_SubjectsAsText";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -189,8 +189,8 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uuid")
+                b.Property<string>("CreatedBy")
+                    .HasColumnType("text")
                     .HasColumnName("created_by");
 
                 b.Property<string>("ErrorCode")
@@ -498,8 +498,9 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
-                b.Property<Guid>("CreatedBy")
-                    .HasColumnType("uuid")
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
                     .HasColumnName("created_by");
 
                 b.Property<bool>("Enabled")

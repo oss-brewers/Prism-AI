@@ -54,7 +54,7 @@ internal sealed class BrowserClient(HttpClient client, TestIdentities? identitie
 }
 
 /// <summary>A signed-in user of the whole API, with their browser.</summary>
-internal sealed record ApiUser(BrowserClient Browser, UserId Id, string Email, TenantId Personal);
+internal sealed record ApiUser(BrowserClient Browser, string Id, string Email, TenantId Personal);
 
 /// <summary>
 /// The whole API host, as production builds it, for usage, quotas and data retention (WP-9.3): users sign up through the

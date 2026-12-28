@@ -23,7 +23,7 @@ public sealed class RetrievalOnPostgresTests
         ("leave.txt", Encoding.UTF8.GetBytes("Parental leave lasts twenty weeks and may be shared between parents.")),
     ];
 
-    private static async Task<(IngestionApiHost Host, Dictionary<string, string> Documents, UserId Owner)> CorpusAsync()
+    private static async Task<(IngestionApiHost Host, Dictionary<string, string> Documents, string Owner)> CorpusAsync()
     {
         var host = await IngestionApiHost.StartAsync(runsJobs: true, realPipeline: true);
         using var owner = await host.OwnerAsync();
@@ -33,7 +33,7 @@ public sealed class RetrievalOnPostgresTests
         return (host, documents, host.Host.Identities[IngestionApiHost.Email].Id);
     }
 
-    private static async Task<RetrievalResponse> RetrieveAsync(IngestionApiHost host, UserId owner, string question, Func<RetrievalSettings, RetrievalSettings>? settings = null)
+    private static async Task<RetrievalResponse> RetrieveAsync(IngestionApiHost host, string owner, string question, Func<RetrievalSettings, RetrievalSettings>? settings = null)
     {
         await using var scope = host.Host.App.Services.CreateAsyncScope();
         using var acting = WorkspaceScope.Begin(TenantId.Parse(host.Team), owner, WorkspaceRole.Owner);

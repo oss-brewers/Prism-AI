@@ -23,7 +23,7 @@ public sealed record TestWorkspace(TenantId Id, string Name)
     public IndexScope ScopeOf(params DatasetId[] datasets) => new(Id, datasets);
 
     /// <summary>A member of this workspace.</summary>
-    public TestPrincipal Member(WorkspaceRole role = WorkspaceRole.Editor, string name = "Test user") => new(UserId.New(), Id, role, name);
+    public TestPrincipal Member(WorkspaceRole role = WorkspaceRole.Editor, string name = "Test user") => new(TestSubjects.New(), Id, role, name);
 }
 
 /// <summary>A user for a test, with a role in one workspace.</summary>
@@ -31,7 +31,7 @@ public sealed record TestWorkspace(TenantId Id, string Name)
 /// <param name="Workspace">The workspace the user acts in.</param>
 /// <param name="Role">The role of the user in that workspace.</param>
 /// <param name="Name">The display name.</param>
-public sealed record TestPrincipal(UserId Id, TenantId Workspace, WorkspaceRole Role, string Name)
+public sealed record TestPrincipal(string Id, TenantId Workspace, WorkspaceRole Role, string Name)
 {
     /// <summary>The claim that carries the workspace.</summary>
     public const string WorkspaceClaim = "prismrag:workspace";

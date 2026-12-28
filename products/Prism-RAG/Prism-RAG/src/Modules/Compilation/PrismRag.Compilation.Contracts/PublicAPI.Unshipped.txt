@@ -71,7 +71,6 @@ PrismRag.Compilation.Contracts.TemplateGroupDto
 PrismRag.Compilation.Contracts.TemplateGroupDto.<Clone>$() -> PrismRag.Compilation.Contracts.TemplateGroupDto!
 PrismRag.Compilation.Contracts.TemplateGroupDto.CreatedAt.get -> System.DateTimeOffset
 PrismRag.Compilation.Contracts.TemplateGroupDto.CreatedAt.init -> void
-PrismRag.Compilation.Contracts.TemplateGroupDto.Deconstruct(out System.Guid Id, out string! Name, out string? Description, out string! SharingScope, out System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.TemplateDto!>! Templates, out PrismRag.SharedKernel.Ids.UserId OwnerUserId, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
 PrismRag.Compilation.Contracts.TemplateGroupDto.Description.get -> string?
 PrismRag.Compilation.Contracts.TemplateGroupDto.Description.init -> void
 PrismRag.Compilation.Contracts.TemplateGroupDto.Equals(PrismRag.Compilation.Contracts.TemplateGroupDto? other) -> bool
@@ -79,11 +78,8 @@ PrismRag.Compilation.Contracts.TemplateGroupDto.Id.get -> System.Guid
 PrismRag.Compilation.Contracts.TemplateGroupDto.Id.init -> void
 PrismRag.Compilation.Contracts.TemplateGroupDto.Name.get -> string!
 PrismRag.Compilation.Contracts.TemplateGroupDto.Name.init -> void
-PrismRag.Compilation.Contracts.TemplateGroupDto.OwnerUserId.get -> PrismRag.SharedKernel.Ids.UserId
-PrismRag.Compilation.Contracts.TemplateGroupDto.OwnerUserId.init -> void
 PrismRag.Compilation.Contracts.TemplateGroupDto.SharingScope.get -> string!
 PrismRag.Compilation.Contracts.TemplateGroupDto.SharingScope.init -> void
-PrismRag.Compilation.Contracts.TemplateGroupDto.TemplateGroupDto(System.Guid Id, string! Name, string? Description, string! SharingScope, System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.TemplateDto!>! Templates, PrismRag.SharedKernel.Ids.UserId OwnerUserId, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
 PrismRag.Compilation.Contracts.TemplateGroupDto.Templates.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.TemplateDto!>!
 PrismRag.Compilation.Contracts.TemplateGroupDto.Templates.init -> void
 PrismRag.Compilation.Contracts.TemplateGroupDto.UpdatedAt.get -> System.DateTimeOffset
@@ -352,3 +348,7 @@ PrismRag.Compilation.Contracts.ArtifactDto.ArtifactDto(System.Guid Id, string! K
 PrismRag.Compilation.Contracts.ArtifactDto.Deconstruct(out System.Guid Id, out string! Kind, out string! Key, out string! Title, out PrismRag.SharedKernel.Ids.DocumentId? Document, out string? Summary, out bool Manual, out System.DateTimeOffset UpdatedAt, out string? UpdatedReason, out string? Parent) -> void
 PrismRag.Compilation.Contracts.ArtifactDto.Parent.get -> string?
 PrismRag.Compilation.Contracts.ArtifactDto.Parent.init -> void
+PrismRag.Compilation.Contracts.TemplateGroupDto.Deconstruct(out System.Guid Id, out string! Name, out string? Description, out string! SharingScope, out System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.TemplateDto!>! Templates, out string! OwnerSubject, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Compilation.Contracts.TemplateGroupDto.OwnerSubject.get -> string!
+PrismRag.Compilation.Contracts.TemplateGroupDto.OwnerSubject.init -> void
+PrismRag.Compilation.Contracts.TemplateGroupDto.TemplateGroupDto(System.Guid Id, string! Name, string? Description, string! SharingScope, System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.TemplateDto!>! Templates, string! OwnerSubject, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void

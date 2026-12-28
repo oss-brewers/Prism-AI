@@ -2,6 +2,7 @@ using Microsoft.Extensions.Time.Testing;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.Infrastructure;
 
 namespace PrismRag.Infrastructure.Tests.Tenancy;
 
@@ -24,7 +25,7 @@ public sealed class WorkspaceScopeTests
     [Fact]
     public async Task Scope__open__flows_across_awaits()
     {
-        var user = UserId.New();
+        var user = TestSubjects.New();
         using (WorkspaceScope.Begin(_a, user, WorkspaceRole.Editor))
         {
             await Task.Yield();
@@ -39,7 +40,7 @@ public sealed class WorkspaceScopeTests
     [Fact]
     public void Scope__nested_same_workspace__is_allowed_and_keeps_user_and_role()
     {
-        var user = UserId.New();
+        var user = TestSubjects.New();
         using var outer = WorkspaceScope.Begin(_a, user, WorkspaceRole.Owner);
 
         using (WorkspaceScope.Begin(_a))
@@ -66,7 +67,7 @@ public sealed class WorkspaceScopeTests
     {
         using (WorkspaceScope.Begin(_a))
         {
-            var inner = WorkspaceScope.Begin(_a, UserId.New());
+            var inner = WorkspaceScope.Begin(_a, TestSubjects.New());
             inner.Dispose();
             inner.Dispose();
 
@@ -103,7 +104,7 @@ public sealed class WorkspaceScopeTests
     {
         var auditor = new RecordingAuditor();
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 11, 25, 12, 0, 0, TimeSpan.Zero));
-        var user = UserId.New();
+        var user = TestSubjects.New();
         using var outer = WorkspaceScope.Begin(_a, user);
 
         using (new SystemScope(auditor, clock).Begin("nightly purge"))
@@ -119,7 +120,7 @@ public sealed class WorkspaceScopeTests
         }
 
         _context.IsSystem.Should().BeFalse();
-        auditor.Records.Should().ContainSingle().Which.Should().Be(("nightly purge", (TenantId?)_a, (UserId?)user, clock.GetUtcNow()));
+        auditor.Records.Should().ContainSingle().Which.Should().Be(("nightly purge", (TenantId?)_a, (string?)user, clock.GetUtcNow()));
     }
 
     [Theory]
@@ -142,8 +143,8 @@ public sealed class WorkspaceScopeTests
 
     private sealed class RecordingAuditor : ISystemScopeAuditor
     {
-        public List<(string Reason, TenantId? Workspace, UserId? User, DateTimeOffset At)> Records { get; } = [];
+        public List<(string Reason, TenantId? Workspace, string? User, DateTimeOffset At)> Records { get; } = [];
 
-        public void Opened(string reason, TenantId? workspace, UserId? user, DateTimeOffset at) => Records.Add((reason, workspace, user, at));
+        public void Opened(string reason, TenantId? workspace, string? user, DateTimeOffset at) => Records.Add((reason, workspace, user, at));
     }
 }

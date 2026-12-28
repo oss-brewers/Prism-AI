@@ -24,7 +24,7 @@ public sealed class ApiKeySecretTests
         var read = ApiKeySecret.Parse(secret.Value);
 
         read.Should().Be(secret);
-        secret.Value.Should().MatchRegex("^prismrag_[A-Za-z0-9]{8}_[A-Za-z0-9_-]{43}$");
+        secret.Value.Should().MatchRegex("^prk_[A-Za-z0-9]{12}_[A-Za-z0-9_-]{43}$");
         secret.Hash.Should().HaveLength(64).And.NotContain(secret.Secret);
         secret.Matches(secret.Hash).Should().BeTrue();
         ApiKeySecret.New().Matches(secret.Hash).Should().BeFalse();
@@ -51,7 +51,7 @@ public sealed class ApiKeySecretTests
     public void A_key__is_usable_until_revoked_or_expired__and_its_use_is_written_once_a_minute()
     {
         var now = TimeProvider.System.GetUtcNow();
-        var key = new ApiKey(IdFactory.System.NewGuid(), TenantId.New(), UserId.New(), "ci", ApiKeySecret.New(), ["datasets:read"], null, WorkspaceRole.Editor, now.AddDays(1), now);
+        var key = new ApiKey(IdFactory.System.NewGuid(), TenantId.New(), TestSubjects.New(), "ci", ApiKeySecret.New(), ["datasets:read"], null, WorkspaceRole.Editor, now.AddDays(1), now);
 
         key.IsUsable(now).Should().BeTrue();
         key.IsUsable(now.AddDays(2)).Should().BeFalse("it has expired");
@@ -102,7 +102,7 @@ public sealed class ApiKeyTests(PostgresFixture server) : IAsyncLifetime
         var text = await listed.Content.ReadAsStringAsync(Cancellation);
         text.Should().Contain(body.Key.Prefix).And.NotContain(secret, "the secret is shown once only");
         body.Key.Role.Should().Be("owner", "a key acts with its creator's role");
-        (await StoredAsync($"SELECT key_hash FROM api_keys WHERE id = '{body.Key.Id}'")).Should().Be(ApiKeySecret.HashOf(secret.Split('_', 3)[2]));
+        (await StoredAsync($"SELECT key_hash FROM api_keys WHERE id = '{body.Key.Id}'")).Should().Be(ApiKeySecret.HashOf(secret), "the hash is of the whole value");
 
         using var read = await SendAsync(HttpMethod.Get, "api/v1/datasets", secret);
         using var write = await SendAsync(HttpMethod.Post, "api/v1/datasets", secret, new { name = "Not with this key" });

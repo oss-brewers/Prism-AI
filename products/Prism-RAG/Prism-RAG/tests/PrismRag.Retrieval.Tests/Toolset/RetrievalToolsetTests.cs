@@ -241,7 +241,7 @@ public sealed class PassageRefTests
     {
         public TenantId? Current => tenant;
 
-        public UserId? User => null;
+        public string? User => null;
 
         public KnowledgePrincipal? Principal => new(tenant, "test", PrincipalKind.User);
 

@@ -6,6 +6,7 @@ using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Domain;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.Infrastructure;
 
 namespace PrismRag.Knowledge.Tests;
 
@@ -19,7 +20,7 @@ public sealed class DocumentStateMachineTests
         var ids = new IdFactory(_time);
         var workspace = TenantId.New(ids);
         var blob = Blob.Create(ids.NewGuid(), workspace, new string('a', 64), 10, "text/plain", "t/x/cas/aa/a", _time.GetUtcNow());
-        return Document.Create(DocumentId.New(ids), workspace, DatasetId.New(ids), blob, "notes.txt", UserId.New(ids), _time.GetUtcNow()).Value;
+        return Document.Create(DocumentId.New(ids), workspace, DatasetId.New(ids), blob, "notes.txt", TestSubjects.New(), _time.GetUtcNow()).Value;
     }
 
     public static TheoryData<int, int, bool> Pairs()

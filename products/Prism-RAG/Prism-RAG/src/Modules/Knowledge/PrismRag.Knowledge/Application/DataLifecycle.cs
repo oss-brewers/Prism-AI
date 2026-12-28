@@ -49,7 +49,7 @@ internal static class UploadUsage
     /// <summary>The feature the records are written under.</summary>
     public const string Feature = "knowledge.upload";
 
-    public static async Task RecordAsync(IUsageSink? sink, IReadOnlyList<Document> documents, UserId? user, DateTimeOffset now, CancellationToken cancellationToken)
+    public static async Task RecordAsync(IUsageSink? sink, IReadOnlyList<Document> documents, string? user, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (documents.Count == 0 || sink is null)
         {

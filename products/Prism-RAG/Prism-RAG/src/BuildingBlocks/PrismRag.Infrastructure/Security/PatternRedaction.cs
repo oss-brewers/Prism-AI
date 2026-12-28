@@ -212,7 +212,7 @@ public sealed partial class PatternRedactor : IRedactor
         + @"|(?<![A-Za-z0-9_])AKIA[0-9A-Z]{16}(?![A-Za-z0-9_])"
         + @"|(?<![A-Za-z0-9_])gh[pousr]_[A-Za-z0-9]{30,}"
         + @"|(?<![A-Za-z0-9_])xox[baprs]-[A-Za-z0-9-]{10,}"
-        + @"|(?<![A-Za-z0-9_])prismrag_[A-Za-z0-9]+_[A-Za-z0-9_-]{16,}"
+        + @"|(?<![A-Za-z0-9_])(?:prismrag|prk)_[A-Za-z0-9]+_[A-Za-z0-9_-]{16,}"
         + @"|-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----"
         + @"|(?i:(?<![A-Za-z0-9_])(?:password|passwd|pwd|secret|api[-_]?key|access[-_]?token|client[-_]?secret)(?![A-Za-z0-9_])\s*[:=]\s*)[^\s,;""']{4,}",
         RegexOptions.CultureInvariant,

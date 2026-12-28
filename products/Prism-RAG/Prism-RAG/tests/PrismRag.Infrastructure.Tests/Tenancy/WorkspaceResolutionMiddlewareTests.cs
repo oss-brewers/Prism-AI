@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.Infrastructure;
 
 namespace PrismRag.Infrastructure.Tests.Tenancy;
 
@@ -13,7 +14,7 @@ namespace PrismRag.Infrastructure.Tests.Tenancy;
 public sealed class WorkspaceResolutionMiddlewareTests
 {
     private readonly TenantId _workspace = TenantId.New();
-    private readonly UserId _user = UserId.New();
+    private readonly string _user = TestSubjects.New();
     private readonly WorkspaceResolutionMiddleware _middleware = new();
 
     [Fact]
@@ -113,9 +114,9 @@ public sealed class WorkspaceResolutionMiddlewareTests
     }
 
     [Fact]
-    public async Task No_header__a_principal_without_a_user_id__runs_without_a_scope()
+    public async Task No_header__a_principal_without_a_subject__runs_without_a_scope()
     {
-        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(PrismRagClaimTypes.UserId, "not-a-user")], authenticationType: "test"));
+        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "no subject")], authenticationType: "test"));
         var context = Request(principal, header: null, membership: new Membership(WorkspaceRole.Owner, personal: _workspace));
         var seen = Observe(out var next);
 
@@ -221,7 +222,7 @@ public sealed class WorkspaceResolutionMiddlewareTests
 
     private ClaimsPrincipal SignedIn(TenantId? bound = null, string? role = null)
     {
-        var claims = new List<Claim> { new(PrismRagClaimTypes.UserId, _user.ToString()) };
+        var claims = new List<Claim> { new(PrismRagClaimTypes.Subject, _user.ToString()) };
         if (bound is { } workspace)
         {
             claims.Add(new Claim(PrismRagClaimTypes.Workspace, workspace.ToString()));
@@ -277,15 +278,15 @@ public sealed class WorkspaceResolutionMiddlewareTests
 
         public TenantId? Workspace { get; set; }
 
-        public UserId? User { get; set; }
+        public string? User { get; set; }
 
         public WorkspaceRole? Role { get; set; }
     }
 
     private sealed class Membership(WorkspaceRole? role, TenantId? personal = null) : IMembershipLookup
     {
-        public Task<WorkspaceRole?> RoleOfAsync(UserId user, TenantId workspace, CancellationToken cancellationToken) => Task.FromResult(role);
+        public Task<WorkspaceRole?> RoleOfAsync(string user, TenantId workspace, CancellationToken cancellationToken) => Task.FromResult(role);
 
-        public Task<TenantId?> PersonalWorkspaceOfAsync(UserId user, CancellationToken cancellationToken) => Task.FromResult(personal);
+        public Task<TenantId?> PersonalWorkspaceOfAsync(string user, CancellationToken cancellationToken) => Task.FromResult(personal);
     }
 }

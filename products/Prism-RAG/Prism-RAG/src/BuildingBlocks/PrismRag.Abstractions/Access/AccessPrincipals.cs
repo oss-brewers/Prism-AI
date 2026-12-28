@@ -19,11 +19,11 @@ public static class GrantPrincipalKinds
 /// they belong to, and their role in the tenant. A caller who is no user has no principal and no role. Moved from the
 /// Identity contracts (C3.4); the Access module implements <see cref="IAccessPrincipals"/>.
 /// </summary>
-/// <param name="User">The user who acts, if one does.</param>
+/// <param name="User">The subject who acts, if one does.</param>
 /// <param name="Role">Their role in the current tenant.</param>
 /// <param name="Principals">Their principals, as the index writes them.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record CallerAccess(UserId? User, WorkspaceRole? Role, IReadOnlyList<string> Principals)
+public sealed record CallerAccess(string? User, WorkspaceRole? Role, IReadOnlyList<string> Principals)
 {
     /// <summary>No one: no principal, no role.</summary>
     public static CallerAccess Nobody { get; } = new(null, null, []);

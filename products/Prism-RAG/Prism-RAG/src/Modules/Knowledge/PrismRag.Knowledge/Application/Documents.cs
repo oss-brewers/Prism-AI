@@ -106,7 +106,7 @@ internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore bl
                     return stored.Error;
                 }
 
-                var document = Document.Create(DocumentId.New(ids), dataset.TenantId, dataset.Id, stored.Value, file.FileName, workspace.User.GetValueOrDefault(), timeProvider.GetUtcNow());
+                var document = Document.Create(DocumentId.New(ids), dataset.TenantId, dataset.Id, stored.Value, file.FileName, workspace.User ?? string.Empty, timeProvider.GetUtcNow());
                 if (document.IsFailure)
                 {
                     return document.Error;

@@ -46,7 +46,7 @@ internal static class AccessSchemes
     {
         ArgumentNullException.ThrowIfNull(context);
         var bearer = BearerOf(context);
-        if (bearer is null || bearer.StartsWith(ApiKeySecret.Scheme + "_", StringComparison.Ordinal) || issuers.Count == 0)
+        if (bearer is null || ApiKeySecret.LooksLikeKey(bearer) || issuers.Count == 0)
         {
             return ApiKey;
         }
@@ -66,7 +66,7 @@ internal static class AccessSchemes
         {
         }
 
-        return Token((issuers.FirstOrDefault(candidate => string.Equals(candidate.Issuer, issuer, StringComparison.Ordinal)) ?? issuers[0]).Name);
+        return Token((issuers.FirstOrDefault(candidate => string.Equals(candidate.ExpectedIssuer, issuer, StringComparison.Ordinal)) ?? issuers[0]).Name);
     }
 
     /// <summary>Writes the problem of a refused credential.</summary>
@@ -89,26 +89,37 @@ internal static class AccessSchemes
 }
 
 /// <summary>
-/// Turns a token's claims into the claims the platform reads (L09, section 1): the tenant, the user, the role in the tenant,
-/// the groups, the platform administrator, and the kind of credential. A token whose tenant or subject is not a workspace's
-/// or a user's id keeps no tenant or user claim, and the principal middleware refuses it.
+/// Turns a token's claims into the claims Prism-RAG reads (L09, section 1), with the claim names of the issuer that signed
+/// it: the tenant, read as a string; the subject, any string of up to 200 characters; the kind of principal; the groups;
+/// the permissions, in either form, with those the role map gives the token's roles; the role of the platform's matrix
+/// they amount to; and the deployment administrator. A token whose tenant or subject is missing or not valid keeps no
+/// tenant or subject claim, and the principal middleware refuses it.
 /// </summary>
 internal static class TokenClaims
 {
-    public static ClaimsPrincipal Map(ClaimsPrincipal token, AccessClaimNames names, string scheme)
+    public static ClaimsPrincipal Map(ClaimsPrincipal token, AccessOptions options, AccessClaimNames names, string scheme)
     {
+        ArgumentNullException.ThrowIfNull(token);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(names);
         List<Claim> claims = [new(PrismRagClaimTypes.Credential, CredentialKinds.Token)];
         if (Tenant(token.FindFirstValue(names.Tenant)) is { } tenant)
         {
             claims.Add(new(PrismRagClaimTypes.Workspace, tenant.ToString()));
         }
 
-        if (Id<UserId>(token.FindFirstValue(names.Subject)) is { } user)
+        if (token.FindFirstValue(names.Subject) is { } subject && Subjects.IsValid(subject))
         {
-            claims.Add(new(PrismRagClaimTypes.UserId, user.ToString()));
+            claims.Add(new(PrismRagClaimTypes.Subject, subject));
         }
 
-        if (WorkspaceRoles.TryParse(token.FindFirstValue(names.Role), out var role))
+        claims.Add(new(PrismRagClaimTypes.PrincipalKind, PrincipalKinds.FromTokenClaim(token.FindFirstValue(names.Kind)).ToWireName()));
+
+        var roles = Values(token, names.Roles).Concat(Values(token, names.Role)).Distinct(StringComparer.Ordinal).ToList();
+        var permissions = new HashSet<string>(RagPermissions.NormaliseAll(Values(token, names.Permissions)), StringComparer.Ordinal);
+        permissions.UnionWith(options.PermissionsOfRoles(roles));
+        claims.AddRange(permissions.Order(StringComparer.Ordinal).Select(permission => new Claim(PrismRagClaimTypes.Permission, permission)));
+        if (RagPermissions.RoleOf(permissions) is { } role)
         {
             claims.Add(new(PrismRagClaimTypes.WorkspaceRole, role.ToWireName()));
         }
@@ -118,21 +129,47 @@ internal static class TokenClaims
             claims.Add(new(PrismRagClaimTypes.PlatformAdmin, "true"));
         }
 
-        claims.AddRange(token.FindAll(names.Groups).Select(claim => new Claim(AccessClaimTypes.Group, claim.Value)));
-        return new ClaimsPrincipal(new ClaimsIdentity(claims, scheme, PrismRagClaimTypes.UserId, PrismRagClaimTypes.WorkspaceRole));
+        claims.AddRange(Values(token, names.Groups).Where(Subjects.IsValid).Distinct(StringComparer.Ordinal).Select(group => new Claim(PrismRagClaimTypes.Group, group)));
+        return new ClaimsPrincipal(new ClaimsIdentity(claims, scheme, PrismRagClaimTypes.Subject, PrismRagClaimTypes.WorkspaceRole));
     }
 
-    // A workspace's or a user's id, in its own form or as a bare UUID, until the tenant and the subject become strings (C6.1).
+    // A claim given once per value, or once as a JSON array (as some identity providers write a list of one), or as a
+    // space-separated list (as a scope is written).
+    private static IEnumerable<string> Values(ClaimsPrincipal token, string name)
+    {
+        foreach (var claim in token.FindAll(name))
+        {
+            var value = claim.Value.Trim();
+            if (value.Length > 0 && value[0] == '[')
+            {
+                string[]? items = null;
+                try
+                {
+                    items = System.Text.Json.JsonSerializer.Deserialize<string[]>(value);
+                }
+                catch (System.Text.Json.JsonException)
+                {
+                }
+
+                foreach (var item in items ?? [])
+                {
+                    yield return item;
+                }
+
+                continue;
+            }
+
+            foreach (var item in value.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                yield return item;
+            }
+        }
+    }
+
     // The tenant claim as a string (C6.1); a Guid is written as uuid::text writes it, so a workspace's tenant reads the same.
     private static TenantId? Tenant(string? text) =>
         Guid.TryParse(text, out var plain) && plain != Guid.Empty ? TenantId.FromGuid(plain)
         : TenantId.TryParse(text, out var tenant) ? tenant
-        : null;
-
-    private static TId? Id<TId>(string? text)
-        where TId : struct, IStronglyTypedId<TId> =>
-        StronglyTypedId.TryParse(text, out TId id) ? id
-        : Guid.TryParse(text, out var plain) && plain != Guid.Empty ? TId.FromGuid(plain)
         : null;
 }
 
@@ -144,6 +181,7 @@ internal static class TokenSchemes
         foreach (var issuer in options.Issuers)
         {
             var scheme = AccessSchemes.Token(issuer.Name);
+            var names = options.ClaimsOf(issuer);
             authentication.AddJwtBearer(scheme, bearer =>
             {
                 bearer.MapInboundClaims = false;
@@ -151,7 +189,7 @@ internal static class TokenSchemes
                 bearer.RequireHttpsMetadata = issuer.RequireHttpsMetadata;
                 bearer.TokenValidationParameters = new TokenValidationParameters
                 {
-                    ValidIssuer = issuer.Issuer,
+                    ValidIssuer = issuer.ExpectedIssuer,
                     ValidAudience = issuer.Audience,
                     ClockSkew = TimeSpan.FromMinutes(1),
                     IssuerSigningKey = string.IsNullOrWhiteSpace(issuer.SigningKey) ? null : new SymmetricSecurityKey(Convert.FromBase64String(issuer.SigningKey)),
@@ -160,7 +198,7 @@ internal static class TokenSchemes
                 {
                     OnTokenValidated = context =>
                     {
-                        context.Principal = TokenClaims.Map(context.Principal!, options.Claims, scheme);
+                        context.Principal = TokenClaims.Map(context.Principal!, options, names, scheme);
                         return Task.CompletedTask;
                     },
                     OnAuthenticationFailed = context =>
@@ -183,20 +221,34 @@ internal static class TokenSchemes
 
 /// <summary>
 /// Validates an API key (L09, section 2): found by its prefix, compared by hash in constant time, refused when revoked or
-/// expired; it acts in its tenant with the role and scopes it was made with. Its last use is written at most once a minute.
+/// expired; it acts in its tenant with the subject that made it, the role and the scopes it was made with. A validated key
+/// is kept in the cache for its lifetime, by the hash of the value presented; its last use is written at most once a minute.
 /// </summary>
-internal sealed class ApiKeyAuthenticator(AccessDbContext context, TimeProvider clock)
+internal sealed class ApiKeyAuthenticator(AccessDbContext context, TimeProvider clock, ApiKeyPrincipalCache cache, AccessOptions options)
 {
     private static readonly Error _invalid = Error.Unauthenticated(AccessErrorCodes.KeyInvalid, "The API key is not valid.");
     private static readonly Error _revoked = Error.Unauthenticated(AccessErrorCodes.KeyRevoked, "The API key was revoked.");
     private static readonly Error _expired = Error.Unauthenticated(AccessErrorCodes.KeyExpired, "The API key has expired.");
+    private static readonly Error _disabled = Error.Unauthenticated(AccessErrorCodes.KeyInvalid, "API keys are not accepted by this deployment.");
 
     public async Task<Result<ClaimsPrincipal>> AuthenticateAsync(string presented, CancellationToken cancellationToken)
     {
+        if (!options.AllowApiKeys)
+        {
+            return _disabled;
+        }
+
         var secret = ApiKeySecret.Parse(presented);
         if (secret is null)
         {
             return _invalid;
+        }
+
+        var now = clock.GetUtcNow();
+        var presentedHash = ApiKeySecret.HashOf(presented);
+        if (cache.Find(presentedHash) is { } cached)
+        {
+            return cached.ExpiresAt is { } end && now >= end ? _expired : Principal(cached);
         }
 
         var key = await context.ApiKeys.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.Prefix == secret.Prefix, cancellationToken).ConfigureAwait(false);
@@ -205,7 +257,6 @@ internal sealed class ApiKeyAuthenticator(AccessDbContext context, TimeProvider 
             return _invalid;
         }
 
-        var now = clock.GetUtcNow();
         if (key.IsRevoked)
         {
             return _revoked;
@@ -221,17 +272,26 @@ internal sealed class ApiKeyAuthenticator(AccessDbContext context, TimeProvider 
             await context.ApiKeys.Where(candidate => candidate.Id == key.Id).ExecuteUpdateAsync(set => set.SetProperty(candidate => candidate.LastUsedAt, now), cancellationToken).ConfigureAwait(false);
         }
 
+        var validated = new ValidatedKey(key.Id, key.Prefix, key.TenantId, key.CreatedBy, key.Role, key.Scopes, key.ResourceScope, key.ExpiresAt);
+        cache.Remember(presentedHash, validated);
+        return Principal(validated);
+    }
+
+    private static ClaimsPrincipal Principal(ValidatedKey key)
+    {
         List<Claim> claims =
         [
-            new(PrismRagClaimTypes.UserId, key.UserId.ToString()),
+            new(PrismRagClaimTypes.Subject, key.Subject),
             new(PrismRagClaimTypes.Credential, CredentialKinds.ApiKey),
             new(PrismRagClaimTypes.CredentialId, key.Id.ToString()),
-            new(PrismRagClaimTypes.Workspace, key.TenantId.ToString()),
+            new(PrismRagClaimTypes.PrincipalKind, PrincipalKind.Key.ToWireName()),
+            new(PrismRagClaimTypes.Workspace, key.Tenant.ToString()),
             new(PrismRagClaimTypes.WorkspaceRole, key.Role.ToWireName()),
             .. key.Scopes.Select(scope => new Claim(PrismRagClaimTypes.Scope, scope)),
+            .. Scopes.PermissionsOf(key.Scopes, key.Role).Order(StringComparer.Ordinal).Select(permission => new Claim(PrismRagClaimTypes.Permission, permission)),
             .. (key.ResourceScope ?? []).Select(resource => new Claim(PrismRagClaimTypes.ResourceScope, resource)),
         ];
-        return new ClaimsPrincipal(new ClaimsIdentity(claims, AccessSchemes.ApiKey, PrismRagClaimTypes.UserId, PrismRagClaimTypes.WorkspaceRole));
+        return new ClaimsPrincipal(new ClaimsIdentity(claims, AccessSchemes.ApiKey, PrismRagClaimTypes.Subject, PrismRagClaimTypes.WorkspaceRole));
     }
 }
 
@@ -263,11 +323,13 @@ internal sealed class ApiKeyAuthenticationHandler(IOptionsMonitor<Authentication
 }
 
 /// <summary>
-/// After authentication, before the tenant scope (L09, section 1): an authenticated caller must name a tenant and a user,
-/// from the credential alone; a tenant the deployment has suspended is refused. A caller with no credential passes, for the
-/// routes open to anyone; the others refuse it.
+/// After authentication, before the tenant scope (L09, section 1): an authenticated caller must name a tenant and a
+/// subject, from the credential alone; with <see cref="AccessOptions.KnownTenantsOnly"/>, a tenant the deployment knows; a
+/// tenant the deployment has suspended or is erasing is refused. The caller's <see cref="KnowledgePrincipal"/> (its tenant,
+/// subject, kind, groups, permissions and a key's dataset scope) is made from the credential and opened as the knowledge
+/// scope of the rest of the request. A caller with no credential passes, for the routes open to anyone; the others refuse it.
 /// </summary>
-internal sealed class PrincipalMiddleware : IMiddleware
+internal sealed class PrincipalMiddleware(AccessOptions options, KnownTenants known) : IMiddleware
 {
     public async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {
@@ -286,13 +348,20 @@ internal sealed class PrincipalMiddleware : IMiddleware
             return;
         }
 
-        if (!UserId.TryParse(user.FindFirstValue(PrismRagClaimTypes.UserId), out _))
+        if (!Subjects.IsValid(user.FindFirstValue(PrismRagClaimTypes.Subject)))
         {
-            await AccessSchemes.WriteProblemAsync(context, Error.Unauthenticated(AccessErrorCodes.SubjectMissing, "The credential names no subject."), context.RequestAborted).ConfigureAwait(false);
+            await AccessSchemes.WriteProblemAsync(context, Error.Unauthenticated(AccessErrorCodes.SubjectMissing, $"The credential names no subject, or one of more than {Subjects.MaximumLength} characters."), context.RequestAborted).ConfigureAwait(false);
             return;
         }
 
-        var state = context.RequestServices.GetService<ITenantDirectory>() is { } tenants ? await tenants.StateAsync(tenant, context.RequestAborted).ConfigureAwait(false) : TenantLifecycleState.Active;
+        var tenants = context.RequestServices.GetService<ITenantDirectory>();
+        if (options.KnownTenantsOnly && !await known.IsKnownAsync(tenants, tenant, context.RequestAborted).ConfigureAwait(false))
+        {
+            await AccessSchemes.WriteProblemAsync(context, Error.Forbidden(AccessErrorCodes.TenantUnknown, "The tenant is not one this deployment knows."), context.RequestAborted).ConfigureAwait(false);
+            return;
+        }
+
+        var state = tenants is not null ? await tenants.StateAsync(tenant, context.RequestAborted).ConfigureAwait(false) : TenantLifecycleState.Active;
         if (state != TenantLifecycleState.Active)
         {
             var refusal = state == TenantLifecycleState.Erasing
@@ -302,6 +371,62 @@ internal sealed class PrincipalMiddleware : IMiddleware
             return;
         }
 
-        await next(context).ConfigureAwait(false);
+        using (KnowledgeScope.Begin(CallerPrincipal.Of(user, tenant)))
+        {
+            await next(context).ConfigureAwait(false);
+        }
     }
+}
+
+/// <summary>The caller's principal, from the claims the schemes wrote.</summary>
+internal static class CallerPrincipal
+{
+    public static KnowledgePrincipal Of(ClaimsPrincipal user, TenantId tenant)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        var kind = PrincipalKinds.Parse(user.FindFirstValue(PrismRagClaimTypes.PrincipalKind)) ?? PrincipalKind.User;
+        var datasets = user.FindAll(PrismRagClaimTypes.ResourceScope)
+            .Select(claim => claim.Value)
+            .Where(resource => resource.StartsWith(GrantableResources.Dataset + ":", StringComparison.Ordinal))
+            .Select(resource => DatasetId.TryParse(resource[(GrantableResources.Dataset.Length + 1)..], out var dataset) ? dataset : (DatasetId?)null)
+            .OfType<DatasetId>()
+            .ToList();
+        return new KnowledgePrincipal(tenant, user.FindFirstValue(PrismRagClaimTypes.Subject)!, kind)
+        {
+            Groups = [.. user.FindAll(PrismRagClaimTypes.Group).Select(claim => claim.Value).Distinct(StringComparer.Ordinal)],
+            Permissions = RagPermissions.NormaliseAll(user.FindAll(PrismRagClaimTypes.Permission).Select(claim => claim.Value)),
+            DatasetScope = kind == PrincipalKind.Key && datasets.Count > 0 ? datasets : null,
+        };
+    }
+}
+
+/// <summary>
+/// The tenants the deployment knows, for <see cref="AccessOptions.KnownTenantsOnly"/>: those of the tenant directory, read
+/// again at most every thirty seconds, and at once for a tenant not in the last list read.
+/// </summary>
+internal sealed class KnownTenants(TimeProvider clock)
+{
+    private static readonly TimeSpan _remembered = TimeSpan.FromSeconds(30);
+
+    private volatile Snapshot? _read;
+
+    public async Task<bool> IsKnownAsync(ITenantDirectory? directory, TenantId tenant, CancellationToken cancellationToken)
+    {
+        if (directory is null)
+        {
+            return false;
+        }
+
+        var now = clock.GetUtcNow();
+        if (_read is { } read && read.Tenants.Contains(tenant) && now - read.ReadAt < _remembered)
+        {
+            return true;
+        }
+
+        var tenants = new HashSet<TenantId>(await directory.ListAsync(cancellationToken).ConfigureAwait(false));
+        _read = new Snapshot(tenants, now);
+        return tenants.Contains(tenant);
+    }
+
+    private sealed record Snapshot(HashSet<TenantId> Tenants, DateTimeOffset ReadAt);
 }

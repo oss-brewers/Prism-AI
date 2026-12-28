@@ -57,7 +57,7 @@ internal sealed record DocumentAcl(IReadOnlyList<string> Source, IReadOnlyList<s
             }
             else if (principal.StartsWith(SourcePrincipals.GroupPrefix, StringComparison.Ordinal) && found.Groups.TryGetValue(principal[SourcePrincipals.GroupPrefix.Length..], out var group))
             {
-                mapped.Add(DocumentAccess.Group(group));
+                mapped.Add(DocumentAccess.Group(group.ToString("D")));
             }
             else
             {
@@ -96,8 +96,8 @@ internal sealed record DocumentAcl(IReadOnlyList<string> Source, IReadOnlyList<s
 /// </summary>
 /// <param name="Users">The users, by lower-case address.</param>
 /// <param name="Groups">The groups, by the name or provider id asked for.</param>
-internal sealed record DirectoryMatches(IReadOnlyDictionary<string, PrismRag.SharedKernel.Ids.UserId> Users, IReadOnlyDictionary<string, Guid> Groups)
+internal sealed record DirectoryMatches(IReadOnlyDictionary<string, string> Users, IReadOnlyDictionary<string, Guid> Groups)
 {
     /// <summary>Nothing found.</summary>
-    public static DirectoryMatches None { get; } = new(new Dictionary<string, PrismRag.SharedKernel.Ids.UserId>(), new Dictionary<string, Guid>());
+    public static DirectoryMatches None { get; } = new(new Dictionary<string, string>(), new Dictionary<string, Guid>());
 }

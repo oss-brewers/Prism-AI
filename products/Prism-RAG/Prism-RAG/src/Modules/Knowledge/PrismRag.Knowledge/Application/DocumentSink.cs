@@ -42,7 +42,7 @@ internal sealed class DocumentSink(KnowledgeDbContext context, IBlobStore blobs,
             var document = await context.Documents.FirstOrDefaultAsync(candidate => candidate.Id == documentId && candidate.DatasetId == datasetId, cancellationToken).ConfigureAwait(false);
             if (document is null)
             {
-                var created = Document.Create(documentId, dataset.TenantId, dataset.Id, blob, item.Name, default, now);
+                var created = Document.Create(documentId, dataset.TenantId, dataset.Id, blob, item.Name, string.Empty, now);
                 if (created.IsFailure)
                 {
                     return created.Error;

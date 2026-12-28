@@ -35,7 +35,7 @@ internal static class TemplateGroups
 
     public static readonly Error DatasetNotFound = Error.NotFound(CompilationErrors.DatasetNotFound, "The dataset does not exist, or you cannot see it.");
 
-    public static ResourceRef Reference(TemplateGroup group) => new(group.TenantId, CompilationResources.TemplateGroup, group.Id.ToString(), group.OwnerUserId, group.SharingScope);
+    public static ResourceRef Reference(TemplateGroup group) => new(group.TenantId, CompilationResources.TemplateGroup, group.Id.ToString(), group.OwnerSubject, group.SharingScope);
 }
 
 internal sealed class CreateTemplateGroupHandler(CompilationDbContext context, IKnowledgeContext workspace, CompilerRegistry registry, TimeProvider clock) : ICommandHandler<CreateTemplateGroupCommand, TemplateGroupDto>

@@ -93,11 +93,11 @@ public sealed record TemplateDto(string Kind, string? GlobalRules, JsonElement? 
 /// <param name="Description">What it is for.</param>
 /// <param name="SharingScope"><c>private</c> or <c>workspace</c>.</param>
 /// <param name="Templates">Its templates.</param>
-/// <param name="OwnerUserId">Its creator.</param>
+/// <param name="OwnerSubject">Its creator.</param>
 /// <param name="CreatedAt">When it was created.</param>
 /// <param name="UpdatedAt">When it last changed.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record TemplateGroupDto(Guid Id, string Name, string? Description, string SharingScope, IReadOnlyList<TemplateDto> Templates, UserId OwnerUserId, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
+public sealed record TemplateGroupDto(Guid Id, string Name, string? Description, string SharingScope, IReadOnlyList<TemplateDto> Templates, string OwnerSubject, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
 
 /// <summary>A compiler the platform has, as the template editor offers it.</summary>
 /// <param name="Kind">The kind of artifact it makes.</param>

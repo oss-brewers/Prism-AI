@@ -4,7 +4,7 @@ using System.Diagnostics;
 namespace PrismRag.Cli;
 
 /// <summary>
-/// <c>admin migrate</c>, <c>admin status</c>, <c>admin config explain</c>, <c>admin compose init</c>,
+/// <c>admin migrate</c>, <c>admin bootstrap</c>, <c>admin status</c>, <c>admin config explain</c>, <c>admin compose init</c>,
 /// <c>admin models</c>, <c>admin search</c>, <c>admin storage</c>, and the platform administrator's commands of
 /// <see cref="PlatformCommands"/>.
 /// </summary>
@@ -14,6 +14,7 @@ internal static class AdminCommands
     {
         var admin = new Command("admin", "Administer a deployment: migrate its database, see its state, explain its configuration, install its layout models, maintain its search store and its blob store, and manage its settings, plugins, failed jobs and secret keys.");
         admin.Add(Migrate(environment));
+        admin.Add(Bootstrap(environment));
         admin.Add(Status(environment));
         var config = new Command("config", "The configuration a host on this machine reads.");
         config.Add(Explain(environment));
@@ -143,6 +144,57 @@ internal static class AdminCommands
             return process.ExitCode;
         }));
         return command;
+    }
+
+    /// <summary>The line on which the migrator writes the key <c>--bootstrap</c> made.</summary>
+    public const string BootstrapKeyLine = "Bootstrap key: ";
+
+    // admin bootstrap (L09, section 2): the first API key of a tenant, made against the database by the migrator, which
+    // migrates first. The key is shown once: in the output of this command, and nowhere else.
+    private static Command Bootstrap(CliEnvironment environment)
+    {
+        var tenant = new Option<string>("--tenant") { Description = "The tenant whose first key is made.", Required = true };
+        var name = new Option<string>("--name") { Description = "The key's name.", DefaultValueFactory = _ => "bootstrap" };
+        var connection = new Option<string?>("--connection-string") { Description = "The database; the migrator's own configuration when not given." };
+        var migrator = new Option<string?>("--migrator") { Description = "The migrator executable; PRISM_RAG_MIGRATOR, or the one beside this tool, when not given." };
+        var command = new Command("bootstrap", "Make the first API key of a tenant against the database, one that administers the tenant (rag.admin.manage), after migrating it. The key is shown once; make every other key with it over the API.") { tenant, name, connection, migrator };
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            var executable = FindMigrator(context.Parsed.GetValue(migrator) ?? context.Environment.Variable(CliEnvironment.MigratorVariable), context.Environment.ExecutableDirectory);
+            var start = new ProcessStartInfo(executable) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+            start.ArgumentList.Add("--bootstrap");
+            start.ArgumentList.Add(context.Parsed.GetValue(tenant)!);
+            start.ArgumentList.Add("--key-name");
+            start.ArgumentList.Add(context.Parsed.GetValue(name)!);
+            if (context.Parsed.GetValue(connection) is { Length: > 0 } database)
+            {
+                start.Environment["ConnectionStrings__prismrag"] = database;
+            }
+
+            using var process = Process.Start(start) ?? throw new CliException($"The migrator {executable} did not start.");
+            var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
+            var error = process.StandardError.ReadToEndAsync(cancellationToken);
+            await process.WaitForExitAsync(cancellationToken);
+            await context.Environment.Error.WriteAsync(await error, cancellationToken);
+            var key = ReadBootstrapKey(await output);
+            if (process.ExitCode != 0 || key is null)
+            {
+                return process.ExitCode != 0 ? process.ExitCode : CliExitCodes.Failed;
+            }
+
+            context.Output.Result(new { tenant = context.Parsed.GetValue(tenant), value = key }, $"The first key of {context.Parsed.GetValue(tenant)}, shown this once:{Environment.NewLine}{key}");
+            return CliExitCodes.Success;
+        }));
+        return command;
+    }
+
+    /// <summary>The key on the migrator's bootstrap line, or null when there is none.</summary>
+    public static string? ReadBootstrapKey(string output)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        return output.Split('\n').Select(line => line.TrimEnd('\r')).LastOrDefault(line => line.StartsWith(BootstrapKeyLine, StringComparison.Ordinal)) is { } line
+            ? line[BootstrapKeyLine.Length..].Trim()
+            : null;
     }
 
     /// <summary>The migrator to run: the one named, or the one published beside this tool.</summary>

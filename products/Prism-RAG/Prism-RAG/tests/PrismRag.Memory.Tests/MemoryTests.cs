@@ -4,6 +4,7 @@ using PrismRag.Memory.Domain;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using MemoryAggregate = PrismRag.Memory.Domain.Memory;
+using PrismRag.Testing.Infrastructure;
 
 namespace PrismRag.Memory.Tests;
 
@@ -18,7 +19,7 @@ public sealed class MemoryTests
     private static readonly DateTimeOffset _now = new(2026, 12, 3, 9, 0, 0, TimeSpan.Zero);
 
     private static Result<MemoryAggregate> Create(MemoryRequest request, long largest = Largest) =>
-        MemoryAggregate.Create(IdFactory.System.NewGuid(), TenantId.New(), UserId.New(), request, _embedding, largest, _now);
+        MemoryAggregate.Create(IdFactory.System.NewGuid(), TenantId.New(), TestSubjects.New(), request, _embedding, largest, _now);
 
     private static IReadOnlyList<string> Fields(Error error) => [.. ((ValidationError)error).Errors.Keys];
 

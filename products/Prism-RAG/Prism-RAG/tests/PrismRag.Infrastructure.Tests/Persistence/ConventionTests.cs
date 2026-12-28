@@ -52,7 +52,7 @@ public sealed class StronglyTypedIdConventionTests
     {
         var ids = StronglyTypedIdConvention.IdTypesOf(typeof(TenantId).Assembly).ToList();
 
-        ids.Should().Contain([typeof(UserId), typeof(DatasetId), typeof(DocumentId), typeof(RunId)]).And.NotContain(typeof(TenantId), "the tenant is a string (C6.1)");
+        ids.Should().Contain([typeof(DatasetId), typeof(DocumentId), typeof(RunId)]).And.NotContain(typeof(TenantId), "the tenant is a string (C6.1)");
         ids.Should().OnlyContain(type => type.IsValueType && type.Namespace == "PrismRag.SharedKernel.Ids");
     }
 }

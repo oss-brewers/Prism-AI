@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Memory.Contracts;
 
@@ -145,7 +144,7 @@ public sealed record MemoryExtractionDto(double Temperature, IReadOnlyDictionary
 /// <param name="Isolation"><c>shared</c> or <c>per_user</c>.</param>
 /// <param name="Extraction">How items are extracted.</param>
 /// <param name="SharingScope"><c>private</c> or <c>workspace</c>.</param>
-/// <param name="OwnerUserId">Who created it.</param>
+/// <param name="OwnerSubject">Who created it.</param>
 /// <param name="Locked">Whether it holds messages, which fixes its embedding model and types.</param>
 /// <param name="Messages">How many raw messages it holds.</param>
 /// <param name="Items">How many items it holds.</param>
@@ -165,7 +164,7 @@ public sealed record MemoryDto(
     string Isolation,
     MemoryExtractionDto Extraction,
     string SharingScope,
-    UserId OwnerUserId,
+    string OwnerSubject,
     bool Locked,
     long Messages,
     long Items,

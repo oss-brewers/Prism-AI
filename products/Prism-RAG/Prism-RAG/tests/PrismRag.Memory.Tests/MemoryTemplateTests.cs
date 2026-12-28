@@ -6,6 +6,7 @@ using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Templates.Contracts;
 using MemoryAggregate = PrismRag.Memory.Domain.Memory;
+using PrismRag.Testing.Infrastructure;
 
 namespace PrismRag.Memory.Tests;
 
@@ -51,7 +52,7 @@ public sealed class MemoryTemplateTests
     }
 
     private static MemoryAggregate Memory(MemoryExtractionRequest? extraction = null) =>
-        MemoryAggregate.Create(IdFactory.System.NewGuid(), TenantId.New(), UserId.New(), new MemoryRequest("Preferences") { ChatModel = "route:memory", Extraction = extraction }, ("embed@main@scripted", 64), MemoryAggregate.DefaultSizeLimitBytes, _at).Value;
+        MemoryAggregate.Create(IdFactory.System.NewGuid(), TenantId.New(), TestSubjects.New(), new MemoryRequest("Preferences") { ChatModel = "route:memory", Extraction = extraction }, ("embed@main@scripted", 64), MemoryAggregate.DefaultSizeLimitBytes, _at).Value;
 
     private static List<Domain.MemoryMessage> Messages() =>
     [

@@ -241,7 +241,7 @@ internal sealed class NoTransitions : ITransitionSetProvider
 
 internal sealed class OwnerAccess : IAccessPrincipals
 {
-    private readonly CallerAccess _caller = new(UserId.Parse("usr_0193f1a0000370008000000000000001"), WorkspaceRole.Owner, []);
+    private readonly CallerAccess _caller = new("usr_0193f1a0000370008000000000000001", WorkspaceRole.Owner, []);
 
     public Task<CallerAccess> CurrentAsync(CancellationToken cancellationToken) => Task.FromResult(_caller);
 }
@@ -250,7 +250,7 @@ internal sealed class CorpusWorkspace : IWorkspaceContext, IKnowledgeContext
 {
     public TenantId? Current => PipelineCase.Workspace;
 
-    public UserId? User => null;
+    public string? User => null;
 
     public WorkspaceRole? Role => null;
 

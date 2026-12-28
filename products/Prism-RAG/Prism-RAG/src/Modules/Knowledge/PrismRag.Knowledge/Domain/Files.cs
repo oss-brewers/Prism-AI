@@ -51,13 +51,13 @@ internal sealed class Folder : ITenantOwned
     /// <summary><c>/{root id}/…/{own id}/</c>.</summary>
     public string Path { get; private set; } = string.Empty;
 
-    public UserId CreatedBy { get; private set; }
+    public string CreatedBy { get; private set; } = string.Empty;
 
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    public static Result<Folder> Create(Guid id, TenantId workspace, Folder? parent, string name, UserId createdBy, DateTimeOffset now)
+    public static Result<Folder> Create(Guid id, TenantId workspace, Folder? parent, string name, string createdBy, DateTimeOffset now)
     {
         var checkedName = ItemNames.Check(name);
         if (checkedName.IsFailure)
@@ -154,13 +154,13 @@ internal sealed class StoredFile : ITenantOwned
 
     public string? SourceUrl { get; private set; }
 
-    public UserId CreatedBy { get; private set; }
+    public string CreatedBy { get; private set; } = string.Empty;
 
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    public static Result<StoredFile> Create(Guid id, TenantId workspace, Guid? folder, Blob blob, string name, string source, string? sourceUrl, UserId createdBy, DateTimeOffset now)
+    public static Result<StoredFile> Create(Guid id, TenantId workspace, Guid? folder, Blob blob, string name, string source, string? sourceUrl, string createdBy, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(blob);
         var checkedName = ItemNames.Check(name);

@@ -16,7 +16,7 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227205703_TenantAsString";
+    public override string LastMigrationId => "20261227231546_SubjectsAsText";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -136,8 +136,9 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
-                b.Property<Guid>("CreatedBy")
-                    .HasColumnType("uuid")
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
                     .HasColumnName("created_by");
 
                 b.Property<Guid>("DatasetId")
@@ -366,9 +367,10 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(128)")
                     .HasColumnName("name_key");
 
-                b.Property<Guid>("OwnerUserId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("owner_user_id");
+                b.Property<string>("OwnerSubject")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("owner_subject");
 
                 b.Property<string>("ParsingMode")
                     .IsRequired()
@@ -412,7 +414,7 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TenantId", "DeletedAt")
                     .HasDatabaseName("ix_datasets_tenant_id_deleted_at");
 
-                b.HasIndex("TenantId", "OwnerUserId", "NameKey")
+                b.HasIndex("TenantId", "OwnerSubject", "NameKey")
                     .IsUnique()
                     .HasDatabaseName("ix_datasets_owner_name")
                     .HasFilter("deleted_at IS NULL");
@@ -624,8 +626,9 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("updated_at");
 
-                b.Property<Guid>("UploadedBy")
-                    .HasColumnType("uuid")
+                b.Property<string>("UploadedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
                     .HasColumnName("uploaded_by");
 
                 b.Property<uint>("xmin")
@@ -726,8 +729,9 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
-                b.Property<Guid>("CreatedBy")
-                    .HasColumnType("uuid")
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
                     .HasColumnName("created_by");
 
                 b.Property<string>("Name")
@@ -847,8 +851,8 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(500)")
                     .HasColumnName("threat");
 
-                b.Property<Guid?>("UploadedBy")
-                    .HasColumnType("uuid")
+                b.Property<string>("UploadedBy")
+                    .HasColumnType("text")
                     .HasColumnName("uploaded_by");
 
                 b.Property<uint>("xmin")
@@ -880,8 +884,9 @@ partial class KnowledgeDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
-                b.Property<Guid>("CreatedBy")
-                    .HasColumnType("uuid")
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
                     .HasColumnName("created_by");
 
                 b.Property<Guid?>("FolderId")

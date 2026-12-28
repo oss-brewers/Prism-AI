@@ -222,7 +222,7 @@ internal sealed class OperatorScope(SystemScope system, IWorkspaceContext worksp
 /// The erasure of a tenant's data (L09, section 9): <c>tenant.erase</c>, on the ingestion workers' queue, in the erased
 /// tenant's scope; it names the operation it reports on and the operator's tenant that operation is in.
 /// </summary>
-internal sealed record TenantErasureJob(TenantId Tenant, Guid Operation, TenantId OperatorTenant, UserId? RequestedBy) : IJobPayload<TenantErasureJob>
+internal sealed record TenantErasureJob(TenantId Tenant, Guid Operation, TenantId OperatorTenant, string? RequestedBy) : IJobPayload<TenantErasureJob>
 {
     /// <summary>The queue the job runs in: the one the ingestion workers serve, as they own the index records and blobs it removes.</summary>
     public const string Queue = "ingestion";
@@ -240,7 +240,7 @@ internal sealed record TenantErasureJob(TenantId Tenant, Guid Operation, TenantI
             envelope.Workspace.GetValueOrDefault(),
             Guid.Parse(envelope.Routing[OperationKey]),
             TenantId.Parse(envelope.Routing[OperatorKey]),
-            envelope.Routing.TryGetValue(RequestedByKey, out var user) && UserId.TryParse(user, out var parsed) ? parsed : null);
+            envelope.Routing.TryGetValue(RequestedByKey, out var user) && Subjects.IsValid(user) ? user : null);
     }
 
     public static JobEnvelope Envelope(TenantErasureJob job)
@@ -253,7 +253,7 @@ internal sealed record TenantErasureJob(TenantId Tenant, Guid Operation, TenantI
         };
         if (job.RequestedBy is { } user)
         {
-            routing[RequestedByKey] = user.ToString();
+            routing[RequestedByKey] = user;
         }
 
         return new JobEnvelope

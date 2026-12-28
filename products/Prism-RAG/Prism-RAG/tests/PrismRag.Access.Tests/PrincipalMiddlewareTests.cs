@@ -6,6 +6,7 @@ using PrismRag.Abstractions.Access;
 using PrismRag.Access.Contracts;
 using PrismRag.Access.Infrastructure;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.Infrastructure;
 
 namespace PrismRag.Access.Tests;
 
@@ -16,7 +17,7 @@ namespace PrismRag.Access.Tests;
 [Trait("Category", "Unit")]
 public sealed class PrincipalMiddlewareTests
 {
-    private readonly UserId _user = UserId.New();
+    private readonly string _user = TestSubjects.New();
     private readonly TenantId _tenant = TenantId.New();
 
     [Fact]
@@ -64,19 +65,21 @@ public sealed class PrincipalMiddlewareTests
             [new Claim("tenant_id", _tenant.Value.ToString()), new Claim("sub", _user.ToString()), new Claim("prism_role", "editor"), new Claim("groups", group.ToString()), new Claim("prism_platform_admin", "true")], "jwt"));
         var odd = new ClaimsPrincipal(new ClaimsIdentity([new Claim("tenant_id", "not a tenant!"), new Claim("sub", "someone")], "jwt"));
 
-        var mapped = TokenClaims.Map(token, names, "Token:test");
-        var refused = TokenClaims.Map(odd, names, "Token:test");
+        var mapped = TokenClaims.Map(token, new AccessOptions(), names, "Token:test");
+        var refused = TokenClaims.Map(odd, new AccessOptions(), names, "Token:test");
 
         mapped.FindFirstValue(PrismRagClaimTypes.Workspace).Should().Be(_tenant.ToString());
-        mapped.FindFirstValue(PrismRagClaimTypes.UserId).Should().Be(_user.ToString());
+        mapped.FindFirstValue(PrismRagClaimTypes.Subject).Should().Be(_user.ToString());
         mapped.FindFirstValue(PrismRagClaimTypes.WorkspaceRole).Should().Be("editor");
         mapped.FindFirstValue(PrismRagClaimTypes.PlatformAdmin).Should().Be("true");
         mapped.FindFirstValue(PrismRagClaimTypes.Credential).Should().Be(CredentialKinds.Token);
-        mapped.FindFirstValue(Application.AccessClaimTypes.Group).Should().Be(group.ToString());
+        mapped.FindFirstValue(PrismRagClaimTypes.Group).Should().Be(group.ToString());
         refused.FindFirstValue(PrismRagClaimTypes.Workspace).Should().BeNull("a tenant claim that is not a valid tenant is left out");
-        TokenClaims.Map(new ClaimsPrincipal(new ClaimsIdentity([new Claim("tenant_id", "acme")], "jwt")), names, "Token:test")
+        TokenClaims.Map(new ClaimsPrincipal(new ClaimsIdentity([new Claim("tenant_id", "acme")], "jwt")), new AccessOptions(), names, "Token:test")
             .FindFirstValue(PrismRagClaimTypes.Workspace).Should().Be("acme", "from C6.1 a tenant is any valid string");
-        refused.FindFirstValue(PrismRagClaimTypes.UserId).Should().BeNull();
+        refused.FindFirstValue(PrismRagClaimTypes.Subject).Should().Be("someone", "from C6.2 a subject is any string of up to 200 characters");
+        TokenClaims.Map(new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", new string('s', Subjects.MaximumLength + 1))], "jwt")), new AccessOptions(), names, "Token:test")
+            .FindFirstValue(PrismRagClaimTypes.Subject).Should().BeNull("a subject of more than 200 characters is not one");
     }
 
     private static ClaimsPrincipal Principal(string? tenant, string? user) =>
@@ -84,7 +87,7 @@ public sealed class PrincipalMiddlewareTests
             [
                 new Claim(PrismRagClaimTypes.Credential, CredentialKinds.Token),
                 .. tenant is null ? Array.Empty<Claim>() : [new Claim(PrismRagClaimTypes.Workspace, tenant)],
-                .. user is null ? Array.Empty<Claim>() : [new Claim(PrismRagClaimTypes.UserId, user)],
+                .. user is null ? Array.Empty<Claim>() : [new Claim(PrismRagClaimTypes.Subject, user)],
             ],
             "test"));
 
@@ -103,7 +106,7 @@ public sealed class PrincipalMiddlewareTests
         var context = new DefaultHttpContext { User = user, RequestServices = provider };
         context.Response.Body = new MemoryStream();
         var passed = false;
-        await new PrincipalMiddleware().InvokeAsync(context, _ =>
+        await new PrincipalMiddleware(new AccessOptions(), new KnownTenants(TimeProvider.System)).InvokeAsync(context, _ =>
         {
             passed = true;
             return Task.CompletedTask;

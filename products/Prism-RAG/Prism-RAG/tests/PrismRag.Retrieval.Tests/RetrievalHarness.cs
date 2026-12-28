@@ -13,6 +13,7 @@ using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Models;
 using PrismRag.Testing.Plugins;
 using PrismRag.Abstractions.Retrieval;
+using PrismRag.Testing.Infrastructure;
 
 namespace PrismRag.Retrieval.Tests;
 
@@ -55,7 +56,7 @@ internal sealed class FakeTransitions : ITransitionSetProvider
 /// <summary>The caller's access for document access lists, which a test sets.</summary>
 internal sealed class FakeAccess : IAccessPrincipals
 {
-    public CallerAccess Caller { get; set; } = new(UserId.New(), WorkspaceRole.Owner, []);
+    public CallerAccess Caller { get; set; } = new(TestSubjects.New(), WorkspaceRole.Owner, []);
 
     public Task<CallerAccess> CurrentAsync(CancellationToken cancellationToken) => Task.FromResult(Caller);
 }
@@ -64,7 +65,7 @@ internal sealed class FakeWorkspace(TenantId workspace) : IWorkspaceContext, IKn
 {
     public TenantId? Current => workspace;
 
-    public UserId? User => null;
+    public string? User => null;
 
     public WorkspaceRole? Role => null;
 

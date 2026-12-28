@@ -36,7 +36,7 @@ internal sealed class QuarantinedUpload : ITenantOwned
     /// <summary><c>upload</c>, <c>file</c>, <c>import</c> or <c>connector</c>.</summary>
     public string Source { get; private set; } = string.Empty;
 
-    public UserId? UploadedBy { get; private set; }
+    public string? UploadedBy { get; private set; }
 
     /// <summary>Where the content is kept, under <c>ws/{workspace}/quarantine/</c>.</summary>
     public string StorageKey { get; private set; } = string.Empty;

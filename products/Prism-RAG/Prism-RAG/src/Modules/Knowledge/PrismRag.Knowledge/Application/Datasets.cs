@@ -55,7 +55,7 @@ internal static class Datasets
         dataset.Description,
         dataset.Language,
         dataset.SharingScope.ToWireName(),
-        dataset.OwnerUserId,
+        dataset.OwnerSubject,
         dataset.EmbeddingModel,
         dataset.EmbeddingDimensions,
         dataset.Priority,
@@ -69,7 +69,7 @@ internal static class Datasets
         new(ToDto(dataset), ConcurrencyToken.Of(context, dataset) ?? 0);
 
     public static ResourceRef Reference(Dataset dataset) =>
-        new(dataset.TenantId, DatasetRefResolver.Kind, dataset.Id.ToString(), dataset.OwnerUserId, dataset.SharingScope);
+        new(dataset.TenantId, DatasetRefResolver.Kind, dataset.Id.ToString(), dataset.OwnerSubject, dataset.SharingScope);
 
     public static Task<Dataset?> FindAsync(KnowledgeDbContext context, DatasetId id, CancellationToken cancellationToken) =>
         context.Datasets.Live().FirstOrDefaultAsync(dataset => dataset.Id == id, cancellationToken);

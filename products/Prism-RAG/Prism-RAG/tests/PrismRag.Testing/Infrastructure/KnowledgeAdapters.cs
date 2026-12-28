@@ -14,7 +14,7 @@ public sealed class WorkspaceKnowledgeContext(IWorkspaceContext workspace) : IKn
     public TenantId? Current => workspace.Current;
 
     /// <inheritdoc />
-    public UserId? User => workspace.User;
+    public string? User => workspace.User;
 
     /// <inheritdoc />
     public bool IsSystem => workspace.IsSystem;

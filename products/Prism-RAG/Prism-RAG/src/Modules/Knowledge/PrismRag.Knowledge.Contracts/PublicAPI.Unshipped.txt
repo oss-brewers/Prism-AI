@@ -193,17 +193,13 @@ PrismRag.Knowledge.Contracts.CreateUploadRequest.Size.get -> long?
 PrismRag.Knowledge.Contracts.CreateUploadRequest.Size.init -> void
 PrismRag.Knowledge.Contracts.DatasetCreated
 PrismRag.Knowledge.Contracts.DatasetCreated.<Clone>$() -> PrismRag.Knowledge.Contracts.DatasetCreated!
-PrismRag.Knowledge.Contracts.DatasetCreated.DatasetCreated(PrismRag.SharedKernel.Ids.DatasetId DatasetId, PrismRag.SharedKernel.Ids.TenantId TenantId, PrismRag.SharedKernel.Ids.UserId OwnerUserId, string! EmbeddingModel, int EmbeddingDimensions) -> void
 PrismRag.Knowledge.Contracts.DatasetCreated.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
 PrismRag.Knowledge.Contracts.DatasetCreated.DatasetId.init -> void
-PrismRag.Knowledge.Contracts.DatasetCreated.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out PrismRag.SharedKernel.Ids.TenantId TenantId, out PrismRag.SharedKernel.Ids.UserId OwnerUserId, out string! EmbeddingModel, out int EmbeddingDimensions) -> void
 PrismRag.Knowledge.Contracts.DatasetCreated.EmbeddingDimensions.get -> int
 PrismRag.Knowledge.Contracts.DatasetCreated.EmbeddingDimensions.init -> void
 PrismRag.Knowledge.Contracts.DatasetCreated.EmbeddingModel.get -> string!
 PrismRag.Knowledge.Contracts.DatasetCreated.EmbeddingModel.init -> void
 PrismRag.Knowledge.Contracts.DatasetCreated.Equals(PrismRag.Knowledge.Contracts.DatasetCreated? other) -> bool
-PrismRag.Knowledge.Contracts.DatasetCreated.OwnerUserId.get -> PrismRag.SharedKernel.Ids.UserId
-PrismRag.Knowledge.Contracts.DatasetCreated.OwnerUserId.init -> void
 PrismRag.Knowledge.Contracts.DatasetCreated.TenantId.get -> PrismRag.SharedKernel.Ids.TenantId
 PrismRag.Knowledge.Contracts.DatasetCreated.TenantId.init -> void
 PrismRag.Knowledge.Contracts.DatasetDeleted
@@ -219,8 +215,6 @@ PrismRag.Knowledge.Contracts.DatasetDto
 PrismRag.Knowledge.Contracts.DatasetDto.<Clone>$() -> PrismRag.Knowledge.Contracts.DatasetDto!
 PrismRag.Knowledge.Contracts.DatasetDto.CreatedAt.get -> System.DateTimeOffset
 PrismRag.Knowledge.Contracts.DatasetDto.CreatedAt.init -> void
-PrismRag.Knowledge.Contracts.DatasetDto.DatasetDto(PrismRag.SharedKernel.Ids.DatasetId Id, string! Name, string? Description, string! Language, string! SharingScope, PrismRag.SharedKernel.Ids.UserId OwnerUserId, string! EmbeddingModel, int EmbeddingDimensions, int Priority, PrismRag.Knowledge.Contracts.ParsingMode! ParsingMode, PrismRag.Knowledge.Contracts.DatasetStats! Stats, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
-PrismRag.Knowledge.Contracts.DatasetDto.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Id, out string! Name, out string? Description, out string! Language, out string! SharingScope, out PrismRag.SharedKernel.Ids.UserId OwnerUserId, out string! EmbeddingModel, out int EmbeddingDimensions, out int Priority, out PrismRag.Knowledge.Contracts.ParsingMode! ParsingMode, out PrismRag.Knowledge.Contracts.DatasetStats! Stats, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
 PrismRag.Knowledge.Contracts.DatasetDto.Description.get -> string?
 PrismRag.Knowledge.Contracts.DatasetDto.Description.init -> void
 PrismRag.Knowledge.Contracts.DatasetDto.EmbeddingDimensions.get -> int
@@ -236,8 +230,6 @@ PrismRag.Knowledge.Contracts.DatasetDto.Language.get -> string!
 PrismRag.Knowledge.Contracts.DatasetDto.Language.init -> void
 PrismRag.Knowledge.Contracts.DatasetDto.Name.get -> string!
 PrismRag.Knowledge.Contracts.DatasetDto.Name.init -> void
-PrismRag.Knowledge.Contracts.DatasetDto.OwnerUserId.get -> PrismRag.SharedKernel.Ids.UserId
-PrismRag.Knowledge.Contracts.DatasetDto.OwnerUserId.init -> void
 PrismRag.Knowledge.Contracts.DatasetDto.ParsingMode.get -> PrismRag.Knowledge.Contracts.ParsingMode!
 PrismRag.Knowledge.Contracts.DatasetDto.ParsingMode.init -> void
 PrismRag.Knowledge.Contracts.DatasetDto.Priority.get -> int
@@ -357,8 +349,6 @@ PrismRag.Knowledge.Contracts.DocumentDto.CreatedAt.get -> System.DateTimeOffset
 PrismRag.Knowledge.Contracts.DocumentDto.CreatedAt.init -> void
 PrismRag.Knowledge.Contracts.DocumentDto.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
 PrismRag.Knowledge.Contracts.DocumentDto.DatasetId.init -> void
-PrismRag.Knowledge.Contracts.DocumentDto.Deconstruct(out PrismRag.SharedKernel.Ids.DocumentId Id, out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out string! Name, out string! MediaType, out long SizeBytes, out string! Status, out bool Enabled, out int ActiveGeneration, out PrismRag.Knowledge.Contracts.DocumentStats! Stats, out PrismRag.SharedKernel.Ids.UserId UploadedBy, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt, out PrismRag.Knowledge.Contracts.ParserSettings? Overrides, out System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>? Metadata, out PrismRag.Knowledge.Contracts.DocumentAccessDto? Access) -> void
-PrismRag.Knowledge.Contracts.DocumentDto.DocumentDto(PrismRag.SharedKernel.Ids.DocumentId Id, PrismRag.SharedKernel.Ids.DatasetId DatasetId, string! Name, string! MediaType, long SizeBytes, string! Status, bool Enabled, int ActiveGeneration, PrismRag.Knowledge.Contracts.DocumentStats! Stats, PrismRag.SharedKernel.Ids.UserId UploadedBy, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt, PrismRag.Knowledge.Contracts.ParserSettings? Overrides = null, System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>? Metadata = null, PrismRag.Knowledge.Contracts.DocumentAccessDto? Access = null) -> void
 PrismRag.Knowledge.Contracts.DocumentDto.Enabled.get -> bool
 PrismRag.Knowledge.Contracts.DocumentDto.Enabled.init -> void
 PrismRag.Knowledge.Contracts.DocumentDto.Equals(PrismRag.Knowledge.Contracts.DocumentDto? other) -> bool
@@ -380,7 +370,6 @@ PrismRag.Knowledge.Contracts.DocumentDto.Status.get -> string!
 PrismRag.Knowledge.Contracts.DocumentDto.Status.init -> void
 PrismRag.Knowledge.Contracts.DocumentDto.UpdatedAt.get -> System.DateTimeOffset
 PrismRag.Knowledge.Contracts.DocumentDto.UpdatedAt.init -> void
-PrismRag.Knowledge.Contracts.DocumentDto.UploadedBy.get -> PrismRag.SharedKernel.Ids.UserId
 PrismRag.Knowledge.Contracts.DocumentDto.UploadedBy.init -> void
 PrismRag.Knowledge.Contracts.DocumentErrorCodes
 PrismRag.Knowledge.Contracts.DocumentIndexContext
@@ -975,7 +964,6 @@ PrismRag.Knowledge.Contracts.ParsingMode.Template.get -> string!
 PrismRag.Knowledge.Contracts.ParsingMode.Template.init -> void
 PrismRag.Knowledge.Contracts.QuarantinedUploadDto
 PrismRag.Knowledge.Contracts.QuarantinedUploadDto.<Clone>$() -> PrismRag.Knowledge.Contracts.QuarantinedUploadDto!
-PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Deconstruct(out System.Guid Id, out string! FileName, out string! MediaType, out string! Sha256, out long SizeBytes, out string! Threat, out string? Scanner, out string! Source, out PrismRag.SharedKernel.Ids.UserId? UploadedBy, out System.DateTimeOffset QuarantinedAt) -> void
 PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Equals(PrismRag.Knowledge.Contracts.QuarantinedUploadDto? other) -> bool
 PrismRag.Knowledge.Contracts.QuarantinedUploadDto.FileName.get -> string!
 PrismRag.Knowledge.Contracts.QuarantinedUploadDto.FileName.init -> void
@@ -985,7 +973,6 @@ PrismRag.Knowledge.Contracts.QuarantinedUploadDto.MediaType.get -> string!
 PrismRag.Knowledge.Contracts.QuarantinedUploadDto.MediaType.init -> void
 PrismRag.Knowledge.Contracts.QuarantinedUploadDto.QuarantinedAt.get -> System.DateTimeOffset
 PrismRag.Knowledge.Contracts.QuarantinedUploadDto.QuarantinedAt.init -> void
-PrismRag.Knowledge.Contracts.QuarantinedUploadDto.QuarantinedUploadDto(System.Guid Id, string! FileName, string! MediaType, string! Sha256, long SizeBytes, string! Threat, string? Scanner, string! Source, PrismRag.SharedKernel.Ids.UserId? UploadedBy, System.DateTimeOffset QuarantinedAt) -> void
 PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Scanner.get -> string?
 PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Scanner.init -> void
 PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Sha256.get -> string!
@@ -996,7 +983,6 @@ PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Source.get -> string!
 PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Source.init -> void
 PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Threat.get -> string!
 PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Threat.init -> void
-PrismRag.Knowledge.Contracts.QuarantinedUploadDto.UploadedBy.get -> PrismRag.SharedKernel.Ids.UserId?
 PrismRag.Knowledge.Contracts.QuarantinedUploadDto.UploadedBy.init -> void
 PrismRag.Knowledge.Contracts.RenameRequest
 PrismRag.Knowledge.Contracts.RenameRequest.<Clone>$() -> PrismRag.Knowledge.Contracts.RenameRequest!
@@ -1061,7 +1047,6 @@ PrismRag.Knowledge.Contracts.SearchableDataset.MetadataFields.get -> System.Coll
 PrismRag.Knowledge.Contracts.SearchableDataset.MetadataFields.init -> void
 PrismRag.Knowledge.Contracts.SearchableDataset.Name.get -> string!
 PrismRag.Knowledge.Contracts.SearchableDataset.Name.init -> void
-PrismRag.Knowledge.Contracts.SearchableDataset.Owner.get -> PrismRag.SharedKernel.Ids.UserId?
 PrismRag.Knowledge.Contracts.SearchableDataset.Owner.init -> void
 PrismRag.Knowledge.Contracts.SearchableDataset.Priority.get -> int
 PrismRag.Knowledge.Contracts.SearchableDataset.Priority.init -> void
@@ -1705,3 +1690,18 @@ static PrismRag.Knowledge.Contracts.UploadSessionDto.operator !=(PrismRag.Knowle
 static PrismRag.Knowledge.Contracts.UploadSessionDto.operator ==(PrismRag.Knowledge.Contracts.UploadSessionDto? left, PrismRag.Knowledge.Contracts.UploadSessionDto? right) -> bool
 static PrismRag.Knowledge.Contracts.VisionSettings.operator !=(PrismRag.Knowledge.Contracts.VisionSettings? left, PrismRag.Knowledge.Contracts.VisionSettings? right) -> bool
 static PrismRag.Knowledge.Contracts.VisionSettings.operator ==(PrismRag.Knowledge.Contracts.VisionSettings? left, PrismRag.Knowledge.Contracts.VisionSettings? right) -> bool
+PrismRag.Knowledge.Contracts.DatasetCreated.DatasetCreated(PrismRag.SharedKernel.Ids.DatasetId DatasetId, PrismRag.SharedKernel.Ids.TenantId TenantId, string! OwnerSubject, string! EmbeddingModel, int EmbeddingDimensions) -> void
+PrismRag.Knowledge.Contracts.DatasetCreated.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out PrismRag.SharedKernel.Ids.TenantId TenantId, out string! OwnerSubject, out string! EmbeddingModel, out int EmbeddingDimensions) -> void
+PrismRag.Knowledge.Contracts.DatasetCreated.OwnerSubject.get -> string!
+PrismRag.Knowledge.Contracts.DatasetCreated.OwnerSubject.init -> void
+PrismRag.Knowledge.Contracts.DatasetDto.DatasetDto(PrismRag.SharedKernel.Ids.DatasetId Id, string! Name, string? Description, string! Language, string! SharingScope, string! OwnerSubject, string! EmbeddingModel, int EmbeddingDimensions, int Priority, PrismRag.Knowledge.Contracts.ParsingMode! ParsingMode, PrismRag.Knowledge.Contracts.DatasetStats! Stats, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Knowledge.Contracts.DatasetDto.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Id, out string! Name, out string? Description, out string! Language, out string! SharingScope, out string! OwnerSubject, out string! EmbeddingModel, out int EmbeddingDimensions, out int Priority, out PrismRag.Knowledge.Contracts.ParsingMode! ParsingMode, out PrismRag.Knowledge.Contracts.DatasetStats! Stats, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Knowledge.Contracts.DatasetDto.OwnerSubject.get -> string!
+PrismRag.Knowledge.Contracts.DatasetDto.OwnerSubject.init -> void
+PrismRag.Knowledge.Contracts.DocumentDto.Deconstruct(out PrismRag.SharedKernel.Ids.DocumentId Id, out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out string! Name, out string! MediaType, out long SizeBytes, out string! Status, out bool Enabled, out int ActiveGeneration, out PrismRag.Knowledge.Contracts.DocumentStats! Stats, out string! UploadedBy, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt, out PrismRag.Knowledge.Contracts.ParserSettings? Overrides, out System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>? Metadata, out PrismRag.Knowledge.Contracts.DocumentAccessDto? Access) -> void
+PrismRag.Knowledge.Contracts.DocumentDto.DocumentDto(PrismRag.SharedKernel.Ids.DocumentId Id, PrismRag.SharedKernel.Ids.DatasetId DatasetId, string! Name, string! MediaType, long SizeBytes, string! Status, bool Enabled, int ActiveGeneration, PrismRag.Knowledge.Contracts.DocumentStats! Stats, string! UploadedBy, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt, PrismRag.Knowledge.Contracts.ParserSettings? Overrides = null, System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>? Metadata = null, PrismRag.Knowledge.Contracts.DocumentAccessDto? Access = null) -> void
+PrismRag.Knowledge.Contracts.DocumentDto.UploadedBy.get -> string!
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Deconstruct(out System.Guid Id, out string! FileName, out string! MediaType, out string! Sha256, out long SizeBytes, out string! Threat, out string? Scanner, out string! Source, out string? UploadedBy, out System.DateTimeOffset QuarantinedAt) -> void
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.QuarantinedUploadDto(System.Guid Id, string! FileName, string! MediaType, string! Sha256, long SizeBytes, string! Threat, string? Scanner, string! Source, string? UploadedBy, System.DateTimeOffset QuarantinedAt) -> void
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.UploadedBy.get -> string?
+PrismRag.Knowledge.Contracts.SearchableDataset.Owner.get -> string?

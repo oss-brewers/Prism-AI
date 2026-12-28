@@ -199,7 +199,7 @@ public sealed record DatasetStats(long Documents, long Chunks, long Tokens, long
 /// <param name="Description">What it holds.</param>
 /// <param name="Language">The primary language of its documents, such as <c>en</c>.</param>
 /// <param name="SharingScope">Who in the workspace sees it: <c>private</c> or <c>workspace</c>.</param>
-/// <param name="OwnerUserId">The user who created it.</param>
+/// <param name="OwnerSubject">The user who created it.</param>
 /// <param name="EmbeddingModel">Its embedding model, <c>model@instance@provider</c>.</param>
 /// <param name="EmbeddingDimensions">The dimensions of its vectors, captured when the model was chosen.</param>
 /// <param name="Priority">Its retrieval priority, 0 to 100 (FR-DS-005).</param>
@@ -213,7 +213,7 @@ public sealed record DatasetDto(
     string? Description,
     string Language,
     string SharingScope,
-    UserId OwnerUserId,
+    string OwnerSubject,
     string EmbeddingModel,
     int EmbeddingDimensions,
     int Priority,
@@ -279,10 +279,10 @@ public sealed record UpdateDatasetRequest(
 /// <summary>A dataset was created.</summary>
 /// <param name="DatasetId">The dataset.</param>
 /// <param name="TenantId">Its workspace.</param>
-/// <param name="OwnerUserId">Its owner.</param>
+/// <param name="OwnerSubject">Its owner.</param>
 /// <param name="EmbeddingModel">Its embedding model.</param>
 /// <param name="EmbeddingDimensions">The dimensions of its vectors.</param>
-public sealed record DatasetCreated(DatasetId DatasetId, TenantId TenantId, UserId OwnerUserId, string EmbeddingModel, int EmbeddingDimensions) : IIntegrationEventPayload
+public sealed record DatasetCreated(DatasetId DatasetId, TenantId TenantId, string OwnerSubject, string EmbeddingModel, int EmbeddingDimensions) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "knowledge.dataset_created";
@@ -383,7 +383,7 @@ public sealed record DocumentDto(
     bool Enabled,
     int ActiveGeneration,
     DocumentStats Stats,
-    UserId UploadedBy,
+    string UploadedBy,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     ParserSettings? Overrides = null,
@@ -475,7 +475,7 @@ public static class UploadErrorCodes
 /// <param name="Source">How it arrived: <c>upload</c>, <c>file</c>, <c>import</c> or <c>connector</c>.</param>
 /// <param name="UploadedBy">Who uploaded it, when a person did.</param>
 /// <param name="QuarantinedAt">When it was quarantined.</param>
-public sealed record QuarantinedUploadDto(Guid Id, string FileName, string MediaType, string Sha256, long SizeBytes, string Threat, string? Scanner, string Source, UserId? UploadedBy, DateTimeOffset QuarantinedAt);
+public sealed record QuarantinedUploadDto(Guid Id, string FileName, string MediaType, string Sha256, long SizeBytes, string Threat, string? Scanner, string Source, string? UploadedBy, DateTimeOffset QuarantinedAt);
 
 /// <summary>A resumable upload of one file to a dataset (design document 07, section 1.5).</summary>
 /// <param name="FileName">The file's name, which decides whether its type is allowed.</param>
@@ -797,7 +797,7 @@ public sealed record SearchableDataset(DatasetId Id, TenantId Workspace, string 
     public IReadOnlyList<MetadataFieldDefinition> MetadataFields { get; init; } = [];
 
     /// <summary>The dataset's owner, who reads every document of it whatever the documents' access lists say (FR-CON-011).</summary>
-    public UserId? Owner { get; init; }
+    public string? Owner { get; init; }
 }
 
 /// <summary>

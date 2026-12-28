@@ -57,7 +57,7 @@ internal sealed class DocumentReadAccess(KnowledgeDbContext context, IAccessPrin
 
     private async Task<bool> SeesWholeAsync(CallerAccess caller, DatasetId dataset, CancellationToken cancellationToken) =>
         caller.SeesEveryDocument
-        || (caller.User is { } user && await context.Datasets.AsNoTracking().AnyAsync(found => found.Id == dataset && found.OwnerUserId == user, cancellationToken).ConfigureAwait(false));
+        || (caller.User is { } user && await context.Datasets.AsNoTracking().AnyAsync(found => found.Id == dataset && found.OwnerSubject == user, cancellationToken).ConfigureAwait(false));
 }
 
 /// <summary>
@@ -97,17 +97,20 @@ internal sealed class DocumentAccessWriter(KnowledgeDbContext context, PrismRag.
         return document.SetAccess(DocumentAcl.Map(principals, found), clock.GetUtcNow());
     }
 
-    // The tenant's directory resolves each source principal to an access principal; one that resolves to a user id or a
-    // group id is found, any other (the default directory returns what it is given) maps to no one.
+    // The tenant's directory resolves each source principal to an access principal; a user that resolves to another
+    // subject than the address asked about, or a group that resolves to a group id, is found; any other (the default
+    // directory returns what it is given) maps to no one.
     private async Task<DirectoryMatches> ResolveAsync(TenantId tenant, IReadOnlyList<string> emails, IReadOnlyList<string> groups, CancellationToken cancellationToken)
     {
-        var users = new Dictionary<string, UserId>(StringComparer.Ordinal);
+        var users = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var email in emails)
         {
-            var resolved = await directory.ResolveAsync(tenant, [SourcePrincipals.UserPrefix + email], cancellationToken).ConfigureAwait(false);
-            if (resolved.Select(principal => principal.StartsWith("user:", StringComparison.Ordinal) ? principal[5..] : principal).FirstOrDefault(value => UserId.TryParse(value, out _)) is { } user)
+            var asked = SourcePrincipals.UserPrefix + email;
+            var resolved = await directory.ResolveAsync(tenant, [asked], cancellationToken).ConfigureAwait(false);
+            if (resolved.FirstOrDefault(principal => principal.StartsWith(SourcePrincipals.UserPrefix, StringComparison.Ordinal) && !string.Equals(principal, asked, StringComparison.Ordinal)) is { } user
+                && Subjects.IsValid(user[SourcePrincipals.UserPrefix.Length..]))
             {
-                users[email] = UserId.Parse(user);
+                users[email] = user[SourcePrincipals.UserPrefix.Length..];
             }
         }
 

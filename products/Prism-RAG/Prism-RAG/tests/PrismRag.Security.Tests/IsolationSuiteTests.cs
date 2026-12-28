@@ -888,7 +888,7 @@ internal static class SearchAppSeeds
             host,
             "INSERT INTO search_apps (id, tenant_id, owner_user_id, sharing_scope, name, dataset_ids, retrieval, temperature, features, is_public, created_at, updated_at) "
             + "VALUES (@id, @workspace, @owner, 1, @secret, '[]'::jsonb, '{}'::jsonb, 0.2, '{}'::jsonb, false, now(), now())",
-            ("id", id), ("workspace", workspace.Value), ("owner", owner.User.Value), ("secret", name));
+            ("id", id), ("workspace", workspace.Value), ("owner", owner.User), ("secret", name));
         return (id, name);
     }
 }
@@ -902,9 +902,9 @@ internal static class MemorySeeds
         var name = $"memory-{IdFactory.System.NewGuid():N}";
         await RunSeeds.ExecuteAsync(
             host,
-            "INSERT INTO memories (id, tenant_id, owner_user_id, sharing_scope, name, embedding_model, embedding_dimensions, types, size_limit_bytes, size_bytes, forgetting_policy, extraction, isolation, last_seq, locked, created_at, updated_at) "
+            "INSERT INTO memories (id, tenant_id, owner_subject, sharing_scope, name, embedding_model, embedding_dimensions, types, size_limit_bytes, size_bytes, forgetting_policy, extraction, isolation, last_seq, locked, created_at, updated_at) "
             + "VALUES (@id, @workspace, @owner, 1, @secret, 'embed@main@scripted', 8, ARRAY['raw','semantic'], 5242880, 0, 'fifo', '{}'::jsonb, 'shared', 0, false, now(), now())",
-            ("id", id), ("workspace", workspace.Value), ("owner", owner.User.Value), ("secret", name));
+            ("id", id), ("workspace", workspace.Value), ("owner", owner.User), ("secret", name));
         return (id, name);
     }
 }
@@ -1091,7 +1091,7 @@ internal static class ChannelSeeds
             host,
             "INSERT INTO channels (id, tenant_id, owner_id, plugin_id, name, target_kind, target_id, settings, enabled, group_mode, runtime, created_at, updated_at) "
             + "VALUES (@id, @workspace, @owner, 'fake', @secret, 'assistant', 'ast_x', '{}'::jsonb, false, 'mention', '{\"state\":\"idle\",\"updatedAt\":\"2026-12-04T00:00:00Z\"}'::jsonb, now(), now())",
-            ("id", id), ("workspace", workspace.Value), ("owner", owner.User.Value), ("secret", name));
+            ("id", id), ("workspace", workspace.Value), ("owner", owner.User), ("secret", name));
         return (id, name);
     }
 }
@@ -1276,7 +1276,7 @@ internal sealed class WebhookSubscriptionSeeder : IIsolationSeeder
             host,
             "INSERT INTO webhook_subscriptions (id, tenant_id, name, url, events, secret_ref, enabled, created_by, created_at, updated_at) "
             + "VALUES (@id, @workspace, @secret, 'https://receiver.example/hook', ARRAY['document.parsed'], 'seeded', false, @owner, now(), now())",
-            ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("secret", secret), ("owner", owner.User.Value));
+            ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("secret", secret), ("owner", owner.User));
         return new IsolationSeed(secret);
     }
 }
@@ -1295,7 +1295,7 @@ internal sealed class WebhookDeliverySeeder : IIsolationSeeder
             + "VALUES (gen_random_uuid(), @workspace, 'Seeded', 'https://receiver.example/hook', ARRAY['document.parsed'], 'seeded', false, @owner, now(), now()) RETURNING id) "
             + "INSERT INTO webhook_deliveries (id, tenant_id, subscription_id, event_id, event_type, body, status, attempts, created_at, retry_until) "
             + "SELECT gen_random_uuid(), @workspace, id, @secret, 'document.parsed', '{}'::jsonb, 'failed', 1, now(), now() FROM made",
-            ("workspace", workspace.Value), ("secret", secret), ("owner", owner.User.Value));
+            ("workspace", workspace.Value), ("secret", secret), ("owner", owner.User));
         return new IsolationSeed(secret);
     }
 }
@@ -1347,7 +1347,7 @@ internal sealed class QuarantinedUploadSeeder : IIsolationSeeder
             host,
             "INSERT INTO quarantined_uploads (id, tenant_id, file_name, media_type, sha256, size_bytes, threat, scanner, source, uploaded_by, storage_key, quarantined_at) "
             + "VALUES (@id, @workspace, @secret, 'application/pdf', repeat('a', 64), 1, 'Seeded.Threat', 'seeded', 'upload', @owner, 'ws/seeded/quarantine/seeded', now())",
-            ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("secret", secret), ("owner", owner.User.Value));
+            ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("secret", secret), ("owner", owner.User));
         return new IsolationSeed(secret);
     }
 }

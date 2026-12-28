@@ -12,36 +12,36 @@ namespace PrismRag.Access.Application;
 /// <summary>The grants a user holds, directly or through a group their token names.</summary>
 internal interface IGrantLookup
 {
-    /// <summary>The highest role the user holds on the resource by a grant, or null when no grant names them or a group of theirs.</summary>
-    Task<WorkspaceRole?> RoleOnAsync(UserId user, IReadOnlyCollection<Guid> groups, TenantId workspace, ResourceKey resource, CancellationToken cancellationToken);
+    /// <summary>The highest role the subject holds on the resource by a grant, or null when no grant names them or a group of theirs.</summary>
+    Task<WorkspaceRole?> RoleOnAsync(string user, IReadOnlyCollection<string> groups, TenantId workspace, ResourceKey resource, CancellationToken cancellationToken);
 
-    /// <summary>The ids of the resources of a kind on which the user holds a grant.</summary>
-    Task<IReadOnlyCollection<string>> GrantedIdsAsync(UserId user, IReadOnlyCollection<Guid> groups, TenantId workspace, string kind, CancellationToken cancellationToken);
+    /// <summary>The ids of the resources of a kind on which the subject holds a grant.</summary>
+    Task<IReadOnlyCollection<string>> GrantedIdsAsync(string user, IReadOnlyCollection<string> groups, TenantId workspace, string kind, CancellationToken cancellationToken);
 }
 
 /// <summary>The grants of the module's table, read in the tenant scope of the request; what one request reads is kept for it.</summary>
 internal sealed class GrantLookup(AccessDbContext context) : IGrantLookup
 {
-    private readonly Dictionary<(UserId, TenantId), List<(string Kind, string Id, WorkspaceRole Role)>> _read = [];
+    private readonly Dictionary<(string, TenantId), List<(string Kind, string Id, WorkspaceRole Role)>> _read = [];
 
-    public async Task<WorkspaceRole?> RoleOnAsync(UserId user, IReadOnlyCollection<Guid> groups, TenantId workspace, ResourceKey resource, CancellationToken cancellationToken)
+    public async Task<WorkspaceRole?> RoleOnAsync(string user, IReadOnlyCollection<string> groups, TenantId workspace, ResourceKey resource, CancellationToken cancellationToken)
     {
         var grants = await GrantsAsync(user, groups, workspace, cancellationToken).ConfigureAwait(false);
         var roles = grants.Where(grant => grant.Kind == resource.Kind && grant.Id == resource.Id).Select(grant => (WorkspaceRole?)grant.Role).ToList();
         return roles.Count == 0 ? null : roles.Max();
     }
 
-    public async Task<IReadOnlyCollection<string>> GrantedIdsAsync(UserId user, IReadOnlyCollection<Guid> groups, TenantId workspace, string kind, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyCollection<string>> GrantedIdsAsync(string user, IReadOnlyCollection<string> groups, TenantId workspace, string kind, CancellationToken cancellationToken) =>
         [.. (await GrantsAsync(user, groups, workspace, cancellationToken).ConfigureAwait(false)).Where(grant => grant.Kind == kind).Select(grant => grant.Id).Distinct(StringComparer.Ordinal)];
 
-    private async Task<List<(string Kind, string Id, WorkspaceRole Role)>> GrantsAsync(UserId user, IReadOnlyCollection<Guid> groups, TenantId workspace, CancellationToken cancellationToken)
+    private async Task<List<(string Kind, string Id, WorkspaceRole Role)>> GrantsAsync(string user, IReadOnlyCollection<string> groups, TenantId workspace, CancellationToken cancellationToken)
     {
         if (_read.TryGetValue((user, workspace), out var known))
         {
             return known;
         }
 
-        var id = user.Value;
+        var id = user;
         var groupIds = groups.ToList();
         var rows = await context.Grants.AsNoTracking()
             .Where(grant => grant.TenantId == workspace
@@ -76,8 +76,9 @@ internal static class Predicates
 
 /// <summary>
 /// The grants on one resource (L09, section 3; FR-ID-024): listing them, granting a role to a user or a group, and revoking.
-/// The identity provider owns users and groups, so a grant names them by id and Prism-RAG keeps no names; granting again
-/// to the same principal changes the role. The endpoints check the caller may change the resource's sharing first.
+/// The identity provider owns users and groups, so a grant names them as its tokens do, a subject or a group's name, and
+/// Prism-RAG keeps no names of its own; granting again to the same principal changes the role. The endpoints check the
+/// caller may change the resource's sharing first.
 /// </summary>
 internal sealed class ResourceGrantService(AccessDbContext context, IWorkspaceContext workspace, TimeProvider clock)
 {
@@ -88,40 +89,65 @@ internal sealed class ResourceGrantService(AccessDbContext context, IWorkspaceCo
         return [.. grants.Select(Dto)];
     }
 
-    public async Task<Result<ResourceGrantDto>> GrantAsync(ResourceKey resource, ResourceGrantRequest request, CancellationToken cancellationToken)
+    public Task<Result<ResourceGrantDto>> GrantAsync(ResourceKey resource, ResourceGrantRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        var kind = request.PrincipalKind?.Trim();
+        if (kind is not (GrantPrincipalKinds.User or GrantPrincipalKinds.Group))
+        {
+            return Task.FromResult<Result<ResourceGrantDto>>(new ValidationError("principalKind", "A grant names a 'user' or a 'group'."));
+        }
+
+        return PutAsync(resource, kind, request.PrincipalId, request.Role, "principalId", cancellationToken);
+    }
+
+    /// <summary>Grants a role to a principal written as <c>user:&lt;subject&gt;</c> or <c>group:&lt;group&gt;</c> (<c>PUT /grants</c>).</summary>
+    public Task<Result<ResourceGrantDto>> PutAsync(ResourceKey resource, string? principal, string? role, CancellationToken cancellationToken) =>
+        GrantPrincipal.TryParse(principal, out var kind, out var id)
+            ? PutAsync(resource, kind, id, role, "principal", cancellationToken)
+            : Task.FromResult<Result<ResourceGrantDto>>(new ValidationError("principal", "A grant names 'user:<subject>' or 'group:<group>'."));
+
+    public async Task<Result> RevokeAsync(ResourceKey resource, Guid grantId, CancellationToken cancellationToken)
+    {
+        var grant = await context.Grants.FirstOrDefaultAsync(found => found.Id == grantId && found.ResourceKind == resource.Kind && found.ResourceId == resource.Id, cancellationToken).ConfigureAwait(false);
+        return await RemoveAsync(grant, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Revokes the grant of a principal written as <c>user:&lt;subject&gt;</c> or <c>group:&lt;group&gt;</c> (<c>DELETE /grants</c>).</summary>
+    public async Task<Result> RevokeAsync(ResourceKey resource, string? principal, CancellationToken cancellationToken)
+    {
+        if (!GrantPrincipal.TryParse(principal, out var kind, out var id))
+        {
+            return new ValidationError("principal", "A grant names 'user:<subject>' or 'group:<group>'.");
+        }
+
+        var grant = await context.Grants.FirstOrDefaultAsync(found => found.ResourceKind == resource.Kind && found.ResourceId == resource.Id && found.PrincipalKind == kind && found.PrincipalId == id, cancellationToken).ConfigureAwait(false);
+        return await RemoveAsync(grant, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Result<ResourceGrantDto>> PutAsync(ResourceKey resource, string kind, string? principalId, string? roleName, string principalField, CancellationToken cancellationToken)
+    {
         if (workspace.Current is not { } current || workspace.User is not { } caller)
         {
             return Error.Unauthenticated(AccessErrorCodes.TenantMissing, "The credential names no tenant.");
         }
 
-        if (!WorkspaceRoles.TryParse(request.Role, out var role) || !GrantMatrix.Roles.Contains(role))
+        if (!GrantMatrix.TryParse(roleName, out var role))
         {
-            return new ValidationError("role", "The role of a grant is 'viewer', 'editor' or 'admin'.");
+            return new ValidationError("role", "The role of a grant is 'reader', 'editor' or 'owner' (or the older 'viewer', 'editor' or 'admin').");
         }
 
-        var kind = request.PrincipalKind?.Trim();
-        Guid principal;
-        switch (kind)
+        var principal = principalId?.Trim();
+        if (!Subjects.IsValid(principal))
         {
-            case GrantPrincipalKinds.User when TryUser(request.PrincipalId, out var user):
-                principal = user.Value;
-                break;
-            case GrantPrincipalKinds.Group when Guid.TryParse(request.PrincipalId, out var group) && group != Guid.Empty:
-                principal = group;
-                break;
-            case GrantPrincipalKinds.User or GrantPrincipalKinds.Group:
-                return new ValidationError("principalId", "A grant names the user's or the group's id.");
-            default:
-                return new ValidationError("principalKind", "A grant names a 'user' or a 'group'.");
+            return new ValidationError(principalField, $"A grant names the user's subject or the group's name, of 1 to {Subjects.MaximumLength} characters.");
         }
 
         var now = clock.GetUtcNow();
         var grant = await context.Grants.FirstOrDefaultAsync(found => found.ResourceKind == resource.Kind && found.ResourceId == resource.Id && found.PrincipalKind == kind && found.PrincipalId == principal, cancellationToken).ConfigureAwait(false);
         if (grant is null)
         {
-            grant = new Grant(IdFactory.System.NewGuid(), current, resource, kind, principal, role, caller, now);
+            grant = new Grant(IdFactory.System.NewGuid(), current, resource, kind, principal!, role, caller, now);
             context.Grants.Add(grant);
         }
         else
@@ -133,9 +159,8 @@ internal sealed class ResourceGrantService(AccessDbContext context, IWorkspaceCo
         return Dto(grant);
     }
 
-    public async Task<Result> RevokeAsync(ResourceKey resource, Guid grantId, CancellationToken cancellationToken)
+    private async Task<Result> RemoveAsync(Grant? grant, CancellationToken cancellationToken)
     {
-        var grant = await context.Grants.FirstOrDefaultAsync(found => found.Id == grantId && found.ResourceKind == resource.Kind && found.ResourceId == resource.Id, cancellationToken).ConfigureAwait(false);
         if (grant is null)
         {
             return Error.NotFound(AccessErrorCodes.NotFound, "The grant does not exist.");
@@ -146,28 +171,36 @@ internal sealed class ResourceGrantService(AccessDbContext context, IWorkspaceCo
         return Result.Success();
     }
 
-    private static bool TryUser(string? text, out UserId user)
-    {
-        if (UserId.TryParse(text, out user))
-        {
-            return true;
-        }
-
-        if (Guid.TryParse(text, out var plain) && plain != Guid.Empty)
-        {
-            user = new UserId(plain);
-            return true;
-        }
-
-        return false;
-    }
-
     private static ResourceGrantDto Dto(Grant grant) => new(
         grant.Id,
         grant.ResourceKind,
         grant.ResourceId,
         grant.PrincipalKind,
-        grant.PrincipalKind == GrantPrincipalKinds.User ? new UserId(grant.PrincipalId).ToString() : grant.PrincipalId.ToString(),
+        grant.PrincipalId,
         grant.Role.ToWireName(),
-        grant.CreatedAt);
+        grant.CreatedAt)
+    {
+        Principal = GrantPrincipal.Format(grant.PrincipalKind, grant.PrincipalId),
+    };
+}
+
+/// <summary>A grant's principal as L09 writes it: <c>user:&lt;subject&gt;</c> or <c>group:&lt;group&gt;</c>.</summary>
+internal static class GrantPrincipal
+{
+    public static bool TryParse(string? text, out string kind, out string id)
+    {
+        kind = id = string.Empty;
+        var value = text?.Trim();
+        var colon = value is null ? -1 : value.AsSpan().IndexOf(':');
+        if (colon <= 0)
+        {
+            return false;
+        }
+
+        kind = value![..colon];
+        id = value[(colon + 1)..];
+        return kind is GrantPrincipalKinds.User or GrantPrincipalKinds.Group && Subjects.IsValid(id);
+    }
+
+    public static string Format(string kind, string id) => $"{kind}:{id}";
 }

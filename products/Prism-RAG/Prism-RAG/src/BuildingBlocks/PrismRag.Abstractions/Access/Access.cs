@@ -59,8 +59,8 @@ public interface IKnowledgeContext
     /// <summary>The current tenant, or null outside any scope.</summary>
     TenantId? Current { get; }
 
-    /// <summary>The user the work is done for, or null for the platform's own work and for a principal that is not a user of the platform. Kept until C6.1, when owners become subjects.</summary>
-    UserId? User { get; }
+    /// <summary>The subject the work is done for, as the caller's credential names it, or null for Prism-RAG's own work: what owners and actors are recorded as (C6.2).</summary>
+    string? User { get; }
 
     /// <summary>The caller, or null outside any scope.</summary>
     KnowledgePrincipal? Principal { get; }
@@ -172,8 +172,8 @@ public enum Permission
 /// <summary>A resource that has an owner and a sharing scope, so that lists can be filtered by them.</summary>
 public interface IShareable
 {
-    /// <summary>The user who created the resource.</summary>
-    UserId OwnerUserId { get; }
+    /// <summary>The subject who created the resource, as their credential names it.</summary>
+    string OwnerSubject { get; }
 
     /// <summary>Who may see it.</summary>
     SharingScope SharingScope { get; }
@@ -186,24 +186,24 @@ public interface IShareable
 /// <param name="Workspace">The workspace the resource belongs to.</param>
 /// <param name="Kind">The kind of resource, such as <c>dataset</c>; <c>workspace</c> for the workspace itself.</param>
 /// <param name="Id">The resource's id.</param>
-/// <param name="Owner">The resource's owner; none for the workspace itself.</param>
+/// <param name="Owner">The subject who owns the resource; none for the workspace itself.</param>
 /// <param name="Scope">The resource's sharing scope; none for the workspace itself.</param>
-public sealed record ResourceRef(TenantId Workspace, string Kind, string Id, UserId? Owner = null, SharingScope? Scope = null)
+public sealed record ResourceRef(TenantId Workspace, string Kind, string Id, string? Owner = null, SharingScope? Scope = null)
 {
     /// <summary>The kind of the workspace itself.</summary>
     public const string WorkspaceKind = "workspace";
 
     /// <summary>The workspace itself, for the workspace-level actions.</summary>
-    public static ResourceRef ForWorkspace(TenantId workspace) => new(workspace, WorkspaceKind, workspace.Value.ToString());
+    public static ResourceRef ForWorkspace(TenantId workspace) => new(workspace, WorkspaceKind, workspace.Value);
 
     /// <summary>Whether it is the workspace itself rather than a resource in it.</summary>
     public bool IsWorkspace => Kind == WorkspaceKind;
 
     /// <summary>
-    /// The user who uploaded the resource, for a document: they keep read, update and delete on it after losing
+    /// The subject who uploaded the resource, for a document: they keep read, update and delete on it after losing
     /// access to its dataset or its workspace, and gain access to nothing else (FR-ID-022).
     /// </summary>
-    public UserId? Uploader { get; init; }
+    public string? Uploader { get; init; }
 
     /// <summary>
     /// The resource whose explicit grants decide for this one, when not itself: a document's dataset (FR-ID-024). None for

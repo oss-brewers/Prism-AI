@@ -3,8 +3,17 @@ namespace PrismRag.Abstractions.Access;
 /// <summary>The claims a credential of the platform carries.</summary>
 public static class PrismRagClaimTypes
 {
-    /// <summary>The user's id.</summary>
-    public const string UserId = "sub";
+    /// <summary>The caller's subject, as its credential names it: a token's subject, or for a key the subject that made it.</summary>
+    public const string Subject = "sub";
+
+    /// <summary>A tenant-wide permission the caller holds, in the suite form (<c>RagPermissions</c>); one claim per permission.</summary>
+    public const string Permission = "prismrag:permission";
+
+    /// <summary>The kind of principal the caller is, as <c>PrincipalKinds</c> writes it.</summary>
+    public const string PrincipalKind = "prismrag:principal_kind";
+
+    /// <summary>A group the caller's token names; one claim per group.</summary>
+    public const string Group = "prismrag:group";
 
     /// <summary>The workspace a credential is bound to, such as an API key's. A request with it acts in that workspace and no other.</summary>
     public const string Workspace = "prismrag:workspace";

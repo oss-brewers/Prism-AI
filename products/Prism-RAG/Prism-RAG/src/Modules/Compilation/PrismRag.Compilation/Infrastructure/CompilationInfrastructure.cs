@@ -168,8 +168,8 @@ internal sealed class TemplateGroupRefResolver(CompilationDbContext context) : I
         }
 
         var found = await context.Groups.Where(group => group.Id == id)
-            .Select(group => new { group.TenantId, group.OwnerUserId, group.SharingScope })
+            .Select(group => new { group.TenantId, group.OwnerSubject, group.SharingScope })
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return found is null ? null : new ResourceRef(found.TenantId, CompilationResources.TemplateGroup, id.ToString(), found.OwnerUserId, found.SharingScope);
+        return found is null ? null : new ResourceRef(found.TenantId, CompilationResources.TemplateGroup, id.ToString(), found.OwnerSubject, found.SharingScope);
     }
 }

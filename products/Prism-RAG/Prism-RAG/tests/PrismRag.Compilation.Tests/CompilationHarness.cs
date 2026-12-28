@@ -99,7 +99,7 @@ internal sealed class CompilationHarness : IAsyncDisposable
 
     public DatasetId Dataset { get; } = DatasetId.New();
 
-    public UserId Owner { get; } = UserId.New();
+    public string Owner { get; } = TestSubjects.New();
 
     /// <summary>The chat model the compilations are handed; none unless a test sets one.</summary>
     public ChatModels Models { get; } = new();

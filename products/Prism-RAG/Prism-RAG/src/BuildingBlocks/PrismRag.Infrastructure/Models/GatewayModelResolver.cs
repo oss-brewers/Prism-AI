@@ -81,7 +81,7 @@ public sealed partial class GatewayModelResolver(
             Use = new Gateway.ModelUse(use.Feature)
             {
                 Lane = use.Lane == ModelLane.Background ? Gateway.ModelLane.Background : Gateway.ModelLane.Interactive,
-                Tags = new Gateway.ModelCallTags { ResourceId = use.ResourceId, RunId = use.RunId, SessionId = use.SessionId, UserId = use.UserId ?? context.User?.ToString() },
+                Tags = new Gateway.ModelCallTags { ResourceId = use.ResourceId, RunId = use.RunId, SessionId = use.SessionId, UserId = use.UserId ?? context.User },
             },
             Requires = Requires(use.Requires),
             Deadline = use.Deadline,
