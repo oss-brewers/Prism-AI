@@ -517,3 +517,34 @@ internal sealed class AgentTokensRule() : CanvasRule("CNV-510", 5, FindingSeveri
 
     private static IEnumerable<CanvasNode> All(CanvasGraph graph) => graph.Nodes.SelectMany(n => n.Body is { } body ? [n, .. All(body)] : new[] { n });
 }
+
+/// <summary>CNV-511 (T9.5; L07, section 9): a warning on a design that an app of kind <c>api</c> serves and that can ask a person, by a node
+/// that waits for an answer or an approval, or a tool that always asks for one. A client of the OpenAI form cannot answer: the run parks, and
+/// its request is answered only through the run's routes. An approval the policy may ask for is not known to the design and is not reported.</summary>
+internal sealed class AskInApiRule() : CanvasRule("CNV-511", 5, FindingSeverity.Warning, clientSide: false)
+{
+    /// <summary>The node types that ask a person whatever their configuration.</summary>
+    private static readonly HashSet<string> Asking = new(StringComparer.Ordinal) { "await-response", "approval" };
+
+    public override void Check(RuleContext context)
+    {
+        if (context.Validation.Solution is not { ServedByApi: true })
+        {
+            return;
+        }
+
+        foreach (var located in context.Tree.All)
+        {
+            var node = located.Node;
+            if (Asking.Contains(node.Type))
+            {
+                context.Add(node.Id, located.Pointer, ("node", node.Name ?? node.Id));
+            }
+            else if (node.Config.ValueKind == JsonValueKind.Object && node.Config.TryGetProperty("approval", out var approval) && approval.ValueKind == JsonValueKind.String
+                && approval.GetString() == "always")
+            {
+                context.Add(node.Id, located.Pointer + "/config/approval", ("node", node.Name ?? node.Id));
+            }
+        }
+    }
+}

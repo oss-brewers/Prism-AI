@@ -54,6 +54,11 @@ public static class AppsServiceCollectionExtensions
         services.TryAddSingleton<Public.PublicLauncher>();
         services.TryAddSingleton<Public.PublicRoutes>();
         services.AddEndpointModule<Public.PublicEndpoints>();
+
+        // The OpenAI form (T9.5).
+        services.TryAddSingleton<OpenAi.OpenAiForm>();
+        services.TryAddSingleton<OpenAi.OpenAiRoutes>();
+        services.AddEndpointModule<OpenAi.OpenAiEndpoints>();
         return services;
     }
 

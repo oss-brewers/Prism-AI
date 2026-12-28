@@ -209,6 +209,10 @@
       "message": "This agent may use {{agentTokens}} tokens, more than the {{flowTokens}} the whole flow may use.",
       "fix": "Lower the agent's token limit, or raise the flow's."
     },
+    "CNV-511": {
+      "message": "{{node}} asks a person, and an API app serves this design: a program calling it cannot answer.",
+      "fix": "Take the question out of a design that an API app serves, or serve it with a chat app."
+    },
     "CNV-601": {
       "message": "The workspace's policy doesn't allow this model.",
       "fix": "Choose a model the policy allows, or ask an administrator."

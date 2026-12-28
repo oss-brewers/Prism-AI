@@ -178,6 +178,8 @@ public sealed class RuleTests
             c => c with { Stage = PublicationStage.Publish, Solution = Designs(null, new SolutionDesign("helper", CanvasKind.Agent), new SolutionDesign("done", CanvasKind.Agent) { Published = true }) }),
         ["CNV-510"] = new(Flow("[" + Begin + ",{\"id\":\"a\",\"type\":\"agent\",\"config\":{\"limits\":{\"maxTokens\":9000}}}]", Chain("begin", "a"), settings: """{"limits":{"maxTokens":5000}}"""),
             Flow("[" + Begin + ",{\"id\":\"a\",\"type\":\"agent\",\"config\":{\"limits\":{\"maxTokens\":4000}}}]", Chain("begin", "a"), settings: """{"limits":{"maxTokens":5000}}""")),
+        ["CNV-511"] = new(Agent("""{"id":"t","type":"tool","config":{"tool":"ls","approval":"always"}}""", Attach("t")), Agent("""{"id":"t","type":"tool","config":{"tool":"ls","approval":"policy"}}""", Attach("t")),
+            c => c with { Solution = new SolutionIndex { ServedByApi = true } }),
 
         // Pass 6
         ["CNV-601"] = new(Agent(string.Empty, "[]").Replace("\"default\"", "\"forbidden/gpt\"", StringComparison.Ordinal), Agent(string.Empty, "[]"), c => c with { Policy = new Judge() }),

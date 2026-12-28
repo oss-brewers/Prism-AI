@@ -49,3 +49,16 @@ address allow-list are the moved validator's), the event triggers (`EventTrigger
 principal. Deleted from `Received/`: `PrismRag.Agents/Application/Schedules.cs` and `Webhooks.cs`, `PrismRag.Agents/Domain/Schedules.cs` and
 `Webhooks.cs`. The moved replay cache in memory is replaced by the unique index of `webhook_calls`; the moved body schema check and the trusted
 proxies are not kept (the host's forwarded headers give the address). What stays waits for T9.5: the run and completion parts of the Agents module.
+
+## Adapted by T9.5 (2026-12-27)
+
+The OpenAI form is written in Studio's patterns in `OpenAi/` (`OpenAiRequests`, `OpenAiForm`, `OpenAiAnswer`, `ChatCompletionWriter`,
+`ResponsesWriter`, `MarkerRewriter`, `OpenAiEndpoints`), with the key's workspace found by the workspace middleware and the errors in OpenAI's
+object by `Prism.Studio.Infrastructure.Api.OpenAiErrors`. A completion and a response are a run of the app named `app/<slug>` through
+`IAppRunner`, answered from the run's Studio events, streamed and not. Adapted from `Received/OpenAICompat`: the chunk writer, the Responses
+writer, the marker rewriter and the request's reading. Deleted from `Received/`: `OpenAICompat` whole (the assistant and agent targets
+`assistant/{id}` and `agent/{id}` and their answer paths, `AgentCompletions`, the raw model target `model@instance@provider` and its tool-call
+pass-through, and `/embeddings`: models themselves are served by Prism Gateway's host, so a model that is not an app is `model_not_found`), and
+the completion part of the Agents module (`PrismRag.Agents/Application/Completions.cs`). What stays waits for its package: `Publishing` (T9.2),
+the search app (T10.6), the run, schedule and webhook parts of the Agents module (`Runs.cs`, `Schedules.cs`, `Webhooks.cs`, `Domain/`,
+`Endpoints/RunEndpoints.cs`; T9.4), and the agent runtime of `PrismRag.AI/Agents`, which Prism-Agents succeeds.

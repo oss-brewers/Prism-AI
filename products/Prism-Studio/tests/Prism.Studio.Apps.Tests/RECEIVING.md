@@ -29,3 +29,13 @@ the public routes in `PublicRouteTests` (a visitor's turn streamed and answered,
 alone, the limits of each visitor, the launcher), what a token opens in `EmbedIsolationTests`, and the embedded page's frame ancestors in the
 host's `EmbedPageTests`; an assistant's attachments in T9.1's `AttachmentTests` and `ChatRouteTests`; the feedback export is not kept. The
 helper the search app's tests took from it (`Publishing.Seen`) moved into `SearchAppComponentTests.cs`.
+
+## Adapted by T9.5 (2026-12-27)
+
+`Received/OpenAICompat` is deleted. Rewritten against the new code: `MarkerRewriterTests` and `ResponsesWriterTests` (over Studio's events), and
+`OpenAiRequestTests` (the request cases of `OpenAICompatTests` and the Responses input cases), with `ChatCompletionWriterTests` and
+`StatelessRunTests` beside them; the HTTP cases of `OpenAICompatTests`, the official client's among them, are `OpenAiFormTests`,
+`OpenAiPendingTests` and `OpenAiModelsTests` in the server's tests. Deleted with what they tested: the assistant cases of `OpenAICompatTests`
+(citations from the assistant's retrieval, `reference`, `conversation_id`, variables and sampling reaching the answer, the scope `chat:use`), and
+`RawModelTests` (the raw model target, its tool calls and `/embeddings`). Left for their packages: `PrismRag.Conversations.Tests/PublishingTests.cs`
+(T9.2), the search app's (T10.6) and `PrismRag.AI.Tests/Agents`.

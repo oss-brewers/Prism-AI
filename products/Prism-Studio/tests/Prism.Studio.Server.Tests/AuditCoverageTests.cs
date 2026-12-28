@@ -56,6 +56,8 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         [$"POST {Ws}/runs/{{run}}/resume"] = (null, "Prism-Agents records run.resume with the caller"),
         [$"POST {Ws}/runs/{{run}}/inputs/{{requestId}}"] = (null, "Prism-Agents records the answer with the person who gave it"),
         [$"POST {Ws}/apps/{{app}}/sessions/{{session}}/messages"] = (null, "a turn is a run, which Prism-Agents or Prism AI Workflow records with each of its steps; an answer is recorded with the person who gave it"),
+        ["POST /openai/v1/chat/completions"] = (null, "a completion of the OpenAI form is a run of the app, which Prism-Agents or Prism AI Workflow records with each of its steps"),
+        ["POST /openai/v1/responses"] = (null, "a response of the OpenAI form is a run of the app, which Prism-Agents or Prism AI Workflow records with each of its steps"),
         [$"POST {Ws}/apps/{{app}}/sessions/{{session:guid}}:cancel"] = (null, "Prism-Agents records run.cancel with the caller"),
         [$"POST {Ws}/apps/{{app}}/sessions/{{session:guid}}/feedback"] = (null, "a person's rating of an answer in their own conversation, kept on the message"),
         [$"PATCH {Ws}/apps/{{app}}/sessions/{{session:guid}}"] = (null, "a person's own conversation: its title and whether it is pinned"),

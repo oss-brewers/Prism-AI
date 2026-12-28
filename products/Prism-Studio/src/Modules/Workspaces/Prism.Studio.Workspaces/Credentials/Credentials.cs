@@ -203,6 +203,22 @@ public sealed class CredentialStore(StudioDataSource source, TimeProvider time)
         return new EmbedCaller(new Principal(workspace, "embed:" + parsed.Prefix, PrincipalKind.Service), app, origins);
     }
 
+    /// <summary>The workspace of a presented API key, for a route whose address names none (the OpenAI form, T9.5): found by the key's lookup
+    /// prefix, which is unique across workspaces; null for anything that is not a live key's. The key is not checked here: the caller resolves
+    /// it in the workspace found, as every route does.</summary>
+    public async ValueTask<WorkspaceId?> WorkspaceOfKeyAsync(string presented, CancellationToken ct)
+    {
+        if (CredentialFormat.Parse(presented) is not { Kind: CredentialFormat.ApiKey } parsed)
+        {
+            return null;
+        }
+
+        await using var tx = await source.BeginAsync(ct);
+        await using var read = tx.Command("SELECT prism_studio.api_key_workspace(@p)");
+        read.Parameters.AddWithValue("p", parsed.Prefix);
+        return await read.ExecuteScalarAsync(ct) is string workspace && WorkspaceId.TryParse(workspace, out var found) ? found : null;
+    }
+
     /// <summary>Makes an API key; its value is in the result and nowhere else.</summary>
     public async ValueTask<MadeCredential<ApiKeyView>> CreateKeyAsync(WorkspaceId workspace, string name, IReadOnlyList<string> permissions, IReadOnlyList<Guid> apps,
         DateTimeOffset? expiresAt, string createdBy, CancellationToken ct)

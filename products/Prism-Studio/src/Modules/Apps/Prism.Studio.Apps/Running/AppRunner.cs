@@ -64,7 +64,16 @@ public sealed record AppInput(string Text)
     /// <summary>The chat's attachments the turn names (T9.1): each the caller's, for the app, and unbound or of this session. They are bound to the
     /// session and handed to the run as files.</summary>
     public IReadOnlyList<Guid> Attachments { get; init; } = [];
+
+    /// <summary>The turns before this one, oldest first, for a run with no session (the OpenAI form, T9.5): each a <c>user</c> or <c>assistant</c>
+    /// message.</summary>
+    public IReadOnlyList<AppTurn> History { get; init; } = [];
 }
+
+/// <summary>A turn of a conversation the caller keeps itself.</summary>
+/// <param name="Role"><c>user</c> or <c>assistant</c>.</param>
+/// <param name="Text">What was said.</param>
+public sealed record AppTurn(string Role, string Text);
 
 /// <summary>A request to run an app (L07, section 1).</summary>
 public sealed record AppRunRequest(AppRef App, Caller Caller, AppInput Input)
@@ -89,6 +98,10 @@ public sealed record AppRunRequest(AppRef App, Caller Caller, AppInput Input)
 
     /// <summary>The caller's key for a repeated request: a seen key returns the run it started.</summary>
     public string? IdempotencyKey { get; init; }
+
+    /// <summary>A run with no session (L07, section 9): none is created, the input's history is the conversation, and no transcript is written.
+    /// Ignored when <see cref="Session"/> names one.</summary>
+    public bool Stateless { get; init; }
 }
 
 /// <summary>A started run: its identifier, its session and its component; a repeated request is marked.</summary>
@@ -207,6 +220,10 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         }
 
         measure.Kind = AppKinds.Name(app.Kind);
+        if (AppKinds.Reserved(app.Kind))
+        {
+            return StudioErrors.Create(StudioErrors.PlaneUnsupported, $"The app '{app.Slug}' is of the kind {measure.Kind}, which version 1.0 does not build.");
+        }
 
         // 4, in part: only a builder names a version. The live version is read here, once: the link records it, so that a run in progress
         // finishes on the version it started with whatever is made live meanwhile (T9.3).
@@ -264,9 +281,10 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             }
         }
 
-        // 5. The session: continued, or made for this conversation.
+        // 5. The session: continued, or made for this conversation; for a run with no session, one that is never stored (T9.5).
         Session session;
         Session? created = null;
+        var stateless = request.Stateless && request.Session is null;
         if (request.Session is { } sessionId)
         {
             var found = await sessions.GetAsync(workspace, sessionId, ct);
@@ -282,7 +300,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         {
             // A new session is added in the link's transaction.
             session = new Session(Guid.CreateVersion7(time.GetUtcNow()), workspace, app.Id, PartyOf(request.Caller, principal.Value)) { CreatedAt = time.GetUtcNow() };
-            created = session;
+            created = stateless ? null : session;
         }
 
         // 5a. The turn's attachments (T9.1): bound to this session, so that no other session can hand them to a run.
@@ -307,7 +325,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             DesignVersion = designVersion,
             Version = number,
             Artefact = new ArtefactRef(entry.Value.Kind, entry.Value.Name, entry.Value.Version),
-            Session = session.Id,
+            Session = stateless ? null : session.Id,
             Mode = request.Mode,
             Trigger = request.Trigger,
             StartedByKind = principal.Value.Kind.ToString().ToLowerInvariant(),
@@ -315,7 +333,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             StartedAt = time.GetUtcNow(),
         };
         var userMessage = new Message(Guid.CreateVersion7(time.GetUtcNow()), session.Id, "user", request.Input.Text) { Attachments = [.. files.Select(f => f.AsMessage())] };
-        if (!await links.BeginAsync(link, userMessage, created, ct))
+        if (!await links.BeginAsync(link, stateless ? null : userMessage, created, ct))
         {
             await ForgetAsync(request, app, ct);
             return StudioErrors.Create(StudioErrors.SessionBusy, "The session is busy with another run.");
@@ -330,7 +348,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         StudioInstruments.AppOverhead.Record(time.GetElapsedTime(measure.Began).TotalSeconds, new KeyValuePair<string, object?>(StudioInstruments.AppKindAttribute, measure.Kind));
         if (component == RunComponent.Workflow)
         {
-            return await StartFlowAsync(request, app, entry.Value, run, session, principal.Value, files, ct);
+            return await StartFlowAsync(request, app, entry.Value, run, session, principal.Value, files, ct, stateless);
         }
 
         var componentSession = session.ComponentSession ?? ("ses_" + Guid.CreateVersion7(time.GetUtcNow()).ToString("N"));
@@ -339,7 +357,8 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         {
             started = await agents.StartRunAsync(principal.Value, new AgentRunStart(entry.Value.Name, entry.Value.Version, run)
             {
-                Input = [await UserInputAsync(workspace, request.Input.Text, files, ct)],
+                Input = [.. request.Input.History.Select(t => new ChatMessage(t.Role == "assistant" ? ChatRole.Assistant : ChatRole.User, t.Text)),
+                    await UserInputAsync(workspace, request.Input.Text, files, ct)],
                 Session = componentSession,
                 IdempotencyKey = run.Value,
                 User = principal.Value.Kind == PrincipalKind.User ? principal.Value.Subject : null,
@@ -363,7 +382,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             return failure.Error;
         }
 
-        if (session.ComponentSession is null)
+        if (session.ComponentSession is null && !stateless)
         {
             await sessions.SetComponentSessionAsync(workspace, session.Id, started.Session, ct);
         }
@@ -371,16 +390,16 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         // Every run an app starts has one follower, which writes its turn whether or not anyone is connected (L07, section 5).
         if (following is not null)
         {
-            await following.EnqueueAsync(new Following.FollowedRun(workspace, run, app.Id, session.Id), ct);
+            await following.EnqueueAsync(new Following.FollowedRun(workspace, run, app.Id, stateless ? null : session.Id), ct);
         }
 
-        return new StartedRun(run, session.Id, RunComponent.Agents) { Principal = principal.Value };
+        return new StartedRun(run, stateless ? null : session.Id, RunComponent.Agents) { Principal = principal.Value };
     }
 
     // A flow's run (T7.6): an instance of the flow's artefact with the run's identifier as its key and the run's input as its context; the link
     // records the instance, and the follower writes the turn.
     private async Task<Result<StartedRun>> StartFlowAsync(AppRunRequest request, App app, AppEntry entry, RunId run, Session session, Principal principal,
-        IReadOnlyList<ChatAttachment> files, CancellationToken ct)
+        IReadOnlyList<ChatAttachment> files, CancellationToken ct, bool stateless = false)
     {
         var workspace = app.Workspace;
         FlowRunStarted started;
@@ -388,7 +407,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         {
             started = await runs!.StartAsync(principal, new FlowRunStart(entry.Name, entry.Version, run)
             {
-                Context = await FlowContextAsync(request, session, principal, ct, run, files),
+                Context = await FlowContextAsync(request, session, principal, ct, run, files, stateless),
                 CorrelationId = session.Id.ToString(),
                 Initiator = principal.Subject,
             }, ct);
@@ -404,23 +423,26 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         await links.SetComponentRefAsync(workspace, run, started.InstanceId, ct);
         if (following is not null)
         {
-            await following.EnqueueAsync(new Following.FollowedRun(workspace, run, app.Id, session.Id), ct);
+            await following.EnqueueAsync(new Following.FollowedRun(workspace, run, app.Id, stateless ? null : session.Id), ct);
         }
 
-        return new StartedRun(run, session.Id, RunComponent.Workflow) { Principal = principal };
+        return new StartedRun(run, stateless ? null : session.Id, RunComponent.Workflow) { Principal = principal };
     }
 
     /// <summary>The input of a flow's run (L07, section 1; the shape the node pack's Begin reads): the text, the form's fields, the session's
     /// conversation variables and its recent turns, and who asked.</summary>
     public async ValueTask<JsonElement> FlowContextAsync(AppRunRequest request, Session session, Principal principal, CancellationToken ct, RunId? run = null,
-        IReadOnlyList<ChatAttachment>? files = null)
+        IReadOnlyList<ChatAttachment>? files = null, bool stateless = false)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(principal);
-        var messages = await sessions.ReadMessagesAsync(session.Workspace, session.Id, ct);
-        // The earlier turns: the session's messages of runs other than this one, which has written its user's message already.
-        var history = messages.Where(m => m.Role is "user" or "assistant" && m.Run != null && m.Run != run).TakeLast(20).Select(m => new { role = m.Role, content = m.Text }).ToList();
+        // The earlier turns: the session's messages of runs other than this one, which has written its user's message already; with no session,
+        // the input's history.
+        var history = stateless
+            ? request.Input.History.TakeLast(20).Select(t => new { role = t.Role, content = t.Text }).ToList()
+            : (await sessions.ReadMessagesAsync(session.Workspace, session.Id, ct)).Where(m => m.Role is "user" or "assistant" && m.Run != null && m.Run != run).TakeLast(20)
+                .Select(m => new { role = m.Role, content = m.Text }).ToList();
         return JsonSerializer.SerializeToElement(new
         {
             query = request.Input.Text,
@@ -429,7 +451,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             conversationTurns = history.Count(m => m.role == "user"),
             variables = session.Variables,
             userId = principal.Kind == PrincipalKind.User ? principal.Subject : null,
-            session = session.Id,
+            session = stateless ? (Guid?)null : session.Id,
             files = (files ?? []).Select(f => new { id = f.Id, name = f.Name, mediaType = f.MediaType, sizeBytes = f.SizeBytes, blob = f.Hash }).ToList(),
 
             // A dry run (T11.1): the nodes with an effect give their declared result and execute nothing.

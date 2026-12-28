@@ -16,7 +16,7 @@ namespace Prism.Studio.Workspaces;
 /// <summary>The workspace of a request (L08, section 2): the path <c>/api/v1/workspaces/{workspace}/…</c> names it, never a header. A development
 /// key (T3.5, until T4.7) names its caller, whose workspace must be the path's. Otherwise, in single mode the principal is the implicit owner of
 /// the one workspace; in multi mode it is the person signed in, a member of the workspace (T4.2), whose session also carries the forgery token on a change. The scope is open for
-/// the rest of the request.</summary>
+/// the rest of the request. The OpenAI form's routes, under <c>/openai/v1</c>, take the workspace from their key (T9.5).</summary>
 public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenancyOptions tenancy, DevelopmentKeys keys, ILogger<WorkspaceRequestMiddleware> logger)
 {
     /// <summary>The prefix of the routes that belong to a workspace.</summary>
@@ -27,6 +27,12 @@ public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenan
     {
         ArgumentNullException.ThrowIfNull(context);
         var path = context.Request.Path.Value ?? string.Empty;
+        if (path.StartsWith(OpenAiErrors.BasePath + "/", StringComparison.Ordinal))
+        {
+            await OpenAiAsync(context);
+            return;
+        }
+
         if (!path.StartsWith(Prefix, StringComparison.Ordinal))
         {
             await next(context);
@@ -149,6 +155,70 @@ public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenan
         // The person's role gives the permissions in each component (PermissionMap); their directory groups go with them.
         var groups = await memberships.GroupsOfAsync(person, workspace, context.RequestAborted);
         using (WorkspaceContext.Begin(Members.SessionPrincipals.For(workspace, person) with { Groups = groups }, membership.Role))
+        {
+            await next(context);
+        }
+    }
+
+    /// <summary>The OpenAI form (T9.5; L07, section 9): <c>/openai/v1/…</c> with a key and no workspace in the address. An API key names its
+    /// workspace by its lookup prefix, and is then resolved there as on every route; a development key names its own. An embed token, a session
+    /// and no credential are refused. Every refusal is in OpenAI's error object.</summary>
+    private async Task OpenAiAsync(HttpContext context)
+    {
+        var refused = StudioErrors.Create(StudioErrors.AuthRequired, "Give an API key of the workspace as the bearer token.");
+        if (BearerOf(context.Request) is not { } bearer)
+        {
+            await OpenAiErrors.WriteAsync(context, refused);
+            return;
+        }
+
+        if (Infrastructure.Security.CredentialFormat.Parse(bearer) is { } parsed)
+        {
+            if (parsed.Kind != Infrastructure.Security.CredentialFormat.ApiKey
+                || context.RequestServices.GetService(typeof(Credentials.CredentialStore)) is not Credentials.CredentialStore store
+                || await store.WorkspaceOfKeyAsync(bearer, context.RequestAborted) is not { } workspace
+                || (tenancy.Mode == TenancyMode.Single && workspace != tenancy.SingleWorkspace))
+            {
+                await OpenAiErrors.WriteAsync(context, refused);
+                return;
+            }
+
+            var resolved = await store.ResolveAsync(workspace, bearer, null, context.RequestAborted);
+            if (resolved.IsFailure)
+            {
+                await OpenAiErrors.WriteAsync(context, resolved.Error!);
+                return;
+            }
+
+            Activity.Current?.SetTag(StudioTelemetry.TenantAttribute, workspace.Value);
+            using var logScope = logger.BeginScope(StudioTelemetry.LogScope(workspace.Value));
+            if (context.RequestServices.GetService(typeof(Infrastructure.Limits.IRateLimiter)) is Infrastructure.Limits.IRateLimiter limiter)
+            {
+                var decision = await limiter.TryAcquireAsync(Infrastructure.Limits.RateLimit.Key, resolved.Value.Principal.Subject[4..], context.RequestAborted);
+                if (!decision.Admitted)
+                {
+                    await OpenAiErrors.WriteAsync(context, decision.ToError("with this key"));
+                    return;
+                }
+            }
+
+            using (WorkspaceContext.Begin(resolved.Value.Principal, role: null, resolved.Value.Apps))
+            {
+                await next(context);
+            }
+
+            return;
+        }
+
+        if (keys.Find(bearer) is not { } caller || (tenancy.Mode == TenancyMode.Single && caller.Workspace != tenancy.SingleWorkspace))
+        {
+            await OpenAiErrors.WriteAsync(context, refused);
+            return;
+        }
+
+        Activity.Current?.SetTag(StudioTelemetry.TenantAttribute, caller.Workspace.Value);
+        using (logger.BeginScope(StudioTelemetry.LogScope(caller.Workspace.Value)))
+        using (WorkspaceContext.Begin(caller.Principal, caller.Role, caller.Apps))
         {
             await next(context);
         }

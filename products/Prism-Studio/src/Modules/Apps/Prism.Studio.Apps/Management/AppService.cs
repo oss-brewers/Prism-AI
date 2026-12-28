@@ -257,6 +257,11 @@ public sealed class AppService(StudioDataSource source, IWorkspaceContext contex
             return AppRecords.Field("kind", "kind is chat, api, schedule, webhook, channel or search.");
         }
 
+        if (AppKinds.Reserved(kind))
+        {
+            return AppRecords.Field("kind", "The Agent-to-Agent and AG-UI protocols are not built in version 1.0: the kinds a2a and agui are reserved.", "reserved");
+        }
+
         var access = AppAccess.Members;
         if (body.Access is not null && !AppRecords.TryParse(body.Access, out access))
         {

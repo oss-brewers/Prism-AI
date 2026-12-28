@@ -251,6 +251,7 @@ Pass 5 — Solution
 | CNV-508 | A secret named exists |
 | CNV-509 | At publication only: every design referred to has a published version, or is in the same release |
 | CNV-510 | A warning: an agent set up in a flow's node may use more tokens than the whole flow (L05, section 9) |
+| CNV-511 | A warning: an app of kind `api` serves the design, and a node of it asks a person (an answer, an approval, a tool that always asks), which a caller of the OpenAI form cannot answer (L07, section 9) |
 
 Pass 6 — Policy (L08, section 4, defines `EffectivePolicy`)
 

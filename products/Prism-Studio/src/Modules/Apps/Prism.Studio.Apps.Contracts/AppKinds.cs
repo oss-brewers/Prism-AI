@@ -20,6 +20,12 @@ public enum AppKind
 
     /// <summary>A search page: a context layer.</summary>
     Search,
+
+    /// <summary>Reserved for the Agent-to-Agent protocol, which version 1.0 does not build (T9.5): the schema takes it and the API refuses it.</summary>
+    A2a,
+
+    /// <summary>Reserved for the AG-UI protocol, which version 1.0 does not build (T9.5): the schema takes it and the API refuses it.</summary>
+    Agui,
 }
 
 /// <summary>Who may use an app (design 06, section 8).</summary>
@@ -118,6 +124,9 @@ public static class AppKinds
         AppKind.Search => design is DesignKind.Context,
         _ => false,
     };
+
+    /// <summary>Whether a kind is reserved for a protocol version 1.0 does not build: <c>a2a</c> and <c>agui</c> (T9.5).</summary>
+    public static bool Reserved(AppKind app) => app is AppKind.A2a or AppKind.Agui;
 
     /// <summary>The name a kind has in the store and on the wire.</summary>
     public static string Name<T>(T value)

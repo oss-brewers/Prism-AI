@@ -21,6 +21,15 @@ public sealed record FakeAgent(string Name, string Version)
 
     /// <summary>The question it asks first; null for none.</summary>
     public string? Question { get; init; }
+
+    /// <summary>The text it streams as transient deltas before it completes (T9.5); none by default.</summary>
+    public IReadOnlyList<string> Deltas { get; init; } = [];
+
+    /// <summary>The prompt tokens its run reports when it completes (T9.5); with <see cref="OutputTokens"/>, none when both are 0.</summary>
+    public long InputTokens { get; init; }
+
+    /// <summary>The completion tokens its run reports when it completes (T9.5).</summary>
+    public long OutputTokens { get; init; }
 }
 
 /// <summary>An agent plane in memory: tenants and their settings with versions, runs of the agents a test declares, their events in order,
@@ -203,7 +212,20 @@ public sealed class FakeAgentPlane(TimeProvider? time = null) : FakePlane, IAgen
 
     private void Complete(RunId id, FakeRun run)
     {
-        Emit(id, run, "run.completed", new { status = "completed", output = run.Agent.Output });
+        foreach (var delta in run.Agent.Deltas)
+        {
+            run.Events.Add(new ComponentEvent(null, "content.delta", _time.GetUtcNow(), Json(new { text = delta })) { Run = id });
+        }
+
+        if (run.Agent.InputTokens > 0 || run.Agent.OutputTokens > 0)
+        {
+            Emit(id, run, "run.completed", new { status = "completed", output = run.Agent.Output, usage = new { inputTokens = run.Agent.InputTokens, outputTokens = run.Agent.OutputTokens } });
+        }
+        else
+        {
+            Emit(id, run, "run.completed", new { status = "completed", output = run.Agent.Output });
+        }
+
         Status(run, "Completed");
     }
 
@@ -214,7 +236,7 @@ public sealed class FakeAgentPlane(TimeProvider? time = null) : FakePlane, IAgen
     }
 
     private void Emit(RunId id, FakeRun run, string type, object payload) =>
-        run.Events.Add(new ComponentEvent(run.Events.Count + 1, type, _time.GetUtcNow(), Json(payload)) { Run = id });
+        run.Events.Add(new ComponentEvent(run.Events.Count(e => e.Sequence is not null) + 1, type, _time.GetUtcNow(), Json(payload)) { Run = id });
 
     private FakeRun Require(Principal by, RunId run) => _runs.GetValueOrDefault((by.Workspace, run)) ?? throw NotFound("run");
 
@@ -225,7 +247,7 @@ public sealed class FakeAgentPlane(TimeProvider? time = null) : FakePlane, IAgen
         lock (Gate)
         {
             return ValueTask.FromResult(_runs.TryGetValue((by.Workspace, run), out var found)
-                ? new AgentRunInfo(run, found.Status, found.StatusAt, found.Events.Count)
+                ? new AgentRunInfo(run, found.Status, found.StatusAt, found.Events.Count(e => e.Sequence is not null))
                 {
                     Pending = [.. found.Pending],
                     Output = found.Status == "Completed" ? found.Agent.Output : null,
@@ -278,7 +300,9 @@ public sealed class FakeAgentPlane(TimeProvider? time = null) : FakePlane, IAgen
         List<ComponentEvent> events;
         lock (Gate)
         {
-            events = [.. Require(by, run).Events.Where(e => e.Sequence > afterSequence)];
+            // A transient delta is read with the events after the last sequenced one before it, as the component gives it once.
+            var all = Require(by, run).Events;
+            events = [.. all.Where((e, i) => e.Sequence > afterSequence || (e.Sequence is null && (all.Take(i).LastOrDefault(p => p.Sequence is not null)?.Sequence ?? 0) >= afterSequence))];
         }
 
         foreach (var item in events)

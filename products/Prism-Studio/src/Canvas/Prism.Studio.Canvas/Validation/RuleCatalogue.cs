@@ -29,7 +29,7 @@ public static class RuleCatalogue
         new NeverRunsRule(), new SomePathsRule(), new EnclosingRule(), new SelfRule(), new InsideOtherRule(), new OtherBranchRule(), new AbsentPathRule(),
         new SecretUseRule(), new ParseRule(), new DeclaredRule(), new ScopeProviderRule(),
         new DesignRefRule(), new DesignCycleRule(), new CatalogueRefRule(), new ItemVersionRule(), new ModelNamesRule(), new ToolCredentialRule(),
-        new SkillScriptsRule(), new SecretExistsRule(), new PublishedRule(), new AgentTokensRule(),
+        new SkillScriptsRule(), new SecretExistsRule(), new PublishedRule(), new AgentTokensRule(), new AskInApiRule(),
         new ModelPolicyRule(), new ToolPolicyRule(), new McpPolicyRule(), new SandboxPolicyRule(), new LimitsPolicyRule(), new RequiredGuardrailRule(),
         new ContextPolicyRule(), new HostPolicyRule(),
     ];

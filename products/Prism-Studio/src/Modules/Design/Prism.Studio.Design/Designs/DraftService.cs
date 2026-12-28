@@ -385,6 +385,7 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
         var index = new SolutionIndex
         {
             Current = design.Slug,
+            ServedByApi = await ServedByApiAsync(principal.Workspace, design.Id, ct),
             Designs = designs.ToDictionary(d => d.Slug, d => new SolutionDesign(d.Slug, d.Kind)
             {
                 Published = d.Latest is not null,
@@ -418,6 +419,15 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
             DefaultCredential = i.DefaultCredential,
         })],
     };
+
+    // Whether an app of kind api serves the design (CNV-511, T9.5).
+    private async Task<bool> ServedByApiAsync(WorkspaceId workspace, Guid design, CancellationToken ct)
+    {
+        await using var tx = await source.BeginForAsync(workspace, ct);
+        await using var read = tx.Command("SELECT EXISTS (SELECT 1 FROM prism_studio.apps WHERE design_id = @id AND kind = 'api')");
+        read.Parameters.AddWithValue("id", design);
+        return await read.ExecuteScalarAsync(ct) is true;
+    }
 
     private async Task<Dictionary<Guid, JsonNode>> DocumentsAsync(WorkspaceId workspace, Guid[] designs, CancellationToken ct)
     {

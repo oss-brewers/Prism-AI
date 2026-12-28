@@ -105,6 +105,10 @@ public sealed record SolutionIndex
 
     /// <summary>The designs published with this one, in one release (<c>CNV-509</c>).</summary>
     public IReadOnlySet<string> Release { get; init; } = FrozenSet<string>.Empty;
+
+    /// <summary>True when an app of kind <c>api</c> serves the design being validated, whose callers cannot answer a person's question
+    /// (<c>CNV-511</c>).</summary>
+    public bool ServedByApi { get; init; }
 }
 
 /// <summary>An item of the workspace's catalogue, as passes 5 and 6 see it.</summary>
