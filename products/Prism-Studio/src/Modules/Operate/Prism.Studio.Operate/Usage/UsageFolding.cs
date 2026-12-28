@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 using Prism.Studio.Apps;
 using Prism.Studio.Kernel;
 using Prism.Studio.Planes;
@@ -102,7 +103,9 @@ public static class UsageDimensions
 /// had no price, which is never shown as zero; <see cref="PricedCost"/> is what the calls that had one cost.</summary>
 public record UsageFigures
 {
-    /// <summary>The cost, when every call had a price; null otherwise.</summary>
+    /// <summary>The cost, when every call had a price; null otherwise. Written even when null, so that an unknown cost reads as <c>null</c>
+    /// and not as a missing field (the host leaves out other null fields).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? Cost { get; init; }
 
     /// <summary>The cost of the calls that had a price, which leaves out those that did not; null when none had one.</summary>

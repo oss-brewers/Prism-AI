@@ -9,9 +9,10 @@ ALTER TABLE prism_studio.workspace_retention
     ADD COLUMN webhook_calls_days integer CHECK (webhook_calls_days IS NULL OR webhook_calls_days > 0),
     ADD COLUMN versions_days integer CHECK (versions_days IS NULL OR versions_days > 0);
 
--- Drops the monthly partitions of a table whose whole month ends on or before a date; the number dropped.
+-- Drops the monthly partitions of a table whose whole month ends on or before a date; the number dropped. It runs as the schema's owner, as
+-- create_month_partitions does, because only a table's owner may drop it and the application role owns none.
 CREATE FUNCTION prism_studio.drop_month_partitions(parent text, before date) RETURNS integer
-    LANGUAGE plpgsql AS $$
+    LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, prism_studio AS $$
 DECLARE
     child record;
     month date;
