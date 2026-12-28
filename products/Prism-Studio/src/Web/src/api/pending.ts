@@ -515,13 +515,6 @@ type Write<P, B, R, Status extends number = 200> = {
   responses: { [S in Status]: { headers: Headers; content: Json<R> } } & Failure;
 };
 
-/** A GET that answers an event stream (L09, section 5). */
-type Events<P> = {
-  parameters: P;
-  requestBody?: never;
-  responses: { 200: { headers: Headers; content: { 'text/event-stream': string } } } & Failure;
-};
-
 type Ws = { workspace: string };
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
@@ -571,10 +564,6 @@ export interface pendingPaths {
   };
 
   // Apps and runs (design 08, section 2.4)
-  '/api/v1/workspaces/{workspace}/inbox/events': {
-    parameters: Params<Ws>;
-    get: Events<Params<Ws>>;
-  };
 
   // Operate (design 08, section 2.5)
   '/api/v1/workspaces/{workspace}/usage': {
@@ -631,7 +620,6 @@ export const pendingRoutes = [
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings/{binding}:check', servedBy: 'T10.1' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/inbox/events', servedBy: 'T11.2' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/usage', servedBy: 'T11.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/usage/sums', servedBy: 'T11.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets', servedBy: 'T11.5' },

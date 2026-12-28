@@ -69,9 +69,10 @@ public enum FollowOutcome
 /// failure, the session released and the link's final status and cost. Each row has an identifier made from the run and the event, so that a
 /// follower that is replaced writes each once.</summary>
 public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, TimeProvider time, Chat.IAfterTurn? afterTurn = null,
-    IEnumerable<IRunSignals>? signals = null)
+    IEnumerable<IRunSignals>? signals = null, IEnumerable<IInboxSignals>? inbox = null)
 {
     private readonly IReadOnlyList<IRunSignals> _signals = [.. signals ?? []];
+    private readonly IReadOnlyList<IInboxSignals> _inbox = [.. inbox ?? []];
 
     /// <summary>Writes what one event asks; true when the run has ended.</summary>
     public async ValueTask<bool> ApplyAsync(FollowedRun run, StudioEvent item, TurnState state, CancellationToken ct)
@@ -90,12 +91,22 @@ public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, T
                 return false;
             case "input.requested":
                 await NoticeAsync(run, item, Text(item.Data, "question") ?? "The agent asks a question.", ct);
+                await ArrivedAsync(run, item, ct);
                 return false;
             case "approval.requested":
                 await NoticeAsync(run, item, $"Waiting for approval{(Text(item.Data, "tool") is { } tool ? " of " + tool : string.Empty)}.", ct);
                 foreach (var signal in _signals)
                 {
                     await signal.ApprovalWaitingAsync(run, item, ct);
+                }
+
+                await ArrivedAsync(run, item, ct);
+                return false;
+            case "approval.decided" or "input.received" when Text(item.Data, "requestId") is { } answered && _inbox.Count > 0:
+                var queue = (await links.GetAsync(run.Workspace, run.Run, ct))?.Component == RunComponent.Workflow ? InboxIds.Workflow : InboxIds.Agents;
+                foreach (var signal in _inbox)
+                {
+                    await signal.RemovedAsync(run.Workspace, run.Run, InboxIds.For(queue, run.Run, answered), ct);
                 }
 
                 return false;
@@ -128,6 +139,11 @@ public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, T
                     await signal.RunEndedAsync(run, item.Type["run.".Length..], item, ct);
                 }
 
+                foreach (var signal in _inbox)
+                {
+                    await signal.RemovedAsync(run.Workspace, run.Run, null, ct);
+                }
+
                 if (item.Type == "run.completed" && run.Session is { } ended && afterTurn is not null)
                 {
                     // The title after the first turn and the follow-up questions are the background lane's (T9.1).
@@ -148,6 +164,30 @@ public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, T
         if (run.Session is { } session)
         {
             await sessions.ReleaseAsync(run.Workspace, session, run.Run, ct);
+        }
+    }
+
+    // What waits for a person in a followed run, told to the inbox (T11.2): its identifier by the component that runs it, the people it names and
+    // a title without its content.
+    private async ValueTask ArrivedAsync(FollowedRun run, StudioEvent item, CancellationToken ct)
+    {
+        if (_inbox.Count == 0 || Text(item.Data, "requestId") is not { } request)
+        {
+            return;
+        }
+
+        var workflow = (await links.GetAsync(run.Workspace, run.Run, ct))?.Component == RunComponent.Workflow;
+        var arrival = new InboxArrival(run.Workspace, InboxIds.For(workflow ? InboxIds.Workflow : InboxIds.Agents, run.Run, request),
+            item.Type == "input.requested" ? "question" : workflow ? "stepApproval" : "toolApproval", run.Run)
+        {
+            Assignees = item.Data.TryGetProperty("assignees", out var named) && named.ValueKind == JsonValueKind.Array
+                ? [.. named.EnumerateArray().Where(a => a.ValueKind == JsonValueKind.String).Select(a => a.GetString()!)]
+                : [],
+            Title = Text(item.Data, "tool") ?? Text(item.Data, "nodeId"),
+        };
+        foreach (var signal in _inbox)
+        {
+            await signal.AddedAsync(arrival, ct);
         }
     }
 

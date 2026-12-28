@@ -18,6 +18,15 @@ public static class OperateServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<InboxService>();
         services.AddEndpointModule<InboxEndpoints>();
+
+        // T11.2: the inbox's streams, its notifications and their email.
+        services.TryAddSingleton<InboxEvents>();
+        services.TryAddSingleton<INotificationStore, PostgreSqlNotificationStore>();
+        services.TryAddSingleton<IInboxRecipients, PostgreSqlInboxRecipients>();
+        services.TryAddSingleton<Apps.IInboxSignals, InboxSignals>();
+        services.TryAddSingleton<NotificationService>();
+        services.AddEndpointModule<NotificationEndpoints>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService, InboxMailWorker>());
         services.TryAddSingleton<AuditExportStore>();
         services.TryAddSingleton<AuditTrailService>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IOperationSource, AuditExportOperations>());

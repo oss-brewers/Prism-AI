@@ -7,6 +7,8 @@
   "reset.body": "Establezca una nueva contraseña en los próximos {minutes} minutos abriendo este enlace: {link}\n\nSi no lo solicitó, no tiene que hacer nada; su contraseña no cambia.",
   "invitation.subject": "Le han invitado a {workspace}",
   "invitation.body": "Le han invitado a unirse al espacio de trabajo {workspace} como {role}. Acepte en los próximos {days} días abriendo este enlace: {link}",
+  "inbox.subject": "Pendiente para usted en {workspace}: {title}",
+  "inbox.body": "Algo en el espacio de trabajo {workspace} espera su decisión o su respuesta: {title}. Abra su bandeja de entrada para verlo: {link}\n\nPuede desactivar estos correos en su configuración de notificaciones.",
   "role.viewer": "lector",
   "role.builder": "creador",
   "role.admin": "administrador",

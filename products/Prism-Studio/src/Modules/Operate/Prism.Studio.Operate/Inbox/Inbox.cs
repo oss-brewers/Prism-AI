@@ -1,8 +1,11 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Prism.Studio.Apps;
+using Prism.Studio.Infrastructure.Audit;
 using Prism.Studio.Planes;
 using Prism.Studio.Telemetry;
 using Prism.Studio.Workspaces;
+using Prism.Studio.Workspaces.Policy;
 
 namespace Prism.Studio.Operate.Inbox;
 
@@ -44,10 +47,32 @@ public sealed record InboxItemView
 
     /// <summary>The policy that asks for it.</summary>
     public string? Policy { get; init; }
+
+    /// <summary>The app the run is of, by its slug (T11.2).</summary>
+    public string? App { get; init; }
+
+    /// <summary>The design run, by its slug (T11.2).</summary>
+    public string? Design { get; init; }
+
+    /// <summary>A short title of what is asked (T11.2).</summary>
+    public string? Title { get; init; }
+
+    /// <summary>How many must approve it (T11.2).</summary>
+    public int RequireApprovers { get; init; } = 1;
+
+    /// <summary>Who else may decide it (T11.2).</summary>
+    public IReadOnlyList<string> Others { get; init; } = [];
+
+    /// <summary>Whether it waits in the caller's own test run, which they answer whatever it names (T11.2).</summary>
+    public bool OwnTest { get; init; }
 }
 
-/// <summary>A page of the inbox.</summary>
-public sealed record InboxPage(IReadOnlyList<InboxItemView> Items);
+/// <summary>A page of the inbox, in one order across its queues, with the cursor of the next page (T11.2).</summary>
+public sealed record InboxPage(IReadOnlyList<InboxItemView> Items)
+{
+    /// <summary>The cursor of the next page; null on the last.</summary>
+    public string? NextCursor { get; init; }
+}
 
 /// <summary>The body of <c>POST /inbox/{id}/decision</c>.</summary>
 public sealed record DecisionBody
@@ -69,16 +94,26 @@ public sealed record InboxAnswerBody
     public JsonElement Values { get; init; }
 }
 
-/// <summary>The inbox (T3.5, T7.4): Prism-Agents' pending approvals and questions in the caller's workspace, through the agent plane; the approval
-/// steps of flows (<c>wf:</c>), through the run plane, with their question, details, assignees, policy and expiry; and Studio's own pending
-/// changes (<c>st:</c>). Each is decided or answered once, and only by one it is assigned to.</summary>
-public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace, TimeProvider? time = null, IRunPlane? runs = null)
+/// <summary>The inbox (T3.5, T7.4, T11.2): one list from three queues, merged by time and not copied: Prism-Agents' pending approvals and questions
+/// (<c>ag:</c>), through the agent plane; the approval steps and the questions of flows (<c>wf:</c>), through the run plane; and Studio's own
+/// pending changes (<c>st:</c>). Each item with what is asked, its run's app and design, the node, the policy that asked, who else may decide,
+/// how many must, and when and how it expires. Each is decided or answered once, by one it is assigned to (<see cref="InboxAssignments"/>), and
+/// leaves the open streams when it is.</summary>
+public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace, TimeProvider? time = null, IRunPlane? runs = null, IInboxRuns? facts = null,
+    IPolicyReader? policies = null, IInboxSignals? signals = null, IStudioAuditor? audit = null)
 {
     /// <summary>The group that every member who may decide approvals is in, as the approval rules name it.</summary>
-    public const string DecidersGroup = "studio-deciders";
+    public const string DecidersGroup = InboxAssignments.DecidersGroup;
 
-    /// <summary>The waiting items of the workspace that the caller may see.</summary>
-    public async Task<Result<InboxPage>> ListAsync(int limit, CancellationToken ct, IEnumerable<Publishing.IPendingChanges>? changes = null)
+    // The run plane's name of its component: its questions are in the queue wf.
+    private const string WorkflowComponent = "prism-workflow";
+
+    // As many as each queue is asked for: the merged order is over these.
+    private const int PerQueue = 200;
+
+    /// <summary>The waiting items of the workspace that the caller may see, in one order: by when they were raised, then by identifier; a page
+    /// follows the cursor of the one before whatever arrives meanwhile.</summary>
+    public async Task<Result<InboxPage>> ListAsync(int limit, CancellationToken ct, IEnumerable<Publishing.IPendingChanges>? changes = null, string? cursor = null)
     {
         var principal = Member();
         if (principal.IsFailure)
@@ -86,20 +121,44 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
             return principal.Error!;
         }
 
-        var items = await agents.ListApprovalsAsync(principal.Value, new ApprovalQuery { Limit = Math.Clamp(limit, 1, 200) }, ct);
-        var views = items.Select(i => View(i, principal.Value)).ToList();
-        if (runs is { IsAvailable: true })
+        DateTimeOffset afterAt = default;
+        var afterId = string.Empty;
+        if (cursor is not null && !InboxCursor.TryRead(cursor, out afterAt, out afterId))
         {
-            views.AddRange((await runs.ListApprovalsAsync(principal.Value, new ApprovalQuery { Limit = Math.Clamp(limit, 1, 200) }, ct)).Select(i => View(i, principal.Value)));
+            return Invalid("cursor", "The cursor is not one this inbox gave.");
         }
 
+        var items = (await agents.ListApprovalsAsync(principal.Value, new ApprovalQuery { Limit = PerQueue }, ct)).ToList();
+        if (runs is { IsAvailable: true })
+        {
+            items.AddRange(await runs.ListApprovalsAsync(principal.Value, new ApprovalQuery { Limit = PerQueue }, ct));
+            items.AddRange(await runs.ListRequestsAsync(principal.Value, new ApprovalQuery { Limit = PerQueue }, ct));
+        }
+
+        var known = await FactsAsync(principal.Value.Workspace, items.Select(i => i.Run), ct);
+        var ownTests = await OwnTestsAsync(ct);
+        var views = items.Select(i => View(i, principal.Value, known.GetValueOrDefault(i.Run), ownTests)).ToList();
         foreach (var source in changes ?? [])
         {
             views.AddRange((await source.ListAsync(ct)).Select(View));
         }
 
-        return new InboxPage([.. views.OrderBy(v => v.RaisedAt).Take(Math.Clamp(limit, 1, 200))]);
+        foreach (var kind in views.GroupBy(v => v.Kind, StringComparer.Ordinal))
+        {
+            StudioInstruments.InboxWaiting.Record(kind.Count(), new KeyValuePair<string, object?>(StudioInstruments.KindAttribute, kind.Key));
+        }
+
+        var size = Math.Clamp(limit, 1, 200);
+        var ordered = views.OrderBy(v => v.RaisedAt).ThenBy(v => v.Id, StringComparer.Ordinal)
+            .Where(v => cursor is null || InboxCursor.IsAfter(v.RaisedAt, v.Id, afterAt, afterId)).Take(size + 1).ToList();
+        var page = ordered.Take(size).ToList();
+        return new InboxPage(page) { NextCursor = ordered.Count > size ? InboxCursor.After(page[^1].RaisedAt, page[^1].Id) : null };
     }
+
+    private async Task<IReadOnlyDictionary<RunId, InboxRunFacts>> FactsAsync(WorkspaceId ws, IEnumerable<RunId> ofRuns, CancellationToken ct) =>
+        facts is null ? new Dictionary<RunId, InboxRunFacts>() : await facts.FindAsync(ws, [.. ofRuns.Distinct()], ct);
+
+    private async Task<bool> OwnTestsAsync(CancellationToken ct) => policies is null || (await policies.GetWorkspacePolicyAsync(ct)).Policy.BuildersMayDecideOwnTests;
 
     /// <summary>The prefix of Studio's own pending changes (T6.6).</summary>
     public const string StudioQueue = "st";
@@ -163,21 +222,24 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
         }
 
         var (principal, item) = found.Value;
+        var decider = await DeciderAsync(principal, item, ct);
         try
         {
-            await agents.DecideAsync(principal, item.Run, item.Id, new ApprovalDecision(verdict.Value, principal.Subject)
+            await agents.DecideAsync(decider, item.Run, item.Id, new ApprovalDecision(verdict.Value, principal.Subject)
             {
                 Reason = body!.Comment,
                 Modified = body.Modified?.Clone(),
-                DeciderGroups = principal.Groups,
+                DeciderGroups = decider.Groups,
             }, ct);
         }
-        catch (PlaneException exception) when (exception.Error.Kind is ErrorKind.NotFound or ErrorKind.Conflict)
+        catch (PlaneException exception) when (exception.Error.Kind is ErrorKind.NotFound or ErrorKind.Conflict or ErrorKind.Forbidden)
         {
-            return AlreadyDecided();
+            return exception.Error.Kind == ErrorKind.Forbidden ? exception.Error : AlreadyDecided();
         }
 
-        Waited(item);
+        // A step that several must approve waits for the others after this approval: it stays in the inbox.
+        var waits = (await agents.GetPendingAsync(principal, item.Run, ct)).Any(p => p.Id == item.Id);
+        await DecidedAsync(principal, item, id, body!.Decision!, ct, waits);
         return View(item, principal) with { CanDecide = false };
     }
 
@@ -198,21 +260,24 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
         var item = (await runs.ListApprovalsAsync(principal.Value, new ApprovalQuery { Run = run, Limit = 200 }, ct)).FirstOrDefault(p => p.Id == approvalId);
         if (item is null)
         {
-            return AlreadyDecided();
+            return (await runs.ListRequestsAsync(principal.Value, new ApprovalQuery { Limit = 200 }, ct)).Any(p => p.Run == run && p.Id == approvalId)
+                ? Invalid("id", "The item is a question: answer it.")
+                : AlreadyDecided();
         }
 
-        if (!MayDecide(principal.Value, item))
+        if (!await MayDecideAsync(principal.Value, item, ct))
         {
             return StudioErrors.Create(StudioErrors.InboxNotAssigned, "The item is assigned to others.");
         }
 
+        var decider = await DeciderAsync(principal.Value, item, ct);
         try
         {
-            await runs.DecideAsync(principal.Value, approvalId, new ApprovalDecision(verdict, principal.Value.Subject)
+            await runs.DecideAsync(decider, approvalId, new ApprovalDecision(verdict, principal.Value.Subject)
             {
                 Reason = body.Comment,
                 Modified = body.Modified?.Clone(),
-                DeciderGroups = principal.Value.Groups,
+                DeciderGroups = decider.Groups,
             }, ct);
         }
         catch (PlaneException exception) when (exception.Error.Kind is ErrorKind.NotFound or ErrorKind.Conflict or ErrorKind.Forbidden or ErrorKind.Validation)
@@ -220,7 +285,8 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
             return exception.Error.Kind == ErrorKind.NotFound ? AlreadyDecided() : exception.Error;
         }
 
-        Waited(item);
+        var waits = (await runs.ListApprovalsAsync(principal.Value, new ApprovalQuery { Run = run, Limit = 200 }, ct)).Any(p => p.Id == approvalId);
+        await DecidedAsync(principal.Value, item, id, body.Decision!, ct, waits);
         return View(item, principal.Value) with { CanDecide = false };
     }
 
@@ -230,6 +296,12 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
         if (body is null || body.Values.ValueKind == JsonValueKind.Undefined)
         {
             return Invalid("values", "The answer needs values.");
+        }
+
+        ArgumentNullException.ThrowIfNull(id);
+        if (id.StartsWith(InboxIds.Workflow + ":", StringComparison.Ordinal))
+        {
+            return await AnswerStepAsync(id, body, ct);
         }
 
         var found = await FindAsync(id, PendingKind.Question, ct);
@@ -248,29 +320,99 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
             return AlreadyDecided();
         }
 
-        Waited(item);
+        await DecidedAsync(principal, item, id, "answer", ct);
         return View(item, principal) with { CanDecide = false };
     }
 
-    /// <summary>Whether a principal may decide an item: it holds the permission, and the item names no one or names the principal or one of its
-    /// groups.</summary>
-    public static bool MayDecide(Principal principal, PendingItem item)
+    // A question of a flow's node, answered through the run plane once, by one it is assigned to; the run plane checks the answer against the
+    // node's form.
+    private async Task<Result<InboxItemView>> AnswerStepAsync(string id, InboxAnswerBody body, CancellationToken ct)
     {
-        ArgumentNullException.ThrowIfNull(principal);
-        ArgumentNullException.ThrowIfNull(item);
-        if (!principal.Permissions.Contains(item.Kind == PendingKind.Question ? "runs.answer" : "approvals.decide"))
+        var principal = Member();
+        if (principal.IsFailure)
         {
-            return false;
+            return principal.Error!;
         }
 
-        if (item.Assignees.Count == 0)
+        if (runs is null || !InboxIds.TryRead(id, out _, out var run, out var requestId))
         {
-            return true;
+            return StudioErrors.Create(StudioErrors.NotFound, "There is no such item in the inbox.");
         }
 
-        var groups = principal.Groups.Append(DecidersGroup).ToHashSet(StringComparer.Ordinal);
-        return item.Assignees.Any(a => a == principal.Subject || a == "user:" + principal.Subject || groups.Contains(a)
-            || (a.StartsWith("group:", StringComparison.Ordinal) && groups.Contains(a[6..])));
+        var item = (await runs.ListRequestsAsync(principal.Value, new ApprovalQuery { Limit = 200 }, ct)).FirstOrDefault(p => p.Run == run && p.Id == requestId);
+        if (item is null)
+        {
+            return (await runs.ListApprovalsAsync(principal.Value, new ApprovalQuery { Run = run, Limit = 200 }, ct)).Any(p => p.Id == requestId)
+                ? Invalid("id", "The item is an approval: decide it.")
+                : AlreadyDecided();
+        }
+
+        if (!await MayDecideAsync(principal.Value, item, ct))
+        {
+            return StudioErrors.Create(StudioErrors.InboxNotAssigned, "The item is assigned to others.");
+        }
+
+        var instance = item.Request.ValueKind == JsonValueKind.Object && item.Request.TryGetProperty("instanceId", out var named) && named.ValueKind == JsonValueKind.String
+            ? named.GetString()!
+            : (await FactsAsync(principal.Value.Workspace, [run], ct)).GetValueOrDefault(run)?.ComponentRef ?? run.Value;
+        try
+        {
+            await runs.RespondAsync(principal.Value, instance, requestId, body.Values.Clone(), ct);
+        }
+        catch (PlaneException exception) when (exception.Error.Kind is ErrorKind.NotFound or ErrorKind.Conflict or ErrorKind.Validation)
+        {
+            return exception.Error.Kind == ErrorKind.Validation ? exception.Error : AlreadyDecided();
+        }
+
+        await DecidedAsync(principal.Value, item, id, "answer", ct);
+        return View(item, principal.Value) with { CanDecide = false };
+    }
+
+    /// <summary>Whether a principal may decide an item, with no run's facts (<see cref="InboxAssignments.MayDecide"/>).</summary>
+    public static bool MayDecide(Principal principal, PendingItem item) => InboxAssignments.MayDecide(principal, item);
+
+    // Whether a principal may decide an item, with its run's facts and the workspace's rule on a builder's own tests.
+    private async Task<bool> MayDecideAsync(Principal principal, PendingItem item, CancellationToken ct) =>
+        InboxAssignments.MayDecide(principal, item, (await FactsAsync(principal.Workspace, [item.Run], ct)).GetValueOrDefault(item.Run), await OwnTestsAsync(ct));
+
+    // Who decides in the component's eyes: the caller; for the caller's own test, which the item's assignees would not let them decide, the
+    // caller with the groups the item names, which Studio vouches for and records (studio.inbox.own_test_decided).
+    private async Task<Principal> DeciderAsync(Principal principal, PendingItem item, CancellationToken ct)
+    {
+        var run = (await FactsAsync(principal.Workspace, [item.Run], ct)).GetValueOrDefault(item.Run);
+        if (!InboxAssignments.IsOwnTest(principal, run) || InboxAssignments.MayDecide(principal, item, run, ownTests: false))
+        {
+            return principal;
+        }
+
+        var named = item.Assignees.Where(a => a.StartsWith("group:", StringComparison.Ordinal)).Select(a => a[6..]);
+        return principal with { Groups = [.. principal.Groups.Concat(named).Distinct(StringComparer.Ordinal)] };
+    }
+
+    // After a decision or an answer: the waiting time, the item gone from the open streams and the notifications, and a decision of the caller's
+    // own test recorded as such where it was theirs only as the run's starter.
+    private async Task DecidedAsync(Principal principal, PendingItem item, string id, string decision, CancellationToken ct, bool stillWaits = false)
+    {
+        if (!stillWaits)
+        {
+            Waited(item);
+            if (signals is not null)
+            {
+                await signals.RemovedAsync(principal.Workspace, item.Run, id, ct);
+            }
+        }
+
+        var run = (await FactsAsync(principal.Workspace, [item.Run], ct)).GetValueOrDefault(item.Run);
+        if (audit is not null && InboxAssignments.IsOwnTest(principal, run) && !InboxAssignments.MayDecide(principal, item, run, ownTests: false))
+        {
+            var (kind, actor) = AuditActors.Of(principal);
+            await audit.RecordAsync(principal.Workspace, new AuditEntry(kind, actor, "studio.inbox.own_test_decided", "run", item.Run.Value, "success",
+                (time ?? TimeProvider.System).GetUtcNow())
+            {
+                Details = new Dictionary<string, string> { ["item"] = id, ["decision"] = decision },
+                TraceId = Activity.Current?.TraceId.ToString(),
+            }, ct);
+        }
     }
 
     private async Task<Result<(Principal Principal, PendingItem Item)>> FindAsync(string id, PendingKind kind, CancellationToken ct)
@@ -312,7 +454,7 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
             return Invalid("id", kind == PendingKind.Question ? "The item is an approval: decide it." : "The item is a question: answer it.");
         }
 
-        if (!MayDecide(principal.Value, item))
+        if (!await MayDecideAsync(principal.Value, item, ct))
         {
             return StudioErrors.Create(StudioErrors.InboxNotAssigned, "The item is assigned to others.");
         }
@@ -382,9 +524,15 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
         CanDecide = change.CanDecide,
     };
 
-    private static InboxItemView View(PendingItem item, Principal principal) => new()
+    private static InboxItemView View(PendingItem item, Principal principal, InboxRunFacts? run = null, bool ownTests = true) => new()
     {
-        Id = InboxIds.For(item.Kind == PendingKind.StepApproval ? InboxIds.Workflow : InboxIds.Agents, item.Run, item.Id),
+        App = run?.App,
+        Design = run?.Design,
+        Title = Title(item),
+        RequireApprovers = item.RequiredApprovers,
+        Others = InboxAssignments.Others(item, principal),
+        OwnTest = InboxAssignments.IsOwnTest(principal, run),
+        Id = InboxIds.For(item.Kind == PendingKind.StepApproval || item.Component == WorkflowComponent ? InboxIds.Workflow : InboxIds.Agents, item.Run, item.Id),
         Kind = item.Kind switch
         {
             PendingKind.Question => "question",
@@ -400,8 +548,28 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
         Request = item.Request.ValueKind == JsonValueKind.Undefined ? null : item.Request,
         Assignees = item.Assignees,
         RaisedAt = item.RaisedAt,
-        CanDecide = MayDecide(principal, item),
+        CanDecide = InboxAssignments.MayDecide(principal, item, run, ownTests),
     };
+
+    // What is asked, in a few words: a step's title, a tool's name, a question's prompt.
+    private static string? Title(PendingItem item)
+    {
+        var request = item.Request;
+        if (request.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        foreach (var name in (string[])["title", "tool", "question", "prompt"])
+        {
+            if (request.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } text)
+            {
+                return text.Length <= 200 ? text : text[..200];
+            }
+        }
+
+        return null;
+    }
 
     private static Error AlreadyDecided() => StudioErrors.Create(StudioErrors.InboxAlreadyDecided, "The item was decided already.");
 

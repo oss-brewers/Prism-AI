@@ -200,6 +200,28 @@ public sealed class RunPlaneTests
     }
 
     [Fact]
+    public async Task The_open_questions_of_the_workspaces_waiting_flows_are_listed_and_a_run_of_prism_agents_is_left_out()
+    {
+        // T11.2: the inbox's questions of flows, from the instances that wait for input and their unanswered requests.
+        var requests = Substitute.For<IExternalRequestStore>();
+        var plane = new InProcessRunPlane(new WorkflowServices(_launcher, _control, _approvals, _approvalStore, _instances, _events, _eraser, _publisher) { Requests = requests }, _time);
+        var waiting = Instance(status: InstanceStatus.AwaitingInput);
+        var agentRun = Instance("i2", status: InstanceStatus.AwaitingInput) with { WorkflowName = "agent.support--orders", IdempotencyKey = "run_2" };
+        _instances.QueryAsync(Arg.Is<InstanceQuery>(q => q.TenantId == "acme" && q.Statuses!.Single() == InstanceStatus.AwaitingInput), Arg.Any<CancellationToken>())
+            .Returns(new Page<WorkflowInstance>([waiting, agentRun, Instance("i3", tenant: "globex", status: InstanceStatus.AwaitingInput)], 3));
+        requests.ListForInstanceAsync("i1", Arg.Any<CancellationToken>()).Returns([
+            new ExternalRequestRecord { InstanceId = "i1", RequestId = "r2", TenantId = "acme", PortId = "input:ask", RequestJson = "{\"nodeId\":\"ask\",\"data\":{\"prompt\":\"Which order?\"}}", State = ExternalRequestState.Pending, CreatedAt = DateTimeOffset.UnixEpoch.AddSeconds(2) },
+            new ExternalRequestRecord { InstanceId = "i1", RequestId = "r1", TenantId = "acme", PortId = "input:old", State = ExternalRequestState.Answered, CreatedAt = DateTimeOffset.UnixEpoch },
+            new ExternalRequestRecord { InstanceId = "i1", RequestId = "r3", TenantId = "acme", PortId = "input:other", State = ExternalRequestState.Pending, CreatedAt = DateTimeOffset.UnixEpoch.AddSeconds(1) },
+        ]);
+
+        var listed = await plane.ListRequestsAsync(Ana, new ApprovalQuery(), Ct);
+        listed.Select(p => (p.Id, p.Kind, p.NodeId, p.Run.Value)).Should().Equal(("r3", PendingKind.Question, "input:other", "run_1"), ("r2", PendingKind.Question, "ask", "run_1"));
+        await requests.DidNotReceive().ListForInstanceAsync("i2", Arg.Any<CancellationToken>());
+        (await Plane.ListRequestsAsync(Ana, new ApprovalQuery(), Ct)).Should().BeEmpty("without a request store there is nothing to list");
+    }
+
+    [Fact]
     public async Task A_tool_approval_of_a_run_of_prism_agents_is_left_to_the_agent_plane()
     {
         var agentRun = Instance("i2") with { WorkflowName = "agent.support--orders", IdempotencyKey = "run_2" };

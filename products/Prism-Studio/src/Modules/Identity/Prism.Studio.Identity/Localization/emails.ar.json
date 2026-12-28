@@ -7,6 +7,8 @@
   "reset.body": "عيّن كلمة مرور جديدة خلال {minutes} دقيقة بفتح هذا الرابط: {link}\n\nإذا لم تطلب ذلك، فلا داعي لأي إجراء؛ تبقى كلمة المرور كما هي.",
   "invitation.subject": "أنت مدعو إلى {workspace}",
   "invitation.body": "أنت مدعو للانضمام إلى مساحة العمل {workspace} بدور {role}. اقبل الدعوة خلال {days} يومًا بفتح هذا الرابط: {link}",
+  "inbox.subject": "بانتظارك في {workspace}: {title}",
+  "inbox.body": "يوجد في مساحة العمل {workspace} ما ينتظر قرارك أو إجابتك: {title}. افتح صندوق الوارد لرؤيته: {link}\n\nيمكنك إيقاف هذه الرسائل من إعدادات الإشعارات.",
   "role.viewer": "مُطّلع",
   "role.builder": "منشئ",
   "role.admin": "مسؤول",

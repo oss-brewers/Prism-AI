@@ -7,6 +7,8 @@
   "reset.body": "Set a new password within {minutes} minutes by opening this link: {link}\n\nIf you did not ask for this, you need do nothing; your password stays as it is.",
   "invitation.subject": "You are invited to {workspace}",
   "invitation.body": "You are invited to join the workspace {workspace} as {role}. Accept within {days} days by opening this link: {link}",
+  "inbox.subject": "Waiting for you in {workspace}: {title}",
+  "inbox.body": "Something in the workspace {workspace} waits for your decision or answer: {title}. Open your inbox to see it: {link}\n\nYou can turn these emails off in your notification settings.",
   "role.viewer": "viewer",
   "role.builder": "builder",
   "role.admin": "administrator",

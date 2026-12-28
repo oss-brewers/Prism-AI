@@ -23,6 +23,10 @@ public interface IRunPlane : IPlane
     /// <summary>The workspace's pending approval steps.</summary>
     ValueTask<IReadOnlyList<PendingItem>> ListApprovalsAsync(Principal by, ApprovalQuery query, CancellationToken ct);
 
+    /// <summary>The workspace's open questions of flows' nodes, across its instances (T11.2); none where the component cannot list them.</summary>
+    ValueTask<IReadOnlyList<PendingItem>> ListRequestsAsync(Principal by, ApprovalQuery query, CancellationToken ct) =>
+        ValueTask.FromResult<IReadOnlyList<PendingItem>>([]);
+
     /// <summary>Decides an approval step.</summary>
     ValueTask DecideAsync(Principal by, string approvalId, ApprovalDecision decision, CancellationToken ct);
 

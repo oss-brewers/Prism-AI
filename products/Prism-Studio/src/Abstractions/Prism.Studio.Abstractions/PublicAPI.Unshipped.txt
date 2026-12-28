@@ -1286,6 +1286,7 @@ Prism.Studio.Planes.IRunPlane.EraseTenantAsync(Prism.Studio.Principal! by, Syste
 Prism.Studio.Planes.IRunPlane.GetAsync(Prism.Studio.Principal! by, string! instanceId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.FlowRunInfo?>
 Prism.Studio.Planes.IRunPlane.GetRequestsAsync(Prism.Studio.Principal! by, string! instanceId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
 Prism.Studio.Planes.IRunPlane.ListApprovalsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.ApprovalQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
+Prism.Studio.Planes.IRunPlane.ListRequestsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.ApprovalQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
 Prism.Studio.Planes.IRunPlane.PublishEventAsync(Prism.Studio.Principal! by, string! topic, string? correlationKey, System.Text.Json.JsonElement payload, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 Prism.Studio.Planes.IRunPlane.ReadEventsAsync(Prism.Studio.Principal! by, string! instanceId, long afterSequence, bool follow, System.Threading.CancellationToken ct) -> System.Collections.Generic.IAsyncEnumerable<Prism.Studio.Planes.ComponentEvent!>!
 Prism.Studio.Planes.IRunPlane.RerunAsync(Prism.Studio.Principal! by, string! instanceId, bool fromLastCheckpoint, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.FlowRunStarted!>
@@ -1490,8 +1491,12 @@ Prism.Studio.Planes.PendingItem.RaisedAt.get -> System.DateTimeOffset
 Prism.Studio.Planes.PendingItem.RaisedAt.init -> void
 Prism.Studio.Planes.PendingItem.Request.get -> System.Text.Json.JsonElement
 Prism.Studio.Planes.PendingItem.Request.init -> void
+Prism.Studio.Planes.PendingItem.RequiredApprovers.get -> int
+Prism.Studio.Planes.PendingItem.RequiredApprovers.init -> void
 Prism.Studio.Planes.PendingItem.Run.get -> Prism.Studio.RunId
 Prism.Studio.Planes.PendingItem.Run.init -> void
+Prism.Studio.Planes.PendingItem.SeparateFrom.get -> string?
+Prism.Studio.Planes.PendingItem.SeparateFrom.init -> void
 Prism.Studio.Planes.PendingKind
 Prism.Studio.Planes.PendingKind.Question = 2 -> Prism.Studio.Planes.PendingKind
 Prism.Studio.Planes.PendingKind.StepApproval = 1 -> Prism.Studio.Planes.PendingKind

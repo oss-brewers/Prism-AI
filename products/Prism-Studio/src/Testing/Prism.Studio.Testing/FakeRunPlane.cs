@@ -18,6 +18,12 @@ public sealed record FakeWorkflow(string Name, string Version)
 
     /// <summary>Events it records before it ends, as an instance's own events: a node's, a conversation variable's.</summary>
     public IReadOnlyList<(string Type, object Payload)> Events { get; init; } = [];
+
+    /// <summary>How many must approve its step.</summary>
+    public int RequiredApprovers { get; init; } = 1;
+
+    /// <summary>A question its node <c>ask</c> asks before it ends; null for a workflow without one.</summary>
+    public string? Question { get; init; }
 }
 
 /// <summary>A run plane in memory: instances of the workflows a test declares, started once by their run identifier, their events in order,
@@ -73,6 +79,10 @@ public sealed class FakeRunPlane(TimeProvider? time = null) : FakePlane, IRunPla
         public List<PendingItem> Approvals { get; } = [];
 
         public HashSet<string> Decided { get; } = new(StringComparer.Ordinal);
+
+        public List<PendingItem> Questions { get; } = [];
+
+        public Dictionary<string, HashSet<string>> Approvers { get; } = new(StringComparer.Ordinal);
     }
 
     /// <inheritdoc />
@@ -136,10 +146,15 @@ public sealed class FakeRunPlane(TimeProvider? time = null) : FakePlane, IRunPla
                     Assignees = assignees,
                     RaisedAt = _time.GetUtcNow(),
                     OnExpiry = "DeadStop",
+                    RequiredApprovers = workflow.RequiredApprovers,
                 };
                 instance.Approvals.Add(approval);
                 Emit(instance, "approval.requested", new { approvalId = approval.Id, assignees });
                 instance.Status = "AwaitingApproval";
+            }
+            else if (workflow.Question is { } question)
+            {
+                Ask(instance, id, question);
             }
             else
             {
@@ -148,6 +163,19 @@ public sealed class FakeRunPlane(TimeProvider? time = null) : FakePlane, IRunPla
 
             return ValueTask.FromResult(new FlowRunStarted(id, Duplicate: false));
         }
+    }
+
+    private void Ask(FakeInstance instance, string id, string question)
+    {
+        var request = new PendingItem("req_" + Guid.CreateVersion7(_time.GetUtcNow()).ToString("N"), PendingKind.Question, instance.Run, Component)
+        {
+            NodeId = "ask",
+            Request = Json(new { instanceId = id, prompt = question }),
+            RaisedAt = _time.GetUtcNow(),
+        };
+        instance.Questions.Add(request);
+        Emit(instance, "request.pending", new { requestId = request.Id, portId = "input:ask" });
+        instance.Status = "AwaitingInput";
     }
 
     private string Id(FakeInstance instance) => _instances.First(i => ReferenceEquals(i.Value, instance)).Key;
@@ -215,7 +243,8 @@ public sealed class FakeRunPlane(TimeProvider? time = null) : FakePlane, IRunPla
         Enter(by, null);
         lock (Gate)
         {
-            return ValueTask.FromResult<IReadOnlyList<PendingItem>>([.. Require(by, instanceId).Approvals]);
+            var instance = Require(by, instanceId);
+            return ValueTask.FromResult<IReadOnlyList<PendingItem>>([.. instance.Approvals, .. instance.Questions]);
         }
     }
 
@@ -225,8 +254,26 @@ public sealed class FakeRunPlane(TimeProvider? time = null) : FakePlane, IRunPla
         Enter(by, null);
         lock (Gate)
         {
-            _ = Require(by, instanceId);
-            throw NotFound("request");
+            var instance = Require(by, instanceId);
+            var request = instance.Questions.FirstOrDefault(q => q.Id == requestId) ?? throw NotFound("request");
+            instance.Questions.Remove(request);
+            Emit(instance, "request.answered", new { requestId, portId = "input:ask", actor = by.Subject, response });
+            Complete(instance);
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyList<PendingItem>> ListRequestsAsync(Principal by, ApprovalQuery query, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        Enter(by, null);
+        lock (Gate)
+        {
+            return ValueTask.FromResult<IReadOnlyList<PendingItem>>([.. _instances.Values
+                .Where(i => i.Workspace == by.Workspace && (query.Run is null || i.Run == query.Run))
+                .SelectMany(i => i.Questions)
+                .Take(query.Limit)]);
         }
     }
 
@@ -269,6 +316,19 @@ public sealed class FakeRunPlane(TimeProvider? time = null) : FakePlane, IRunPla
             if (!approval.Assignees.Any(a => a == by.Subject || (a.StartsWith("group:", StringComparison.Ordinal) && by.Groups.Contains(a[6..]))))
             {
                 throw new PlaneException(StudioErrors.Create(StudioErrors.InboxNotAssigned, "The approval is not assigned to the decider."));
+            }
+
+            // As Prism AI Workflow: a step that needs several approvers waits for each, one decision per person; a rejection ends it at once.
+            var approvers = instance.Approvers.TryGetValue(approvalId, out var seen) ? seen : instance.Approvers[approvalId] = new HashSet<string>(StringComparer.Ordinal);
+            if (!approvers.Add(by.Subject))
+            {
+                throw new PlaneException(StudioErrors.Create(StudioErrors.InboxAlreadyDecided, "The approver has decided the approval already."));
+            }
+
+            if (decision.Verdict != ApprovalVerdict.Reject && approvers.Count < approval.RequiredApprovers)
+            {
+                Emit(instance, "approval.progressed", new { approvalId, decidedBy = by.Subject, approvals = approvers.Count });
+                return ValueTask.CompletedTask;
             }
 
             instance.Approvals.Remove(approval);

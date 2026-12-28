@@ -7,6 +7,8 @@
   "reset.body": "Définissez un nouveau mot de passe dans les {minutes} minutes en ouvrant ce lien : {link}\n\nSi vous n’avez rien demandé, vous n’avez rien à faire ; votre mot de passe reste inchangé.",
   "invitation.subject": "Vous êtes invité à rejoindre {workspace}",
   "invitation.body": "Vous êtes invité à rejoindre l’espace de travail {workspace} en tant que {role}. Acceptez dans les {days} jours en ouvrant ce lien : {link}",
+  "inbox.subject": "En attente de votre part dans {workspace} : {title}",
+  "inbox.body": "Un élément de l'espace de travail {workspace} attend votre décision ou votre réponse : {title}. Ouvrez votre boîte de réception pour le voir : {link}\n\nVous pouvez désactiver ces e-mails dans vos paramètres de notification.",
   "role.viewer": "lecteur",
   "role.builder": "concepteur",
   "role.admin": "administrateur",

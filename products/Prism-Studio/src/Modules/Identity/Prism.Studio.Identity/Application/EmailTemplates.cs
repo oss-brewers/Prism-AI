@@ -19,6 +19,7 @@ internal static class EmailTemplates
     public const string Confirm = "confirm";
     public const string Reset = "reset";
     public const string Invitation = "invitation";
+    public const string Inbox = "inbox";
 
     /// <summary>The texts of the templates, by language.</summary>
     public static ResourceStrings Texts { get; } = new(typeof(EmailTemplates).Assembly, "Prism.Studio.Identity.Localization.emails");

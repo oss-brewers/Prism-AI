@@ -558,6 +558,7 @@ public sealed class InProcessAgentPlane(AgentServices agents, TimeProvider time,
             RaisedAt = raisedAt,
             ExpiresAt = pending.ExpiresAt ?? pending.Approval?.ExpiresAt,
             Policy = pending.Approval?.Rule,
+            RequiredApprovers = pending.Approval?.Approvers.RequiredApprovers ?? 1,
         };
     }
 

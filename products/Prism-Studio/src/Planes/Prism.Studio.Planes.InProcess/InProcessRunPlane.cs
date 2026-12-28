@@ -232,6 +232,44 @@ public sealed class InProcessRunPlane(WorkflowServices workflow, TimeProvider ti
     });
 
     /// <inheritdoc />
+    public ValueTask<IReadOnlyList<PendingItem>> ListRequestsAsync(Principal by, ApprovalQuery query, CancellationToken ct) => PlaneErrors.Call(Name, async () =>
+    {
+        // The open questions of the workspace's flows (T11.2): those of its instances that wait for input, read from the request store. A run of
+        // Prism-Agents is an instance too, and its questions are the agent plane's.
+        ArgumentNullException.ThrowIfNull(query);
+        using var scope = TenantScope.Begin(Tenant(by));
+        var items = new List<PendingItem>();
+        if (workflow.Requests is not { } requests)
+        {
+            return (IReadOnlyList<PendingItem>)items;
+        }
+
+        var waiting = await workflow.Instances.QueryAsync(new InstanceQuery
+        {
+            TenantId = Tenant(by),
+            Statuses = [InstanceStatus.AwaitingInput],
+            Limit = Math.Clamp(query.Limit, 1, 200),
+        }, ct);
+        foreach (var instance in waiting.Items.Where(i => string.Equals(i.TenantId, Tenant(by), StringComparison.Ordinal) && !IsAgentRun(i)))
+        {
+            foreach (var request in (await requests.ListForInstanceAsync(instance.InstanceId, ct)).Where(r => r.State == ExternalRequestState.Pending))
+            {
+                var asked = request.RequestJson is { } json ? JsonElement.Parse(json) : default;
+                items.Add(new PendingItem(request.RequestId, PendingKind.Question, RunOf(instance), Name)
+                {
+                    NodeId = asked.ValueKind == JsonValueKind.Object && asked.TryGetProperty("nodeId", out var node) && node.ValueKind == JsonValueKind.String
+                        ? node.GetString()
+                        : request.PortId,
+                    Request = asked,
+                    RaisedAt = request.CreatedAt,
+                });
+            }
+        }
+
+        return (IReadOnlyList<PendingItem>)items.OrderBy(i => i.RaisedAt).Take(query.Limit).ToList();
+    });
+
+    /// <inheritdoc />
     public ValueTask DecideAsync(Principal by, string approvalId, StudioApprovalDecision decision, CancellationToken ct) => PlaneErrors.Call(Name, async () =>
     {
         ArgumentNullException.ThrowIfNull(decision);
@@ -456,6 +494,8 @@ public sealed class InProcessRunPlane(WorkflowServices workflow, TimeProvider ti
             ExpiresAt = approval.ExpiresAt,
             OnExpiry = approval.OnExpiry.ToString(),
             Policy = approval.Reason,
+            RequiredApprovers = approval.RequiredApprovers,
+            SeparateFrom = approval.RequireSegregationOfDuties ? approval.InitiatorId : null,
         };
 
     // A property of a proposal, as a flow's approval node makes it ({ title, details }), whatever its casing.

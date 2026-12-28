@@ -80,6 +80,14 @@ public interface IUserDirectory
     ValueTask<DirectoryPerson?> FindByEmailAsync(string email, CancellationToken cancellationToken);
 }
 
+/// <summary>Tells a person by email that something waits for them in a workspace's inbox (T11.2): the workspace, a title without the request's
+/// content, and a link to the inbox; in the person's own language.</summary>
+public interface IInboxMail
+{
+    /// <summary>Sends it to the person, if they are active and the deployment sends email; false when nothing was sent.</summary>
+    Task<bool> SendAsync(Guid user, string workspaceName, string title, string inboxPath, CancellationToken cancellationToken);
+}
+
 /// <summary>Sends the email of an invitation to a workspace, in the inviter's language, with the link that accepts it (T4.2).</summary>
 public interface IInvitationMail
 {

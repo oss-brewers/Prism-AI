@@ -32,6 +32,46 @@ internal sealed class UserDirectory(IdentityDbContext users) : IUserDirectory
     }
 }
 
+/// <summary>The inbox's email (T11.2), from the module's templates, in the recipient's language: a link to the inbox and no content of the request.</summary>
+internal sealed class InboxMail(IdentityDbContext users, IEmailSender email, IdentityModuleOptions options) : IInboxMail
+{
+    public async Task<bool> SendAsync(Guid user, string workspaceName, string title, string inboxPath, CancellationToken cancellationToken)
+    {
+        if (!email.IsConfigured)
+        {
+            return false;
+        }
+
+        var id = new UserId(user);
+        var person = await users.Users.AsNoTracking().Where(u => u.Id == id && u.Status == UserStatus.Active)
+            .Select(u => new { u.Email, u.Preferences.Locale }).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        if (person is null)
+        {
+            return false;
+        }
+
+        var to = person.Email;
+        CultureInfo culture;
+        try
+        {
+            culture = CultureInfo.GetCultureInfo(string.IsNullOrWhiteSpace(person.Locale) ? "en" : person.Locale);
+        }
+        catch (CultureNotFoundException)
+        {
+            culture = CultureInfo.GetCultureInfo("en");
+        }
+
+        var message = EmailTemplates.Render(EmailTemplates.Inbox, to, culture, new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["workspace"] = workspaceName,
+            ["title"] = title,
+            ["link"] = $"{(options.PublicBaseUrl ?? string.Empty).TrimEnd('/')}/{inboxPath.TrimStart('/')}",
+        });
+        await email.SendAsync(message, cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+}
+
 /// <summary>The invitation's email, from the module's templates, in the language of the request that sends it.</summary>
 internal sealed class InvitationMail(IEmailSender email, IdentityModuleOptions options) : IInvitationMail
 {

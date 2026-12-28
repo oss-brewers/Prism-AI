@@ -60,6 +60,9 @@ public static class AppsServiceCollectionExtensions
         services.TryAddSingleton<OpenAi.OpenAiRoutes>();
         services.AddEndpointModule<OpenAi.OpenAiEndpoints>();
 
+        // The runs the inbox's items wait in (T11.2).
+        services.TryAddSingleton<IInboxRuns, Stores.PostgreSqlInboxRuns>();
+
         // The runner as the Channels module uses it (T9.6).
         services.TryAddSingleton<IChannelRuns, Running.ChannelRuns>();
         return services;

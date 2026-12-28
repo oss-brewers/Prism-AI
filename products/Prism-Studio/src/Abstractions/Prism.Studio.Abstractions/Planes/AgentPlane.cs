@@ -141,6 +141,13 @@ public sealed record PendingItem(string Id, PendingKind Kind, RunId Run, string 
 
     /// <summary>The policy that asked.</summary>
     public string? Policy { get; init; }
+
+    /// <summary>How many must approve it (T11.2).</summary>
+    public int RequiredApprovers { get; init; } = 1;
+
+    /// <summary>The subject who may not decide it, as the one who asked, where the rule that a requester does not approve their own request applies
+    /// (T11.2).</summary>
+    public string? SeparateFrom { get; init; }
 }
 
 /// <summary>The fields of Prism-Agents' tenant settings that Studio projects (L06, sections 3.2 and 5).</summary>
