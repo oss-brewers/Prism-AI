@@ -16,7 +16,7 @@ partial class MemoryDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227231550_SubjectsAsText";
+    public override string LastMigrationId => "20261228002535_MemoryEndUserIndex";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -323,6 +323,9 @@ partial class MemoryDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_memory_items");
 
+                b.HasIndex("TenantId", "EndUser")
+                    .HasDatabaseName("ix_memory_items_tenant_id_end_user");
+
                 b.HasIndex("MemoryId", "Type", "CreatedAt")
                     .HasDatabaseName("ix_memory_items_memory_id_type_created_at");
 
@@ -407,6 +410,9 @@ partial class MemoryDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("MemoryId", "Seq")
                     .IsUnique()
                     .HasDatabaseName("ix_memory_messages_memory_id_seq");
+
+                b.HasIndex("TenantId", "EndUser")
+                    .HasDatabaseName("ix_memory_messages_tenant_id_end_user");
 
                 b.ToTable("memory_messages");
             });

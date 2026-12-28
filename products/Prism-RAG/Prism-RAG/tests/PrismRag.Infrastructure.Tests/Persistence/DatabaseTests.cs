@@ -314,11 +314,11 @@ public sealed class SchemaVersionGuardTests(PostgresFixture server)
     [Fact]
     public async Task Start__newer_major__fails_saying_upgrade_the_host()
     {
-        var guard = await GuardAsync("3.0");
+        var guard = await GuardAsync("99.0");
 
         var act = () => guard.StartingAsync(Cancellation);
 
-        (await act.Should().ThrowAsync<SchemaVersionMismatchException>()).WithMessage("*at 3.0, from a newer release*Upgrade the host*");
+        (await act.Should().ThrowAsync<SchemaVersionMismatchException>()).WithMessage("*at 99.0, from a newer release*Upgrade the host*");
     }
 
     [Fact]

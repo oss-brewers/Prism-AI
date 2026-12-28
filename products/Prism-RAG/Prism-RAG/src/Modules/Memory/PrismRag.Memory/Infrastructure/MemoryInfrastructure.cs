@@ -66,6 +66,9 @@ internal sealed class MemoryMessageConfiguration : IEntityTypeConfiguration<Memo
         // A message's place is its memory's alone; the extraction reads those that wait in order.
         builder.HasIndex(message => new { message.MemoryId, message.Seq }).IsUnique();
         builder.HasIndex(message => new { message.MemoryId, message.ExtractedAt });
+
+        // Forgetting a user finds their messages across the tenant's memories (C6.4).
+        builder.HasIndex(message => new { message.TenantId, message.EndUser });
     }
 }
 
@@ -84,6 +87,7 @@ internal sealed class MemoryItemConfiguration : IEntityTypeConfiguration<MemoryI
         builder.Property(item => item.EndUser).HasMaxLength(MemoryMessage.MaximumTagLength);
         builder.HasOne<MemoryAggregate>().WithMany().HasForeignKey(item => item.MemoryId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(item => new { item.MemoryId, item.Type, item.CreatedAt });
+        builder.HasIndex(item => new { item.TenantId, item.EndUser });
     }
 }
 
