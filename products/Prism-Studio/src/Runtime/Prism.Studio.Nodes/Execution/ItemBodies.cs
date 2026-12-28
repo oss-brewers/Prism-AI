@@ -57,6 +57,10 @@ public sealed record ItemBodyInput(JsonElement Item, int Index)
     /// <summary>The parent's variables by scope and key: its system and conversation variables and the outputs of its nodes.</summary>
     public IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonElement>> Variables { get; init; } = new Dictionary<string, IReadOnlyDictionary<string, JsonElement>>();
 
+    /// <summary>The run, workflow instance and Iteration that started the child, which the runtime wakes when it ends; null for a child an iteration
+    /// waits for within its step. It is read as a run's <see cref="AgentRunInput.Parent"/>.</summary>
+    public FlowParent? Parent { get; init; }
+
     /// <summary>The input as the child run's JSON.</summary>
     public JsonElement ToJson() => JsonSerializer.SerializeToElement(this, _options);
 

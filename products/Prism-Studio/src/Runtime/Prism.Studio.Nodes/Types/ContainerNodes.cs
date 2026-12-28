@@ -198,11 +198,15 @@ public sealed class LoopContainerCompiler : IContainerNodeCompiler
 
 /// <summary>
 /// Iteration (FR-AGT-017): runs its body once for each item of an array, each as a child run of its own, at most
-/// <c>maxConcurrency</c> at once (0 and 1 one after another). The body reads the item as <c>{{item}}</c> (a field of it as
+/// <c>parallelism</c> at once (0 and 1 one after another). The body reads the item as <c>{{item}}</c> (a field of it as
 /// <c>{{item.&lt;field&gt;}}</c>) and the parent's system and conversation variables and node outputs. Each of the node's <c>outputs</c> is an array of what
-/// each item's body gave, in the items' order. A failed item fails the node, or with <c>onItemFailure</c> set to
-/// <c>collect</c> gives null and is listed in <c>errors</c>. A resumed parent re-attaches to the items it started, so a
-/// finished item does not run again.
+/// each item's body gave, in the items' order. A failed item fails the node, or with <c>onItemError</c> set to
+/// <c>skip</c> gives null and is listed in <c>errors</c>. In a run that is a workflow instance the items park the run as a subflow does (T7.3; L05,
+/// section 4.1): the node starts the first items' child instances, each with the key <c>&lt;run&gt;/&lt;node&gt;/&lt;step&gt;/&lt;index&gt;</c>, and
+/// waits on its port <c>wait:&lt;node&gt;</c> without a lease; each time the runtime answers that some have ended, it keeps their results in the
+/// workflow's state, starts the next items and waits again, until every item has ended. Once an item has failed and the node fails on it, no further
+/// item starts; those running are waited for, and the node fails with the first failed item. A replayed step starts no item twice. A run that is no
+/// workflow instance waits for its items within the step, through the host's <see cref="IChildRunCoordinator"/>.
 /// </summary>
 public sealed class IterationNodeFactory() : FlowNodeFactory(TypeIdValue)
 {
@@ -252,6 +256,11 @@ public sealed class IterationNodeFactory() : FlowNodeFactory(TypeIdValue)
 
     private sealed class Executor : NodeExecutor
     {
+        // The scope, in the workflow's state under the node's id, of the progress of the items of a parked iteration.
+        private const string ProgressScope = "iteration";
+
+        private static readonly JsonSerializerOptions _progressOptions = new(JsonSerializerDefaults.Web);
+
         private readonly NodeDefinition _node;
         private readonly IServiceProvider _services;
 
@@ -262,6 +271,8 @@ public sealed class IterationNodeFactory() : FlowNodeFactory(TypeIdValue)
             _services = services;
         }
 
+        private IReadOnlyList<string> Names => [.. ItemOutputExecutor.Outputs(_node.Config).Select(output => output.Name)];
+
         protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
             if (!execution.Inputs.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
@@ -269,18 +280,31 @@ public sealed class IterationNodeFactory() : FlowNodeFactory(TypeIdValue)
                 throw new NodeFailedException(ItemsInvalidCode, "The items to iterate over are not an array.");
             }
 
-            var names = ItemOutputExecutor.Outputs(_node.Config).Select(output => output.Name).ToList();
             if (items.GetArrayLength() == 0)
             {
-                return NodeResult.WithOutputs(Collect(names, []));
+                return NodeResult.WithOutputs(Collect(Names, []));
             }
 
             var run = execution.Run ?? throw new NodeFailedException(NodeCodes.Unavailable, "An Iteration runs its items as child runs, which only a run has.");
+            var concurrency = Math.Clamp(NodeCodes.Integer(execution.Inputs, "parallelism", 1), 0, MaximumConcurrency);
+            var policy = Text(execution.Inputs, "onItemError") == "skip" ? ChildFailurePolicy.CollectError : ChildFailurePolicy.FailParent;
+            if (run.InstanceId is { Length: > 0 } && _services.GetService<ISubflowLauncher>() is { } launcher)
+            {
+                var progress = new Progress
+                {
+                    Step = execution.Step,
+                    Concurrency = Math.Max(1, concurrency),
+                    Skip = policy == ChildFailurePolicy.CollectError,
+                    Items = [.. items.EnumerateArray().Select(item => item.Clone())],
+                    Variables = await SnapshotAsync(execution, cancellationToken).ConfigureAwait(false),
+                };
+                return await AdvanceAsync(execution, run, launcher, progress, cancellationToken).ConfigureAwait(false);
+            }
+
+            // A run that is no workflow instance cannot park: its items are waited for within the step.
             var children = _services.GetService<IChildRunCoordinator>() ?? throw new NodeFailedException(NodeCodes.Unavailable, "This host cannot start child runs.");
             var workflow = ItemBodies.Of(run, NodeId);
             var variables = await SnapshotAsync(execution, cancellationToken).ConfigureAwait(false);
-            var concurrency = Math.Clamp(NodeCodes.Integer(execution.Inputs, "parallelism", 1), 0, MaximumConcurrency);
-            var policy = Text(execution.Inputs, "onItemError") == "skip" ? ChildFailurePolicy.CollectError : ChildFailurePolicy.FailParent;
             IReadOnlyList<ChildRunResult> results;
             try
             {
@@ -296,7 +320,66 @@ public sealed class IterationNodeFactory() : FlowNodeFactory(TypeIdValue)
                 throw new NodeFailedException(ItemFailedCode, $"The item {failed.Child?.Index} failed: its run ended {failed.Child?.Status}.");
             }
 
-            return NodeResult.WithOutputs(Collect(names, results));
+            return NodeResult.WithOutputs(Collect(Names, results));
+        }
+
+        // The runtime's answer that some of the items' children have ended: their results are kept, and the next items start.
+        protected internal override async ValueTask<NodeResult> ResumeAsync(NodeExecution execution, JsonElement reply, CancellationToken cancellationToken)
+        {
+            var stored = await execution.Context.ReadStateAsync<JsonElement>(NodeId, ProgressScope, cancellationToken).ConfigureAwait(false);
+            if (stored.ValueKind != JsonValueKind.Object || execution.Run is not { InstanceId.Length: > 0 } run || _services.GetService<ISubflowLauncher>() is not { } launcher)
+            {
+                throw new NodeFailedException(NodeCodes.Unavailable, $"The Iteration '{NodeId}' was answered, but it does not wait for items in this run.");
+            }
+
+            var progress = stored.Deserialize<Progress>(_progressOptions)!;
+            IEnumerable<JsonElement> ended = reply.ValueKind == JsonValueKind.Object && reply.TryGetProperty("ended", out var list) && list.ValueKind == JsonValueKind.Array ? list.EnumerateArray() : [];
+            foreach (var child in ended)
+            {
+                if (NodeWaits.Text(child, "instance") is { } instance && progress.Running.Remove(instance, out var index))
+                {
+                    progress.Ended.Add(ItemEnd.Of(index, child));
+                }
+            }
+
+            return await AdvanceAsync(execution, run, launcher, progress, cancellationToken).ConfigureAwait(false);
+        }
+
+        // Starts items while fewer than the parallelism run (none once an item failed that fails the node), and waits for those running; with none
+        // running, every item has ended and the node gives its outputs.
+        private async ValueTask<NodeResult> AdvanceAsync(NodeExecution execution, RunActivationContext run, ISubflowLauncher launcher, Progress progress, CancellationToken cancellationToken)
+        {
+            var workflow = ItemBodies.Of(run, NodeId);
+            var parent = new FlowParent(run.Run.Value, run.InstanceId!, NodeId);
+            while (progress.Running.Count < progress.Concurrency && progress.Next < progress.Items.Count && (progress.Skip || progress.Ended.TrueForAll(end => end.Status == ChildRunStatus.Completed)))
+            {
+                var index = progress.Next++;
+                var input = new ItemBodyInput(progress.Items[index], index) { Variables = progress.Variables, Parent = parent }.ToJson();
+                try
+                {
+                    progress.Running[await launcher.StartAsync(run, workflow, input, NodeWaits.ChildKey(run.Run, NodeId, progress.Step, index), cancellationToken).ConfigureAwait(false)] = index;
+                }
+                catch (NodeFailedException refused)
+                {
+                    progress.Ended.Add(new ItemEnd(index, ChildRunStatus.Failed, null, $"The child did not start: {refused.Message}"));
+                }
+            }
+
+            if (progress.Running.Count > 0)
+            {
+                await execution.Context.QueueStateUpdateAsync(NodeId, JsonSerializer.SerializeToElement(progress, _progressOptions), ProgressScope, cancellationToken).ConfigureAwait(false);
+                return await execution.AskAsync(NodeRequestKinds.Wait, JsonSerializer.SerializeToElement(new { wait = NodeWaits.Children, instances = progress.Running.Keys.Order(StringComparer.Ordinal).ToArray() }),
+                    cancellationToken).ConfigureAwait(false);
+            }
+
+            await execution.Context.QueueStateUpdateAsync(NodeId, JsonSerializer.SerializeToElement<object?>(null), ProgressScope, cancellationToken).ConfigureAwait(false);
+            var results = progress.Ended.Select(end => end.ToResult()).ToList();
+            if (!progress.Skip && results.Where(result => !result.Succeeded).MinBy(result => result.Index) is { } failed)
+            {
+                throw new NodeFailedException(ItemFailedCode, $"The item {failed.Index} failed: its run ended {failed.Status}.");
+            }
+
+            return NodeResult.WithOutputs(Collect(Names, results));
         }
 
         // What the items' bodies may read of the parent: its system and conversation variables and the outputs of its nodes.
@@ -331,6 +414,53 @@ public sealed class IterationNodeFactory() : FlowNodeFactory(TypeIdValue)
         // The nodes of a graph and of its bodies, but for this node's own body.
         private IEnumerable<string> NodeIds(CanvasGraph graph) =>
             graph.Nodes.SelectMany(node => node.Body is { } body && node.Id != NodeId ? [node.Id, .. NodeIds(body)] : new[] { node.Id });
+    }
+
+    // Where a parked iteration is: its step, how many items run at once and whether a failed one is skipped, the items and what their bodies may read,
+    // the next item to start, the children running (instance to index) and the items that ended.
+    private sealed class Progress
+    {
+        public int Step { get; set; }
+
+        public int Concurrency { get; set; }
+
+        public bool Skip { get; set; }
+
+        public List<JsonElement> Items { get; set; } = [];
+
+        public IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonElement>> Variables { get; set; } = new Dictionary<string, IReadOnlyDictionary<string, JsonElement>>();
+
+        public int Next { get; set; }
+
+        public Dictionary<string, int> Running { get; set; } = new(StringComparer.Ordinal);
+
+        public List<ItemEnd> Ended { get; set; } = [];
+    }
+
+    // How an item's child ended, with the outputs its body yielded.
+    private sealed record ItemEnd(int Index, ChildRunStatus Status, JsonElement? Outputs, string? Error)
+    {
+        // An item from the runtime's answer for its child: { status, result, reason }.
+        public static ItemEnd Of(int index, JsonElement child)
+        {
+            var reason = NodeWaits.Text(child, "reason");
+            return NodeWaits.Text(child, "status") switch
+            {
+                "Completed" => new ItemEnd(index, ChildRunStatus.Completed, OutputsOf(child.TryGetProperty("result", out var result) ? result : default), null),
+                "Cancelled" => new ItemEnd(index, ChildRunStatus.Cancelled, null, reason),
+                var status => new ItemEnd(index, ChildRunStatus.Failed, null, reason ?? status ?? nameof(ChildRunStatus.Failed)),
+            };
+        }
+
+        public ChildRunResult ToResult() => new(Index, Status, Outputs ?? default) { Error = Error };
+
+        // A child's result as the outputs its body yielded, in a list.
+        private static JsonElement OutputsOf(JsonElement result) => result.ValueKind switch
+        {
+            JsonValueKind.Array => result.Clone(),
+            JsonValueKind.Undefined or JsonValueKind.Null => JsonSerializer.SerializeToElement(new[] { Prism.Studio.Plans.PlanJson.EmptyObject }),
+            _ => JsonSerializer.SerializeToElement(new[] { result }),
+        };
     }
 }
 

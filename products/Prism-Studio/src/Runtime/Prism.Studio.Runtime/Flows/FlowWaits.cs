@@ -32,7 +32,8 @@ public sealed class FlowWaitOptions
 
 /// <summary>
 /// Answers the waits of flows' nodes (T7.3; L05, section 4.1): a node that waits asks on its port <c>wait:&lt;node&gt;</c>, the instance parks on
-/// it without a lease, and the linker answers when what it waits for has happened: the child instance of a subflow has ended; the time of a delay
+/// it without a lease, and the linker answers when what it waits for has happened: the child instance of a subflow, or one or more of the child
+/// instances of an iteration's items, have ended; the time of a delay
 /// has come; an event of a wait's topic was delivered, or its timeout has passed. Answering wakes the instance, on any replica; a request already
 /// answered is not answered again. This takes the place of the topics <c>studio.flow.completed</c> and <c>studio.timer.fired</c> of L05: the host's
 /// Prism AI Workflow runs without its domain-event dispatcher, and a request port parks an instance the same way, as Prism-Agents' agent node does.
@@ -114,6 +115,7 @@ public sealed class FlowWaitLinker(IServiceProvider services, TimeProvider time,
             var answer = NodeWaits.KindOf(question) switch
             {
                 NodeWaits.Child => await ChildEndedAsync(instances, NodeWaits.Text(data, "instance"), ct),
+                NodeWaits.Children => await ChildrenEndedAsync(instances, NodeWaits.Texts(data, "instances"), ct),
                 NodeWaits.Timer when due || NodeWaits.Time(data, "due") <= now => JsonSerializer.SerializeToElement(new { firedAt = now.ToString("O", CultureInfo.InvariantCulture) }),
                 NodeWaits.Event when (due && NodeWaits.Time(data, "expires") is not null) || NodeWaits.Time(data, "expires") <= now => JsonSerializer.SerializeToElement(new { timeout = true }),
                 _ => null,
@@ -182,17 +184,32 @@ public sealed class FlowWaitLinker(IServiceProvider services, TimeProvider time,
         }
     }
 
-    private static async ValueTask<JsonElement?> ChildEndedAsync(IInstanceStore instances, string? childId, CancellationToken ct)
+    private static async ValueTask<JsonElement?> ChildEndedAsync(IInstanceStore instances, string? childId, CancellationToken ct) =>
+        childId is not null && await EndOfAsync(instances, childId, ct) is { } end ? JsonSerializer.SerializeToElement(end) : null;
+
+    // The children of an iteration's items: the answer lists those that have ended, once one or more have.
+    private static async ValueTask<JsonElement?> ChildrenEndedAsync(IInstanceStore instances, IReadOnlyList<string> childIds, CancellationToken ct)
     {
-        if (childId is null)
+        var ended = new List<Dictionary<string, object?>>();
+        foreach (var childId in childIds)
         {
-            return null;
+            if (await EndOfAsync(instances, childId, ct) is { } end)
+            {
+                end["instance"] = childId;
+                ended.Add(end);
+            }
         }
 
+        return ended.Count == 0 ? null : JsonSerializer.SerializeToElement(new { ended });
+    }
+
+    // How a child ended, { status, result, reason }; null while it runs.
+    private static async ValueTask<Dictionary<string, object?>?> EndOfAsync(IInstanceStore instances, string childId, CancellationToken ct)
+    {
         var child = await instances.GetAsync(childId, ct);
         if (child is null)
         {
-            return JsonSerializer.SerializeToElement(new { status = "Missing", reason = $"The child instance '{childId}' is gone." });
+            return new Dictionary<string, object?> { ["status"] = "Missing", ["reason"] = $"The child instance '{childId}' is gone." };
         }
 
         if (!child.Status.IsTerminal())
@@ -201,12 +218,12 @@ public sealed class FlowWaitLinker(IServiceProvider services, TimeProvider time,
         }
 
         var result = child.ResultJson is { } json ? JsonElement.Parse(json) : default;
-        return JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+        return new Dictionary<string, object?>
         {
             ["status"] = child.Status.ToString(),
             ["result"] = result.ValueKind == JsonValueKind.Undefined ? null : result,
             ["reason"] = child.TerminalReason,
-        });
+        };
     }
 
     private async ValueTask<bool> RespondAsync(string instanceId, string requestId, JsonElement answer, string tenant, CancellationToken ct)
@@ -464,9 +481,10 @@ public sealed class SubflowLauncher(IInstanceLauncher launcher) : ISubflowLaunch
     }
 }
 
-/// <summary>Runs the children of an iteration's items as instances of Prism AI Workflow (T7.3; L05, section 4.1), each with the key
+/// <summary>Runs a node's children as instances of Prism AI Workflow (T7.3; L05, section 4.1), each with the key
 /// <c>&lt;run&gt;/&lt;node&gt;/&lt;step&gt;/&lt;index&gt;</c>, so that a resumed parent re-attaches to the children it started; it waits for them while the
-/// parent's step runs, which holds the parent's lease for as long (an interim measure: the iteration does not park).</summary>
+/// parent's step runs, which holds the parent's lease for as long. A sub-agent's delegation runs through it, and an iteration's items in a run that
+/// is no workflow instance; in one that is, the items park the run (the Iteration's wait <c>children</c>).</summary>
 public sealed class InstanceChildRunCoordinator(IInstanceLauncher launcher) : IChildRunCoordinator
 {
     /// <summary>How long a child is waited for.</summary>

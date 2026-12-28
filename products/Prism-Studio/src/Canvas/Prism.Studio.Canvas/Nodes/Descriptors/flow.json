@@ -1129,6 +1129,9 @@
         "icon": "loop",
         "bodyScope": "item"
       },
+      "requestPorts": [
+        "wait"
+      ],
       "bodyScope": "item",
       "bodyValues": [
         {

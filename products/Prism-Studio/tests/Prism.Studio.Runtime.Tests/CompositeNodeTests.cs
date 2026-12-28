@@ -82,6 +82,34 @@ internal static class CompositeFlows
             [Edge("begin", "each"), Edge("each", "say")]),
     };
 
+    /// <summary>An iteration over the input's <c>list</c> whose body is <paramref name="body"/>; the flow's text is <paramref name="say"/>.</summary>
+    public static FlowPlan Items(object iteration, FlowPlanNode[] body, CanvasEdge[] bodyEdges, string say = "{{each.said}}") => new()
+    {
+        Name = "support--items",
+        Version = "1.0.0",
+        DocumentHash = new string('d', 64),
+        Graph = new FlowPlanGraph(
+            [
+                Node("begin", "begin", new { mode = "task", inputs = new[] { new { name = "list", type = "json" } } }),
+                Node("each", "iteration", iteration) with { Body = new FlowPlanGraph(body, bodyEdges) },
+                Node("say", "message", new { text = say }),
+            ],
+            [Edge("begin", "each"), Edge("each", "say")]),
+    };
+
+    /// <summary>An iteration whose items each wait for their <c>wait</c> in a delay of the body, then say their <c>name</c>.</summary>
+    public static FlowPlan Waits(int parallelism) => Items(
+        new { items = "{{begin.list}}", parallelism, outputs = new[] { new { name = "said", value = "{{t.text}}" } } },
+        [Node("w", "delay", new { duration = "{{item.wait}}" }), Node("t", "text", new { operation = "merge", text = "<{{item.name}}>" })],
+        [Edge("w", "t")]);
+
+    /// <summary>An iteration whose items are times a delay of the body waits until: one that is not a time fails its item.</summary>
+    public static FlowPlan Untils(string onItemError, string say) => Items(
+        new { items = "{{begin.list}}", parallelism = 1, onItemError, outputs = new[] { new { name = "said", value = "{{t.text}}" } } },
+        [Node("w", "delay", new { until = "{{item}}" }), Node("t", "text", new { operation = "merge", text = "<{{item}}>" })],
+        [Edge("w", "t")],
+        say);
+
     public static FlowPlan Agentic(PublishedArtefact agent, string session = "own") => Plan("support--agentic",
         [
             Node("ask", "agent", new { agent = agent.Ref.Name, agentVersion = agent.Ref.Version, prompt = "Review {{sys.query}}", session }),
@@ -395,10 +423,14 @@ public sealed class SubflowTests
     }
 }
 
-/// <summary>T7.3, runtime: an iteration's items run in parallel as child instances of its body, each once for its step and index.</summary>
+/// <summary>T7.3, runtime: an iteration's items run as child instances of its body, each once for its step and index, with the parent parked as a
+/// subflow's is: no lease is held while they run, at most <c>parallelism</c> run at once, and a host stopped and started while they run resumes the
+/// parent and starts no item twice.</summary>
 [Trait("Category", "Runtime")]
 public sealed class IterationChildTests
 {
+    private const string BodyVersion = "1.0.0:each";
+
     [Fact]
     public async Task An_iterations_items_run_as_child_instances_and_their_outputs_are_collected_in_order()
     {
@@ -410,15 +442,118 @@ public sealed class IterationChildTests
 
         ended.Status.Should().Be(InstanceStatus.Completed, ended.TerminalReason);
         JsonElement.Parse(FlowRig.Result(ended).GetProperty("text").GetString()!).EnumerateArray().Select(e => e.GetString()).Should().Equal("<a>", "<b>", "<c>");
-        IReadOnlyList<WorkflowInstance> items;
-        using (TenantScope.Begin(Plans.Acme.Value))
-        {
-            items = (await rig.Instances.QueryAsync(new InstanceQuery { WorkflowName = "support--each", WorkflowVersion = "1.0.0:each" }, FlowRig.Ct)).Items;
-        }
-
+        var items = await ChildrenAsync(rig, "support--each");
         items.Select(i => i.IdempotencyKey).Should().BeEquivalentTo(["run_each_1/each/2/0", "run_each_1/each/2/1", "run_each_1/each/2/2"]);
+        items.Should().AllSatisfy(i => ItemBodyInput.From(JsonElement.Parse(i.ContextJson!)).Parent.Should().Be(new FlowParent("run_each_1", instance, "each")));
         InstanceChildRunCoordinator.Outputs(null).EnumerateArray().Should().ContainSingle();
         InstanceChildRunCoordinator.Outputs("[1,2]").GetArrayLength().Should().Be(2);
+    }
+
+    [Fact]
+    public async Task The_items_run_with_the_parent_parked_at_most_parallelism_at_once_and_their_outputs_come_in_the_items_order()
+    {
+        await using var rig = await FlowRig.StartAsync([Flows.Artefact(CompositeFlows.Waits(parallelism: 2))]);
+        var list = new[] { new { name = "a", wait = "00:00:01.500" }, new { name = "b", wait = "00:00:00.500" }, new { name = "c", wait = "00:00:01" }, new { name = "d", wait = "00:00:00" },
+            new { name = "e", wait = "00:00:00.500" } };
+        var instance = await rig.StartAsync("support--items", new AgentRunInput { Inputs = JsonSerializer.SerializeToElement(new { list }) }, "run_items_1");
+
+        var (most, parked, ended) = await WatchAsync(rig, instance);
+
+        ended.Status.Should().Be(InstanceStatus.Completed, ended.TerminalReason);
+        JsonElement.Parse(FlowRig.Result(ended).GetProperty("text").GetString()!).EnumerateArray().Select(e => e.GetString()).Should().Equal("<a>", "<b>", "<c>", "<d>", "<e>");
+        most.Should().Be(2, "two items run at once, and no more");
+        parked.Should().BeTrue("while items run, the parent waits for input and holds no lease");
+        var children = await ChildrenAsync(rig, "support--items");
+        children.Should().HaveCount(5).And.OnlyContain(c => c.Status == InstanceStatus.Completed);
+        children.Select(c => c.IdempotencyKey).Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public async Task A_failed_item_is_skipped_with_its_error_listed_or_fails_the_parent_and_no_further_item_starts()
+    {
+        var list = new[] { "2001-01-01T00:00:00Z", "soon", "2001-01-01T00:00:00Z" };
+        await using (var rig = await FlowRig.StartAsync([Flows.Artefact(CompositeFlows.Untils("skip", "{{each.errors}}"))]))
+        {
+            var instance = await rig.StartAsync("support--items", new AgentRunInput { Inputs = JsonSerializer.SerializeToElement(new { list }) }, "run_skip");
+
+            var ended = await rig.EndedAsync(instance);
+
+            ended.Status.Should().Be(InstanceStatus.Completed, ended.TerminalReason);
+            var error = JsonElement.Parse(FlowRig.Result(ended).GetProperty("text").GetString()!).EnumerateArray().Should().ContainSingle().Subject;
+            (error.GetProperty("index").GetInt32(), error.GetProperty("status").GetString()).Should().Be((1, nameof(ChildRunStatus.Failed)));
+            (await ChildrenAsync(rig, "support--items")).OrderBy(c => c.IdempotencyKey, StringComparer.Ordinal).Select(c => c.Status)
+                .Should().Equal(InstanceStatus.Completed, InstanceStatus.DeadStopped, InstanceStatus.Completed);
+        }
+
+        await using (var rig = await FlowRig.StartAsync([Flows.Artefact(CompositeFlows.Untils("fail", "{{each.said}}"))]))
+        {
+            var instance = await rig.StartAsync("support--items", new AgentRunInput { Inputs = JsonSerializer.SerializeToElement(new { list }) }, "run_fail");
+
+            var ended = await rig.EndedAsync(instance);
+
+            ended.Status.Should().Be(InstanceStatus.DeadStopped, "the item failed, and so did the node, which handles no error");
+            ended.TerminalReason.Should().Contain("The item 1 failed");
+            (await ChildrenAsync(rig, "support--items")).Select(c => c.IdempotencyKey).Should().BeEquivalentTo(["run_fail/each/2/0", "run_fail/each/2/1"],
+                "once an item failed the node, the next does not start");
+        }
+    }
+
+    [Fact]
+    public async Task A_host_stopped_and_started_while_items_run_resumes_the_parent_and_starts_no_item_twice()
+    {
+        await using var rig = await FlowRig.StartAsync([Flows.Artefact(CompositeFlows.Waits(parallelism: 2))]);
+        var list = new[] { new { name = "a", wait = "00:00:02" }, new { name = "b", wait = "00:00:02" }, new { name = "c", wait = "00:00:01" }, new { name = "d", wait = "00:00:01" } };
+        var instance = await rig.StartAsync("support--items", new AgentRunInput { Inputs = JsonSerializer.SerializeToElement(new { list }) }, "run_items_restart");
+        await rig.UntilAsync(instance, i => i.Status == InstanceStatus.AwaitingInput);
+        (await ChildrenAsync(rig, "support--items")).Should().NotBeEmpty();
+        await rig.StopProcessAsync();
+
+        await rig.StartProcessAsync("b");
+        var ended = await rig.EndedAsync(instance);
+
+        ended.Status.Should().Be(InstanceStatus.Completed, ended.TerminalReason);
+        JsonElement.Parse(FlowRig.Result(ended).GetProperty("text").GetString()!).EnumerateArray().Select(e => e.GetString()).Should().Equal("<a>", "<b>", "<c>", "<d>");
+        var children = await ChildrenAsync(rig, "support--items");
+        children.Select(c => c.IdempotencyKey).Should().BeEquivalentTo(
+            ["run_items_restart/each/2/0", "run_items_restart/each/2/1", "run_items_restart/each/2/2", "run_items_restart/each/2/3"], "each item started once");
+        children.Should().OnlyContain(c => c.Status == InstanceStatus.Completed);
+    }
+
+    private static async Task<IReadOnlyList<WorkflowInstance>> ChildrenAsync(FlowRig rig, string flow)
+    {
+        using var scope = TenantScope.Begin(Plans.Acme.Value);
+        return (await rig.Instances.QueryAsync(new InstanceQuery { WorkflowName = flow, WorkflowVersion = BodyVersion }, FlowRig.Ct)).Items;
+    }
+
+    // Watches the parent and its items until the parent ends: the most items that ran at once, and whether the parent was seen parked without a lease
+    // while items ran.
+    private static async Task<(int Most, bool Parked, WorkflowInstance Ended)> WatchAsync(FlowRig rig, string parent)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        var (most, parked) = (0, false);
+        while (true)
+        {
+            WorkflowInstance? found;
+            using (TenantScope.Begin(Plans.Acme.Value))
+            {
+                found = await rig.Instances.GetAsync(parent, FlowRig.Ct);
+            }
+
+            var running = (await ChildrenAsync(rig, "support--items")).Count(c => !c.Status.IsTerminal());
+            most = Math.Max(most, running);
+            parked |= running > 0 && found is { Status: InstanceStatus.AwaitingInput, LeaseOwner: null };
+            if (found is not null && found.Status.IsTerminal())
+            {
+                return (most, parked, found);
+            }
+
+            if (DateTimeOffset.UtcNow > deadline)
+            {
+                throw new TimeoutException($"The instance {parent} is {found?.Status}.");
+            }
+
+            await Task.Delay(20, FlowRig.Ct);
+        }
     }
 }
 

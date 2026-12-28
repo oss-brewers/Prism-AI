@@ -139,6 +139,32 @@ public sealed class FlowWaitLinkerTests
     }
 
     [Fact]
+    public async Task An_iterations_children_are_answered_once_one_has_ended_with_every_one_that_has()
+    {
+        Parent(Request("r1", "wait:each", Wait("each", new { wait = "children", instances = new[] { "c1", "c2", "c3" } })),
+            Request("r2", "wait:busy", Wait("busy", new { wait = "children", instances = new[] { "c2" } })),
+            Request("r3", "wait:none", Wait("none", new { wait = "children" })));
+        _instances.GetAsync("c1", Arg.Any<CancellationToken>()).Returns(Instance("c1", InstanceStatus.Completed, result: """[{"said":"a"}]"""));
+        _instances.GetAsync("c2", Arg.Any<CancellationToken>()).Returns(Instance("c2", InstanceStatus.Running));
+
+        (await Linker().LinkAsync("parent", Plans.Acme.Value, Ct)).Should().Be(1, "a wait whose children all run, or that names none, is left");
+
+        var ended = _answers.Single().Answer.GetProperty("ended").EnumerateArray().ToList();
+        ended.Select(e => (e.GetProperty("instance").GetString(), e.GetProperty("status").GetString())).Should().Equal(("c1", "Completed"), ("c3", "Missing"));
+        ended[0].GetProperty("result")[0].GetProperty("said").GetString().Should().Be("a");
+    }
+
+    [Fact]
+    public async Task The_parent_of_an_items_child_that_ended_is_looked_at()
+    {
+        var item = new ItemBodyInput(JsonSerializer.SerializeToElement("a"), 0) { Parent = new FlowParent("run_p", "parent", "each") }.ToJson().GetRawText();
+        _instances.GetAsync("c1", Arg.Any<CancellationToken>()).Returns(Instance("c1", InstanceStatus.Completed, item, """[{"said":"a"}]"""));
+        Parent(Request("r1", "wait:each", Wait("each", new { wait = "children", instances = new[] { "c1" } })));
+
+        (await Linker().LinkParentAsync("c1", Plans.Acme.Value, Ct)).Should().Be(1);
+    }
+
+    [Fact]
     public async Task What_is_not_a_pending_wait_of_a_flow_is_left_alone()
     {
         Parent(Request("r1", "approval:x", Wait("x", new { wait = "timer", due = Now.ToString("O") })),

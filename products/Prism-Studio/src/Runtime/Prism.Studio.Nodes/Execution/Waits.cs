@@ -9,15 +9,19 @@ namespace Prism.Studio.Nodes.Execution;
 
 /// <summary>
 /// What a node that waits for something outside its run asks on its port <c>wait:&lt;node&gt;</c>, and what the runtime answers (T7.3; L05,
-/// section 4.1). The question's data is <c>{ wait, … }</c>: <c>child</c> with the child's <c>instance</c>; <c>timer</c> with <c>due</c>;
-/// <c>event</c> with <c>topic</c>, <c>correlationKey</c> and <c>expires</c>. The instance parks on the port without a lease, as on any request of
-/// Prism AI Workflow, until the runtime answers: <c>{ status, result, reason }</c> for a child, <c>{ firedAt }</c> for a timer, and
-/// <c>{ event }</c> or <c>{ timeout: true }</c> for an event.
+/// section 4.1). The question's data is <c>{ wait, … }</c>: <c>child</c> with the child's <c>instance</c>; <c>children</c> with the
+/// <c>instances</c> of an iteration's items that run; <c>timer</c> with <c>due</c>; <c>event</c> with <c>topic</c>, <c>correlationKey</c> and
+/// <c>expires</c>. The instance parks on the port without a lease, as on any request of Prism AI Workflow, until the runtime answers:
+/// <c>{ status, result, reason }</c> for a child; <c>{ ended: [{ instance, status, result, reason }] }</c> for children, once one or more of
+/// them have ended; <c>{ firedAt }</c> for a timer; and <c>{ event }</c> or <c>{ timeout: true }</c> for an event.
 /// </summary>
 public static class NodeWaits
 {
     /// <summary>A child flow's end.</summary>
     public const string Child = "child";
+
+    /// <summary>The end of one or more of the child flows of an iteration's items.</summary>
+    public const string Children = "children";
 
     /// <summary>A time.</summary>
     public const string Timer = "timer";
@@ -43,6 +47,12 @@ public static class NodeWaits
     /// <summary>A text property of a wait's data.</summary>
     public static string? Text(JsonElement data, string property) =>
         data.ValueKind == JsonValueKind.Object && data.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    /// <summary>The texts of an array property of a wait's data; none when it is not one.</summary>
+    public static IReadOnlyList<string> Texts(JsonElement data, string property) =>
+        data.ValueKind == JsonValueKind.Object && data.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Array
+            ? [.. value.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String).Select(item => item.GetString()!)]
+            : [];
 
     /// <summary>A time property of a wait's data.</summary>
     public static DateTimeOffset? Time(JsonElement data, string property) =>
