@@ -8,6 +8,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { api } from '@/api/client';
 import { key, outsideWorkspace } from '@/api/keys';
 import type { AdminWorkspace, UsageSum } from '@/api/pending';
+import { asUsageSum } from '@/api/usage';
 import { formatNumber } from '@/lib/format';
 import { CodeBlock } from '@/ui/CodeBlock';
 import { DataTable, type DataColumn } from '@/ui/DataTable';
@@ -35,7 +36,11 @@ function Workspaces() {
   const notify = useNotify();
   const list = useQuery({ queryKey: key(outsideWorkspace, 'workspaces', 'admin'), queryFn: async ({ signal }) => {
     const page = (await api.GET('/api/v1/admin/workspaces', { signal, params: { query: { limit: 200 } } })).data!;
-    return { ...page, items: page.items.map((w): AdminWorkspace => ({ ...w, members: Number(w.members) })) };
+    return { ...page, items: page.items.map((w): AdminWorkspace => ({
+      slug: w.slug, name: w.name, state: w.state, owners: w.owners, members: Number(w.members),
+      // T11.3: this month's use from the gateway's ledger; an unknown cost stays null and its unpriced calls are counted.
+      ...(w.usage ? { usage: { cost: w.usage.cost ?? null, currency: w.usage.currency, unpricedCalls: Number(w.usage.unpricedCalls ?? 0) } } : {}),
+    })) };
   } });
   const [acting, setActing] = useState<{ kind: 'suspend' | 'delete'; ws: AdminWorkspace } | null>(null);
   const act = useMutation({
@@ -54,7 +59,7 @@ function Workspaces() {
     { id: 'state', header: t('admin.column.state'), cell: (w) => (asStatus(w.state) ? <StatusBadge status={asStatus(w.state)!} /> : w.state), sortValue: (w) => w.state },
     { id: 'owners', header: t('admin.column.owners'), cell: (w) => w.owners.join(', ') },
     { id: 'members', header: t('admin.column.members'), cell: (w) => formatNumber(w.members), align: 'end', sortValue: (w) => w.members },
-    { id: 'usage', header: t('admin.column.usage'), cell: (w) => cost(w.usage), align: 'end', sortValue: (w) => Number(w.usage?.cost ?? -1) },
+    { id: 'usage', header: t('admin.column.usage'), cell: (w) => cost(w.usage, w.usage?.unpricedCalls ?? 0, t as never), align: 'end', sortValue: (w) => Number(w.usage?.cost ?? -1) },
     {
       id: 'actions', header: t('admin.column.actions'), cell: (w) => (
         <span className={styles.actions}>
@@ -97,12 +102,12 @@ function DeploymentPolicy() {
 
 function UsageAcross() {
   const { t } = useTranslation();
-  const usage = useQuery({ queryKey: key(outsideWorkspace, 'usage', 'admin'), queryFn: async ({ signal }) => (await api.GET('/api/v1/admin/usage', { signal })).data! });
+  const usage = useQuery({ queryKey: key(outsideWorkspace, 'usage', 'admin'), queryFn: async ({ signal }) => (await api.GET('/api/v1/admin/usage', { signal })).data!.items.map(asUsageSum) });
   const columns: DataColumn<UsageSum>[] = [
     { id: 'workspace', header: t('admin.column.name'), cell: (r) => r.label, sortValue: (r) => r.label },
     { id: 'cost', header: t('admin.column.usage'), cell: (r) => cost({ cost: r.cost ?? null, currency: 'GBP' }, r.unpricedCalls, t as never), align: 'end', sortValue: (r) => Number(r.cost ?? -1) },
   ];
-  return <DataTable label={t('admin.usage')} columns={columns} rows={usage.data?.items} getRowId={(r) => r.key} isLoading={usage.isPending} error={usage.error} empty={<EmptyState title={t('admin.none')} compact />} />;
+  return <DataTable label={t('admin.usage')} columns={columns} rows={usage.data} getRowId={(r) => r.key} isLoading={usage.isPending} error={usage.error} empty={<EmptyState title={t('admin.none')} compact />} />;
 }
 
 const tabs = ['workspaces', 'policy', 'usage'] as const;

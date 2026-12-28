@@ -3,6 +3,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '@/test/render';
+import { asUsagePoint, asUsageSum } from '@/api/usage';
 import { costWithUnknown } from './OperateArea';
 
 const t = ((k: string, v: { calls: string }) => (k.endsWith('unpricedOnly') ? `unknown (${v.calls})` : `plus ${v.calls}`)) as never;
@@ -36,5 +37,14 @@ describe('Usage', () => {
     expect(costWithUnknown({ cost: null, unpricedCalls: 0 }, 'GBP', t)).toBe('—');
     expect(costWithUnknown({ cost: null, unpricedCalls: 3 }, 'GBP', t)).toBe('unknown (3)');
     expect(costWithUnknown({ cost: '0', unpricedCalls: 0 }, 'GBP', t)).toBe('£0.00');
+    // The server's cost is null when any call had no price (T11.3); the part that had one is drawn with the unpriced calls beside it.
+    expect(costWithUnknown({ cost: null, pricedCost: '2', unpricedCalls: 60 }, 'GBP', t)).toBe('£2.00 · plus 60');
+    expect(costWithUnknown({ cost: null, pricedCost: null, unpricedCalls: 3 }, 'GBP', t)).toBe('unknown (3)');
+  });
+
+  it('reads the served sums with their counts as numbers and an unknown cost as null', () => {
+    const view = { key: 'local/llama-4', label: 'local/llama-4', cost: null, pricedCost: null, calls: '3', inputTokens: 4100, outputTokens: '2100', unpricedCalls: 3 };
+    expect(asUsageSum(view)).toEqual({ key: 'local/llama-4', label: 'local/llama-4', cost: null, pricedCost: null, calls: 3, inputTokens: 4100, outputTokens: 2100, unpricedCalls: 3 });
+    expect(asUsagePoint({ ...view, key: '2026-12-26', day: '2026-12-26', currency: 'GBP', pricedCost: '0.004' })).toEqual({ day: '2026-12-26', cost: '0.004', currency: 'GBP', inputTokens: 4100, outputTokens: 2100, unpricedCalls: 3 });
   });
 });

@@ -270,6 +270,9 @@ public sealed record UsageSumRow
     /// <summary>Cost, or null when any call of the group had no price.</summary>
     public decimal? Cost { get; init; }
 
+    /// <summary>The sum of the costs that are known, which leaves out the calls without a price; null when no call had one (T11.3).</summary>
+    public decimal? PricedCost { get; init; }
+
     /// <summary>The currency of the cost.</summary>
     public string? Currency { get; init; }
 

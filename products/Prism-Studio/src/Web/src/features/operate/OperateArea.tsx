@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import { key } from '@/api/keys';
+import { asUsagePoint, asUsageSums } from '@/api/usage';
 import type { EvaluationRun, UsageSum } from '@/api/pending';
 import type { components } from '@/api/schema.gen';
 import { formatDateTime, formatNumber, formatPercent, formatRelative } from '@/lib/format';
@@ -37,10 +38,12 @@ const periods = { week: 7, month: 30, quarter: 90 } as const;
 const dimensions = ['model', 'app', 'design', 'person'] as const;
 
 /** A summed cost in words: a priced part, and what could not be priced said apart; never zero for what is unknown (STU-OPS-2). */
-export function costWithUnknown(row: { cost?: string | null; unpricedCalls: number }, currency: string, t: (k: 'operate.usage.unpricedOnly' | 'operate.usage.plusUnpriced', v: { calls: string }) => string): string {
+export function costWithUnknown(row: { cost?: string | null; pricedCost?: string | null; unpricedCalls: number }, currency: string, t: (k: 'operate.usage.unpricedOnly' | 'operate.usage.plusUnpriced', v: { calls: string }) => string): string {
   const calls = formatNumber(row.unpricedCalls);
-  if (row.cost === null || row.cost === undefined || row.cost === '') return row.unpricedCalls > 0 ? t('operate.usage.unpricedOnly', { calls }) : '—';
-  const priced = money(Number(row.cost), currency);
+  // The server's cost is null when any call had no price; what the others cost is its priced part.
+  const known = row.pricedCost ?? row.cost;
+  if (known === null || known === undefined || known === '') return row.unpricedCalls > 0 ? t('operate.usage.unpricedOnly', { calls }) : '—';
+  const priced = money(Number(known), currency);
   return row.unpricedCalls > 0 ? `${priced} · ${t('operate.usage.plusUnpriced', { calls })}` : priced;
 }
 
@@ -52,8 +55,8 @@ function Usage() {
   const [by, setBy] = useUrlState('by', 'model');
   const [now] = useState(() => Date.now());
   const from = new Date(now - (periods[period as keyof typeof periods] ?? 30) * 86_400_000).toISOString().slice(0, 10);
-  const series = useQuery({ queryKey: key(ws, 'usage', 'series', from), queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/usage', { signal, params: { path: { workspace: ws }, query: { from } } })).data! });
-  const sums = useQuery({ queryKey: key(ws, 'usage', 'sums', from, by), queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/usage/sums', { signal, params: { path: { workspace: ws }, query: { from, by } } })).data! });
+  const series = useQuery({ queryKey: key(ws, 'usage', 'series', from), queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/usage', { signal, params: { path: { workspace: ws }, query: { from } } })).data!.items.map(asUsagePoint) });
+  const sums = useQuery({ queryKey: key(ws, 'usage', 'sums', from, by), queryFn: async ({ signal }) => asUsageSums((await api.GET('/api/v1/workspaces/{workspace}/usage/sums', { signal, params: { path: { workspace: ws }, query: { from, by } } })).data!) });
   const currency = sums.data?.currency ?? 'GBP';
   const exportCsv = () => {
     const rows = [['key', 'cost', 'currency', 'input_tokens', 'output_tokens', 'calls', 'unpriced_calls'], ...(sums.data?.rows ?? []).map((r) => [r.key, r.cost ?? '', currency, r.inputTokens, r.outputTokens, r.calls, r.unpricedCalls])];
@@ -67,7 +70,7 @@ function Usage() {
   };
   const columns: DataColumn<UsageSum>[] = [
     { id: 'key', header: t(`operate.usage.by.${(dimensions as readonly string[]).includes(by) ? (by as (typeof dimensions)[number]) : 'model'}`), cell: (r) => r.label, sortValue: (r) => r.label },
-    { id: 'cost', header: t('operate.usage.cost'), cell: (r) => costWithUnknown(r, currency, t as never), align: 'end', sortValue: (r) => Number(r.cost ?? -1) },
+    { id: 'cost', header: t('operate.usage.cost'), cell: (r) => costWithUnknown(r, currency, t as never), align: 'end', sortValue: (r) => Number(r.pricedCost ?? r.cost ?? -1) },
     { id: 'tokens', header: t('operate.usage.tokens'), cell: (r) => t('operate.usage.tokenPair', { input: formatNumber(r.inputTokens), output: formatNumber(r.outputTokens) }), align: 'end', sortValue: (r) => r.inputTokens + r.outputTokens },
     { id: 'calls', header: t('operate.usage.calls'), cell: (r) => formatNumber(r.calls), align: 'end', sortValue: (r) => r.calls },
   ];
@@ -84,7 +87,7 @@ function Usage() {
       </div>
       <Card className={styles.card}>
         <Subtitle2 as="h2">{t('operate.usage.overTime')}</Subtitle2>
-        {series.isPending ? <SkeletonBlock lines={3} label={t('app.loading')} /> : series.error ? <ErrorState error={series.error} compact /> : <UsageChart points={series.data?.items ?? []} label={t('operate.usage.chartLabel')} />}
+        {series.isPending ? <SkeletonBlock lines={3} label={t('app.loading')} /> : series.error ? <ErrorState error={series.error} compact /> : <UsageChart points={series.data ?? []} label={t('operate.usage.chartLabel')} />}
         {sums.data && (
           <Text weight="semibold" aria-label={t('operate.usage.total')}>{t('operate.usage.totalIs', { value: costWithUnknown(sums.data.total, currency, t as never) })}</Text>
         )}

@@ -68,6 +68,9 @@ public static class AppsServiceCollectionExtensions
         // The runs the inbox's items wait in (T11.2).
         services.TryAddSingleton<IInboxRuns, Stores.PostgreSqlInboxRuns>();
 
+        // The runs the gateway's ledger names, for usage by app and by design (T11.3).
+        services.TryAddSingleton<IUsageRuns, Stores.PostgreSqlUsageRuns>();
+
         // The runner as the Channels module uses it (T9.6).
         services.TryAddSingleton<IChannelRuns, Running.ChannelRuns>();
         return services;

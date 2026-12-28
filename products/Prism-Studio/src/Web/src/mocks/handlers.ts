@@ -1301,6 +1301,19 @@ for (const served of servedByT11_2) {
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
+// T11.3 serves usage and cost; the mock keeps answering them in mock mode.
+const servedByT11_3 = [
+  'GET /api/v1/workspaces/{workspace}/usage',
+  'GET /api/v1/workspaces/{workspace}/usage/sums',
+  'GET /api/v1/admin/usage',
+] as const;
+for (const served of servedByT11_3) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy: 'T11.3' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
 // T5.3 serves the node catalogue and the capabilities; the mock keeps answering them in mock mode, from tests/fixtures/canvas.
 const servedByT5_3 = ['GET /api/v1/workspaces/{workspace}/catalog/nodes', 'GET /api/v1/workspaces/{workspace}/catalog/capabilities'] as const;
 for (const served of servedByT5_3) {

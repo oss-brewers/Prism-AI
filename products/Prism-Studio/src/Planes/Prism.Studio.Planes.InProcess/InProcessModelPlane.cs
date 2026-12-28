@@ -156,6 +156,7 @@ public sealed class InProcessModelPlane(IGatewayAdministration administration, I
             InputTokens = s.InputTokens,
             OutputTokens = s.OutputTokens,
             Cost = s.UnpricedCalls > 0 ? null : s.Cost,
+            PricedCost = s.Cost,
             Currency = s.Currency,
             UnpricedCalls = s.UnpricedCalls,
             Duration = s.Duration,

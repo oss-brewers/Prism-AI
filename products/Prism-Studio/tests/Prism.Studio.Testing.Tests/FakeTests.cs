@@ -62,8 +62,16 @@ public sealed class FakeModelPlaneTests
         var sums = await plane.SumUsageAsync(Ana, range, Ct);
         sums.Single(s => s.Group["model"] == "gpt").Cost.Should().Be(3m);
         sums.Single(s => s.Group["model"] == "local").Cost.Should().BeNull();
-        (await plane.SumUsageAsync(Ana, range with { AllWorkspaces = true, GroupBy = ["day", "connection", "feature", "kind", "outcome", "run", "other"] }, Ct))
+        // Across workspaces as Prism Gateway's authoriser in Studio's host allows it: to a system caller only (T11.3).
+        var system = new Principal(new WorkspaceId("acme"), "system:usage", PrincipalKind.System).WithPermissions(All);
+        (await plane.SumUsageAsync(system, range with { AllWorkspaces = true, GroupBy = ["day", "connection", "feature", "kind", "outcome", "run", "other"] }, Ct))
             .Sum(s => s.Calls).Should().Be(4);
+        (await plane.SumUsageAsync(system, range with { AllWorkspaces = true, GroupBy = ["tenant"] }, Ct)).Select(s => (s.Group["tenant"], s.Calls))
+            .Should().BeEquivalentTo([("acme", 3L), ("globex", 1L)]);
+        await FluentActions.Awaiting(async () => await plane.SumUsageAsync(Ana, range with { AllWorkspaces = true }, Ct)).Should().ThrowAsync<PlaneException>();
+        await FluentActions.Awaiting(async () => await plane.SumUsageAsync(Ana, range with { GroupBy = ["tenant"] }, Ct)).Should().ThrowAsync<PlaneException>();
+        sums.Single(s => s.Group["model"] == "gpt").PricedCost.Should().Be(3m);
+        sums.Single(s => s.Group["model"] == "local").PricedCost.Should().BeNull("no call of it had a price");
         (await plane.SumUsageAsync(Ana, range with { Model = "local", Connection = "openai", Feature = "studio.run", RunId = "run_3" }, Ct)).Single().Calls.Should().Be(1);
 
         var first = await plane.QueryUsageAsync(Ana, new UsageQueryRequest { From = range.From, To = range.To, PageSize = 2 }, Ct);

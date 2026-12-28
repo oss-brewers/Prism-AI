@@ -152,16 +152,21 @@ public sealed class ModelPlaneTests
         {
             new UsageSum { Group = new Dictionary<UsageDimension, string> { [UsageDimension.Model] = "gpt" }, Calls = 2, InputTokens = 10, OutputTokens = 5, Cost = 1m, Currency = "USD" },
             new UsageSum { Group = new Dictionary<UsageDimension, string> { [UsageDimension.Model] = "local" }, Calls = 1, Cost = 0m, UnpricedCalls = 1 },
+            new UsageSum { Group = new Dictionary<UsageDimension, string> { [UsageDimension.Model] = "mixed" }, Calls = 3, Cost = 0.5m, UnpricedCalls = 1, Currency = "USD" },
         };
         _usage.SumAsync(Arg.Any<ClaimsPrincipal>(), "acme", Arg.Any<UsageSumQuery>(), Ct).Returns(sums);
         _usage.SumAllTenantsAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<UsageSumQuery>(), Ct).Returns(sums[..1]);
         var request = new UsageSumRequest { From = DateTimeOffset.UnixEpoch, To = DateTimeOffset.UnixEpoch.AddDays(1), GroupBy = ["model"], RunId = "run_1" };
 
         var rows = await Plane.SumUsageAsync(Ana, request, Ct);
-        rows.Should().HaveCount(2);
+        rows.Should().HaveCount(3);
         rows[0].Group.Should().Contain("Model", "gpt");
         rows[0].Cost.Should().Be(1m);
+        rows[0].PricedCost.Should().Be(1m);
         rows[1].Cost.Should().BeNull();
+
+        // T11.3: the gateway's known part of a group with unpriced calls is kept apart, and the cost stays unknown.
+        (rows[2].Cost, rows[2].PricedCost, rows[2].UnpricedCalls).Should().Be((null, 0.5m, 1L));
         await _usage.Received().SumAsync(Arg.Any<ClaimsPrincipal>(), "acme",
             Arg.Is<UsageSumQuery>(q => q.GroupBy.SequenceEqual(new[] { UsageDimension.Model }) && q.Filter.Tags.RunId == "run_1"), Ct);
 

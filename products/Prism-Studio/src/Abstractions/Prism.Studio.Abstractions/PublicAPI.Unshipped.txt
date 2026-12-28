@@ -1714,6 +1714,8 @@ Prism.Studio.Planes.UsageSumRow.InputTokens.get -> long
 Prism.Studio.Planes.UsageSumRow.InputTokens.init -> void
 Prism.Studio.Planes.UsageSumRow.OutputTokens.get -> long
 Prism.Studio.Planes.UsageSumRow.OutputTokens.init -> void
+Prism.Studio.Planes.UsageSumRow.PricedCost.get -> decimal?
+Prism.Studio.Planes.UsageSumRow.PricedCost.init -> void
 Prism.Studio.Planes.UsageSumRow.UnpricedCalls.get -> long
 Prism.Studio.Planes.UsageSumRow.UnpricedCalls.init -> void
 Prism.Studio.Planes.UsageSumRow.UsageSumRow() -> void

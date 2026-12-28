@@ -38,7 +38,33 @@ public sealed record Suspension
 }
 
 /// <summary>A workspace as the deployment's operator reads it.</summary>
-public sealed record AdminWorkspaceView(string Slug, string Name, WorkspaceState State, IReadOnlyList<string> Owners, int Members);
+public sealed record AdminWorkspaceView(string Slug, string Name, WorkspaceState State, IReadOnlyList<string> Owners, int Members)
+{
+    /// <summary>What it used this month, from Prism Gateway's ledger (T11.3); null when the gateway did not say.</summary>
+    public AdminWorkspaceUsage? Usage { get; init; }
+}
+
+/// <summary>A workspace's model usage since the start of the month (T11.3): an unknown cost is null and never zero, and the calls without a price
+/// are counted.</summary>
+/// <param name="Since">The month's first day.</param>
+/// <param name="Currency">The currency of the costs.</param>
+public sealed record AdminWorkspaceUsage(DateOnly Since, string Currency)
+{
+    /// <summary>The cost, when every call had a price.</summary>
+    public string? Cost { get; init; }
+
+    /// <summary>The cost of the calls that had a price.</summary>
+    public string? PricedCost { get; init; }
+
+    /// <summary>Calls.</summary>
+    public long Calls { get; init; }
+
+    /// <summary>Input and output tokens.</summary>
+    public long Tokens { get; init; }
+
+    /// <summary>Calls without a price.</summary>
+    public long UnpricedCalls { get; init; }
+}
 
 /// <summary>The routes of workspaces, their members and invitations, and the operator's routes over every workspace (L09, section 3.1; T4.2).</summary>
 public sealed class WorkspaceEndpoints : IEndpointModule
@@ -110,8 +136,9 @@ public sealed class WorkspaceEndpoints : IEndpointModule
 
         // The deployment's operator (L08, section 2): every workspace, and the deployment's policy.
         var admin = endpoints.MapApiGroup("admin", "Administration").Protected().AddEndpointFilter(OperatorOnlyAsync);
-        admin.MapGet("/workspaces", (AdminWorkspaces workspaces, int? limit, CancellationToken ct) => workspaces.ListAsync(Limit(limit), ct))
-            .WithName("AdminListWorkspaces").WithSummary("Every workspace of the deployment, with its owners and number of members.").Produces<ItemsPage<AdminWorkspaceView>>();
+        admin.MapGet("/workspaces", (AdminWorkspaces workspaces, HttpContext http, int? limit, CancellationToken ct) => workspaces.ListAsync(Limit(limit), Operator(http), ct))
+            .WithName("AdminListWorkspaces").WithSummary("Every workspace of the deployment, with its owners, number of members and model usage this month.")
+            .Produces<ItemsPage<AdminWorkspaceView>>();
         admin.MapDelete("/workspaces/{workspace}", (string workspace, HttpContext http, AdminWorkspaces workspaces, CancellationToken ct) =>
                 workspaces.DeleteAsync(workspace, Operator(http), ct))
             .WithName("AdminDeleteWorkspace").WithSummary("Deletes a workspace in Studio and in every component, as an operation to follow.")
@@ -189,14 +216,65 @@ public sealed class WorkspaceEndpoints : IEndpointModule
 }
 
 /// <summary>The operator's reading and changing of every workspace: each read opens an audited system scope (L08, section 2).</summary>
-public sealed class AdminWorkspaces(StudioDataSource source, SystemScope system, WorkspaceLifecycle lifecycle, IUserDirectory directory, IStudioAuditor audit, TimeProvider time)
+public sealed class AdminWorkspaces(StudioDataSource source, SystemScope system, WorkspaceLifecycle lifecycle, IUserDirectory directory, IStudioAuditor audit, TimeProvider time,
+    IEnumerable<IModelPlane>? models = null)
 {
-    /// <summary>Every workspace, by name.</summary>
-    public async Task<IResult> ListAsync(int limit, CancellationToken ct)
+    /// <summary>Every workspace, by name, with what each used this month.</summary>
+    public async Task<IResult> ListAsync(int limit, Guid by, CancellationToken ct)
     {
         var rows = (await ReadAsync(null, ct)).Take(limit).ToList();
-        return Results.Ok(new ItemsPage<AdminWorkspaceView>(await ViewsAsync(rows, ct)));
+        var usage = await UsageAsync(by, ct);
+        return Results.Ok(new ItemsPage<AdminWorkspaceView>([.. (await ViewsAsync(rows, ct)).Select(view => view with
+        {
+            // A workspace the ledger has nothing for used nothing this month, which costs zero; one the gateway did not answer for is not said.
+            Usage = usage is null ? null : usage.Value.Sums.GetValueOrDefault(view.Slug) ?? new AdminWorkspaceUsage(usage.Value.Since, usage.Value.Currency) { Cost = "0" },
+        })]));
     }
+
+    // The month's sums by workspace from Prism Gateway's ledger, as a sum across tenants, which the gateway allows a system caller only and
+    // audits under the operator's name. Empty when there is no model plane or the gateway does not answer: the list stands without them.
+    private async Task<(DateOnly Since, string Currency, IReadOnlyDictionary<string, AdminWorkspaceUsage> Sums)?> UsageAsync(Guid by, CancellationToken ct)
+    {
+        if (models?.FirstOrDefault() is not { } plane)
+        {
+            return null;
+        }
+
+        var now = time.GetUtcNow().ToUniversalTime();
+        var since = new DateOnly(now.Year, now.Month, 1);
+        var caller = new Principal(new WorkspaceId("operator"), SessionPrincipals.Prefix + by.ToString("D"), PrincipalKind.System)
+            .WithPermissions(PermissionMap.ForSystem("operator", PermissionMap.Gateway));
+        try
+        {
+            var sums = await plane.SumUsageAsync(caller, new UsageSumRequest
+            {
+                From = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero),
+                To = time.GetUtcNow().AddSeconds(1),
+                GroupBy = ["Tenant"],
+                AllWorkspaces = true,
+            }, ct);
+            var currency = sums.Select(s => s.Currency).FirstOrDefault(c => c is not null) ?? "USD";
+            return (since, currency, sums.Where(s => s.Group.ContainsKey("Tenant")).GroupBy(s => s.Group["Tenant"], StringComparer.Ordinal).ToDictionary(g => g.Key, g =>
+            {
+                var unpriced = g.Sum(s => s.UnpricedCalls);
+                var priced = g.Where(s => s.PricedCost is not null || s.UnpricedCalls == 0).Select(s => s.PricedCost ?? s.Cost).OfType<decimal>().ToList();
+                return new AdminWorkspaceUsage(since, currency)
+                {
+                    Cost = unpriced > 0 || priced.Count == 0 ? null : Money(priced.Sum()),
+                    PricedCost = priced.Count == 0 ? null : Money(priced.Sum()),
+                    Calls = g.Sum(s => s.Calls),
+                    Tokens = g.Sum(s => s.InputTokens + s.OutputTokens),
+                    UnpricedCalls = unpriced,
+                };
+            }, StringComparer.Ordinal));
+        }
+        catch (PlaneException)
+        {
+            return null;
+        }
+    }
+
+    private static string Money(decimal value) => value.ToString("0.############", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Deletes a workspace.</summary>
     public async Task<IResult> DeleteAsync(string slug, Guid by, CancellationToken ct)

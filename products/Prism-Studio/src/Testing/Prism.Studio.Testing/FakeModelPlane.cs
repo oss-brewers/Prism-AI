@@ -13,7 +13,7 @@ public sealed class FakeModelPlane : FakePlane, IModelPlane
     private readonly Dictionary<WorkspaceId, ModelQuotas> _quotas = [];
     private readonly Dictionary<string, ModelInfo> _models = new(StringComparer.Ordinal);
     private readonly Dictionary<string, decimal> _prices = new(StringComparer.Ordinal);
-    private readonly List<(WorkspaceId Workspace, UsageRecordView Record)> _usage = [];
+    private readonly List<(WorkspaceId Workspace, UsageRecordView Record, ModelTags Tags)> _usage = [];
     private readonly List<(Principal By, string Target, string Feature, ModelTags Tags)> _chats = [];
 
     /// <inheritdoc />
@@ -55,15 +55,23 @@ public sealed class FakeModelPlane : FakePlane, IModelPlane
     }
 
     /// <summary>Records a model call of a workspace.</summary>
-    public FakeModelPlane RecordUsage(WorkspaceId workspace, UsageRecordView record)
+    public FakeModelPlane RecordUsage(WorkspaceId workspace, UsageRecordView record) => RecordUsage(workspace, record, null);
+
+    /// <summary>Records a model call of a workspace with its tags: the user, the session and the agent, which the ledger groups by as well as the
+    /// record's run.</summary>
+    public FakeModelPlane RecordUsage(WorkspaceId workspace, UsageRecordView record, ModelTags? tags)
     {
+        ArgumentNullException.ThrowIfNull(record);
         lock (Gate)
         {
-            _usage.Add((workspace, record));
+            _usage.Add((workspace, record, (tags ?? new ModelTags()) with { RunId = record.RunId ?? tags?.RunId }));
         }
 
         return this;
     }
+
+    /// <summary>How many sums have been asked for, so that a test sees a reading of the ledger happen once.</summary>
+    public int SumRequests { get; private set; }
 
     /// <inheritdoc />
     public ValueTask<Versioned<ModelSettings>?> GetSettingsAsync(Principal by, CancellationToken ct)
@@ -210,20 +218,33 @@ public sealed class FakeModelPlane : FakePlane, IModelPlane
     {
         ArgumentNullException.ThrowIfNull(request);
         Enter(by, request.AllWorkspaces ? "gateway.usage.read_all_tenants" : "gateway.usage.read");
+        if (request.AllWorkspaces && by.Kind != PrincipalKind.System)
+        {
+            // Prism Gateway's authoriser in Studio's host: a call across tenants only for a system caller.
+            throw new PlaneException(StudioErrors.Create(StudioErrors.AuthComponentRefused, "Prism Gateway refused a sum across workspaces to a caller that is not a system caller."));
+        }
+
+        if (!request.AllWorkspaces && request.GroupBy.Any(g => string.Equals(g, "Tenant", StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new PlaneException(StudioErrors.Create(StudioErrors.PlaneUnsupported, "The dimension Tenant is valid only in a sum across tenants."));
+        }
+
         lock (Gate)
         {
+            SumRequests++;
             var rows = Matching(by, request, request.AllWorkspaces)
-                .GroupBy(r => string.Join('\u001f', request.GroupBy.Select(g => DimensionOf(r, g))), StringComparer.Ordinal)
+                .GroupBy(u => string.Join('\u001f', request.GroupBy.Select(g => DimensionOf(u, g))), StringComparer.Ordinal)
                 .Select(g => new UsageSumRow
                 {
                     Group = request.GroupBy.ToDictionary(d => d, d => DimensionOf(g.First(), d), StringComparer.Ordinal),
                     Calls = g.Count(),
-                    InputTokens = g.Sum(r => r.InputTokens),
-                    OutputTokens = g.Sum(r => r.OutputTokens),
-                    UnpricedCalls = g.Count(r => r.Cost is null),
-                    Cost = g.Any(r => r.Cost is null) ? null : g.Sum(r => r.Cost),
-                    Currency = g.Select(r => r.Currency).FirstOrDefault(c => c is not null),
-                    Duration = TimeSpan.FromTicks(g.Sum(r => r.Duration.Ticks)),
+                    InputTokens = g.Sum(u => u.Record.InputTokens),
+                    OutputTokens = g.Sum(u => u.Record.OutputTokens),
+                    UnpricedCalls = g.Count(u => u.Record.Cost is null),
+                    Cost = g.Any(u => u.Record.Cost is null) ? null : g.Sum(u => u.Record.Cost),
+                    PricedCost = g.Any(u => u.Record.Cost is not null) ? g.Sum(u => u.Record.Cost ?? 0m) : null,
+                    Currency = g.Select(u => u.Record.Currency).FirstOrDefault(c => c is not null),
+                    Duration = TimeSpan.FromTicks(g.Sum(u => u.Record.Duration.Ticks)),
                 })
                 .ToList();
             return ValueTask.FromResult<IReadOnlyList<UsageSumRow>>(rows);
@@ -238,30 +259,38 @@ public sealed class FakeModelPlane : FakePlane, IModelPlane
         lock (Gate)
         {
             var skip = int.TryParse(request.Cursor, out var offset) ? offset : 0;
-            var all = Matching(by, request, allWorkspaces: false).OrderBy(r => r.OccurredAt).ThenBy(r => r.Id, StringComparer.Ordinal).ToList();
+            var all = Matching(by, request, allWorkspaces: false).Select(u => u.Record).OrderBy(r => r.OccurredAt).ThenBy(r => r.Id, StringComparer.Ordinal).ToList();
             var page = all.Skip(skip).Take(request.PageSize).ToList();
             var next = skip + page.Count < all.Count ? (skip + page.Count).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
             return ValueTask.FromResult(new UsagePageResult(page, next));
         }
     }
 
-    private IEnumerable<UsageRecordView> Matching(Principal by, UsageFilter filter, bool allWorkspaces) =>
-        _usage.Where(u => allWorkspaces || u.Workspace == by.Workspace).Select(u => u.Record)
-            .Where(r => r.OccurredAt >= filter.From && r.OccurredAt < filter.To
-                        && (filter.Connection is null || r.Connection == filter.Connection)
-                        && (filter.Model is null || r.Model == filter.Model)
-                        && (filter.Feature is null || r.Feature == filter.Feature)
-                        && (filter.RunId is null || r.RunId == filter.RunId));
+    private IEnumerable<(WorkspaceId Workspace, UsageRecordView Record, ModelTags Tags)> Matching(Principal by, UsageFilter filter, bool allWorkspaces) =>
+        _usage.Where(u => allWorkspaces || u.Workspace == by.Workspace)
+            .Where(u => u.Record.OccurredAt >= filter.From && u.Record.OccurredAt < filter.To
+                        && (filter.Connection is null || u.Record.Connection == filter.Connection)
+                        && (filter.Model is null || u.Record.Model == filter.Model)
+                        && (filter.Feature is null || u.Record.Feature == filter.Feature)
+                        && (filter.RunId is null || u.Record.RunId == filter.RunId)
+                        && (filter.SessionId is null || u.Tags.SessionId == filter.SessionId)
+                        && (filter.UserId is null || u.Tags.UserId == filter.UserId));
 
-    private static string DimensionOf(UsageRecordView record, string dimension) => dimension.ToLowerInvariant() switch
+    // The ledger's value of a dimension; a tag that is not set is the empty string, as Prism Gateway's sums report it.
+    private static string DimensionOf((WorkspaceId Workspace, UsageRecordView Record, ModelTags Tags) usage, string dimension) => dimension.ToLowerInvariant() switch
     {
-        "day" => record.OccurredAt.ToUniversalTime().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-        "connection" => record.Connection,
-        "model" => record.Model,
-        "feature" => record.Feature,
-        "kind" => record.Kind,
-        "outcome" => record.Outcome,
-        "run" => record.RunId ?? string.Empty,
+        "tenant" => usage.Workspace.Value,
+        "day" => usage.Record.OccurredAt.ToUniversalTime().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+        "connection" => usage.Record.Connection,
+        "model" => usage.Record.Model,
+        "feature" => usage.Record.Feature,
+        "kind" => usage.Record.Kind,
+        "outcome" => usage.Record.Outcome,
+        "run" => usage.Record.RunId ?? string.Empty,
+        "user" => usage.Tags.UserId ?? string.Empty,
+        "session" => usage.Tags.SessionId ?? string.Empty,
+        "agent" => usage.Tags.Agent ?? string.Empty,
+        "resource" => usage.Tags.ResourceId ?? string.Empty,
         _ => string.Empty,
     };
 

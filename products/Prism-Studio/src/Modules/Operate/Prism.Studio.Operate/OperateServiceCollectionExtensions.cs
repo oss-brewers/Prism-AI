@@ -5,6 +5,7 @@ using Prism.Studio.Infrastructure.Operations;
 using Prism.Studio.Operate.Audit;
 using Prism.Studio.Operate.Health;
 using Prism.Studio.Operate.Inbox;
+using Prism.Studio.Operate.Usage;
 
 namespace Prism.Studio.Operate;
 
@@ -33,6 +34,10 @@ public static class OperateServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IOperationSource, AuditExportOperations>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService, AuditExportWorker>());
         services.TryAddSingleton<SystemHealthService>();
+
+        // T11.3: usage and cost, from Prism Gateway's ledger through the model plane.
+        services.TryAddScoped<UsageService>();
+        services.AddEndpointModule<UsageEndpoints>();
         services.AddEndpointModule<OperateEndpoints>();
         return services;
     }

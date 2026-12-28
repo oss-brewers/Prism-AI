@@ -76,6 +76,14 @@ public static class PermissionMap
             [Workflow] = Set([]),
             [Rag] = Set([]),
         }.ToFrozenDictionary(),
+        // The deployment's operator reading usage across workspaces (T11.3): Prism Gateway's sum across tenants, which it audits.
+        ["operator"] = new Dictionary<string, FrozenSet<string>>
+        {
+            [Agents] = Set([]),
+            [Gateway] = Set(["gateway.usage.read_all_tenants"]),
+            [Workflow] = Set([]),
+            [Rag] = Set([]),
+        }.ToFrozenDictionary(),
         ["retention"] = new Dictionary<string, FrozenSet<string>>
         {
             [Agents] = Set(["data.delete"]),
@@ -106,7 +114,7 @@ public static class PermissionMap
     };
 
     /// <summary>A system call's permissions in one component, by its reason: <c>provisioning</c>, <c>offboarding</c>, <c>scheduler</c>, <c>retention</c>,
-    /// <c>catalogue</c>.</summary>
+    /// <c>catalogue</c>, <c>operator</c>.</summary>
     public static IReadOnlySet<string> ForSystem(string reason, string component) =>
         Systems.TryGetValue(reason, out var byComponent) && byComponent.TryGetValue(component, out var set)
             ? set

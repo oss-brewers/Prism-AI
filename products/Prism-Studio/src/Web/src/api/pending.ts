@@ -178,11 +178,12 @@ export interface UsagePoint {
   unpricedCalls: number;
 }
 
-/** Use summed by model, app, design or person. */
+/** Use summed by model, app, design or person. A cost is null when any call had no price; the part that had one is pricedCost (T11.3). */
 export interface UsageSum {
   key: string;
   label: string;
   cost?: string | null;
+  pricedCost?: string | null;
   inputTokens: number;
   outputTokens: number;
   calls: number;
@@ -217,7 +218,7 @@ export interface AdminWorkspace {
   state: 'provisioning' | 'active' | 'suspended' | 'deleting';
   owners: string[];
   members: number;
-  usage?: { cost?: string | null; currency: string };
+  usage?: { cost?: string | null; currency: string; unpricedCalls?: number };
 }
 
 /** A connection to a context component (design 08, section 2.3): its state is checked, and an unreachable one is said in a banner. */
@@ -560,15 +561,7 @@ export interface pendingPaths {
 
   // Apps and runs (design 08, section 2.4)
 
-  // Operate (design 08, section 2.5)
-  '/api/v1/workspaces/{workspace}/usage': {
-    parameters: Params<Ws, { from?: string; to?: string; by?: string }>;
-    get: Read<Params<Ws, { from?: string; to?: string; by?: string }>, Page<UsagePoint>>;
-  };
-  '/api/v1/workspaces/{workspace}/usage/sums': {
-    parameters: Params<Ws, { from?: string; to?: string; by?: string }>;
-    get: Read<Params<Ws, { from?: string; to?: string; by?: string }>, { currency: string; rows: UsageSum[]; total: UsageSum }>;
-  };
+  // Operate (design 08, section 2.5); usage is served from T11.3
   '/api/v1/workspaces/{workspace}/evaluation-sets': {
     parameters: Params<Ws>;
     get: Read<Params<Ws>, Page<EvaluationSet>>;
@@ -587,7 +580,6 @@ export interface pendingPaths {
     parameters: Params<Ws & { set: string }, { from: string; to: string }>;
     get: Read<Params<Ws & { set: string }, { from: string; to: string }>, { cases: { id: string; input: string; from: boolean; to: boolean }[] }>;
   };
-  '/api/v1/admin/usage': { parameters: Params<never>; get: Read<Params<never, { from?: string; to?: string }>, Page<UsageSum>> };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
@@ -613,13 +605,10 @@ export const pendingRoutes = [
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings/{binding}:check', servedBy: 'T10.1' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/usage', servedBy: 'T11.3' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/usage/sums', servedBy: 'T11.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets', servedBy: 'T11.5' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/evaluation-sets', servedBy: 'T11.5' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs', servedBy: 'T11.5' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs', servedBy: 'T11.5' },
-  { method: 'GET', path: '/api/v1/admin/usage', servedBy: 'T11.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs/{run}', servedBy: 'T11.5' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/comparison', servedBy: 'T11.5' },
 ] as const satisfies readonly PendingRoute[];
