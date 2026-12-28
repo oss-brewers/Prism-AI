@@ -16,7 +16,7 @@ partial class ConnectorsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227205729_TenantAsString";
+    public override string LastMigrationId => "20261228090537_Baseline";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -41,7 +41,8 @@ partial class ConnectorsDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("AuthMethod")
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)")
-                    .HasColumnName("auth_method");
+                    .HasColumnName("auth_method")
+                    .HasAnnotation("PrismRag:Values", "noneapi_keybasicoauthservice_account");
 
                 b.Property<string>("ConnectorId")
                     .IsRequired()
@@ -63,9 +64,15 @@ partial class ConnectorsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(128)")
                     .HasColumnName("name");
 
+                b.Property<string>("NameKey")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)")
+                    .HasColumnName("name_key");
+
                 b.Property<string>("OAuthPending")
                     .HasColumnType("jsonb")
-                    .HasColumnName("o_auth_pending");
+                    .HasColumnName("oauth_pending");
 
                 b.Property<string>("SecretRef")
                     .HasMaxLength(500)
@@ -81,7 +88,8 @@ partial class ConnectorsDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)")
-                    .HasColumnName("status");
+                    .HasColumnName("status")
+                    .HasAnnotation("PrismRag:Values", "activepausedneeds_authorization");
 
                 b.Property<string>("TenantId")
                     .IsRequired()
@@ -102,10 +110,16 @@ partial class ConnectorsDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_data_sources");
 
-                b.HasIndex("TenantId", "Name")
-                    .HasDatabaseName("ix_data_sources_tenant_id_name");
+                b.HasIndex("TenantId", "NameKey")
+                    .IsUnique()
+                    .HasDatabaseName("ux_data_sources_name");
 
-                b.ToTable("data_sources");
+                b.ToTable("data_sources", t =>
+                    {
+                        t.HasCheckConstraint("ck_data_sources_auth_method", "auth_method IN ('none', 'api_key', 'basic', 'oauth', 'service_account')");
+
+                        t.HasCheckConstraint("ck_data_sources_status", "status IN ('active', 'paused', 'needs_authorization')");
+                    });
             });
 
         modelBuilder.Entity("PrismRag.Connectors.Domain.Link", b =>
@@ -171,7 +185,8 @@ partial class ConnectorsDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)")
-                    .HasColumnName("status");
+                    .HasColumnName("status")
+                    .HasAnnotation("PrismRag:Values", "activepausedawaiting_confirmation");
 
                 b.Property<string>("TenantId")
                     .IsRequired()
@@ -206,7 +221,10 @@ partial class ConnectorsDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TenantId", "DatasetId")
                     .HasDatabaseName("ix_data_source_links_tenant_id_dataset_id");
 
-                b.ToTable("data_source_links");
+                b.ToTable("data_source_links", t =>
+                    {
+                        t.HasCheckConstraint("ck_data_source_links_status", "status IN ('active', 'paused', 'awaiting_confirmation')");
+                    });
             });
 
         modelBuilder.Entity("PrismRag.Connectors.Domain.SourceItemRecord", b =>
@@ -306,7 +324,8 @@ partial class ConnectorsDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)")
-                    .HasColumnName("kind");
+                    .HasColumnName("kind")
+                    .HasAnnotation("PrismRag:Values", "syncprunerebuildpermissions");
 
                 b.Property<Guid>("LinkId")
                     .HasColumnType("uuid")
@@ -320,7 +339,8 @@ partial class ConnectorsDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)")
-                    .HasColumnName("status");
+                    .HasColumnName("status")
+                    .HasAnnotation("PrismRag:Values", "runningsucceededfailedthrottledawaiting_confirmation");
 
                 b.Property<string>("TenantId")
                     .IsRequired()
@@ -345,7 +365,12 @@ partial class ConnectorsDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("LinkId", "StartedAt")
                     .HasDatabaseName("ix_sync_runs_link_id_started_at");
 
-                b.ToTable("sync_runs");
+                b.ToTable("sync_runs", t =>
+                    {
+                        t.HasCheckConstraint("ck_sync_runs_kind", "kind IN ('sync', 'prune', 'rebuild', 'permissions')");
+
+                        t.HasCheckConstraint("ck_sync_runs_status", "status IN ('running', 'succeeded', 'failed', 'throttled', 'awaiting_confirmation')");
+                    });
             });
 
         modelBuilder.Entity("PrismRag.Infrastructure.Messaging.OutboxMessage", b =>

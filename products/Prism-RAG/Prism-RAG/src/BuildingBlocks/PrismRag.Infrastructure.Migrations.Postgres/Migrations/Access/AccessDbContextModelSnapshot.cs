@@ -16,7 +16,7 @@ partial class AccessDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227231543_SubjectsAsText";
+    public override string LastMigrationId => "20261228090508_Baseline";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -112,7 +112,10 @@ partial class AccessDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TenantId", "CreatedBy")
                     .HasDatabaseName("ix_api_keys_tenant_id_created_by");
 
-                b.ToTable("api_keys");
+                b.ToTable("api_keys", t =>
+                    {
+                        t.HasCheckConstraint("ck_api_keys_role", "role IN ('viewer', 'editor', 'admin', 'owner')");
+                    });
             });
 
         modelBuilder.Entity("PrismRag.Access.Domain.Grant", b =>
@@ -185,7 +188,10 @@ partial class AccessDbContextModelSnapshot : ModelSnapshot
                     .IsUnique()
                     .HasDatabaseName("ix_grants_workspace_resource_principal");
 
-                b.ToTable("grants");
+                b.ToTable("grants", t =>
+                    {
+                        t.HasCheckConstraint("ck_grants_role", "role IN ('viewer', 'editor', 'admin', 'owner')");
+                    });
             });
 
         modelBuilder.Entity("PrismRag.Access.Infrastructure.HostDataProtectionKey", b =>

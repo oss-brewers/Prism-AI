@@ -8,6 +8,12 @@ public static class MigrationsAssembly
 {
     /// <summary>The name of this assembly, for <c>MigrationsAssembly(...)</c>.</summary>
     public const string Name = "PrismRag.Infrastructure.Migrations.Postgres";
+
+    /// <summary>
+    /// The first migration of the infrastructure context since the baseline of C7.1 replaced the migration set. A database
+    /// whose history holds an older one was made before it, and is recreated rather than migrated.
+    /// </summary>
+    public const string Baseline = "20261228090505_Baseline";
 }
 
 /// <summary>
@@ -17,6 +23,21 @@ public static class MigrationsAssembly
 /// </summary>
 public static class MigrationBuilderExtensions
 {
+    /// <summary>Gives tenant-owned tables row-level security as the baseline writes it: forced, policy <c>tenant_isolation</c> (L02, section 2).</summary>
+    /// <param name="migrationBuilder">The migration.</param>
+    /// <param name="tables">The tables: plain lower-case identifiers, each with a <c>tenant_id</c> column.</param>
+    public static MigrationBuilder EnableTenantIsolation(this MigrationBuilder migrationBuilder, params string[] tables)
+    {
+        ArgumentNullException.ThrowIfNull(migrationBuilder);
+        ArgumentNullException.ThrowIfNull(tables);
+        foreach (var statement in tables.SelectMany(PostgresDialect.EnableTenantIsolation))
+        {
+            Statement(migrationBuilder, statement);
+        }
+
+        return migrationBuilder;
+    }
+
     /// <summary>Enables row-level security on a workspace-owned table, with the policy that admits the current workspace's rows only.</summary>
     /// <param name="migrationBuilder">The migration.</param>
     /// <param name="table">The table: a plain lower-case identifier.</param>

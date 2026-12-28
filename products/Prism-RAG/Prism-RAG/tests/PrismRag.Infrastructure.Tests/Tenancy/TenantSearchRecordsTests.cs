@@ -11,6 +11,7 @@ namespace PrismRag.Infrastructure.Tests.Tenancy;
 /// section 9; C7.2): the tenant erasure's index erasers remove them and its completeness check looks for them, in every
 /// collection of a family, a schema migration's staging copy included, and in no other tenant's records.
 /// </summary>
+[Trait("Category", "Unit")]
 public sealed class TenantSearchRecordsTests
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;

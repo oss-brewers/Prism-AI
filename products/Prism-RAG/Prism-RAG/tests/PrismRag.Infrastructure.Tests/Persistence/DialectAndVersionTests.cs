@@ -147,7 +147,7 @@ public sealed class SchemaVersionTests
         SchemaVersion.Parse(host).CanRunAgainst(SchemaVersion.Parse(database)).Should().Be(expected);
 
     [Fact]
-    public void Current__relational_schema__is_the_version_with_the_end_user_index_on_memories() => RelationalSchema.Current.Should().Be(new SchemaVersion(3, 1));
+    public void Current__relational_schema__is_the_baseline_of_C7_1() => RelationalSchema.Current.Should().Be(new SchemaVersion(1, 0));
 }
 
 [Trait("Category", "Unit")]

@@ -16,7 +16,7 @@ partial class CompilationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227231548_SubjectsAsText";
+    public override string LastMigrationId => "20261228090524_Baseline";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -238,11 +238,6 @@ partial class CompilationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("available_at");
 
-                b.Property<string>("ChatModel")
-                    .HasMaxLength(500)
-                    .HasColumnType("character varying(500)")
-                    .HasColumnName("chat_model");
-
                 b.Property<string>("ClaimedBy")
                     .HasMaxLength(256)
                     .HasColumnType("character varying(256)")
@@ -276,9 +271,9 @@ partial class CompilationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(16)")
                     .HasColumnName("reason");
 
-                b.Property<Guid>("TemplateGroupId")
+                b.Property<Guid>("TemplateVersionId")
                     .HasColumnType("uuid")
-                    .HasColumnName("template_group_id");
+                    .HasColumnName("template_version_id");
 
                 b.Property<string>("TenantId")
                     .IsRequired()
@@ -312,11 +307,6 @@ partial class CompilationDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid")
                     .HasColumnName("id");
-
-                b.Property<string>("ChatModel")
-                    .HasMaxLength(500)
-                    .HasColumnType("character varying(500)")
-                    .HasColumnName("chat_model");
 
                 b.Property<string>("Counters")
                     .IsRequired()
@@ -352,9 +342,9 @@ partial class CompilationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(16)")
                     .HasColumnName("status");
 
-                b.Property<Guid>("TemplateGroupId")
+                b.Property<Guid>("TemplateVersionId")
                     .HasColumnType("uuid")
-                    .HasColumnName("template_group_id");
+                    .HasColumnName("template_version_id");
 
                 b.Property<string>("TenantId")
                     .IsRequired()
@@ -375,108 +365,6 @@ partial class CompilationDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_compile_runs_dataset_id_kind_started_at");
 
                 b.ToTable("compile_runs");
-            });
-
-        modelBuilder.Entity("PrismRag.Compilation.Domain.Template", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<string>("GlobalRules")
-                    .HasMaxLength(4000)
-                    .HasColumnType("character varying(4000)")
-                    .HasColumnName("global_rules");
-
-                b.Property<Guid>("GroupId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("group_id");
-
-                b.Property<string>("Kind")
-                    .IsRequired()
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)")
-                    .HasColumnName("kind");
-
-                b.Property<string>("Settings")
-                    .HasColumnType("jsonb")
-                    .HasColumnName("settings");
-
-                b.Property<string>("TenantId")
-                    .IsRequired()
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)")
-                    .HasColumnName("tenant_id");
-
-                b.Property<uint>("xmin")
-                    .IsConcurrencyToken()
-                    .ValueGeneratedOnAddOrUpdate()
-                    .HasColumnType("xid")
-                    .HasColumnName("xmin");
-
-                b.HasKey("Id")
-                    .HasName("pk_compilation_templates");
-
-                b.HasIndex("GroupId", "Kind")
-                    .IsUnique()
-                    .HasDatabaseName("ix_compilation_templates_group_id_kind");
-
-                b.ToTable("compilation_templates");
-            });
-
-        modelBuilder.Entity("PrismRag.Compilation.Domain.TemplateGroup", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("created_at");
-
-                b.Property<string>("Description")
-                    .HasMaxLength(2000)
-                    .HasColumnType("character varying(2000)")
-                    .HasColumnName("description");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(128)
-                    .HasColumnType("character varying(128)")
-                    .HasColumnName("name");
-
-                b.Property<string>("OwnerSubject")
-                    .IsRequired()
-                    .HasColumnType("text")
-                    .HasColumnName("owner_subject");
-
-                b.Property<int>("SharingScope")
-                    .HasColumnType("integer")
-                    .HasColumnName("sharing_scope");
-
-                b.Property<string>("TenantId")
-                    .IsRequired()
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)")
-                    .HasColumnName("tenant_id");
-
-                b.Property<DateTimeOffset>("UpdatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("updated_at");
-
-                b.Property<uint>("xmin")
-                    .IsConcurrencyToken()
-                    .ValueGeneratedOnAddOrUpdate()
-                    .HasColumnType("xid")
-                    .HasColumnName("xmin");
-
-                b.HasKey("Id")
-                    .HasName("pk_compilation_template_groups");
-
-                b.HasIndex("TenantId", "Name")
-                    .HasDatabaseName("ix_compilation_template_groups_tenant_id_name");
-
-                b.ToTable("compilation_template_groups");
             });
 
         modelBuilder.Entity("PrismRag.Infrastructure.Messaging.OutboxMessage", b =>
@@ -576,21 +464,6 @@ partial class CompilationDbContextModelSnapshot : ModelSnapshot
                     {
                         t.ExcludeFromMigrations();
                     });
-            });
-
-        modelBuilder.Entity("PrismRag.Compilation.Domain.Template", b =>
-            {
-                b.HasOne("PrismRag.Compilation.Domain.TemplateGroup", null)
-                    .WithMany("Templates")
-                    .HasForeignKey("GroupId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("fk_compilation_templates_compilation_template_groups_group_id");
-            });
-
-        modelBuilder.Entity("PrismRag.Compilation.Domain.TemplateGroup", b =>
-            {
-                b.Navigation("Templates");
             });
 #pragma warning restore 612, 618
     }

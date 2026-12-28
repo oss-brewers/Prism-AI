@@ -17,7 +17,7 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227231552_SubjectsAsText";
+    public override string LastMigrationId => "20261228090511_Baseline";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -255,7 +255,10 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TenantId", "CreatedAt")
                     .HasDatabaseName("ix_operations_tenant_id_created_at");
 
-                b.ToTable("operations");
+                b.ToTable("operations", t =>
+                    {
+                        t.HasCheckConstraint("ck_operations_status", "status IN ('running', 'succeeded', 'failed')");
+                    });
             });
 
         modelBuilder.Entity("PrismRag.Platform.Domain.PlatformSetting", b =>
@@ -323,7 +326,10 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("TenantId", "Kind", "PeriodStart")
                     .HasName("pk_quota_usage");
 
-                b.ToTable("quota_usage");
+                b.ToTable("quota_usage", t =>
+                    {
+                        t.HasCheckConstraint("ck_quota_usage_kind", "kind IN ('storage', 'documents', 'chunks', 'datasets', 'memories', 'concurrent_ingestion')");
+                    });
             });
 
         modelBuilder.Entity("PrismRag.Platform.Domain.QuotaLimit", b =>
@@ -359,7 +365,10 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("TenantId", "Kind")
                     .HasName("pk_quotas");
 
-                b.ToTable("quotas");
+                b.ToTable("quotas", t =>
+                    {
+                        t.HasCheckConstraint("ck_quotas_kind", "kind IN ('storage', 'documents', 'chunks', 'datasets', 'memories', 'concurrent_ingestion')");
+                    });
             });
 
         modelBuilder.Entity("PrismRag.Platform.Domain.Tenant", b =>

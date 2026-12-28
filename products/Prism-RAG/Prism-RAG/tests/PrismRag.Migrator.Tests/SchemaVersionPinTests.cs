@@ -16,26 +16,12 @@ public sealed class SchemaVersionPinTests
     /// </summary>
     private static readonly (string Version, string NewestMigration)[] _raised =
     [
-        ("1.17", "20261207125525_DocumentAccess"),
-        ("1.18", "20261211160206_HostKeyRing"),
-        ("1.19", "20261226182857_StageKeys"),
-        ("1.20", "20261226230000_DropModelsTables"),
-        ("1.21", "20261227090000_DropPipelines"),
-        ("1.22", "20261227100000_JobIds"),
-        ("1.23", "20261227120000_AccessTakesOver"),
-        ("1.24", "20261227130000_TenantsAndAuditOutbox"),
-        ("1.25", "20261227140000_TenantLimits"),
-        ("1.26", "20261227150000_TemplateStore"),
-        ("1.27", "20261227160000_DatasetTemplatePins"),
-        ("1.28", "20261227170000_SkillLibrary"),
-        ("1.29", "20261227185148_EvaluationByStrategy"),
-        ("2.0", "20261227205729_TenantAsString"),
-        ("3.0", "20261227231552_SubjectsAsText"),
-        ("3.1", "20261228002535_MemoryEndUserIndex"),
+        // The baseline of C7.1 replaced every migration before it; schema_info starts again at 1.0.
+        ("1.0", "20261228090537_Baseline"),
     ];
 
-    // Migrations of modules that left Prism-RAG (C3.4): their versions were raised, and their files are gone.
-    private static readonly string[] _withdrawn = ["20261211160206_HostKeyRing"];
+    // Migrations whose versions were raised and whose files are gone: none since the baseline.
+    private static readonly string[] _withdrawn = [];
 
     [Fact]
     public void Current__newest_migration__is_the_one_the_current_version_was_raised_for()

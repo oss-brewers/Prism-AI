@@ -9,6 +9,7 @@ namespace PrismRag.Migration.Tests;
 /// that template's, and otherwise a tenant template that extends it with the settings that differ, pinned in its place.
 /// A database of the platform's form is refused by the migrator, so the import is where a parsing mode still arrives.
 /// </summary>
+[Trait("Category", "Unit")]
 public sealed class ParsingModeMigrationTests
 {
     [Theory]

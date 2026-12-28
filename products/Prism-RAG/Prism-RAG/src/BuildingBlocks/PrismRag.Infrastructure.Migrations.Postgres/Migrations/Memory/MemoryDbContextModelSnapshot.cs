@@ -16,7 +16,7 @@ partial class MemoryDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228002535_MemoryEndUserIndex";
+    public override string LastMigrationId => "20261228090527_Baseline";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -156,10 +156,9 @@ partial class MemoryDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(500)")
                     .HasColumnName("embedding_model");
 
-                b.Property<string>("Extraction")
-                    .IsRequired()
-                    .HasColumnType("jsonb")
-                    .HasColumnName("extraction");
+                b.Property<Guid?>("ExtractionTemplateVersionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("extraction_template_version_id");
 
                 b.Property<string>("ForgettingPolicy")
                     .IsRequired()
@@ -192,9 +191,11 @@ partial class MemoryDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("owner_subject");
 
-                b.Property<int>("SharingScope")
-                    .HasColumnType("integer")
-                    .HasColumnName("sharing_scope");
+                b.Property<string>("SharingScope")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("sharing");
 
                 b.Property<long>("SizeBytes")
                     .HasColumnType("bigint")
@@ -231,7 +232,10 @@ partial class MemoryDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TenantId", "Name")
                     .HasDatabaseName("ix_memories_tenant_id_name");
 
-                b.ToTable("memories");
+                b.ToTable("memories", t =>
+                    {
+                        t.HasCheckConstraint("ck_memories_sharing", "sharing IN ('private', 'tenant')");
+                    });
             });
 
         modelBuilder.Entity("PrismRag.Memory.Domain.MemoryItem", b =>

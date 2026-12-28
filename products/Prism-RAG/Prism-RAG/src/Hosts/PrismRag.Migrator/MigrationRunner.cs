@@ -106,6 +106,12 @@ internal sealed partial class MigrationRunner(
             throw new ArgumentException($"'{scripted}' is the schema of a plugin. Its scripts are applied in order and cannot be moved to a chosen step.", nameof(options));
         }
 
+        if (provider == RelationalProvider.Postgres && await MadeBeforeTheBaselineAsync(cancellationToken).ConfigureAwait(false))
+        {
+            throw new SchemaVersionMismatchException(
+                "The database was made before the migration baseline of Prism-RAG 1.0: its history holds migrations this release no longer has. A database of that form is not upgraded in place. Recreate it (drop and create it, then run the migrator), and bring its data across with the import tool.");
+        }
+
         var found = await SchemaReaders.For(provider, connectionString).ReadAsync(RelationalSchema.Component, cancellationToken).ConfigureAwait(false);
         if (found is { } newer && newer.Major > RelationalSchema.Current.Major)
         {
@@ -274,6 +280,24 @@ internal sealed partial class MigrationRunner(
         {
             return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    // Whether the infrastructure context's history holds a migration older than the baseline (C7.1).
+    private async Task<bool> MadeBeforeTheBaselineAsync(CancellationToken cancellationToken)
+    {
+        var history = MigrationsHistory.TableFor(InfrastructureModule.Name);
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var exists = new NpgsqlCommand("SELECT to_regclass(@table) IS NOT NULL", connection);
+        exists.Parameters.AddWithValue("table", $"\"{history}\"");
+        if (await exists.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is not true)
+        {
+            return false;
+        }
+
+        await using var older = new NpgsqlCommand($"SELECT EXISTS (SELECT FROM \"{history}\" WHERE migration_id < @baseline)", connection);
+        older.Parameters.AddWithValue("baseline", MigrationsAssembly.Baseline);
+        return await older.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is true;
     }
 
     private static async Task ExecuteAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction, string sql, CancellationToken cancellationToken)

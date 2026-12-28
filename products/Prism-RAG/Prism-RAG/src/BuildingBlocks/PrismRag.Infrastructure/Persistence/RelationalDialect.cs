@@ -97,6 +97,25 @@ public sealed class PostgresDialect : IRelationalDialect
     }
 
     /// <summary>
+    /// The statements that give a tenant-owned table row-level security as the baseline writes it (L02, section 2; C7.1):
+    /// enabled and forced, with the policy <c>tenant_isolation</c> that admits the current tenant's rows, or every row in a
+    /// system scope.
+    /// </summary>
+    /// <param name="table">The table: a plain lower-case identifier with a <c>tenant_id</c> column.</param>
+    public static IReadOnlyList<string> EnableTenantIsolation(string table)
+    {
+        SqlIdentifier.Require(table, nameof(table));
+        var predicate = $"(tenant_id = NULLIF(current_setting('{WorkspaceSetting}', true), '') OR current_setting('{ScopeSetting}', true) = '{SystemScopeValue}')";
+        return
+        [
+            $"ALTER TABLE \"{table}\" ENABLE ROW LEVEL SECURITY",
+            $"ALTER TABLE \"{table}\" FORCE ROW LEVEL SECURITY",
+            $"DROP POLICY IF EXISTS {TenantPolicy} ON \"{table}\"",
+            $"CREATE POLICY {TenantPolicy} ON \"{table}\" USING {predicate} WITH CHECK {predicate}",
+        ];
+    }
+
+    /// <summary>
     /// One statement that moves every table of the schema still keyed by a workspace to the tenant (C6.1): each table with
     /// a <c>workspace_id</c> column, or a <c>tenant_id</c> of type uuid (the tables of C4), has its old policy dropped, the
     /// column made text of at most 64 characters and named <c>tenant_id</c>, and, where row-level security was on, the
