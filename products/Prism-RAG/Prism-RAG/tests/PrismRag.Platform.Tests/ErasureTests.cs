@@ -7,14 +7,17 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Search;
+using PrismRag.Abstractions.Security;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Plugins;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Platform.Application;
 using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
+using PrismRag.Testing.Plugins;
 
 namespace PrismRag.Platform.Tests;
 
@@ -225,8 +228,9 @@ public sealed class ErasureTests(PostgresFixture server) : IAsyncLifetime
                 rows[table] = await CountAsync(connection, $"SELECT count(*) FROM \"{table}\" WHERE tenant_id = @tenant", tenant);
             }
 
-            // The secret store of the test host keeps its secrets in the database, by tenant.
-            rows["secrets"] = await CountAsync(connection, "SELECT CASE WHEN to_regclass('secrets') IS NULL THEN 0 ELSE (SELECT count(*) FROM secrets WHERE tenant_id = @tenant) END", tenant);
+            // The secret store of the test host keeps its secrets in process, by tenant (InMemoryPlugin).
+            var secrets = _api.Services.GetRequiredService<PortResolver<ISecretStore>>().Resolve();
+            rows["secrets"] = secrets is InMemorySecretStore memory ? memory.CountFor(tenant.Value) : throw new InvalidOperationException($"The test host's secret store is {secrets.GetType().Name}, which this test cannot count.");
         }
 
         long blobs = 0;

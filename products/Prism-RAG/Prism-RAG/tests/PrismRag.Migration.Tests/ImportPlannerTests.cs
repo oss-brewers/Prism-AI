@@ -35,7 +35,7 @@ public sealed class ImportPlannerTests
 
         var request = DatasetSettingsMapping.Map(TestExports.Dataset(source, SizedSettings), report, out var results);
 
-        request["ingestionTemplate"]!["extends"]!.GetValue<string>().Should().Be("builtin/" + template);
+        request["ingestionTemplate"]!["extends"]!.GetValue<string>().Should().Be("builtin/" + template + "@1");
         request["templates"]!.AsArray().Select(pin => pin!.GetValue<string>()).Should().Equal(request["ingestionTemplate"]!["name"]!.GetValue<string>());
         var stages = request["ingestionTemplate"]!["stages"]!;
         results.Where(result => result.Handling == SettingHandling.Mapped).Select(result => result.Setting).Should().BeEquivalentTo([.. chunking, "auto_keywords", "auto_questions", "filename_embd_weight"]);
@@ -122,7 +122,7 @@ public sealed class ImportPlannerTests
 
         var request = DatasetSettingsMapping.Map(TestExports.Dataset("knowledge_graph", "{}"), report, out _);
 
-        request["templates"]!.AsArray().Select(pin => pin!.GetValue<string>()).Should().Equal("builtin/general");
+        request["templates"]!.AsArray().Select(pin => pin!.GetValue<string>()).Should().Equal("builtin/general@1");
         request.ContainsKey("ingestionTemplate").Should().BeFalse("nothing differs from the built-in template");
         report.Unmapped.Should().ContainSingle().Which.Message.Should().Contain("'knowledge_graph'");
     }
@@ -166,7 +166,7 @@ public sealed class ImportPlannerTests
 
         var manuals = plan.Steps.OfType<DatasetStep>().First();
         manuals.Request.ToJsonString().Should().Be(
-            """{"name":"Product manuals","description":"Warranty and returns","priority":10,"language":"en","ingestionTemplate":{"template":"prism.rag/1.0","kind":"ingestion","name":"import-kbmanuals","description":"The settings of the imported dataset Product manuals.","extends":"builtin/general","stages":{"parse":{"ocr":false,"parser":"auto"},"chunk":{"chunker":"token","chunkSize":256,"overlapPercent":10,"delimiters":"\n\u3002\u0060##\u0060"},"embed":{"fields":["text"],"filenameWeight":0.2}}},"templates":["import-kbmanuals"],"sharingScope":"workspace","embeddingModel":"scripted-embed@fixtureai@scripted"}""");
+            """{"name":"Product manuals","description":"Warranty and returns","priority":10,"language":"en","ingestionTemplate":{"template":"prism.rag/1.0","kind":"ingestion","name":"import-kbmanuals","description":"The settings of the imported dataset Product manuals.","extends":"builtin/general@1","stages":{"parse":{"ocr":false,"parser":"auto"},"chunk":{"chunker":"token","chunkSize":256,"overlapPercent":10,"delimiters":"\n\u3002\u0060##\u0060"},"embed":{"fields":["text"],"filenameWeight":0.2}}},"templates":["import-kbmanuals"],"sharingScope":"workspace","embeddingModel":"scripted-embed@fixtureai@scripted"}""");
         manuals.Uses.Should().Equal(new SoftReference("embeddingModel", "model:2"));
         var bob = plan.Steps.OfType<DatasetStep>().Last();
         bob.Request["language"]!.GetValue<string>().Should().Be("zh");

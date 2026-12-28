@@ -141,9 +141,11 @@ public sealed class ConnectorsApiHost : IAsyncLifetime
         return body.GetProperty("id").GetString()!;
     }
 
-    public static async Task<string> DataSourceAsync(PrismRagClient owner, object settings, object? credential = null)
+    /// <summary>A source of the fake connector. Its name is the workspace's own (C7.1), so each is named afresh unless given one.</summary>
+    public static async Task<string> DataSourceAsync(PrismRagClient owner, object settings, object? credential = null, string? name = null)
     {
-        var (status, body) = await SendAsync(owner, HttpMethod.Post, "api/v1/data-sources", new { name = "Fake", connectorId = FakeConnector.Id, settings, credential });
+        name ??= $"Fake {IdFactory.System.NewGuid():N}";
+        var (status, body) = await SendAsync(owner, HttpMethod.Post, "api/v1/data-sources", new { name, connectorId = FakeConnector.Id, settings, credential });
         status.Should().Be(HttpStatusCode.Created, body.ToString());
         return body.GetProperty("id").GetString()!;
     }

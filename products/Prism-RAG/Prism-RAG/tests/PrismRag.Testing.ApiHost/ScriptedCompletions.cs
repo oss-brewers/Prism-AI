@@ -20,7 +20,7 @@ namespace PrismRag.Testing.ApiHost;
 public sealed class ScriptedCompletions
 {
     /// <summary>The feature the completion service counts its model calls against.</summary>
-    public const string CompletionFeature = "chat.completion";
+    public const string CompletionFeature = PrismRag.Abstractions.Models.ModelFeatures.AnswersGenerate;
 
     private int _chatRequests;
 
@@ -104,7 +104,7 @@ public sealed class ScriptedCompletions
         Interlocked.Exchange(ref _chatRequests, 0);
     }
 
-    private sealed class ScriptedChatResolver(PrismRag.Abstractions.Models.IModelResolver inner, ScriptedCompletions script) : PrismRag.Abstractions.Models.IModelResolver
+    private sealed class ScriptedChatResolver(PrismRag.Abstractions.Models.IModelResolver inner, ScriptedCompletions script) : PrismRag.Abstractions.Models.IModelResolver, PrismRag.Abstractions.Models.IDocumentModels
     {
         public ValueTask<IChatClient> ChatAsync(ModelUse use, string? target, CancellationToken cancellationToken = default)
         {
@@ -131,6 +131,16 @@ public sealed class ScriptedCompletions
             var facts = await inner.DescribeAsync(target, kind, cancellationToken).ConfigureAwait(false);
             return script.ContextWindow is { } window && kind == ModelKind.Chat ? facts with { Descriptor = facts.Descriptor with { ContextWindow = window } } : facts;
         }
+
+        // The ingestion stage asks its resolver for the parsers' speech model (IngestionParserModels): the scripted one when given.
+        public ValueTask<ISpeechToText> SpeechToTextAsync(ModelUse use, string? target, CancellationToken cancellationToken = default) =>
+            script.Speech is { } speech ? ValueTask.FromResult(speech)
+            : inner is PrismRag.Abstractions.Models.IDocumentModels models ? models.SpeechToTextAsync(use, target, cancellationToken)
+            : throw new InvalidOperationException("The test scripted no speech model.");
+
+        public ValueTask<PrismRag.Abstractions.Models.IDocumentOcr> DocumentOcrAsync(ModelUse use, string? target, CancellationToken cancellationToken = default) =>
+            inner is PrismRag.Abstractions.Models.IDocumentModels models ? models.DocumentOcrAsync(use, target, cancellationToken)
+            : throw new InvalidOperationException("The test scripted no document recogniser.");
     }
 
     private sealed class Undisposed(IChatClient inner) : IChatClient

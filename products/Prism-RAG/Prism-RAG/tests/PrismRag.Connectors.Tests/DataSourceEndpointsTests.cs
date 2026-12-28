@@ -14,6 +14,9 @@ namespace PrismRag.Connectors.Tests;
 [Trait("Category", "Component")]
 public sealed class DataSourceEndpointsTests(ConnectorsApiHost host) : IClassFixture<ConnectorsApiHost>
 {
+    // A source's name is its workspace's own (C7.1), and the tests share the team workspace: each test names its own.
+    private string SourceName { get; } = $"Fake {IdFactory.System.NewGuid():N}";
+
     private const string Key = "key-of-the-fake-source";
 
     [Fact]
@@ -22,7 +25,7 @@ public sealed class DataSourceEndpointsTests(ConnectorsApiHost host) : IClassFix
         using var owner = await host.OwnerAsync();
         var (listed, connectors) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Get, "api/v1/connectors");
 
-        var (created, source) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources", new { name = "Fake", connectorId = FakeConnector.Id, settings = new { prefix = "p/" }, credential = new { method = "api_key", secret = Key } });
+        var (created, source) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources", new { name = SourceName, connectorId = FakeConnector.Id, settings = new { prefix = "p/" }, credential = new { method = "api_key", secret = Key } });
         var id = source.GetProperty("id").GetString()!;
         var (read, again) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/data-sources/{id}");
         var (_, all) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Get, "api/v1/data-sources");
@@ -63,15 +66,15 @@ public sealed class DataSourceEndpointsTests(ConnectorsApiHost host) : IClassFix
     {
         using var owner = await host.OwnerAsync();
 
-        var (_, schema) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources:test", new { name = "Fake", connectorId = FakeConnector.Id, settings = new { prefix = 7 } });
+        var (_, schema) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources:test", new { name = SourceName, connectorId = FakeConnector.Id, settings = new { prefix = 7 } });
         host.Source.AcceptedToken = "another key";
-        var (_, refused) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources:test", new { name = "Fake", connectorId = FakeConnector.Id, credential = new { method = "api_key", secret = Key } });
+        var (_, refused) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources:test", new { name = SourceName, connectorId = FakeConnector.Id, credential = new { method = "api_key", secret = Key } });
         host.Source.AcceptedToken = null;
         host.Source.ThrottleNext = TimeSpan.FromSeconds(1);
-        var (_, unreachable) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources:test", new { name = "Fake", connectorId = FakeConnector.Id });
-        var (_, valid) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources:test", new { name = "Fake", connectorId = FakeConnector.Id, credential = new { method = "api_key", secret = Key } });
-        var (unknown, unknownProblem) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources:test", new { name = "Fake", connectorId = "missing" });
-        var (badMethod, methodProblem) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources:test", new { name = "Fake", connectorId = FakeConnector.Id, credential = new { method = "basic", username = "u", password = "p" } });
+        var (_, unreachable) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources:test", new { name = SourceName, connectorId = FakeConnector.Id });
+        var (_, valid) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources:test", new { name = SourceName, connectorId = FakeConnector.Id, credential = new { method = "api_key", secret = Key } });
+        var (unknown, unknownProblem) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources:test", new { name = SourceName, connectorId = "missing" });
+        var (badMethod, methodProblem) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources:test", new { name = SourceName, connectorId = FakeConnector.Id, credential = new { method = "basic", username = "u", password = "p" } });
         var (noName, _) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources:test", new { name = "", connectorId = FakeConnector.Id });
 
         schema.GetProperty("valid").GetBoolean().Should().BeFalse(schema.ToString());
@@ -83,19 +86,19 @@ public sealed class DataSourceEndpointsTests(ConnectorsApiHost host) : IClassFix
         (unknown, unknownProblem.GetProperty("code").GetString()).Should().Be((HttpStatusCode.BadRequest, ConnectorErrors.ConnectorUnknown));
         (badMethod, methodProblem.GetProperty("code").GetString()).Should().Be((HttpStatusCode.BadRequest, ConnectorErrors.DataSourceInvalid));
         noName.Should().Be(HttpStatusCode.BadRequest);
-        (await host.ScalarAsync("SELECT count(*) FROM data_sources WHERE name = 'Fake' AND connector_id = 'missing'")).Should().Be(0L, "a test saves nothing");
+        (await host.ScalarAsync("SELECT count(*) FROM data_sources WHERE name = '" + SourceName + "' AND connector_id = 'missing'")).Should().Be(0L, "a test saves nothing");
     }
 
     [Fact]
     public async Task A_source_or_link__is_refused_when_it_is_not_valid()
     {
         using var owner = await host.OwnerAsync();
-        var (badSettings, settingsProblem) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources", new { name = "Fake", connectorId = FakeConnector.Id, settings = new { folder = new string('f', 201) } });
-        var (unknown, _) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources", new { name = "Fake", connectorId = "missing" });
+        var (badSettings, settingsProblem) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources", new { name = SourceName, connectorId = FakeConnector.Id, settings = new { folder = new string('f', 201) } });
+        var (unknown, _) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources", new { name = SourceName, connectorId = "missing" });
         var id = await ConnectorsApiHost.DataSourceAsync(owner, new { prefix = ConnectorsApiHost.Prefix() });
-        var (otherConnector, _) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/data-sources/{id}", new { name = "Fake", connectorId = "other" });
-        var (badCredential, _) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/data-sources/{id}", new { name = "Fake", connectorId = FakeConnector.Id, credential = new { method = "api_key" } });
-        var (badUpdateSettings, _) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/data-sources/{id}", new { name = "Fake", connectorId = FakeConnector.Id, settings = new { incremental = "yes" } });
+        var (otherConnector, _) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/data-sources/{id}", new { name = SourceName, connectorId = "other" });
+        var (badCredential, _) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/data-sources/{id}", new { name = SourceName, connectorId = FakeConnector.Id, credential = new { method = "api_key" } });
+        var (badUpdateSettings, _) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/data-sources/{id}", new { name = SourceName, connectorId = FakeConnector.Id, settings = new { incremental = "yes" } });
 
         var dataset = await ConnectorsApiHost.DatasetAsync(owner);
         var (noDataset, datasetProblem) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/data-sources/{id}/links", new { dataset = DatasetId.New().ToString() });
@@ -131,7 +134,7 @@ public sealed class DataSourceEndpointsTests(ConnectorsApiHost host) : IClassFix
         var (adminRead, _) = await ConnectorsApiHost.SendAsync(admin, HttpMethod.Get, $"api/v1/data-sources/{id}");
         var (editorRead, _) = await ConnectorsApiHost.SendAsync(editor, HttpMethod.Get, $"api/v1/data-sources/{id}");
         var (editorList, _) = await ConnectorsApiHost.SendAsync(editor, HttpMethod.Get, "api/v1/data-sources");
-        var (editorCreate, _) = await ConnectorsApiHost.SendAsync(editor, HttpMethod.Post, "api/v1/data-sources", new { name = "Fake", connectorId = FakeConnector.Id });
+        var (editorCreate, _) = await ConnectorsApiHost.SendAsync(editor, HttpMethod.Post, "api/v1/data-sources", new { name = SourceName, connectorId = FakeConnector.Id });
         var (editorCatalogue, _) = await ConnectorsApiHost.SendAsync(editor, HttpMethod.Get, "api/v1/connectors");
 
         // The owner's own workspace does not hold the team's sources.
@@ -158,7 +161,7 @@ public sealed class DataSourceEndpointsTests(ConnectorsApiHost host) : IClassFix
         var (tested, test) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources:test", new { name = "Bad", connectorId = FakeConnector.Id, settings = new { prefix = 5 } });
         var source = await ConnectorsApiHost.DataSourceAsync(owner, new { prefix = ConnectorsApiHost.Prefix() });
         await host.ScalarAsync($"UPDATE data_sources SET connector_id = 'connector.gone' WHERE id = '{source}'");
-        var (gone, goneProblem) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/data-sources/{source}", new { name = "Fake", connectorId = FakeConnector.Id, settings = new { prefix = "p/" } });
+        var (gone, goneProblem) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/data-sources/{source}", new { name = SourceName, connectorId = FakeConnector.Id, settings = new { prefix = "p/" } });
 
         (unknown, unknownProblem.GetProperty("code").GetString()).Should().Be((HttpStatusCode.BadRequest, ConnectorErrors.ConnectorUnknown));
         (tested, test.GetProperty("valid").GetBoolean()).Should().Be((HttpStatusCode.OK, false));
@@ -172,7 +175,7 @@ public sealed class DataSourceEndpointsTests(ConnectorsApiHost host) : IClassFix
         using var owner = await host.OwnerAsync();
         using var editor = await host.MemberAsync("editor");
         var dataset = await ConnectorsApiHost.DatasetAsync(owner);
-        var source = await ConnectorsApiHost.DataSourceAsync(owner, new { prefix = ConnectorsApiHost.Prefix() });
+        var source = await ConnectorsApiHost.DataSourceAsync(owner, new { prefix = ConnectorsApiHost.Prefix() }, name: SourceName);
 
         var (created, link) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/datasets/{dataset}/data-sources", new { dataSource = source, schedule = "2h", autoParse = false });
         var (listed, links) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/datasets/{dataset}/data-sources");
@@ -186,7 +189,7 @@ public sealed class DataSourceEndpointsTests(ConnectorsApiHost host) : IClassFix
         (link.GetProperty("dataSource").GetString(), link.GetProperty("schedule").GetString(), link.GetProperty("autoParse").GetBoolean()).Should().Be((source, "2h", false));
         listed.Should().Be(HttpStatusCode.OK);
         var only = links.EnumerateArray().Should().ContainSingle().Subject;
-        (only.GetProperty("id").GetString(), only.GetProperty("dataSourceName").GetString()).Should().Be((link.GetProperty("id").GetString(), "Fake"));
+        (only.GetProperty("id").GetString(), only.GetProperty("dataSourceName").GetString()).Should().Be((link.GetProperty("id").GetString(), SourceName));
         (badDataset, badCreate, missingSource, forbidden).Should().Be((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.Forbidden));
         unknownDataset.Status.Should().Be(HttpStatusCode.NotFound, "a dataset that is not the workspace's lists nothing");
     }

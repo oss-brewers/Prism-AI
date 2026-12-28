@@ -20,6 +20,10 @@ public abstract class RestrictedDocumentHost(PostgresFixture server) : IAsyncLif
 {
     protected const int Dimensions = 64;
 
+    // The chat model of the answers: the scripted provider's echoing instance answers with its prompt, so an answer holds
+    // every passage it was given, and a leak would show.
+    protected const string EchoChat = "echo/" + ScriptedModelProvider.ChatModel;
+
     private protected SecurityHost _host = null!;
     private protected Caller _alice = null!;
     private protected Caller _bob = null!;
@@ -44,7 +48,7 @@ public abstract class RestrictedDocumentHost(PostgresFixture server) : IAsyncLif
         _alice = await _host.SignUpAsync("alice");
         _bob = await _host.SignUpAsync("bob");
         _team = await SecurityHost.TeamAsync(_alice, $"Paths-{IdFactory.System.NewGuid():N}", (_bob, "editor"));
-        var created = await SecurityHost.ReadAsync<JsonElement>(await _alice.SendAsync(HttpMethod.Post, "/rag/v1/datasets", new { name = $"paths-{IdFactory.System.NewGuid():N}", sharingScope = "workspace", templates = new[] { "builtin/general" }, embeddingModel = "echo/" + ScriptedModelProvider.EmbeddingModel }, _team));
+        var created = await SecurityHost.ReadAsync<JsonElement>(await _alice.SendAsync(HttpMethod.Post, "/rag/v1/datasets", new { name = $"paths-{IdFactory.System.NewGuid():N}", sharingScope = "workspace", templates = new[] { "builtin/general@1" }, embeddingModel = "echo/" + ScriptedModelProvider.EmbeddingModel }, _team));
         _dataset = created.GetProperty("id").GetString()!;
         var marker = IdFactory.System.NewGuid().ToString("N");
         _secretText = $"wombat restricted {marker}";

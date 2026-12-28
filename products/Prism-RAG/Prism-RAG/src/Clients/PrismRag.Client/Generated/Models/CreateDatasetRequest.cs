@@ -63,7 +63,7 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string SharingScope { get; set; }
 #endif
-        /// <summary>Its ingestion templates, in order, each `name`, `name@version` or `name@sha256:…`; the last takes every document. `builtin/general` when not given.</summary>
+        /// <summary>Its ingestion templates, in order, each `name`, `name@version` or `name@sha256:…`; the last takes every document. `builtin/general@1` when not given.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public List<string>? Templates { get; set; }

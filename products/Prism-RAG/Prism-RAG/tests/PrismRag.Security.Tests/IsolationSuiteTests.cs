@@ -101,7 +101,7 @@ internal static class KnowledgeSeeds
     public static async Task<(string Id, string Name)> DatasetAsync(Caller owner, TenantId workspace, string sharingScope = "private", IReadOnlyList<string>? templates = null)
     {
         var name = $"seeded-{IdFactory.System.NewGuid():N}";
-        using var created = await owner.SendAsync(HttpMethod.Post, "/rag/v1/datasets", new { name, sharingScope, templates = templates ?? ["builtin/general"] }, workspace);
+        using var created = await owner.SendAsync(HttpMethod.Post, "/rag/v1/datasets", new { name, sharingScope, templates = templates ?? ["builtin/general@1"] }, workspace);
         return ((await RowSeeds.CreatedAsync(created)).GetProperty("id").GetString()!, name);
     }
 }
@@ -325,7 +325,7 @@ internal static class TemplateSeeds
     /// <summary>Drafts and publishes an ingestion template that extends the built-in general one; its first version.</summary>
     public static async Task PublishAsync(Caller owner, TenantId workspace, string name, string description, string? notes)
     {
-        var document = new { template = "prism.rag/1.0", kind = "ingestion", extends = "builtin/general", description };
+        var document = new { template = "prism.rag/1.0", kind = "ingestion", extends = "builtin/general@1", description };
         using var drafted = await owner.SendAsync(HttpMethod.Put, $"/rag/v1/templates/ingestion/{name}/draft", new { baseHash = (string?)null, document }, workspace);
         var draft = await RowSeeds.CreatedAsync(drafted, HttpStatusCode.OK);
         using var published = await owner.SendAsync(HttpMethod.Post, $"/rag/v1/templates/ingestion/{name}:publish", new { draftHash = draft.GetProperty("draftHash").GetString(), notes }, workspace);

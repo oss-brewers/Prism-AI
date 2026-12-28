@@ -242,7 +242,7 @@ internal sealed partial class QuotaService(
 
             await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
             await context.Database.ExecuteSqlAsync(
-                $"INSERT INTO quota_usage (tenant_id, kind, period_start, used, updated_at) VALUES ({workspace.Value}, {quota.Kind.ToString()}, {QuotaCounter.NoPeriod}, 0, {now}) ON CONFLICT (tenant_id, kind, period_start) DO NOTHING",
+                $"INSERT INTO quota_usage (tenant_id, kind, period_start, used, updated_at) VALUES ({workspace.Value}, {StoredEnum.Name(quota.Kind)}, {QuotaCounter.NoPeriod}, 0, {now}) ON CONFLICT (tenant_id, kind, period_start) DO NOTHING",
                 cancellationToken).ConfigureAwait(false);
             await WarnOnceAsync(context, workspace, quota, QuotaCounter.NoPeriod, used, soft, now, cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);

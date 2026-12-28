@@ -86,7 +86,7 @@ public sealed class WorkspaceStampInterceptor : SaveChangesInterceptor
             return;
         }
 
-        var current = WorkspaceScope.CurrentWorkspace;
+        var current = WorkspaceScope.CurrentTenant;
         var system = WorkspaceScope.IsSystem;
         foreach (var entry in context.ChangeTracker.Entries<ITenantOwned>().Where(entry => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
         {
@@ -114,7 +114,7 @@ public sealed class WorkspaceStampInterceptor : SaveChangesInterceptor
 /// <summary>
 /// Puts every connection a host opens under the database's row-level security: it takes the application
 /// role, which owns no table and so cannot get past the policies, and sets the session's workspace and scope
-/// from the ambient <see cref="WorkspaceScope"/>. EF Core opens a connection for each operation, so each
+/// from <see cref="WorkspaceScope.CurrentTenant"/>. EF Core opens a connection for each operation, so each
 /// operation runs with the scope current when it starts.
 /// </summary>
 /// <param name="options">Which role to take; none when <see cref="PersistenceOptions.ApplicationRole"/> is empty.</param>
@@ -168,7 +168,8 @@ public sealed class RlsConnectionInterceptor(PersistenceOptions options, Databas
         var command = connection.CreateCommand();
         command.CommandTimeout = SessionStatementTimeoutSeconds;
         command.CommandText = RelationalDialects.For(options.Provider).SessionScope(options.ApplicationRole, "workspace", "scope");
-        AddParameter(command, "workspace", WorkspaceScope.CurrentWorkspace?.Value.ToString() ?? string.Empty);
+        // A knowledge system scope is of one tenant, so it does not lift the row-level security a workspace system scope does.
+        AddParameter(command, "workspace", WorkspaceScope.CurrentTenant?.Value.ToString() ?? string.Empty);
         AddParameter(command, "scope", WorkspaceScope.IsSystem ? PostgresDialect.SystemScopeValue : string.Empty);
         return command;
     }

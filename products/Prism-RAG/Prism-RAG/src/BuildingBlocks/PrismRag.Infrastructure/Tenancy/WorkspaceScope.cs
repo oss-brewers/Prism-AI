@@ -18,6 +18,13 @@ public static class WorkspaceScope
     /// <summary>The current workspace, or null outside a scope.</summary>
     public static TenantId? CurrentWorkspace => _current.Value?.Workspace;
 
+    /// <summary>
+    /// The tenant the current work's rows belong to: the workspace scope's, or the tenant of the knowledge scope that
+    /// in-process work opens alone (C6.6, <c>KnowledgeScope.Begin</c>). The query filter, the stamp on save and the
+    /// database session all read it, so the three agree.
+    /// </summary>
+    public static TenantId? CurrentTenant => CurrentWorkspace ?? KnowledgeScope.Current?.Tenant;
+
     /// <summary>The current subject, or null.</summary>
     public static string? CurrentUser => _current.Value?.User;
 
@@ -99,7 +106,7 @@ public static class WorkspaceScope
 public sealed class WorkspaceContext : IKnowledgeContext, PrismRag.Abstractions.Access.IWorkspaceContext
 {
     /// <inheritdoc cref="IKnowledgeContext.Current" />
-    public TenantId? Current => WorkspaceScope.CurrentWorkspace ?? KnowledgeScope.Current?.Tenant;
+    public TenantId? Current => WorkspaceScope.CurrentTenant;
 
     /// <inheritdoc cref="IKnowledgeContext.User" />
     public string? User => WorkspaceScope.CurrentUser ?? (KnowledgeScope.Current is { Kind: not PrincipalKind.System } principal ? principal.Subject : null);

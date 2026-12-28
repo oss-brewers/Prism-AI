@@ -13,10 +13,10 @@ namespace PrismRag.Migration.Tests;
 public sealed class ParsingModeMigrationTests
 {
     [Theory]
-    [InlineData("naive", "builtin/general")]
-    [InlineData("manual", "builtin/manual")]
-    [InlineData("table", "builtin/table")]
-    [InlineData("one", "builtin/one")]
+    [InlineData("naive", "builtin/general@1")]
+    [InlineData("manual", "builtin/manual@1")]
+    [InlineData("table", "builtin/table@1")]
+    [InlineData("one", "builtin/one@1")]
     public void A_dataset_with_its_methods_settings__is_pinned_to_the_built_in_template_alone(string source, string pin)
     {
         var request = DatasetSettingsMapping.Map(TestExports.Dataset(source, "{}"), new MigrationReport(), out _);
@@ -36,7 +36,7 @@ public sealed class ParsingModeMigrationTests
 
         var template = request["ingestionTemplate"]!.AsObject();
         template["kind"]!.GetValue<string>().Should().Be("ingestion");
-        template["extends"]!.GetValue<string>().Should().Be("builtin/general");
+        template["extends"]!.GetValue<string>().Should().Be("builtin/general@1");
         template["name"]!.GetValue<string>().Should().Be("import-kbtest").And.MatchRegex("^[a-z][a-z0-9]*(-[a-z0-9]+)*$");
         Pins(request).Should().Equal("import-kbtest");
 

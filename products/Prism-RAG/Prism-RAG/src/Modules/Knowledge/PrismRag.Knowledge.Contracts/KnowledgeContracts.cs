@@ -244,7 +244,7 @@ public sealed record DatasetDto(
 /// <param name="SharingScope"><c>private</c> (the default) or <c>workspace</c>.</param>
 /// <param name="EmbeddingModel">Its embedding model; the workspace's default embedding model when not given.</param>
 /// <param name="Priority">Its retrieval priority, 0 to 100; 0 by default.</param>
-/// <param name="Templates">Its ingestion templates, in order, each <c>name</c>, <c>name@version</c> or <c>name@sha256:…</c>; the last takes every document. <c>builtin/general</c> when not given.</param>
+/// <param name="Templates">Its ingestion templates, in order, each <c>name</c>, <c>name@version</c> or <c>name@sha256:…</c>; the last takes every document. <c>builtin/general@1</c> when not given.</param>
 /// <param name="Settings">Its metadata fields, built-in metadata and tag source; none when not given.</param>
 public sealed record CreateDatasetRequest(
     string Name,

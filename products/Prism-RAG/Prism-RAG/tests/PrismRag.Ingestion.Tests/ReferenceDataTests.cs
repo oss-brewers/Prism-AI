@@ -23,7 +23,7 @@ public sealed class ReferenceDataTests
     {
         await using var host = await IngestionApiHost.StartAsync(runsJobs: true, realPipeline: true);
         using var owner = await host.OwnerAsync();
-        var (created, dataset) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = "Suppliers", templates = new[] { "builtin/table" } });
+        var (created, dataset) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = "Suppliers", templates = new[] { "builtin/table@1" } });
         created.Should().Be(HttpStatusCode.Created, dataset.ToString());
         var id = dataset.GetProperty("id").GetString()!;
         await host.UploadFilesAsync(owner, [("suppliers.csv", Encoding.UTF8.GetBytes("code,name\nAC-1,Acme Ltd\nNW-2,Northwind\n"))], dataset: id);

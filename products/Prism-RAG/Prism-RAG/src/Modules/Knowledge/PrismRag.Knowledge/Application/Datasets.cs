@@ -51,7 +51,7 @@ internal static class Datasets
         new ValidationError([new("name", $"You have a dataset named '{name.Trim()}' already.")], KnowledgeErrors.DatasetNameTaken);
 
     /// <summary>The template a dataset is created with when none is given.</summary>
-    public const string DefaultTemplate = "builtin/general";
+    public const string DefaultTemplate = "builtin/general@1";
 
     public static DatasetDto ToDto(Dataset dataset, IReadOnlyList<string> templates) => new(
         dataset.Id,

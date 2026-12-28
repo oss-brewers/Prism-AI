@@ -33,6 +33,9 @@ public static class ApiErrorCodes
 
     /// <summary>A request body over the route's limit (413).</summary>
     public const string RequestTooLarge = "request.too_large";
+
+    /// <summary>A request that cannot be read as the route's request: a property it does not have, or a value of the wrong type (400).</summary>
+    public const string RequestInvalid = "request.invalid";
 }
 
 /// <summary>

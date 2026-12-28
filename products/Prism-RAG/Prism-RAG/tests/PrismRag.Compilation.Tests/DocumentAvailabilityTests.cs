@@ -151,7 +151,7 @@ public sealed class DocumentAvailabilityTests(CompilationApiHost host) : IClassF
         // The compile stage of an ingestion template (C7.1): a compilation template with a document-scope and a dataset-scope
         // compiler, named by an ingestion template the dataset is pinned to.
         await PublishAsync(owner, "compilation", "energy", new { template = "prism.rag/1.0", kind = "compilation", compilers = new object[] { new { compiler = "stub.page_index", globalRules = "Be brief." }, new { compiler = "stub.wiki", scope = "dataset" } } });
-        await PublishAsync(owner, "ingestion", "energy-compiled", new { template = "prism.rag/1.0", kind = "ingestion", extends = "builtin/general", stages = new { compile = "energy" } });
+        await PublishAsync(owner, "ingestion", "energy-compiled", new { template = "prism.rag/1.0", kind = "ingestion", extends = "builtin/general@1", stages = new { compile = "energy" } });
 
         var (datasetCreated, dataset) = await CompilationApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = "Energy", embeddingModel = CompilationApiHost.EmbeddingModel, templates = new[] { "energy-compiled" } });
         datasetCreated.Should().Be(HttpStatusCode.Created, dataset.ToString());

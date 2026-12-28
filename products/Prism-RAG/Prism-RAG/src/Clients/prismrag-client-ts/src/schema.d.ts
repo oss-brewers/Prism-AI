@@ -3646,7 +3646,7 @@ export interface components {
              * @description Its retrieval priority, 0 to 100; 0 by default.
              */
             priority?: null | number | string;
-            /** @description Its ingestion templates, in order, each `name`, `name@version` or `name@sha256:…`; the last takes every document. `builtin/general` when not given. */
+            /** @description Its ingestion templates, in order, each `name`, `name@version` or `name@sha256:…`; the last takes every document. `builtin/general@1` when not given. */
             templates?: null | string[];
             settings?: null | components["schemas"]["DatasetSettings"];
         };

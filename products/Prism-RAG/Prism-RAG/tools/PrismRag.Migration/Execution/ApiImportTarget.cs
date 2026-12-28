@@ -245,7 +245,7 @@ internal sealed class ApiImportTarget(PrismRagClient client) : IImportTarget
     // first (publishing what is already the latest version gives that version again). Both leave the request.
     private async Task<JsonArray> PinsAsync(JsonObject request, string? workspace, CancellationToken cancellationToken)
     {
-        var pins = request["templates"] as JsonArray ?? new JsonArray("builtin/general");
+        var pins = request["templates"] as JsonArray ?? new JsonArray("builtin/general@1");
         request.Remove("templates");
         if (request["ingestionTemplate"] is JsonObject template)
         {

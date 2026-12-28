@@ -161,6 +161,14 @@ internal sealed class GrantsAuthorizer(IWorkspaceContext workspace, IHttpContext
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(granted);
+
+        // A key limited to resources reads only those it names, in a list as on a single resource (DecideAsync).
+        var keyScope = KeyScope(kind);
+        if (keyScope is not null)
+        {
+            source = source.Where(granted(keyScope));
+        }
+
         if (workspace.User is not { } user || workspace.Current is not { } current)
         {
             return FilterReadable(source);
@@ -174,6 +182,20 @@ internal sealed class GrantsAuthorizer(IWorkspaceContext workspace, IHttpContext
 
         Expression<Func<T, bool>> readable = resource => resource.SharingScope == SharingScope.Workspace || resource.OwnerSubject == user;
         return source.Where(Predicates.OrElse(readable, granted(ids)));
+    }
+
+    // The ids of a kind that a key's resource scope names, or null when the caller is no key limited to resources.
+    private List<string>? KeyScope(string kind)
+    {
+        var principal = http.HttpContext?.User;
+        if (principal?.FindFirstValue(PrismRagClaimTypes.Credential) != CredentialKinds.ApiKey)
+        {
+            return null;
+        }
+
+        var resources = principal.FindAll(PrismRagClaimTypes.ResourceScope).Select(claim => claim.Value).ToList();
+        var prefix = kind + ":";
+        return resources.Count == 0 ? null : [.. resources.Where(resource => resource.StartsWith(prefix, StringComparison.Ordinal)).Select(resource => resource[prefix.Length..])];
     }
 }
 

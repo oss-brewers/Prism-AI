@@ -30,7 +30,7 @@ public abstract class PrismRagDbContext : DbContext
     /// The workspace the query filter of workspace-owned entities compares with: the current one, or the empty id
     /// outside a scope, which no row has. Public because the filter reads it from the context running the query.
     /// </summary>
-    public TenantId WorkspaceFilterValue => WorkspaceScope.CurrentWorkspace ?? default;
+    public TenantId WorkspaceFilterValue => WorkspaceScope.CurrentTenant ?? default;
 
     /// <summary>
     /// Whether this context's migrations create the platform's tables, the outbox and the inbox. Only the

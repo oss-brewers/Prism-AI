@@ -258,7 +258,8 @@ internal static class DatasetSettingsMapping
             stages["embed"] = new JsonObject { ["fields"] = indexer["embeddedFields"]!.DeepClone(), ["filenameWeight"] = indexer["filenameWeight"]!.DeepClone() };
         }
 
-        var builtIn = "builtin/" + template;
+        // A built-in template is always named with its version (L04, section 4).
+        var builtIn = "builtin/" + template + "@1";
         if (stages.Count > 0)
         {
             var name = TemplateName(dataset.Id);

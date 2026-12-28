@@ -281,7 +281,7 @@ public sealed class MetadataFieldCatalogTests(KnowledgeHost fixture) : IClassFix
     private static async Task ConfigureAsync(Client.PrismRagClient owner, string dataset)
     {
         using var tagged = await SendRawAsync(owner, HttpMethod.Get, $"api/v1/datasets/{dataset}");
-        await SendAsync<JsonElement>(owner, HttpMethod.Patch, $"api/v1/datasets/{dataset}", new { enrichment = new { metadataFields = new[] { new { name = "department", type = "text", description = "The department" } } } }, ifMatch: tagged.Headers.ETag!.Tag);
+        await SendAsync<JsonElement>(owner, HttpMethod.Patch, $"api/v1/datasets/{dataset}", new { settings = new { metadataFields = new[] { new { name = "department", type = "text", description = "The department" } } } }, ifMatch: tagged.Headers.ETag!.Tag);
     }
 
     [Fact]
@@ -321,7 +321,7 @@ public sealed class MetadataFieldCatalogTests(KnowledgeHost fixture) : IClassFix
         var seeded = await ChunkSeeds.SeedAsync(fixture, "Types", "A note.");
         using var owner = await fixture.OwnerAsync();
         using var tagged = await SendRawAsync(owner, HttpMethod.Get, $"api/v1/datasets/{seeded.Dataset}");
-        await SendAsync<JsonElement>(owner, HttpMethod.Patch, $"api/v1/datasets/{seeded.Dataset}", new { enrichment = new { builtInMetadata = new[] { "file_name" }, metadataFields = new[] { new { name = "team", type = "text" } } } }, ifMatch: tagged.Headers.ETag!.Tag);
+        await SendAsync<JsonElement>(owner, HttpMethod.Patch, $"api/v1/datasets/{seeded.Dataset}", new { settings = new { builtInMetadata = new[] { "file_name" }, metadataFields = new[] { new { name = "team", type = "text" } } } }, ifMatch: tagged.Headers.ETag!.Tag);
         using var upload = await UploadAsync(owner, seeded.Dataset, [("other.txt", Uploads.Text($"other {IdFactory.System.NewGuid():N}"))]);
         var other = (await Uploads.JsonAsync(upload)).EnumerateArray().Single().GetProperty("id").GetString()!;
         var path = $"api/v1/datasets/{seeded.Dataset}/metadata";

@@ -77,7 +77,7 @@ internal static class DatasetCommands
         var name = new Option<string>("--name") { Description = "The dataset's name.", Required = true };
         var description = new Option<string?>("--description") { Description = "What the dataset holds." };
         var model = new Option<string?>("--embedding-model") { Description = "A model target: route:<name>, default:embedding or connection/model; the deployment's default embedding model when not given." };
-        var template = new Option<string[]>("--template") { Description = "An ingestion template to pin, such as builtin/general (the default) or supplier-contracts@3; repeat it for several, the last taking every document. A bare built-in method such as one stands for builtin/one.", AllowMultipleArgumentsPerToken = false };
+        var template = new Option<string[]>("--template") { Description = "An ingestion template to pin, such as builtin/general@1 (the default) or supplier-contracts@3; repeat it for several, the last taking every document. A bare built-in method such as one stands for builtin/one@1.", AllowMultipleArgumentsPerToken = false };
         var language = new Option<string?>("--language") { Description = "The language of the documents, such as English." };
         var command = new Command("create", "Create a dataset.") { name, description, model, template, language };
         command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
@@ -100,7 +100,7 @@ internal static class DatasetCommands
     }
 
     // A built-in method named alone, as the option was written before templates, stands for its built-in template.
-    private static string TemplateReference(string name) => _builtInMethods.Contains(name) ? "builtin/" + name : name;
+    private static string TemplateReference(string name) => _builtInMethods.Contains(name) ? "builtin/" + name + "@1" : name;
 
     private static readonly HashSet<string> _builtInMethods = new(StringComparer.Ordinal)
     {

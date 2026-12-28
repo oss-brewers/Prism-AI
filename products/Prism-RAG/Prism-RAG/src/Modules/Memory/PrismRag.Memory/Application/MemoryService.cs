@@ -1,3 +1,5 @@
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Hosting;
 using PrismRag.Abstractions.Models;
 using System.Globalization;
 using System.Text.Json;
@@ -36,6 +38,23 @@ internal sealed class MemoryService(MemoryDbContext context, MemoryIndex index, 
 
     public static readonly Error NotFound = Error.NotFound(MemoryErrors.NotFound, "The memory does not exist, or you cannot see it.");
 
+    // The decision the route's permission filter takes on a write: edit the memory, with the scope a key needs to write.
+    private async Task<Error?> RefusalAsync(MemoryAggregate held, CancellationToken cancellationToken)
+    {
+        if (services?.GetService(typeof(IKnowledgeAuthorizer)) is not IKnowledgeAuthorizer authorizer)
+        {
+            return null;
+        }
+
+        var resource = new ResourceRef(held.TenantId, MemoryResources.Memory, held.Id.ToString(), held.OwnerSubject, held.SharingScope);
+        return await authorizer.DecideAsync(Permission.Edit, resource, Endpoints.MemoryEndpointModule.UseScope, cancellationToken).ConfigureAwait(false) switch
+        {
+            PermissionDecision.Allow => null,
+            PermissionDecision.DenyForbidden => Error.Forbidden(PermissionErrorCodes.Forbidden, "Your role, or your key's scope, does not allow this."),
+            _ => NotFound,
+        };
+    }
+
     public async Task<Result<MemoryWriteReceipt>> WriteAsync(Guid memory, IReadOnlyList<MemoryMessageInput> messages, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(messages);
@@ -50,6 +69,12 @@ internal sealed class MemoryService(MemoryDbContext context, MemoryIndex index, 
             if (await context.Memories.FirstOrDefaultAsync(found => found.Id == memory, cancellationToken).ConfigureAwait(false) is not { } held)
             {
                 return NotFound;
+            }
+
+            // In process the contract decides as the route does (C6.6): the caller may edit the memory, or it is not found.
+            if (attempt == 1 && await RefusalAsync(held, cancellationToken).ConfigureAwait(false) is { } refused)
+            {
+                return refused;
             }
 
             var now = clock.GetUtcNow();

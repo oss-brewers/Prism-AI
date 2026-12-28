@@ -21595,7 +21595,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Its ingestion templates, in order, each \u0060name\u0060, \u0060name@version\u0060 or \u0060name@sha256:\u2026\u0060; the last takes every document. \u0060builtin/general\u0060 when not given."
+            "description": "Its ingestion templates, in order, each \u0060name\u0060, \u0060name@version\u0060 or \u0060name@sha256:\u2026\u0060; the last takes every document. \u0060builtin/general@1\u0060 when not given."
           },
           "settings": {
             "oneOf": [
@@ -31246,6 +31246,7 @@
     "quota.invalid",
     "quota.unknown_kind",
     "rate_limit.exceeded",
+    "request.invalid",
     "request.too_large",
     "resource.not_found",
     "retention.platform_only",

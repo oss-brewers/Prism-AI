@@ -120,6 +120,7 @@ public sealed class ClientConvenienceTests(IngestingHostFixture fixture) : IClas
     {
         using var client = await fixture.SignedInAsync();
         fixture.Script.Knowledge.Chunks = [ScriptedKnowledge.Chunk("c1", "Annual leave is twenty-five days.", "leave.txt")];
+        fixture.Script.AnswerStreaming("Annual leave is ", "twenty-five days.");
         var request = new AnswerHttpRequest { Question = "How much annual leave is there?", Datasets = new UntypedArray([new UntypedString(fixture.Dataset)]), Stream = true };
 
         var events = new List<ServerEvent>();

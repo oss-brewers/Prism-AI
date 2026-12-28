@@ -28,7 +28,8 @@ internal static class TenancyDatabase
         };
         if (rowLevelSecurity)
         {
-            statements.AddRange(PostgresDialect.Instance.EnableWorkspaceRowLevelSecurity("notes"));
+            // As the baseline isolates every tenant-owned table (C7.1).
+            statements.AddRange(PostgresDialect.EnableTenantIsolation("notes"));
         }
 
         foreach (var statement in statements)
@@ -291,7 +292,7 @@ public sealed class RowLevelSecurityTests(PostgresFixture server)
         await using var connection = await AsApplicationAsync(database, _a);
 
         (await SqlStateOfAsync(connection, "ALTER TABLE notes DISABLE ROW LEVEL SECURITY")).Should().Be(PostgresErrorCodes.InsufficientPrivilege);
-        (await SqlStateOfAsync(connection, "DROP POLICY workspace_isolation ON notes")).Should().Be(PostgresErrorCodes.InsufficientPrivilege);
+        (await SqlStateOfAsync(connection, "DROP POLICY tenant_isolation ON notes")).Should().Be(PostgresErrorCodes.InsufficientPrivilege);
         await ExecuteAsync(connection, "SET row_security = off");
         (await SqlStateOfAsync(connection, "SELECT count(*) FROM notes")).Should().Be(PostgresErrorCodes.InsufficientPrivilege, "with row security off a query the policy would filter fails rather than seeing everything");
     }

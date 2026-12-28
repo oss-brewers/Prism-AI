@@ -20,7 +20,8 @@ namespace PrismRag.Platform.Tests;
 public sealed class ExportTests(PostgresFixture server) : IAsyncLifetime
 {
     private static readonly TimeSpan _lifetime = TimeSpan.FromSeconds(10);
-    private readonly ScriptedCompletions _script = new();
+    // Retrieval is the product's own, over the ingested documents: the round trip compares what it finds.
+    private readonly ScriptedCompletions _script = new() { ScriptRetrieval = false };
     private DataLifecycleApi _api = null!;
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -54,7 +55,7 @@ public sealed class ExportTests(PostgresFixture server) : IAsyncLifetime
         var entries = archive.Entries.ToDictionary(entry => entry.FullName, Read, StringComparer.Ordinal);
 
         export.Status.Should().Be("succeeded");
-        export.DownloadPath.Should().Be($"/api/v1/admin/tenants/{team}/exports/{export.OperationId}/download");
+        export.DownloadPath.Should().Be($"/rag/v1/admin/tenants/{team}/exports/{export.OperationId}/download");
         entries.Keys.Should().Contain(
         [
             "manifest.json",
@@ -112,7 +113,7 @@ public sealed class ExportTests(PostgresFixture server) : IAsyncLifetime
         var export = await ExportAsync(administrator, team);
         using var archive = await DownloadAsync(administrator, team, export);
 
-        await using var empty = await DataLifecycleApi.StartAsync(server, workers: true, script: new ScriptedCompletions());
+        await using var empty = await DataLifecycleApi.StartAsync(server, workers: true, script: new ScriptedCompletions { ScriptRetrieval = false });
         var importer = await empty.SignUpAsync("Importer");
         var imported = await DataLifecycleApi.TeamAsync(importer, "Harbour again");
         var datasets = await ImportAsync(importer, imported, archive);
@@ -182,7 +183,7 @@ public sealed class ExportTests(PostgresFixture server) : IAsyncLifetime
         var passages = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         foreach (var question in questions)
         {
-            var response = await DataLifecycleApi.ReadAsync<JsonElement>(await user.Browser.PostAsync("/api/v1/retrieval", new { question, datasets = new[] { dataset }, topN = 3 }));
+            var response = await DataLifecycleApi.ReadAsync<JsonElement>(await user.Browser.PostAsync("/api/v1/retrieval", new { question, datasets = new[] { dataset }, settings = new { topN = 3, similarityThreshold = 0.0 } }));
             passages[question] = [.. response.GetProperty("chunks").EnumerateArray().Select(chunk => chunk.GetProperty("text").GetString()!)];
         }
 

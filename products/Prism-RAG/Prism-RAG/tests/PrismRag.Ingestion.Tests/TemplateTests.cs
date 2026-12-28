@@ -72,11 +72,11 @@ public sealed class TemplateEndToEndTests
         foreach (var (template, name, content, parser, _, _) in cases)
         {
             // A dataset of a method is pinned to its built-in template; parser settings of its own are a template that extends it.
-            var pin = "builtin/" + template;
+            var pin = "builtin/" + template + "@1";
             if (parser is not null)
             {
                 pin = $"{template}-own-parser";
-                var (saved, draft) = await IngestionApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/templates/ingestion/{pin}/draft", new { baseHash = (string?)null, document = new { template = "prism.rag/1.0", kind = "ingestion", extends = $"builtin/{template}", stages = new { parse = parser } } });
+                var (saved, draft) = await IngestionApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/templates/ingestion/{pin}/draft", new { baseHash = (string?)null, document = new { template = "prism.rag/1.0", kind = "ingestion", extends = $"builtin/{template}@1", stages = new { parse = parser } } });
                 saved.Should().Be(HttpStatusCode.OK, draft.ToString());
                 var (published, version) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/templates/ingestion/{pin}:publish", new { draftHash = draft.GetProperty("draftHash").GetString() });
                 published.Should().Be(HttpStatusCode.OK, version.ToString());

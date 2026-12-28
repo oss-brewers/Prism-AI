@@ -75,7 +75,7 @@ public sealed class ProfileApplyTests(TemplatesHost fixture) : IClassFixture<Tem
         var name = Created(dry).Single().GetProperty("reference").GetString()!;
         var (templateStatus, _) = await Templates.SendAsync(owner, HttpMethod.Get, $"api/v1/templates/retrieval/{name}");
         templateStatus.Should().Be(HttpStatusCode.NotFound, "a dry run publishes nothing");
-        pins.GetProperty("pins").GetArrayLength().Should().Be(0);
+        pins.GetProperty("pins").EnumerateArray().Select(pin => pin.GetProperty("name").GetString()).Should().Equal(["builtin/general"], "a dry run keeps the pin a dataset is created with (C7.1)");
         invalidStatus.Should().Be(HttpStatusCode.UnprocessableEntity, invalid.ToString());
         invalid.GetProperty("findings").GetArrayLength().Should().BePositive();
         unknownStatus.Should().Be(HttpStatusCode.NotFound);

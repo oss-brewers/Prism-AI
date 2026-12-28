@@ -70,12 +70,12 @@ internal static class Journey
     }
 
     /// <summary>
-    /// An ingestion template of the tenant that extends <c>builtin/general</c> with the stages given, drafted and
+    /// An ingestion template of the tenant that extends <c>builtin/general@1</c> with the stages given, drafted and
     /// published; its name, which a dataset pins in its <c>templates</c>.
     /// </summary>
     public static async Task<string> TemplateAsync(PrismRagClient client, string name, object stages)
     {
-        var document = new { template = "prism.rag/1.0", kind = "ingestion", extends = "builtin/general", stages };
+        var document = new { template = "prism.rag/1.0", kind = "ingestion", extends = "builtin/general@1", stages };
         var draft = await SendAsync(client, HttpMethod.Put, $"rag/v1/templates/ingestion/{name}/draft", new { baseHash = (string?)null, document });
         await SendAsync(client, HttpMethod.Post, $"rag/v1/templates/ingestion/{name}:publish", new { draftHash = draft.GetProperty("draftHash").GetString() });
         return name;

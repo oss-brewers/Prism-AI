@@ -19,6 +19,10 @@ public partial class Baseline : Migration
             .Annotation("Npgsql:PostgresExtension:pgcrypto", ",,")
             .Annotation("Npgsql:PostgresExtension:vector", ",,");
 
+        // The application role: it reads and writes rows and owns no table, so that row-level security is forced on it
+        // (L02, section 2). It comes first: its default privileges reach only the tables created after it.
+        migrationBuilder.CreateApplicationRole();
+
         migrationBuilder.CreateTable(
             name: "idempotency_records",
             columns: table => new
@@ -109,9 +113,7 @@ public partial class Baseline : Migration
             columns: new[] { "ordering_key", "sequence" },
             filter: "dispatched_at IS NULL AND dead_at IS NULL");
 
-        // The application role: it reads and writes rows and owns no table, so that row-level security is forced on it
-        // (L02, section 2). schema_info is written by the migrator only.
-        migrationBuilder.CreateApplicationRole();
+        // schema_info is written by the migrator only.
         migrationBuilder.MakeReadOnlyForApplication("schema_info");
     }
 

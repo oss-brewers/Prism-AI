@@ -42,7 +42,7 @@ public sealed class RetrievalFullPipelineTests
     public async Task Every_step__runs_on_the_postgres_store()
     {
         var completions = new PrismRag.Testing.ApiHost.ScriptedCompletions { ScriptRetrieval = false };
-        foreach (var feature in new[] { "retrieval.rewrite", "retrieval.keywords", "retrieval.translate", "retrieval.metadata-filter" })
+        foreach (var feature in new[] { PrismRag.Abstractions.Models.ModelFeatures.RetrievalRewrite, PrismRag.Abstractions.Models.ModelFeatures.RetrievalExpand, PrismRag.Abstractions.Models.ModelFeatures.RetrievalFilter })
         {
             completions.Features.Add(feature);
         }
@@ -57,7 +57,7 @@ public sealed class RetrievalFullPipelineTests
         var (saved, draft) = await IngestionApiHost.SendAsync(owner, HttpMethod.Put, "api/v1/templates/ingestion/child-chunks/draft", new
         {
             baseHash = (string?)null,
-            document = new { template = "prism.rag/1.0", kind = "ingestion", extends = "builtin/general", stages = new { chunk = new { chunker = "token", chunkSize = 512, overlapPercent = 0, delimiters = "\n.", childDelimiters = "." } } },
+            document = new { template = "prism.rag/1.0", kind = "ingestion", extends = "builtin/general@1", stages = new { chunk = new { chunker = "token", chunkSize = 512, overlapPercent = 0, delimiters = "\n.", childDelimiters = "." } } },
         });
         saved.Should().Be(HttpStatusCode.OK, draft.ToString());
         var (published, version) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/templates/ingestion/child-chunks:publish", new { draftHash = draft.GetProperty("draftHash").GetString() });

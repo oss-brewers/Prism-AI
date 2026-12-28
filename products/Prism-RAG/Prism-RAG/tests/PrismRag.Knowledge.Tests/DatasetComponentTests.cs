@@ -53,7 +53,7 @@ public sealed class CreateDatasetTests(KnowledgeHost fixture) : IClassFixture<Kn
     {
         using var owner = await fixture.OwnerAsync();
 
-        var (dataset, _) = await CreateAsync(owner, new { name = UniqueName("Named"), embeddingModel = EmbeddingModel, templates = new[] { "builtin/one" } });
+        var (dataset, _) = await CreateAsync(owner, new { name = UniqueName("Named"), embeddingModel = EmbeddingModel, templates = new[] { "builtin/one@1" } });
         using var notAReference = await SendRawAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = UniqueName("Bad"), embeddingModel = "not a reference" });
         using var chatModel = await SendRawAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = UniqueName("Chat"), embeddingModel = $"{ScriptedModelProvider.ChatModel}@{Instance}@{ScriptedModelProvider.ProviderId}" });
         using var badTemplate = await SendRawAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = UniqueName("Novel"), templates = new[] { "novel" } });

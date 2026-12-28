@@ -314,15 +314,16 @@ public sealed class RateLimitingTests
         await using var app = await ConventionHost.StartAsync(
             routes =>
             {
-                routes.MapPost("/api/v1/auth/sign-in", () => Results.NoContent());
+                // A route outside the management class declares its class; none is inferred from its path.
+                routes.MapPost("/rag/v1/sign-in", () => Results.NoContent()).InClass(EndpointClass.Authentication);
                 routes.MapGet("/health", () => Results.Ok());
                 routes.MapGet("/api/v1/public/thing", () => Results.Ok()).InClass(EndpointClass.PublicEmbed);
             },
             services => services.AddSingleton<ISettings>(settings));
         var client = app.GetTestClient();
 
-        var first = await client.PostAsync(new Uri("/api/v1/auth/sign-in", UriKind.Relative), null, Cancellation);
-        var second = await client.PostAsync(new Uri("/api/v1/auth/sign-in", UriKind.Relative), null, Cancellation);
+        var first = await client.PostAsync(new Uri("/rag/v1/sign-in", UriKind.Relative), null, Cancellation);
+        var second = await client.PostAsync(new Uri("/rag/v1/sign-in", UriKind.Relative), null, Cancellation);
         var health = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => client.GetAsync(new Uri("/health", UriKind.Relative), Cancellation)));
         var embed = await client.GetAsync(new Uri("/api/v1/public/thing", UriKind.Relative), Cancellation);
 

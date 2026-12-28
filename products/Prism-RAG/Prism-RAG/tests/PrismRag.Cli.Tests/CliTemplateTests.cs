@@ -117,7 +117,7 @@ public sealed class CliTemplateTests(PostgresFixture server)
 
             // The dataset declares the metadata field the extraction fills, which retrieval filters on.
             using (var read = await client.Http.GetAsync(new Uri($"rag/v1/datasets/{datasetId}", UriKind.Relative), TestContext.Current.CancellationToken))
-            using (var patch = new HttpRequestMessage(HttpMethod.Patch, new Uri($"rag/v1/datasets/{datasetId}", UriKind.Relative)) { Content = JsonContent.Create(new { enrichment = new { metadataFields = new[] { new { name = "effective", type = "text" } } } }) })
+            using (var patch = new HttpRequestMessage(HttpMethod.Patch, new Uri($"rag/v1/datasets/{datasetId}", UriKind.Relative)) { Content = JsonContent.Create(new { settings = new { metadataFields = new[] { new { name = "effective", type = "text" } } } }) })
             {
                 patch.Headers.IfMatch.Add(read.Headers.ETag!);
                 using var declared = await client.Http.SendAsync(patch, TestContext.Current.CancellationToken);

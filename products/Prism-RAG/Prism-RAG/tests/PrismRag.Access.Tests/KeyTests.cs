@@ -137,7 +137,11 @@ public abstract class CallerApiTest(PostgresFixture server) : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        Host = await ApiTestHost.StartAsync(server, cancellationToken: Cancellation);
+        Host = await ApiTestHost.StartAsync(server, new ApiTestHostOptions
+        {
+            Settings = new Dictionary<string, string?> { ["Prism:Rag:Plugins:Load:Enabled:1"] = "analysis.standard" },
+            Plugins = [typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly],
+        }, Cancellation);
         Owner = Host.Identities.Register("owner@example.com");
     }
 

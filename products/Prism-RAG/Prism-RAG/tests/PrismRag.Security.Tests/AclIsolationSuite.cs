@@ -73,7 +73,7 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
         _alice = await _host.SignUpAsync("alice");
         _bob = await _host.SignUpAsync("bob");
         _team = await SecurityHost.TeamAsync(_alice, $"Acl-{IdFactory.System.NewGuid():N}", (_bob, "editor"));
-        var created = await SecurityHost.ReadAsync<JsonElement>(await _alice.SendAsync(HttpMethod.Post, "/rag/v1/datasets", new { name = $"acl-{IdFactory.System.NewGuid():N}", sharingScope = "workspace", templates = new[] { "builtin/general" }, embeddingModel = EchoEmbedding }, _team));
+        var created = await SecurityHost.ReadAsync<JsonElement>(await _alice.SendAsync(HttpMethod.Post, "/rag/v1/datasets", new { name = $"acl-{IdFactory.System.NewGuid():N}", sharingScope = "workspace", templates = new[] { "builtin/general@1" }, embeddingModel = EchoEmbedding }, _team));
         _dataset = created.GetProperty("id").GetString()!;
         var marker = IdFactory.System.NewGuid().ToString("N");
         _secretText = $"quokka secret {marker}";

@@ -272,6 +272,17 @@ public sealed class InMemorySecretStore : ISecretStore, IDisposable
         }
     }
 
+    /// <summary>The number of secrets the store holds for a workspace, or for the platform when none is given.</summary>
+    /// <param name="workspace">The workspace, as its scope names it.</param>
+    public int CountFor(string? workspace)
+    {
+        var prefix = $"mem:{workspace ?? "platform"}:";
+        lock (_gate)
+        {
+            return _secrets.Keys.Count(reference => reference.StartsWith(prefix, StringComparison.Ordinal));
+        }
+    }
+
     /// <inheritdoc />
     public Task<SecretRef> StoreAsync(SecretScope scope, string name, string value, CancellationToken cancellationToken)
     {

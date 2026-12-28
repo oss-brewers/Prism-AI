@@ -31,7 +31,7 @@ public sealed class InProcessTests(PostgresFixture server) : RestrictedDocumentH
         var alice = await InProcessAsync(Alice(), services => services.GetRequiredService<IRetrievalService>().RetrieveAsync(new RetrievalRequest("wombat", [DatasetId.Parse(_dataset)]), Cancellation));
 
         routed.IsSuccessStatusCode.Should().BeTrue(route);
-        bob.IsSuccess.Should().BeTrue();
+        bob.IsSuccess.Should().BeTrue(bob.IsFailure ? $"{bob.Error.Code}: {bob.Error.Message}" : string.Empty);
         Leaks(route).Should().BeFalse();
         Leaks(JsonSerializer.Serialize(bob.Value)).Should().BeFalse("in process, Bob's principal is matched against the access list as the route's is");
         JsonSerializer.Serialize(bob.Value).Should().Contain(_openText);
@@ -41,13 +41,13 @@ public sealed class InProcessTests(PostgresFixture server) : RestrictedDocumentH
     [Fact]
     public async Task An_answer__in_process__is_written_from_what_the_caller_may_read()
     {
-        using var routed = await _bob.SendAsync(HttpMethod.Post, "/rag/v1/answers", new { question = "wombat", datasets = new[] { _dataset } }, _team);
+        using var routed = await _bob.SendAsync(HttpMethod.Post, "/rag/v1/answers", new { question = "wombat", datasets = new[] { _dataset }, answer = new { model = EchoChat } }, _team);
         var route = await routed.Content.ReadAsStringAsync(Cancellation);
 
         var events = await InProcessAsync(Bob(), async services =>
         {
             var written = new List<string>();
-            await foreach (var answered in services.GetRequiredService<IAnswerService>().AnswerAsync(new AnswerRequest(new RetrievalRequest("wombat", [DatasetId.Parse(_dataset)])), Cancellation))
+            await foreach (var answered in services.GetRequiredService<IAnswerService>().AnswerAsync(new AnswerRequest(new RetrievalRequest("wombat", [DatasetId.Parse(_dataset)])) { Settings = new AnswerSettings { Model = EchoChat } }, Cancellation))
             {
                 written.Add(JsonSerializer.Serialize<object>(answered));
             }
@@ -72,8 +72,8 @@ public sealed class InProcessTests(PostgresFixture server) : RestrictedDocumentH
         var alice = await InProcessAsync(Alice(), services => services.GetRequiredService<IMemoryService>().WriteAsync(memory, messages, Cancellation));
 
         created.IsSuccessStatusCode.Should().BeTrue();
-        bob.IsSuccess.Should().Be(routed.IsSuccessStatusCode, "the contract decides as the route does");
-        alice.IsSuccess.Should().BeTrue("the memory's owner writes to it in process");
+        bob.IsSuccess.Should().Be(routed.IsSuccessStatusCode, $"the contract decides as the route does, which answered {(int)routed.StatusCode} {await routed.Content.ReadAsStringAsync(Cancellation)}");
+        alice.IsSuccess.Should().BeTrue($"the memory's owner writes to it in process{(alice.IsFailure ? $" ({alice.Error.Code}: {alice.Error.Message})" : string.Empty)}");
     }
 
     private KnowledgePrincipal Bob() =>

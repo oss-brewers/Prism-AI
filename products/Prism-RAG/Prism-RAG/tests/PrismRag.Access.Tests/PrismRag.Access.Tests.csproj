@@ -21,6 +21,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Modules/Access/PrismRag.Access/PrismRag.Access.csproj" />
+    <!-- Retrieval analyses the question; the hosts of the caller tests retrieve (RetrievalIdentityTests). -->
+    <ProjectReference Include="../../src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
     <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
     <ProjectReference Include="../PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
   </ItemGroup>

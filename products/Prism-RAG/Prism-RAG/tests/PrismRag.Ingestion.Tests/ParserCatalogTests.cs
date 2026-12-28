@@ -73,13 +73,7 @@ public sealed class AlternativeParserEndToEndTests
             ["Prism:Rag:Plugins:Catalogue:parsing.docling:PollInterval"] = "00:00:00.010",
         }, configure: builder => builder.Services.AddHttpClient(PrismRag.Plugins.Parsing.Docling.RemoteParser.ClientName).ConfigurePrimaryHttpMessageHandler(() => service), plugins: [typeof(PrismRag.Plugins.Parsing.Docling.DoclingPlugin).Assembly]);
         using var owner = await host.OwnerAsync();
-        using (var read = await owner.Http.GetAsync(new Uri($"api/v1/datasets/{host.Dataset}", UriKind.Relative), TestContext.Current.CancellationToken))
-        {
-            using var patch = new HttpRequestMessage(HttpMethod.Patch, new Uri($"api/v1/datasets/{host.Dataset}", UriKind.Relative)) { Content = System.Net.Http.Json.JsonContent.Create(new { parser = new { parserId = "docling.remote" } }) };
-            patch.Headers.IfMatch.Add(read.Headers.ETag!);
-            using var patched = await owner.Http.SendAsync(patch, TestContext.Current.CancellationToken);
-            patched.StatusCode.Should().Be(HttpStatusCode.OK, await patched.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        }
+        await host.PinParseStageAsync(owner, "remote-parser", new { parser = "docling.remote" });
 
         var uploaded = await host.UploadFilesAsync(owner, [("report.pdf", await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "report.pdf"), TestContext.Current.CancellationToken))]);
         var settled = await host.SettledAsync(owner);

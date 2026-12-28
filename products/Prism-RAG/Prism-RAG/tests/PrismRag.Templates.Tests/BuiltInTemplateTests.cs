@@ -31,6 +31,24 @@ public sealed class BuiltInIdentityTests
         actual.Should().Equal(committed);
         actual.Where(line => line.StartsWith("ingestion ", StringComparison.Ordinal)).Should().HaveCount(13);
     }
+
+    [Fact]
+    public async Task A_built_in_reference__resolves_by_its_number_or_identity__and_one_without_either_is_refused()
+    {
+        // A built-in template is always named with its version (L04, section 4); a dataset's default pin is one.
+        // The built-in path reads no table, so the resolver needs no database here.
+        var cache = new ResolvedTemplateCache();
+        var resolver = new TemplateResolver(null!, cache);
+        var general = cache.BuiltIn.Single(template => template.Kind == TemplateKind.Ingestion && template.Name == "builtin/general" && template.Version == 1);
+
+        var numbered = await resolver.ResolveAsync(TemplateKind.Ingestion, "builtin/general@1", forNewPin: true, TestContext.Current.CancellationToken);
+        var byIdentity = await resolver.ResolveAsync(TemplateKind.Ingestion, $"builtin/general@sha256:{general.Identity}", forNewPin: true, TestContext.Current.CancellationToken);
+        var bare = await resolver.ResolveAsync(TemplateKind.Ingestion, "builtin/general", forNewPin: true, TestContext.Current.CancellationToken);
+
+        numbered.Value.Id.Should().Be(general.Id);
+        byIdentity.Value.Id.Should().Be(general.Id);
+        bare.IsFailure.Should().BeTrue();
+    }
 }
 
 /// <summary>Each built-in ingestion template validates with no finding on a host with the shipped chunkers (C4.4).</summary>

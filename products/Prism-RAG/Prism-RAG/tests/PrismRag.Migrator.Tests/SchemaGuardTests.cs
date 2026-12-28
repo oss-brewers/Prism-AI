@@ -261,6 +261,10 @@ public sealed class SchemaGuardTests(PostgresFixture server)
         ["Prism__Rag__Plugins__SecretStore__Options__ConnectionString"] = database,
         ["Prism__Rag__Plugins__SearchIndex__Options__ConnectionString"] = database,
         ["Prism__Rag__Plugins__BlobStore__Options__Root"] = Path.Combine(Path.GetTempPath(), "prismrag-guard-unused"),
+
+        // Prism Gateway's stores refuse a login that can bypass row-level security, as the test container's can; this guard
+        // is Prism-RAG's own, so the gateway keeps its stores in memory here.
+        ["Prism__Rag__Models__Store"] = "memory",
     };
 
     // A database the migrator of this build prepared, then raised to a version a later release's migrator records.

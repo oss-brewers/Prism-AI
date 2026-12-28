@@ -253,7 +253,7 @@ public sealed class EmbeddedFieldTests
 public sealed class EnrichmentEndToEndTests
 {
     [Fact]
-    public async Task Turning_on_questions_and_summary_and_parsing_again__enriches_the_chunks_and_records_the_cost()
+    public async Task Pinning_a_template_with_questions_and_a_summary_and_parsing_again__enriches_the_chunks()
     {
         await using var host = await IngestionApiHost.StartAsync(runsJobs: true, realPipeline: true, extra: new Dictionary<string, string?>
         {
@@ -264,13 +264,22 @@ public sealed class EnrichmentEndToEndTests
         (await host.SettledAsync(owner))[document].GetProperty("status").GetString().Should().Be("succeeded");
         (await host.RecordsAsync(document)).Should().OnlyContain(record => !record.Fields.ContainsKey("questions"));
 
-        using (var read = await owner.Http.GetAsync(new Uri($"api/v1/datasets/{host.Dataset}", UriKind.Relative), TestContext.Current.CancellationToken))
+        // Questions and a summary are stages of an ingestion template (C7.1): one that extends the general template with
+        // them is published and pinned, and the document parsed again takes it.
+        var model = $"{ScriptedModelProvider.ChatModel}@echo@{ScriptedModelProvider.ProviderId}";
+        var enriched = new
         {
-            using var patch = new HttpRequestMessage(HttpMethod.Patch, new Uri($"api/v1/datasets/{host.Dataset}", UriKind.Relative)) { Content = System.Net.Http.Json.JsonContent.Create(new { enrichment = new { questions = 2, summary = true, model = $"{ScriptedModelProvider.ChatModel}@echo@{ScriptedModelProvider.ProviderId}" } }) };
-            patch.Headers.IfMatch.Add(read.Headers.ETag!);
-            using var patched = await owner.Http.SendAsync(patch, TestContext.Current.CancellationToken);
-            patched.StatusCode.Should().Be(HttpStatusCode.OK, await patched.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        }
+            template = "prism.rag/1.0",
+            kind = "ingestion",
+            extends = "builtin/general@1",
+            stages = new { enrich = new object[] { new { enricher = "questions", count = 2, model }, new { enricher = "summary", model } } },
+        };
+        var (saved, draft) = await IngestionApiHost.SendAsync(owner, HttpMethod.Put, "api/v1/templates/ingestion/questions-and-summary/draft", new { baseHash = (string?)null, document = enriched });
+        saved.Should().Be(HttpStatusCode.OK, draft.ToString());
+        var (published, version) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/templates/ingestion/questions-and-summary:publish", new { draftHash = draft.GetProperty("draftHash").GetString() });
+        published.Should().Be(HttpStatusCode.OK, version.ToString());
+        var (pinned, pins) = await IngestionApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/datasets/{host.Dataset}/templates", new { templates = new[] { "questions-and-summary" } });
+        pinned.Should().Be(HttpStatusCode.OK, pins.ToString());
 
         var (parsed, runs) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/datasets/{host.Dataset}/documents:parse", new { documentIds = new[] { document } });
         parsed.Should().Be(HttpStatusCode.Accepted, runs.ToString());
@@ -285,18 +294,6 @@ public sealed class EnrichmentEndToEndTests
         searched.Should().Be(HttpStatusCode.OK, hits.ToString());
         hits.TryGetProperty("chunks", out var found).Should().BeTrue(hits.ToString());
         found.EnumerateArray().Should().NotBeEmpty("the questions are searched");
-        var last = default(JsonElement);
-        var recorded = false;
-        for (var attempt = 0; attempt < 60 && !recorded; attempt++)
-        {
-            (_, last) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/workspaces/{host.Team}/usage?feature=ingestion.enrich.questions");
-            recorded = last.ValueKind == JsonValueKind.Object && last.TryGetProperty("lines", out var lines) && lines.GetArrayLength() > 0;
-            if (!recorded)
-            {
-                await Task.Delay(500, TestContext.Current.CancellationToken);
-            }
-        }
-
-        recorded.Should().BeTrue($"the cost of the questions is recorded: {last}");
+        // The cost of the model calls is Prism Gateway's to record and to report (its usage ledger), not this API's.
     }
 }

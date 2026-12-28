@@ -130,6 +130,21 @@ internal sealed class IngestionApiHost : IAsyncDisposable
         return [.. JsonElement.Parse(text).EnumerateArray().Select(document => document.GetProperty("id").GetString()!)];
     }
 
+    /// <summary>
+    /// Publishes an ingestion template that extends the general one with the parse stage given, and pins the dataset to it:
+    /// parser settings are a template's (C7.1), not the dataset's.
+    /// </summary>
+    public async Task PinParseStageAsync(PrismRagClient owner, string name, object parse)
+    {
+        var document = new { template = "prism.rag/1.0", kind = "ingestion", extends = "builtin/general@1", stages = new { parse } };
+        var (saved, draft) = await SendAsync(owner, HttpMethod.Put, $"api/v1/templates/ingestion/{name}/draft", new { baseHash = (string?)null, document });
+        saved.Should().Be(HttpStatusCode.OK, draft.ToString());
+        var (published, version) = await SendAsync(owner, HttpMethod.Post, $"api/v1/templates/ingestion/{name}:publish", new { draftHash = draft.GetProperty("draftHash").GetString() });
+        published.Should().Be(HttpStatusCode.OK, version.ToString());
+        var (pinned, pins) = await SendAsync(owner, HttpMethod.Put, $"api/v1/datasets/{Dataset}/templates", new { templates = new[] { name } });
+        pinned.Should().Be(HttpStatusCode.OK, pins.ToString());
+    }
+
     public static async Task<(HttpStatusCode Status, JsonElement Body)> SendAsync(PrismRagClient client, HttpMethod method, string path, object? body = null)
     {
         ArgumentNullException.ThrowIfNull(client);

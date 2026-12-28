@@ -81,7 +81,15 @@ public static partial class PrismRagServer
             // The trace id is what a user quotes and an operator searches for; it is in every problem.
             context.ProblemDetails.Extensions[ProblemMapping.TraceIdExtension] = Activity.Current?.TraceId.ToString() ?? context.HttpContext.TraceIdentifier;
 
-            if (context.Exception is not null)
+            if (context.Exception is not null && context.ProblemDetails.Status is >= 400 and < 500)
+            {
+                // A body that cannot be read as the request is the caller's mistake (FR-API-002): a validation problem with
+                // the property it names, not an unexpected error, which would send the caller looking for a fault here.
+                context.ProblemDetails.Detail = "The request cannot be read: a property it does not have, or a value of the wrong type.";
+                context.ProblemDetails.Extensions[ProblemMapping.CodeExtension] = ApiErrorCodes.RequestInvalid;
+                context.ProblemDetails.Extensions.Remove("exception");
+            }
+            else if (context.Exception is not null)
             {
                 // Whatever was thrown, the caller learns the same thing: something went wrong here, and under which trace.
                 context.ProblemDetails.Title = ProblemMapping.UnexpectedTitle;

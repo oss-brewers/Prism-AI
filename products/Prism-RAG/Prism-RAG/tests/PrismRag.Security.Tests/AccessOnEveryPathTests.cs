@@ -206,7 +206,7 @@ public sealed partial class AccessOnEveryPathTests(PostgresFixture server) : Res
             new("POST", "/rag/v1/datasets/{datasetId}/artifacts:regenerate", Body: new { }),
             new("POST", "/rag/v1/retrieval", Body: new { question = "wombat", datasets }),
             new("POST", "/rag/v1/retrieval/comparison", Body: new { question = "wombat", datasets, first = new { }, second = new { keywordWeight = 1.0 } }),
-            new("POST", "/rag/v1/answers", Body: new { question = "wombat", datasets }),
+            new("POST", "/rag/v1/answers", Body: new { question = "wombat", datasets, answer = new { model = EchoChat } }),
             new("POST", "/rag/v1/tools/grep-chunks", Body: new { datasets, pattern = "wombat" }),
             new("POST", "/rag/v1/tools/search-keyword-chunks", Body: new { datasets, queries = new[] { "wombat" } }),
             new("POST", "/rag/v1/tools/search-semantic-chunks", Body: new { datasets, queries = new[] { "wombat" } }),
@@ -225,9 +225,9 @@ public sealed partial class AccessOnEveryPathTests(PostgresFixture server) : Res
                 .Select(method => (method, Normalise(endpoint.RoutePattern.RawText))))
             .Distinct();
 
-    // A pattern as the probes write it: rooted, without constraints or defaults.
+    // A pattern as the probes write it: rooted, without a trailing slash (a group's MapGet("/")), constraints or defaults.
     private static string Normalise(string? pattern) =>
-        "/" + Constraint().Replace((pattern ?? string.Empty).TrimStart('/'), "{$1}");
+        "/" + Constraint().Replace((pattern ?? string.Empty).Trim('/'), "{$1}");
 
     private string Fill(string pattern) => pattern
         .Replace("{datasetId}", _dataset, StringComparison.Ordinal)

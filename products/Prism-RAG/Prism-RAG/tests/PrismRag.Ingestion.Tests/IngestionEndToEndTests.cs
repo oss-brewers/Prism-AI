@@ -75,13 +75,7 @@ public sealed class FigureDescriptionEndToEndTests
         completions.Chats.Enqueue(new ScriptedChatClient().Reply("A diagram of the cooling loop of the plant."));
         await using var host = await IngestionApiHost.StartAsync(runsJobs: true, realPipeline: true, configure: completions.Configure);
         using var owner = await host.OwnerAsync();
-        using (var read = await owner.Http.GetAsync(new Uri($"api/v1/datasets/{host.Dataset}", UriKind.Relative), TestContext.Current.CancellationToken))
-        {
-            using var patch = new HttpRequestMessage(HttpMethod.Patch, new Uri($"api/v1/datasets/{host.Dataset}", UriKind.Relative)) { Content = System.Net.Http.Json.JsonContent.Create(new { parser = new { vision = new { enabled = true } } }) };
-            patch.Headers.IfMatch.Add(read.Headers.ETag!);
-            using var patched = await owner.Http.SendAsync(patch, TestContext.Current.CancellationToken);
-            patched.StatusCode.Should().Be(HttpStatusCode.OK, await patched.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        }
+        await host.PinParseStageAsync(owner, "figure-descriptions", new { parser = "auto", vision = new { enabled = true } });
 
         var uploaded = await host.UploadFilesAsync(owner, [("plant.docx", await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "image-header-footer.docx"), TestContext.Current.CancellationToken))]);
         var settled = await host.SettledAsync(owner);
