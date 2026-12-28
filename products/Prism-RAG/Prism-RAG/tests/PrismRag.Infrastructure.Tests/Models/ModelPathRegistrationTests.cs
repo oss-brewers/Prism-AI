@@ -6,7 +6,7 @@ using PrismRag.Infrastructure.Models;
 
 namespace PrismRag.Infrastructure.Tests.Models;
 
-/// <summary>The gateway's PostgreSQL stores as the model path registers them (C2.3, C7.4).</summary>
+/// <summary>The gateway's PostgreSQL stores as the model path registers them (C2.3, C7.4): transport and role.</summary>
 [Trait("Category", "Unit")]
 public sealed class ModelPathRegistrationTests
 {
@@ -17,8 +17,18 @@ public sealed class ModelPathRegistrationTests
     {
         var options = StoreOptions(new() { ["ConnectionStrings:prismrag"] = Platform });
 
-        options.ConnectionString.Should().Be(Platform);
         options.AllowInsecureTransport.Should().BeTrue();
+        var connection = new Npgsql.NpgsqlConnectionStringBuilder(options.ConnectionString);
+        connection.Host.Should().Be("postgres");
+        connection.Options.Should().Be("-c role=prism_gateway_app", "the gateway's sessions start in its application role, which cannot bypass row-level security");
+    }
+
+    [Fact]
+    public void The_gateways_role__joins_options_the_connection_already_has()
+    {
+        var connection = new Npgsql.NpgsqlConnectionStringBuilder(ModelPathRegistration.InGatewayRole(Platform + ";Options=-c statement_timeout=5000"));
+
+        connection.Options.Should().Be("-c statement_timeout=5000 -c role=prism_gateway_app");
     }
 
     [Fact]
@@ -31,6 +41,7 @@ public sealed class ModelPathRegistrationTests
         });
 
         options.AllowInsecureTransport.Should().BeFalse();
+        options.ConnectionString.Should().Be("Host=gateway-db;Database=gateway;Username=gateway", "a database given to the gateway is taken as given");
     }
 
     [Fact]

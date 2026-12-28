@@ -103,7 +103,7 @@ routes and defaults are Prism Gateway's:
 | `Prism:Gateway:Defaults:Chat`, `:Embedding` | The deployment's default model of each kind, such as `main/gpt-4.1-mini` |
 | `Prism:Rag:Models:Features:<feature prefix>` | The model target of a feature or a prefix of features, for calls that name none: `route:<name>`, `default:<kind>` or `connection/model`, such as `retrieval.grade` → `route:grading` |
 | `Prism:Gateway:Stores:PostgreSql:ConnectionString` | Where the gateway keeps its catalogue and ledger; Prism-RAG's database, in the gateway's own schema, when not given |
-| `Prism:Gateway:Stores:PostgreSql:AllowInsecureTransport` | Whether the gateway's store accepts a connection without TLS verification of the server. On Prism-RAG's own database it follows Prism-RAG's connection unless set; a database given to the gateway alone needs TLS unless this is true |
+| `Prism:Gateway:Stores:PostgreSql:AllowInsecureTransport` | Whether the gateway's store accepts a connection without TLS verification of the server. On Prism-RAG's own database it follows Prism-RAG's connection unless set; a database given to the gateway alone needs TLS unless this is true. On Prism-RAG's database the gateway's sessions start in the role `prism_gateway_app`, which the migrator grants to the role it runs as |
 
 A connection's endpoint passes Prism-RAG's outbound guard: a model server on a private address needs its host in
 `Prism:Rag:Http:Outbound:AllowedHosts`. See [Models through Prism Gateway](../guide/models-through-prism-gateway.md) for

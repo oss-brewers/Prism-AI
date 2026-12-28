@@ -205,7 +205,8 @@ public sealed class ImageTests(ImageFixture fixture)
         try
         {
             scan = await ComposeFixture.DockerAsync(["run", "--rm", "-v", $"{fixture.Artifacts}:/work", "-e", "TRIVY_CACHE_DIR=/work/trivy-cache", TrivyImage(),
-                "image", "--quiet", "--format", "json", "--severity", "HIGH,CRITICAL", "--input", $"/work/{archive}"]);
+                // The parser's image, the largest, takes the analysis past the scanner's default of five minutes on a busy machine.
+                "image", "--quiet", "--timeout", "15m", "--format", "json", "--severity", "HIGH,CRITICAL", "--input", $"/work/{archive}"]);
         }
         finally
         {

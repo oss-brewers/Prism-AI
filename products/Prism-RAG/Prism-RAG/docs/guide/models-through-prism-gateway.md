@@ -61,7 +61,7 @@ One that uses a cloud provider for answers and grading, and an OpenAI-compatible
 | `Prism:Gateway:Routes:<name>`, `Defaults:<Kind>` | Routes with fallback; the default model of each kind |
 | `Prism:Gateway:Catalogue:<connection>/<model>` | Corrections for a model the provider does not describe, such as one on an OpenAI-compatible endpoint: its kind, capabilities, context window, embedding dimensions |
 | `Prism:Gateway:Stores:PostgreSql:ConnectionString` | Where the gateway keeps its catalogue and ledger; Prism-RAG's database when not given |
-| `Prism:Gateway:Stores:PostgreSql:AllowInsecureTransport` | Whether the gateway's store accepts a connection without TLS verification of the server. On Prism-RAG's own database it follows Prism-RAG's connection unless set; a database given to the gateway alone needs TLS unless this is true |
+| `Prism:Gateway:Stores:PostgreSql:AllowInsecureTransport` | Whether the gateway's store accepts a connection without TLS verification of the server. On Prism-RAG's own database it follows Prism-RAG's connection unless set; a database given to the gateway alone needs TLS unless this is true. On Prism-RAG's database the gateway's sessions start in the role `prism_gateway_app`, which the migrator grants to the role it runs as |
 | `Prism:Rag:Models:Features:<feature prefix>` | The target of a feature, or of every feature under a prefix, for calls that name none. The longest matching prefix wins; then the default of the kind |
 | `Prism:Rag:Http:Outbound:AllowedHosts`, `AllowPrivateNetworks` | Prism-RAG's outbound guard also guards the gateway's endpoints: an endpoint on a loopback, private, link-local or metadata address is refused unless its host is allowed |
 

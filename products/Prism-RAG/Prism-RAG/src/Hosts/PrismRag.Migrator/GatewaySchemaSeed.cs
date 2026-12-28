@@ -30,5 +30,24 @@ internal sealed class GatewaySchemaSeed(IConfiguration configuration, string con
         }
 
         await GatewayMigrator.MigrateAsync(connectionString, clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+
+        // The hosts' gateway sessions start in the gateway's application role (ModelPathRegistration.InGatewayRole), which
+        // the role they connect as must be able to take. A role without the right to grant it is left as the database's
+        // administrator made it.
+        var grant = connection.CreateCommand();
+        await using (grant.ConfigureAwait(false))
+        {
+            grant.CommandText = GrantGatewayRole;
+            await grant.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
+
+    private const string GrantGatewayRole = $"""
+        DO $grant$
+        BEGIN
+            GRANT {ModelPathRegistration.GatewayApplicationRole} TO CURRENT_USER;
+        EXCEPTION WHEN insufficient_privilege OR invalid_grant_operation THEN NULL;
+        END
+        $grant$
+        """;
 }
