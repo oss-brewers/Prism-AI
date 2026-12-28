@@ -15,7 +15,7 @@ public static class StudioFixtures
     private static readonly Assembly Self = typeof(StudioFixtures).Assembly;
 
     /// <summary>The names of the fixture canvases, such as <c>agent-support</c> or <c>flow-triage</c>.</summary>
-    public static IReadOnlyList<string> Canvases { get; } = Names(CanvasPrefix, ".json", exclude: ".plan.json", alsoExclude: ".canonical.json");
+    public static IReadOnlyList<string> Canvases { get; } = Names(CanvasPrefix, ".json", ".plan.json", ".canonical.json", ".templates.json");
 
     /// <summary>The names of the hand-written agent plans, such as <c>minimal</c> or <c>tools</c>.</summary>
     public static IReadOnlyList<string> Plans { get; } = Names(PlanPrefix, ".json");
@@ -36,10 +36,11 @@ public static class StudioFixtures
         return document.RootElement.Clone();
     }
 
-    private static string[] Names(string prefix, string suffix, string? exclude = null, string? alsoExclude = null) =>
+    // A canvas's companions (its compiled plan, its canonical form, a context layer's committed templates) are not canvases.
+    private static string[] Names(string prefix, string suffix, params string[] exclude) =>
         [.. Self.GetManifestResourceNames()
             .Where(n => n.StartsWith(prefix, StringComparison.Ordinal) && n.EndsWith(suffix, StringComparison.Ordinal)
-                && (exclude is null || !n.EndsWith(exclude, StringComparison.Ordinal)) && (alsoExclude is null || !n.EndsWith(alsoExclude, StringComparison.Ordinal)))
+                && !exclude.Any(e => n.EndsWith(e, StringComparison.Ordinal)))
             .Select(n => n[prefix.Length..^suffix.Length])
             .Order(StringComparer.Ordinal)];
 }

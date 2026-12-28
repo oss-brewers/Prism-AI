@@ -9,7 +9,7 @@ public sealed class StudioFixturesTests
     public void The_package_carries_a_canvas_of_each_kind_with_the_plans()
     {
         StudioFixtures.Canvases.Should().Contain(["agent-support", "team-supervisor", "flow-triage", "context-handbook"]);
-        StudioFixtures.Canvases.Should().NotContain(c => c.EndsWith(".plan", StringComparison.Ordinal) || c.EndsWith(".canonical", StringComparison.Ordinal));
+        StudioFixtures.Canvases.Should().NotContain(c => c.EndsWith(".plan", StringComparison.Ordinal) || c.EndsWith(".canonical", StringComparison.Ordinal) || c.EndsWith(".templates", StringComparison.Ordinal));
         foreach (var name in StudioFixtures.Canvases)
         {
             StudioFixtures.Canvas(name).GetProperty("kind").ValueKind.Should().Be(JsonValueKind.String, name);
