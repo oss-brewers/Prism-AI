@@ -126,7 +126,7 @@ public sealed record TestPublication(DesignHandle Design, ArtefactRef Entry, IRe
 /// equal the latest version's is answered with that version, unchanged; a request repeated under its key is answered as it was. A test publication
 /// writes only artefacts, which expire in an hour.</summary>
 public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, INodeCatalogueProvider nodes, StudioDataSource source, IWorkspaceContext context,
-    OutboxWriter outbox, IUserDirectory directory, TimeProvider time)
+    OutboxWriter outbox, IUserDirectory directory, TimeProvider time, ContextPassSeven passSeven)
 {
     /// <summary>The integration event a publication announces.</summary>
     public const string PublishedEvent = "studio.design.published";
@@ -382,6 +382,37 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
         return order.Count == designs.Count ? order : null;
     }
 
+    // A context layer: passes 1 to 6, then pass 7 through its binding's Prism-RAG, so that what Prism-RAG would refuse is shown on the node that
+    // caused it (T10.2). Its publication to Prism-RAG is step 7, which T10.4 brings; a context layer is never test-published.
+    private async Task<Result<Prepared>> ContextLayerAsync(DesignHandle handle, DraftSnapshot draft, CanvasDocument document, Principal principal, PublicationMode mode,
+        IReadOnlySet<string>? release, CancellationToken ct)
+    {
+        if (!passSeven.Installed)
+        {
+            return StudioErrors.Create(StudioErrors.ContextNotInstalled, "A context layer is published to Prism-RAG, which this deployment does not have.");
+        }
+
+        if (mode == PublicationMode.Test)
+        {
+            return StudioErrors.Create(StudioErrors.PlaneUnsupported, "A context layer is tried on a sample, not test-published.");
+        }
+
+        var validation = await drafts.ValidateAsync(handle, draft.Document, forTest: false, ct, release);
+        IReadOnlyList<Finding> findings;
+        try
+        {
+            findings = [.. validation.Findings, .. await passSeven.ValidateAsync(principal, document, nodes.Catalogue, PublicationStage.Publish, ct)];
+        }
+        catch (PlaneException exception)
+        {
+            return exception.Error;
+        }
+
+        return findings.Any(f => f.Severity == FindingSeverity.Error)
+            ? Invalid(findings)
+            : StudioErrors.Create(StudioErrors.PlaneUnsupported, "The context layer passes validation; publishing it to Prism-RAG arrives with the publication of a context layer (T10.4).");
+    }
+
     private async Task<Result<Prepared>> PrepareAsync(DesignHandle handle, string solution, string design, string draftHash, PublicationMode mode, ResolutionScope scope,
         CancellationToken ct, IReadOnlySet<string>? release = null)
     {
@@ -406,7 +437,7 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
 
         if (reading.Document.Kind == CanvasKind.Context)
         {
-            return StudioErrors.Create(StudioErrors.ContextNotInstalled, "A context layer is published to Prism-RAG, which this deployment does not have.");
+            return await ContextLayerAsync(handle, draft, reading.Document, principal, mode, release, ct);
         }
 
         // Steps 3 and 4: validation at the stage of the mode, against the policy in force.

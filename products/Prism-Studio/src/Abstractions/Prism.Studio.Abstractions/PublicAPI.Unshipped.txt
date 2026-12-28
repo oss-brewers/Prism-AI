@@ -1122,6 +1122,10 @@ Prism.Studio.Planes.ContextComponent.Name.get -> string!
 Prism.Studio.Planes.ContextComponent.Name.init -> void
 Prism.Studio.Planes.ContextComponent.SettingsSchema.get -> System.Text.Json.JsonElement
 Prism.Studio.Planes.ContextComponent.SettingsSchema.init -> void
+Prism.Studio.Planes.ContextComponent.Unavailable.get -> string?
+Prism.Studio.Planes.ContextComponent.Unavailable.init -> void
+Prism.Studio.Planes.ContextComponent.Version.get -> string?
+Prism.Studio.Planes.ContextComponent.Version.init -> void
 Prism.Studio.Planes.ContextLimits
 Prism.Studio.Planes.ContextLimits.<Clone>$() -> Prism.Studio.Planes.ContextLimits!
 Prism.Studio.Planes.ContextLimits.ConcurrentIngestion.get -> int?

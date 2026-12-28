@@ -12,7 +12,7 @@ namespace Prism.Studio.Canvas.Validation;
 /// <param name="Fix">What to do.</param>
 public sealed record RuleText(string Message, string Fix);
 
-/// <summary>Every rule of passes 1 to 6 (T5.5; L03, section 3.1) with its code, pass, severity, kinds, whether the client implements it, and
+/// <summary>Every rule of passes 1 to 7 (T5.5, and pass 7 from T10.2; L03, section 3.1) with its code, pass, severity, kinds, whether the client implements it, and
 /// its message and fix keys; the messages and fixes in the client's languages; and the client's <c>rules.generated.ts</c>, written from it.</summary>
 public static class RuleCatalogue
 {
@@ -32,6 +32,7 @@ public static class RuleCatalogue
         new SkillScriptsRule(), new SecretExistsRule(), new PublishedRule(), new AgentTokensRule(), new AskInApiRule(),
         new ModelPolicyRule(), new ToolPolicyRule(), new McpPolicyRule(), new SandboxPolicyRule(), new LimitsPolicyRule(), new RequiredGuardrailRule(),
         new ContextPolicyRule(), new HostPolicyRule(),
+        new TemplateFindingRule(), new EmbeddingModelRule(), new StrategyAvailableRule(),
     ];
 
     private static readonly FrozenDictionary<string, RuleInfo> ByCode = Rules.Select(r => r.Info).ToFrozenDictionary(i => i.Code, StringComparer.Ordinal);
@@ -69,7 +70,7 @@ public static class RuleCatalogue
         var builder = new StringBuilder();
         builder.Append("// Generated from Prism.Studio.Canvas's RuleCatalogue (L03, section 3.3). Do not edit: change the catalogue, then run the canvas tests with\n");
         builder.Append("// PRISM_STUDIO_UPDATE_RULES=1, which write this file; RuleCatalogueTests fail while it differs from the catalogue.\n\n");
-        builder.Append("export interface GeneratedRule {\n  code: string;\n  pass: 1 | 2 | 3 | 4 | 5 | 6;\n  severity: 'error' | 'warning' | 'info';\n  clientSide: boolean;\n  kinds: readonly string[];\n  messageKey: string;\n  fixKey: string;\n}\n\n");
+        builder.Append("export interface GeneratedRule {\n  code: string;\n  pass: 1 | 2 | 3 | 4 | 5 | 6 | 7;\n  severity: 'error' | 'warning' | 'info';\n  clientSide: boolean;\n  kinds: readonly string[];\n  messageKey: string;\n  fixKey: string;\n}\n\n");
         builder.Append("export const generatedRules: readonly GeneratedRule[] = [\n");
         foreach (var rule in All)
         {

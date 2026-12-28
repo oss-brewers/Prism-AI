@@ -22,7 +22,7 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Catalog.Nodes
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public NodesRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/workspaces/{workspace}/catalog/nodes{?kind*}", pathParameters)
+        public NodesRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/workspaces/{workspace}/catalog/nodes{?binding*,kind*}", pathParameters)
         {
         }
         /// <summary>
@@ -30,16 +30,18 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Catalog.Nodes
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public NodesRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/workspaces/{workspace}/catalog/nodes{?kind*}", rawUrl)
+        public NodesRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/workspaces/{workspace}/catalog/nodes{?binding*,kind*}", rawUrl)
         {
         }
         /// <summary>
-        /// The node types a workspace can draw, by kind: present when the deployment has what they require, disabled with the reason when the workspace does not.
+        /// The node types a workspace can draw, by kind: present when the deployment has what they require, disabled with the reason when the workspace does not. With a context binding, the context canvas&apos;s types offer what that binding&apos;s Prism-RAG offers.
         /// </summary>
         /// <returns>A <see cref="global::Prism.Studio.Client.Generated.Models.NodeCatalogueView"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
         /// <exception cref="global::Prism.Studio.Client.Generated.Models.ProblemDetails">When receiving a 400 status code</exception>
+        /// <exception cref="global::Prism.Studio.Client.Generated.Models.ProblemDetails">When receiving a 404 status code</exception>
+        /// <exception cref="global::Prism.Studio.Client.Generated.Models.ProblemDetails">When receiving a 503 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Prism.Studio.Client.Generated.Models.NodeCatalogueView?> GetAsync(Action<RequestConfiguration<global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Catalog.Nodes.NodesRequestBuilder.NodesRequestBuilderGetQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -53,11 +55,13 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Catalog.Nodes
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
                 { "400", global::Prism.Studio.Client.Generated.Models.ProblemDetails.CreateFromDiscriminatorValue },
+                { "404", global::Prism.Studio.Client.Generated.Models.ProblemDetails.CreateFromDiscriminatorValue },
+                { "503", global::Prism.Studio.Client.Generated.Models.ProblemDetails.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Prism.Studio.Client.Generated.Models.NodeCatalogueView>(requestInfo, global::Prism.Studio.Client.Generated.Models.NodeCatalogueView.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// The node types a workspace can draw, by kind: present when the deployment has what they require, disabled with the reason when the workspace does not.
+        /// The node types a workspace can draw, by kind: present when the deployment has what they require, disabled with the reason when the workspace does not. With a context binding, the context canvas&apos;s types offer what that binding&apos;s Prism-RAG offers.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -85,11 +89,24 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Catalog.Nodes
             return new global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Catalog.Nodes.NodesRequestBuilder(rawUrl, RequestAdapter);
         }
         /// <summary>
-        /// The node types a workspace can draw, by kind: present when the deployment has what they require, disabled with the reason when the workspace does not.
+        /// The node types a workspace can draw, by kind: present when the deployment has what they require, disabled with the reason when the workspace does not. With a context binding, the context canvas&apos;s types offer what that binding&apos;s Prism-RAG offers.
         /// </summary>
         [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
         public partial class NodesRequestBuilderGetQueryParameters 
         {
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+            #pragma warning disable CS1591
+            [QueryParameter("binding")]
+            public string? Binding { get; set; }
+            #pragma warning restore CS1591
+#nullable restore
+#else
+            #pragma warning disable CS1591
+            [QueryParameter("binding")]
+            public string Binding { get; set; }
+            #pragma warning restore CS1591
+#endif
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
             #pragma warning disable CS1591

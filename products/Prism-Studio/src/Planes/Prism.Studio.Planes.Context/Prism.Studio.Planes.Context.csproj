@@ -19,5 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
+    <!-- The context canvas's node types are made here from the bound Prism-RAG's catalogue (T10.2): ContextNodeCatalogueProvider. -->
+    <ProjectReference Include="..\..\Canvas\Prism.Studio.Canvas\Prism.Studio.Canvas.csproj" />
   </ItemGroup>
 </Project>

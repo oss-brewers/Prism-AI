@@ -85,6 +85,10 @@ public sealed class RuleTests
 
     private static readonly string Body = "{\"nodes\":[" + Message("inner", "{{a.text}}") + "],\"edges\":[]}";
 
+    // A context layer with nothing to say of it: a dataset, its stages and a strategy.
+    private static readonly string Layer = Doc("context", """[{"id":"ds","type":"dataset","config":{"dataset":"d"}},{"id":"p","type":"parse"},{"id":"c","type":"chunk"},{"id":"i","type":"index"},{"id":"s","type":"strategy"}]""",
+        Chain("ds", "p", "c", "i"), """{"binding":"main"}""");
+
     private static readonly Dictionary<string, Case> Cases = new(StringComparer.Ordinal)
     {
         // Pass 1
@@ -196,7 +200,27 @@ public sealed class RuleTests
             c => c with { Policy = new Judge() }),
         ["CNV-608"] = new(Flow("[" + Begin + ",{\"id\":\"h\",\"type\":\"http-request\",\"config\":{\"url\":\"https://forbidden.example/{{sys.query}}\"}}]", Chain("begin", "h")),
             Flow("[" + Begin + ",{\"id\":\"h\",\"type\":\"http-request\",\"config\":{\"url\":\"https://ok.example/{{sys.query}}\"}}]", Chain("begin", "h")), c => c with { Policy = new Judge() }),
+
+        // Pass 7 (T10.2): what Prism-RAG said lands on a context layer, whatever its nodes; a flow has no pass 7.
+        ["CNV-701"] = new(Layer, Flow($"[{Begin}]"), c => c with
+        {
+            Context = new ContextValidation
+            {
+                TemplateFindings = [new Finding("TPL-210", FindingSeverity.Error, null, "/templates/0/stages/chunk/chunker", "context.template.finding")],
+                Origins = [new TemplateOrigin(0, "/stages/chunk/chunker", "c", "/config/chunker")],
+            },
+        }),
+        ["CNV-702"] = new(TwoDatasets("""{"route":"embeddings"}""", "\"openai/text-embedding-3-large\""), TwoDatasets("""{"route":"embeddings"}""", """{"route":"embeddings"}"""),
+            c => c with { Context = new ContextValidation() }),
+        ["CNV-703"] = new(Layer.Replace("\"type\":\"strategy\"", "\"type\":\"strategy\",\"config\":{\"strategy\":\"agentic\"}", StringComparison.Ordinal), Layer,
+            c => c with { Context = new ContextValidation { Strategies = new Dictionary<string, string?> { ["hybrid"] = null, ["agentic"] = "Prism-Agents is not registered there" } } }),
     };
+
+    private static string TwoDatasets(string first, string second) =>
+        Doc("context", "[{\"id\":\"d1\",\"type\":\"dataset\",\"config\":{\"dataset\":\"a\",\"embedding\":" + first + "}},{\"id\":\"p1\",\"type\":\"parse\"},{\"id\":\"c1\",\"type\":\"chunk\"},{\"id\":\"i1\",\"type\":\"index\"},"
+            + "{\"id\":\"d2\",\"type\":\"dataset\",\"config\":{\"dataset\":\"b\",\"embedding\":" + second + "}},{\"id\":\"p2\",\"type\":\"parse\"},{\"id\":\"c2\",\"type\":\"chunk\"},{\"id\":\"i2\",\"type\":\"index\"},"
+            + "{\"id\":\"s\",\"type\":\"strategy\",\"config\":{\"datasets\":[\"a\",\"d2\"]}}]",
+            Chain("d1", "p1", "c1", "i1")[..^1] + "," + Chain("d2", "p2", "c2", "i2")[1..], """{"binding":"main"}""");
 
     public static TheoryData<string> Codes => [.. Cases.Keys.Order(StringComparer.Ordinal)];
 

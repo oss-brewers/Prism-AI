@@ -6,6 +6,7 @@ using Prism.Studio.Canvas;
 using Prism.Studio.Canvas.Nodes;
 using Prism.Studio.Infrastructure.Api;
 using Prism.Studio.Nodes;
+using Prism.Studio.Workspaces;
 
 namespace Prism.Studio.Catalogue.Nodes;
 
@@ -129,7 +130,7 @@ public sealed record CatalogueNodeView
 /// <param name="Nodes">The node types: present when the deployment has what they require, enabled when the workspace does.</param>
 public sealed record NodeCatalogueView(string Etag, CapabilitiesView Capabilities, IReadOnlyList<CategoryView> Categories, IReadOnlyList<CatalogueNodeView> Nodes);
 
-/// <summary>The routes of the node catalogue (T5.3): <c>GET /catalog/nodes?kind=</c> with an entity tag, and <c>GET /catalog/capabilities</c>.</summary>
+/// <summary>The routes of the node catalogue (T5.3): <c>GET /catalog/nodes?kind=&amp;binding=</c> with an entity tag, and <c>GET /catalog/capabilities</c>.</summary>
 public sealed class NodeCatalogueEndpoints : IEndpointModule
 {
     /// <inheritdoc />
@@ -137,14 +138,16 @@ public sealed class NodeCatalogueEndpoints : IEndpointModule
     {
         var catalog = endpoints.MapWorkspaceGroup("catalog", "Catalogue");
         catalog.MapGet("/nodes", NodesAsync)
-            .WithName("ListCatalogueNodes").WithSummary("The node types a workspace can draw, by kind: present when the deployment has what they require, disabled with the reason when the workspace does not.")
-            .Produces<NodeCatalogueView>().Produces(StatusCodes.Status304NotModified).ProducesProblem(StatusCodes.Status400BadRequest);
+            .WithName("ListCatalogueNodes").WithSummary("The node types a workspace can draw, by kind: present when the deployment has what they require, disabled with the reason when the workspace does not. With a context binding, the context canvas's types offer what that binding's Prism-RAG offers.")
+            .Produces<NodeCatalogueView>().Produces(StatusCodes.Status304NotModified).ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status503ServiceUnavailable);
         catalog.MapGet("/capabilities", async (ICapabilityReader capabilities, CancellationToken ct) => Results.Ok(View(await capabilities.ReadAsync(ct))))
             .WithName("GetCatalogueCapabilities").WithSummary("What the workspace may use of what node types require: a context plane, sandboxes, its bindings.")
             .Produces<CapabilitiesView>();
     }
 
-    private static async Task<IResult> NodesAsync(HttpContext http, INodeCatalogueProvider provider, ICapabilityReader reader, string? kind, CancellationToken ct)
+    private static async Task<IResult> NodesAsync(HttpContext http, INodeCatalogueProvider provider, ICapabilityReader reader, IWorkspaceContext workspace, string? kind,
+        string? binding, CancellationToken ct)
     {
         CanvasKind? only = null;
         if (kind is not null)
@@ -156,8 +159,10 @@ public sealed class NodeCatalogueEndpoints : IEndpointModule
             }
         }
 
+        // A context binding makes the context canvas's types from its Prism-RAG's catalogue (T10.2); an unknown binding is not found, and a
+        // Prism-RAG that does not answer is studio.context.unavailable.
         var capabilities = await reader.ReadAsync(ct);
-        var catalogue = provider.Catalogue;
+        var catalogue = string.IsNullOrEmpty(binding) ? provider.Catalogue : await provider.CatalogueForAsync(workspace.RequirePrincipal(), binding, ct);
         var etag = catalogue.ETagFor(only, capabilities.Deployment, capabilities.Workspace);
         http.Response.Headers.ETag = etag;
         if (http.Request.Headers.IfNoneMatch.Any(value => value == etag || value == "*"))

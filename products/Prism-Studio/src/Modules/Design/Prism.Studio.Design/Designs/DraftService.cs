@@ -8,6 +8,7 @@ using Prism.Studio.Canvas.Nodes;
 using Prism.Studio.Canvas.Validation;
 using Prism.Studio.Catalogue;
 using Prism.Studio.Kernel.Paging;
+using Prism.Studio.Planes;
 using Prism.Studio.Stores.PostgreSql;
 using Prism.Studio.Workspaces;
 using Prism.Studio.Workspaces.Policy;
@@ -227,7 +228,7 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
         }
 
         var listing = _catalogue is null ? null : await _catalogue.ListAsync(ct);
-        var report = new CanvasValidator().Validate(document, await ContextAsync(found.Value, ct, listing: listing));
+        var report = new CanvasValidator().Validate(document, await ContextAsync(found.Value, ct, listing: listing, document: document));
         var hash = report.DocumentHash ?? string.Empty;
         var findings = report.Findings.Select(Finding).ToList();
         if (store && hash.Length == 64)
@@ -374,12 +375,13 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
         return found.IsSuccess ? found.Value.Id : found.Error;
     }
 
-    internal async Task<ValidationContext> ContextAsync(DesignRow design, CancellationToken ct, PublicationStage stage = PublicationStage.Draft, CatalogueListing? listing = null)
+    internal async Task<ValidationContext> ContextAsync(DesignRow design, CancellationToken ct, PublicationStage stage = PublicationStage.Draft, CatalogueListing? listing = null,
+        JsonNode? document = null)
     {
         listing ??= _catalogue is null ? null : await _catalogue.ListAsync(ct);
         var caps = await capabilities.ReadAsync(ct);
-        var catalogue = nodes.Catalogue;
         var principal = context.RequirePrincipal();
+        var catalogue = await NodesForAsync(principal, document, ct);
         var designs = await solutions.DesignsOfAsync(principal.Workspace, design.SolutionRow, ct);
         var documents = await DocumentsAsync(principal.Workspace, [.. designs.Select(d => d.Id)], ct);
         var index = new SolutionIndex
@@ -403,6 +405,26 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
             Policy = new PolicyJudge(await policies.GetEffectiveAsync(ct)),
             Stage = stage,
         };
+    }
+
+    // A context layer's node types are those its binding's Prism-RAG offers (T10.2), so that its structure and configuration are checked against
+    // them. When Prism-RAG cannot be asked, Studio's own descriptors check what they can, and pass 7 says the rest at publication.
+    private async ValueTask<NodeCatalogue> NodesForAsync(Principal principal, JsonNode? document, CancellationToken ct)
+    {
+        if (document?["kind"] is not JsonValue kind || !kind.TryGetValue<string>(out var name) || name != "context"
+            || document["settings"]?["binding"] is not JsonValue value || !value.TryGetValue<string>(out var binding) || binding.Length == 0)
+        {
+            return nodes.Catalogue;
+        }
+
+        try
+        {
+            return await nodes.CatalogueForAsync(principal, binding, ct);
+        }
+        catch (PlaneException)
+        {
+            return nodes.Catalogue;
+        }
     }
 
     private static CatalogueIndex Index(CatalogueListing listing) => new()

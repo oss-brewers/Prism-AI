@@ -97,7 +97,7 @@ public abstract class CanvasRule : ICanvasRule
     public abstract void Check(RuleContext context);
 }
 
-/// <summary>The validator (T5.5; L03, section 3): passes 1 to 6 over a document. It never throws for a malformed document, its findings are in a
+/// <summary>The validator (T5.5; L03, section 3): passes 1 to 6 over a document, and pass 7 over what Prism-RAG said of a context layer (T10.2). It never throws for a malformed document, its findings are in a
 /// fixed order (pass, node id, pointer, code, compared ordinally), and it stops early: errors of pass 1 stop everything, errors of pass 2 stop
 /// pass 4.</summary>
 public sealed class CanvasValidator(IEnumerable<ICanvasRule>? rules = null)
@@ -142,6 +142,12 @@ public sealed class CanvasValidator(IEnumerable<ICanvasRule>? rules = null)
                     Run(rule, pass);
                 }
             }
+
+            // Pass 7 only with what Prism-RAG said, and never before a test run: a context layer under test is tried, not validated (L03, section 3.2).
+            if (passes.HasFlag(ValidationPasses.Context) && context.Context is not null && context.Stage != PublicationStage.Test)
+            {
+                Run(rule, 7);
+            }
         }
         catch (Exception exception) when (exception is not (OutOfMemoryException or InsufficientExecutionStackException))
         {
@@ -169,7 +175,12 @@ public sealed class CanvasValidator(IEnumerable<ICanvasRule>? rules = null)
             }
 
             context.Rule = rule.Info;
-            context.StageSeverity = pass == 6 ? PolicySeverity(context.Validation) : null;
+            context.StageSeverity = pass switch
+            {
+                6 => PolicySeverity(context.Validation),
+                7 when context.Validation.Stage == PublicationStage.Draft => FindingSeverity.Warning,
+                _ => null,
+            };
             rule.Check(context);
         }
 

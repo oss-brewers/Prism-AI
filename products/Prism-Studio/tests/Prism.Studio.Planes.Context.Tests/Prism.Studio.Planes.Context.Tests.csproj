@@ -9,6 +9,10 @@
     <ProjectReference Include="..\..\src\Testing\Prism.Studio.Testing\Prism.Studio.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- A catalogue recorded in the shapes of Prism-RAG's published description, which the recorded host answers (T10.2). -->
+    <None Include="catalogue\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.TestHost" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>

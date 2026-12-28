@@ -75,6 +75,12 @@ public sealed record ContextComponent(string Id, string Name)
 {
     /// <summary>The JSON Schema of its settings.</summary>
     public JsonElement SettingsSchema { get; init; } = PlanJson.EmptyObject;
+
+    /// <summary>Its version, where the catalogue gives one: a function is named as <c>id@version</c>.</summary>
+    public string? Version { get; init; }
+
+    /// <summary>Why it cannot be used in the bound deployment now, such as a strategy that needs Prism-Agents registered there; null when it can.</summary>
+    public string? Unavailable { get; init; }
 }
 
 /// <summary>A template to try on a sample.</summary>

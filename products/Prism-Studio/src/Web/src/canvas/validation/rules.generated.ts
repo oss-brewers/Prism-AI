@@ -3,7 +3,7 @@
 
 export interface GeneratedRule {
   code: string;
-  pass: 1 | 2 | 3 | 4 | 5 | 6;
+  pass: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   severity: 'error' | 'warning' | 'info';
   clientSide: boolean;
   kinds: readonly string[];
@@ -73,6 +73,9 @@ export const generatedRules: readonly GeneratedRule[] = [
   { code: 'CNV-606', pass: 6, severity: 'info', clientSide: false, kinds: [], messageKey: 'rule.cnv606', fixKey: 'fix.cnv606' },
   { code: 'CNV-607', pass: 6, severity: 'error', clientSide: false, kinds: [], messageKey: 'rule.cnv607', fixKey: 'fix.cnv607' },
   { code: 'CNV-608', pass: 6, severity: 'error', clientSide: false, kinds: [], messageKey: 'rule.cnv608', fixKey: 'fix.cnv608' },
+  { code: 'CNV-701', pass: 7, severity: 'error', clientSide: false, kinds: ['context'], messageKey: 'rule.cnv701', fixKey: 'fix.cnv701' },
+  { code: 'CNV-702', pass: 7, severity: 'error', clientSide: false, kinds: ['context'], messageKey: 'rule.cnv702', fixKey: 'fix.cnv702' },
+  { code: 'CNV-703', pass: 7, severity: 'error', clientSide: false, kinds: ['context'], messageKey: 'rule.cnv703', fixKey: 'fix.cnv703' },
 ];
 
 /** The filters a template may use (L03, section 2.5): the moved list, which the server's parser and renderer allow. */

@@ -48,13 +48,14 @@ public sealed class DesignDrafts(SolutionService solutions, DraftService drafts,
             throw new InvalidOperationException($"The design '{design.Slug}' was found a moment ago and is gone.");
         }
 
-        var validation = await drafts.ContextAsync(found.Value, ct, forTest ? PublicationStage.Test : PublicationStage.Publish);
+        var json = JsonNode.Parse(document)!;
+        var validation = await drafts.ContextAsync(found.Value, ct, forTest ? PublicationStage.Test : PublicationStage.Publish, document: json);
         if (release is { Count: > 0 })
         {
             validation = validation with { Solution = (validation.Solution ?? new SolutionIndex()) with { Release = release } };
         }
 
-        var report = new CanvasValidator().Validate(JsonNode.Parse(document)!, validation);
+        var report = new CanvasValidator().Validate(json, validation);
         return new DesignValidation(report.Findings, (await policies.GetEffectiveAsync(ct)).Version);
     }
 }

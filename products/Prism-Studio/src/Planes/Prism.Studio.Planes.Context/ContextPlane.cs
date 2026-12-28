@@ -398,6 +398,18 @@ public sealed class ContextPlane(ContextTransport transport, ContextPlaneOptions
             : [.. items.EnumerateArray().Where(i => Text(i, "id") is not null).Select(i => new ContextComponent(Text(i, "id")!, Text(i, name) ?? Text(i, "id")!)
             {
                 SettingsSchema = i.TryGetProperty(schema, out var s) && s.ValueKind == JsonValueKind.Object ? s.Clone() : PlanJson.EmptyObject,
+                Version = i.TryGetProperty("version", out var v) ? v.ValueKind switch
+                {
+                    JsonValueKind.String => v.GetString(),
+                    JsonValueKind.Number => v.GetRawText(),
+                    _ => null,
+                } : null,
+
+                // A strategy says why it cannot run on the host; a parser says whether it can be used now, and why not (T10.2: CNV-703).
+                Unavailable = Text(i, "unavailable")
+                              ?? (i.TryGetProperty("available", out var available) && available.ValueKind == JsonValueKind.False
+                                  ? Text(i, "reason") ?? "It cannot be used in this deployment now."
+                                  : null),
             })];
 
     private static JsonElement.ArrayEnumerator Array(JsonElement element, string property) =>

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Prism.Studio.Canvas.Nodes;
 
 namespace Prism.Studio.Planes.Context;
 
@@ -32,6 +33,12 @@ public static class ContextPlaneServiceCollectionExtensions
         services.TryAddSingleton<ContextTransport>();
         services.TryAddSingleton<ContextPlane>();
         services.Replace(ServiceDescriptor.Singleton<IContextPlane>(sp => sp.GetRequiredService<ContextPlane>()));
+
+        // The context canvas's node types from the bound Prism-RAG's catalogue (T10.2), over the deployment's own catalogue, whichever of the two
+        // registrations comes first: the Catalogue module adds its provider only where none is registered.
+        services.TryAddSingleton<NodeCatalogueProvider>();
+        services.Replace(ServiceDescriptor.Singleton<INodeCatalogueProvider>(sp =>
+            new ContextNodeCatalogueProvider(sp.GetRequiredService<NodeCatalogueProvider>(), sp.GetRequiredService<IContextPlane>())));
         return services;
     }
 }

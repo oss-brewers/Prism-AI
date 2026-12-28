@@ -244,6 +244,18 @@
     "CNV-608": {
       "message": "The workspace's policy doesn't allow requests to {{host}}.",
       "fix": "Address an allowed host, or ask an administrator."
+    },
+    "CNV-701": {
+      "message": "Prism-RAG refuses this: {{message}}",
+      "fix": "Change it as the message says, or choose what the bound Prism-RAG offers."
+    },
+    "CNV-702": {
+      "message": "The datasets this strategy reads use different embedding models: {{models}}.",
+      "fix": "Give the datasets one embedding model, or read them with separate strategies."
+    },
+    "CNV-703": {
+      "message": "The bound Prism-RAG can't run the strategy {{strategy}}: {{reason}}.",
+      "fix": "Choose a strategy the bound Prism-RAG offers, or ask an administrator to make it available."
     }
   }
 }

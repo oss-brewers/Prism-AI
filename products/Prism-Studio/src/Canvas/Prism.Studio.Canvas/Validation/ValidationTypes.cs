@@ -42,16 +42,20 @@ public enum ValidationPasses
     /// <summary>Pass 6: the policy in force.</summary>
     Policy = 32,
 
+    /// <summary>Pass 7: a context layer against its bound Prism-RAG (T10.2). It runs only with <see cref="ValidationContext.Context"/>, which the
+    /// Publishing module fills by calling Prism-RAG, and never before a test run (L03, section 3.2).</summary>
+    Context = 64,
+
     /// <summary>Passes 1 to 4, which the client runs as well.</summary>
     ClientSide = Document | Structure | Configuration | References,
 
-    /// <summary>Passes 1 to 6.</summary>
-    All = ClientSide | Solution | Policy,
+    /// <summary>Passes 1 to 6, and pass 7 where its context is given.</summary>
+    All = ClientSide | Solution | Policy | Context,
 }
 
 /// <summary>What a rule is: its code, pass, default severity, the kinds it applies to (none for all), and whether the client implements it too.</summary>
 /// <param name="Code">The stable code, <c>CNV-nnn</c>.</param>
-/// <param name="Pass">Its pass, 1 to 6.</param>
+/// <param name="Pass">Its pass, 1 to 7.</param>
 /// <param name="Severity">Its severity, before the stage changes it.</param>
 /// <param name="ClientSide">True when the client's validator implements it, under the same code.</param>
 public sealed record RuleInfo(string Code, int Pass, FindingSeverity Severity, bool ClientSide)
@@ -200,6 +204,34 @@ public sealed record ValidationContext
     /// <summary>The node types' own checks, by type id (<c>CNV-304</c>): <c>IWorkflowNodeFactory.Validate</c> from T7.1; each answers its faults' messages.</summary>
     public IReadOnlyDictionary<string, Func<CanvasNode, IReadOnlyList<string>>> NodeChecks { get; init; } =
         FrozenDictionary<string, Func<CanvasNode, IReadOnlyList<string>>>.Empty;
+
+    /// <summary>What Prism-RAG said of a context layer, for pass 7; null runs no rule of pass 7.</summary>
+    public ContextValidation? Context { get; init; }
+}
+
+/// <summary>Where a part of a compiled template came from: the template, a JSON Pointer into it, and the node and the pointer within the node
+/// (such as <c>/config/chunker</c>) that it was compiled from. The context compiler writes them beside its templates (T10.3); pass 7 maps
+/// Prism-RAG's findings back through them (<c>CNV-701</c>).</summary>
+/// <param name="Template">The template's index in the list sent to Prism-RAG.</param>
+/// <param name="TemplatePointer">A JSON Pointer into the template; empty for the whole template.</param>
+/// <param name="NodeId">The node.</param>
+/// <param name="NodePointer">A JSON Pointer into the node, empty for the node itself.</param>
+public sealed record TemplateOrigin(int Template, string TemplatePointer, string NodeId, string NodePointer = "");
+
+/// <summary>What pass 7 judges a context layer by (L03, section 3.1; T10.2): plain data, filled by the Publishing module, which is the one that
+/// calls Prism-RAG. The library maps and checks; it does no I/O.</summary>
+public sealed record ContextValidation
+{
+    /// <summary>Prism-RAG's findings on the templates the layer compiles to, each with a pointer <c>/templates/{index}{pointer}</c>, as the
+    /// context plane answers them.</summary>
+    public IReadOnlyList<Finding> TemplateFindings { get; init; } = [];
+
+    /// <summary>Where the templates' parts came from.</summary>
+    public IReadOnlyList<TemplateOrigin> Origins { get; init; } = [];
+
+    /// <summary>The retrieval strategies the bound deployment has, by id, each with why it cannot run there or null when it can; null when
+    /// they are not known, which checks none (<c>CNV-703</c>).</summary>
+    public IReadOnlyDictionary<string, string?>? Strategies { get; init; }
 }
 
 /// <summary>The findings of one validation, in their order: pass, node id, pointer, code.</summary>

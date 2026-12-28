@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Prism.Studio.Canvas.Compilation;
 using Prism.Studio.Infrastructure.Api;
+using Prism.Studio.Planes;
 using Prism.Studio.Publishing.Publication;
 using Prism.Studio.Publishing.Resolution;
 
@@ -14,6 +16,9 @@ public static class PublishingServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddScoped<ReferenceResolver>();
+        // Pass 7 for a context layer (T10.2), over the context plane where the deployment has one and the context compiler once T10.3 brings it.
+        services.TryAddSingleton(sp => new ContextPassSeven(sp.GetService<IContextPlane>() ?? NullContextPlane.Instance,
+            sp.GetService<IContextTemplateCompiler>() ?? NoContextTemplates.Instance));
         services.TryAddScoped<Publisher>();
         services.TryAddScoped<IDraftTests, Publication.DraftTests>();
         services.TryAddScoped<SecondApproval>();

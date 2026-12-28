@@ -4,7 +4,7 @@ using Prism.Studio.Canvas.Validation;
 
 namespace Prism.Studio.Canvas.Tests.Validation;
 
-/// <summary>The rule catalogue (T5.5): every code of L03, section 3.1, once; the client's <c>rules.generated.ts</c> written from it; every code with a
+/// <summary>The rule catalogue (T5.5, pass 7 from T10.2): every code of L03, section 3.1, once; the client's <c>rules.generated.ts</c> written from it; every code with a
 /// message and a fix in every language, equal to the client's own catalogue of texts.</summary>
 public sealed partial class RuleCatalogueTests
 {
@@ -13,7 +13,7 @@ public sealed partial class RuleCatalogueTests
     [Fact]
     public void Every_code_of_l03_is_in_the_catalogue_once_with_its_pass()
     {
-        string[] codes = [.. Range(101, 107), .. Range(201, 212), "CNV-220", "CNV-221", .. Range(230, 233), .. Range(301, 306), .. Range(401, 411), .. Range(501, 511), .. Range(601, 608)];
+        string[] codes = [.. Range(101, 107), .. Range(201, 212), "CNV-220", "CNV-221", .. Range(230, 233), .. Range(301, 306), .. Range(401, 411), .. Range(501, 511), .. Range(601, 608), .. Range(701, 703)];
 
         RuleCatalogue.All.Select(r => r.Code).Should().Equal(codes);
         RuleCatalogue.All.Should().AllSatisfy(r => r.Pass.Should().Be(r.Code[4] - '0'));
@@ -22,6 +22,7 @@ public sealed partial class RuleCatalogueTests
         RuleCatalogue.Find("CNV-402")!.Severity.Should().Be(FindingSeverity.Warning);
         RuleCatalogue.Find("CNV-606")!.Severity.Should().Be(FindingSeverity.Info);
         RuleCatalogue.Find("CNV-210")!.Kinds.Should().Equal(CanvasKind.Agent);
+        RuleCatalogue.Find("CNV-701")!.Kinds.Should().Equal(CanvasKind.Context);
 
         static IEnumerable<string> Range(int from, int to) => Enumerable.Range(from, to - from + 1).Select(n => $"CNV-{n}");
     }

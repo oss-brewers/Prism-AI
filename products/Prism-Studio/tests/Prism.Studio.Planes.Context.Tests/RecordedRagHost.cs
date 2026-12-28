@@ -69,6 +69,10 @@ public sealed class RecordedRagHost : IAsyncDisposable
     /// <summary>Chunkers beyond the recorded one, as a plugin added to Prism-RAG would add them.</summary>
     public ConcurrentBag<string> ExtraChunkers { get; } = [];
 
+    /// <summary>Parts of the catalogue as a Prism-RAG host answered them, by part (<c>parsers</c> and the others), which replace the host's own small
+    /// answers (T10.2).</summary>
+    public ConcurrentDictionary<string, string> RecordedCatalogue { get; } = new(StringComparer.Ordinal);
+
     /// <summary>Released once for each event of the stream after the first.</summary>
     public SemaphoreSlim NextEvent { get; } = new(0);
 
@@ -213,7 +217,7 @@ public sealed class RecordedRagHost : IAsyncDisposable
         // The catalogue: each part with an entity tag, and 304 when the caller has it.
         app.MapGet("/rag/v1/catalog/{part}", (HttpContext context, string part) =>
         {
-            JsonArray items = part switch
+            var items = RecordedCatalogue.TryGetValue(part, out var recorded) ? JsonNode.Parse(recorded)!.AsArray() : part switch
             {
                 "parsers" => [new JsonObject { ["id"] = "pdf", ["displayName"] = "PDF", ["version"] = "1", ["formats"] = new JsonArray("pdf"), ["optionsSchema"] = Schema("ocr") }],
                 "chunkers" => [.. new[] { "token" }.Concat(ExtraChunkers.Order()).Select(id => (JsonNode)new JsonObject { ["id"] = id, ["displayName"] = id + " chunker", ["optionsSchema"] = Schema("size") })],

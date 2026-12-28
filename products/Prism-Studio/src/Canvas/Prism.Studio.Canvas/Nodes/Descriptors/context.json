@@ -48,7 +48,8 @@
       "uiHints": {
         "lane": "ingestion",
         "source": "true",
-        "icon": "database"
+        "icon": "database",
+        "column": "1"
       }
     },
     {
@@ -102,7 +103,8 @@
       "repeatable": true,
       "uiHints": {
         "lane": "ingestion",
-        "icon": "upload"
+        "icon": "upload",
+        "column": "0"
       }
     },
     {
@@ -147,7 +149,8 @@
       "uiHints": {
         "lane": "ingestion",
         "route": "true",
-        "icon": "branch"
+        "icon": "branch",
+        "column": "2"
       }
     },
     {
@@ -164,14 +167,11 @@
       "configSchema": {
         "type": "object",
         "properties": {
-          "plugin": {
+          "parser": {
             "type": "string",
-            "title": "Plugin",
-            "x-options-from": "context:parsers"
-          },
-          "settings": {
-            "type": "object",
-            "title": "Settings"
+            "title": "Parser",
+            "x-options-from": "context:parsers",
+            "x-order": 0
           }
         }
       },
@@ -197,7 +197,8 @@
         "lane": "ingestion",
         "stage": "1",
         "stageRequired": "true",
-        "icon": "stage"
+        "icon": "stage",
+        "column": "3"
       }
     },
     {
@@ -214,24 +215,11 @@
       "configSchema": {
         "type": "object",
         "properties": {
-          "plugin": {
-            "type": "string",
-            "title": "Plugin",
-            "x-options-from": "context:chunkers"
-          },
-          "settings": {
-            "type": "object",
-            "title": "Settings"
-          },
           "chunker": {
             "type": "string",
-            "enum": [
-              "token",
-              "title",
-              "sentence",
-              "page"
-            ],
-            "default": "token"
+            "title": "Chunker",
+            "x-options-from": "context:chunkers",
+            "x-order": 0
           }
         }
       },
@@ -257,7 +245,8 @@
         "lane": "ingestion",
         "stage": "2",
         "stageRequired": "true",
-        "icon": "stage"
+        "icon": "stage",
+        "column": "4"
       }
     },
     {
@@ -274,14 +263,11 @@
       "configSchema": {
         "type": "object",
         "properties": {
-          "plugin": {
+          "enricher": {
             "type": "string",
-            "title": "Plugin",
-            "x-options-from": "context:enrichers"
-          },
-          "settings": {
-            "type": "object",
-            "title": "Settings"
+            "title": "Enricher",
+            "x-options-from": "context:enrichers",
+            "x-order": 0
           }
         }
       },
@@ -306,7 +292,8 @@
       "uiHints": {
         "lane": "ingestion",
         "stage": "3",
-        "icon": "stage"
+        "icon": "stage",
+        "column": "5"
       }
     },
     {
@@ -323,17 +310,34 @@
       "configSchema": {
         "type": "object",
         "properties": {
-          "plugin": {
+          "scope": {
             "type": "string",
-            "title": "Plugin",
-            "x-options-from": "context:extractors"
+            "title": "Each call reads",
+            "enum": [
+              "chunk",
+              "document",
+              "dataset"
+            ],
+            "default": "document",
+            "x-order": 0
           },
-          "settings": {
-            "type": "object",
-            "title": "Settings"
+          "target": {
+            "type": "string",
+            "title": "Into",
+            "enum": [
+              "metadata",
+              "record",
+              "graph",
+              "claims"
+            ],
+            "default": "metadata",
+            "x-order": 1
           },
           "fields": {
             "type": "array",
+            "title": "Fields",
+            "x-editor": "fields",
+            "x-order": 2,
             "items": {
               "type": "object",
               "required": [
@@ -348,6 +352,32 @@
                 }
               }
             }
+          },
+          "skill": {
+            "type": "string",
+            "title": "Skill",
+            "x-accepts": "catalogue:skill",
+            "x-order": 3
+          },
+          "model": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "title": "Model",
+            "x-accepts": "model:chat",
+            "x-order": 4
+          },
+          "onInvalid": {
+            "type": "string",
+            "title": "When an answer is invalid",
+            "enum": [
+              "repair-once",
+              "drop",
+              "fail"
+            ],
+            "default": "repair-once",
+            "x-advanced": true
           }
         }
       },
@@ -372,7 +402,8 @@
       "uiHints": {
         "lane": "ingestion",
         "stage": "4",
-        "icon": "stage"
+        "icon": "stage",
+        "column": "6"
       }
     },
     {
@@ -389,14 +420,20 @@
       "configSchema": {
         "type": "object",
         "properties": {
-          "plugin": {
+          "compiler": {
             "type": "string",
-            "title": "Plugin",
-            "x-options-from": "context:compilers"
+            "title": "Compiler",
+            "x-options-from": "context:compilers",
+            "x-order": 0
           },
-          "settings": {
-            "type": "object",
-            "title": "Settings"
+          "scope": {
+            "type": "string",
+            "title": "Scope",
+            "enum": [
+              "document",
+              "dataset"
+            ],
+            "default": "document"
           }
         }
       },
@@ -421,7 +458,8 @@
       "uiHints": {
         "lane": "ingestion",
         "stage": "5",
-        "icon": "stage"
+        "icon": "stage",
+        "column": "7"
       }
     },
     {
@@ -438,14 +476,19 @@
       "configSchema": {
         "type": "object",
         "properties": {
-          "plugin": {
-            "type": "string",
-            "title": "Plugin",
-            "x-options-from": "context:embedders"
+          "fields": {
+            "type": "array",
+            "title": "Fields embedded",
+            "items": {
+              "type": "string"
+            }
           },
-          "settings": {
-            "type": "object",
-            "title": "Settings"
+          "filenameWeight": {
+            "type": "number",
+            "title": "Weight of the file name",
+            "minimum": 0,
+            "maximum": 1,
+            "x-advanced": true
           }
         }
       },
@@ -470,7 +513,8 @@
       "uiHints": {
         "lane": "ingestion",
         "stage": "6",
-        "icon": "stage"
+        "icon": "stage",
+        "column": "8"
       }
     },
     {
@@ -485,18 +529,7 @@
       "role": "step",
       "provider": "studio",
       "configSchema": {
-        "type": "object",
-        "properties": {
-          "plugin": {
-            "type": "string",
-            "title": "Plugin",
-            "x-options-from": "context:indexes"
-          },
-          "settings": {
-            "type": "object",
-            "title": "Settings"
-          }
-        }
+        "type": "object"
       },
       "inputs": [
         {
@@ -520,7 +553,8 @@
         "lane": "ingestion",
         "stage": "7",
         "stageRequired": "true",
-        "icon": "stage"
+        "icon": "stage",
+        "column": "9"
       }
     },
     {
@@ -576,7 +610,8 @@
       "repeatable": true,
       "uiHints": {
         "lane": "ingestion",
-        "icon": "function"
+        "icon": "function",
+        "attachesTo": "stage"
       }
     },
     {
@@ -595,30 +630,24 @@
         "properties": {
           "strategy": {
             "type": "string",
-            "enum": [
-              "hybrid",
-              "graph",
-              "corrective",
-              "agentic",
-              "sql"
-            ],
-            "default": "hybrid"
+            "title": "Strategy",
+            "x-options-from": "context:strategies",
+            "default": "hybrid",
+            "x-order": 0
           },
           "datasets": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "title": "Datasets it reads"
           },
           "topK": {
             "type": "integer",
             "minimum": 1,
             "maximum": 100,
-            "default": 8
-          },
-          "settings": {
-            "type": "object",
-            "x-options-from": "context:strategies"
+            "default": 8,
+            "title": "Passages"
           }
         }
       },
@@ -636,7 +665,8 @@
       "repeatable": true,
       "uiHints": {
         "lane": "retrieval",
-        "icon": "search"
+        "icon": "search",
+        "column": "0"
       }
     },
     {
@@ -698,7 +728,8 @@
       "repeatable": true,
       "uiHints": {
         "lane": "retrieval",
-        "icon": "chat"
+        "icon": "chat",
+        "column": "1"
       }
     },
     {
@@ -748,7 +779,8 @@
       "repeatable": true,
       "uiHints": {
         "lane": "retrieval",
-        "icon": "memory"
+        "icon": "memory",
+        "column": "0"
       }
     }
   ]

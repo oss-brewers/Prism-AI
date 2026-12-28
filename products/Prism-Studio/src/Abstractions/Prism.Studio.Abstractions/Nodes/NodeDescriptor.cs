@@ -183,8 +183,8 @@ public sealed record NodeDescriptor
     public bool Repeatable { get; init; } = true;
 
     /// <summary>Hints for the canvas and for the kinds' structural rules: <c>icon</c>; an attachment's <c>port</c> and <c>side</c>; a
-    /// member's <c>teamRole</c>; a context node's <c>lane</c>, <c>stage</c>, <c>stageRequired</c>, <c>source</c>, <c>route</c>; a flow
-    /// node's <c>answers</c>.</summary>
+    /// member's <c>teamRole</c>; a context node's <c>lane</c>, <c>column</c>, <c>stage</c>, <c>stageRequired</c>, <c>source</c>, <c>route</c>,
+    /// and a function's <c>attachesTo</c>; a flow node's <c>answers</c>.</summary>
     public IReadOnlyDictionary<string, string> UiHints { get; init; } = FrozenDictionary<string, string>.Empty;
 
     /// <summary>The schema of a type without configuration: an object.</summary>

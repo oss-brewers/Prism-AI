@@ -1,0 +1,5 @@
+[
+  {"id": "dates.normalise", "version": 1, "summary": "Writes a date as ISO 8601", "inputSchema": {"type": "string"}, "outputSchema": {"type": "string", "format": "date"}, "callable": true, "readsReferenceData": false, "cost": "constant"},
+  {"id": "entities.resolve", "version": "2", "summary": "Resolves a name to a known entity", "inputSchema": {"type": "string"}, "outputSchema": {"type": "object"}, "callable": true, "readsReferenceData": true, "cost": "linear"},
+  {"id": "json.validate", "version": 1, "summary": "Checks a result against its schema", "inputSchema": {"type": "object"}, "outputSchema": {"type": "object"}, "callable": false, "readsReferenceData": false, "cost": "constant"}
+]

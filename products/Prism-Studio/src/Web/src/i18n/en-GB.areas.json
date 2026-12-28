@@ -524,7 +524,10 @@
     "cnv605": "These limits are above the workspace's ceiling.",
     "cnv606": "The workspace requires the guardrail {{guardrail}}; it's added when the agent is published.",
     "cnv607": "The workspace's policy doesn't allow this context layer or its binding.",
-    "cnv608": "The workspace's policy doesn't allow requests to {{host}}."
+    "cnv608": "The workspace's policy doesn't allow requests to {{host}}.",
+    "cnv701": "Prism-RAG refuses this: {{message}}",
+    "cnv702": "The datasets this strategy reads use different embedding models: {{models}}.",
+    "cnv703": "The bound Prism-RAG can't run the strategy {{strategy}}: {{reason}}."
   },
   "fix": {
     "cnv101": "Open the design in the editor and save it again, or restore an earlier version.",
@@ -587,7 +590,10 @@
     "cnv605": "Lower the limits to the ceiling.",
     "cnv606": "Nothing to do: the guardrail is added for you.",
     "cnv607": "Choose an allowed context layer, or ask an administrator.",
-    "cnv608": "Address an allowed host, or ask an administrator."
+    "cnv608": "Address an allowed host, or ask an administrator.",
+    "cnv701": "Change it as the message says, or choose what the bound Prism-RAG offers.",
+    "cnv702": "Give the datasets one embedding model, or read them with separate strategies.",
+    "cnv703": "Choose a strategy the bound Prism-RAG offers, or ask an administrator to make it available."
   },
   "connect": {
     "missing": "That step isn't there.",

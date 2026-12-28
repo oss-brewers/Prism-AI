@@ -12715,7 +12715,7 @@
         "tags": [
           "Catalogue"
         ],
-        "summary": "The node types a workspace can draw, by kind: present when the deployment has what they require, disabled with the reason when the workspace does not.",
+        "summary": "The node types a workspace can draw, by kind: present when the deployment has what they require, disabled with the reason when the workspace does not. With a context binding, the context canvas\u0027s types offer what that binding\u0027s Prism-RAG offers.",
         "operationId": "ListCatalogueNodes",
         "parameters": [
           {
@@ -12728,6 +12728,13 @@
           },
           {
             "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "binding",
             "in": "query",
             "schema": {
               "type": "string"
@@ -12750,6 +12757,26 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
