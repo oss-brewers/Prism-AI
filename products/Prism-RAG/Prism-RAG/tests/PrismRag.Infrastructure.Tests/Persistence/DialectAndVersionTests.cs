@@ -45,8 +45,8 @@ public sealed class PostgresDialectTests
     [Fact]
     public void SessionScope__role__takes_it_then_sets_workspace_and_scope_for_the_session()
     {
-        _dialect.SessionScope("prismrag_app", "workspace", "scope").Should().Be(
-            "SET ROLE prismrag_app; SELECT set_config('prism.tenant_id', @workspace, false), set_config('prism.system_scope', @scope, false)");
+        _dialect.SessionScope("prism_rag_app", "workspace", "scope").Should().Be(
+            "SET ROLE prism_rag_app; SELECT set_config('prism.tenant_id', @workspace, false), set_config('prism.system_scope', @scope, false)");
         _dialect.SessionScope(null, "workspace", "scope").Should().StartWith("SELECT set_config(");
         var act = () => _dialect.SessionScope("app; DROP ROLE x", "workspace", "scope");
         act.Should().Throw<ArgumentException>();

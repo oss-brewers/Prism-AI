@@ -52,6 +52,9 @@ internal sealed class DataSource : AggregateRoot<Guid>, ITenantOwned
 
     public string Name { get; private set; } = string.Empty;
 
+    /// <summary>The name as uniqueness compares it: trimmed and case folded, unique among the tenant's data sources.</summary>
+    public string NameKey { get; private set; } = string.Empty;
+
     public JsonElement Settings { get; private set; }
 
     public string Status { get; private set; } = DataSourceStatuses.Active;
@@ -190,6 +193,7 @@ internal sealed class DataSource : AggregateRoot<Guid>, ITenantOwned
         }
 
         Name = name;
+        NameKey = name.Trim().ToUpperInvariant();
         Settings = settings;
         UpdatedAt = now;
         return Result.Success();

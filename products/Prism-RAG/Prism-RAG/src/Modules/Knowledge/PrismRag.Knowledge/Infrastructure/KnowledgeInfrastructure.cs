@@ -116,7 +116,7 @@ internal sealed class DatasetConfiguration : IEntityTypeConfiguration<Dataset>
         builder.Property(dataset => dataset.NameKey).HasMaxLength(Dataset.MaximumNameLength);
         builder.Property(dataset => dataset.Description).HasMaxLength(Dataset.MaximumDescriptionLength);
         builder.Property(dataset => dataset.Language).HasMaxLength(35);
-        builder.Property(dataset => dataset.SharingScope).HasConversion<string>().HasMaxLength(20);
+        builder.Property(dataset => dataset.SharingScope).HasMaxLength(20);
         builder.Property(dataset => dataset.EmbeddingModel).HasMaxLength(500);
         builder.Property(dataset => dataset.Settings).HasColumnName("settings").AsJson();
         builder.Property(dataset => dataset.Stats).AsJson();
@@ -157,7 +157,7 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.Property(document => document.Name).HasMaxLength(Document.MaximumNameLength);
         builder.Property(document => document.SourceUrl).HasMaxLength(Document.MaximumSourceUrlLength);
         builder.Property(document => document.MediaType).HasMaxLength(200);
-        builder.Property(document => document.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(document => document.Status).HasMaxLength(20);
         builder.Property(document => document.Stats).AsJson();
         builder.Property(document => document.ThumbnailBlob).HasMaxLength(512);
         builder.Property(document => document.Overrides).AsNullableJson();
@@ -183,7 +183,7 @@ internal sealed class DocumentGenerationConfiguration : IEntityTypeConfiguration
         builder.ToTable("document_generations");
         builder.HasKey(generation => generation.Id);
         builder.Property(generation => generation.Id).ValueGeneratedNever();
-        builder.Property(generation => generation.State).HasConversion<string>().HasMaxLength(20);
+        builder.Property(generation => generation.State).HasMaxLength(20);
         builder.Property(generation => generation.ConfigHash).HasMaxLength(64);
         builder.Property(generation => generation.ContentHash).HasMaxLength(64);
         builder.Property(generation => generation.StageResults).AsJson();

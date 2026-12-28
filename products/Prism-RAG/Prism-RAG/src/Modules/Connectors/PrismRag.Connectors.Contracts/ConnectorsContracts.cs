@@ -13,6 +13,9 @@ public static class ConnectorErrors
     /// <summary>A field of a data source is out of its range or against its connector's schema.</summary>
     public const string DataSourceInvalid = "data_source.invalid";
 
+    /// <summary>The tenant has a data source of the name already, whatever its case.</summary>
+    public const string DataSourceNameTaken = "data_source.name_taken";
+
     /// <summary>No enabled connector has the id given.</summary>
     public const string ConnectorUnknown = "connector.unknown";
 

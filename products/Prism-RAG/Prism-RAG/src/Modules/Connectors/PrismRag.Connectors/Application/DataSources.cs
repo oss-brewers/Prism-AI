@@ -155,6 +155,11 @@ internal sealed class DataSources(
             return created.Error;
         }
 
+        if (await NameTakenAsync(created.Value, cancellationToken).ConfigureAwait(false) is { } taken)
+        {
+            return taken;
+        }
+
         var checkedSource = await KeepAsync(created.Value, connector, request, cancellationToken).ConfigureAwait(false);
         if (checkedSource.IsFailure)
         {
@@ -162,8 +167,7 @@ internal sealed class DataSources(
         }
 
         context.DataSources.Add(created.Value);
-        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return created.Value.ToDto();
+        return await SaveAsync(created.Value, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<Result<DataSourceDto>> UpdateAsync(Guid id, DataSourceRequest request, CancellationToken cancellationToken)
@@ -185,13 +189,41 @@ internal sealed class DataSources(
             return replaced.Error;
         }
 
+        if (await NameTakenAsync(source, cancellationToken).ConfigureAwait(false) is { } taken)
+        {
+            return taken;
+        }
+
         var kept = await KeepAsync(source, connector, request, cancellationToken).ConfigureAwait(false);
         if (kept.IsFailure)
         {
             return kept.Error;
         }
 
-        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return await SaveAsync(source, cancellationToken).ConfigureAwait(false);
+    }
+
+    // A tenant's data sources have names of their own (L02, section 7): checked before a credential is kept, and held by
+    // the unique index when two requests race.
+    private async Task<Error?> NameTakenAsync(DataSource source, CancellationToken cancellationToken) =>
+        await context.DataSources.AsNoTracking().AnyAsync(other => other.NameKey == source.NameKey && other.Id != source.Id, cancellationToken).ConfigureAwait(false)
+            ? NameTaken(source.Name)
+            : null;
+
+    private static ValidationError NameTaken(string name) =>
+        new([new("name", $"The workspace has a data source named '{name.Trim()}' already.")], ConnectorErrors.DataSourceNameTaken);
+
+    private async Task<Result<DataSourceDto>> SaveAsync(DataSource source, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException failure) when (failure.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "ux_data_sources_name" })
+        {
+            return NameTaken(source.Name);
+        }
+
         return source.ToDto();
     }
 

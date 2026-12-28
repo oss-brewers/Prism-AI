@@ -253,7 +253,7 @@ internal sealed partial class QuotaService(
     private async Task WarnOnceAsync(PlatformDbContext context, TenantId workspace, EffectiveQuota quota, DateOnly period, long used, long soft, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var marked = await context.Database.ExecuteSqlAsync(
-            $"UPDATE quota_usage SET warned_at = {now} WHERE tenant_id = {workspace.Value} AND kind = {quota.Kind.ToString()} AND period_start = {period} AND warned_at IS NULL",
+            $"UPDATE quota_usage SET warned_at = {now} WHERE tenant_id = {workspace.Value} AND kind = {StoredEnum.Name(quota.Kind)} AND period_start = {period} AND warned_at IS NULL",
             cancellationToken).ConfigureAwait(false);
         if (marked == 0)
         {

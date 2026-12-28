@@ -44,7 +44,7 @@ internal static class Store
         await using var connection = new NpgsqlConnection(database);
         await connection.OpenAsync(Cancellation);
         await using var transaction = await connection.BeginTransactionAsync(Cancellation);
-        await using (var setup = new NpgsqlCommand("SET LOCAL ROLE prismrag_app; SELECT set_config('prism.tenant_id', @workspace, true)", connection, transaction))
+        await using (var setup = new NpgsqlCommand("SET LOCAL ROLE prism_rag_app; SELECT set_config('prism.tenant_id', @workspace, true)", connection, transaction))
         {
             setup.Parameters.AddWithValue("workspace", workspace ?? string.Empty);
             await setup.ExecuteNonQueryAsync(Cancellation);

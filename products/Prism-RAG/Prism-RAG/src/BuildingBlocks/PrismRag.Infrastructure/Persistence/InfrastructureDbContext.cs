@@ -61,5 +61,5 @@ public static class DatabaseRoles
     /// The role the hosts act as. It may read and write rows but owns no table, so it can neither change the
     /// schema nor get past the row-level security policies. The migrator acts as the owner.
     /// </summary>
-    public const string Application = "prismrag_app";
+    public const string Application = "prism_rag_app";
 }

@@ -104,7 +104,7 @@ internal sealed class StageRunConfiguration : IEntityTypeConfiguration<StageRun>
         builder.ToTable("ingestion_stage_runs");
         builder.HasKey(stage => new { stage.RunId, stage.Position });
         builder.Property(stage => stage.Stage).HasMaxLength(50);
-        builder.Property(stage => stage.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(stage => stage.Status).HasMaxLength(20);
         builder.Property(stage => stage.Counters).HasColumnType("jsonb");
         builder.Property(stage => stage.Warnings).HasColumnType("jsonb");
         builder.Property(stage => stage.ResultBlob).HasMaxLength(1024);

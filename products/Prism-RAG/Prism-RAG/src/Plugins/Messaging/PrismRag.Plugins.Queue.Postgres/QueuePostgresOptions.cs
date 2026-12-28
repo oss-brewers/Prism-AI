@@ -10,7 +10,7 @@ public sealed class QueuePostgresOptions
 {
     /// <summary>
     /// The database: the platform's own, whose migrator created the plugin's tables. The login needs only to read
-    /// and write rows, as the application role <c>prismrag_app</c> can.
+    /// and write rows, as the application role <c>prism_rag_app</c> can.
     /// </summary>
     [Required]
     public string ConnectionString { get; set; } = string.Empty;

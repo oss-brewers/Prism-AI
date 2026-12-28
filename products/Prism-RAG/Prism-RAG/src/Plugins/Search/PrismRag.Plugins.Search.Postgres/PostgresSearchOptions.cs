@@ -9,7 +9,7 @@ namespace PrismRag.Plugins.Search.Postgres;
 public sealed class PostgresSearchOptions
 {
     /// <summary>The role every connection takes unless the setting <see cref="ApplicationRole"/> says otherwise.</summary>
-    public const string DefaultApplicationRole = "prismrag_app";
+    public const string DefaultApplicationRole = "prism_rag_app";
 
     /// <summary>
     /// The database: the platform's own, whose migrator installed the plugin's functions. The login needs only to

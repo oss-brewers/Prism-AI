@@ -149,7 +149,7 @@ public sealed class SettingsTests(PostgresFixture server)
 
         (await platform.Settings.GetAsync(PlatformHarness.Limit, workspace, Cancellation)).Should().Be(10);
         (await platform.Settings.GetAsync(PlatformHarness.Limit, TenantId.New(), Cancellation)).Should().Be(7);
-        (await platform.CountAsync("SET ROLE prismrag_app; SELECT count(*) FROM tenant_settings")).Should().Be(0, "row-level security shows the application no workspace's rows without a workspace");
+        (await platform.CountAsync("SET ROLE prism_rag_app; SELECT count(*) FROM tenant_settings")).Should().Be(0, "row-level security shows the application no workspace's rows without a workspace");
         (await platform.CountAsync("SELECT count(*) FROM tenant_settings")).Should().Be(1, "the owner sees the row");
     }
 

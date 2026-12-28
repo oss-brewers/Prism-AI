@@ -87,7 +87,7 @@ internal sealed class OperationConfiguration : IEntityTypeConfiguration<Operatio
         builder.HasKey(operation => operation.Id);
         builder.Property(operation => operation.Id).ValueGeneratedNever();
         builder.Property(operation => operation.Kind).HasMaxLength(100);
-        builder.Property(operation => operation.Status).HasConversion<string>().HasMaxLength(10);
+        builder.Property(operation => operation.Status).HasMaxLength(10);
         builder.Property(operation => operation.Message).HasMaxLength(500);
         builder.Property(operation => operation.Resource).HasMaxLength(200);
         builder.Property(operation => operation.Result).HasColumnType("jsonb");

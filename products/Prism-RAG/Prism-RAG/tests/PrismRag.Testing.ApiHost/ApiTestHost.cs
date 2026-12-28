@@ -240,14 +240,14 @@ public sealed class ApiTestHost : IAsyncDisposable
                 """
                 DO $role$
                 BEGIN
-                    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'prismrag_app') THEN
-                        CREATE ROLE prismrag_app NOLOGIN;
+                    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'prism_rag_app') THEN
+                        CREATE ROLE prism_rag_app NOLOGIN;
                     END IF;
                 EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL;
                 END
                 $role$;
-                GRANT USAGE ON SCHEMA public TO prismrag_app;
-                ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO prismrag_app;
+                GRANT USAGE ON SCHEMA public TO prism_rag_app;
+                ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO prism_rag_app;
                 """,
                 .. PrismRag.Plugins.Search.Postgres.SearchPostgresSchema.Schema.Scripts.Select(script => script.Sql),
             ];

@@ -118,11 +118,11 @@ public static class SearchPostgresSchema
 
         DO $grants$
         BEGIN
-            IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'prismrag_app') THEN
-                GRANT EXECUTE ON FUNCTION {{{EnsureFunction}}}(text, jsonb, integer, integer, integer) TO prismrag_app;
-                GRANT EXECUTE ON FUNCTION {{{DropFunction}}}(text) TO prismrag_app;
-                REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE {{{CollectionsTable}}} FROM prismrag_app;
-                GRANT SELECT ON TABLE {{{CollectionsTable}}} TO prismrag_app;
+            IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'prism_rag_app') THEN
+                GRANT EXECUTE ON FUNCTION {{{EnsureFunction}}}(text, jsonb, integer, integer, integer) TO prism_rag_app;
+                GRANT EXECUTE ON FUNCTION {{{DropFunction}}}(text) TO prism_rag_app;
+                REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE {{{CollectionsTable}}} FROM prism_rag_app;
+                GRANT SELECT ON TABLE {{{CollectionsTable}}} TO prism_rag_app;
             END IF;
         END
         $grants$;
@@ -227,7 +227,7 @@ public static class SearchPostgresSchema
         AS $ensure$
         DECLARE
             predicate constant text := $predicate${{{shape.Predicate}}}$predicate$;
-            application_role boolean := EXISTS (SELECT FROM pg_roles WHERE rolname = 'prismrag_app');
+            application_role boolean := EXISTS (SELECT FROM pg_roles WHERE rolname = 'prism_rag_app');
             registered jsonb;
             field jsonb;
             known jsonb;
@@ -294,14 +294,14 @@ public static class SearchPostgresSchema
                     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', partition_name);
                     EXECUTE format('CREATE POLICY {{{shape.Policy}}} ON %I USING %s WITH CHECK %s', partition_name, predicate, predicate);
                     IF application_role THEN
-                        EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE %I TO prismrag_app', partition_name);
+                        EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE %I TO prism_rag_app', partition_name);
                     END IF;
                 END LOOP;
 
                 EXECUTE format('CREATE INDEX %I ON %I ({{{shape.Column}}}, dataset_id, document_id)', 'ix_' || substr(md5(collection || ':scope'), 1, 24), collection);
                 EXECUTE format('CREATE INDEX %I ON %I USING gin (fields jsonb_path_ops)', 'ix_' || substr(md5(collection || ':fields'), 1, 24), collection);
                 IF application_role THEN
-                    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE %I TO prismrag_app', collection);
+                    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE %I TO prism_rag_app', collection);
                 END IF;
 
                 registered := '[]'::jsonb;

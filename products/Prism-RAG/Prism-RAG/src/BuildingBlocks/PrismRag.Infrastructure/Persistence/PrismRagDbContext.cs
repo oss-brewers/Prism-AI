@@ -52,6 +52,7 @@ public abstract class PrismRagDbContext : DbContext
         ArgumentNullException.ThrowIfNull(configurationBuilder);
         StronglyTypedIdConvention.Configure(configurationBuilder, IdAssemblies);
         configurationBuilder.Conventions.Add(_ => new JsonColumnConvention());
+        configurationBuilder.Conventions.Add(_ => new EnumColumnConvention());
     }
 
     /// <inheritdoc />
