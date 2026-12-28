@@ -9,7 +9,9 @@ namespace PrismRag.Memory.Application;
 
 /// <summary>
 /// Looks for the index records an erased tenant's memories left in the search store (NFR-PRIV-003; L09, section 9): the
-/// records of every memory its rows still name. A document or a dataset has none here.
+/// tenant's records in every memory collection, as the store counts them, whichever memories its rows still name (C7.2);
+/// from a store that cannot count across datasets, the records of every memory its rows still name. A document or a
+/// dataset has none here.
 /// </summary>
 internal sealed class MemoryDeletionProbe(IServiceScopeFactory scopes) : IDeletionProbe
 {
@@ -24,6 +26,12 @@ internal sealed class MemoryDeletionProbe(IServiceScopeFactory scopes) : IDeleti
         }
 
         await using var scope = scopes.CreateAsyncScope();
+        var search = scope.ServiceProvider.GetRequiredService<PrismRag.Abstractions.Search.ISearchIndexProvider>();
+        if (await PrismRag.Infrastructure.Tenancy.TenantSearchRecords.FindAsync(search, PrismRag.Infrastructure.Tenancy.TenantSearchRecords.Memory, target.Tenant, cancellationToken).ConfigureAwait(false) is { } found)
+        {
+            return [.. found.Select(collection => new DeletionRemnant("index", collection.Collection.ToString(), collection.Records))];
+        }
+
         var index = scope.ServiceProvider.GetRequiredService<MemoryIndex>();
         var memories = await scope.ServiceProvider.GetRequiredService<MemoryDbContext>().Memories.AsNoTracking()
             .Where(memory => memory.TenantId == target.Tenant).ToListAsync(cancellationToken).ConfigureAwait(false);

@@ -334,6 +334,34 @@ internal sealed class PostgresSearchIndex(PostgresSearchIndexProvider provider, 
         }, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ScopeRecordCount>> CountScopesAsync(TenantId? tenant, CancellationToken cancellationToken)
+    {
+        // One tenant's rows under its own row-level security, or every tenant's under the system scope.
+        var schema = await provider.SchemaAsync(name, cancellationToken).ConfigureAwait(false);
+        var parameters = new SqlParameters();
+        var where = tenant is { } only ? $" WHERE t.tenant_id = {parameters.Add(only.Value, NpgsqlDbType.Text)}" : string.Empty;
+        var sql = $"SELECT t.tenant_id, t.dataset_id, count(*) FROM {schema.Table} AS t{where} GROUP BY t.tenant_id, t.dataset_id ORDER BY t.tenant_id COLLATE \"C\", t.dataset_id";
+        return await provider.Database.RunAsync(tenant, async (connection, transaction) =>
+        {
+            var counts = new List<ScopeRecordCount>();
+            var command = SearchDatabase.Command(connection, transaction, sql, parameters);
+            await using (command.ConfigureAwait(false))
+            {
+                var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                await using (reader.ConfigureAwait(false))
+                {
+                    while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    {
+                        counts.Add(new ScopeRecordCount(new TenantId(reader.GetString(0)), DatasetId.FromGuid(reader.GetGuid(1)), reader.GetInt64(2)));
+                    }
+                }
+            }
+
+            return (IReadOnlyList<ScopeRecordCount>)counts;
+        }, cancellationToken, everyWorkspace: tenant is null).ConfigureAwait(false);
+    }
+
     private static string Scope(IndexScope scope, SqlParameters parameters) =>
         $"t.tenant_id = {parameters.Add(scope.Workspace.Value, NpgsqlDbType.Text)} AND t.dataset_id = ANY({parameters.Add(scope.Datasets.Select(dataset => dataset.Value).ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Uuid)})";
 

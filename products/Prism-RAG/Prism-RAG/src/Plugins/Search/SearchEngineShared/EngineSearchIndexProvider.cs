@@ -19,7 +19,7 @@ internal abstract class EngineSearchIndexProvider : ISearchIndexProvider
     public const SearchCapabilities AllCapabilities =
         SearchCapabilities.Lexical | SearchCapabilities.Dense | SearchCapabilities.ServerSideFusion | SearchCapabilities.RankFeatures
         | SearchCapabilities.FilterPushdown | SearchCapabilities.Highlight | SearchCapabilities.Facets | SearchCapabilities.OrderedScan
-        | SearchCapabilities.PartialUpdate | SearchCapabilities.ServerSideAnalysis;
+        | SearchCapabilities.PartialUpdate | SearchCapabilities.ServerSideAnalysis | SearchCapabilities.AddFields;
 
     private static readonly TimeSpan _layoutLifetime = TimeSpan.FromMinutes(1);
 
@@ -113,6 +113,25 @@ internal abstract class EngineSearchIndexProvider : ISearchIndexProvider
         await LayoutAsync(name, cancellationToken).ConfigureAwait(false);
         var answer = await Transport.SendAsync(HttpMethod.Get, $"{Uri.EscapeDataString(IndexName(name))}/_count", null, cancellationToken).ConfigureAwait(false);
         return new CollectionStats(answer?["count"]?.GetValue<long>() ?? 0);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<CollectionName>> ListCollectionsAsync(CancellationToken cancellationToken)
+    {
+        // The mappings of the indexes of this store's prefix: those this plugin made carry their fields in their meta.
+        var answer = await Transport.SendAsync(HttpMethod.Get, $"{Uri.EscapeDataString(Options.IndexPrefix)}*/_mapping", null, cancellationToken, missingIsNull: true).ConfigureAwait(false);
+        var names = new List<CollectionName>();
+        foreach (var (index, mapping) in answer as JsonObject ?? new JsonObject())
+        {
+            if (index.StartsWith(Options.IndexPrefix, StringComparison.Ordinal)
+                && mapping?["mappings"]?["_meta"]?[EngineLayout.MetaKey] is JsonValue
+                && CollectionName.TryCreate(index[Options.IndexPrefix.Length..], out var name))
+            {
+                names.Add(name);
+            }
+        }
+
+        return [.. names.OrderBy(name => name.Value, StringComparer.Ordinal)];
     }
 
     /// <summary>Refuses what the store does not declare.</summary>

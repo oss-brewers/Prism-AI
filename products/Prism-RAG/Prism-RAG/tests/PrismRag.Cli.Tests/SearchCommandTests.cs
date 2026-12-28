@@ -73,6 +73,9 @@ public sealed class SearchCommandTests(PostgresFixture server)
             var reembedded = await cli.RunAsync($"dataset reembed Handbook --model {ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId} --wait");
             var started = await cli.RunAsync("admin search rebuild");
             var unknown = await cli.RunAsync("admin search migrate --target nowhere");
+            var schema = await cli.RunAsync("admin search migrate --schema --wait -o json");
+            var neither = await cli.RunAsync("admin search migrate");
+            var both = await cli.RunAsync("admin search migrate --schema --target qdrant");
             var same = await cli.RunAsync("admin search verify --target memory --wait");
 
             rebuilt.ExitCode.Should().Be(0, rebuilt.Error);
@@ -88,6 +91,17 @@ public sealed class SearchCommandTests(PostgresFixture server)
             started.Output.Should().Contain("started as the operation").And.Contain("--wait");
             unknown.ExitCode.Should().Be(1);
             unknown.Error.Should().Contain("search.unknown_target");
+
+            // C7.2: the store the hosts use reaches the schema of this version; the in-memory store adds fields in place.
+            schema.ExitCode.Should().Be(0, schema.Error);
+            using (var result = JsonDocument.Parse(schema.Output))
+            {
+                result.RootElement.GetProperty("collections").EnumerateArray().Select(collection => collection.GetProperty("mode").GetString()).Should().OnlyContain(mode => mode == "altered");
+            }
+
+            neither.ExitCode.Should().Be(1);
+            neither.Error.Should().Contain("--target").And.Contain("--schema");
+            both.ExitCode.Should().Be(1);
             same.ExitCode.Should().Be(1);
             same.Error.Should().Contain("search.same_store");
         }

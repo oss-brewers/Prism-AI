@@ -12,6 +12,7 @@ using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Domain;
 using PrismRag.Knowledge.Infrastructure;
@@ -451,7 +452,9 @@ internal sealed class DatasetPurgeJobHandler(KnowledgeDbContext context, ISearch
 /// <summary>
 /// The index records of an erased tenant's datasets, live or deleted, removed by their scope when the tenant's erasure
 /// runs (L09, section 9; C6.5). The erasure runs in the tenant's scope, so the datasets read are that tenant's; its rows
-/// are still there to read, as the index goes first, and go later with the module's rows.
+/// are still there to read, as the index goes first, and go later with the module's rows. Then the records of datasets no
+/// row names any more, in every chunk collection, as the store counts them by dataset (C7.2), so that the completeness
+/// check, which looks for them too, finds nothing left.
 /// </summary>
 internal sealed class KnowledgeIndexEraser(KnowledgeDbContext context, ISearchIndexProvider search) : ITenantDataEraser
 {
@@ -480,7 +483,7 @@ internal sealed class KnowledgeIndexEraser(KnowledgeDbContext context, ISearchIn
             }
         }
 
-        return removed;
+        return removed + (await TenantSearchRecords.EraseAsync(search, TenantSearchRecords.Chunks, tenant, cancellationToken).ConfigureAwait(false) ?? 0);
     }
 
     private async Task<bool> CollectionExistsAsync(int dimensions, CancellationToken cancellationToken)

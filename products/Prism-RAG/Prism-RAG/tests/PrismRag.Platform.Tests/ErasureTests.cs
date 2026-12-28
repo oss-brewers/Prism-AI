@@ -6,6 +6,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using PrismRag.Abstractions.Operations;
+using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
@@ -121,6 +122,41 @@ public sealed class ErasureTests(PostgresFixture server) : IAsyncLifetime
             after.Where(entry => entry.Value > 0).Should().BeEmpty($"the erasure interrupted before {step} leaves nothing");
             seen.Should().Equal([.. steps.Take(position + 1), .. steps.Skip(position)], $"the attempt after the interruption before {step} starts at that step and repeats none before it");
         }
+    }
+
+    [Fact]
+    public async Task Records_of_a_dataset_whose_rows_are_gone__are_found_by_the_check__and_removed_by_the_erasure()
+    {
+        // C7.2: the search store is asked for the tenant's records by dataset, so a record of a dataset no row names any more
+        // is found by the completeness check and removed by the erasure on every provider, not only by a scan of the tables.
+        var owner = await _api.SignUpAsync("Owner");
+        var team = await DataLifecycleApi.TeamAsync(owner, "Orphaned records");
+        await SeedAsync(owner, team, "amber");
+        var search = _api.Services.GetRequiredService<ISearchIndexProvider>();
+        var collection = (await search.ListCollectionsAsync(Cancellation)).First(name => name.Value.StartsWith("chunks_d", StringComparison.Ordinal));
+        var width = int.Parse(collection.Value["chunks_d".Length..], System.Globalization.CultureInfo.InvariantCulture);
+        var gone = DatasetId.New();
+        await search.GetIndex(collection).UpsertAsync(
+            [
+                new IndexRecord
+                {
+                    Id = "orphan",
+                    Workspace = team,
+                    Dataset = gone,
+                    Fields = new Dictionary<string, object?>(StringComparer.Ordinal) { [IndexFields.Kind] = "text", [IndexFields.Text] = "left behind", [IndexFields.Available] = true },
+                    Vector = new float[width],
+                },
+            ],
+            Cancellation);
+
+        var checkedBefore = await DataLifecycleApi.ReadAsync<DeletionReportResponse>(await _administrator.Browser.GetAsync($"/api/v1/admin/deletion-check?kind=tenant&id={team}&tenant={team}"));
+        var operation = await CompletedAsync(await _administrator.Browser.PostAsync($"/api/v1/admin/tenants/{team}:erase", null));
+        var checkedAfter = await DataLifecycleApi.ReadAsync<DeletionReportResponse>(await _administrator.Browser.GetAsync($"/api/v1/admin/deletion-check?kind=tenant&id={team}&tenant={team}"));
+
+        checkedBefore.Remnants.Should().Contain(remnant => remnant.Store == "index" && remnant.Location == collection.Value, "the knowledge probe counts the tenant's records in the store itself");
+        operation.Status.Should().Be("succeeded", operation.ErrorMessage);
+        checkedAfter.Complete.Should().BeTrue(string.Join("; ", checkedAfter.Remnants.Select(remnant => $"{remnant.Store} {remnant.Location}: {remnant.Count}")));
+        (await search.GetIndex(collection).CountScopesAsync(team, Cancellation)).Should().BeEmpty("the erasure removed the record of the dataset whose rows were gone");
     }
 
     private IReadOnlyList<string> Steps()

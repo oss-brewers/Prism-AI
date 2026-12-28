@@ -164,9 +164,10 @@ internal sealed class MemoryIndex(ISearchIndexProvider search, IModelResolver mo
 
 /// <summary>
 /// The index records of an erased tenant's memories, removed by their scope when the tenant's erasure runs (L09, section
-/// 9; C6.5). The erasure runs in the tenant's scope, so the memories read are that tenant's; their rows go later.
+/// 9; C6.5). The erasure runs in the tenant's scope, so the memories read are that tenant's; their rows go later. Then the
+/// records of memories no row names any more, in every memory collection, as the store counts them (C7.2).
 /// </summary>
-internal sealed class MemoryIndexEraser(Infrastructure.MemoryDbContext context, MemoryIndex index) : PrismRag.Abstractions.Operations.ITenantDataEraser
+internal sealed class MemoryIndexEraser(Infrastructure.MemoryDbContext context, MemoryIndex index, ISearchIndexProvider search) : PrismRag.Abstractions.Operations.ITenantDataEraser
 {
     public string Name => "memory.index";
 
@@ -183,6 +184,6 @@ internal sealed class MemoryIndexEraser(Infrastructure.MemoryDbContext context, 
             removed += await index.RemoveAllAsync(memory, cancellationToken).ConfigureAwait(false);
         }
 
-        return removed;
+        return removed + (await PrismRag.Infrastructure.Tenancy.TenantSearchRecords.EraseAsync(search, PrismRag.Infrastructure.Tenancy.TenantSearchRecords.Memory, tenant, cancellationToken).ConfigureAwait(false) ?? 0);
     }
 }

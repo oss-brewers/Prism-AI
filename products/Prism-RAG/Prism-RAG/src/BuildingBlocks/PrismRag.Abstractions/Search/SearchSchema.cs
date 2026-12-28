@@ -53,6 +53,12 @@ public enum SearchCapabilities
 
     /// <summary>Several named vectors in one record.</summary>
     MultiVector = 1 << 12,
+
+    /// <summary>
+    /// Fields other than vectors can be added to an existing collection in place, records and all. A store without it has a
+    /// collection of an older schema rebuilt under its name by <c>prism-rag admin search migrate --schema</c> (L03, section 3; C7.2).
+    /// </summary>
+    AddFields = 1 << 13,
 }
 
 /// <summary>The portable type of a field. Each plugin maps it to the native type of its store.</summary>
@@ -192,9 +198,6 @@ public static class IndexFields
     /// <summary>The embedding.</summary>
     public const string Vector = "vector";
 
-    /// <summary>The sparse vector.</summary>
-    public const string Sparse = "sparse";
-
     /// <summary>The end user a memory record is about, for a memory that keeps each end user's items apart.</summary>
     public const string EndUser = "end_user";
 
@@ -222,6 +225,12 @@ public static class IndexFields
     /// without it is open to every reader of its dataset.
     /// </summary>
     public const string AclPrincipals = "acl_principals";
+
+    /// <summary>
+    /// For a compiled record whose access is by documents, the documents a caller must be able to read (L03, section 2.1;
+    /// C7.2). A record without it is open to every reader of its dataset, as far as this field goes.
+    /// </summary>
+    public const string AclDocuments = "acl_documents";
 
     /// <summary>An entity record's type (L03, section 2.1; C5.4).</summary>
     public const string EntityType = "entity_type";
@@ -262,6 +271,15 @@ public readonly record struct CollectionName
 
     /// <summary>The name.</summary>
     public string Value { get; }
+
+    /// <summary>Reads a name a store gives back, such as one of the collections it lists, without throwing for one that is not valid.</summary>
+    public static bool TryCreate(string? value, out CollectionName name)
+    {
+        var valid = value is { Length: > 0 and <= MaximumLength } && value[0] is >= 'a' and <= 'z'
+            && value.All(character => character is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_');
+        name = valid ? new CollectionName(value!) : default;
+        return valid;
+    }
 
     /// <summary>True for the default value, which names nothing.</summary>
     public bool IsEmpty => string.IsNullOrEmpty(Value);
@@ -387,6 +405,13 @@ public sealed record CollectionSpec
 /// <param name="SizeInBytes">The space it takes, when the store can tell.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
 public sealed record CollectionStats(long RecordCount, long? SizeInBytes = null);
+
+/// <summary>How many records of one dataset of one tenant a collection holds (L03, section 3; C7.2).</summary>
+/// <param name="Tenant">The tenant.</param>
+/// <param name="Dataset">The dataset, or the memory that stands as one.</param>
+/// <param name="Records">Its records, available or not.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record ScopeRecordCount(TenantId Tenant, DatasetId Dataset, long Records);
 
 /// <summary>
 /// The workspace and datasets a read or write is confined to. It is a required argument of every request, so
@@ -572,8 +597,10 @@ public sealed record FieldSelection
 }
 
 /// <summary>
-/// The collection of chunk records for one vector dimension, with the fields of design document 02, section 5.2.
-/// The scope fields and the id are properties of every record, so they are not listed.
+/// The collection of chunk records for one vector dimension, with every field of L03, section 2.1. The scope fields and
+/// the id are properties of every record, so they are not listed. There is no sparse vector field: no pipeline writes or
+/// reads one, and stores that cannot hold one (the vector-store bridge, Azure AI Search) or cannot add one in place
+/// (Qdrant) would refuse the collection or need it rebuilt for nothing (C7.2).
 /// </summary>
 public static class ChunkCollection
 {
@@ -606,6 +633,7 @@ public static class ChunkCollection
         FieldSpec.Keyword(IndexFields.ChunkId),
         FieldSpec.DateTime(IndexFields.UpdatedAt),
         FieldSpec.Keyword(IndexFields.AclPrincipals, isArray: true),
+        FieldSpec.Keyword(IndexFields.AclDocuments, isArray: true),
         FieldSpec.Keyword(IndexFields.EntityType),
         FieldSpec.Keyword(IndexFields.SourceDocuments, isArray: true),
         FieldSpec.Integer(IndexFields.Level),

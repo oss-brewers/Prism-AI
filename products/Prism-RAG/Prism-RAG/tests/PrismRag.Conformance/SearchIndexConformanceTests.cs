@@ -1,3 +1,6 @@
+using System.Collections;
+using System.Globalization;
+using System.Text.Json;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Search;
 using PrismRag.SharedKernel.Ids;
@@ -258,13 +261,162 @@ public abstract class SearchIndexConformanceTests<TFixture>(TFixture fixture) : 
     {
         await Provider.EnsureCollectionAsync(SearchKit.Spec, Cancellation);
         await Provider.EnsureCollectionAsync(SearchKit.Spec, Cancellation);
-        await Provider.EnsureCollectionAsync(new CollectionSpec(SearchKit.Collection, [.. SearchKit.Spec.Fields, FieldSpec.Keyword("tck_added")]), Cancellation);
+        var added = new CollectionSpec(SearchKit.Collection, [.. SearchKit.Spec.Fields, FieldSpec.Keyword("tck_added")]);
+        if (Provider.Capabilities.HasFlag(SearchCapabilities.AddFields))
+        {
+            await Provider.EnsureCollectionAsync(added, Cancellation);
+        }
+        else
+        {
+            // C7.2: a store that cannot add a field in place says so, and the schema migration rebuilds the collection instead.
+            await FluentActions.Awaiting(() => Provider.EnsureCollectionAsync(added, Cancellation)).Should().ThrowAsync<CapabilityNotSupportedException>();
+        }
+
         var scope = Own();
 
         await Index.UpsertAsync([Record(scope, "a", "one")], Cancellation);
 
         (await Provider.GetStatsAsync(SearchKit.Collection, Cancellation)).RecordCount.Should().BePositive();
         (await Index.GetAsync(scope, "a", FieldSelection.Default, Cancellation)).Should().NotBeNull();
+    }
+
+    // ---- The chunk schema (L03, section 2.1; C7.2) ----------------------------------------------------------
+
+    [Fact]
+    public async Task ChunkSchema__an_older_collection__reaches_every_field_of_L03_in_place__keeping_its_records()
+    {
+        // C7.2: a collection made with fewer fields gains those of the chunk schema where the store adds fields in place;
+        // a store that cannot refuses, and the schema migration rebuilds the collection from its records instead.
+        var name = new CollectionName($"tck_older_{Unique("c").Replace("-", "_", StringComparison.Ordinal)[..20]}_d{SearchKit.Dimensions}");
+        await Provider.EnsureCollectionAsync(new CollectionSpec(name, SearchKit.Spec.Fields), Cancellation);
+        var index = Provider.GetIndex(name);
+        var scope = Own();
+        await index.UpsertAsync([Record(scope, "old", "written before the migration")], Cancellation);
+        var current = new CollectionSpec(name, SearchKit.ChunkSpec.Fields);
+
+        if (!Provider.Capabilities.HasFlag(SearchCapabilities.AddFields))
+        {
+            await FluentActions.Awaiting(() => Provider.EnsureCollectionAsync(current, Cancellation)).Should().ThrowAsync<CapabilityNotSupportedException>();
+            await Provider.DropCollectionAsync(name, Cancellation);
+            return;
+        }
+
+        await Provider.EnsureCollectionAsync(current, Cancellation);
+        await index.UpsertAsync([Compiled(scope, "entity", "entity", fields => fields[IndexFields.EntityType] = "person")], Cancellation);
+
+        (await index.GetAsync(scope, "old", FieldSelection.Default, Cancellation)).Should().NotBeNull("a record keeps its identifier when fields are added");
+        Texts((await index.GetAsync(scope, "entity", FieldSelection.Default, Cancellation))!.Fields[IndexFields.EntityType]).Should().Equal("person");
+        if (Provider.Capabilities.HasFlag(SearchCapabilities.FilterPushdown))
+        {
+            (await ScanIdsAsync(index, new ScanRequest(scope) { Filter = Filter.Eq(IndexFields.EntityType, "person") })).Should().Equal("entity");
+        }
+
+        await Provider.DropCollectionAsync(name, Cancellation);
+    }
+
+    [Fact]
+    public async Task ChunkSchema__the_fields_of_L03_and_the_kinds_entity_community_and_wiki__are_written_and_read_back()
+    {
+        await Provider.EnsureCollectionAsync(SearchKit.ChunkSpec, Cancellation);
+        var index = Provider.GetIndex(SearchKit.ChunkSpec.Name);
+        var scope = Own();
+        var (first, second, third) = (DocumentId.New().ToString(), DocumentId.New().ToString(), DocumentId.New().ToString());
+        await index.UpsertAsync(SchemaRecords(scope, first, second, third), Cancellation);
+
+        var entity = (await index.GetAsync(scope, "entity", FieldSelection.Default, Cancellation))!;
+        var community = (await index.GetAsync(scope, "community", FieldSelection.Default, Cancellation))!;
+        var wiki = (await index.GetAsync(scope, "wiki", FieldSelection.Default, Cancellation))!;
+        var chunk = (await index.GetAsync(scope, "chunk", FieldSelection.Default, Cancellation))!;
+
+        entity.Document.Should().BeNull("a compiled record of dataset scope has no document");
+        Texts(entity.Fields[IndexFields.Kind]).Should().Equal("entity");
+        Texts(entity.Fields[IndexFields.EntityType]).Should().Equal("person");
+        Texts(entity.Fields[IndexFields.SourceDocuments]).Should().BeEquivalentTo([first, second]);
+        Texts(entity.Fields[IndexFields.AclDocuments]).Should().Equal(first);
+        Texts(community.Fields[IndexFields.Kind]).Should().Equal("community");
+        Number(community.Fields[IndexFields.Level]).Should().Be(1);
+        Texts(community.Fields[IndexFields.SourceDocuments]).Should().Equal(second);
+        Texts(wiki.Fields[IndexFields.Kind]).Should().Equal("wiki");
+        Texts(wiki.Fields[IndexFields.SourceDocuments]).Should().BeEquivalentTo([first, third]);
+        Texts(wiki.Fields[IndexFields.AclDocuments]).Should().BeEquivalentTo([first, third]);
+        Texts(chunk.Fields[IndexFields.ChunkId]).Should().Equal("chunk-1");
+        Texts(chunk.Fields[IndexFields.ParentId]).Should().Equal("parent-1");
+        Texts(chunk.Fields[IndexFields.HeadingPath]).Should().Equal("Leave", "Annual leave");
+        Texts(chunk.Fields[IndexFields.AclPrincipals]).Should().Equal(DocumentAccess.Restricted, "user:ada@example.org");
+        chunk.Fields[IndexFields.IsManual].Should().Be(true);
+        (await ScanIdsAsync(index, new ScanRequest(scope) { IncludeUnavailable = true })).Should().BeEquivalentTo(["entity", "community", "wiki", "chunk"]);
+    }
+
+    [Fact]
+    [RequiresCapability(SearchCapabilities.FilterPushdown)]
+    public async Task ChunkSchema__the_new_fields_and_kinds__filter_as_L03_says()
+    {
+        Requires(Provider.Capabilities, SearchCapabilities.FilterPushdown);
+        await Provider.EnsureCollectionAsync(SearchKit.ChunkSpec, Cancellation);
+        var index = Provider.GetIndex(SearchKit.ChunkSpec.Name);
+        var scope = Own();
+        var (first, second, third) = (DocumentId.New().ToString(), DocumentId.New().ToString(), DocumentId.New().ToString());
+        await index.UpsertAsync(SchemaRecords(scope, first, second, third), Cancellation);
+
+        async Task<List<string>> Selected(Filter filter) => await ScanIdsAsync(index, new ScanRequest(scope) { Filter = filter, IncludeUnavailable = true });
+
+        (await Selected(Filter.In(IndexFields.Kind, "entity", "community", "wiki"))).Should().BeEquivalentTo(["entity", "community", "wiki"]);
+        (await Selected(Filter.Not(Filter.In(IndexFields.Kind, "entity", "community")))).Should().BeEquivalentTo(["wiki", "chunk"], "a default search leaves entities and communities out");
+        (await Selected(Filter.Eq(IndexFields.EntityType, "person"))).Should().Equal("entity");
+        (await Selected(Filter.Eq(IndexFields.Level, 1))).Should().Equal("community");
+        (await Selected(Filter.Range(IndexFields.Level, from: 2))).Should().BeEmpty();
+        (await Selected(Filter.Eq(IndexFields.SourceDocuments, first))).Should().BeEquivalentTo(["entity", "wiki"]);
+        (await Selected(Filter.In(IndexFields.SourceDocuments, second, third))).Should().BeEquivalentTo(["entity", "community", "wiki"]);
+        (await Selected(Filter.Eq(IndexFields.AclDocuments, third))).Should().Equal("wiki");
+        (await Selected(Filter.Exists(IndexFields.AclDocuments))).Should().BeEquivalentTo(["entity", "wiki"]);
+        (await Selected(Filter.Eq(IndexFields.ChunkId, "chunk-1"))).Should().Equal("chunk");
+        (await Selected(Filter.Eq(IndexFields.ParentId, "parent-1"))).Should().Equal("chunk");
+        (await Selected(Filter.Eq(IndexFields.HeadingPath, "Annual leave"))).Should().Equal("chunk");
+        (await Selected(Filter.Eq(IndexFields.IsManual, true))).Should().Equal("chunk");
+        (await Selected(Filter.Eq(IndexFields.Pages, 3))).Should().Equal("chunk");
+        if (Provider.Capabilities.HasFlag(SearchCapabilities.Dense))
+        {
+            var searched = await index.SearchAsync(new SearchRequest(scope) { Dense = new DenseQuery(SearchKit.QueryVector, K: 10), Filter = Filter.Eq(IndexFields.Kind, "community") }, Cancellation);
+            Ids(searched).Should().Equal(["community"], "a search that names a kind finds its records");
+        }
+    }
+
+    // ---- Records by tenant and dataset (L03, section 3; C7.2) ----------------------------------------------
+
+    [Fact]
+    public async Task Census__counts_a_tenants_records_by_dataset__whichever_datasets_its_rows_name()
+    {
+        // The tenant erasure's completeness check and the schema migration read past the platform's rows: a store counts a
+        // tenant's records by dataset without being told the datasets, and lists the collections it holds.
+        await Provider.EnsureCollectionAsync(SearchKit.Spec, Cancellation);
+        var tenant = TenantId.New();
+        var other = TenantId.New();
+        var (first, second, theirs) = (DatasetId.New(), DatasetId.New(), DatasetId.New());
+        var switchedOff = Record(new IndexScope(tenant, first), "a3", "three");
+        ((Dictionary<string, object?>)switchedOff.Fields)[IndexFields.Available] = false;
+        await Index.UpsertAsync(
+            [
+                Record(new IndexScope(tenant, first), "a1", "one"),
+                Record(new IndexScope(tenant, first), "a2", "two"),
+                switchedOff,
+                Record(new IndexScope(tenant, second), "b1", "one"),
+                Record(new IndexScope(other, theirs), "a1", "the same id in another tenant"),
+                Record(new IndexScope(other, theirs), "c2", "two"),
+            ],
+            Cancellation);
+
+        var collections = await Provider.ListCollectionsAsync(Cancellation);
+        var mine = await Index.CountScopesAsync(tenant, Cancellation);
+        var everyone = await Index.CountScopesAsync(null, Cancellation);
+
+        collections.Should().Contain(SearchKit.Collection);
+        mine.Should().BeEquivalentTo([new ScopeRecordCount(tenant, first, 3), new ScopeRecordCount(tenant, second, 1)], "a switched-off record is counted too");
+        everyone.Should().Contain([new ScopeRecordCount(tenant, first, 3), new ScopeRecordCount(tenant, second, 1), new ScopeRecordCount(other, theirs, 2)]);
+
+        await Index.DeleteAsync(new IndexScope(tenant, first), Filter.Eq(IndexFields.DatasetId, first.ToString()), Cancellation);
+        (await Index.CountScopesAsync(tenant, Cancellation)).Should().BeEquivalentTo([new ScopeRecordCount(tenant, second, 1)]);
+        await FluentActions.Awaiting(() => Provider.GetIndex(new CollectionName($"tck_never_d{SearchKit.Dimensions}")).CountScopesAsync(tenant, Cancellation))
+            .Should().ThrowAsync<CollectionNotFoundException>();
     }
 
     // ---- Filters -------------------------------------------------------------------------------------------
@@ -771,16 +923,81 @@ public abstract class SearchIndexConformanceTests<TFixture>(TFixture fixture) : 
 
     private static List<string> Ids(SearchResponse response) => [.. response.Hits.Select(hit => hit.Record.Id)];
 
-    private async Task<List<string>> ScanIdsAsync(ScanRequest request)
+    private Task<List<string>> ScanIdsAsync(ScanRequest request) => ScanIdsAsync(Index, request);
+
+    private static async Task<List<string>> ScanIdsAsync(ISearchIndex index, ScanRequest request)
     {
         var ids = new List<string>();
-        await foreach (var record in Index.ScanAsync(request, Cancellation))
+        await foreach (var record in index.ScanAsync(request, Cancellation))
         {
             ids.Add(record.Id);
         }
 
         return ids;
     }
+
+    // A compiled record of dataset scope (L03, section 2.2): no document, generation 0, the artifact's key as its chunk id.
+    private static IndexRecord Compiled(IndexScope scope, string id, string kind, Action<Dictionary<string, object?>> more, float[]? vector = null)
+    {
+        var fields = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            [IndexFields.Kind] = kind,
+            [IndexFields.ChunkId] = $"{kind}/{id}",
+            [IndexFields.Title] = $"The {kind}",
+            [IndexFields.Text] = $"what the {kind} says",
+            [IndexFields.Available] = true,
+        };
+        more(fields);
+        return new IndexRecord { Id = id, Workspace = scope.Workspace, Dataset = scope.Datasets[0], Document = null, Generation = 0, Fields = fields, Vector = vector ?? [0, 1, 0, 0] };
+    }
+
+    // An entity, a community, a wiki page and a chunk with the fields of L03, section 2.1 that the kit's corpus leaves out.
+    private static IReadOnlyList<IndexRecord> SchemaRecords(IndexScope scope, string first, string second, string third)
+    {
+        var chunk = Record(scope, "chunk", "Annual leave is twenty-five days.", kind: "text", vector: [1, 0, 0, 0], document: DocumentId.Parse(first));
+        var fields = (Dictionary<string, object?>)chunk.Fields;
+        fields[IndexFields.ChunkId] = "chunk-1";
+        fields[IndexFields.ParentId] = "parent-1";
+        fields[IndexFields.HeadingPath] = new[] { "Leave", "Annual leave" };
+        fields[IndexFields.Pages] = new[] { 3, 4 };
+        fields[IndexFields.IsManual] = true;
+        fields[IndexFields.AclPrincipals] = new[] { DocumentAccess.Restricted, "user:ada@example.org" };
+        return
+        [
+            Compiled(scope, "entity", "entity", entity =>
+            {
+                entity[IndexFields.EntityType] = "person";
+                entity[IndexFields.SourceDocuments] = new[] { first, second };
+                entity[IndexFields.AclDocuments] = new[] { first };
+            }, vector: [0, 1, 0, 0]),
+            Compiled(scope, "community", "community", community =>
+            {
+                community[IndexFields.Level] = 1L;
+                community[IndexFields.Summary] = "the people of the handbook";
+                community[IndexFields.SourceDocuments] = new[] { second };
+            }, vector: [0, 0, 1, 0]),
+            Compiled(scope, "wiki", "wiki", wiki =>
+            {
+                wiki[IndexFields.SourceDocuments] = new[] { first, third };
+                wiki[IndexFields.AclDocuments] = new[] { first, third };
+            }, vector: [0, 0, 0, 1]),
+            chunk,
+        ];
+    }
+
+    // The values of a field as text, whatever the store hands back: one value, a list, or JSON.
+    private static List<string> Texts(object? value) => value switch
+    {
+        null => [],
+        string text => [text],
+        JsonElement { ValueKind: JsonValueKind.Array } array => [.. array.EnumerateArray().SelectMany(item => Texts(item))],
+        JsonElement { ValueKind: JsonValueKind.String } element => [element.GetString()!],
+        JsonElement element => [element.GetRawText()],
+        IEnumerable items => [.. items.Cast<object?>().SelectMany(Texts)],
+        _ => [Convert.ToString(value, CultureInfo.InvariantCulture)!],
+    };
+
+    private static long Number(object? value) => value is JsonElement element ? element.GetInt64() : Convert.ToInt64(value, CultureInfo.InvariantCulture);
 
     private async Task FusionEqualsReferenceAsync(FusionSpec fusion)
     {

@@ -53,7 +53,13 @@ public static class SearchKit
     /// <summary>The collection the kit uses.</summary>
     public static CollectionName Collection { get; } = CollectionName.Chunks(Dimensions);
 
-    /// <summary>The vector the dense cases search with.</summary>
+    /// <summary>
+    /// The collection of the cases about the chunk schema of L03, section 2.1 (C7.2): every field of
+    /// <see cref="ChunkCollection.Spec"/>, under a name of its own so that the corpus keeps its narrower schema.
+    /// </summary>
+    public static CollectionSpec ChunkSpec { get; } = new(new CollectionName($"tck_schema_d{Dimensions}"), ChunkCollection.Spec(Dimensions).Fields);
+
+        /// <summary>The vector the dense cases search with.</summary>
     public static ReadOnlyMemory<float> QueryVector { get; } = new float[] { 1, 0, 0, 0 };
 
     /// <summary>The description of the collection.</summary>

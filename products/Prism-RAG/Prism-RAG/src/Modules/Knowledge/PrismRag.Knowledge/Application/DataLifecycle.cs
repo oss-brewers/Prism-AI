@@ -75,9 +75,10 @@ internal static class UploadUsage
 /// <summary>
 /// Looks for what a deleted document, dataset or tenant left in the search store and the blob store (NFR-PRIV-003): index
 /// records of its scope in the chunk collections of the widths the platform's datasets use, and folders of documents
-/// under the tenant's <c>doc</c> prefix that belong to no document any more. For a tenant, the scopes are those of the
-/// datasets its rows still name: the search store is read only through a scope of datasets. The tables are the
-/// checker's own to look in.
+/// under the tenant's <c>doc</c> prefix that belong to no document any more. For a tenant, every chunk collection the
+/// store holds is asked for the tenant's records by dataset, so that those of a dataset whose rows are already gone are
+/// found in every provider (C7.2); a store that cannot count across datasets is read through the scopes of the datasets
+/// the tenant's rows still name. The tables are the checker's own to look in.
 /// </summary>
 internal sealed class KnowledgeDeletionProbe(IServiceScopeFactory scopes, SystemScope system, ISearchIndexProvider search, IBlobStore blobs) : IDeletionProbe
 {
@@ -125,9 +126,15 @@ internal sealed class KnowledgeDeletionProbe(IServiceScopeFactory scopes, System
         return remnants;
     }
 
-    // The index records of every dataset the tenant's rows still name, deleted ones not yet purged included.
+    // The tenant's index records in every chunk collection, whichever datasets its rows still name; or, from a store that
+    // cannot count across datasets, those of every dataset the tenant's rows still name, deleted ones not yet purged included.
     private async Task<IReadOnlyList<DeletionRemnant>> TenantRecordsAsync(TenantId tenant, CancellationToken cancellationToken)
     {
+        if (await TenantSearchRecords.FindAsync(search, TenantSearchRecords.Chunks, tenant, cancellationToken).ConfigureAwait(false) is { } found)
+        {
+            return [.. found.Select(collection => new DeletionRemnant("index", collection.Collection.ToString(), collection.Records))];
+        }
+
         List<(DatasetId Id, int Dimensions)> datasets;
         await using (var scope = scopes.CreateAsyncScope())
         {

@@ -53,6 +53,7 @@ public sealed class CliCommandCoverageTests
         "admin jobs redrive dl_1",
         "admin jobs discard dl_1 --yes",
         "admin search migrate --target qdrant",
+        "admin search migrate --schema",
         "admin search verify --target qdrant",
         "admin search rebuild",
         "admin models install",

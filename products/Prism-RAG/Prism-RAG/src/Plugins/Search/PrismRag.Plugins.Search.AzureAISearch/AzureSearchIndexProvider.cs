@@ -20,7 +20,7 @@ internal sealed class AzureSearchIndexProvider : ISearchIndexProvider
     public const SearchCapabilities AllCapabilities =
         SearchCapabilities.Lexical | SearchCapabilities.Dense | SearchCapabilities.ServerSideFusion | SearchCapabilities.RankFeatures
         | SearchCapabilities.FilterPushdown | SearchCapabilities.Highlight | SearchCapabilities.Facets | SearchCapabilities.OrderedScan
-        | SearchCapabilities.PartialUpdate | SearchCapabilities.ServerSideAnalysis;
+        | SearchCapabilities.PartialUpdate | SearchCapabilities.ServerSideAnalysis | SearchCapabilities.AddFields;
 
     private static readonly TimeSpan _layoutLifetime = TimeSpan.FromMinutes(1);
 
@@ -108,6 +108,24 @@ internal sealed class AzureSearchIndexProvider : ISearchIndexProvider
         await LayoutAsync(name, cancellationToken).ConfigureAwait(false);
         var count = await Transport.SendAsync(HttpMethod.Get, $"{IndexPath(name)}/docs/$count", null, cancellationToken).ConfigureAwait(false);
         return new CollectionStats(count is JsonValue value ? value.GetValue<long>() : 0);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<CollectionName>> ListCollectionsAsync(CancellationToken cancellationToken)
+    {
+        // The indexes of this store's prefix, their names turned back: an index name has hyphens where the collection has underscores.
+        var answer = await Transport.SendAsync(HttpMethod.Get, "indexes?$select=name", null, cancellationToken).ConfigureAwait(false);
+        var names = new List<CollectionName>();
+        foreach (var index in answer?["value"]?.AsArray().OfType<JsonObject>() ?? [])
+        {
+            var stored = index["name"]?.GetValue<string>() ?? string.Empty;
+            if (stored.StartsWith(Options.IndexPrefix, StringComparison.Ordinal) && CollectionName.TryCreate(stored[Options.IndexPrefix.Length..].Replace('-', '_'), out var name))
+            {
+                names.Add(name);
+            }
+        }
+
+        return [.. names.OrderBy(name => name.Value, StringComparer.Ordinal)];
     }
 
     /// <summary>Refuses what the store does not declare.</summary>

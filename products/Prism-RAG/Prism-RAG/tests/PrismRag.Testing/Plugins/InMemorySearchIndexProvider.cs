@@ -22,7 +22,7 @@ public sealed class InMemorySearchIndexProvider : ISearchIndexProvider
         SearchCapabilities.Lexical | SearchCapabilities.Dense | SearchCapabilities.Sparse | SearchCapabilities.ServerSideFusion
         | SearchCapabilities.RankFeatures | SearchCapabilities.Regex | SearchCapabilities.FilterPushdown | SearchCapabilities.Highlight
         | SearchCapabilities.Facets | SearchCapabilities.OrderedScan | SearchCapabilities.PartialUpdate | SearchCapabilities.ServerSideAnalysis
-        | SearchCapabilities.MultiVector;
+        | SearchCapabilities.MultiVector | SearchCapabilities.AddFields;
 
     private readonly ConcurrentDictionary<CollectionName, Collection> _collections = new();
 
@@ -68,6 +68,13 @@ public sealed class InMemorySearchIndexProvider : ISearchIndexProvider
     public ISearchIndex GetIndex(CollectionName name) => new Handle(this, name);
 
     /// <inheritdoc />
+    public Task<IReadOnlyList<CollectionName>> ListCollectionsAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult<IReadOnlyList<CollectionName>>([.. _collections.Keys.OrderBy(name => name.Value, StringComparer.Ordinal)]);
+    }
+
+    /// <inheritdoc />
     public Task<CollectionStats> GetStatsAsync(CollectionName name, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -107,6 +114,8 @@ public sealed class InMemorySearchIndexProvider : ISearchIndexProvider
         public IAsyncEnumerable<IndexRecord> ScanAsync(ScanRequest request, CancellationToken cancellationToken) => Collection.ScanAsync(request, cancellationToken);
 
         public Task<IReadOnlyList<FacetBucket>> FacetAsync(FacetRequest request, CancellationToken cancellationToken) => Collection.FacetAsync(request, cancellationToken);
+
+        public Task<IReadOnlyList<ScopeRecordCount>> CountScopesAsync(TenantId? tenant, CancellationToken cancellationToken) => Collection.CountScopesAsync(tenant, cancellationToken);
     }
 
     /// <summary>One stored record with the tokens of its text fields, analysed on first use.</summary>
@@ -151,6 +160,12 @@ public sealed class InMemorySearchIndexProvider : ISearchIndexProvider
                     {
                         throw new PermanentPortException(
                             $"The field '{field.Name}' of the collection '{_spec.Name}' exists with another definition. A collection changes only by gaining fields.");
+                    }
+
+                    // A store that pretends it cannot add fields in place refuses, as one whose collections are fixed at creation would.
+                    if (existing is null && !provider.Capabilities.HasFlag(SearchCapabilities.AddFields))
+                    {
+                        throw new CapabilityNotSupportedException(provider.Key, nameof(SearchCapabilities.AddFields));
                     }
                 }
 
@@ -316,6 +331,23 @@ public sealed class InMemorySearchIndexProvider : ISearchIndexProvider
             {
                 var records = InScope(request.Scope, request.Filter, request.IncludeUnavailable).Select(entry => entry.Record);
                 return Task.FromResult(InMemorySearchRanking.Facets(records, request.Field, request.MaximumBuckets));
+            }
+        }
+
+        public Task<IReadOnlyList<ScopeRecordCount>> CountScopesAsync(TenantId? tenant, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            lock (_gate)
+            {
+                return Task.FromResult<IReadOnlyList<ScopeRecordCount>>(
+                [
+                    .. _entries.Values.Select(entry => entry.Record)
+                        .Where(record => tenant is not { } only || record.Workspace == only)
+                        .GroupBy(record => (record.Workspace, record.Dataset))
+                        .Select(group => new ScopeRecordCount(group.Key.Workspace, group.Key.Dataset, group.LongCount()))
+                        .OrderBy(count => count.Tenant.Value, StringComparer.Ordinal)
+                        .ThenBy(count => count.Dataset.Value),
+                ]);
             }
         }
 

@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Search;
+using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Plugins.Search.Engines;
 
@@ -431,6 +432,57 @@ internal sealed class EngineSearchIndex(EngineSearchIndexProvider provider, Coll
         int integer => integer,
         _ => 0,
     };
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ScopeRecordCount>> CountScopesAsync(TenantId? tenant, CancellationToken cancellationToken)
+    {
+        // A composite aggregation by tenant and dataset, a page of buckets at a time, over one tenant's shard or every shard.
+        await provider.LayoutAsync(name, cancellationToken).ConfigureAwait(false);
+        var counts = new List<ScopeRecordCount>();
+        JsonNode? after = null;
+        do
+        {
+            var composite = new JsonObject
+            {
+                ["size"] = 1_000,
+                ["sources"] = new JsonArray
+                {
+                    new JsonObject { ["tenant"] = new JsonObject { ["terms"] = new JsonObject { ["field"] = IndexFields.TenantId } } },
+                    new JsonObject { ["dataset"] = new JsonObject { ["terms"] = new JsonObject { ["field"] = IndexFields.DatasetId } } },
+                },
+            };
+            if (after is not null)
+            {
+                composite["after"] = after.DeepClone();
+            }
+
+            var answer = await provider.Transport.SendAsync(
+                HttpMethod.Post,
+                tenant is { } only ? $"{Path}/_search?routing={Uri.EscapeDataString(only.ToString())}" : $"{Path}/_search",
+                new JsonObject
+                {
+                    ["size"] = 0,
+                    ["track_total_hits"] = false,
+                    ["query"] = tenant is { } named
+                        ? new JsonObject { ["term"] = new JsonObject { [IndexFields.TenantId] = named.Value } }
+                        : new JsonObject { ["match_all"] = new JsonObject() },
+                    ["aggs"] = new JsonObject { ["scopes"] = new JsonObject { ["composite"] = composite } },
+                },
+                cancellationToken).ConfigureAwait(false);
+            var scopes = answer?["aggregations"]?["scopes"];
+            foreach (var bucket in scopes?["buckets"]?.AsArray() ?? [])
+            {
+                var text = bucket!["key"]!["dataset"]!.GetValue<string>();
+                var dataset = DatasetId.TryParse(text, out var parsed) ? parsed : new DatasetId(Guid.Parse(text));
+                counts.Add(new ScopeRecordCount(TenantId.Parse(bucket["key"]!["tenant"]!.GetValue<string>()), dataset, bucket["doc_count"]!.GetValue<long>()));
+            }
+
+            after = scopes?["buckets"]?.AsArray().Count > 0 ? scopes["after_key"] : null;
+        }
+        while (after is not null);
+
+        return [.. counts.OrderBy(count => count.Tenant.Value, StringComparer.Ordinal).ThenBy(count => count.Dataset.Value)];
+    }
 
     private static string Routing(IndexScope scope) => Uri.EscapeDataString(scope.Workspace.ToString());
 

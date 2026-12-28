@@ -57,12 +57,19 @@ public sealed record LexicalQuery
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
 public sealed record DenseQuery(ReadOnlyMemory<float> Vector, int K = SearchRequest.DefaultLimit, string Field = IndexFields.Vector, double? MinimumSimilarity = null);
 
-/// <summary>The sparse-vector leg of a search.</summary>
+/// <summary>
+/// The sparse-vector leg of a search, for a collection that declares a sparse vector field. No collection of the platform
+/// declares one (C7.2): the shipped pipeline neither writes nor reads a sparse vector.
+/// </summary>
 /// <param name="Vector">The query vector.</param>
 /// <param name="K">How many records to fetch.</param>
 /// <param name="Field">The sparse vector field to search.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record SparseQuery(SparseVector Vector, int K = SearchRequest.DefaultLimit, string Field = IndexFields.Sparse);
+public sealed record SparseQuery(SparseVector Vector, int K = SearchRequest.DefaultLimit, string Field = SparseQuery.DefaultField)
+{
+    /// <summary>The field searched when none is named. It is not a field of the chunk or memory collections.</summary>
+    public const string DefaultField = "sparse";
+}
 
 /// <summary>The regular-expression leg of a search.</summary>
 /// <param name="Pattern">The pattern, in the portable subset every store accepts.</param>

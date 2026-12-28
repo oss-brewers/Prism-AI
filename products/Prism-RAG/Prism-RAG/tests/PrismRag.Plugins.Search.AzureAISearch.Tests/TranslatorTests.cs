@@ -271,7 +271,7 @@ public sealed class AzureTranslatorTests
     {
         var options = new AzureAISearchOptions();
 
-        FluentActions.Invoking(() => AzureSearchLayout.FieldDefinitions(FieldSpec.SparseVector(IndexFields.Sparse), options).ToList()).Should().Throw<CapabilityNotSupportedException>();
+        FluentActions.Invoking(() => AzureSearchLayout.FieldDefinitions(FieldSpec.SparseVector(SparseQuery.DefaultField), options).ToList()).Should().Throw<CapabilityNotSupportedException>();
         FluentActions.Invoking(() => AzureSearchLayout.FieldDefinitions(FieldSpec.Keyword("a__b"), options).ToList()).Should().Throw<PermanentPortException>();
         FluentActions.Invoking(() => AzureSearchLayout.FieldDefinitions(FieldSpec.Keyword("_a"), options).ToList()).Should().Throw<PermanentPortException>();
         FluentActions.Invoking(() => AzureSearchLayout.Read(SearchKit.Collection, new JsonObject { ["fields"] = new JsonArray() })).Should().Throw<PermanentPortException>();

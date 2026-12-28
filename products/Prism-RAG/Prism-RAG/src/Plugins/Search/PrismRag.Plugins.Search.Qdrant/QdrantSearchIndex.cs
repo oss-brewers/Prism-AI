@@ -395,6 +395,36 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
     };
 
     // The scope of a call: the workspace, the datasets, and unless asked otherwise only the records that are switched on.
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ScopeRecordCount>> CountScopesAsync(TenantId? tenant, CancellationToken cancellationToken)
+    {
+        // A scroll of the tenant's points, or of every point, reading only the two scope fields of each.
+        await provider.LayoutAsync(name, cancellationToken).ConfigureAwait(false);
+        var conditions = tenant is { } only ? new QdrantFilter { Must = { MatchKeyword(IndexFields.TenantId, only.Value) } } : null;
+        var selector = new WithPayloadSelector { Include = new PayloadIncludeSelector { Fields = { IndexFields.TenantId, IndexFields.DatasetId } } };
+        var counts = new Dictionary<(TenantId Tenant, DatasetId Dataset), long>();
+        PointId? offset = null;
+        do
+        {
+            var page = await QdrantSearchIndexProvider.CallAsync(
+                () => provider.Client.ScrollAsync(Collection, conditions, 1_000, offset, selector, new WithVectorsSelector { Enable = false }, cancellationToken: cancellationToken),
+                cancellationToken).ConfigureAwait(false);
+            foreach (var point in page.Result)
+            {
+                var key = (new TenantId(point.Payload[IndexFields.TenantId].StringValue), new DatasetId(Guid.Parse(point.Payload[IndexFields.DatasetId].StringValue)));
+                counts[key] = counts.GetValueOrDefault(key) + 1;
+            }
+
+            offset = page.NextPageOffset;
+        }
+        while (offset is not null);
+
+        return [.. counts
+            .Select(pair => new ScopeRecordCount(pair.Key.Tenant, pair.Key.Dataset, pair.Value))
+            .OrderBy(count => count.Tenant.Value, StringComparer.Ordinal)
+            .ThenBy(count => count.Dataset.Value)];
+    }
+
     private static QdrantFilter Combined(IndexScope scope, bool includeUnavailable, TranslatedFilter filter)
     {
         var conditions = new QdrantFilter

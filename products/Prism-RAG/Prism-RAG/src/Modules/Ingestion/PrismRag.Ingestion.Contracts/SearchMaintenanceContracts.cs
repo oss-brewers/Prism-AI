@@ -2,9 +2,21 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Ingestion.Contracts;
 
-/// <summary>Copies every record of the search store the hosts use into another (design document 03, section 13.1).</summary>
-/// <param name="Target">The provider key of the store to copy into, such as <c>qdrant</c>; its plugin must be enabled.</param>
-public sealed record SearchMigrationRequest(string Target);
+/// <summary>
+/// Copies every record of the search store the hosts use into another (design document 03, section 13.1); or, with
+/// <see cref="Schema"/>, brings every collection of the store the hosts use to the schema of this build (L03, section 2.1;
+/// C7.2, <c>prism-rag admin search migrate --schema</c>).
+/// </summary>
+/// <param name="Target">The provider key of the store to copy into, such as <c>qdrant</c>; its plugin must be enabled. None with <see cref="Schema"/>.</param>
+public sealed record SearchMigrationRequest(string? Target = null)
+{
+    /// <summary>
+    /// Migrates the schema of the store the hosts use instead of copying it: a store that can add fields in place has them
+    /// added; any other has each collection of an older schema rebuilt under its name from its own records, as an operation
+    /// that carries on where it stopped.
+    /// </summary>
+    public bool Schema { get; init; }
+}
 
 /// <summary>
 /// Copies every blob of the store the hosts use into another (WP-9.6, <c>prism-rag admin storage migrate</c>), each read back
@@ -54,6 +66,30 @@ public sealed record SearchOperationAccepted(Guid OperationId);
 /// <param name="Resumed">The datasets an earlier run had copied, which this one did not copy again.</param>
 public sealed record SearchMigrationResult(string Source, string Target, int Datasets, long Records, int Resumed);
 
+/// <summary>What a migration of the schema did to one collection.</summary>
+/// <param name="Collection">The collection, such as <c>chunks_d1024</c>.</param>
+/// <param name="Mode">
+/// <c>altered</c>: the store added the fields it lacked in place; <c>current</c>: it held every field already;
+/// <c>rebuilt</c>: it was copied with the new schema under a staging name, then rebuilt under its own from that copy.
+/// </param>
+/// <param name="Records">The records a rebuild copied back under the collection's name; 0 otherwise.</param>
+public sealed record CollectionSchemaMigration(string Collection, string Mode, long Records)
+{
+    /// <summary>The fields were added in place.</summary>
+    public const string Altered = "altered";
+
+    /// <summary>The collection held every field already.</summary>
+    public const string Current = "current";
+
+    /// <summary>The collection was rebuilt from its own records.</summary>
+    public const string Rebuilt = "rebuilt";
+}
+
+/// <summary>What a migration of the schema did, as its operation's result.</summary>
+/// <param name="Store">The provider key of the store the hosts use.</param>
+/// <param name="Collections">Each collection of the platform the store holds.</param>
+public sealed record SearchSchemaMigrationResult(string Store, IReadOnlyList<CollectionSchemaMigration> Collections);
+
 /// <summary>How one dataset compares in two stores.</summary>
 /// <param name="DatasetId">The dataset.</param>
 /// <param name="TenantId">Its workspace.</param>
@@ -96,6 +132,9 @@ public static class SearchOperationKinds
 {
     /// <summary>A migration between stores.</summary>
     public const string Migrate = "search.migrate";
+
+    /// <summary>A migration of the schema of the store the hosts use (C7.2).</summary>
+    public const string MigrateSchema = "search.migrate_schema";
 
     /// <summary>A comparison of two stores.</summary>
     public const string Verify = "search.verify";

@@ -1,7 +1,9 @@
+using System.Linq.Expressions;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.VectorData;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Search;
+using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Plugins.Search.VectorData;
 
@@ -319,6 +321,43 @@ internal sealed class VectorDataSearchIndex(VectorDataSearchIndexProvider provid
             Payload = PayloadCodec.Encode(record),
             Vector = record.Vector.IsEmpty ? null : record.Vector,
         };
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ScopeRecordCount>> CountScopesAsync(TenantId? tenant, CancellationToken cancellationToken)
+    {
+        // The connector selects by the workspace column alone; the dataset of each record is read from its payload.
+        var collection = await provider.ExistingAsync(name, cancellationToken).ConfigureAwait(false);
+        var workspace = tenant?.Value;
+        Expression<Func<BridgeRecord, bool>> selection = workspace is null ? record => record.Workspace != string.Empty : record => record.Workspace == workspace;
+        var counts = new Dictionary<(TenantId Tenant, DatasetId Dataset), long>();
+        var batch = provider.Options.ReadBatch;
+        var skip = 0;
+        while (true)
+        {
+            var read = 0;
+            await foreach (var stored in collection.GetAsync(selection, batch, VectorDataSearchIndexProvider.Ordered(skip), cancellationToken).ConfigureAwait(false))
+            {
+                read++;
+                var record = Read(stored, includeVector: false);
+                if (tenant is not { } only || record.Workspace == only)
+                {
+                    counts[(record.Workspace, record.Dataset)] = counts.GetValueOrDefault((record.Workspace, record.Dataset)) + 1;
+                }
+            }
+
+            if (read < batch)
+            {
+                break;
+            }
+
+            skip += read;
+        }
+
+        return [.. counts
+            .Select(pair => new ScopeRecordCount(pair.Key.Tenant, pair.Key.Dataset, pair.Value))
+            .OrderBy(count => count.Tenant.Value, StringComparer.Ordinal)
+            .ThenBy(count => count.Dataset.Value)];
     }
 
     private static IndexRecord Read(BridgeRecord stored, bool includeVector) =>

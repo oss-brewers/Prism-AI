@@ -22,7 +22,8 @@ internal sealed class QdrantSearchIndexProvider : ISearchIndexProvider, IDisposa
     /// </summary>
     public const SearchCapabilities AllCapabilities =
         SearchCapabilities.Lexical | SearchCapabilities.Dense | SearchCapabilities.ServerSideFusion | SearchCapabilities.RankFeatures
-        | SearchCapabilities.FilterPushdown | SearchCapabilities.Facets | SearchCapabilities.OrderedScan | SearchCapabilities.PartialUpdate;
+        | SearchCapabilities.FilterPushdown | SearchCapabilities.Facets | SearchCapabilities.OrderedScan | SearchCapabilities.PartialUpdate
+        | SearchCapabilities.AddFields;
 
     private static readonly TimeSpan _schemaLifetime = TimeSpan.FromMinutes(1);
 
@@ -246,6 +247,28 @@ internal sealed class QdrantSearchIndexProvider : ISearchIndexProvider, IDisposa
         {
             await CallAsync(() => Client.CreatePayloadIndexAsync(collection, key, type, parameters, wait: true, cancellationToken: cancellationToken), cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<CollectionName>> ListCollectionsAsync(CancellationToken cancellationToken)
+    {
+        // Only the collections this plugin made: those whose metadata holds their fields.
+        var names = new List<CollectionName>();
+        foreach (var stored in await CallAsync(() => Client.ListCollectionsAsync(cancellationToken), cancellationToken).ConfigureAwait(false))
+        {
+            if (!CollectionName.TryCreate(stored, out var name))
+            {
+                continue;
+            }
+
+            var info = await CallAsync(() => Client.GetCollectionInfoAsync(stored, cancellationToken), cancellationToken).ConfigureAwait(false);
+            if (info.Config.Metadata.ContainsKey(CollectionLayout.MetadataKey))
+            {
+                names.Add(name);
+            }
+        }
+
+        return [.. names.OrderBy(name => name.Value, StringComparer.Ordinal)];
     }
 
     private async Task<CollectionLayout?> ReadLayoutAsync(CollectionName name, CancellationToken cancellationToken)

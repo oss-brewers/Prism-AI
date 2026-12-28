@@ -263,6 +263,55 @@ public sealed class SearchMigrationTests
     }
 }
 
+/// <summary>
+/// <c>prism-rag admin search migrate --schema</c> (C7.2) through the API on the PostgreSQL store and on Qdrant: the
+/// collection reaches the chunk schema of L03, section 2.1 in place, every record keeps its identifier, generation and
+/// vector, and a verification against a copy taken before reports nothing.
+/// </summary>
+[Trait("Category", "Integration")]
+[Collection(MaintenanceCollection.Name)]
+public sealed class SearchSchemaMigrationOnStoresTests
+{
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_migration_of_the_schema__adds_the_fields_in_place__and_every_record_keeps_its_identifier(bool onQdrant)
+    {
+        await using var host = await Maintenance.StartAsync(onQdrant);
+        using var owner = await host.OwnerAsync();
+        await host.UploadFilesAsync(owner, Maintenance.Files("schema", 3));
+        await host.SettledAsync(owner);
+        var store = Maintenance.Source(host);
+        var before = await Maintenance.RecordsAsync(store, host.Team, host.Dataset);
+        if (!onQdrant)
+        {
+            Maintenance.Result(await Maintenance.OperateAsync(owner, "api/v1/admin/search/migrate", new { target = Maintenance.Qdrant }));
+        }
+
+        var migrated = Maintenance.Result(await Maintenance.OperateAsync(owner, "api/v1/admin/search/migrate", new { schema = true }));
+        var after = await Maintenance.RecordsAsync(store, host.Team, host.Dataset);
+        var (both, _) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/admin/search/migrate", new { schema = true, target = Maintenance.Qdrant });
+
+        migrated.GetProperty("store").GetString().Should().Be(onQdrant ? Maintenance.Qdrant : "postgres");
+        migrated.GetProperty("collections").EnumerateArray().Should().Contain(collection => collection.GetProperty("collection").GetString() == "chunks_d64" && collection.GetProperty("mode").GetString() == "altered");
+        before.Should().NotBeEmpty();
+        after.Keys.Should().BeEquivalentTo(before.Keys, "every record keeps its identifier");
+        foreach (var (id, record) in before)
+        {
+            after[id].Generation.Should().Be(record.Generation);
+            after[id].Vector.ToArray().Should().Equal(record.Vector.ToArray(), (left, right) => Math.Abs(left - right) < 1e-5);
+        }
+
+        await store.EnsureCollectionAsync(ChunkCollection.Spec(64), TestContext.Current.CancellationToken);
+        both.Should().Be(HttpStatusCode.BadRequest, "a migration of the schema names no target");
+        if (!onQdrant)
+        {
+            var verified = Maintenance.Result(await Maintenance.OperateAsync(owner, "api/v1/admin/search/verify", new { target = Maintenance.Qdrant, samples = 3 }));
+            verified.GetProperty("matches").GetBoolean().Should().BeTrue($"search verify reports nothing after a migration of the schema: {verified}");
+        }
+    }
+}
+
 [Trait("Category", "Integration")]
 [Collection(MaintenanceCollection.Name)]
 public sealed class IndexRebuildTests

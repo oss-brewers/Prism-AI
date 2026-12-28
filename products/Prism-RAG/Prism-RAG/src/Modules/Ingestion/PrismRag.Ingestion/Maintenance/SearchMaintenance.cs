@@ -143,6 +143,14 @@ internal sealed class SearchMaintenanceStarter(IngestionDbContext context, IOper
     public async Task<Result<SearchOperationAccepted>> MigrateAsync(SearchMigrationRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        if (request.Schema)
+        {
+            // A migration of the schema works on the store the hosts use: it names no other.
+            return string.IsNullOrWhiteSpace(request.Target)
+                ? await StartAsync(SearchOperationKinds.MigrateSchema, null, request, cancellationToken).ConfigureAwait(false)
+                : new ValidationError([new("target", "A migration of the schema works on the store the hosts use; name no target with it.")], SearchMaintenanceErrorCodes.Invalid);
+        }
+
         return SearchMaintenance.CheckTarget(services, search, request.Target) is { } refused
             ? refused
             : await StartAsync(SearchOperationKinds.Migrate, null, request, cancellationToken).ConfigureAwait(false);
@@ -263,6 +271,7 @@ internal sealed class SearchMaintenanceJobHandler(IngestionDbContext context, Se
             result = row.Kind switch
             {
                 SearchOperationKinds.Migrate => await maintenance.MigrateAsync(Read<SearchMigrationRequest>(row), row.Id, cancellationToken).ConfigureAwait(false),
+                SearchOperationKinds.MigrateSchema => await maintenance.MigrateSchemaAsync(row.Id, cancellationToken).ConfigureAwait(false),
                 SearchOperationKinds.Verify => await maintenance.VerifyAsync(Read<SearchVerificationRequest>(row), row.Id, cancellationToken).ConfigureAwait(false),
                 SearchOperationKinds.Rebuild => await maintenance.RebuildAsync(Read<SearchRebuildRequest>(row), row.Id, cancellationToken).ConfigureAwait(false),
                 SearchOperationKinds.MigrateStorage => await maintenance.MigrateStorageAsync(Read<StorageMigrationRequest>(row), row.Id, cancellationToken).ConfigureAwait(false),
@@ -394,17 +403,29 @@ internal sealed class SearchMaintenance(
         }
     }
 
+    /// <summary>
+    /// Brings every collection of the store the hosts use to the schema of this build (C7.2): see <see cref="SearchSchemaMigrator"/>.
+    /// The chunk collections of the widths of every dataset are the ones migrated by a store that cannot list its collections.
+    /// </summary>
+    public async Task<SearchSchemaMigrationResult> MigrateSchemaAsync(Guid operation, CancellationToken cancellationToken)
+    {
+        var widths = (await AllDatasetsAsync(cancellationToken).ConfigureAwait(false)).Select(dataset => dataset.EmbeddingDimensions).Distinct().ToList();
+        var migrator = new SearchSchemaMigrator(search, new SearchMigrationCursors(context, clock), clock, (message, token) => operations.ReportAsync(operation, 0, message, token));
+        return await migrator.MigrateAsync(widths, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>Copies the records of every dataset not copied yet, with their vectors, into the target; a dataset at a time.</summary>
     public async Task<SearchMigrationResult> MigrateAsync(SearchMigrationRequest request, Guid operation, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var target = Target(request.Target);
+        var key = request.Target ?? string.Empty;
+        var target = Target(key);
         var datasets = await AllDatasetsAsync(cancellationToken).ConfigureAwait(false);
-        var cursor = await context.Set<SearchMigration>().FirstOrDefaultAsync(migration => migration.Target == request.Target, cancellationToken).ConfigureAwait(false);
+        var cursor = await context.Set<SearchMigration>().FirstOrDefaultAsync(migration => migration.Target == key, cancellationToken).ConfigureAwait(false);
         var now = clock.GetUtcNow();
         if (cursor is null)
         {
-            cursor = new SearchMigration { Target = request.Target, StartedAt = now, UpdatedAt = now };
+            cursor = new SearchMigration { Target = key, StartedAt = now, UpdatedAt = now };
             context.Set<SearchMigration>().Add(cursor);
         }
         else if (cursor.FinishedAt is not null)
@@ -456,7 +477,7 @@ internal sealed class SearchMaintenance(
 
         cursor.FinishedAt = clock.GetUtcNow();
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return new SearchMigrationResult(search.Key, request.Target, copied, records, resumed);
+        return new SearchMigrationResult(search.Key, key, copied, records, resumed);
     }
 
     /// <summary>Compares each dataset's count of records in the two stores, and reads samples of it back from the other store.</summary>
@@ -470,14 +491,7 @@ internal sealed class SearchMaintenance(
         {
             var collection = CollectionName.Chunks(dataset.EmbeddingDimensions);
             var scope = new IndexScope(dataset.Workspace, dataset.Id);
-            var sourceExists = await ExistsAsync(search, collection, cancellationToken).ConfigureAwait(false);
-            var targetExists = await ExistsAsync(target, collection, cancellationToken).ConfigureAwait(false);
-            var sourceCount = sourceExists ? await CountAsync(search.GetIndex(collection), scope, cancellationToken).ConfigureAwait(false) : 0;
-            var targetCount = targetExists ? await CountAsync(target.GetIndex(collection), scope, cancellationToken).ConfigureAwait(false) : 0;
-            var (samples, mismatches) = sourceExists && targetExists
-                ? await SampleAsync(search.GetIndex(collection), target.GetIndex(collection), scope, request.Samples, cancellationToken).ConfigureAwait(false)
-                : (0, 0);
-            verified.Add(new DatasetVerification(dataset.Id, dataset.Workspace, sourceCount, targetCount, samples, mismatches));
+            verified.Add(await CompareAsync(search, target, collection, scope, request.Samples, cancellationToken).ConfigureAwait(false));
             await operations.ReportAsync(operation, Percent(verified.Count, datasets.Count), $"Compared {verified.Count} of {datasets.Count} datasets.", cancellationToken).ConfigureAwait(false);
         }
 
@@ -721,6 +735,25 @@ internal sealed class SearchMaintenance(
         }
 
         return new ReembedResult(name, dimensions, embedded);
+    }
+
+    /// <summary>
+    /// How one dataset compares in two stores: its count of records in each, and samples of it read back from the other by
+    /// their ids. A verification asks it of every dataset, and a migration of the schema is checked by it (C7.2).
+    /// </summary>
+    internal static async Task<DatasetVerification> CompareAsync(ISearchIndexProvider source, ISearchIndexProvider target, CollectionName collection, IndexScope scope, int samples, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(scope);
+        var sourceExists = await ExistsAsync(source, collection, cancellationToken).ConfigureAwait(false);
+        var targetExists = await ExistsAsync(target, collection, cancellationToken).ConfigureAwait(false);
+        var sourceCount = sourceExists ? await CountAsync(source.GetIndex(collection), scope, cancellationToken).ConfigureAwait(false) : 0;
+        var targetCount = targetExists ? await CountAsync(target.GetIndex(collection), scope, cancellationToken).ConfigureAwait(false) : 0;
+        var (sampled, mismatches) = sourceExists && targetExists
+            ? await SampleAsync(source.GetIndex(collection), target.GetIndex(collection), scope, samples, cancellationToken).ConfigureAwait(false)
+            : (0, 0);
+        return new DatasetVerification(scope.Datasets[0], scope.Workspace, sourceCount, targetCount, sampled, mismatches);
     }
 
     private static int Percent(int done, int total) => total == 0 ? 100 : (int)(done * 100L / total);

@@ -21,7 +21,7 @@ public sealed class EngineTranslatorTests
     [
         FieldSpec.Keyword(IndexFields.Kind), FieldSpec.Text(IndexFields.Text), FieldSpec.Text(IndexFields.Title), FieldSpec.Integer(IndexFields.Ordinal),
         FieldSpec.Boolean(IndexFields.Available), FieldSpec.DateTime(IndexFields.UpdatedAt), FieldSpec.Json(IndexFields.Metadata), FieldSpec.Float(IndexFields.Priority),
-        FieldSpec.DenseVector(IndexFields.Vector, 3), FieldSpec.SparseVector(IndexFields.Sparse),
+        FieldSpec.DenseVector(IndexFields.Vector, 3), FieldSpec.SparseVector(SparseQuery.DefaultField),
     ]);
 
     [Fact]
