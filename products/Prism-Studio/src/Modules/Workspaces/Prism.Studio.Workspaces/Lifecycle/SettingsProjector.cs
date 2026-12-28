@@ -103,7 +103,18 @@ public static class Desired
             },
             LimitCeiling = desired.LimitCeiling,
             CaptureContent = desired.CaptureContent,
+            Retention = desired.Retention ?? current.Retention,
         };
+    }
+
+    /// <summary>The runs and sessions Prism-Agents keeps, as long as the workspace keeps their links and sessions (T11.6); null for the
+    /// component's own when the workspace keeps them until they are deleted.</summary>
+    public static AgentRetention? Retention(RetentionSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return settings is { RunsDays: null, SessionsDays: null }
+            ? null
+            : new AgentRetention(settings.RunsDays is { } runs ? TimeSpan.FromDays(runs) : null, settings.SessionsDays is { } sessions ? TimeSpan.FromDays(sessions) : null);
     }
 }
 
@@ -133,6 +144,9 @@ public sealed record AgentsProjection
 
     /// <summary>The tenant's MCP servers (T8.3); null to leave the tenant's list as it is.</summary>
     public IReadOnlyList<AgentMcpServer>? McpServers { get; init; }
+
+    /// <summary>How long runs and sessions are kept (T11.6); null to leave the tenant's as it is.</summary>
+    public AgentRetention? Retention { get; init; }
 }
 
 /// <summary>Projects a workspace's settings into the components (L06, section 5), target by target, and creates them in the first place (L06,
@@ -140,7 +154,7 @@ public sealed record AgentsProjection
 /// field Studio does not project; the tenant's approval policy, replaced; and Prism AI Workflow's gate overrides, which have nothing to carry until
 /// flows are live (T7). Each read of what is desired is in its own transaction of Studio's tables.</summary>
 public sealed class SettingsProjector(IAgentPlane agents, IModelPlane models, PostgreSqlPolicyStore policies, IEnumerable<ISandboxCeilingReader>? sandboxes = null,
-    IEnumerable<IMcpServerProjectionReader>? mcpServers = null)
+    IEnumerable<IMcpServerProjectionReader>? mcpServers = null, Retention.RetentionStore? retention = null)
     : IProvisioningApplier
 {
     private readonly ComponentProvisioningApplier _creation = new(agents, models);
@@ -156,7 +170,10 @@ public sealed class SettingsProjector(IAgentPlane agents, IModelPlane models, Po
                     await agents.EnsureTenantAsync(by, ct);
                     var ceiling = sandboxes?.FirstOrDefault() is { } reader ? await reader.ReadAsync(workspace, ct) : null;
                     var servers = mcpServers?.FirstOrDefault() is { } mcp ? await mcp.ReadAsync(workspace, ct) : null;
-                    var desired = Desired.Agents(await policies.GetEffectiveAsync(workspace, ct), ceiling, servers);
+                    var desired = Desired.Agents(await policies.GetEffectiveAsync(workspace, ct), ceiling, servers) with
+                    {
+                        Retention = retention is null ? null : Desired.Retention(await retention.GetAsync(workspace, ct)),
+                    };
                     var edited = await SettingsEdit.EditAsync(
                         async c => (Versioned<AgentTenantSettings>?)await agents.GetTenantSettingsAsync(by, c),
                         async (settings, version, c) => await agents.UpdateTenantSettingsAsync(by, settings, version, c),

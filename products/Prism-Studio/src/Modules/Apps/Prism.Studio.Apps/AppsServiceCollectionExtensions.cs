@@ -60,6 +60,11 @@ public static class AppsServiceCollectionExtensions
         services.TryAddSingleton<OpenAi.OpenAiRoutes>();
         services.AddEndpointModule<OpenAi.OpenAiEndpoints>();
 
+        // The Apps module's parts of the retention and of a person's requests (T11.6).
+        services.TryAddSingleton<Stores.PostgreSqlAttachmentStore>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Workspaces.IRetentionParticipant, Chat.AppsRetention>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Workspaces.IPrivacyParticipant, Chat.AppsPrivacy>());
+
         // The runs the inbox's items wait in (T11.2).
         services.TryAddSingleton<IInboxRuns, Stores.PostgreSqlInboxRuns>();
 

@@ -189,6 +189,28 @@ public sealed class PostgreSqlAttachmentStore(StudioDataSource source) : IAttach
         return deleted;
     }
 
+    /// <summary>Deletes the attachments uploaded before a time (T11.6), and the blobs no one else counts.</summary>
+    public async ValueTask<int> DeleteOlderAsync(WorkspaceId workspace, DateTimeOffset before, CancellationToken ct)
+    {
+        await using var tx = await source.BeginForAsync(workspace, ct);
+        var deleted = await DeleteAsync(tx, workspace, "created_at < @before", c => c.Parameters.AddWithValue("before", before), ct);
+        await tx.CommitAsync(ct);
+        return deleted;
+    }
+
+    /// <summary>Deletes a person's or a visitor's attachments (T11.6), and the blobs no one else counts.</summary>
+    public async ValueTask<int> DeleteForPartyAsync(WorkspaceId workspace, Guid? user, string? visitor, CancellationToken ct)
+    {
+        await using var tx = await source.BeginForAsync(workspace, ct);
+        var deleted = await DeleteAsync(tx, workspace, "(user_id = @u OR visitor_id = @v)", c =>
+        {
+            c.Parameters.AddWithValue("u", (object?)user ?? DBNull.Value);
+            c.Parameters.AddWithValue("v", (object?)visitor ?? DBNull.Value);
+        }, ct);
+        await tx.CommitAsync(ct);
+        return deleted;
+    }
+
     /// <summary>Deletes the attachments of sessions inside a transaction, and the blobs no one else counts.</summary>
     internal static ValueTask<int> DeleteForSessionsAsync(StudioTransaction tx, WorkspaceId workspace, Guid[] sessions, CancellationToken ct) =>
         DeleteAsync(tx, workspace, "session_id = ANY(@sessions)", c => c.Parameters.AddWithValue("sessions", sessions), ct);

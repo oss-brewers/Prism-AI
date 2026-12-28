@@ -79,6 +79,19 @@ public static class WorkspacesServiceCollectionExtensions
         services.TryAddSingleton<PolicyPreview>();
         services.AddEndpointModule<PolicyEndpoints>();
 
+        // T11.6: the retention and a person's requests.
+        services.AddOptions<Retention.RetentionBounds>().BindConfiguration(Retention.RetentionBounds.Section);
+        services.TryAddSingleton<Retention.RetentionStore>();
+        services.TryAddSingleton<Retention.RetentionService>();
+        services.TryAddSingleton<Retention.PrivacyStore>();
+        services.TryAddSingleton<Retention.PrivacyService>();
+        services.AddEndpointModule<Retention.RetentionEndpoints>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Infrastructure.Operations.IOperationSource, Retention.PrivacyOperations>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IPrivacyParticipant, Retention.MembershipPrivacy>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IPrivacyParticipant, Retention.AgentsPrivacy>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService, Retention.RetentionWork>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService, Retention.PrivacyWorker>());
+
         // The projection of the policy into the components (T4.6): the wanted versions rise in the transaction of a change, the screens read
         // where each component stands, and a process without the planes asks the saga's job to apply.
         services.TryAddSingleton<ProjectionVersions>();

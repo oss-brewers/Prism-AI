@@ -27,6 +27,7 @@ public static class OperateServiceCollectionExtensions
         services.TryAddSingleton<NotificationService>();
         services.AddEndpointModule<NotificationEndpoints>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService, InboxMailWorker>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Workspaces.IPrivacyParticipant, InboxPrivacy>());
         services.TryAddSingleton<AuditExportStore>();
         services.TryAddSingleton<AuditTrailService>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IOperationSource, AuditExportOperations>());

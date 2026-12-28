@@ -18,6 +18,7 @@ public static class PublishingServiceCollectionExtensions
         services.TryAddScoped<SecondApproval>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPendingChanges, SecondApproval>());
         services.AddEndpointModule<PublishEndpoints>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Workspaces.IRetentionParticipant, Publication.VersionRetention>());
         return services;
     }
 }

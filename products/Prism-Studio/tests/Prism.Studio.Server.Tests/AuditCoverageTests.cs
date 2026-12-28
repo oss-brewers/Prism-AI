@@ -79,6 +79,9 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         ["POST /api/v1/hooks/channels/{channel:guid}"] = (null, "a platform's message, verified by its platform; the run it starts is recorded by Prism-Agents or Prism AI Workflow with each of its steps"),
         [$"POST {Ws}/inbox/{{id}}/decision"] = (null, "Prism-Agents records approval.decide with the decider"),
         [$"POST {Ws}/inbox/{{id}}/answer"] = (null, "Prism-Agents records the answer with the person who gave it"),
+        // The retention and a person's requests (T11.6).
+        [$"PUT {Ws}/retention"] = ("studio.retention.changed", null),
+        [$"POST {Ws}/privacy/requests"] = ("studio.privacy.requested", null),
         // A person's own notifications of the inbox (T11.2).
         [$"POST {Ws}/notifications:read"] = (null, "a person marks their own notifications seen, which changes nothing anyone else sees"),
         [$"PUT {Ws}/notifications/settings"] = (null, "a person's own choice of whether the inbox emails them"),

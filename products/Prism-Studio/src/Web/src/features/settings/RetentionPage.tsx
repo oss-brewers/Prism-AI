@@ -12,6 +12,12 @@ import { ErrorState, SkeletonBlock } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
 
 const useStyles = makeStyles({ card: { display: 'grid', gap: tokens.spacingVerticalM, maxWidth: '480px' } });
+/** The served retention's days as numbers: the description lets a number arrive as a string. */
+function days(served: Partial<Record<keyof Retention, number | string | null>>): Retention {
+  const at = (f: keyof Retention) => (served[f] === null || served[f] === undefined ? null : Number(served[f]));
+  return { runsDays: at('runsDays'), sessionsDays: at('sessionsDays'), transcriptsDays: at('transcriptsDays') };
+}
+
 const fields = ['runsDays', 'sessionsDays', 'transcriptsDays'] as const;
 
 export default function RetentionPage() {
@@ -22,10 +28,10 @@ export default function RetentionPage() {
   const workspace = useRequiredWorkspace();
   const ws = workspace.slug;
   const canChange = atLeast(workspace.role, 'admin');
-  const retention = useQuery({ queryKey: key(ws, 'policy', 'retention'), queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/retention', { signal, params: { path: { workspace: ws } } })).data! });
+  const retention = useQuery({ queryKey: key(ws, 'policy', 'retention'), queryFn: async ({ signal }) => days((await api.GET('/api/v1/workspaces/{workspace}/retention', { signal, params: { path: { workspace: ws } } })).data!) });
   const [draft, setDraft] = useState<Retention | null>(null);
   const save = useMutation({
-    mutationFn: async (value: Retention) => (await api.PUT('/api/v1/workspaces/{workspace}/retention', { params: { path: { workspace: ws } }, body: value })).data!,
+    mutationFn: async (value: Retention) => days((await api.PUT('/api/v1/workspaces/{workspace}/retention', { params: { path: { workspace: ws } }, body: value })).data!),
     onSuccess: (saved) => { client.setQueryData(key(ws, 'policy', 'retention'), saved); setDraft(null); notify.success(t('settings.retentionPage.saved')); },
   });
   if (retention.error) return <ErrorState error={retention.error} onRetry={() => void retention.refetch()} />;

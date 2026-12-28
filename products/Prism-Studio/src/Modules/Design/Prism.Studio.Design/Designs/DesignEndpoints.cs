@@ -154,6 +154,7 @@ public static class DesignServiceCollectionExtensions
         services.TryAddSingleton<IDesignVersions, DesignVersionEntries>();
         services.TryAddSingleton<DraftEvents>();
         services.AddEndpointModule<DesignEndpoints>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Workspaces.IRetentionParticipant, DesignRetention>());
         return services;
     }
 }

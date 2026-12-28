@@ -1283,6 +1283,15 @@ for (const served of servedByT9_6) {
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
+// T11.6 serves the retention; the mock keeps answering it in mock mode, from its seeded row.
+const servedByT11_6 = ['GET /api/v1/workspaces/{workspace}/retention', 'PUT /api/v1/workspaces/{workspace}/retention'] as const;
+for (const served of servedByT11_6) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy: 'T11.6' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
 // T11.2 serves the inbox's stream; the mock keeps answering it in mock mode with an open stream that sends nothing.
 const servedByT11_2 = ['GET /api/v1/workspaces/{workspace}/inbox/events'] as const;
 for (const served of servedByT11_2) {
