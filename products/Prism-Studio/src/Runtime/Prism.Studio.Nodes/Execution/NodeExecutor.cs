@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Prism.Studio.Canvas;
 using Prism.Studio.Canvas.References;
 using Prism.Studio.Nodes;
+using Prism.Studio.Telemetry;
 
 namespace Prism.Studio.Nodes.Execution;
 
@@ -491,6 +492,11 @@ public abstract class NodeExecutor : Executor<NodeActivation>, IResettableExecut
         ArgumentNullException.ThrowIfNull(context);
         var started = _timeProvider.GetTimestamp();
         var step = message.Step + 1;
+
+        // studio.node.execute (L11, section 5): the node id, its type, its step and the port it was reached on, inside the superstep's span.
+        using var span = StudioTelemetry.Start(StudioTelemetry.Runtime, "studio.node.execute");
+        span?.SetTag("prism.studio.node.id", NodeId).SetTag("prism.studio.node.executor", GetType().Name).SetTag("prism.studio.node.step", step)
+            .SetTag("prism.studio.node.port", message.Port);
         if (!await CountStartAsync(context, cancellationToken).ConfigureAwait(false))
         {
             await FailAsync(context, new RunLimitExceededException(RunLimits.StepLimitCode, $"The run started its {Limits.MaximumSteps} nodes, its step limit, before the node '{NodeId}'."), cancellationToken).ConfigureAwait(false);

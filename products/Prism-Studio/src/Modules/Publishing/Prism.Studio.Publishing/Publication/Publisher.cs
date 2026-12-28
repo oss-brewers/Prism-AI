@@ -17,6 +17,7 @@ using Prism.Studio.Planes;
 using Prism.Studio.Plans;
 using Prism.Studio.Publishing.Resolution;
 using Prism.Studio.Stores.PostgreSql;
+using Prism.Studio.Telemetry;
 using Prism.Studio.Workspaces;
 
 namespace Prism.Studio.Publishing.Publication;
@@ -142,7 +143,28 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
     internal Func<string, ValueTask>? Fault { get; set; }
 
     /// <summary>Publishes. A refusal carries its code: draft changed, invalid, unresolved, conflict, or the artefact collision of a defect.</summary>
-    public async Task<Result<PublicationView>> PublishAsync(string solution, string design, PublishBody? body, string? idempotencyKey, CancellationToken ct)
+    public Task<Result<PublicationView>> PublishAsync(string solution, string design, PublishBody? body, string? idempotencyKey, CancellationToken ct) =>
+        MeasuredAsync("publish", design, () => PublishStepsAsync(solution, design, body, idempotencyKey, ct), view => [view]);
+
+    // studio.publish (L11, section 5) and prism.studio.publications and publication.duration (design 09, section 4): the design, the mode, the
+    // artefacts written and the outcome, a refusal by its code.
+    private async Task<Result<T>> MeasuredAsync<T>(string mode, string? design, Func<Task<Result<T>>> work, Func<T, IReadOnlyList<PublicationView>> views)
+    {
+        using var span = StudioTelemetry.Start(StudioTelemetry.Publishing, "studio.publish");
+        span?.SetTag(StudioTelemetry.DesignAttribute, design).SetTag("prism.studio.mode", mode);
+        var began = time.GetTimestamp();
+        var result = await work();
+        var published = result.IsSuccess ? views(result.Value!) : [];
+        var outcome = result.IsSuccess ? StudioInstruments.Ok : result.Error!.Code;
+        var kind = published.Count == 0 ? "none" : string.Join(",", published.Select(v => v.Entry.Kind).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+        span?.SetTag(StudioInstruments.KindAttribute, kind).SetTag("prism.studio.artefacts", published.Sum(v => v.Artefacts.Count)).SetTag(StudioInstruments.OutcomeAttribute, outcome);
+        StudioInstruments.Publications.Add(Math.Max(1, published.Count), new KeyValuePair<string, object?>(StudioInstruments.KindAttribute, kind),
+            new KeyValuePair<string, object?>(StudioInstruments.OutcomeAttribute, outcome));
+        StudioInstruments.PublicationDuration.Record(time.GetElapsedTime(began).TotalSeconds, new KeyValuePair<string, object?>(StudioInstruments.OutcomeAttribute, outcome));
+        return result;
+    }
+
+    private async Task<Result<PublicationView>> PublishStepsAsync(string solution, string design, PublishBody? body, string? idempotencyKey, CancellationToken ct)
     {
         if (body?.DraftHash is not { Length: > 0 } draftHash)
         {
@@ -215,7 +237,10 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
 
     /// <summary>Publishes several designs of a solution together (L04, section 7.1): ordered so that a design comes after those it names, each
     /// resolving an earlier one to the version this release is about to give it, then one transaction for all. If any fails, nothing is written.</summary>
-    public async Task<Result<ReleaseView>> ReleaseAsync(string solution, ReleaseBody? body, CancellationToken ct)
+    public Task<Result<ReleaseView>> ReleaseAsync(string solution, ReleaseBody? body, CancellationToken ct) =>
+        MeasuredAsync("release", null, () => ReleaseStepsAsync(solution, body, ct), release => release.Publications);
+
+    private async Task<Result<ReleaseView>> ReleaseStepsAsync(string solution, ReleaseBody? body, CancellationToken ct)
     {
         if (body?.Designs is not { Count: > 0 } items || items.Any(i => i.Design is not { Length: > 0 } || i.DraftHash is not { Length: > 0 }))
         {

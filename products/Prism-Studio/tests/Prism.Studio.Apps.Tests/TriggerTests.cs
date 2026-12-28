@@ -187,6 +187,33 @@ public sealed class ScheduleDispatchTests(PostgreSqlFixture postgres)
         (started - due).Should().BeLessThan(TimeSpan.FromSeconds(60));
     }
 
+    [Fact]
+    public async Task The_dispatch_records_the_age_of_the_oldest_due_schedule_as_the_schedulers_lag__and_nought_when_none_is_due()
+    {
+        await using var rig = await RunnerRig.CreateAsync(postgres);
+        var app = await Triggered.ScheduleAppAsync(rig);
+        await Triggered.ScheduleAsync(rig, app, "* * * * *", DateTimeOffset.UtcNow.AddSeconds(-30));
+        var lags = new System.Collections.Concurrent.ConcurrentQueue<double>();
+        using var meter = new System.Diagnostics.Metrics.MeterListener
+        {
+            InstrumentPublished = (instrument, listener) =>
+            {
+                if (instrument.Name == "prism.studio.scheduler.lag")
+                {
+                    listener.EnableMeasurementEvents(instrument);
+                }
+            },
+        };
+        meter.SetMeasurementEventCallback<double>((_, value, _, _) => lags.Enqueue(value));
+        meter.Start();
+
+        await Dispatcher(rig).RunOnceAsync(Ct);
+        await Dispatcher(rig).RunOnceAsync(Ct);
+
+        lags.Should().Contain(lag => lag >= 25 && lag < 120, "the schedule was due half a minute ago");
+        lags.Should().Contain(0d, "after the dispatch nothing is due");
+    }
+
     [Theory]
     [InlineData("skip", 0)]
     [InlineData("run_once", 1)]

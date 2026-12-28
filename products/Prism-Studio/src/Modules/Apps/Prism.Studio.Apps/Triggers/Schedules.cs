@@ -11,6 +11,7 @@ using Prism.Studio.Infrastructure.Jobs;
 using Prism.Studio.Infrastructure.Messaging;
 using Prism.Studio.Infrastructure.Tenancy;
 using Prism.Studio.Stores.PostgreSql;
+using Prism.Studio.Telemetry;
 using Prism.Studio.Workspaces;
 
 namespace Prism.Studio.Apps.Triggers;
@@ -437,6 +438,9 @@ public sealed partial class ScheduleDispatcher(StudioDataSource source, SystemSc
                         reader.GetString(6)));
                 }
             }
+
+            // prism.studio.scheduler.lag (design 09, section 4): the age of the oldest due schedule, nought when none is due.
+            StudioInstruments.SchedulerLag.Record(due.Count == 0 ? 0 : Math.Max(0, (now - due[0].Due).TotalSeconds));
 
             foreach (var s in due)
             {

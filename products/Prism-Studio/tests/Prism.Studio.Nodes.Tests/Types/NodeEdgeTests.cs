@@ -12,6 +12,28 @@ namespace Prism.Studio.Nodes.Tests;
 public sealed class NodeEdgeTests
 {
     [Fact]
+    public async Task Each_node_a_run_executes_has_a_span_with_its_id_its_executor_its_step_and_the_port_it_was_reached_on()
+    {
+        var spans = new System.Collections.Concurrent.ConcurrentQueue<System.Diagnostics.Activity>();
+        using var listener = new System.Diagnostics.ActivityListener
+        {
+            ShouldListenTo = source => source.Name == "Prism.Studio.Runtime",
+            Sample = (ref System.Diagnostics.ActivityCreationOptions<System.Diagnostics.ActivityContext> _) => System.Diagnostics.ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = span => spans.Enqueue(span),
+        };
+        System.Diagnostics.ActivitySource.AddActivityListener(listener);
+        var canvas = Flow([Begin(new { }), Node("say", "message", new { text = "Hello." })], [Edge("begin", "say")]);
+
+        await RunAsync(canvas, new AgentRunInput());
+
+        var say = spans.Where(s => s.OperationName == "studio.node.execute" && (string?)s.GetTagItem("prism.studio.node.id") == "say").Should().ContainSingle().Subject;
+        ((int)say.GetTagItem("prism.studio.node.step")!).Should().BeGreaterThan(0);
+        say.GetTagItem("prism.studio.node.executor").Should().NotBeNull();
+        say.GetTagItem("prism.studio.node.port").Should().Be(CanvasEdge.DefaultPort);
+        spans.Should().Contain(s => s.OperationName == "studio.node.execute" && (string?)s.GetTagItem("prism.studio.node.id") == "begin");
+    }
+
+    [Fact]
     public async Task Begin_without_a_mode_is_conversational__a_message_of_a_number_is_its_text__and_a_file_without_a_type_or_length_is_handed_over()
     {
         var canvas = Flow(
