@@ -2,7 +2,8 @@
 
 The milestone *Release* (T12, [13-phase-t12-release.md](../13-phase-t12-release.md)): each release criterion of the requirements, section 12, with
 its evidence, and for each criterion not yet met what it waits for and who. Written on 2026-12-29 by T12.7 on the branch
-`prism-studio/implementation`. Version 1.0.0 is tagged by the owner, once `./build.ps1 release-check` reports no gap; nothing here tags it.
+`prism-studio/implementation`. The plan had version 1.0.0 tagged once `./build.ps1 release-check` reports no gap; on 2026-12-29 the owner chose
+instead to tag the suite at the commit where every step passes and the remaining gaps are the owner's or people's (*The tag* below).
 
 ## How the release is checked
 
@@ -28,7 +29,7 @@ its evidence, and for each criterion not yet met what it waits for and who. Writ
 
 | Criterion | What it asks | Evidence | State | Waits for |
 |---|---|---|---|---|
-| 1 | Every Must requirement is met and traced to a test | The matrix, [14-traceability-matrix.md](../14-traceability-matrix.md): every requirement has a work package and its tests, none uncovered (`tools/prism-studio-plan.py --check`). STATUS: all 96 work packages done, the milestone *A solution with one* reached (a596671e); the requirement suites of T12.5 ([t12.5-requirement-suites.md](t12.5-requirement-suites.md)) | Not met | The open items of STATUS that wait on the owner or on people (the timed studies, 0BSD, a workspace's second factor and the foreign keys to users, the release's evidence, the rehearsal) and the release subset the owner chose on 2026-12-29, being built; the components' releases (STU-PLT-6, the components' packages) |
+| 1 | Every Must requirement is met and traced to a test | The matrix, [14-traceability-matrix.md](../14-traceability-matrix.md): every requirement has a work package and its tests, none uncovered (`tools/prism-studio-plan.py --check`). STATUS: all 96 work packages done, the milestone *A solution with one* reached (a596671e); the requirement suites of T12.5 ([t12.5-requirement-suites.md](t12.5-requirement-suites.md)) | Not met | The open items of STATUS that wait on the owner or on people (the timed studies, 0BSD, a workspace's second factor and the foreign keys to users, the release's evidence, the rehearsal) and the release subset the owner chose on 2026-12-29, built (64333f6e); the components' releases (STU-PLT-6, the components' packages) |
 | 2 | The six templates of STU-SOL-2 built in Studio, published and run end to end, the first two with Prism-RAG absent | `GalleryTests` (6: each template created in an empty workspace, published without a finding and run to an answer with a scripted model, the four with a context layer against Prism-RAG's own hosts) and `GalleryWithoutContextTests` (two templates listed and four not, on a host without the context plane), T12.2, aacaa142; the gallery's end-to-end tier of design 09, section 5.1 | Met | — |
 | 3 | The Minimal profile starts from published assets, and STU-UX-1 and STU-UX-2 are met on it | `MinimalProfileTests` (3, T12.4, 1abea82b: the profile's Compose file from nothing to ready with the images built by `./build.ps1 images`, a restart, a backup and restore); the scripted journeys `FirstAgentJourney` (about 21 s against 10 minutes) and `KnowledgeAssistantJourney` (about 23 s against 15 minutes), T13.13; the protocol of the studies, [t12.5-timed-studies.md](t12.5-timed-studies.md) | Not met | The owner: publishing the images to `ghcr.io/oss-brewers` (the registry's credentials) so that the profile starts from published assets; the two timed studies with five people each who have not seen the product, and who runs them (STATUS, section 6) |
 | 4 | The suite's isolation suite passes on `prism_studio`, and the security requirements on a deployment with two workspaces | `IsolationSuite` (82 tables, 66 with forced row-level security; 214 routes, 856 calls across two workspaces), `SecretLeakSuite`, `PlaneIdentitySuite` and `PlaneIdentityTests`, `EmbedIsolationTests`, `WebhookSecurityTests`, `HostileContentSuite`, `SignInThrottleTests` (T12.5, 93e1f3bd) | Partly met | STU-SEC-7: a workspace cannot require a second factor, since the policy has no such setting (STATUS, section 6: the owner's decision, then a package to build it); STU-SEC-6 in the browser against the host itself (`ContentPolicyJourney` with `STUDIO_E2E_HOST`) after the style nonce (4b0eb251): passed against the Minimal profile with the nonce |
@@ -69,7 +70,6 @@ its evidence, and for each criterion not yet met what it waits for and who. Writ
 |---|---|---|
 | The components' packages from their releases, and the whole pipeline run once more against them | Releases of Prism Gateway, Prism AI Workflow and Prism-Agents; then `PrismComponentsSource` set to `released` (and a version corrected in `Directory.Build.props` if a release carries another), `./build.ps1 restore` and every step | The components' owners; then Studio |
 | STU-PERF-2 to STU-PERF-5 on the reference environment, STU-PERF-4 above all (246 to 780 ms against 50 ms on a laptop) | The reference environment | The owner provides it; Studio runs `test-load` with `PRISM_STUDIO_REFERENCE_ENV=1` |
-| ChaosSuite for an hour | A run of `test-deployment` with `PRISM_STUDIO_CHAOS_MINUTES=60` at the release candidate | Studio (an hour of a machine) |
 | The OverheadBenchmark's ratio rule (6.58 against 6.53 once) | A decision whether the rule's margin stays, from runs on the reference environment | Studio with the owner |
 | Plane concurrency for the scale profile | A run of the scale profile on a cluster (it was rendered only, T12.4) | The owner provides a cluster |
 | The timed studies STU-UX-1 and STU-UX-2, five people each, and the screen-reader audit of STU-UX-3 | People who have not seen the product; who runs them | The owner |
@@ -80,7 +80,6 @@ its evidence, and for each criterion not yet met what it waits for and who. Writ
 | The copy-edit of the documents beyond the configuration reference, and every code worded for a second server language | A pass over `docs/` and the problem texts | Studio; the owner checks the moved-code record and the Prism-RAG notes |
 | The mutation gate (70 % for Canvas and Runtime) | The `mutation` target, which has not arrived (STATUS, section 5: it arrives with the first package that needs it to gate) | Studio, or the owner's decision to leave the gate out of 1.0 |
 | The suite's documents | The owner's reading of the proposals | The owner |
-| The tag `v1.0.0` (or the suite's form of it) | `release-check` without a gap | The owner |
 
 ## The rehearsal: installing from the documents alone
 
@@ -138,3 +137,32 @@ plan's rule for this package runs no hour-long suite and no full tier): **146 ga
 
 None of the kinds Matrix (the plan is consistent and no requirement is uncovered), Prerelease, Version, Api or Tree: the versions are 1.0.0, every
 packed library has its baseline, `openapi/v1.0.0.json` is there and the tree was clean.
+
+## The full run of 2026-12-29 and the tag
+
+`release-check` ran in full (no `-Quick`, `PRISM_STUDIO_CHAOS_MINUTES=60`) at 64333f6e, after the release subset was built: **37 gaps**.
+
+| Kind | Gaps | What they are |
+|---|---|---|
+| Step | 7 | `verify` (formatting), `test-component` and `test-without-context` (an app route that answered 404 where a context plane was absent), `test-runtime` (a durability test's attempts against upstream lag), `test-e2e` (a span of the workspace saga without its tenant), `test-security` (an embed of another kind answering 409, not 404); `mutation`, a target that has not arrived |
+| Evidence | 4 | STU-PERF-2 to STU-PERF-5 not from the reference environment |
+| Record | 14 | As on 9a519f5e: the requirement rows not *Met*, and criteria 1, 3, 4 and 6 |
+| Status | 1 | The milestone *Release* not reached |
+| Deviation | 1 | T0.2 (billing) |
+| OpenItem | 6 | The items that wait on the owner or on people: the timed studies, 0BSD, the T4.2 and T4.3 rows, the release's evidence, the copy-edit and the rehearsal |
+| Components | 1 | The components' packages from the local feeds |
+| Signing | 2 | No certificate for the packages and no key for the images |
+| Tree | 1 | The owner's uncommitted documents in the working tree |
+
+Every other step passed in that run, ChaosSuite for 60 minutes among them. 46744aa9 corrected the six failing steps; the steps run again there
+passed but two, each a race: the Minimal profile's database reported healthy during the Postgres image's first start, and a channel test timed
+real waits finer than the Windows timer (d3d8df6f). Prism-RAG's ontology roll-out and its 1.0.0 versions were merged after (65bb1967, the
+owner's decision that the roll-out is in 1.0.0), and at 65bb1967 `verify`, `build-tests`, `arch`, `openapi-check`, `web-lint`, `test-web`,
+`web-build`, the unit, contract, component, end-to-end, security, browser and deployment tiers (ChaosSuite for 60 minutes) and
+`test-without-context` passed against Prism-RAG's images built there. Prism-RAG's own healthchecks took the same correction in 378ea7eb, which
+changes no image and nothing Studio builds from.
+
+The tag `v1.0.0`, annotated and local, is on 378ea7eb for the whole suite (the owner's decisions of 2026-12-29: one tag for the five products,
+on the release commit). The gaps that remain are those of *What waits, and for whom*; the milestone *Release* stays open in STATUS until each is done or accepted by
+the owner.
+
