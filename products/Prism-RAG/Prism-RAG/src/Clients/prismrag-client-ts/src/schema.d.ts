@@ -3752,6 +3752,13 @@ export interface components {
             /** @description The built-in metadata filled without a model: `file_name`, `update_time`. */
             builtInMetadata?: null | string[];
             autoTags?: null | components["schemas"]["AutoTagSettings"];
+            /** @description The RAG profile last applied to it, as applied (design 04, section 12); none when no profile was applied. */
+            profile?: null | string;
+            /**
+             * @description Its retrieval template: the one a retrieval or an answer over it takes when the request names neither a template nor a
+             *     strategy (design 07, section 4.6), set by applying a profile or by an update; none for the request's own settings.
+             */
+            retrievalTemplate?: null | string;
         };
         /** @description A dataset's counts (FR-DS-008). */
         DatasetStats: {

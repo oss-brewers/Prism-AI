@@ -21923,6 +21923,20 @@
                 "$ref": "#/components/schemas/AutoTagSettings"
               }
             ]
+          },
+          "profile": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The RAG profile last applied to it, as applied (design 04, section 12); none when no profile was applied."
+          },
+          "retrievalTemplate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its retrieval template: the one a retrieval or an answer over it takes when the request names neither a template nor a\nstrategy (design 07, section 4.6), set by applying a profile or by an update; none for the request\u0027s own settings."
           }
         },
         "additionalProperties": false,

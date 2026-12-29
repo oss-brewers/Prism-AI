@@ -22,7 +22,8 @@ namespace PrismRag.Retrieval.Answers;
 /// <param name="citations">The citation service.</param>
 /// <param name="counters">Token counters, when the host has them; an estimate otherwise.</param>
 /// <param name="templates">The template store, for a retrieval template's answer settings (C5.2).</param>
-internal sealed partial class AnswerService(IRetrievalService retrieval, IModelResolver models, ICitationService citations, ITokenCounterProvider? counters = null, ITemplateResolver? templates = null) : IAnswerService
+/// <param name="catalog">The datasets, for the retrieval template they share when a request names none (design 07, section 4.6).</param>
+internal sealed partial class AnswerService(IRetrievalService retrieval, IModelResolver models, ICitationService citations, ITokenCounterProvider? counters = null, ITemplateResolver? templates = null, PrismRag.Knowledge.Contracts.IDatasetCatalog? catalog = null) : IAnswerService
 {
     /// <summary>The instruction that tells the model how to use and cite the sources (the platform's, unchanged).</summary>
     public static string CitationInstruction { get; } = Resource("citation-instruction.en.txt");
@@ -47,6 +48,9 @@ internal sealed partial class AnswerService(IRetrievalService retrieval, IModelR
     {
         ArgumentNullException.ThrowIfNull(request);
         long sequence = 0;
+
+        // The datasets' retrieval template, when the request names none (a profile applied records it), shapes the answer too.
+        request = request with { Retrieval = await Pipeline.DatasetRetrievalTemplate.WithDefaultAsync(request.Retrieval, catalog, cancellationToken).ConfigureAwait(false) };
         var resolvedSettings = await SettingsAsync(request, cancellationToken).ConfigureAwait(false);
         if (resolvedSettings.IsFailure)
         {

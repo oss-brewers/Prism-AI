@@ -23,5 +23,5 @@ retrieval: builtin/corrective@1
 bindings:
   chatModel: ['retrieval:/answer/model']
   topK: ['retrieval:/settings/topN']
-  graderModel: ['retrieval:/corrective/graderModel']
+  graderModel: ['retrieval:/corrective/grader']
   maxRounds: ['retrieval:/corrective/maxRounds']

@@ -37,6 +37,22 @@ namespace PrismRag.Client.Generated.Models
 #else
         public List<global::PrismRag.Client.Generated.Models.MetadataFieldDefinition> MetadataFields { get; set; }
 #endif
+        /// <summary>The RAG profile last applied to it, as applied (design 04, section 12); none when no profile was applied.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Profile { get; set; }
+#nullable restore
+#else
+        public string Profile { get; set; }
+#endif
+        /// <summary>Its retrieval template: the one a retrieval or an answer over it takes when the request names neither a template nor astrategy (design 07, section 4.6), set by applying a profile or by an update; none for the request&apos;s own settings.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? RetrievalTemplate { get; set; }
+#nullable restore
+#else
+        public string RetrievalTemplate { get; set; }
+#endif
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
         /// </summary>
@@ -58,6 +74,8 @@ namespace PrismRag.Client.Generated.Models
                 { "autoTags", n => { AutoTags = n.GetObjectValue<global::PrismRag.Client.Generated.Models.AutoTagSettings>(global::PrismRag.Client.Generated.Models.AutoTagSettings.CreateFromDiscriminatorValue); } },
                 { "builtInMetadata", n => { BuiltInMetadata = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "metadataFields", n => { MetadataFields = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.MetadataFieldDefinition>(global::PrismRag.Client.Generated.Models.MetadataFieldDefinition.CreateFromDiscriminatorValue)?.AsList(); } },
+                { "profile", n => { Profile = n.GetStringValue(); } },
+                { "retrievalTemplate", n => { RetrievalTemplate = n.GetStringValue(); } },
             };
         }
         /// <summary>
@@ -70,6 +88,8 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.AutoTagSettings>("autoTags", AutoTags);
             writer.WriteCollectionOfPrimitiveValues<string>("builtInMetadata", BuiltInMetadata);
             writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.MetadataFieldDefinition>("metadataFields", MetadataFields);
+            writer.WriteStringValue("profile", Profile);
+            writer.WriteStringValue("retrievalTemplate", RetrievalTemplate);
         }
     }
 }

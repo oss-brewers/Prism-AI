@@ -70,7 +70,7 @@ The response says which strategy answered (`strategy`), whether it finished (`co
 
 ## The built-in retrieval templates
 
-Seven retrieval templates ship with every deployment, one for each built-in profile. A request names one with its version (`"template": "builtin/graph@1"`); a built-in reference without a version is not found. Each turns citation markers on.
+Seven retrieval templates ship with every deployment, one for each built-in profile. A request names one with its version (`"template": "builtin/graph@1"`); a built-in reference without a version is not found. Each turns citation markers on. A request that names neither a template nor a strategy takes its datasets' retrieval template, which applying a profile records on a dataset ([what applying a profile sets up](templates-and-skills.md#what-applying-a-profile-sets-up)); without one, it runs `hybrid` with its own settings.
 
 | Template | Strategy | What it sets |
 |---|---|---|

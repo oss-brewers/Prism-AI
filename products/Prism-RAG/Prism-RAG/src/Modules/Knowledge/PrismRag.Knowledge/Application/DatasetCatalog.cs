@@ -36,6 +36,7 @@ internal sealed class DatasetCatalog(KnowledgeDbContext context, IKnowledgeAutho
             {
                 Owner = dataset.OwnerSubject,
                 Sharing = dataset.SharingScope,
+                RetrievalTemplate = dataset.Settings.RetrievalTemplate,
                 MetadataFields = MetadataFieldsOf(mode.Enrichment),
                 Template = mode.Template,
                 TagSource = mode.Enrichment?.AutoTags?.TagSource,
@@ -58,7 +59,7 @@ internal sealed class DatasetCatalog(KnowledgeDbContext context, IKnowledgeAutho
             .AsNoTracking()
             .OrderBy(dataset => dataset.SharingScope)
             .ThenBy(dataset => dataset.CreatedAt)
-            .Select(dataset => new SearchableDataset(dataset.Id, dataset.TenantId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority) { Owner = dataset.OwnerSubject, Sharing = dataset.SharingScope })
+            .Select(dataset => new SearchableDataset(dataset.Id, dataset.TenantId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority) { Owner = dataset.OwnerSubject, Sharing = dataset.SharingScope, RetrievalTemplate = dataset.Settings.RetrievalTemplate })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 

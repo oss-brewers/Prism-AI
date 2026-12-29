@@ -52,6 +52,11 @@ internal sealed class RetrievalService(
     {
         ArgumentNullException.ThrowIfNull(request);
         var current = workspace.Current ?? throw new InvalidOperationException("A retrieval runs in a workspace.");
+        if (given is null)
+        {
+            request = await DatasetRetrievalTemplate.WithDefaultAsync(request, catalog, cancellationToken).ConfigureAwait(false);
+        }
+
         var resolved = await ResolveAsync(request, given, cancellationToken).ConfigureAwait(false);
         if (resolved.IsFailure)
         {

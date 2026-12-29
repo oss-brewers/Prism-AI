@@ -242,7 +242,7 @@ entityTypes:
     description: A company that supplies goods or services under a contract
     aliases: [vendor, contractor]
     attributes:
-      - { name: registrationNumber, type: string, normalise: text.identifier@1 }
+      - { name: registrationNumber, type: string, normalise: text.normalise@1 }
   - name: Contract
     attributes:
       - { name: effectiveDate, type: date, normalise: dates.normalise@1 }
@@ -291,7 +291,7 @@ bindings:                       # where each parameter is written in the templat
 
 | Topic | Design |
 |---|---|
-| Applying | `POST /datasets/{id}:apply-profile` with the profile's reference and parameter values. The engine validates the values against `parameters`, and for each template whose bound values differ from the profile's own creates a tenant template that extends it, named `<dataset>-<kind>`. Then it pins the ingestion templates on the dataset and records the profile on the dataset. `dryRun` returns the plan without writing |
+| Applying | `POST /datasets/{id}:apply-profile` with the profile's reference and parameter values. The engine validates the values against `parameters`, and for each template whose bound values differ from the profile's own creates a tenant template that extends it, named `<profile>-<kind>-<hash>` (the hash of the template and its values, so the same values give the same template). The compilation is given the profile's ontology and extraction, and each ingestion template names the compilation in `stages.compile`, so a dataset compiles what its profile builds. Then it pins the ingestion templates on the dataset and records on the dataset the profile and its retrieval template, which a retrieval or an answer over the dataset takes when the request names neither a template nor a strategy. `dryRun` returns the plan without writing |
 | Extending | A tenant's profile extends a built-in one; it may replace any reference or any parameter's default |
 | Built-in | `builtin/naive`, `builtin/hybrid`, `builtin/graph`, `builtin/corrective`, `builtin/agentic`, `builtin/structured`, `builtin/wiki` |
 | Catalogue | `GET /catalog/profiles`: each profile with its parameters, its requirements and whether this deployment meets them (an agentic profile without `IAgenticRetriever` is listed as unavailable, with the reason) |

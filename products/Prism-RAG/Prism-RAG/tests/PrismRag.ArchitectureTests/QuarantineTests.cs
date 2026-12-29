@@ -21,7 +21,9 @@ public sealed partial class QuarantineTests
             found.AddRange(Reasons(File.ReadAllText(file), DotNetSkip()).Select(reason => (file, reason)));
         }
 
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(solution, "src", "Web"), "*.test.ts*", SearchOption.AllDirectories).Where(Source))
+        // The TypeScript tests: the client's (the web client left with the re-scope, C3.3).
+        var clients = Path.Combine(solution, "src", "Clients");
+        foreach (var file in (Directory.Exists(clients) ? Directory.EnumerateFiles(clients, "*.test.ts*", SearchOption.AllDirectories) : []).Where(Source))
         {
             found.AddRange(Reasons(File.ReadAllText(file), WebComment()).Select(reason => (file, reason)));
         }

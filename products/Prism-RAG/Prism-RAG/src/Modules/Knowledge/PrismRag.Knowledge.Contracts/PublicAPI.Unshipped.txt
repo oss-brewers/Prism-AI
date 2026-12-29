@@ -259,11 +259,15 @@ PrismRag.Knowledge.Contracts.DatasetSettings.AutoTags.get -> PrismRag.Knowledge.
 PrismRag.Knowledge.Contracts.DatasetSettings.AutoTags.init -> void
 PrismRag.Knowledge.Contracts.DatasetSettings.BuiltInMetadata.get -> System.Collections.Generic.IReadOnlyList<string!>?
 PrismRag.Knowledge.Contracts.DatasetSettings.BuiltInMetadata.init -> void
-PrismRag.Knowledge.Contracts.DatasetSettings.DatasetSettings(System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.MetadataFieldDefinition!>? MetadataFields = null, System.Collections.Generic.IReadOnlyList<string!>? BuiltInMetadata = null, PrismRag.Knowledge.Contracts.AutoTagSettings? AutoTags = null) -> void
-PrismRag.Knowledge.Contracts.DatasetSettings.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.MetadataFieldDefinition!>? MetadataFields, out System.Collections.Generic.IReadOnlyList<string!>? BuiltInMetadata, out PrismRag.Knowledge.Contracts.AutoTagSettings? AutoTags) -> void
+PrismRag.Knowledge.Contracts.DatasetSettings.DatasetSettings(System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.MetadataFieldDefinition!>? MetadataFields = null, System.Collections.Generic.IReadOnlyList<string!>? BuiltInMetadata = null, PrismRag.Knowledge.Contracts.AutoTagSettings? AutoTags = null, string? Profile = null, string? RetrievalTemplate = null) -> void
+PrismRag.Knowledge.Contracts.DatasetSettings.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.MetadataFieldDefinition!>? MetadataFields, out System.Collections.Generic.IReadOnlyList<string!>? BuiltInMetadata, out PrismRag.Knowledge.Contracts.AutoTagSettings? AutoTags, out string? Profile, out string? RetrievalTemplate) -> void
 PrismRag.Knowledge.Contracts.DatasetSettings.Equals(PrismRag.Knowledge.Contracts.DatasetSettings? other) -> bool
 PrismRag.Knowledge.Contracts.DatasetSettings.MetadataFields.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.MetadataFieldDefinition!>?
 PrismRag.Knowledge.Contracts.DatasetSettings.MetadataFields.init -> void
+PrismRag.Knowledge.Contracts.DatasetSettings.Profile.get -> string?
+PrismRag.Knowledge.Contracts.DatasetSettings.Profile.init -> void
+PrismRag.Knowledge.Contracts.DatasetSettings.RetrievalTemplate.get -> string?
+PrismRag.Knowledge.Contracts.DatasetSettings.RetrievalTemplate.init -> void
 PrismRag.Knowledge.Contracts.DatasetStats
 PrismRag.Knowledge.Contracts.DatasetStats.<Clone>$() -> PrismRag.Knowledge.Contracts.DatasetStats!
 PrismRag.Knowledge.Contracts.DatasetStats.Bytes.get -> long
@@ -1081,6 +1085,8 @@ PrismRag.Knowledge.Contracts.SearchableDataset.Name.get -> string!
 PrismRag.Knowledge.Contracts.SearchableDataset.Name.init -> void
 PrismRag.Knowledge.Contracts.SearchableDataset.Owner.get -> string?
 PrismRag.Knowledge.Contracts.SearchableDataset.Owner.init -> void
+PrismRag.Knowledge.Contracts.SearchableDataset.RetrievalTemplate.get -> string?
+PrismRag.Knowledge.Contracts.SearchableDataset.RetrievalTemplate.init -> void
 PrismRag.Knowledge.Contracts.SearchableDataset.Sharing.get -> PrismRag.SharedKernel.SharingScope
 PrismRag.Knowledge.Contracts.SearchableDataset.Sharing.init -> void
 PrismRag.Knowledge.Contracts.SearchableDataset.Priority.get -> int

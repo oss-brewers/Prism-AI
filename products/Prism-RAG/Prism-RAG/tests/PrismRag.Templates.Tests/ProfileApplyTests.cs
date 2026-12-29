@@ -82,6 +82,28 @@ public sealed class ProfileApplyTests(TemplatesHost fixture) : IClassFixture<Tem
     }
 
     [Fact]
+    public async Task The_graph_profile__wires_its_compilation_under_the_ontology_given__and_the_dataset_keeps_the_profile_and_its_retrieval_template()
+    {
+        var (owner, dataset) = await DatasetAsync();
+        using var _ = owner;
+
+        var (status, applied) = await Templates.SendAsync(owner, HttpMethod.Post, $"api/v1/datasets/{dataset}:apply-profile", new { profile = "builtin/graph", parameters = new { ontology = "builtin/legal@1" } });
+        var (_, shown) = await Templates.SendAsync(owner, HttpMethod.Get, $"api/v1/datasets/{dataset}");
+
+        status.Should().Be(HttpStatusCode.OK, applied.ToString());
+        var compilation = Created(applied).Single(template => template.GetProperty("kind").GetString() == "compilation").GetProperty("reference").GetString()!;
+        var ingestion = applied.GetProperty("ingestionPins").EnumerateArray().Select(pin => pin.GetString()!).Should().ContainSingle().Subject;
+        ingestion.Should().NotStartWith("builtin/", "the ingestion template is the profile's, made to name its compilation");
+        var (_, compiled) = await Templates.SendAsync(owner, HttpMethod.Get, $"api/v1/templates/compilation/{compilation[..compilation.IndexOf('@', StringComparison.Ordinal)]}/versions/1?source=true");
+        compiled.ToString().Should().Contain("\"ontology\":\"builtin/legal@", "the graph compiler builds under the ontology the parameter gives (published, a reference is pinned by its identity)");
+        var (_, ingesting) = await Templates.SendAsync(owner, HttpMethod.Get, $"api/v1/templates/ingestion/{ingestion[..ingestion.IndexOf('@', StringComparison.Ordinal)]}/versions/1?source=true");
+        ingesting.ToString().Should().Contain($"\"compile\":\"{compilation[..compilation.IndexOf('@', StringComparison.Ordinal)]}@", "an ingestion template compiles what it names in stages.compile");
+        var settings = shown.GetProperty("settings");
+        settings.GetProperty("profile").GetString().Should().StartWith("builtin/graph@");
+        settings.GetProperty("retrievalTemplate").GetString().Should().Be(applied.GetProperty("retrieval").GetString()).And.StartWith("builtin/graph@");
+    }
+
+    [Fact]
     public async Task The_catalogue__lists_the_built_in_profiles_with_their_forms__and_agentic_is_unavailable_without_a_retriever()
     {
         using var owner = fixture.NewTenant(out _);

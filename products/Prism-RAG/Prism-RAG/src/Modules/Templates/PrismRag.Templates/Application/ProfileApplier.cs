@@ -10,8 +10,10 @@ namespace PrismRag.Templates.Application;
 /// Applies a RAG profile to a dataset (L04, section 1.6; C5.10): the parameters are checked against the profile's schema and
 /// substituted; each template the profile names whose values the parameters change becomes a tenant template that extends
 /// it with those values, published (the same values give the same template, so applying twice publishes nothing new); the
-/// dataset's ingestion pins are set to the profile's ingestion templates. The answer names the retrieval template that
-/// answers and retrieval then name. A dry run says all this and writes nothing.
+/// compilation is given the profile's ontology and extraction, and each ingestion template names the compilation in
+/// stages.compile, so that a dataset compiles what its profile builds; the dataset's ingestion pins are set to the
+/// profile's ingestion templates, and the dataset records the profile and its retrieval template, which retrieval and
+/// answers over it take when a request names neither a template nor a strategy. A dry run says all this and writes nothing.
 /// </summary>
 internal sealed class ProfileApplier(ITemplateResolver resolver, TemplateService templates, IEnumerable<ITemplateDatasets> datasets, ResolvedTemplateCache cache)
 {
@@ -40,32 +42,89 @@ internal sealed class ProfileApplier(ITemplateResolver resolver, TemplateService
             return new ProfileApplyResponse(request.Profile!, request.DryRun, [], [], null, null, plan.Findings);
         }
 
+        // The templates are made in the order one names another: the extraction and the ontology the compilation names, the
+        // compilation each ingestion template names in stages.compile, and the retrieval template the dataset records.
         var used = new List<AppliedTemplate>();
-        foreach (var template in plan.Templates)
+        var references = new Dictionary<TemplateKind, List<string>>();
+        async Task<Result<string>> UseAsync(ProfileTemplatePlan template)
         {
+            string reference;
             if (!template.NeedsOverride)
             {
-                used.Add(new AppliedTemplate(template.Kind.ToWire(), template.Reference, false, template.Overrides));
-                continue;
+                reference = template.Reference;
+                used.Add(new AppliedTemplate(template.Kind.ToWire(), reference, false, template.Overrides));
             }
-
-            var name = NameOf(resolved.Value.Name, template);
-            if (request.DryRun)
+            else
             {
-                used.Add(new AppliedTemplate(template.Kind.ToWire(), name, true, template.Overrides));
-                continue;
+                var name = NameOf(resolved.Value.Name, template);
+                if (request.DryRun)
+                {
+                    reference = name;
+                    used.Add(new AppliedTemplate(template.Kind.ToWire(), name, true, template.Overrides));
+                }
+                else
+                {
+                    var published = await PublishAsync(name, template, cancellationToken).ConfigureAwait(false);
+                    if (published.IsFailure)
+                    {
+                        return published.Error;
+                    }
+
+                    reference = $"{name}@{published.Value.Version}";
+                    used.Add(new AppliedTemplate(template.Kind.ToWire(), reference, !published.Value.Unchanged, template.Overrides));
+                }
             }
 
-            var published = await PublishAsync(name, template, cancellationToken).ConfigureAwait(false);
-            if (published.IsFailure)
-            {
-                return published.Error;
-            }
-
-            used.Add(new AppliedTemplate(template.Kind.ToWire(), $"{name}@{published.Value.Version}", !published.Value.Unchanged, template.Overrides));
+            (references.TryGetValue(template.Kind, out var list) ? list : references[template.Kind] = []).Add(reference);
+            return reference;
         }
 
-        var ingestion = used.Where(template => template.Kind == TemplateKind.Ingestion.ToWire()).Select(template => template.Reference).ToList();
+        foreach (var template in plan.Templates.Where(template => template.Kind is TemplateKind.Ontology or TemplateKind.Extraction))
+        {
+            if ((await UseAsync(template).ConfigureAwait(false)) is { IsFailure: true } failed)
+            {
+                return failed.Error;
+            }
+        }
+
+        string? compilation = null;
+        if (plan.Templates.FirstOrDefault(template => template.Kind == TemplateKind.Compilation) is { } compiling)
+        {
+            var wired = await WiredAsync(compiling, references, cancellationToken).ConfigureAwait(false);
+            if (wired.IsFailure)
+            {
+                return wired.Error;
+            }
+
+            var made = await UseAsync(wired.Value).ConfigureAwait(false);
+            if (made.IsFailure)
+            {
+                return made.Error;
+            }
+
+            compilation = made.Value;
+        }
+
+        foreach (var template in plan.Templates.Where(template => template.Kind == TemplateKind.Retrieval))
+        {
+            if ((await UseAsync(template).ConfigureAwait(false)) is { IsFailure: true } failed)
+            {
+                return failed.Error;
+            }
+        }
+
+        // An ingestion template compiles what it names in stages.compile, so each is made to name the profile's compilation.
+        foreach (var template in plan.Ingestion)
+        {
+            var ingesting = compilation is null ? template : template with { Overrides = new Dictionary<string, JsonNode?>(template.Overrides, StringComparer.Ordinal) { ["/stages/compile"] = compilation } };
+            if ((await UseAsync(ingesting).ConfigureAwait(false)) is { IsFailure: true } failed)
+            {
+                return failed.Error;
+            }
+        }
+
+        var ingestion = references.GetValueOrDefault(TemplateKind.Ingestion) ?? [];
+        var retrieval = references.GetValueOrDefault(TemplateKind.Retrieval)?.FirstOrDefault();
         int? affected = null;
         if (!request.DryRun && ingestion.Count > 0)
         {
@@ -81,10 +140,76 @@ internal sealed class ProfileApplier(ITemplateResolver resolver, TemplateService
             }
 
             affected = pinned.Value;
+
+            // The dataset keeps the profile and its retrieval template, which retrieval and answers over it then take.
+            var recorded = await pins.RecordProfileAsync(dataset, $"{resolved.Value.Name}@{resolved.Value.Version}", retrieval, cancellationToken).ConfigureAwait(false);
+            if (recorded.IsFailure)
+            {
+                return recorded.Error;
+            }
         }
 
-        var retrieval = used.FirstOrDefault(template => template.Kind == TemplateKind.Retrieval.ToWire())?.Reference;
-        return new ProfileApplyResponse(resolved.Value.Name, request.DryRun, used, ingestion, affected, retrieval, []);
+        // Ordered as the profile names them: ingestion, ontology, extraction, compilation, retrieval.
+        IReadOnlyList<AppliedTemplate> listed = [.. used.OrderBy(template => Order(template.Kind))];
+        return new ProfileApplyResponse(resolved.Value.Name, request.DryRun, listed, ingestion, affected, retrieval, []);
+    }
+
+    private static int Order(string kind) => kind switch
+    {
+        "ingestion" => 0,
+        "ontology" => 1,
+        "extraction" => 2,
+        "compilation" => 3,
+        _ => 4,
+    };
+
+    /// <summary>
+    /// The compilation the profile names, with each compiler that takes an extraction or an ontology given the profile's: the
+    /// first extraction template the profile names (a tenant one when its parameters made one), and its ontology. A list
+    /// replaces its parent's (L04, section 3), so the compilers are written out whole.
+    /// </summary>
+    private async Task<Result<ProfileTemplatePlan>> WiredAsync(ProfileTemplatePlan compilation, Dictionary<TemplateKind, List<string>> references, CancellationToken cancellationToken)
+    {
+        var extraction = references.GetValueOrDefault(TemplateKind.Extraction)?.FirstOrDefault();
+        var ontology = references.GetValueOrDefault(TemplateKind.Ontology)?.FirstOrDefault();
+        if (extraction is null && ontology is null)
+        {
+            return compilation;
+        }
+
+        var resolvedCompilation = await resolver.ResolveAsync(TemplateKind.Compilation, compilation.Reference, forNewPin: true, cancellationToken).ConfigureAwait(false);
+        if (resolvedCompilation.IsFailure)
+        {
+            return resolvedCompilation.Error;
+        }
+
+        if (JsonNode.Parse(resolvedCompilation.Value.Document.GetRawText())?["compilers"] is not JsonArray compilers)
+        {
+            return compilation;
+        }
+
+        var changed = false;
+        foreach (var compiler in compilers.OfType<JsonObject>())
+        {
+            changed |= Set(compiler, "extraction", extraction);
+            changed |= Set(compiler, "ontology", ontology);
+        }
+
+        return changed
+            ? compilation with { Overrides = new Dictionary<string, JsonNode?>(compilation.Overrides, StringComparer.Ordinal) { ["/compilers"] = compilers } }
+            : compilation;
+
+        // A compiler takes the profile's value where it names one of its own and the profile's differs.
+        static bool Set(JsonObject compiler, string member, string? value)
+        {
+            if (value is null || compiler[member] is not JsonValue current || current.ToString() == value)
+            {
+                return false;
+            }
+
+            compiler[member] = value;
+            return true;
+        }
     }
 
     // A built-in profile named without a version, as the catalogue lists it, is its latest version.

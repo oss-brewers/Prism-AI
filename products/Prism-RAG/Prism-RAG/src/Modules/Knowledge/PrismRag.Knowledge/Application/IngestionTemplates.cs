@@ -476,31 +476,62 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
     /// <summary>Replaces the pins of a dataset by its id.</summary>
     public async Task<Result<int>> PinAsync(DatasetId dataset, IReadOnlyList<string> references, CancellationToken cancellationToken)
     {
-        // The decision PUT /datasets/{id}/templates takes (Edit on the dataset, with a key's write scope), taken here too for
-        // the callers of the contract (a profile applied, an in-process caller; C7.4). Prism-RAG's own work, which has no
-        // caller or runs in a system scope, is not refused.
-        if (!caller.IsSystem && caller.User is not null && authorizer is not null)
+        if (await RefusalAsync(dataset, cancellationToken).ConfigureAwait(false) is { } refused)
         {
-            var held = await context.Datasets.Live().AsNoTracking().FirstOrDefaultAsync(candidate => candidate.Id == dataset, cancellationToken).ConfigureAwait(false);
-            if (held is null)
-            {
-                return Error.NotFound(KnowledgeErrors.DatasetNotFound, "There is no dataset with this id in the workspace, or you cannot see it.");
-            }
-
-            var resource = new ResourceRef(held.TenantId, KnowledgeResources.Dataset, held.Id.ToString(), held.OwnerSubject, held.SharingScope);
-            switch (await authorizer.DecideAsync(Permission.Edit, resource, Endpoints.KnowledgeEndpointModule.WriteScope, cancellationToken).ConfigureAwait(false))
-            {
-                case PermissionDecision.Allow:
-                    break;
-                case PermissionDecision.DenyForbidden:
-                    return Error.Forbidden(PermissionErrorCodes.Forbidden, "Your role, or your key's scope, does not allow this.");
-                default:
-                    return Error.NotFound(KnowledgeErrors.DatasetNotFound, "There is no dataset with this id in the workspace, or you cannot see it.");
-            }
+            return refused;
         }
 
         var set = await SetAsync(dataset, references, cancellationToken).ConfigureAwait(false);
         return set.IsFailure ? set.Error : set.Value.AffectedDocuments;
+    }
+
+    /// <summary>Records the profile applied to a dataset and the retrieval template it names (design 04, section 12).</summary>
+    public async Task<Result> RecordProfileAsync(DatasetId dataset, string profile, string? retrievalTemplate, CancellationToken cancellationToken)
+    {
+        if (await RefusalAsync(dataset, cancellationToken).ConfigureAwait(false) is { } refused)
+        {
+            return refused;
+        }
+
+        var held = await context.Datasets.Live().FirstOrDefaultAsync(candidate => candidate.Id == dataset, cancellationToken).ConfigureAwait(false);
+        if (held is null)
+        {
+            return Error.NotFound(KnowledgeErrors.DatasetNotFound, "There is no dataset with this id in the workspace, or you cannot see it.");
+        }
+
+        var recorded = held.RecordProfile(profile, retrievalTemplate, clock.GetUtcNow());
+        if (recorded.IsFailure)
+        {
+            return recorded;
+        }
+
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    // The decision PUT /datasets/{id}/templates takes (Edit on the dataset, with a key's write scope), taken here too for the
+    // callers of the contract (a profile applied, an in-process caller; C7.4). Prism-RAG's own work, which has no caller or
+    // runs in a system scope, is not refused.
+    private async Task<Error?> RefusalAsync(DatasetId dataset, CancellationToken cancellationToken)
+    {
+        if (caller.IsSystem || caller.User is null || authorizer is null)
+        {
+            return null;
+        }
+
+        var held = await context.Datasets.Live().AsNoTracking().FirstOrDefaultAsync(candidate => candidate.Id == dataset, cancellationToken).ConfigureAwait(false);
+        if (held is null)
+        {
+            return Error.NotFound(KnowledgeErrors.DatasetNotFound, "There is no dataset with this id in the workspace, or you cannot see it.");
+        }
+
+        var resource = new ResourceRef(held.TenantId, KnowledgeResources.Dataset, held.Id.ToString(), held.OwnerSubject, held.SharingScope);
+        return await authorizer.DecideAsync(Permission.Edit, resource, Endpoints.KnowledgeEndpointModule.WriteScope, cancellationToken).ConfigureAwait(false) switch
+        {
+            PermissionDecision.Allow => null,
+            PermissionDecision.DenyForbidden => Error.Forbidden(PermissionErrorCodes.Forbidden, "Your role, or your key's scope, does not allow this."),
+            _ => Error.NotFound(KnowledgeErrors.DatasetNotFound, "There is no dataset with this id in the workspace, or you cannot see it."),
+        };
     }
 
     public async Task<Result<DatasetTemplatesResponse>> SetAsync(DatasetId id, IReadOnlyList<string> references, CancellationToken cancellationToken)

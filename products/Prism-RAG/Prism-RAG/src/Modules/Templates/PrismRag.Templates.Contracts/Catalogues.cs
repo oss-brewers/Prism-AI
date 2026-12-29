@@ -91,6 +91,17 @@ public interface ITemplateDatasets
     /// <param name="cancellationToken">Cancels the change.</param>
     Task<SharedKernel.Result<int>> PinAsync(DatasetId dataset, IReadOnlyList<string> references, CancellationToken cancellationToken) =>
         Task.FromResult<SharedKernel.Result<int>>(SharedKernel.Error.NotImplemented("dataset.pinning_unavailable", "This host cannot pin a dataset's templates."));
+
+    /// <summary>
+    /// Records on the dataset the RAG profile applied and the retrieval template it names, which a retrieval or an answer over
+    /// the dataset then takes when the request names neither a template nor a strategy (design 04, section 12).
+    /// </summary>
+    /// <param name="dataset">The dataset.</param>
+    /// <param name="profile">The profile, as applied.</param>
+    /// <param name="retrievalTemplate">The retrieval template, or null to keep the dataset's.</param>
+    /// <param name="cancellationToken">Cancels the change.</param>
+    Task<SharedKernel.Result> RecordProfileAsync(DatasetId dataset, string profile, string? retrievalTemplate, CancellationToken cancellationToken) =>
+        Task.FromResult<SharedKernel.Result>(SharedKernel.Error.NotImplemented("dataset.pinning_unavailable", "This host cannot record a dataset's profile."));
 }
 
 /// <summary>What the host supplies that some templates need (L04, section 5, TPL-405 and TPL-633).</summary>

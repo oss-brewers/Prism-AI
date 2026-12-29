@@ -121,10 +121,17 @@ public sealed record AutoTagSettings(DatasetId TagSource, int Count = 3);
 /// <param name="MetadataFields">The document metadata a model fills in; none when not given (FR-DS-012).</param>
 /// <param name="BuiltInMetadata">The built-in metadata filled without a model: <c>file_name</c>, <c>update_time</c>.</param>
 /// <param name="AutoTags">The tags each chunk is given from a tag set (FR-ENR-003); none when not given.</param>
+/// <param name="Profile">The RAG profile last applied to it, as applied (design 04, section 12); none when no profile was applied.</param>
+/// <param name="RetrievalTemplate">
+/// Its retrieval template: the one a retrieval or an answer over it takes when the request names neither a template nor a
+/// strategy (design 07, section 4.6), set by applying a profile or by an update; none for the request's own settings.
+/// </param>
 public sealed record DatasetSettings(
     IReadOnlyList<MetadataFieldDefinition>? MetadataFields = null,
     IReadOnlyList<string>? BuiltInMetadata = null,
-    AutoTagSettings? AutoTags = null)
+    AutoTagSettings? AutoTags = null,
+    string? Profile = null,
+    string? RetrievalTemplate = null)
 {
     /// <summary>A dataset with none of them.</summary>
     public static DatasetSettings None { get; } = new();
@@ -807,6 +814,9 @@ public sealed record SearchableDataset(DatasetId Id, TenantId Workspace, string 
 
     /// <summary>Who in the workspace sees it besides its owner, which a decision on it reads with its owner (C7.4).</summary>
     public SharingScope Sharing { get; init; } = SharingScope.Private;
+
+    /// <summary>Its retrieval template (<see cref="DatasetSettings.RetrievalTemplate"/>); none when it has none.</summary>
+    public string? RetrievalTemplate { get; init; }
 }
 
 /// <summary>

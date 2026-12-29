@@ -119,7 +119,7 @@ stages:
 | `builtin/graph` | The dataset's knowledge graph under an ontology, with communities |
 | `builtin/wiki` | Interlinked wiki pages for the dataset |
 
-A compilation template of your own lists its `compilers`, each `{ compiler, scope, … }` with the settings its compiler's schema allows (`GET /rag/v1/catalog/compilers` gives them), `model`, and `quietPeriodSeconds`. A dataset compiles what its pinned ingestion template names in `stages.compile`; the profiles `graph` and `wiki` do not wire that yet ([what applying a profile does not do yet](templates-and-skills.md#what-applying-a-profile-does-not-do-yet)), so pin an ingestion template of your own that names your compilation template.
+A compilation template of your own lists its `compilers`, each `{ compiler, scope, … }` with the settings its compiler's schema allows (`GET /rag/v1/catalog/compilers` gives them), `model`, and `quietPeriodSeconds`. A dataset compiles what its pinned ingestion template names in `stages.compile`. The profiles `graph` and `wiki` set this up in one call ([what applying a profile sets up](templates-and-skills.md#what-applying-a-profile-sets-up)); otherwise pin an ingestion template of your own that names your compilation template.
 
 ### When it runs
 

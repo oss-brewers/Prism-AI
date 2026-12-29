@@ -7,7 +7,7 @@ entityTypes:
       name: Party,
       description: 'A person or organisation that is a party to an agreement or a case',
       aliases: [contracting party, claimant, defendant, appellant, respondent, licensor, licensee, buyer, seller],
-      attributes: [{ name: registrationNumber, type: string, normalise: text.identifier@1 }],
+      attributes: [{ name: registrationNumber, type: string, normalise: text.normalise@1 }],
     }
   - {
       name: Agreement,

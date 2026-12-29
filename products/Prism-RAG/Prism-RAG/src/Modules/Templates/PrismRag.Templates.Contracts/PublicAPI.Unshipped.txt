@@ -268,6 +268,7 @@ PrismRag.Templates.Contracts.IStrategyCatalogue.Strategies.get -> System.Collect
 PrismRag.Templates.Contracts.ITemplateDatasets
 PrismRag.Templates.Contracts.ITemplateDatasets.FindAsync(string! nameOrId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Templates.Contracts.TemplateDataset?>!
 PrismRag.Templates.Contracts.ITemplateDatasets.PinAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, System.Collections.Generic.IReadOnlyList<string!>! references, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<int>>!
+PrismRag.Templates.Contracts.ITemplateDatasets.RecordProfileAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, string! profile, string? retrievalTemplate, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result>!
 PrismRag.Templates.Contracts.ITemplateResolver
 PrismRag.Templates.Contracts.ITemplateResolver.GetAsync(PrismRag.Templates.Contracts.TemplateVersionId id, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Templates.Contracts.ResolvedTemplate!>>!
 PrismRag.Templates.Contracts.ITemplateResolver.ResolveAsync(PrismRag.Templates.Contracts.TemplateKind kind, string! reference, bool forNewPin, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Templates.Contracts.ResolvedTemplate!>>!

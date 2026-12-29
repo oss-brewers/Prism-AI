@@ -1,6 +1,6 @@
 # Templates and skills
 
-**Level:** Intermediate → Advanced · **Status:** Built (phase C4, with ontologies and profiles in C5.10); applying a profile pins its ingestion templates but does not yet wire its compilation ([below](#what-applying-a-profile-does-not-do-yet)); its component tests ran in C7.4 and pass (C6 record)
+**Level:** Intermediate → Advanced · **Status:** Built (phase C4, with ontologies and profiles in C5.10); applying a profile wires its compilation and records its retrieval template on the dataset; its component tests ran in C7.4 and pass (C6 record)
 
 ## In short
 
@@ -389,7 +389,7 @@ curl -s -X POST "$PRISM_RAG_URL/rag/v1/datasets/$DATASET:apply-profile" \
   "findings": [] }
 ```
 
-A **dry run** checks the values and says which templates the profile would use, which it would publish (`created`) with which values (`overrides`, by pointer), the pins it would set and the retrieval template; it writes nothing, so `affectedDocuments` is `null`. Without `dryRun` it does it: the references then carry their version (`hybrid-retrieval-<hash>@1`), and `affectedDocuments` says how many documents' configuration the new pins change. Like any change of pins, applying a profile ingests nothing by itself: `POST /rag/v1/datasets/{id}/documents:reapply` ingests the changed documents again (`dryRun` only counts them).
+A **dry run** checks the values and says which templates the profile would use (with a compilation, the ingestion templates it would make to name it), which it would publish (`created`) with which values (`overrides`, by pointer), the pins it would set and the retrieval template; it writes nothing, so `affectedDocuments` is `null`. Without `dryRun` it does it: the references then carry their version (`hybrid-retrieval-<hash>@1`), and `affectedDocuments` says how many documents' configuration the new pins change. Like any change of pins, applying a profile ingests nothing by itself: `POST /rag/v1/datasets/{id}/documents:reapply` ingests the changed documents again (`dryRun` only counts them).
 
 The route takes the dataset's id and needs the edit right on the dataset (an `editor` grant, or `rag.knowledge.write`; an API key also needs the scope `datasets:write`); it is audited as `dataset.profile_applied`. **There is no `prism-rag` command for applying a profile**: call the route directly or through a client. `prism-rag template list --kind profile` lists the profiles, built-in and the tenant's.
 
@@ -402,9 +402,9 @@ Every built-in profile has the parameters `chatModel` (the answer model, written
 | `builtin/naive` | Naive RAG: vector search only, a baseline to measure the others against | `builtin/general@1` | — | `builtin/naive@1`: `hybrid` with `keywordWeight: 0`, so relevance is vector similarity alone; `topN` 6 | — | — |
 | `builtin/hybrid` | Hybrid RAG: keyword and vector search fused and reranked; the default for most collections | `builtin/general@1` | — | `builtin/hybrid@1`: `hybrid`; `topN` 8 | `rerankModel` (`retrieval:/settings/rerankModel`) | — |
 | `builtin/graph` | GraphRAG: entities and relations under an ontology, communities with reports, local and global graph retrieval | `builtin/general@1` | `{{ontology}}` (default `builtin/general@1`), `builtin/entities-and-relations@1`, `builtin/graph@1` | `builtin/graph@1`: `graph` in `mixed` mode, `share` 0.5, `depth` 1; `topN` 8 | `ontology`, `graphMode` (`retrieval:/graph/mode`), `extractionModel` (`extraction:/model`) | `Graph`, `Communities` |
-| `builtin/corrective` | Corrective RAG: passages graded, the query rewritten when they fall short, the answer checked against its sources | `builtin/general@1` | — | `builtin/corrective@1`: `corrective` with 2 rounds, thresholds 0.7 and 0.3, no web search, citation check on; `topN` 8 | `graderModel` (`retrieval:/corrective/graderModel`), `maxRounds` 1 to 3 (`retrieval:/corrective/maxRounds`) | `GraderModel` |
+| `builtin/corrective` | Corrective RAG: passages graded, the query rewritten when they fall short, the answer checked against its sources | `builtin/general@1` | — | `builtin/corrective@1`: `corrective` with 2 rounds, thresholds 0.7 and 0.3, no web search, citation check on; `topN` 8 | `graderModel` (`retrieval:/corrective/grader`), `maxRounds` 1 to 3 (`retrieval:/corrective/maxRounds`) | `GraderModel` |
 | `builtin/agentic` | Agentic RAG: an agent of the host plans its own searches over the retrieval toolset | `builtin/general@1` | `builtin/standard@1` | `builtin/agentic@1`: `agentic` with effort `medium`; `topN` 10 | `effort` (`retrieval:/agentic/effort`) | `HostRetriever` |
-| `builtin/structured` | Structured RAG: spreadsheets and CSV files as row-projected tables asked in SQL, hybrid as the fallback | `builtin/table@1` | — | `builtin/structured@1`: `sql`, falling back to `hybrid`; `topN` 8 | — (`chatModel` is also written at `retrieval:/sql/model`) | `RowProjection` |
+| `builtin/structured` | Structured RAG: spreadsheets and CSV files as row-projected tables asked in SQL, hybrid as the fallback | `builtin/table@1` | — | `builtin/structured@1`: `sql`, falling back to `hybrid`; `topN` 8 | `chatModel` is also the model that translates the question into SQL (`retrieval:/settings/queryModel`) | `RowProjection` |
 | `builtin/wiki` | A compiled wiki: topic pages written from the documents, searched beside the chunks | `builtin/general@1` | `builtin/wiki@1` | `builtin/wiki@1`: `hybrid` over chunks and the compiled pages (records of kind `wiki`); `topN` 8 | — | — |
 
 The strategies themselves are described in [Retrieval strategies](retrieval-strategies.md); the files are under [`Builtin/templates/profile`](../../src/Modules/Templates/PrismRag.Templates/Builtin/templates/profile/).
@@ -417,15 +417,18 @@ The strategies themselves are described in [Retrieval strategies](retrieval-stra
 - it requires `WebSearch` and no web search provider is loaded (no built-in profile requires it);
 - the strategy of its built-in retrieval template is unavailable in this deployment.
 
-What a profile needs of its datasets (`Graph`, `Communities`, `RowProjection`) and of the models (`GraderModel`) is listed, not checked: a graph profile is offered even before any graph exists, and the `graph` strategy answers as `hybrid` until one does. The answer carries an `ETag`; a designer that sends it back in `If-None-Match` gets `304` while nothing loaded has changed.
+What a profile needs of its datasets (`Graph`, `Communities`, `RowProjection`) and of the models (`GraderModel`) is listed, not checked: a graph profile is offered even before any graph exists, and the `graph` strategy answers as `hybrid` until one does. Every search provider has the entity fields a graph needs (C7.2), so no store makes a graph profile unavailable. The answer carries an `ETag`; a designer that sends it back in `If-None-Match` gets `304` while nothing loaded has changed.
 
-### What applying a profile does not do yet
+### What applying a profile sets up
 
-The code differs from the design in three places, reported to the maintainers:
+Applying a profile wires its templates together, as its architecture needs:
 
-- **Compilation is not wired.** Applying pins only the profile's ingestion templates and answers its retrieval template. Its ontology, extraction and compilation templates are listed in the answer (and published as tenant templates when a changed value is bound to them), but a dataset compiles only what its pinned ingestion template names in `stages.compile`, and the built-in profiles pin `builtin/general@1` or `builtin/table@1`, which name none. So `builtin/graph`, `builtin/wiki` and `builtin/agentic` build no graph, wiki or summary tree on their own, and the `ontology` and `extractionModel` parameters of `builtin/graph` reach no compiler. Until this is fixed, pin an ingestion template that names the compilation, as in [Ontologies](#what-an-ontology-does-to-an-extraction), after applying the profile. The design (04, section 12) has applying record the profile on the dataset and the retrieval template pinned; the code does neither.
-- **`graderModel` of `builtin/corrective`** is written at `/corrective/graderModel`, but the `corrective` strategy reads its grader from `grader`; the parameter has no effect. Set `corrective.grader` in a retrieval template of your own.
-- **`chatModel` of `builtin/structured`** is also written at `/sql/model`, which the `sql` strategy does not read.
+1. The ontology and the extraction templates are used, published as tenant templates when a parameter bound to them changed (the `extractionModel` of `builtin/graph`, for example).
+2. The compilation template is given the profile's ontology and its first extraction template, in each compiler that names one (the graph compiler's `ontology` and `extraction`); when they differ from the template's own, a tenant compilation template is published with them. So `{ "ontology": "builtin/legal@1" }` builds the graph of `builtin/graph` under the legal ontology.
+3. Each ingestion template the profile names is extended with `stages.compile` naming that compilation, published as a tenant template (`graph-ingestion-<hash>`), and pinned. A dataset compiles what its pinned ingestion template names, so `builtin/graph`, `builtin/wiki` and `builtin/agentic` build their graph, wiki or summary tree as documents are ingested again.
+4. The dataset records the profile and its retrieval template, shown in its `settings` as `profile` and `retrievalTemplate`. A retrieval or an answer over the dataset that names neither a template nor a strategy takes that template; over several datasets it takes the one they share, and when they do not all have the same one, the request's own settings apply. A request that names a template or a strategy is unchanged; one that sets more than the template allows names another template or a strategy (the template's settings are narrowed, not widened). `PATCH /rag/v1/datasets/{id}` with `settings.retrievalTemplate` sets it without a profile.
+
+The tenant templates are named by the profile, the kind and a hash of the template and its values (`graph-compilation-94c5f176d5`), so the same values give the same templates and applying twice publishes nothing new.
 
 ## The life cycle
 

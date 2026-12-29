@@ -312,6 +312,9 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, ITenantOwned, IShareab
             return new ValidationError(failures, KnowledgeErrors.DatasetInvalid);
         }
 
+        // The profile and the retrieval template are kept unless the update gives them: an update of the metadata fields
+        // does not undo a profile applied.
+        settings = settings is null ? null : settings with { Profile = settings.Profile ?? Settings.Profile, RetrievalTemplate = settings.RetrievalTemplate ?? Settings.RetrievalTemplate };
         var sharingChanged = scope is { } newScope && newScope != SharingScope;
         var settingsChanged = settings is not null && !Same(settings, Settings);
         Name = checkedName;
@@ -433,8 +436,29 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, ITenantOwned, IShareab
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     // Two modes are the same when every setting is, lists included, which the records' own equality does not see into.
+    // What changes the documents' configuration: the profile and the retrieval template do not.
     private static bool Same(DatasetSettings left, DatasetSettings right) =>
-        System.Text.Json.JsonSerializer.Serialize(left) == System.Text.Json.JsonSerializer.Serialize(right);
+        System.Text.Json.JsonSerializer.Serialize(left with { Profile = null, RetrievalTemplate = null }) == System.Text.Json.JsonSerializer.Serialize(right with { Profile = null, RetrievalTemplate = null });
+
+    /// <summary>
+    /// Records the RAG profile applied and the retrieval template it names (design 04, section 12): the template is the one
+    /// a retrieval or an answer over the dataset takes when the request names neither a template nor a strategy.
+    /// </summary>
+    public Result RecordProfile(string profile, string? retrievalTemplate, DateTimeOffset now)
+    {
+        var failures = new List<KeyValuePair<string, string>>();
+        var recorded = Settings with { Profile = profile, RetrievalTemplate = retrievalTemplate ?? Settings.RetrievalTemplate };
+        CheckSettings(recorded, failures);
+        if (failures.Count > 0)
+        {
+            return new ValidationError(failures, KnowledgeErrors.DatasetInvalid);
+        }
+
+        Settings = recorded;
+        UpdatedAt = Stored(now);
+        AddDomainEvent(new DatasetChanged(Id, TenantId, SharingScope, false, false, UpdatedAt));
+        return Result.Success();
+    }
 
     private static string CheckName(string? name, List<KeyValuePair<string, string>> failures)
     {
@@ -473,8 +497,20 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, ITenantOwned, IShareab
         {
             failures.AddRange(EnrichmentRules.Check(new EnrichmentSettings(MetadataFields: settings.MetadataFields, BuiltInMetadata: settings.BuiltInMetadata, AutoTags: settings.AutoTags))
                 .Select(failure => new KeyValuePair<string, string>(failure.Key.Replace("enrichment.", "settings.", StringComparison.Ordinal), failure.Value)));
+            if (settings.Profile is { } profile && (profile.Trim().Length == 0 || profile.Length > MaximumReferenceLength))
+            {
+                failures.Add(new("settings.profile", $"A profile is named in 1 to {MaximumReferenceLength} characters."));
+            }
+
+            if (settings.RetrievalTemplate is { } retrieval && !PrismRag.Templates.Contracts.TemplateReference.TryParse(retrieval, out _))
+            {
+                failures.Add(new("settings.retrievalTemplate", "Name a retrieval template as name@version, name@sha256:… or builtin/name@version."));
+            }
         }
     }
+
+    // The longest template or profile reference a dataset keeps.
+    private const int MaximumReferenceLength = 300;
 
     private static void CheckPriority(int? priority, List<KeyValuePair<string, string>> failures)
     {

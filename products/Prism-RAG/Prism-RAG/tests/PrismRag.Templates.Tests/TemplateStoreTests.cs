@@ -19,7 +19,19 @@ public sealed class TemplatesHost : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         await _server.InitializeAsync();
-        Host = await ApiTestHost.StartAsync(_server, cancellationToken: TestContext.Current.CancellationToken);
+
+        // The parser, chunkers, compilers and functions that the built-in templates a profile extends name.
+        Host = await ApiTestHost.StartAsync(_server, new ApiTestHostOptions
+        {
+            Plugins = [typeof(PrismRag.Plugins.Parsing.Text.ParsingTextPlugin).Assembly, typeof(PrismRag.Plugins.Chunking.ChunkingPlugin).Assembly, typeof(PrismRag.Plugins.Compilation.CompilationPlugin).Assembly, typeof(PrismRag.Plugins.Functions.FunctionsPlugin).Assembly],
+            Settings = new Dictionary<string, string?>
+            {
+                ["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text",
+                ["Prism:Rag:Plugins:Load:Enabled:2"] = "chunking.builtin",
+                ["Prism:Rag:Plugins:Load:Enabled:3"] = "compilation.builtin",
+                ["Prism:Rag:Plugins:Load:Enabled:4"] = "functions.builtin",
+            },
+        }, TestContext.Current.CancellationToken);
     }
 
     public async ValueTask DisposeAsync()

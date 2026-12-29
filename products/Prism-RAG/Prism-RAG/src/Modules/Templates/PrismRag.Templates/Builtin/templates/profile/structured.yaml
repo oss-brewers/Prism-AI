@@ -18,5 +18,5 @@ parameters:
 ingestion: [builtin/table@1]
 retrieval: builtin/structured@1
 bindings:
-  chatModel: ['retrieval:/answer/model', 'retrieval:/sql/model']
+  chatModel: ['retrieval:/answer/model', 'retrieval:/settings/queryModel']
   topK: ['retrieval:/settings/topN']
