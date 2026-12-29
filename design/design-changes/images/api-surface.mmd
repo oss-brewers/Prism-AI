@@ -1,0 +1,27 @@
+flowchart LR
+    subgraph ALONE["A component alone"]
+        direction TB
+        C1["Its service API\n/{component}/v1 · /admin/tenants/{tenant}"]
+        C2["Protocols\n/openai/v1 (Gateway) · /mcp (RAG) · A2A (Agents)"]
+        C3["Description and reference\n/openapi/{document}.json · /scalar"]
+    end
+    subgraph SUITE["Prism AI Studio's host"]
+        direction TB
+        E1["Studio's API\n/api/v1/workspaces/{workspace}/…"]
+        E2["One OpenAI endpoint\n/openai/v1: app/… is Studio's, any other model Gateway's"]
+        E3["One reference\n/scalar over every installed component"]
+        F["Forwarder\n…/context/{binding}/… → Prism-RAG"]
+        subgraph INPROC["Reached in process, routes not mapped"]
+            AG["Prism-Agents"]
+            WF["Prism AI Workflow"]
+            GW["Prism Gateway"]
+        end
+        RAG["Prism-RAG\nembedded, or at an address"]
+    end
+    P(["People and applications"]) --> E1
+    P --> E2
+    P --> E3
+    E1 --> INPROC
+    E2 --> GW
+    E1 --> F
+    F -.-> RAG

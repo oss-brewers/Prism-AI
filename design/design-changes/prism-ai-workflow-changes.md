@@ -154,6 +154,8 @@ The items FL-9 to FL-13 are new in this document. The simplification plan took t
 | Route groups (N18) | `MapWorkflowApi` takes a set of groups: instances (read), control, approvals, node configuration, events, diagnostics, administration. A host maps the ones it wants |
 | The proof | The suite's isolation suite, `TCK-TENANCY` of Prism-Agents, runs on the schema `prism_workflow`, and a tenancy contract in `PrismAI.Workflow.Testing` runs on every store |
 
+*Added 2026-12-26 ([API surface report](prism-suite-api-surface.md), section 7.3; proposed, not part of FL-1 to FL-13).* **API description and reference.** The HTTP interface has no OpenAPI description. The report proposes one, generated from `MapWorkflowApi` by `Microsoft.AspNetCore.OpenApi`, served at `/openapi/{document}.json` (`v1` and `admin`), committed and compatibility-checked, with a [Scalar](https://github.com/scalar/scalar) reference at `/scalar` in the reference host (AW-1). It also proposes problem documents with a stable `code` (AW-2), cursor paging (AW-3), actions as `:verb` under the default prefix `/workflow/v1` (AW-4), and erasure at `/admin/tenants/{tenant}` (AW-5).
+
 ### 4.9 The runner (FL-11, FL-12)
 
 | Finding | Change |
