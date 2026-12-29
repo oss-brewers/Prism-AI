@@ -24,3 +24,7 @@ Still waiting here, for the package that completes each: `ModelNodes.cs` (agent:
 ## Adapted (Studio T7.3 to T7.5, 2026-12-27)
 
 T7.3: the moved agent node's own loop is deleted, with its received tests (the agent node is Prism-Agents' node, in the runtime pack). T7.4: await-response is the pack's; approval is the runtime pack's, as a gate of Prism AI Workflow. T7.5: model, categorize, HTTP request, code and the document generator are the pack's, their effects through what a runtime host registers; the document writers moved unchanged, with their tests; the tool node is the runtime pack's. Their received code is deleted. T7.7: the multi-agent node is deleted with its received tests; a team is plans of nodes that exist, never a node of its own. Still waiting here: the retrieval, answer and memory nodes (T10.6).
+
+## Adapted (Studio T10.6, 2026-12-29)
+
+The retrieval, answer and memory nodes are `Prism.Studio.Nodes.Context`'s (`Flows/ContextNodes.cs`), written over the context plane as the run's principal and loaded only where the deployment has a context layer; the moved retrieval and memory nodes' own services (`IRetrievalService`, `IMemoryService`) and settings are not kept. Deleted from `Received/`: `ModelNodes.cs` (what was left of it: the retrieval node and the calls it shared) and `MemoryNodes.cs`. The message node's `saveToMemory` is not kept: a flow writes memory with `memory-write`.

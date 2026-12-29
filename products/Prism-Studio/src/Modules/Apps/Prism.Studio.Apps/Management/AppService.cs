@@ -206,7 +206,7 @@ internal static class AppRecords
 /// they differ; read; made for a design; renamed, disabled and enabled, given another access; deleted. Each is checked against the app's
 /// permissions and grants (L08, section 3.2); a change of access, a disabling and a deletion are audited.</summary>
 public sealed class AppService(StudioDataSource source, IWorkspaceContext context, IPermissionService permissions, IAppStore apps, IDesignDrafts designs, TimeProvider time,
-    IEvaluationResults? evaluations = null)
+    IEvaluationResults? evaluations = null, Planes.IContextPlane? contextPlane = null)
 {
     /// <summary>The apps the caller may see, by slug.</summary>
     public async Task<Result<Prism.Studio.Kernel.Paging.Page<AppInfoView>>> ListAsync(string? cursor, int limit, CancellationToken ct)
@@ -262,6 +262,12 @@ public sealed class AppService(StudioDataSource source, IWorkspaceContext contex
         if (AppKinds.Reserved(kind))
         {
             return AppRecords.Field("kind", "The Agent-to-Agent and AG-UI protocols are not built in version 1.0: the kinds a2a and agui are reserved.", "reserved");
+        }
+
+        // A search app is offered only where the deployment has a context layer (L07, section 11; T10.6).
+        if (kind == AppKind.Search && contextPlane is not { IsAvailable: true })
+        {
+            return StudioErrors.Create(StudioErrors.ContextNotInstalled, "This deployment has no context layer: the app kind search needs Prism-RAG.");
         }
 
         var access = AppAccess.Members;

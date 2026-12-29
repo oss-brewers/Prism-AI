@@ -8,10 +8,10 @@ Every route answers JSON, and a refusal is a problem document whose `code` is li
 
 Authentication: a person's session cookie (with `X-CSRF-Token` on a request that changes something), or a workspace's API key as `Authorization: Bearer <key>`.
 
-275 operations on 208 paths, by area:
+277 operations on 210 paths, by area:
 
 - [Administration](#administration) (10)
-- [Apps](#apps) (18)
+- [Apps](#apps) (19)
 - [Authentication](#authentication) (14)
 - [Catalogue](#catalogue) (59)
 - [Channels](#channels) (10)
@@ -23,7 +23,7 @@ Authentication: a person's session cookie (with `X-CSRF-Token` on a request that
 - [Operate](#operate) (32)
 - [Policy](#policy) (4)
 - [Profile](#profile) (15)
-- [Public](#public) (10)
+- [Public](#public) (11)
 - [Publishing](#publishing) (3)
 - [Runs](#runs) (12)
 - [Secrets](#secrets) (3)
@@ -61,6 +61,7 @@ Authentication: a person's session cookie (with `X-CSRF-Token` on a request that
 | POST | `/api/v1/workspaces/{workspace}/apps/{app}/schedules` | Makes a schedule for an app of kind schedule: five cron fields read in a time zone, the run's input and what a missed time becomes. |
 | PATCH | `/api/v1/workspaces/{workspace}/apps/{app}/schedules/{schedule}` | Changes a schedule; what the body leaves out stays. Enabling it again clears its failures. |
 | DELETE | `/api/v1/workspaces/{workspace}/apps/{app}/schedules/{schedule}` | Deletes a schedule. |
+| GET | `/api/v1/workspaces/{workspace}/apps/{app}/search` | A search of a search app: the event stream of its results, then of its summary, related searches and mind map on the first page. |
 | GET | `/api/v1/workspaces/{workspace}/apps/{app}/webhook` | An app's webhook: its address with the token cut, its security, what it takes and how it answers. |
 | PUT | `/api/v1/workspaces/{workspace}/apps/{app}/webhook` | Makes an app's webhook, answering with its whole address and its secret once (201); or changes it (200). |
 | DELETE | `/api/v1/workspaces/{workspace}/apps/{app}/webhook` | Deletes an app's webhook and its secrets; its address answers as an unknown one from then on. |
@@ -324,6 +325,7 @@ Authentication: a person's session cookie (with `X-CSRF-Token` on a request that
 | POST | `/api/v1/public/apps/{token}/attachments` | Uploads a file, within the app's type and size limits, for the visitor's next turn. |
 | POST | `/api/v1/public/apps/{token}/messages` | A visitor's turn (the session may be left out for a new one): the run's event stream, or 202 with Accept: application/json. |
 | GET | `/api/v1/public/apps/{token}/runs/{run}/events` | Attaches again to the events of a run of a visitor's own session, after Last-Event-ID. |
+| GET | `/api/v1/public/apps/{token}/search` | A visitor's search of the search app an embed token opens, as the app's own principal and within its layer. |
 | GET | `/api/v1/public/apps/{token}/sessions` | The visitor's own sessions of the app, pinned first, then the most recent. |
 | POST | `/api/v1/public/apps/{token}/sessions/{session}/feedback` | Rates an answer of a visitor's own session, or takes the rating back. |
 | GET | `/api/v1/public/apps/{token}/sessions/{session}/messages` | A page of a visitor's own session's transcript, oldest first. |

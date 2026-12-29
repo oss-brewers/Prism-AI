@@ -69,20 +69,25 @@ public sealed partial class KnowledgeRuntime(IContextPlane plane, IRunPassages p
 
     /// <summary>Who a run acts for: the identity the apps part gives for its run, or else the run's user as a reader; null for a run with neither,
     /// which retrieves nothing.</summary>
-    public async ValueTask<RunIdentity?> IdentityAsync(TenantId tenant, AgentRunId? run, UserId? user, CancellationToken ct)
-    {
-        if (!WorkspaceId.TryParse(tenant.Value, out var workspace))
-        {
-            return null;
-        }
+    public ValueTask<RunIdentity?> IdentityAsync(TenantId tenant, AgentRunId? run, UserId? user, CancellationToken ct) =>
+        WorkspaceId.TryParse(tenant.Value, out var workspace)
+            ? IdentityAsync(workspace, run is { } id ? new RunId(id.Value) : null, user?.Value, ct)
+            : ValueTask.FromResult<RunIdentity?>(null);
 
-        if (identities is not null && run is { } id && await identities.FindAsync(workspace, new RunId(id.Value), ct) is { } found)
+    /// <summary>Who a run of a flow, or a tool it calls, acts for (T10.6): the identity the apps part gives for the run, or else the run's user
+    /// (<c>sys.user_id</c>) as a reader; null for a run with neither.</summary>
+    public async ValueTask<RunIdentity?> IdentityAsync(WorkspaceId workspace, RunId? run, string? user, CancellationToken ct)
+    {
+        if (identities is not null && run is { } id && await identities.FindAsync(workspace, id, ct) is { } found)
         {
             return found;
         }
 
-        return user is { } person ? new RunIdentity(UserPrincipal(workspace, person.Value)) : null;
+        return user is { Length: > 0 } person ? new RunIdentity(UserPrincipal(workspace, person)) : null;
     }
+
+    /// <summary>The passages a run has recorded, which a flow's next retrieval numbers its own after (T10.6).</summary>
+    public IRunPassages Passages => passages;
 
     /// <summary>The principal of a person retrieving: their subject, with <see cref="ReaderPermissions"/>.</summary>
     public static Principal UserPrincipal(WorkspaceId workspace, string user) =>
@@ -157,13 +162,14 @@ public sealed partial class KnowledgeRuntime(IContextPlane plane, IRunPassages p
     /// <summary>Retrieves from the datasets the principal may read (T10.5): Prism-RAG answers a retrieval that names a dataset the principal cannot see
     /// with <c>studio.not_found</c>, so a person whose grants cover only some of the layer's datasets has each of them asked alone, and reads from those
     /// their grants allow, best first.</summary>
-    public async ValueTask<ContextRetrieval> ReadableAsync(Principal by, KnowledgeBinding knowledge, string question, IReadOnlyList<string> datasets, int? topN, CancellationToken ct)
+    public async ValueTask<ContextRetrieval> ReadableAsync(Principal by, KnowledgeBinding knowledge, string question, IReadOnlyList<string> datasets, int? topN, CancellationToken ct,
+        IReadOnlyList<ContextTurn>? history = null)
     {
         ArgumentNullException.ThrowIfNull(knowledge);
         ArgumentNullException.ThrowIfNull(datasets);
         try
         {
-            return await plane.RetrieveAsync(by, knowledge.Binding, new ContextRetrievalRequest(question, datasets) { Template = knowledge.Retrieval, TopN = topN }, ct);
+            return await plane.RetrieveAsync(by, knowledge.Binding, new ContextRetrievalRequest(question, datasets) { Template = knowledge.Retrieval, TopN = topN, History = history }, ct);
         }
         catch (PlaneException failure) when (DatasetHidden(failure) && datasets.Count > 1)
         {
@@ -173,7 +179,7 @@ public sealed partial class KnowledgeRuntime(IContextPlane plane, IRunPassages p
             {
                 try
                 {
-                    var one = await plane.RetrieveAsync(by, knowledge.Binding, new ContextRetrievalRequest(question, [dataset]) { Template = knowledge.Retrieval, TopN = topN }, ct);
+                    var one = await plane.RetrieveAsync(by, knowledge.Binding, new ContextRetrievalRequest(question, [dataset]) { Template = knowledge.Retrieval, TopN = topN, History = history }, ct);
                     found.AddRange(one.Passages);
                     strategy ??= one.Strategy;
                 }

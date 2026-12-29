@@ -456,5 +456,39 @@
     "uploading": "Uploading {{name}}",
     "uploadFailed": "The upload failed.",
     "dropHere": "Drop files to attach them"
+  },
+  "search": {
+    "title": "Search",
+    "box": "Search",
+    "placeholder": "What are you looking for?",
+    "submit": "Search",
+    "prompt": "Type what you are looking for and press Enter.",
+    "searching": "Searching…",
+    "found_one": "{{count}} document found",
+    "found_other": "{{count}} documents found",
+    "results": "Results",
+    "documents": "Documents found",
+    "none": "Nothing found for “{{query}}”.",
+    "passages_one": "{{count}} passage",
+    "passages_other": "{{count}} passages",
+    "pages_one": "Page {{pages}}",
+    "pages_other": "Pages {{pages}}",
+    "passagesOf": "Passages of {{name}}",
+    "open": "Open the source",
+    "summary": "Summary",
+    "sources": "Sources",
+    "source": "Source {{n}}: {{name}}",
+    "related": "Related searches",
+    "mindMap": "Mind map",
+    "paging": "Pages of results",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{n}}",
+    "failed": {
+      "results": "The results could not be found this time. Try searching again.",
+      "summary": "The summary could not be written this time.",
+      "related": "Related searches could not be suggested this time.",
+      "mindmap": "The mind map could not be drawn this time."
+    }
   }
 }

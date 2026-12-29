@@ -121,6 +121,7 @@ public sealed class FlowCompilerTests
         var retrieval = Node(result, "r");
         retrieval.Config.GetProperty("binding").GetString().Should().Be("main");
         retrieval.Config.GetProperty("retrieval").GetString().Should().Be("handbook--retrieval@1");
+        retrieval.Config.GetProperty("datasets").EnumerateArray().Select(d => d.GetString()).Should().Equal(["handbook"], "the node retrieves from the layer's datasets (T10.6)");
         Node(result, "w").Config.GetProperty("memory").GetString().Should().Be("people");
         Node(result, "h").Config.GetProperty("credential").GetString().Should().Be("crm", "a credential stays a name");
         Node(result, "m").Config.GetProperty("model").GetString().Should().Be("fast", "a route stays as written");

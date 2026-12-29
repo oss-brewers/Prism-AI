@@ -574,19 +574,21 @@ Version 1; role step; ports in: `in`; ports out: `default`.
 
 Passages from a context layer, by a retrieval template.
 
-Version 1; role step; ports in: `in`; ports out: `default`.
+Version 1; role step; ports in: `in`; ports out: `default`, `empty`.
 
 | Setting | Type | Default | Meaning |
 |---|---|---|---|
 | `layer` (required) | string | — | Context layer |
 | `query` | string | "{{sys.query}}" | Query |
 | `topK` | integer | 8 | — |
+| `history` | boolean | false | Rewrite with the conversation |
 | `onError` | object | — | When it fails |
 
 | Value it writes | Type | Holds |
 |---|---|---|
 | `passages` | array | — |
-| `text` | string | — |
+| `context` | string | — |
+| `sources` | array | — |
 
 <a id="flow-answer"></a>
 
@@ -594,18 +596,21 @@ Version 1; role step; ports in: `in`; ports out: `default`.
 
 A cited answer from a context layer.
 
-Version 1; role step; ports in: `in`; ports out: `default`.
+Version 1; role step; ports in: `in`; ports out: `default`, `unsupported`.
 
 | Setting | Type | Default | Meaning |
 |---|---|---|---|
 | `layer` (required) | string | — | Context layer |
 | `question` | string | "{{sys.query}}" | Question |
+| `history` | boolean | true | Answer within the conversation |
+| `showOutput` | boolean | true | Show the answer |
 | `onError` | object | — | When it fails |
 
 | Value it writes | Type | Holds |
 |---|---|---|
 | `text` | string | — |
 | `citations` | array | — |
+| `sources` | array | — |
 
 <a id="flow-memory-read"></a>
 
@@ -613,7 +618,7 @@ Version 1; role step; ports in: `in`; ports out: `default`.
 
 Searches a memory.
 
-Version 1; role step; ports in: `in`; ports out: `default`.
+Version 1; role step; ports in: `in`; ports out: `default`, `empty`.
 
 | Setting | Type | Default | Meaning |
 |---|---|---|---|
@@ -624,7 +629,7 @@ Version 1; role step; ports in: `in`; ports out: `default`.
 
 | Value it writes | Type | Holds |
 |---|---|---|
-| `results` | array | — |
+| `items` | array | — |
 | `text` | string | — |
 
 <a id="flow-memory-write"></a>
@@ -644,7 +649,7 @@ Version 1; role step; ports in: `in`; ports out: `default`.
 
 | Value it writes | Type | Holds |
 |---|---|---|
-| `messages` | array | — |
+| `written` | number | — |
 
 <a id="flow-text"></a>
 

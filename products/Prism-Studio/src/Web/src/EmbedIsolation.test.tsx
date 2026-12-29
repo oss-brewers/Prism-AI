@@ -1,5 +1,6 @@
 // EmbedIsolation (L10, sections 2 and 12): the embedded chat's bundle imports nothing of the shell, the canvas or another feature than the
-// conversation, and talks only to its own token's public routes, with the visitor's cookie (T9.2), which the server scopes to them.
+// conversation and a search app's page (T10.6), and talks only to its own token's public routes, with the visitor's cookie (T9.2), which the
+// server scopes to them.
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
@@ -10,7 +11,10 @@ import { runStream } from '@/mocks/handlers';
 import { hostileCorpus } from '@/test/hostile';
 import { server, testOrigin } from '@/test/server';
 import { web } from '@/test/contract';
-import { EmbedRoot, publicTransport, siteTheme, tokenFromAddress } from './embed';
+import { EmbedRoot, publicSearchTransport, publicTransport, siteTheme, tokenFromAddress } from './embed';
+
+/** The feature modules the embedded bundle may reach: the conversation and a search app's page, which import no other feature. */
+const embeddable = ['features/chat/Conversation.tsx', 'features/context/SearchPage.tsx'];
 
 const src = join(web, 'src');
 
@@ -48,9 +52,10 @@ describe('EmbedIsolation', () => {
   it('imports nothing of the shell, the canvas or another feature', () => {
     const files = [...reach(join(src, 'embed.tsx'))].map((f) => relative(src, f).replace(/\\/g, '/'));
     // The mock server is loaded in development only, behind import.meta.env.DEV.
-    const offences = files.filter((f) => f.startsWith('app/') || f.startsWith('canvas/') || (f.startsWith('features/') && f !== 'features/chat/Conversation.tsx'));
+    const offences = files.filter((f) => f.startsWith('app/') || f.startsWith('canvas/') || (f.startsWith('features/') && !embeddable.includes(f)));
     expect(offences).toEqual([]);
     expect(files).toContain('features/chat/Conversation.tsx');
+    expect(files).toContain('features/context/SearchPage.tsx');
   });
 
   it('takes its token from the address', () => {
@@ -66,6 +71,17 @@ describe('EmbedIsolation', () => {
     expect(request.credentials).toBe('same-origin');
     expect(transport.cancel).toBeUndefined();
     expect(transport.decide).toBeUndefined();
+  });
+
+  it('builds a search app\'s searches only on its token\'s public route, with the visitor\'s cookie of its own origin', () => {
+    const request = publicSearchTransport('pet/1')('refund policy', 2);
+    const url = new URL(request.url);
+    expect(url.pathname).toBe('/api/v1/public/apps/pet%2F1/search');
+    expect(url.searchParams.get('q')).toBe('refund policy');
+    expect(url.searchParams.get('page')).toBe('2');
+    expect(request.method).toBe('GET');
+    expect(request.credentials).toBe('same-origin');
+    expect(request.headers.get('Accept')).toBe('text/event-stream');
   });
 
   it('takes the site\'s colour only when it is a colour', () => {
@@ -86,6 +102,36 @@ describe('EmbedIsolation', () => {
     server.events.removeListener('request:start', listener);
     expect(requested.length).toBeGreaterThanOrEqual(2);
     expect(requested.filter((p) => p.startsWith('/api/')).every((p) => p.startsWith('/api/v1/public/apps/pet_91c2_demo'))).toBe(true);
+  });
+
+  it('opens a search app\'s page and searches only through its own token\'s public route', async () => {
+    const requested: string[] = [];
+    const listener = ({ request }: { request: Request }) => { requested.push(new URL(request.url).pathname); };
+    server.use(
+      http.get(`${testOrigin}/api/v1/public/apps/:token`, () => HttpResponse.json({ name: 'Policy search', kind: 'search', attachments: { enabled: false } })),
+      http.get(`${testOrigin}/api/v1/public/apps/:token/search`, ({ request }) => {
+        const q = new URL(request.url).searchParams.get('q');
+        const frames = [
+          `id: 1\nevent: results\ndata: ${JSON.stringify({ query: q, page: 1, pageSize: 10, documents: [{ document: 'doc_refunds', documentName: 'Refund policy.pdf', dataset: 'ds', hits: 1, bestScore: 0.9, passages: [{ chunk: 'ch_1', text: 'Refunds are issued within 14 days.', pages: [3], positions: [], score: 0.9, url: null }] }] })}\n\n`,
+          'event: summary.delta\ndata: {"text":"Within 14 days."}\n\n',
+          `id: 2\nevent: summary.completed\ndata: ${JSON.stringify({ text: 'Within 14 days.', citations: [{ start: 0, end: 15, sources: [1] }], sources: [{ id: 1, documentName: 'Refund policy.pdf' }] })}\n\n`,
+          'id: 3\nevent: done\ndata: {}\n\n',
+        ];
+        return new Response(frames.join(''), { headers: { 'Content-Type': 'text/event-stream' } });
+      }),
+    );
+    server.events.on('request:start', listener);
+    window.history.replaceState(null, '', '/embed.html?token=pet_search_demo');
+    const user = userEvent.setup();
+    render(<EmbedRoot />);
+    expect(await screen.findByRole('heading', { name: 'Policy search' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Message' })).not.toBeInTheDocument();
+    await user.type(await screen.findByRole('searchbox', { name: 'Search' }), 'refund{Enter}');
+    expect(await screen.findByRole('group', { name: 'Refund policy.pdf' })).toHaveTextContent('Refunds are issued within 14 days.');
+    expect(await screen.findByRole('link', { name: 'Source 1: Refund policy.pdf' })).toBeInTheDocument();
+    server.events.removeListener('request:start', listener);
+    const api = requested.filter((p) => p.startsWith('/api/'));
+    expect(api).toEqual(['/api/v1/public/apps/pet_search_demo', '/api/v1/public/apps/pet_search_demo/search']);
   });
 
   // HostileContent, extended to what the public routes return (T9.2): an app's name and greeting and a streamed answer are text, whatever a builder

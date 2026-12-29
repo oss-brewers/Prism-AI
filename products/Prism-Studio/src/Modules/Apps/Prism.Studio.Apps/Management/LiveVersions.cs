@@ -23,7 +23,7 @@ public sealed record LiveOutcome(AppInfoView? App, PendingLiveView? Pending);
 /// change waits as a row in the state <c>pending</c>, listed in the inbox under <c>st:</c> and applied by an approver who did not ask for it. An
 /// app may name evaluation sets, whose latest run against the version must have passed.</summary>
 public sealed class LiveVersions(StudioDataSource source, IWorkspaceContext context, IPermissionService permissions, IDesignVersions versions, IPolicyReader policies,
-    OutboxWriter outbox, IEvaluationResults evaluations, TimeProvider time, IUserDirectory? directory = null) : IPendingChanges
+    OutboxWriter outbox, IEvaluationResults evaluations, TimeProvider time, IUserDirectory? directory = null, Search.ISearchLayers? layers = null) : IPendingChanges
 {
     /// <summary>The kind of a pending change of a live version.</summary>
     public const string PendingKind = "live";
@@ -287,7 +287,11 @@ public sealed class LiveVersions(StudioDataSource source, IWorkspaceContext cont
     // The version must be one of the design's, and every evaluation set the app names must have passed its latest run against it.
     private async Task<Error?> CheckAsync(AppRecord record, int version, CancellationToken ct)
     {
-        if (await versions.EntryAsync(record.App.Workspace, record.App.DesignId, version, ct) is null)
+        // A search app's version is a context layer's, which has no entry artefact: its layer is what it serves (T10.6).
+        var exists = record.App.Kind == AppKind.Search && layers is not null
+            ? await layers.ReadAsync(record.App.Workspace, record.App.DesignId, version, ct) is not null
+            : await versions.EntryAsync(record.App.Workspace, record.App.DesignId, version, ct) is not null;
+        if (!exists)
         {
             return StudioErrors.Create(StudioErrors.AppVersionUnknown, $"The design of the app '{record.App.Slug}' has no version {version}.") with
             {

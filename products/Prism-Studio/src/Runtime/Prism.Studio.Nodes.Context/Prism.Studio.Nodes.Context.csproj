@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The context nodes of the runtime pack (T10.5; L05, sections 1 and 3.2): an agent's knowledge and memory of a context layer, read through the
        context plane as the run's principal, with the pinned retrieval template. Loaded only where the deployment has Prism-RAG: a host without it
-       carries nothing of this, and an agent that uses a context layer is studio.context.unavailable there. T10.6 adds the flow's context nodes. -->
+       carries nothing of this, and an agent that uses a context layer is studio.context.unavailable there. T10.6: a flow's retrieval, answer, memory-read and memory-write, and the tool source context. -->
   <PropertyGroup>
     <RootNamespace>Prism.Studio.Nodes.Context</RootNamespace>
     <Description>The context nodes of Prism AI Studio: an agent's knowledge and memory of a context layer, with citations.</Description>

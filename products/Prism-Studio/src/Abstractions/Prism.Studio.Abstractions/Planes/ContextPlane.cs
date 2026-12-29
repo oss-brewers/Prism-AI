@@ -55,6 +55,20 @@ public interface IContextPlane : IPlane
     ValueTask WriteMemoryAsync(Principal by, string binding, string memory, IReadOnlyList<ContextMemoryMessage> messages, CancellationToken ct) =>
         throw Unsupported(nameof(WriteMemoryAsync));
 
+    /// <summary>Writes the messages to a memory, sending the effect's idempotency key with the write (T10.6; L05, section 5): a flow's
+    /// <c>memory-write</c> node. A plane that has no use for the key writes as <see cref="WriteMemoryAsync(Principal, string, string, IReadOnlyList{ContextMemoryMessage}, CancellationToken)"/> does.</summary>
+    ValueTask WriteMemoryAsync(Principal by, string binding, string memory, IReadOnlyList<ContextMemoryMessage> messages, string? idempotencyKey, CancellationToken ct) =>
+        WriteMemoryAsync(by, binding, memory, messages, ct);
+
+    /// <summary>A cited answer to a question from datasets of the binding, as the principal, with a pinned retrieval template where one is given
+    /// (T10.6; Prism-RAG's <c>POST /answers</c>): the events of its stream, in order, the last <c>answer.completed</c>. What a flow's <c>answer</c> node
+    /// and a search app's summary read.</summary>
+    /// <exception cref="PlaneException"><c>studio.context.unavailable</c> when Prism-RAG cannot be reached; Prism-RAG's error when the answer
+    /// fails.</exception>
+    /// <remarks>A plane written before T10.6 answers <c>studio.plane.unsupported</c>.</remarks>
+    IAsyncEnumerable<ContextAnswerEvent> AnswerAsync(Principal by, string binding, ContextAnswerRequest request, CancellationToken ct) =>
+        throw new PlaneException(StudioErrors.Create(StudioErrors.PlaneUnsupported, "This context plane has no AnswerAsync: it was written before the context nodes of a flow (T10.6)."));
+
     private static PlaneException Unsupported(string member) =>
         new(StudioErrors.Create(StudioErrors.PlaneUnsupported, $"This context plane has no {member}: it was written before knowledge at run time (T10.5)."));
 
@@ -231,6 +245,72 @@ public sealed record ContextRetrievalRequest(string Question, IReadOnlyList<stri
 
     /// <summary>How many passages to return; the template's when null.</summary>
     public int? TopN { get; init; }
+
+    /// <summary>The conversation before the question, oldest first, for the template's multi-turn rewrite (T10.6); none when null.</summary>
+    public IReadOnlyList<ContextTurn>? History { get; init; }
+
+    /// <summary>The documents to restrict the search to, by Prism-RAG's identifiers (T10.6); every document of the datasets when null.</summary>
+    public IReadOnlyList<string>? Documents { get; init; }
+
+    /// <summary>How many ranked passages to skip, for a page after the first (T10.6); none when null.</summary>
+    public int? Offset { get; init; }
+}
+
+/// <summary>A turn of the conversation a question follows (T10.6).</summary>
+/// <param name="Role"><c>user</c> or <c>assistant</c>.</param>
+/// <param name="Text">What was said.</param>
+public sealed record ContextTurn(string Role, string Text);
+
+/// <summary>A question for a cited answer (T10.6): Prism-RAG retrieves from the datasets with the pinned template and writes the answer.</summary>
+/// <param name="Question">The question.</param>
+/// <param name="Datasets">The datasets to search, by Prism-RAG's identifiers; at least one.</param>
+public sealed record ContextAnswerRequest(string Question, IReadOnlyList<string> Datasets)
+{
+    /// <summary>The retrieval template, <c>name@sha256:&lt;hex&gt;</c> as published; its <c>answer</c> section gives the answer's settings.</summary>
+    public string? Template { get; init; }
+
+    /// <summary>How many passages the answer is written from; the template's when null.</summary>
+    public int? TopN { get; init; }
+
+    /// <summary>The conversation before the question, oldest first; none when null.</summary>
+    public IReadOnlyList<ContextTurn>? History { get; init; }
+
+    /// <summary>The documents to restrict the search to; every document of the datasets when null.</summary>
+    public IReadOnlyList<string>? Documents { get; init; }
+}
+
+/// <summary>One event of an answer's stream, as Prism-RAG sent it (T10.6): its type (<see cref="ContextAnswerEvents"/>) and its data.</summary>
+/// <param name="Type">The event's type.</param>
+/// <param name="Data">Its data, as Prism-RAG wrote it.</param>
+public sealed record ContextAnswerEvent(string Type, JsonElement Data)
+{
+    /// <summary>The event's <c>text</c>: a delta's piece, or the completed answer; null when it has none.</summary>
+    public string? Text => Data.ValueKind == JsonValueKind.Object && Data.TryGetProperty("text", out var text) && text.ValueKind == JsonValueKind.String ? text.GetString() : null;
+}
+
+/// <summary>The types of an answer's events (Prism-RAG's L10, section 4).</summary>
+public static class ContextAnswerEvents
+{
+    /// <summary>The retrieval finished: its strategy and the sources it found.</summary>
+    public const string RetrievalCompleted = "retrieval.completed";
+
+    /// <summary>A piece of the answer.</summary>
+    public const string ContentDelta = "content.delta";
+
+    /// <summary>A piece of the model's reasoning.</summary>
+    public const string ReasoningDelta = "reasoning.delta";
+
+    /// <summary>The answer's citations.</summary>
+    public const string Citations = "citations";
+
+    /// <summary>The answer check removed sentences the passages do not support.</summary>
+    public const string Revised = "answer.revised";
+
+    /// <summary>The tokens read and written.</summary>
+    public const string Usage = "usage";
+
+    /// <summary>The answer, with its citations, sources and the sentences removed as unsupported: the last event.</summary>
+    public const string Completed = "answer.completed";
 }
 
 /// <summary>What a retrieval found, best first.</summary>

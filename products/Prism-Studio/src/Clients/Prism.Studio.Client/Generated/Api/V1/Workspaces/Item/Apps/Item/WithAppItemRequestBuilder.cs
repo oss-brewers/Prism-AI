@@ -8,6 +8,7 @@ using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Apps.Item.Event;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Apps.Item.Live;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Apps.Item.Runs;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Apps.Item.Schedules;
+using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Apps.Item.Search;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Apps.Item.Sessions;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Apps.Item.Webhook;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Apps.Item.WebhookRotate;
@@ -49,6 +50,11 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Apps.Item
         public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Apps.Item.Schedules.SchedulesRequestBuilder Schedules
         {
             get => new global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Apps.Item.Schedules.SchedulesRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The search property</summary>
+        public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Apps.Item.Search.SearchRequestBuilder Search
+        {
+            get => new global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Apps.Item.Search.SearchRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The sessions property</summary>
         public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Apps.Item.Sessions.SessionsRequestBuilder Sessions

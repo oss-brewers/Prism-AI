@@ -1569,6 +1569,12 @@
             "maximum": 100,
             "default": 8
           },
+          "history": {
+            "type": "boolean",
+            "title": "Rewrite with the conversation",
+            "default": false,
+            "x-advanced": true
+          },
           "onError": {
             "type": "object",
             "title": "When it fails",
@@ -1616,6 +1622,10 @@
         {
           "name": "default",
           "dataType": "any"
+        },
+        {
+          "name": "empty",
+          "dataType": "any"
         }
       ],
       "outputValues": [
@@ -1624,8 +1634,12 @@
           "type": "array"
         },
         {
-          "name": "text",
+          "name": "context",
           "type": "string"
+        },
+        {
+          "name": "sources",
+          "type": "array"
         }
       ],
       "requires": [
@@ -1661,6 +1675,17 @@
             "x-accepts": "template",
             "default": "{{sys.query}}"
           },
+          "history": {
+            "type": "boolean",
+            "title": "Answer within the conversation",
+            "default": true,
+            "x-advanced": true
+          },
+          "showOutput": {
+            "type": "boolean",
+            "title": "Show the answer",
+            "default": true
+          },
           "onError": {
             "type": "object",
             "title": "When it fails",
@@ -1708,6 +1733,10 @@
         {
           "name": "default",
           "dataType": "any"
+        },
+        {
+          "name": "unsupported",
+          "dataType": "any"
         }
       ],
       "outputValues": [
@@ -1717,6 +1746,10 @@
         },
         {
           "name": "citations",
+          "type": "array"
+        },
+        {
+          "name": "sources",
           "type": "array"
         }
       ],
@@ -1806,11 +1839,15 @@
         {
           "name": "default",
           "dataType": "any"
+        },
+        {
+          "name": "empty",
+          "dataType": "any"
         }
       ],
       "outputValues": [
         {
-          "name": "results",
+          "name": "items",
           "type": "array"
         },
         {
@@ -1911,8 +1948,8 @@
       ],
       "outputValues": [
         {
-          "name": "messages",
-          "type": "array"
+          "name": "written",
+          "type": "number"
         }
       ],
       "requires": [

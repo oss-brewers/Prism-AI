@@ -34,6 +34,12 @@ public sealed partial class ContextPlane
             body["settings"] = new JsonObject { ["topN"] = top };
         }
 
+        Narrow(body, request.History, request.Documents);
+        if (request.Offset is > 0 and var offset)
+        {
+            body["offset"] = offset;
+        }
+
         var found = await PostAsync(by, bound, "rag/v1/retrieval", body, ContextCallKind.Read, ct);
         return new ContextRetrieval([.. Array(found, "chunks").Select(Passage).OfType<ContextPassage>()])
         {
@@ -72,7 +78,11 @@ public sealed partial class ContextPlane
     }
 
     /// <inheritdoc />
-    public async ValueTask WriteMemoryAsync(Principal by, string binding, string memory, IReadOnlyList<ContextMemoryMessage> messages, CancellationToken ct)
+    public ValueTask WriteMemoryAsync(Principal by, string binding, string memory, IReadOnlyList<ContextMemoryMessage> messages, CancellationToken ct) =>
+        WriteMemoryAsync(by, binding, memory, messages, null, ct);
+
+    /// <inheritdoc />
+    public async ValueTask WriteMemoryAsync(Principal by, string binding, string memory, IReadOnlyList<ContextMemoryMessage> messages, string? idempotencyKey, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(by);
         ArgumentNullException.ThrowIfNull(messages);
@@ -105,7 +115,133 @@ public sealed partial class ContextPlane
             written.Add(message);
         }
 
-        await PostAsync(by, bound, $"rag/v1/memories/{Uri.EscapeDataString(id)}/messages", new JsonObject { ["messages"] = written }, ContextCallKind.Write, ct);
+        var text = new JsonObject { ["messages"] = written }.ToJsonString();
+        using var response = await transport.SendAsync(by, bound, () =>
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, new Uri($"rag/v1/memories/{Uri.EscapeDataString(id)}/messages", UriKind.Relative))
+            {
+                Content = new StringContent(text, System.Text.Encoding.UTF8, "application/json"),
+            };
+
+            // The effect's key (L05, section 5): a Prism-RAG that takes Idempotency-Key on this route answers a repeat with the first write's answer.
+            if (idempotencyKey is { Length: > 0 })
+            {
+                request.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
+            }
+
+            return request;
+        }, ContextCallKind.Write, ct);
+        await ContextTransport.EnsureAsync(response, ct);
+    }
+
+    /// <inheritdoc />
+    public async IAsyncEnumerable<ContextAnswerEvent> AnswerAsync(Principal by, string binding, ContextAnswerRequest request,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(by);
+        ArgumentNullException.ThrowIfNull(request);
+        var bound = await transport.ResolveAsync(by.Workspace, binding, ct);
+        var body = new JsonObject
+        {
+            ["question"] = request.Question,
+            ["datasets"] = new JsonArray([.. request.Datasets.Select(d => (JsonNode)d)]),
+            ["stream"] = true,
+        };
+        if (request.Template is { } template)
+        {
+            body["template"] = template;
+        }
+
+        if (request.TopN is { } top)
+        {
+            body["settings"] = new JsonObject { ["topN"] = top };
+        }
+
+        Narrow(body, request.History, request.Documents);
+        var text = body.ToJsonString();
+
+        // A stream: no timeout, never tried again, read as it arrives (L06, section 7.2).
+        using var response = await transport.SendAsync(by, bound, () =>
+        {
+            var message = new HttpRequestMessage(HttpMethod.Post, new Uri("rag/v1/answers", UriKind.Relative))
+            {
+                Content = new StringContent(text, System.Text.Encoding.UTF8, "application/json"),
+            };
+            message.Headers.Accept.ParseAdd("text/event-stream");
+            return message;
+        }, ContextCallKind.Stream, ct);
+        await ContextTransport.EnsureAsync(response, ct);
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
+        string? type = null;
+        var data = new System.Text.StringBuilder();
+        while (await reader.ReadLineAsync(ct) is { } line)
+        {
+            if (line.Length == 0)
+            {
+                if (type is not null && data.Length > 0 && AnswerEvent(type, data.ToString()) is { } e)
+                {
+                    yield return e;
+                    if (e.Type == ContextAnswerEvents.Completed)
+                    {
+                        yield break;
+                    }
+                }
+
+                type = null;
+                data.Clear();
+            }
+            else if (line.StartsWith("event:", StringComparison.Ordinal))
+            {
+                type = line[6..].Trim();
+            }
+            else if (line.StartsWith("data:", StringComparison.Ordinal))
+            {
+                data.Append(data.Length > 0 ? "\n" : string.Empty).Append(line[5..].TrimStart());
+            }
+        }
+
+        throw new PlaneException(StudioErrors.Create(StudioErrors.ContextUnavailable, $"The answer of the context binding '{binding}' ended before it completed."));
+    }
+
+    // One event of an answer's stream; an error event is Prism-RAG's problem, thrown as its error.
+    private static ContextAnswerEvent? AnswerEvent(string type, string data)
+    {
+        JsonElement parsed;
+        try
+        {
+            parsed = JsonElement.Parse(data);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+
+        if (type == "error")
+        {
+            var code = Text(parsed, "code");
+            var detail = Text(parsed, "detail") ?? Text(parsed, "title") ?? "Prism-RAG could not answer.";
+            throw new PlaneException(new Error(code ?? "studio.context.refused", detail, ErrorKind.Unprocessable)
+            {
+                Details = new Dictionary<string, string>(StringComparer.Ordinal) { ["component"] = "prism-rag", ["componentCode"] = code ?? "answer.failed" },
+            });
+        }
+
+        return new ContextAnswerEvent(type, parsed);
+    }
+
+    // The history and the documents a retrieval or an answer is narrowed by.
+    private static void Narrow(JsonObject body, IReadOnlyList<ContextTurn>? history, IReadOnlyList<string>? documents)
+    {
+        if (history is { Count: > 0 })
+        {
+            body["history"] = new JsonArray([.. history.Select(t => (JsonNode)new JsonObject { ["role"] = t.Role, ["text"] = t.Text })]);
+        }
+
+        if (documents is { Count: > 0 })
+        {
+            body["documents"] = new JsonArray([.. documents.Select(d => (JsonNode)d)]);
+        }
     }
 
     // A memory is named in a plan by the identifier the publication stored, or by its name; a name is looked up among the tenant's memories.

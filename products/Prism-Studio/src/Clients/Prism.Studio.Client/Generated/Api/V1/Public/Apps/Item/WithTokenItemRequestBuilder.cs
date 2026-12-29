@@ -6,6 +6,7 @@ using Microsoft.Kiota.Abstractions;
 using Prism.Studio.Client.Generated.Api.V1.Public.Apps.Item.Attachments;
 using Prism.Studio.Client.Generated.Api.V1.Public.Apps.Item.Messages;
 using Prism.Studio.Client.Generated.Api.V1.Public.Apps.Item.Runs;
+using Prism.Studio.Client.Generated.Api.V1.Public.Apps.Item.Search;
 using Prism.Studio.Client.Generated.Api.V1.Public.Apps.Item.Sessions;
 using Prism.Studio.Client.Generated.Models;
 using System.Collections.Generic;
@@ -35,6 +36,11 @@ namespace Prism.Studio.Client.Generated.Api.V1.Public.Apps.Item
         public global::Prism.Studio.Client.Generated.Api.V1.Public.Apps.Item.Runs.RunsRequestBuilder Runs
         {
             get => new global::Prism.Studio.Client.Generated.Api.V1.Public.Apps.Item.Runs.RunsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The search property</summary>
+        public global::Prism.Studio.Client.Generated.Api.V1.Public.Apps.Item.Search.SearchRequestBuilder Search
+        {
+            get => new global::Prism.Studio.Client.Generated.Api.V1.Public.Apps.Item.Search.SearchRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The sessions property</summary>
         public global::Prism.Studio.Client.Generated.Api.V1.Public.Apps.Item.Sessions.SessionsRequestBuilder Sessions

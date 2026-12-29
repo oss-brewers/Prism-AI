@@ -63,6 +63,12 @@ public static class AppsServiceCollectionExtensions
         services.TryAddSingleton<Public.PublicRoutes>();
         services.AddEndpointModule<Public.PublicEndpoints>();
 
+        // The search apps (T10.6): no run; the context plane and the model plane.
+        services.TryAddSingleton<Search.ISearchLayers, Search.PostgreSqlSearchLayers>();
+        services.TryAddSingleton<Search.SearchService>();
+        services.TryAddSingleton<Search.SearchRoutes>();
+        services.AddEndpointModule<Search.SearchEndpoints>();
+
         // The OpenAI form (T9.5).
         services.TryAddSingleton<OpenAi.OpenAiForm>();
         services.TryAddSingleton<OpenAi.OpenAiRoutes>();

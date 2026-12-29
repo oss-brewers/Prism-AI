@@ -66,6 +66,13 @@ public sealed class NullContextPlane : IContextPlane
         throw NotInstalled();
 
     /// <inheritdoc />
+    public ValueTask WriteMemoryAsync(Principal by, string binding, string memory, IReadOnlyList<ContextMemoryMessage> messages, string? idempotencyKey, CancellationToken ct) =>
+        throw NotInstalled();
+
+    /// <inheritdoc />
+    public IAsyncEnumerable<ContextAnswerEvent> AnswerAsync(Principal by, string binding, ContextAnswerRequest request, CancellationToken ct) => throw NotInstalled();
+
+    /// <inheritdoc />
     public ValueTask EnsureTenantAsync(Principal by, string binding, ContextLimits limits, CancellationToken ct) => throw NotInstalled();
 
     /// <inheritdoc />

@@ -776,7 +776,8 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
     }
 
     // The datasets an app's principal may read (T10.5; L07, section 8): those of the context layers the design's version uses, written on the apps of
-    // the design with the version, so that an embedded visitor or a key retrieves within them and no further.
+    // the design with the version, so that an embedded visitor or a key retrieves within them and no further. An agent's knowledge, and since T10.6
+    // a flow's retrieval and answer nodes and its tool nodes of the source context, wherever in the flow they are.
     private static async Task ScopeAppsAsync(StudioTransaction tx, Guid design, IReadOnlyList<PublishedArtefact> artefacts, CancellationToken ct)
     {
         var datasets = new SortedSet<string>(StringComparer.Ordinal);
@@ -788,12 +789,46 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
             }
         }
 
+        foreach (var artefact in artefacts.Where(a => a.Schema == FlowPlan.Schema))
+        {
+            FlowDatasets(FlowPlanReader.Read(artefact.Content.Span).Graph, datasets);
+        }
+
         await using var scope = tx.Command("""
             UPDATE prism_studio.apps SET app_principal_scope = @scope WHERE design_id = @design AND app_principal_scope IS DISTINCT FROM @scope
             """);
         scope.Parameters.AddWithValue("design", design);
         scope.Parameters.Add(new NpgsqlParameter("scope", NpgsqlTypes.NpgsqlDbType.Jsonb) { Value = datasets.Count == 0 ? "{}" : JsonSerializer.Serialize(new { datasets }) });
         await scope.ExecuteNonQueryAsync(ct);
+    }
+
+    // The datasets a flow's graph reads: its retrieval and answer nodes', and its context tools', in its containers' bodies too.
+    private static void FlowDatasets(FlowPlanGraph graph, SortedSet<string> datasets)
+    {
+        foreach (var node in graph.Nodes)
+        {
+            var config = node.Config;
+            if (node.Type is "retrieval" or "answer")
+            {
+                datasets.UnionWith(Strings(config, "datasets"));
+            }
+            else if (node.Type == "tool" && config.ValueKind == JsonValueKind.Object && config.TryGetProperty("tool", out var tool)
+                     && tool.TryGetProperty("source", out var source) && source.TryGetProperty("kind", out var kind) && kind.ValueKind == JsonValueKind.String
+                     && kind.GetString() == "context" && source.TryGetProperty("settings", out var settings))
+            {
+                datasets.UnionWith(Strings(settings, "datasets"));
+            }
+
+            if (node.Body is { } body)
+            {
+                FlowDatasets(body, datasets);
+            }
+        }
+
+        static IEnumerable<string> Strings(JsonElement value, string property) =>
+            value.ValueKind == JsonValueKind.Object && value.TryGetProperty(property, out var items) && items.ValueKind == JsonValueKind.Array
+                ? items.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.String).Select(i => i.GetString()!)
+                : [];
     }
 
     private static string RequestHash(Guid design, PublishBody body) =>

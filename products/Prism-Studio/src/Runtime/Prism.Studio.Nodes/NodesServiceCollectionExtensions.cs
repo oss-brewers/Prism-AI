@@ -11,7 +11,8 @@ namespace Prism.Studio.Nodes;
 /// <see cref="ISubflowLauncher"/>), and await-response asks a person (T7.4); agent and approval are the runtime pack's, over Prism-Agents and as a
 /// gate of Prism AI Workflow. Model, categorize, HTTP, code and documents (T7.5) have their effects through what a runtime host registers
 /// (<see cref="INodeModels"/>, <see cref="INodeHttp"/>, <see cref="INodeSandbox"/>, <see cref="IRunBlobStore"/>), and tool is the runtime pack's.
-/// The context nodes (T10.6) have no factory yet: a flow that holds one does not build in this host.</summary>
+/// The context nodes (T10.6) are <c>Prism.Studio.Nodes.Context</c>'s, added only where the deployment has a context layer: without it a flow that
+/// holds one does not build in this host.</summary>
 public static class NodesServiceCollectionExtensions
 {
     /// <summary>Adds the node pack.</summary>

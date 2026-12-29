@@ -41,6 +41,9 @@ public sealed class WorkflowEventProjector : IEventProjector
 
         // The agent nodes whose child runs started, by node, with each child's run: a team's members (T7.7).
         public Dictionary<string, string?> Delegated { get; } = new(StringComparer.Ordinal);
+
+        // The citations of the answer node whose answer the user was shown, the last one's: Prism-RAG's spans and sources (T10.6; L07, section 5).
+        public JsonElement? Citations { get; set; }
     }
 
     /// <summary>The node a Prism AI Workflow executor or port belongs to: <c>&lt;type&gt;:&lt;node&gt;</c>, <c>&lt;type&gt;:&lt;node&gt;:&lt;role&gt;</c>,
@@ -181,6 +184,13 @@ public sealed class WorkflowEventProjector : IEventProjector
                     nodeId = Text(properties, "NodeId"), name = Text(properties, "Name"), mediaType = Text(properties, "MediaType"), blobKey = Text(properties, "BlobKey"),
                     sizeBytes = Number(properties, "SizeBytes"),
                 }))];
+            case "custom.node-citations":
+                if (Text(properties, "Citations") is { } spans && Text(properties, "Sources") is { } sources)
+                {
+                    turn.Citations = Data(new { citations = Parse(spans), sources = Parse(sources) });
+                }
+
+                return [];
             case "custom.conversation-variable-set":
                 if (Text(properties, "Key") is { } key && properties.TryGetProperty("Value", out var value))
                 {
@@ -271,11 +281,19 @@ public sealed class WorkflowEventProjector : IEventProjector
         {
             var result = turn.Result is { } r ? Parse(r) : default;
             var text = result.ValueKind == JsonValueKind.Object && Text(result, "text") is { Length: > 0 } t ? t : turn.Text.Length > 0 ? turn.Text.ToString() : null;
-            List<(string, JsonElement)> completed =
-            [
-                ("usage", Data(new { usage = new { inputTokens = turn.InputTokens, outputTokens = turn.OutputTokens }, cost = turn.Cost })),
-                ("message.completed", Data(new { text = context.CanReadContent ? text : null, structured = context.CanReadContent && result.ValueKind == JsonValueKind.Object && result.TryGetProperty("output", out var o) ? o : (JsonElement?)null })),
-            ];
+            var structured = context.CanReadContent && result.ValueKind == JsonValueKind.Object && result.TryGetProperty("output", out var o) ? o : (JsonElement?)null;
+            List<(string, JsonElement)> completed = [("usage", Data(new { usage = new { inputTokens = turn.InputTokens, outputTokens = turn.OutputTokens }, cost = turn.Cost }))];
+            if (turn.Citations is { } cited && context.CanReadContent)
+            {
+                // L07, section 5: the design's answer came from an answer node, whose citations Prism-RAG made; they come before the message.
+                completed.Add(("citations", cited));
+                completed.Add(("message.completed", Data(new { text, structured, citations = cited })));
+            }
+            else
+            {
+                completed.Add(("message.completed", Data(new { text = context.CanReadContent ? text : null, structured })));
+            }
+
             AddVariables(completed, context, turn);
             completed.Add(("run.completed", Data(new { runId = item.Run?.Value })));
             return completed;

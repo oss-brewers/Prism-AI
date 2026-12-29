@@ -22,3 +22,7 @@ Moved by `git mv` from `products/Prism-RAG/Prism-RAG`. `Received/PrismRag.Plugin
 ## Adapted (Studio T7.1, 2026-12-27)
 
 The project is live. Moved and adapted: the tests of the nodes in final form (`Types/`: NodeTests, DataNodeTests without the document generator, ContainerNodeTests and the container golden graphs, NodeEdgeTests, IterationExecutorTests over a recording coordinator) and the moved canvas tests of the executor base (`Execution/`: ErrorPolicyTests, StepLimitTests, VariableTests, CompilerRoutingTests, with their stubs and harness, from `Prism.Studio.Canvas.Tests/Received/Canvas`). Left out: the tests of the validator, of pipelines, of Prism-RAG's run service and checkpoint store, and of database failures, which Studio has elsewhere or not at all. Still waiting here: the tests of the nodes later packages complete (agent, categorize, retrieval, memory, tool, documents, multi-agent, approval wrappers), the conformance fixtures of the old descriptors, and the API's flow integration tests.
+
+## Adapted (Studio T10.6, 2026-12-29)
+
+The moved tests of the retrieval and memory nodes are re-enabled against the context plane's fake of `Prism.Studio.Testing`, in `Prism.Studio.Nodes.Context.Tests` (`RetrievalNodeTests`, `MemoryNodeTests`), beside the answer node's; their cases of the moved services' settings, of retrieval over memories and of the agent node's and message node's memory are not kept. Deleted from `Received/`: `RetrievalNodeTests.cs` and `MemoryNodeTests.cs`.

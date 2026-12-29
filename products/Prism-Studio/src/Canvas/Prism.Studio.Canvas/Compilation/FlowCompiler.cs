@@ -189,6 +189,8 @@ public sealed class FlowCompiler : IDesignCompiler
                         config["retrieval"] = retrieval;
                     }
 
+                    // The layer's datasets, which the node retrieves from as the run's principal and which an app's principal scope is made of (T10.6).
+                    config["datasets"] = new JsonArray([.. layer.Datasets.Select(d => (JsonNode)d)]);
                     references.Add(new ResolvedRef("context", layer.Binding) { Version = layer.Retrieval });
                     return (node.Type, config, references);
                 }

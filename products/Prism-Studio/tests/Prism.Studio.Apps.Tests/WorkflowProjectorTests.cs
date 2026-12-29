@@ -69,6 +69,12 @@ internal static class Flows
         };
         var failure = new[] { Started(), Begun("call", 1), Custom("node-failed", new { NodeId = "call", Code = "subflow.failed", Message = "boom" }), Terminated("DeadStopped", "boom") };
         var cancelled = new[] { Started(), E("instance.suspended", new { reason = "pause" }), E("instance.resumed", new { reason = "go" }), Terminated("Cancelled", "The user left.") };
+        var answered = new[]
+        {
+            Started(), Begun("reply", 1), Update("Annual leave is ", "answer:reply"), Update("twenty-five days.", "answer:reply"),
+            Custom("node-citations", new { NodeId = "reply", Citations = """[{"start":0,"end":33,"sources":[1]}]""", Sources = """[{"id":1,"documentName":"Handbook.pdf","binding":"main"}]""" }),
+            Node("reply"), Output("Annual leave is twenty-five days."), Terminated("Completed"),
+        };
         return new Dictionary<string, ComponentEvent[]>
         {
             ["straight"] = straight,
@@ -80,6 +86,7 @@ internal static class Flows
             ["handled"] = handled,
             ["failure"] = failure,
             ["cancelled"] = cancelled,
+            ["answered"] = answered,
         };
     }
 
@@ -179,6 +186,23 @@ public sealed class WorkflowProjectorTests
         failed.Select(e => e.Type).Should().Equal("run.started", "node.started", "node.failed", "run.failed");
         failed.Last().Data.GetProperty("message").GetString().Should().Be("boom");
         (await TypesAsync("cancelled")).Should().Equal("run.started", "run.suspended", "run.resumed", "run.cancelled");
+    }
+
+    [Fact]
+    public async Task An_answer_nodes_citations_come_before_the_message_and_are_hidden_from_a_caller_without_content()
+    {
+        var events = await Flows.ProjectAsync(Flows.Tables()["answered"]);
+        var hidden = await Flows.ProjectAsync(Flows.Tables()["answered"], new ProjectionContext { CanReadContent = false });
+
+        events.Select(e => e.Type).Should().ContainInConsecutiveOrder("usage", "citations", "message.completed", "run.completed");
+        var cited = events.Single(e => e.Type == "citations").Data;
+        cited.GetProperty("citations")[0].GetProperty("sources")[0].GetInt32().Should().Be(1);
+        cited.GetProperty("sources")[0].GetProperty("documentName").GetString().Should().Be("Handbook.pdf");
+        var message = events.Single(e => e.Type == "message.completed").Data;
+        (message.GetProperty("text").GetString(), message.GetProperty("citations").GetProperty("sources")[0].GetProperty("binding").GetString())
+            .Should().Be(("Annual leave is twenty-five days.", "main"));
+        hidden.Should().NotContain(e => e.Type == "citations");
+        hidden.Single(e => e.Type == "message.completed").Data.TryGetProperty("citations", out _).Should().BeFalse();
     }
 
     [Fact]

@@ -2,7 +2,7 @@
 // context component's own API through Studio's forwarding, for a binding of the workspace. Datasets and their documents with ingestion
 // progress from the dataset's stream, files dropped to upload, compiled artifacts and the graph; sources and their synchronisation;
 // memories; a retrieval test with the strategy's trace and the comparison of two settings; and a document opened at a cited passage. A
-// binding that cannot be reached says so in a banner.
+// binding that cannot be reached says so in a banner. A search app's page (T10.6) opens here too, at `search/{app}`, for a member.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeftRegular, DatabaseMultipleRegular } from '@fluentui/react-icons';
 import { useEffect, useMemo, useState } from 'react';
@@ -16,6 +16,7 @@ import { formatBytes, formatNumber, formatRelative } from '@/lib/format';
 import { atLeast, useRequiredWorkspace } from '@/lib/session';
 import { useUrlState } from '@/lib/urlState';
 import { DropZone } from '@/ui/DropZone';
+import { SearchPage, searchAddress, type SearchTransport } from './SearchPage';
 import { Page } from '@/ui/Page';
 import { Badge, Button, Caption1, Card, Field, makeStyles, MessageBar, MessageBarBody, MessageBarTitle, ProgressBar, Select, Subtitle2, Tab, TabList, Text, tokens } from '@/ui/primitives';
 import { EmptyState, ErrorState, SkeletonRows } from '@/ui/States';
@@ -300,9 +301,43 @@ function DocumentPage() {
   );
 }
 
+/** A member's searches of a search app (T10.6), with the session like the rest of the app. */
+export function memberSearchTransport(ws: string, app: string): SearchTransport {
+  return (query, page) => buildRequest(searchAddress(`/api/v1/workspaces/${encodeURIComponent(ws)}/apps/${encodeURIComponent(app)}/search`, query, page), {
+    headers: { Accept: 'text/event-stream' },
+  });
+}
+
+/** A search app's page for a member: the app's name, and its searches with the session. The address's `q` opens with a search. */
+function SearchAppPage() {
+  const { t } = useTranslation();
+  const ws = useRequiredWorkspace().slug;
+  const { app = '' } = useParams();
+  const [params] = useSearchParams();
+  const transport = useMemo(() => memberSearchTransport(ws, app), [ws, app]);
+  const item = useQuery({
+    queryKey: key(ws, 'apps', 'item', app),
+    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/apps/{app}', { signal, params: { path: { workspace: ws, app } } })).data!,
+  });
+  return (
+    <Page title={item.data?.name ?? t('search.title')}>
+      <SearchPage key={app} transport={transport} initialQuery={params.get('q') ?? undefined} />
+    </Page>
+  );
+}
+
 const tabs = ['datasets', 'sources', 'memories', 'retrieval'] as const;
 
 export default function ContextArea() {
+  return (
+    <Routes>
+      <Route path="search/:app" element={<SearchAppPage />} />
+      <Route path="*" element={<ContextTabs />} />
+    </Routes>
+  );
+}
+
+function ContextTabs() {
   const { t } = useTranslation();
   const styles = useStyles();
   const navigate = useNavigate();
@@ -330,7 +365,7 @@ export default function ContextArea() {
             {tabs.map((tab) => <Tab key={tab} value={tab}>{t(`context.tab.${tab}`)}</Tab>)}
           </TabList>
           <Routes>
-            <Route index element={<Navigate to={`datasets${location.search}`} replace />} />
+            <Route index element={<Navigate to={`${base}/datasets${location.search}`} replace />} />
             <Route path="datasets" element={<Datasets />} />
             <Route path="datasets/:datasetId" element={<DatasetPage />} />
             <Route path="datasets/:datasetId/documents/:documentId" element={<DocumentPage />} />

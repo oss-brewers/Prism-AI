@@ -19,7 +19,8 @@ public static class ContextNodesServiceCollectionExtensions
         return builder;
     }
 
-    /// <summary>Adds the context nodes: the agent builder's contributor for <c>context[]</c>, over the context plane the host registers. A host that
+    /// <summary>Adds the context nodes: the agent builder's contributor for <c>context[]</c>; a flow's <c>retrieval</c>, <c>answer</c>,
+    /// <c>memory-read</c> and <c>memory-write</c> (T10.6); and the tool source <c>context</c>; over the context plane the host registers. A host that
     /// has no context plane fails at start, naming it.</summary>
     public static IServiceCollection AddStudioContextNodes(this IServiceCollection services)
     {
@@ -29,6 +30,18 @@ public static class ContextNodesServiceCollectionExtensions
             sp.GetService<Microsoft.Extensions.Logging.ILogger<KnowledgeRuntime>>() ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<KnowledgeRuntime>.Instance,
             sp.GetService<IRunIdentities>()));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IAgentPlanContributor, ContextPlanContributor>());
+
+        // A flow's context nodes and the tool source context (T10.6): their descriptors are the built-in ones, which require the capability context.
+        Nodes.Execution.IWorkflowNodeFactory[] factories =
+        [
+            new Flows.RetrievalNodeFactory(), new Flows.AnswerNodeFactory(), new Flows.MemoryReadNodeFactory(), new Flows.MemoryWriteNodeFactory(),
+        ];
+        foreach (var factory in factories)
+        {
+            services.TryAddEnumerable(ServiceDescriptor.Singleton(factory));
+        }
+
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Extensions.IToolSource, Flows.ContextToolSource>());
         services.AddHostedService<ContextNodesValidation>();
         return services;
     }

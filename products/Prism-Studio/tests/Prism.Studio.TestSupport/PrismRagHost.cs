@@ -102,14 +102,7 @@ public sealed class PrismRagHost : IAsyncLifetime
                 usage = new { prompt_tokens = inputs.Count, total_tokens = inputs.Count },
             });
         });
-        _models.MapPost("/v1/chat/completions", () => Results.Json(new
-        {
-            id = "chat-1",
-            @object = "chat.completion",
-            model = "scripted-chat",
-            choices = new[] { new { index = 0, message = new { role = "assistant", content = "{}" }, finish_reason = "stop" } },
-            usage = new { prompt_tokens = 1, completion_tokens = 1, total_tokens = 2 },
-        }));
+        _models.MapPost("/v1/chat/completions", Chat);
         await _models.StartAsync();
         var port = new Uri(_models.Urls.First().Replace("0.0.0.0", "127.0.0.1", StringComparison.Ordinal)).Port;
 
@@ -207,6 +200,11 @@ public sealed class PrismRagHost : IAsyncLifetime
             ["Prism__Gateway__Defaults__Embedding"] = "scripted/scripted-embed",
             ["Prism__Gateway__Catalogue__scripted/scripted-embed__Kind"] = "Embedding",
             ["Prism__Gateway__Catalogue__scripted/scripted-embed__EmbeddingDimensions"] = "256",
+            ["Prism__Gateway__Catalogue__scripted/scripted-chat__Kind"] = "Chat",
+            ["Prism__Gateway__Catalogue__scripted/scripted-chat__ContextWindow"] = "32000",
+            ["Prism__Gateway__Catalogue__scripted/scripted-chat__MaxOutputTokens"] = "1024",
+            ["Prism__Gateway__Catalogue__scripted/scripted-chat__Capabilities__0"] = "Streaming",
+            ["Prism__Gateway__Catalogue__scripted/scripted-chat__Capabilities__1"] = "StructuredOutput",
             ["Prism__Rag__Http__Outbound__AllowedHosts__0"] = "host.docker.internal",
 
             // The database's one login is its superuser, as the image of PostgreSQL makes it: the gateway's guard against a role that can bypass
@@ -267,6 +265,50 @@ public sealed class PrismRagHost : IAsyncLifetime
             await _models.DisposeAsync();
             _models = null;
         }
+    }
+
+    // The chat model (T10.6): asked for an answer from Prism-RAG's sources (<source id="n" …>text</source>), it answers with the first sentence of
+    // the first source, cited [ID:n], streamed when asked; asked anything else, it answers {}.
+    private static async Task Chat(HttpContext context)
+    {
+        var request = JsonNode.Parse(await new StreamReader(context.Request.Body).ReadToEndAsync(context.RequestAborted))!;
+        var prompt = string.Join("\n", (request["messages"] as JsonArray ?? []).Select(m => m?["content"] is JsonValue v ? v.ToString() : m?["content"]?.ToJsonString() ?? string.Empty));
+        var source = System.Text.RegularExpressions.Regex.Match(prompt, "<source id=\\\"(\\d+)\\\"[^>]*>\\s*(.+?)(?:\\.|\\n|</source>)", System.Text.RegularExpressions.RegexOptions.Singleline);
+        var answer = source.Success ? $"{source.Groups[2].Value.Trim()}. [ID:{source.Groups[1].Value}]" : "{}";
+        if (request["stream"]?.GetValue<bool>() != true)
+        {
+            await Results.Json(new
+            {
+                id = "chat-1",
+                @object = "chat.completion",
+                model = "scripted-chat",
+                choices = new[] { new { index = 0, message = new { role = "assistant", content = answer }, finish_reason = "stop" } },
+                usage = new { prompt_tokens = 1, completion_tokens = 1, total_tokens = 2 },
+            }).ExecuteAsync(context);
+            return;
+        }
+
+        context.Response.ContentType = "text/event-stream";
+        var half = answer.Length / 2;
+        foreach (var piece in new[] { answer[..half], answer[half..] })
+        {
+            await context.Response.WriteAsync("data: " + System.Text.Json.JsonSerializer.Serialize(new
+            {
+                id = "chat-1",
+                @object = "chat.completion.chunk",
+                model = "scripted-chat",
+                choices = new[] { new { index = 0, delta = new { role = "assistant", content = piece }, finish_reason = (string?)null } },
+            }) + "\n\n", context.RequestAborted);
+        }
+
+        await context.Response.WriteAsync("data: " + System.Text.Json.JsonSerializer.Serialize(new
+        {
+            id = "chat-1",
+            @object = "chat.completion.chunk",
+            model = "scripted-chat",
+            choices = new[] { new { index = 0, delta = new { }, finish_reason = "stop" } },
+            usage = new { prompt_tokens = 1, completion_tokens = 1, total_tokens = 2 },
+        }) + "\n\ndata: [DONE]\n\n", context.RequestAborted);
     }
 
     // A vector of 256 numbers made from the text, the same for the same text.

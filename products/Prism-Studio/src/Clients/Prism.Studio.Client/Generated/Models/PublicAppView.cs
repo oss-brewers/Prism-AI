@@ -39,6 +39,14 @@ namespace Prism.Studio.Client.Generated.Models
 #else
         public string Greeting { get; set; }
 #endif
+        /// <summary>The app&apos;s kind: `chat`, or `search` for a search page (T10.6), whose searches are `GET …/search?q=`.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Kind { get; set; }
+#nullable restore
+#else
+        public string Kind { get; set; }
+#endif
         /// <summary>The app&apos;s name.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -91,6 +99,7 @@ namespace Prism.Studio.Client.Generated.Models
                 { "attachments", n => { Attachments = n.GetObjectValue<global::Prism.Studio.Client.Generated.Models.AttachmentRules>(global::Prism.Studio.Client.Generated.Models.AttachmentRules.CreateFromDiscriminatorValue); } },
                 { "fields", n => { Fields = n.GetCollectionOfObjectValues<global::Prism.Studio.Client.Generated.Models.ChatField>(global::Prism.Studio.Client.Generated.Models.ChatField.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "greeting", n => { Greeting = n.GetStringValue(); } },
+                { "kind", n => { Kind = n.GetStringValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
                 { "suggestedPrompts", n => { SuggestedPrompts = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "theme", n => { Theme = n.GetObjectValue<global::Prism.Studio.Client.Generated.Models.PublicAppView_theme>(global::Prism.Studio.Client.Generated.Models.PublicAppView_theme.CreateFromDiscriminatorValue); } },
@@ -106,6 +115,7 @@ namespace Prism.Studio.Client.Generated.Models
             writer.WriteObjectValue<global::Prism.Studio.Client.Generated.Models.AttachmentRules>("attachments", Attachments);
             writer.WriteCollectionOfObjectValues<global::Prism.Studio.Client.Generated.Models.ChatField>("fields", Fields);
             writer.WriteStringValue("greeting", Greeting);
+            writer.WriteStringValue("kind", Kind);
             writer.WriteStringValue("name", Name);
             writer.WriteCollectionOfPrimitiveValues<string>("suggestedPrompts", SuggestedPrompts);
             writer.WriteObjectValue<global::Prism.Studio.Client.Generated.Models.PublicAppView_theme>("theme", Theme);

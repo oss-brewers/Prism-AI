@@ -218,6 +218,10 @@ public sealed class FakeContextPlane : FakePlane, IContextPlane
     /// <summary>The datasets each subject may read, where a test narrows them: a retrieval as another subject reads every dataset it names.</summary>
     public Dictionary<string, HashSet<string>> Grants { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>A refusal of a retrieval, from its principal and request, as Prism-RAG refuses one that names a dataset the principal cannot see;
+    /// null to answer it.</summary>
+    public Func<Principal, ContextRetrievalRequest, Exception?>? RefuseRetrieval { get; set; }
+
     /// <summary>The retrievals asked for, in order, with the principal.</summary>
     public System.Collections.Concurrent.ConcurrentQueue<(Principal By, ContextRetrievalRequest Request)> Retrievals { get; } = new();
 
@@ -234,12 +238,19 @@ public sealed class FakeContextPlane : FakePlane, IContextPlane
         ArgumentNullException.ThrowIfNull(request);
         Call(nameof(RetrieveAsync), by, binding);
         Before?.Invoke(nameof(RetrieveAsync));
+        if (RefuseRetrieval?.Invoke(by, request) is { } refusal)
+        {
+            throw refusal;
+        }
+
         Retrievals.Enqueue((by, request));
         var words = Words(request.Question);
         var readable = Grants.TryGetValue(by.Subject, out var granted) ? granted : null;
         var found = request.Datasets.Where(d => readable is null || readable.Contains(d))
             .SelectMany(d => Passages.GetValueOrDefault(d) ?? [])
             .Where(p => Words(p.Text).Overlaps(words))
+            .Where(p => request.Documents is null || request.Documents.Contains(p.Document, StringComparer.Ordinal))
+            .Skip(request.Offset ?? 0)
             .Take(request.TopN ?? 8)
             .ToList();
         return ValueTask.FromResult(new ContextRetrieval(found) { Strategy = "hybrid" });
@@ -256,13 +267,102 @@ public sealed class FakeContextPlane : FakePlane, IContextPlane
     }
 
     /// <inheritdoc />
-    public ValueTask WriteMemoryAsync(Principal by, string binding, string memory, IReadOnlyList<ContextMemoryMessage> messages, CancellationToken ct)
+    public ValueTask WriteMemoryAsync(Principal by, string binding, string memory, IReadOnlyList<ContextMemoryMessage> messages, CancellationToken ct) =>
+        WriteMemoryAsync(by, binding, memory, messages, null, ct);
+
+    /// <summary>The idempotency keys memory writes were sent with, in order; a write without one is not listed.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<string> MemoryWriteKeys { get; } = new();
+
+    /// <inheritdoc />
+    public ValueTask WriteMemoryAsync(Principal by, string binding, string memory, IReadOnlyList<ContextMemoryMessage> messages, string? idempotencyKey, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(messages);
         Call(nameof(WriteMemoryAsync), by, binding);
         Before?.Invoke(nameof(WriteMemoryAsync));
         MemoryWrites.Enqueue((memory, messages));
+        if (idempotencyKey is not null)
+        {
+            MemoryWriteKeys.Enqueue(idempotencyKey);
+        }
+
         return ValueTask.CompletedTask;
+    }
+
+    /// <summary>The answers asked for, in order, with the principal.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<(Principal By, ContextAnswerRequest Request)> Answers { get; } = new();
+
+    /// <summary>What an answer streams, from its request and the passages a retrieval of the same question finds; by default the passages' texts,
+    /// joined, each sentence cited by the passage's number, as two deltas and a completed answer.</summary>
+    public Func<ContextAnswerRequest, IReadOnlyList<ContextPassage>, IReadOnlyList<ContextAnswerEvent>>? Answer { get; set; }
+
+    /// <inheritdoc />
+    public async IAsyncEnumerable<ContextAnswerEvent> AnswerAsync(Principal by, string binding, ContextAnswerRequest request,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        Call(nameof(AnswerAsync), by, binding);
+        Before?.Invoke(nameof(AnswerAsync));
+        Answers.Enqueue((by, request));
+        var found = await RetrieveAsync(by, binding, new ContextRetrievalRequest(request.Question, request.Datasets) { Template = request.Template, TopN = request.TopN }, ct);
+        foreach (var e in Answer?.Invoke(request, found.Passages) ?? Answered(found.Passages))
+        {
+            ct.ThrowIfCancellationRequested();
+            await Task.Yield();
+            yield return e;
+        }
+    }
+
+    /// <summary>The default answer of <see cref="AnswerAsync"/>: each passage's text as a cited sentence, or a refusal without sources when none was
+    /// found.</summary>
+    public static IReadOnlyList<ContextAnswerEvent> Answered(IReadOnlyList<ContextPassage> passages)
+    {
+        ArgumentNullException.ThrowIfNull(passages);
+        var sources = passages.Select((p, i) => new
+        {
+            id = i + 1,
+            kind = "corpus",
+            chunkId = p.Chunk,
+            document = p.Document,
+            documentName = p.DocumentName ?? p.Document,
+            dataset = p.Dataset,
+            pages = p.Pages,
+            positions = p.Positions,
+            score = p.Score,
+            sourceUrl = p.Url,
+            text = p.Text,
+        }).ToList();
+        if (sources.Count == 0)
+        {
+            const string none = "The documents do not answer this question.";
+            return
+            [
+                Event(ContextAnswerEvents.RetrievalCompleted, new { strategy = "hybrid", sources = Array.Empty<object>() }),
+                Event(ContextAnswerEvents.ContentDelta, new { text = none }),
+                Event(ContextAnswerEvents.Completed, new { text = none, citations = Array.Empty<object>(), sources = Array.Empty<object>(), unsupported = Array.Empty<object>(), finishReason = "stop" }),
+            ];
+        }
+
+        var text = new System.Text.StringBuilder();
+        var citations = new List<object>();
+        foreach (var source in sources)
+        {
+            var start = text.Length;
+            text.Append(source.text.TrimEnd()).Append(' ');
+            citations.Add(new { start, end = text.Length - 1, sources = new[] { source.id } });
+        }
+
+        var answer = text.ToString().TrimEnd();
+        var half = answer.Length / 2;
+        return
+        [
+            Event(ContextAnswerEvents.RetrievalCompleted, new { strategy = "hybrid", sources }),
+            Event(ContextAnswerEvents.ContentDelta, new { text = answer[..half] }),
+            Event(ContextAnswerEvents.ContentDelta, new { text = answer[half..] }),
+            Event(ContextAnswerEvents.Citations, new { citations }),
+            Event(ContextAnswerEvents.Completed, new { text = answer, citations, sources, unsupported = Array.Empty<object>(), finishReason = "stop" }),
+        ];
+
+        static ContextAnswerEvent Event(string type, object data) => new(type, System.Text.Json.JsonSerializer.SerializeToElement(data, System.Text.Json.JsonSerializerOptions.Web));
     }
 
     private static HashSet<string> Words(string text) =>

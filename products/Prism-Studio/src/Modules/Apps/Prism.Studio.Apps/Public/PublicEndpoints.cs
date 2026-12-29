@@ -35,6 +35,9 @@ public sealed record PublicAppView
 
     /// <summary>What may be attached.</summary>
     public required AttachmentRules Attachments { get; init; }
+
+    /// <summary>The app's kind: <c>chat</c>, or <c>search</c> for a search page (T10.6), whose searches are <c>GET …/search?q=</c>.</summary>
+    public string Kind { get; init; } = "chat";
 }
 
 /// <summary>The body of <c>POST /public/apps/{token}/messages</c>: a turn, as in L09, section 3.1, with its session in the body.</summary>
@@ -150,7 +153,7 @@ public sealed class PublicEndpoints : IEndpointModule
 /// turn, an upload); the routes that read a visitor's sessions find nothing without one. Every route but a turn, which the app runner admits,
 /// counts against the app's limits (L08, section 6).</summary>
 public sealed class PublicRoutes(IWorkspaceContext workspace, ChatService chat, ChatRoutes chats, ISessionStore sessions, IRunLinkStore links, IWorkspaceStates states,
-    PublicVisitors visitors, IRateLimiter? limiter = null)
+    PublicVisitors visitors, IRateLimiter? limiter = null, Search.SearchService? search = null)
 {
     private static readonly Error NoSession = StudioErrors.Create(StudioErrors.NotFound, "There is no such session.");
 
@@ -158,6 +161,15 @@ public sealed class PublicRoutes(IWorkspaceContext workspace, ChatService chat, 
     public async Task<IResult> DescribeAsync(HttpContext http, string token, CancellationToken ct)
     {
         var opened = await OpenAsync(http, token, admit: true, ct);
+        if (opened.IsFailure && opened.Error!.Code == StudioErrors.NotFound && search is not null && workspace.IsEmbed && workspace.KeyApps is [var appId])
+        {
+            // A search app's page (T10.6): its name; its searches are GET …/search.
+            var searched = await search.OpenAsync(ChatRoutes.CallerOf(workspace), appId.ToString(), ct);
+            return searched.IsFailure
+                ? searched.Error!.ToProblem()
+                : Results.Ok(new PublicAppView { Name = searched.Value!.App.Name, Kind = "search", Attachments = AttachmentRules.Default with { Enabled = false, MaxFiles = 0 } });
+        }
+
         if (opened.IsFailure)
         {
             return opened.Error!.ToProblem();
