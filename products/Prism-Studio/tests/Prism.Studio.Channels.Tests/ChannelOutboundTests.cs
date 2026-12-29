@@ -192,7 +192,7 @@ public sealed class ChannelOutboundTests : IAsyncLifetime
     public async Task Only_the_first_part_answers_the_message__markdown_is_kept_where_it_is_shown__and_a_failure_is_tried_again_with_waits_that_double()
     {
         var platform = new ScriptedPlatform(markdown: true, maximum: 600) { FailFirst = 2 };
-        var replier = new ChannelReplier(new ChannelOptions { MinimumInterval = TimeSpan.Zero, Backoff = TimeSpan.FromMilliseconds(20), Attempts = 4 }, TimeProvider.System);
+        var replier = new ChannelReplier(new ChannelOptions { MinimumInterval = TimeSpan.Zero, Backoff = TimeSpan.FromMilliseconds(100), Attempts = 4 }, TimeProvider.System);
         var answer = "**Yes.** " + string.Join(' ', Enumerable.Repeat("It left the warehouse.", 40));
         var events = Script([(Event("message.completed", new { text = answer }, "1.0"), TimeSpan.Zero)], new ManualClock());
 

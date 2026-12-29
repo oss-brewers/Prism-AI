@@ -57,7 +57,7 @@ services:
       POSTGRES_PASSWORD: prism-owner-test
       POSTGRES_DB: prism
     healthcheck:
-      test: ['CMD', 'pg_isready', '-U', 'prism_owner', '-d', 'prism']
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'prism_owner', '-d', 'prism']
       interval: 2s
       retries: 30
 

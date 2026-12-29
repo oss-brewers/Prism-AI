@@ -111,7 +111,7 @@ public sealed class PrismRagHost : IAsyncLifetime
         _postgres = new ContainerBuilder("pgvector/pgvector:pg17")
             .WithNetwork(_network).WithNetworkAliases("postgres")
             .WithEnvironment("POSTGRES_DB", "prismrag").WithEnvironment("POSTGRES_USER", "prism_rag_owner").WithEnvironment("POSTGRES_PASSWORD", Password)
-            .WithWaitStrategy(Wait.ForUnixContainer().UntilCommandIsCompleted("pg_isready", "-U", "prism_rag_owner", "-d", "prismrag"))
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilCommandIsCompleted("pg_isready", "-h", "127.0.0.1", "-U", "prism_rag_owner", "-d", "prismrag"))
             .Build();
         await _postgres.StartAsync();
 
