@@ -149,4 +149,4 @@ The platform's, unchanged in level. A work package is not done while one fails f
 | Models in tests | From C2.1: `PrismAI.Gateway.Testing`, scripted. Until then the platform's own fakes |
 | Recorded model sessions | `tests/eval` in the modes record, replay and offline, as today |
 | The layout model pack | `prismrag admin models install`, as today; the command is renamed with the tool in C0.7 |
-| Prism Gateway's packages | A local feed, filled by `build/gateway-feed.ps1` (C0.6), which runs Prism Gateway's `build.ps1 pack-local`, as Prism AI Workflow's script of the same name does |
+| Prism Gateway's packages | A local feed, `products/Prism-Gateway/build/local-feed`, which holds the committed 1.0.0 packages the lock files pin (a repack embeds its commit, so it never matches the locks). `build/gateway-feed.ps1` (C0.6) fills it with Prism Gateway's `build.ps1 pack-local` when it is empty, as Prism AI Workflow's script of the same name does |

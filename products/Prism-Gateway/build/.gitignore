@@ -1,5 +1,14 @@
 # Outputs of build.ps1: pack-local and release-check write here.
-local-feed/
+local-feed/*
+# The 1.0.0 packages Prism-RAG's lock files pin by content hash. Every pack embeds its commit, so a
+# repack never matches the locks: CI restores these exact files (gateway-feed.ps1 skips packing when they are here).
+!local-feed/PrismAI.Gateway.1.0.0.nupkg
+!local-feed/PrismAI.Gateway.Abstractions.1.0.0.nupkg
+!local-feed/PrismAI.Gateway.Providers.Anthropic.1.0.0.nupkg
+!local-feed/PrismAI.Gateway.Providers.Ollama.1.0.0.nupkg
+!local-feed/PrismAI.Gateway.Providers.OpenAI.1.0.0.nupkg
+!local-feed/PrismAI.Gateway.Stores.PostgreSql.1.0.0.nupkg
+!local-feed/PrismAI.Gateway.Testing.1.0.0.nupkg
 package-check/
 release/*
 # Review records belong in the repository (WP-7.7).

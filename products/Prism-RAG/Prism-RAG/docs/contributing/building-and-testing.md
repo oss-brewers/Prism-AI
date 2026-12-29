@@ -15,7 +15,7 @@ One script, `build.ps1` in the solution root `products/Prism-RAG/Prism-RAG`, run
 | Node.js and npm | Node.js 22.22.2 or later on the 22 line, or 24.15.0 or later (`engines` in `package.json`; `.nvmrc` says `22`); npm 10 or later | The TypeScript client `@prismrag/client` |
 | Container runtime | Docker-compatible | Component, conformance, integration and end-to-end tests (Testcontainers), the images and the Compose deployments |
 | Git | Any recent | Changed-line coverage and the secret scan read the history and the tracked files |
-| Prism Gateway's packages | In a local feed | Prism-RAG obtains its models through Prism Gateway's packages. `build/gateway-feed.ps1` runs Prism Gateway's `build.ps1 pack-local` and fills the feed that `nuget.config` names; run it once before the first restore, and after Prism Gateway changes |
+| Prism Gateway's packages | In a local feed | Prism-RAG obtains its models through Prism Gateway's packages. The 1.0.0 packages the lock files pin are committed in the feed that `nuget.config` names (`products/Prism-Gateway/build/local-feed`): every pack embeds its commit, so a repack never matches the locks' content hashes. `build/gateway-feed.ps1` runs Prism Gateway's `build.ps1 pack-local` only when the feed is empty. After Prism Gateway changes, repack, delete its folders from the NuGet cache, run `./build.ps1 restore -Update`, and commit the new packages with the lock files |
 
 Nothing else is installed globally: the .NET tools (`dotnet-ef`, `reportgenerator`, `dotnet-stryker`, `kiota`) come from the local manifest `.config/dotnet-tools.json`, and Pester is downloaded into `artifacts/tools`.
 
@@ -24,7 +24,7 @@ Nothing else is installed globally: the .NET tools (`dotnet-ef`, `reportgenerato
 From `products/Prism-RAG/Prism-RAG`:
 
 ```powershell
-./build/gateway-feed.ps1 # Prism Gateway's packages into the local feed
+./build/gateway-feed.ps1 # Prism Gateway's packages: already committed, so this packs nothing on a clone
 ./build.ps1 restore      # locked-mode NuGet restore, npm ci, local tools
 ./build.ps1 verify
 ./build.ps1 test-unit
