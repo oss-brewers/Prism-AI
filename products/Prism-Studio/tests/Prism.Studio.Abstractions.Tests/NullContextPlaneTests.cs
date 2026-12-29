@@ -21,14 +21,17 @@ public sealed class NullContextPlaneTests
         health.Supported.Should().BeTrue();
     }
 
+    // Each member by its signature, since some have overloads.
     public static TheoryData<string> Members() =>
-        [.. typeof(IContextPlane).GetMethods().Where(m => m.Name.EndsWith("Async", StringComparison.Ordinal) && m.Name != nameof(IPlane.CheckAsync)).Select(m => m.Name)];
+        [.. typeof(IContextPlane).GetMethods().Where(m => m.Name.EndsWith("Async", StringComparison.Ordinal) && m.Name != nameof(IPlane.CheckAsync)).Select(Signature)];
+
+    private static string Signature(MethodInfo method) => $"{method.Name}({string.Join(", ", method.GetParameters().Select(p => p.ParameterType.Name))})";
 
     [Theory]
     [MemberData(nameof(Members))]
     public async Task Every_other_member_is_not_installed(string member)
     {
-        var method = typeof(NullContextPlane).GetMethod(member)!;
+        var method = typeof(NullContextPlane).GetMethods().Single(m => Signature(m) == member);
         var arguments = method.GetParameters().Select(p => p.ParameterType switch
         {
             var t when t == typeof(Principal) => Ana,
