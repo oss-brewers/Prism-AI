@@ -295,7 +295,26 @@ The compilation template runs for a dataset when the dataset's pinned ingestion 
 
 ### New versions of an ontology
 
-An ontology is pinned like any other reference: when a template that names `supplier-contracts` is published, the reference is stored pinned to the ontology's identity. Publishing a new version of the ontology therefore changes nothing that already uses it. To move to it, publish a new version of the template that names it (and pin it, if it is an ingestion template), then `POST /rag/v1/datasets/{id}/documents:reapply` ingests again the documents whose configuration changed. Extraction results are cached by the content, the template, the model and the ontology's identity, so the documents are extracted again under the new types, while stages whose inputs did not change are skipped.
+An ontology is pinned like any other reference: when a template that names `supplier-contracts` is published, the reference is stored pinned to the ontology's identity. Publishing a new version of the ontology therefore changes nothing that already uses it, until you **roll it out**:
+
+```sh
+curl -s -X POST "$PRISM_RAG_URL/rag/v1/templates/ontology/supplier-contracts:roll-out" \
+  -H "Authorization: Bearer $PRISM_RAG_API_KEY" -H 'Content-Type: application/json' \
+  -d '{ "dryRun": true }'
+```
+
+```json
+{ "ontology": "supplier-contracts@2", "dryRun": true,
+  "templates": [
+    { "kind": "compilation", "name": "supplier-graph", "fromVersion": 1, "toVersion": null, "problem": null },
+    { "kind": "ingestion", "name": "supplier-docs", "fromVersion": 1, "toVersion": null, "problem": null } ],
+  "datasets": [
+    { "datasetId": "…", "pins": [ "supplier-docs@2" ], "affectedDocuments": null, "reapplyRequested": false, "problem": null } ] }
+```
+
+A roll-out carries one version of the ontology forward (`version`, its current version when not given). Round by round it publishes again your templates whose latest version pins an older version of it, or of a template the roll-out published again: the extraction and compilation templates that name the ontology, then the ingestion templates that name that compilation in `stages.compile`, and templates that extend any of them. Each new version has only those references moved; a draft you were writing is kept. It then pins the datasets that pinned one of those ingestion templates to the new version and, unless `"reapply": false`, has each dataset whose documents' configuration changed ingest them again, so the compile backlog recompiles what rests on the ontology. Extraction results are cached by the content, the template, the model and the ontology's identity, so the documents are extracted again under the new types, while stages whose inputs did not change are skipped. A dry run writes nothing.
+
+A template that cannot be published again is listed with its `problem`, and a dataset you may not edit is left as it was, with its `problem`. Built-in templates are not changed: a tenant template that extends one, such as the compilation applying `builtin/graph` makes, takes the new reference in its own document. The route needs the edit right on templates; each dataset needs the edit right on it.
 
 ### The built-in ontologies
 

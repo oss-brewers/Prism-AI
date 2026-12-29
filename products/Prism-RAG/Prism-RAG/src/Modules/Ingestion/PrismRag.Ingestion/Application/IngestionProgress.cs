@@ -187,6 +187,26 @@ internal sealed partial class IngestionLogRetentionJob(IServiceScopeFactory scop
     private static partial void LogFailed(ILogger logger, Exception exception);
 }
 
+/// <summary>
+/// Ingests again the documents of a dataset whose configuration changed, when an ontology's roll-out pinned the dataset
+/// again and asked for it (design 04, section 11): the compile backlog then recompiles what rests on the ontology.
+/// </summary>
+internal sealed class ReapplyOnRequest(IIngestionService ingestion) : IIntegrationEventHandler<DatasetReapplyRequested>
+{
+    public const string Consumer = "ingestion.reapply_requested";
+
+    public async Task<Result> HandleAsync(DatasetReapplyRequested integrationEvent, IntegrationEventContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(integrationEvent);
+        using (WorkspaceScope.Begin(integrationEvent.TenantId))
+        {
+            // A dataset deleted meanwhile, or whose runs a quota refuses, is left as it is: a reapply by hand does it later.
+            var reapplied = await ingestion.ReapplyAsync(integrationEvent.DatasetId, new ReapplyRequest(), cancellationToken).ConfigureAwait(false);
+            return reapplied.IsSuccess || reapplied.Error.Kind is ErrorKind.Conflict or ErrorKind.NotFound || reapplied.Error.Code == QuotaErrorCodes.Exceeded ? Result.Success() : Result.Failure(reapplied.Error);
+        }
+    }
+}
+
 /// <summary>Starts runs for documents uploaded with automatic parsing (FR-ING-003).</summary>
 internal sealed class AutoParseOnUpload(IIngestionService ingestion) : IIntegrationEventHandler<DocumentsUploaded>
 {

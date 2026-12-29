@@ -509,6 +509,43 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
         return Result.Success();
     }
 
+    /// <summary>The datasets of the tenant with a pin among those given, with their pins in order (an ontology's roll-out).</summary>
+    public async Task<IReadOnlyList<DatasetPins>> PinnedWithAsync(IReadOnlyCollection<string> pins, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pins);
+        var wanted = pins.Distinct(StringComparer.Ordinal).ToList();
+        if (wanted.Count == 0)
+        {
+            return [];
+        }
+
+        var datasets = await context.DatasetTemplatePins.AsNoTracking().Where(pin => wanted.Contains(pin.Reference)).Select(pin => pin.DatasetId).Distinct()
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var live = await context.Datasets.Live().AsNoTracking().Where(dataset => datasets.Contains(dataset.Id)).Select(dataset => dataset.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var rows = await context.DatasetTemplatePins.AsNoTracking().Where(pin => live.Contains(pin.DatasetId)).OrderBy(pin => pin.Position)
+            .Select(pin => new { pin.DatasetId, pin.Reference }).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. rows.GroupBy(row => row.DatasetId).OrderBy(group => group.Key.Value).Select(group => new DatasetPins(group.Key, [.. group.Select(row => row.Reference)]))];
+    }
+
+    /// <summary>Asks ingestion to ingest again the dataset's documents whose configuration changed.</summary>
+    public async Task<Result> RequestReapplyAsync(DatasetId dataset, CancellationToken cancellationToken)
+    {
+        if (await RefusalAsync(dataset, cancellationToken).ConfigureAwait(false) is { } refused)
+        {
+            return refused;
+        }
+
+        var held = await context.Datasets.Live().FirstOrDefaultAsync(candidate => candidate.Id == dataset, cancellationToken).ConfigureAwait(false);
+        if (held is null)
+        {
+            return Error.NotFound(KnowledgeErrors.DatasetNotFound, "There is no dataset with this id in the workspace, or you cannot see it.");
+        }
+
+        held.AskReapply(clock.GetUtcNow());
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return Result.Success();
+    }
+
     // The decision PUT /datasets/{id}/templates takes (Edit on the dataset, with a key's write scope), taken here too for the
     // callers of the contract (a profile applied, an in-process caller; C7.4). Prism-RAG's own work, which has no caller or
     // runs in a system scope, is not refused.

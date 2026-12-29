@@ -259,7 +259,7 @@ rules:
 |---|---|
 | Use in extraction | The extract stage puts the ontology's types, descriptions and examples into the prompt before the skill's instructions, and narrows `output.schema` so that `type` is an enumeration of the declared names. After the call, a type is matched to a declared one by name, then by alias, case-insensitively; what matches nothing follows `rules` |
 | Use in compilation | The graph compiler keeps only relations whose end types the relation type allows. Attributes with a `normalise` function are passed through it. The communities compiler and the graph strategy may be limited to a list of entity types |
-| Identity | An ontology is pinned by the templates that name it, like any reference. A new version of an ontology is a new compilation configuration, so the compile backlog recompiles only what rests on it |
+| Identity | An ontology is pinned by the templates that name it, like any reference, so a new version changes nothing until it is rolled out: `POST /templates/ontology/{name}:roll-out` publishes again the tenant templates that pin an older version (extraction and compilation, then the ingestion templates that name the compilation, and templates extending them), pins the datasets that use them again and has them ingest the changed documents again. A new version of an ontology is a new compilation configuration, so the compile backlog recompiles only what rests on it |
 | Built-in | `builtin/general@1` (person, organisation, place, event, concept, product, document), `builtin/organisation@1`, `builtin/legal@1`, `builtin/biomedical@1` |
 
 ## 12. Profiles: RAG architectures as templates

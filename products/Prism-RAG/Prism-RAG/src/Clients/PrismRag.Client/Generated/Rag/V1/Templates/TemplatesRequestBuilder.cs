@@ -5,6 +5,7 @@ using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Models;
 using PrismRag.Client.Generated.Rag.V1.Templates.Item;
+using PrismRag.Client.Generated.Rag.V1.Templates.Ontology;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -18,6 +19,11 @@ namespace PrismRag.Client.Generated.Rag.V1.Templates
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class TemplatesRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The ontology property</summary>
+        public global::PrismRag.Client.Generated.Rag.V1.Templates.Ontology.OntologyRequestBuilder Ontology
+        {
+            get => new global::PrismRag.Client.Generated.Rag.V1.Templates.Ontology.OntologyRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>Gets an item from the PrismRag.Client.Generated.rag.v1.templates.item collection</summary>
         /// <param name="position">Unique identifier of the item</param>
         /// <returns>A <see cref="global::PrismRag.Client.Generated.Rag.V1.Templates.Item.WithKindItemRequestBuilder"/></returns>

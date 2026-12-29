@@ -436,6 +436,9 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, ITenantOwned, IShareab
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     // Two modes are the same when every setting is, lists included, which the records' own equality does not see into.
+    /// <summary>Asks ingestion to ingest again the documents whose configuration changed (an ontology's roll-out).</summary>
+    public void AskReapply(DateTimeOffset now) => AddDomainEvent(new DatasetReapplyAsked(Id, TenantId, Stored(now)));
+
     // What changes the documents' configuration: the profile and the retrieval template do not.
     private static bool Same(DatasetSettings left, DatasetSettings right) =>
         System.Text.Json.JsonSerializer.Serialize(left with { Profile = null, RetrievalTemplate = null }) == System.Text.Json.JsonSerializer.Serialize(right with { Profile = null, RetrievalTemplate = null });
@@ -523,6 +526,9 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, ITenantOwned, IShareab
 
 /// <summary>A dataset was created.</summary>
 internal sealed record DatasetOpened(DatasetId Dataset, TenantId Workspace, string Owner, string EmbeddingModel, int EmbeddingDimensions, DateTimeOffset OccurredAt) : IDomainEvent;
+
+/// <summary>A dataset is to ingest again the documents whose configuration changed.</summary>
+internal sealed record DatasetReapplyAsked(DatasetId Dataset, TenantId Workspace, DateTimeOffset OccurredAt) : IDomainEvent;
 
 /// <summary>A dataset's settings changed.</summary>
 internal sealed record DatasetChanged(DatasetId Dataset, TenantId Workspace, SharingScope Scope, bool SharingChanged, bool SettingsChanged, DateTimeOffset OccurredAt) : IDomainEvent;
