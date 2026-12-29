@@ -35,10 +35,10 @@ patches:
 # The release to deploy, and the registry it is pulled from.
 images:
   - name: ghcr.io/oss-brewers/prism-rag
-    newTag: 0.1.0
+    newTag: 1.0.0
   - name: ghcr.io/oss-brewers/prism-rag-parser
-    newTag: 0.1.0
+    newTag: 1.0.0
   - name: ghcr.io/oss-brewers/prism-rag-migrator
-    newTag: 0.1.0
+    newTag: 1.0.0
   - name: ghcr.io/oss-brewers/prism-rag-cli
-    newTag: 0.1.0
+    newTag: 1.0.0

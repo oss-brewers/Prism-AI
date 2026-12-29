@@ -30,8 +30,8 @@ resources:
 # The release of every Prism-RAG image; an overlay sets the registry and the tag of the release it deploys.
 images:
   - name: ghcr.io/oss-brewers/prism-rag
-    newTag: 0.1.0
+    newTag: 1.0.0
   - name: ghcr.io/oss-brewers/prism-rag-parser
-    newTag: 0.1.0
+    newTag: 1.0.0
   - name: ghcr.io/oss-brewers/prism-rag-migrator
-    newTag: 0.1.0
+    newTag: 1.0.0

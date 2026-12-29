@@ -112,7 +112,7 @@ In your own plugin repository, run `dotnet test --project <Your>.Tests` with a `
 
 ## Packages
 
-`./build.ps1 pack` packs every project that sets `IsPackable` into `artifacts/packages`, among them `PrismAI.RAG.Testing`, `PrismAI.RAG.Conformance`, `PrismAI.RAG.Plugins.Sdk` and the contracts it rests on, at the solution version (`0.1.0` until the release). They are published with the release (C7.6). Until then, reference the kits from a source tree (the template's `--sdk-source`), or add `artifacts/packages` as a local feed. Kits are versioned with the contracts.
+`./build.ps1 pack` packs every project that sets `IsPackable` into `artifacts/packages`, among them `PrismAI.RAG.Testing`, `PrismAI.RAG.Conformance`, `PrismAI.RAG.Plugins.Sdk` and the contracts it rests on, at the solution version (`1.0.0`). They are published with the release (C7.6). Until then, reference the kits from a source tree (the template's `--sdk-source`), or add `artifacts/packages` as a local feed. Kits are versioned with the contracts.
 
 ## Related
 

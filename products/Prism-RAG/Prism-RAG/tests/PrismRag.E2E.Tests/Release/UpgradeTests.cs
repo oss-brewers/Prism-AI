@@ -16,12 +16,12 @@ namespace PrismRag.E2E.Tests.Release;
 public sealed class UpgradeComposeFixture : ComposeFixture
 {
     /// <summary>The release under test.</summary>
-    public string Next { get; } = Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "0.1.0";
+    public string Next { get; } = Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "1.0.0";
 
     /// <summary>The previous release, the one the deployment starts at.</summary>
     public override string Version { get; } = Environment.GetEnvironmentVariable("PRISM_RAG_UPGRADE_FROM") is { Length: > 0 } from
         ? from
-        : Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "0.1.0";
+        : Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "1.0.0";
 
     private static string Prefix => Environment.GetEnvironmentVariable("PRISM_RAG_IMAGE_PREFIX") is { Length: > 0 } prefix ? prefix : ImagePrefix;
 

@@ -22,7 +22,7 @@ public sealed class ImageFixture : IAsyncLifetime
     private readonly DirectoryInfo _secrets = Directory.CreateTempSubdirectory("prismrag-images-");
     private readonly List<string> _containers = [];
 
-    public string Version { get; } = Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "0.1.0";
+    public string Version { get; } = Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "1.0.0";
 
     public string Network => $"prismrag-images-{_suffix}";
 

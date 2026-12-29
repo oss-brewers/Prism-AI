@@ -1,4 +1,4 @@
-#:package PrismAI.RAG.Client@0.1.0
+#:package PrismAI.RAG.Client@1.0.0
 // Upload a document, wait for its ingestion, retrieve passages and ask for a cited answer. Run with
 // PRISM_RAG_URL and PRISM_RAG_API_KEY set: dotnet run quickstart.cs -- <dataset-id> <file>
 using System.Text.Json;
