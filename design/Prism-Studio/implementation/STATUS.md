@@ -31,7 +31,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | A hand-published agent | T3 | Reached 2026-12-25 (T3.6, [records/t3.6-milestone.md](records/t3.6-milestone.md)) |
 | A drawn agent | T6, with T4 | Reached 2026-12-27 (606566d6, DrawnAgentTests in the E2E tier: drawn with catalogue tools, validated, test-run, published and run from an app; green at T8's phase end) |
 | A solution without a context layer | T9 | Reached 2026-12-28 (237c305f, SolutionWithoutContextTests in the E2E tier: an agent and a flow with a team designed, released together and used in two chat apps, the flow's approval decided in the inbox, on a host with nothing of Prism-RAG; green at T9's phase end) |
-| A solution with one | T10 | Not reached |
+| A solution with one | T10 | Reached 2026-12-29 (a596671e, SolutionWithContextTests in the E2E tier against Prism-RAG's own hosts: a layer drawn with an extraction stage, tried on a sample, published and activated, the handbook uploaded through the forwarding, an agent's answer citing the passage, which opens at its place; WithoutContextTests and SolutionWithoutContextTests green with the context role removed at T10.6's merge) |
 | Release | T12 | Not reached |
 
 ## 2. What must arrive from outside
