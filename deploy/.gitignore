@@ -1,0 +1,3 @@
+# What deploy.ps1 init writes: this machine's settings and secrets.
+suite.env
+workflow/secrets/

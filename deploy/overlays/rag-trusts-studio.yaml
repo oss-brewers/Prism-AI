@@ -1,0 +1,5 @@
+# Added by deploy.ps1 to Prism-RAG's minimal profile when Studio is deployed with it on the same machine: Prism-RAG reads Studio's discovery
+# document and keys at host.docker.internal (PRISM_RAG_ISSUER_AUTHORITY), which Docker Desktop provides and which this maps on Linux.
+services:
+  prismrag:
+    extra_hosts: ['host.docker.internal:host-gateway']

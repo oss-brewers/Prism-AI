@@ -1,0 +1,72 @@
+# Prism AI Workflow's service host on one machine: PostgreSQL, the schema's migration as a step of its own (./migrator, Prism AI Workflow's
+# WorkflowMigrator under the database's owner), then the host. Prism AI Workflow ships no deployment of its own; deploy.ps1 runs this with the
+# images it built or pulled (PRISM_WORKFLOW_IMAGE, PRISM_WORKFLOW_MIGRATOR_IMAGE) and the secrets `deploy.ps1 init` wrote under ./secrets.
+#
+# The host's own Prism:PostgreSql:MigrateOnStart is not used: its event dispatcher starts before that migration and, finding no schema yet,
+# stops the host, which cancels the migration (Prism AI Workflow 1.0.0).
+#
+# The host is a shell: it serves the workflow definitions registered in its composition (products/Prism-Workflow/README.md). Studio and
+# Prism-Agents carry Prism AI Workflow as a library and need none of this.
+name: prism-workflow
+
+services:
+  postgres:
+    image: ${PRISM_POSTGRES_IMAGE:-postgres:17-alpine}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: prism_workflow
+      POSTGRES_DB: prism_workflow
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP: during the image's first start a server listens on its socket alone, then restarts.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U prism_workflow -d prism_workflow']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [backend]
+
+  migrate:
+    image: ${PRISM_WORKFLOW_MIGRATOR_IMAGE:?set PRISM_WORKFLOW_MIGRATOR_IMAGE}
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      Prism__PostgreSql__ConnectionString: Host=postgres;Port=5432;Database=prism_workflow;Username=prism_workflow;Passfile=/run/secrets/pgpass
+    secrets: [pgpass]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    networks: [backend]
+
+  workflow:
+    image: ${PRISM_WORKFLOW_IMAGE:?set PRISM_WORKFLOW_IMAGE}
+    restart: unless-stopped
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    environment:
+      ASPNETCORE_HTTP_PORTS: '8080'
+      Prism__PostgreSql__ConnectionString: Host=postgres;Port=5432;Database=prism_workflow;Username=prism_workflow;Passfile=/run/secrets/pgpass
+      # The shell host registers no authentication of its own, so outside Development it starts only with an authorisation policy from a host
+      # that adds one, or anonymously, with X-Tenant-Id choosing the tenant. Anonymous is safe only on this machine: keep PRISM_WORKFLOW_BIND
+      # at 127.0.0.1, or put the host behind one that authenticates and set Prism__Workflow__Api__AuthorizationPolicy instead.
+      Prism__Workflow__Api__AllowAnonymous: ${PRISM_WORKFLOW_ALLOW_ANONYMOUS:-true}
+    secrets: [pgpass]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    ports:
+      - '${PRISM_WORKFLOW_BIND:-127.0.0.1}:${PRISM_WORKFLOW_PORT:-8084}:8080'
+    networks: [backend, frontend]
+
+volumes:
+  postgres-data:
+
+networks:
+  backend:
+    internal: true
+  frontend:
+
+secrets:
+  db_password: { file: ./secrets/db_password }
+  pgpass: { file: ./secrets/pgpass }

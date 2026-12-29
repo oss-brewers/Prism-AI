@@ -1,0 +1,98 @@
+# Deploying the Prism AI suite
+
+`deploy.ps1` deploys every product of the suite on one machine with Docker Compose, from one command. It runs each product's own deployment
+as that product documents it, so each product's deploy README stays the reference for its settings. It needs PowerShell 7 and Docker
+with Compose v2. Commands run from the repository's root.
+
+```powershell
+./deploy/deploy.ps1 init      # deploy/suite.env, and each product's secrets and settings (kept if they exist)
+./deploy/deploy.ps1 images    # every product's images from the source at this commit, tagged 1.0.0
+./deploy/deploy.ps1 up        # starts the suite and waits until each product is ready
+./deploy/deploy.ps1 status
+./deploy/deploy.ps1 down      # keeps the data; add -Volumes -Force to delete it
+```
+
+## What runs
+
+| Product | How it runs | Address (deploy/suite.env) |
+|---|---|---|
+| Prism AI Studio | `products/Prism-Studio/deploy`, the minimal profile (or `-StudioProfile standard`) | `http://localhost:8080` |
+| Prism-RAG | Beside a minimal Studio, through Studio's context overlay and on Studio's database. On its own, `products/Prism-RAG/Prism-RAG/deploy/compose/minimal` as the project `prism-suite-rag` | Through Studio, or `http://localhost:8081` |
+| Prism Gateway | `products/Prism-Gateway/deploy/deploy.ps1` | `http://127.0.0.1:8082` |
+| Prism-Agents | `products/Prism-Agents/deploy/deploy.ps1` | `http://127.0.0.1:8083` |
+| Prism AI Workflow | `deploy/workflow/compose.yaml`: PostgreSQL, the schema's migration, the service host | `http://localhost:8084` |
+
+Studio's image carries Prism Gateway, Prism AI Workflow and Prism-Agents as libraries, so Studio needs none of the other stacks. The
+standalone Gateway, Agents and Workflow are the products' own hosts, for use apart from Studio. Each product keeps its own database.
+
+`-Products` picks some of them, for example `-Products studio,rag` or `-Products gateway`. `up` starts Gateway, Agents and Workflow first,
+then a standalone Prism-RAG, then Studio. `down` goes in the reverse order.
+
+## Studio with Prism-RAG
+
+- **Minimal (the default).** Prism-RAG runs inside Studio's own project, through `compose.context.yaml`. A workspace binds a context layer
+  to `http://prism-rag:8080`.
+- **Standard** (`-StudioProfile standard`). Prism-RAG runs as its own deployment. The script sets these, and adds the two files in
+  `deploy/overlays/`, which map `host.docker.internal` on Linux too:
+  - Studio's `PRISM_STUDIO_CONTEXT_ENABLED=true` and `PRISM_RAG_URL=http://host.docker.internal:8081`.
+  - Prism-RAG's issuer, pointing at Studio (`http://host.docker.internal:8080`, issuer `http://localhost:8080`).
+
+  A workspace binds a context layer to `http://host.docker.internal:8081`.
+
+In both, Prism-RAG reads Studio's keys at the address it reached Studio at. That needs Studio built after 1.0.0: in 1.0.0, Studio's
+discovery document names its keys at its public address, which another container cannot reach.
+
+## Images
+
+| `-Images` | The images |
+|---|---|
+| `local` (default) | Those `images` builds on this machine: `prism-studio/prism-studio`, `ghcr.io/oss-brewers/prism-rag` (Prism-RAG's own build uses that name locally), `prism-gateway`, `prism-agents/host`, `prism-workflow`. `up` refuses to start when one is missing |
+| `published` | The products' published names under `PRISM_REGISTRY`: `prism-studio`, `prism-rag`, `prism-modelgateway`, `prism-agents-host`, `prism-workflow` |
+
+Every image is tagged with the suite's version (`PRISM_SUITE_VERSION`, or `-Version`). Prism AI Workflow publishes no migrator, so
+`images -Products workflow` builds the suite's migrator (`deploy/workflow/migrator`) even with `-Images published`.
+
+When `images` builds Prism-Agents' images, it uses the Gateway and Workflow packages already in Prism-Agents' local feed. It does not run
+that product's `gateway-feed` or `workflow-feed`: those remove the packages from the global NuGet cache, which breaks every locked restore
+in the repository. Building also updates Prism-Agents' committed image locks, so the script puts back each lock it found unchanged.
+
+## Settings and secrets
+
+Each product keeps its own settings, secrets and certificates in its own deploy folder. `init` writes each one only if it is missing, and
+git ignores all of them:
+
+| Product | What `init` writes |
+|---|---|
+| Studio | `deploy/secrets/` and each profile's `.env` |
+| Prism-RAG | `deploy/compose/secrets/` and `minimal/.env` |
+| Gateway, Agents | `.env`, `secrets.env` and `certs/` |
+| Workflow | `deploy/workflow/secrets/` |
+
+Model providers go where each product says:
+
+- Studio: `minimal/models.env`.
+- Prism-RAG: `minimal/models.env`.
+- Gateway and Agents: their `secrets.env`.
+
+`up` writes the suite's image and port into Gateway's and Agents' `.env`, because their scripts read both from it.
+
+## Prism AI Workflow's host
+
+Prism AI Workflow 1.0.0's service host registers no authentication of its own, and outside Development it starts only with an
+authorisation policy or anonymously. The suite runs it anonymously, bound to `127.0.0.1`, where `X-Tenant-Id` chooses the tenant. Keep it
+on this machine, or put it behind a host that authenticates and set `Prism__Workflow__Api__AuthorizationPolicy`.
+
+The host's own migrate-on-start is not used. Its event dispatcher starts before that migration, finds no schema and stops the host. The
+suite instead runs the package's `WorkflowMigrator` as a one-off `migrate` step under the database's owner, as the stores' README asks.
+The host is a shell: it serves only the workflow definitions compiled into it.
+
+## Logs and first sign-in
+
+```powershell
+./deploy/deploy.ps1 logs -Products studio -Service studio   # the first operator's one-time code is here
+./deploy/deploy.ps1 logs -Products rag -Follow
+./deploy/deploy.ps1 logs -Products gateway -Service gateway
+```
+
+Gateway and Agents each print a token for their console: `products/Prism-Gateway/deploy/deploy.ps1 token -Operator`, and the same in
+Prism-Agents.
