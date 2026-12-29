@@ -57,6 +57,22 @@ public static class HttpPlanesServiceCollectionExtensions
         return services;
     }
 
+    /// <summary>Binds a run's identity and its passages to the apps part's runtime routes (L09, section 7; T10.5), each in place of what the host
+    /// registered, for a runtime host that is not given access to Studio's schema and reads its artefacts over HTTP. A host that composes the Apps
+    /// module has them over Studio's schema already and does not call this.</summary>
+    public static IServiceCollection AddPrismStudioHttpRunReaders(this IServiceCollection services, HttpRunReaderOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(options);
+        Common(services);
+        services.TryAddSingleton(options);
+        services.TryAddSingleton<HttpRunIdentities>();
+        services.TryAddSingleton<HttpRunPassages>();
+        services.Replace(ServiceDescriptor.Singleton<Planes.IRunIdentities>(sp => sp.GetRequiredService<HttpRunIdentities>()));
+        services.Replace(ServiceDescriptor.Singleton<Planes.IRunPassages>(sp => sp.GetRequiredService<HttpRunPassages>()));
+        return services;
+    }
+
     private static void Common(IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);

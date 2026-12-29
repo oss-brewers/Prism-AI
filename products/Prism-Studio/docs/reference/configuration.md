@@ -14,6 +14,7 @@ The [operators' guide](../operators/README.md#configuration) explains the settin
 |---|---|---|---|
 | `Prism:Studio:Artefacts:Reader` | one of `PostgreSql`, `Http` | `PostgreSql` | — |
 | `Prism:Studio:Artefacts:DesignPart` | address | — | — |
+| `Prism:Studio:Artefacts:AppsPart` | address | — | — |
 | `Prism:Studio:Artefacts:Subject` | text | `runtime` | — |
 | `Prism:Studio:Artefacts:RuntimeHosts` | list of text | — | — |
 

@@ -43,7 +43,8 @@ each still waits for.
 - **Deployment.** The images `prism-studio` and `prism-studio-migrator`, built reproducibly, running as a user without privileges on a read-only
   file system; the profiles Minimal (Compose, with an overlay for a context layer), Standard (Compose, two instances of each part behind a load
   balancer) and Scale (Kustomize); `prism-studio migrate --all` for every component's schema and Studio's; upgrade and rollback by script;
-  the parts run apart, with the components reached in process or over HTTP.
+  the parts run apart, with the components reached in process or over HTTP, and a runtime apart from Studio's schema reading published artefacts
+  from the design part and a run's identity and passages from the apps part.
 - **Documents**: guides for builders, workspace administrators, operators and extension authors, and a reference generated from the product.
 - **The release's own checks**: `./build.ps1 release-check`, the public-API baselines, the frozen HTTP API, the software bill of materials
   (`./build.ps1 sbom`), the signing step (`./build.ps1 sign`), and one baseline of the schema for a new database.

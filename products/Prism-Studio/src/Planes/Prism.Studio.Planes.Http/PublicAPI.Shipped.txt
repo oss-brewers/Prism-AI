@@ -101,6 +101,16 @@ Prism.Studio.Planes.Http.HttpPublishedArtifactReader.FindOnlyVersionAsync(Prism.
 Prism.Studio.Planes.Http.HttpPublishedArtifactReader.HttpPublishedArtifactReader(Prism.Studio.Planes.Http.HttpArtefactReaderOptions! options, Prism.Studio.Planes.Http.HttpPlaneHandler! http, Prism.Studio.Infrastructure.Security.IServiceTokenSource! tokens) -> void
 Prism.Studio.Planes.Http.HttpPublishedArtifactReader.OpenBlobAsync(Prism.Studio.WorkspaceId workspace, string! hash, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.IO.Stream?>
 Prism.Studio.Planes.Http.HttpPublishedArtifactReader.Requests.get -> long
+Prism.Studio.Planes.Http.HttpRunIdentities
+Prism.Studio.Planes.Http.HttpRunIdentities.Dispose() -> void
+Prism.Studio.Planes.Http.HttpRunIdentities.FindAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.RunIdentity?>
+Prism.Studio.Planes.Http.HttpRunIdentities.HttpRunIdentities(Prism.Studio.Planes.Http.HttpRunReaderOptions! options, Prism.Studio.Planes.Http.HttpPlaneHandler! http, Prism.Studio.Infrastructure.Security.IServiceTokenSource! tokens, System.TimeProvider! time) -> void
+Prism.Studio.Planes.Http.HttpRunIdentities.Requests.get -> long
+Prism.Studio.Planes.Http.HttpRunPassages
+Prism.Studio.Planes.Http.HttpRunPassages.AddAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.RunId run, System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.RunPassage!>! passages, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.Http.HttpRunPassages.Dispose() -> void
+Prism.Studio.Planes.Http.HttpRunPassages.HttpRunPassages(Prism.Studio.Planes.Http.HttpRunReaderOptions! options, Prism.Studio.Planes.Http.HttpPlaneHandler! http, Prism.Studio.Infrastructure.Security.IServiceTokenSource! tokens, System.TimeProvider! time) -> void
+Prism.Studio.Planes.Http.HttpRunPassages.ListAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.RunPassage!>!>
 Prism.Studio.Planes.Http.HttpRunPlane
 Prism.Studio.Planes.Http.HttpRunPlane.CancelAsync(Prism.Studio.Principal! by, string! instanceId, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 Prism.Studio.Planes.Http.HttpRunPlane.CheckAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.PlaneHealth!>
@@ -121,6 +131,20 @@ Prism.Studio.Planes.Http.HttpRunPlane.ResumeAsync(Prism.Studio.Principal! by, st
 Prism.Studio.Planes.Http.HttpRunPlane.StartAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.FlowRunStart! start, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.FlowRunStarted!>
 Prism.Studio.Planes.Http.HttpRunPlane.SuspendAsync(Prism.Studio.Principal! by, string! instanceId, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 Prism.Studio.Planes.Http.HttpRunPlane.Transport.get -> Prism.Studio.Planes.Http.PlaneTransport!
+Prism.Studio.Planes.Http.HttpRunReaderOptions
+Prism.Studio.Planes.Http.HttpRunReaderOptions.AppsPart.get -> System.Uri?
+Prism.Studio.Planes.Http.HttpRunReaderOptions.AppsPart.set -> void
+Prism.Studio.Planes.Http.HttpRunReaderOptions.HttpRunReaderOptions() -> void
+Prism.Studio.Planes.Http.HttpRunReaderOptions.IdentityCacheFor.get -> System.TimeSpan
+Prism.Studio.Planes.Http.HttpRunReaderOptions.IdentityCacheFor.set -> void
+Prism.Studio.Planes.Http.HttpRunReaderOptions.Retries.get -> int
+Prism.Studio.Planes.Http.HttpRunReaderOptions.Retries.set -> void
+Prism.Studio.Planes.Http.HttpRunReaderOptions.RetryDelay.get -> System.TimeSpan
+Prism.Studio.Planes.Http.HttpRunReaderOptions.RetryDelay.set -> void
+Prism.Studio.Planes.Http.HttpRunReaderOptions.Subject.get -> string!
+Prism.Studio.Planes.Http.HttpRunReaderOptions.Subject.set -> void
+Prism.Studio.Planes.Http.HttpRunReaderOptions.Timeout.get -> System.TimeSpan
+Prism.Studio.Planes.Http.HttpRunReaderOptions.Timeout.set -> void
 Prism.Studio.Planes.Http.PlaneBreaker
 Prism.Studio.Planes.Http.PlaneBreaker.Failed() -> void
 Prism.Studio.Planes.Http.PlaneBreaker.IsOpen.get -> bool
@@ -166,6 +190,7 @@ const Prism.Studio.Planes.Http.Components.Agents = "prism-agents" -> string!
 const Prism.Studio.Planes.Http.Components.Gateway = "prism-gateway" -> string!
 const Prism.Studio.Planes.Http.Components.Workflow = "prism-workflow" -> string!
 const Prism.Studio.Planes.Http.HttpArtefactReaderOptions.Audience = "prism-studio" -> string!
+const Prism.Studio.Planes.Http.HttpRunReaderOptions.Audience = "prism-studio" -> string!
 const Prism.Studio.Planes.Http.PlaneTransport.IdempotencyHeader = "Idempotency-Key" -> string!
 override Prism.Studio.Planes.Http.GatewayChatClient.ToString() -> string!
 override Prism.Studio.Planes.Http.SseFrame.Equals(object? obj) -> bool
@@ -176,6 +201,7 @@ static Prism.Studio.Planes.Http.HttpPlanesServiceCollectionExtensions.AddPrismSt
 static Prism.Studio.Planes.Http.HttpPlanesServiceCollectionExtensions.AddPrismStudioHttpArtefacts(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Prism.Studio.Planes.Http.HttpArtefactReaderOptions! options) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Prism.Studio.Planes.Http.HttpPlanesServiceCollectionExtensions.AddPrismStudioHttpModelPlane(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Prism.Studio.Planes.Http.HttpPlaneOptions! options) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Prism.Studio.Planes.Http.HttpPlanesServiceCollectionExtensions.AddPrismStudioHttpRunPlane(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Prism.Studio.Planes.Http.HttpPlaneOptions! options) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Prism.Studio.Planes.Http.HttpPlanesServiceCollectionExtensions.AddPrismStudioHttpRunReaders(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Prism.Studio.Planes.Http.HttpRunReaderOptions! options) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Prism.Studio.Planes.Http.PlaneTransport.Request(System.Net.Http.HttpMethod! method, string! path, object? body = null, System.Text.Json.JsonSerializerOptions? json = null) -> System.Net.Http.HttpRequestMessage!
 static Prism.Studio.Planes.Http.ServerSentEvents.ReadAsync(System.IO.Stream! stream, System.Threading.CancellationToken ct) -> System.Collections.Generic.IAsyncEnumerable<Prism.Studio.Planes.Http.SseFrame!>!
 static Prism.Studio.Planes.Http.SseFrame.operator !=(Prism.Studio.Planes.Http.SseFrame? left, Prism.Studio.Planes.Http.SseFrame? right) -> bool

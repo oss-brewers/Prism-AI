@@ -47,6 +47,17 @@ internal static class HttpPlaneComposition
     public static void AddArtefactReader(IServiceCollection services, StudioHostSettings settings) =>
         services.AddPrismStudioHttpArtefacts(new HttpArtefactReaderOptions { DesignPart = settings.Artefacts.DesignPart, Subject = settings.Artefacts.Subject });
 
+    /// <summary>A run's identity and its passages from the apps part's runtime routes (L09, section 7), in place of the passages on this host's
+    /// schema and of no identity at all: for a runtime host that reads its artefacts over HTTP and composes no module, so that its knowledge
+    /// retrieves as the run's person or app and the apps part reads the passages it cites at the end of the turn. A host that composes the Apps
+    /// module has both over Studio's schema already.</summary>
+    public static void AddRunReaders(IServiceCollection services, StudioHostSettings settings) =>
+        services.AddPrismStudioHttpRunReaders(new HttpRunReaderOptions
+        {
+            AppsPart = settings.Artefacts.AppsPart ?? settings.Artefacts.DesignPart,
+            Subject = settings.Artefacts.Subject,
+        });
+
     internal static HttpPlaneOptions Options(PlaneOptions plane, string? defaultPathBase = null) => new()
     {
         Address = plane.Address,

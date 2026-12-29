@@ -108,7 +108,22 @@ public sealed partial class KnowledgeRuntime(IContextPlane plane, IRunPassages p
     {
         ArgumentNullException.ThrowIfNull(knowledge);
         ArgumentNullException.ThrowIfNull(call);
-        var identity = await IdentityAsync(call.Tenant, call.Run, call.User, ct) ?? throw new KnowledgeUnavailableException("The run acts for no one Prism-RAG knows: retrieval runs as the run's user or its app, never as Studio.");
+        RunIdentity? identity;
+        try
+        {
+            identity = await IdentityAsync(call.Tenant, call.Run, call.User, ct);
+        }
+        catch (PlaneException failure)
+        {
+            // A split runtime asks the apps part who the run acts for (HttpRunIdentities): unreachable, it is knowledge that could not be had.
+            LogUnavailable(logger, call.Tenant.Value, knowledge.Binding, failure.Error.Code);
+            throw new KnowledgeUnavailableException($"Who the run acts for could not be had ({failure.Error.Code}).", failure);
+        }
+
+        if (identity is null)
+        {
+            throw new KnowledgeUnavailableException("The run acts for no one Prism-RAG knows: retrieval runs as the run's user or its app, never as Studio.");
+        }
 
         var datasets = Scope(knowledge.Datasets, identity);
         if (datasets.Count == 0)
@@ -152,8 +167,16 @@ public sealed partial class KnowledgeRuntime(IContextPlane plane, IRunPassages p
             : [.. shown.Select((p, i) => new SourceReference(i + 1, p.Dataset, p.Document, p.DocumentName, p.Chunk, p.Pages, p.Positions, p.Score, p.Url) { Origin = call.Origin })];
         if (call.Run is { } run && WorkspaceId.TryParse(call.Tenant.Value, out var workspace))
         {
-            await passages.AddAsync(workspace, new RunId(run.Value),
-                [.. sources.Select((s, i) => new RunPassage(s.Number, knowledge.Binding, kept[i].Chunk) { Ref = kept[i].Ref })], ct);
+            try
+            {
+                await passages.AddAsync(workspace, new RunId(run.Value),
+                    [.. sources.Select((s, i) => new RunPassage(s.Number, knowledge.Binding, kept[i].Chunk) { Ref = kept[i].Ref })], ct);
+            }
+            catch (PlaneException failure)
+            {
+                // A split runtime records them on the apps part (HttpRunPassages): unreachable, the answer goes on with the passages, uncited.
+                LogPassagesNotRecorded(logger, call.Tenant.Value, knowledge.Binding, failure.Error.Code);
+            }
         }
 
         return new KnowledgeFound(kept, sources);
@@ -222,6 +245,9 @@ public sealed partial class KnowledgeRuntime(IContextPlane plane, IRunPassages p
 
     [LoggerMessage(EventId = 1, Level = LogLevel.Warning, Message = "Knowledge of the context binding {Binding} of workspace {Workspace} could not be had: {Code}")]
     private static partial void LogUnavailable(ILogger logger, string workspace, string binding, string code);
+
+    [LoggerMessage(EventId = 2, Level = LogLevel.Warning, Message = "The passages of the context binding {Binding} of workspace {Workspace} could not be recorded for the turn's citations: {Code}")]
+    private static partial void LogPassagesNotRecorded(ILogger logger, string workspace, string binding, string code);
 }
 
 /// <summary>Where a retrieval is made from: the run, its user, and the registry that numbers what reaches the model.</summary>

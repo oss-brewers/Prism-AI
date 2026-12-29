@@ -1,8 +1,8 @@
 # The parts of Prism AI Studio as separate processes, for the deployment tests (T12.3, T12.4; L11, sections 1 and 2): design, apps, runtime,
 # scheduler and channels, each a container of the image prism-studio with one role, on one PostgreSQL database. The runtime part loads Prism
 # Gateway, Prism AI Workflow and Prism-Agents and serves their APIs; every other part reaches them through its planes over HTTP, with Studio's
-# service tokens, and the runtime reads published artefacts from the design part's runtime routes. Stopping the design part stops no run and no
-# app (PartsApartDeploymentTests):
+# service tokens, and the runtime reads published artefacts from the design part's runtime routes and a run's identity and passages from the apps
+# part's. Stopping the design part stops no run and no app (PartsApartDeploymentTests):
 #   ./build.ps1 images
 #   docker compose -f deploy/test/compose.parts-apart.yaml up -d --wait     (from products/Prism-Studio)
 #   docker compose -f deploy/test/compose.parts-apart.yaml stop design
@@ -79,6 +79,8 @@ services:
       Prism__Studio__Runtime__ServeComponentApis: 'true'
       Prism__Studio__Artefacts__Reader: Http
       Prism__Studio__Artefacts__DesignPart: http://design:8080
+      # A run's identity and its passages, which the runtime's knowledge reads and writes on the apps part's runtime routes.
+      Prism__Studio__Artefacts__AppsPart: http://apps:8080
       Prism__Studio__Artefacts__Subject: runtime-1
       # The scripted model of the test, on the machine that runs it.
       Prism__Gateway__Connections__openai__Endpoint: ${PRISM_STUDIO_TEST_MODEL:-http://host.docker.internal:9/}v1/
@@ -104,6 +106,7 @@ services:
     environment:
       <<: [*environment, *planes]
       Prism__Studio__Host__Roles: apps
+      Prism__Studio__Artefacts__RuntimeHosts__0: runtime-1
 
   # Schedules fire under the lease schedule-dispatch, which the apps part also takes: a due time starts one run whichever part holds it.
   scheduler:

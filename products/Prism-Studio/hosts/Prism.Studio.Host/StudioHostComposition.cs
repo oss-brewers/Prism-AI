@@ -8,6 +8,7 @@ using Prism.Agents.PrismWorkflow;
 using Prism.Gateway;
 using Prism.Gateway.Diagnostics;
 using Prism.Studio.Apps;
+using Prism.Studio.Apps.Running;
 using Prism.Studio.Catalogue;
 using Prism.Studio.Channels;
 using Prism.Studio.Design.Designs;
@@ -134,6 +135,16 @@ public static class StudioHostComposition
             {
                 // The apps role serves apps and follows their runs (L07); its runs reach the components through the agent plane.
                 services.AddPrismStudioAppsRole();
+
+                // The runtime's routes of the apps part (L09, section 7): a run's identity and its passages, for a runtime host that reads them
+                // over HTTP; the same runtime hosts as the design part's.
+                var runRoutes = new RunRuntimeRouteOptions();
+                foreach (var host in settings.Artefacts.RuntimeHosts)
+                {
+                    runRoutes.RuntimeHosts.Add(host);
+                }
+
+                services.AddPrismStudioRunRuntimeRoutes(runRoutes, Issuer(settings));
 
                 // Channels (T9.6): their routes and the platforms' webhooks, where apps are served.
                 services.AddPrismStudioChannels(builder.Configuration);
@@ -309,6 +320,13 @@ public static class StudioHostComposition
                 {
                     HttpPlaneComposition.AddArtefactReader(services, settings);
                     r.UseArtefacts(sp => sp.GetRequiredService<Prism.Studio.Planes.Http.HttpPublishedArtifactReader>());
+
+                    // A run's identity and its passages from the apps part's runtime routes, where no module of this host has them over
+                    // Studio's schema: without them a split runtime's knowledge retrieves nothing for an app's run and cites nothing (T10.5).
+                    if (!settings.ComposesModules)
+                    {
+                        HttpPlaneComposition.AddRunReaders(services, settings);
+                    }
                 }
             });
 

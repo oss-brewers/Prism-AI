@@ -96,10 +96,14 @@ public sealed class StudioArtefactOptions
     /// <summary>The design part's address; required when the reader is <see cref="ArtefactReaderKind.Http"/>.</summary>
     public Uri? DesignPart { get; set; }
 
-    /// <summary>The subject this runtime host calls the design part as.</summary>
+    /// <summary>The apps part's address, from which a runtime that reads its artefacts over HTTP reads a run's identity and records the passages its
+    /// knowledge retrieves; the design part's when unset, for a design part and an apps part served at one address.</summary>
+    public Uri? AppsPart { get; set; }
+
+    /// <summary>The subject this runtime host calls the design part and the apps part as.</summary>
     public string Subject { get; set; } = "runtime";
 
-    /// <summary>On the design part: the subjects of the runtime hosts that may call the runtime's routes.</summary>
+    /// <summary>On the design part and the apps part: the subjects of the runtime hosts that may call their runtime's routes.</summary>
     public IList<string> RuntimeHosts { get; } = [];
 }
 
@@ -380,6 +384,7 @@ public sealed class StudioHostSettings
         }
 
         options.DesignPart = ReadUri(section["DesignPart"], $"{StudioArtefactOptions.Section}:DesignPart", errors);
+        options.AppsPart = ReadUri(section["AppsPart"], $"{StudioArtefactOptions.Section}:AppsPart", errors);
         if (section["Subject"] is { } subject)
         {
             options.Subject = subject.Trim();

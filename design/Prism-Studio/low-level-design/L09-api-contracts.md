@@ -411,11 +411,14 @@ Codes are stable. A message is for a person, in the caller's language, and may c
 
 ## 7. The runtime's routes
 
-For a runtime host that is not given access to the schema. A service token is required, and its subject must be on the configured list of runtime hosts.
+For a runtime host that is not given access to the schema. A service token of the audience `prism-studio` is required, its subject must be on the configured list of runtime hosts (`Prism:Studio:Artefacts:RuntimeHosts`), and its workspace must be the path's. The artefacts and blobs are the design part's; a run's identity and passages are the apps part's, where the Apps module answers them over the schema. None is in the public description, and none takes audit: a passage is a run's working data, not a change a person made.
 
 | Route | Answer |
 |---|---|
 | `GET /api/v1/runtime/artefacts/{workspace}/{kind}/{name}/{version}` | `200` with the canonical bytes as `application/json`, and the headers `X-Content-Hash`, `X-Schema`, `X-Expires-At` (a test artefact), `Cache-Control: immutable` (a published one). `404` when there is none |
 | `GET /api/v1/runtime/artefacts/{workspace}/agent/{name}` | The single version under a pinned name; `404` for any other name |
 | `GET /api/v1/runtime/blobs/{workspace}/{hash}` | The blob. The caller checks the hash |
+| `GET /api/v1/runtime/runs/{workspace}/{run}/identity` | The apps part. `200` with `{ "principal": { "subject", "kind", "groups", "permissions" }, "datasets" }`, who the run acts for as `RunIdentities` finds it from the run's link (a person with their groups, an app with its scope, a child run its parent's); `204` for a run with none, never `404` |
+| `GET /api/v1/runtime/runs/{workspace}/{run}/passages` | The apps part. `200` with `{ "passages": [ { "number", "binding", "chunk", "ref" } ] }` in order of number; none for a run that retrieved nothing |
+| `POST /api/v1/runtime/runs/{workspace}/{run}/passages` | The apps part. Records `{ "passages": [ … ] }`, at most 1,000, each a number of at least 1, a binding's name, a chunk of at most 500 characters and an optional `ref` of at most 4,000; a number already recorded keeps what was recorded first. `204`; `400` with `studio.validation` for what `run_passages` cannot hold |
 | `POST /api/v1/runtime/audit` | Not offered: audit travels the other way, from the design part's outbox to the writer in the runtime host |

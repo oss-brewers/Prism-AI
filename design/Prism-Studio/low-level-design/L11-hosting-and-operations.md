@@ -41,9 +41,10 @@ public sealed class ArtefactOptions                           // Prism:Studio:Ar
 {
     public ArtefactReaderKind Reader { get; set; } = ArtefactReaderKind.PostgreSql;
     public Uri? DesignPart { get; set; }                      // required when Reader is Http
+    public Uri? AppsPart { get; set; }                        // a run's identity and passages, with Reader Http; the design part's when unset
     public long CacheBytes { get; set; } = 256L * 1024 * 1024;
     public int CacheDefinitions { get; set; } = 2000;
-    public IList<string> RuntimeHosts { get; } = [];          // subjects allowed to call the runtime routes
+    public IList<string> RuntimeHosts { get; } = [];          // subjects allowed to call the runtime routes, on the design part and the apps part
 }
 
 public sealed class StudioStoreOptions                        // Prism:Studio:Stores:PostgreSql
@@ -89,7 +90,7 @@ public static StudioHostSettings AddPrismStudioHost(this WebApplicationBuilder b
     if (settings.ComposesModules)
         { Workspaces; Server; Operate; Catalogue; the gallery; Design; Publishing; the runtime routes (design); Identity; }
     if (Design && !Apps)       services.AddPrismStudioApps();     // manages apps and reads their runs, without followers and triggers
-    if (Apps)                  { services.AddPrismStudioAppsRole(); services.AddPrismStudioChannels(b.Configuration); }
+    if (Apps)                  { services.AddPrismStudioAppsRole(); the runtime routes (apps); services.AddPrismStudioChannels(b.Configuration); }
     if (Scheduler && !Apps)    { services.AddPrismStudioApps(); services.AddPrismStudioTriggerWork(); }
     if (Channels)              { services.AddPrismStudioApps(); services.AddPrismStudioChannelsRole(b.Configuration); }
 
@@ -107,6 +108,7 @@ public static StudioHostSettings AddPrismStudioHost(this WebApplicationBuilder b
                                                                   // Prism-Agents' development provider instead, which Production refuses
         if (Runtime) services.AddPrismStudioRuntime(r => { r.UsePostgreSqlArtefacts() or the HTTP reader; r.ConfigureOutbound(Prism:Studio:Http:Outbound);
                                                           r.AddPlugin(tool plugins); });
+        // with the HTTP reader and no module composed, a run's identity and passages from the apps part (HttpRunIdentities, HttpRunPassages; L06, section 1)
         services.AddStudioInProcessPlanes();
         // and, where design or apps is beside them, the workspace saga; with design, Prism AI Workflow's format routes
     }
@@ -123,7 +125,7 @@ public static StudioHostSettings AddPrismStudioHost(this WebApplicationBuilder b
 | Role | Needs in process | Serves |
 |---|---|---|
 | `design` | The model, agent and run planes (any binding) | `/api/v1` except the app run routes; the web client's files; `/.well-known/jwks.json` and `/.well-known/openid-configuration`; the runtime routes |
-| `apps` | The agent and run planes; the context plane where apps use one | The app, session, run, hook, public and OpenAI routes; the event streams |
+| `apps` | The agent and run planes; the context plane where apps use one | The app, session, run, hook, public and OpenAI routes; the event streams; the runtime routes of a run's identity and passages (L09, section 7) |
 | `runtime` | Prism Gateway, Prism AI Workflow, Prism-Agents, the runtime pack | No route of Studio's. It runs agents and workflows, and with `Prism:Studio:Runtime:ServeComponentApis` serves the components' APIs to the planes of the parts that run apart from it (L06, section 1) |
 | `context` | Prism-RAG | Accepted only with `Prism:Studio:Planes:Context:Enabled`, and embeds nothing yet: Prism-RAG's packages are not in the suite's feeds, so a deployment runs Prism-RAG's own images and binds it over HTTP (section 7) |
 | `scheduler` | The planes; the Apps module's services | Nothing: it holds leases |
@@ -273,7 +275,7 @@ Context layers are an overlay, `compose.context.yaml`. Since the host embeds no 
 | `context` | Prism-RAG's own deployment, reached over HTTP at the address the profile allows (`PRISM_RAG_URL`) | Prism-RAG's own deployment, with its search store |
 | `scheduler`, `channels` | In the `studio` instances | One small deployment each, two replicas, leases decide who works |
 | Planes | In process within `runtime`; over HTTP from the `studio` instances to `runtime`, with at most 256 calls in flight for each plane | Over HTTP from every other role to `runtime`, which is the single point of egress |
-| Artefacts | The PostgreSQL reader | The same; the HTTP reader only for a runtime in a network that may not reach Studio's schema |
+| Artefacts | The PostgreSQL reader | The same; the HTTP reader only for a runtime in a network that may not reach Studio's schema, which then reads a run's identity and records its passages on the apps part's runtime routes (`Prism:Studio:Artefacts:AppsPart`, the apps part listing the runtime's subject in its `RuntimeHosts`) |
 
 A load balancer must not buffer `text/event-stream` responses, and must allow a connection to stay open for as long as a run streams.
 
