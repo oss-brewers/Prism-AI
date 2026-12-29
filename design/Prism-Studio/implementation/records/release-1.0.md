@@ -70,7 +70,6 @@ its evidence, and for each criterion not yet met what it waits for and who. Writ
 | The components' packages from their releases, and the whole pipeline run once more against them | Releases of Prism Gateway, Prism AI Workflow and Prism-Agents; then `PrismComponentsSource` set to `released` (and a version corrected in `Directory.Build.props` if a release carries another), `./build.ps1 restore` and every step | The components' owners; then Studio |
 | STU-PERF-2 to STU-PERF-5 on the reference environment, STU-PERF-4 above all (246 to 780 ms against 50 ms on a laptop) | The reference environment | The owner provides it; Studio runs `test-load` with `PRISM_STUDIO_REFERENCE_ENV=1` |
 | ChaosSuite for an hour | A run of `test-deployment` with `PRISM_STUDIO_CHAOS_MINUTES=60` at the release candidate | Studio (an hour of a machine) |
-| A real authenticator against the passkey sign-in | A person with a security key or a platform authenticator, or Chromium's virtual authenticator against the host (`STUDIO_E2E_HOST`) | Studio, or the owner for a physical key |
 | The OverheadBenchmark's ratio rule (6.58 against 6.53 once) | A decision whether the rule's margin stays, from runs on the reference environment | Studio with the owner |
 | Plane concurrency for the scale profile | A run of the scale profile on a cluster (it was rendered only, T12.4) | The owner provides a cluster |
 | The timed studies STU-UX-1 and STU-UX-2, five people each, and the screen-reader audit of STU-UX-3 | People who have not seen the product; who runs them | The owner |
