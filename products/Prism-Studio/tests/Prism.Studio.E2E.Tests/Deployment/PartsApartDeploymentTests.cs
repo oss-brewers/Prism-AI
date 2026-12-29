@@ -41,10 +41,9 @@ public sealed class PartsApartDeploymentTests
         await DeploymentJourney.PublishAsync(project, HandPublishedAgentTests.Plan(model), "orders", Ct);
         await DeploymentJourney.PublishAsync(project, Plan("daily--digest"), "digest", Ct);
 
-        // No part of this profile runs the workspace saga: it runs where the Workspaces module and the planes are both in process, and here
-        // the design and apps parts reach the planes over HTTP (HostCompositionTests). The workspace the development command created in the
-        // state provisioning is made active here, as the saga would.
-        await project.SqlAsync("UPDATE prism_studio.workspaces SET state = 'active', state_changed_at = now() WHERE id = 'acme' AND state = 'provisioning'", Ct);
+        // The design and apps parts reach the planes over HTTP, and run the workspace saga there: the workspace the development command
+        // created in the state provisioning becomes active (HostCompositionTests).
+        await DeploymentJourney.WaitForActiveAsync(apps, Ct);
 
         // A run of each app while the design part is up: the runtime reads each version from the design part's routes, and keeps it.
         using (var key = DeploymentJourney.Client(apps, DeploymentJourney.AppKey))

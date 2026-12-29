@@ -177,11 +177,6 @@ public static class StudioHostComposition
         {
             AddComponents(builder, settings, health);
 
-            // The saga of a workspace's life runs where the Workspaces module and the planes are both in process (L06, section 6).
-            if (settings.ConnectionString is not null && (settings.Has(HostRoles.Design) || settings.Has(HostRoles.Apps)))
-            {
-                services.AddPrismStudioWorkspaceSaga();
-            }
 
             // Prism AI Workflow's routes that describe its document format, behind Studio's authorisation, where builders are served (STU-DEP-3).
             if (settings.ConnectionString is not null && settings.Has(HostRoles.Design))
@@ -200,6 +195,13 @@ public static class StudioHostComposition
         if (settings.LoadsComponents || (settings.UsesHttpPlanes && settings.ConnectionString is not null))
         {
             AddPlaneHealth(services, settings, health);
+
+            // The saga of a workspace's life runs where the Workspaces module and the planes both are, in process or over HTTP (L06, section 6;
+            // L11, the job workspace-saga): a deployment whose parts run apart provisions its workspaces too. Its lease keeps one pass at a time.
+            if (settings.ConnectionString is not null && (settings.Has(HostRoles.Design) || settings.Has(HostRoles.Apps)))
+            {
+                services.AddPrismStudioWorkspaceSaga();
+            }
         }
 
         // A runtime host serves the components' APIs to the planes of the parts that run apart from it (T12.3).

@@ -76,9 +76,9 @@ public sealed class HostCompositionTests
 
     [Theory]
     [InlineData("all", true)]
-    [InlineData("design,apps", false)]
+    [InlineData("design,apps", true)]
     [InlineData("runtime", false)]
-    public void The_workspace_saga_runs_where_the_workspaces_and_the_planes_both_are(string roles, bool runs)
+    public void The_workspace_saga_runs_where_the_workspaces_and_the_planes_in_process_or_over_http_both_are(string roles, bool runs)
     {
         var builder = Builder(("Prism:Studio:Host:Roles", roles), ("Prism:Studio:Host:PublicAddress", "https://studio.example"),
             ("Prism:Studio:Stores:PostgreSql:ConnectionString", "Host=localhost;Database=unused"),
