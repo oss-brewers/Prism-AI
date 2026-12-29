@@ -3,8 +3,9 @@
 # Every step calls products/Prism-Agents/build.ps1, so a developer runs the same commands locally.
 #
 # Prism-Agents takes Prism Gateway as packages (decision D14): each job first packs ../Prism-Gateway into products/Prism-Agents/build/local-feed
-# (build.ps1 gateway-feed), and Prism AI Workflow likewise (build.ps1 workflow-feed), which the probe of WP-0.6 references, so that the
-# solution restores. No project references a project of another component.
+# (build.ps1 gateway-feed), Prism AI Workflow likewise (build.ps1 workflow-feed), which the probe of WP-0.6 references, and Prism-RAG's client
+# (build.ps1 rag-feed), which Prism.Agents.PrismRag references, so that the solution restores. No project references a project of another
+# component.
 #
 #   Pull request / push to master   the pull-request job (the samples of WP-8.9 and the in-memory durability subset of WP-4.13 among
 #                                   its steps), and the A2A preview built and tested
@@ -57,6 +58,10 @@ on:
       - 'products/Prism-Agents/**'
       - 'design/Prism-Agents/**'
       - 'products/Prism-Workflow/**'
+      - 'products/Prism-Gateway/src/**'
+      - 'products/Prism-RAG/Prism-RAG/src/Clients/PrismRag.Client/**'
+      - 'products/Prism-RAG/Prism-RAG/src/BuildingBlocks/PrismRag.Abstractions/**'
+      - 'products/Prism-RAG/Prism-RAG/src/BuildingBlocks/PrismRag.SharedKernel/**'
       - '.github/workflows/prism-agents.yml'
   push:
     branches: [master]
@@ -64,6 +69,10 @@ on:
       - 'products/Prism-Agents/**'
       - 'design/Prism-Agents/**'
       - 'products/Prism-Workflow/**'
+      - 'products/Prism-Gateway/src/**'
+      - 'products/Prism-RAG/Prism-RAG/src/Clients/PrismRag.Client/**'
+      - 'products/Prism-RAG/Prism-RAG/src/BuildingBlocks/PrismRag.Abstractions/**'
+      - 'products/Prism-RAG/Prism-RAG/src/BuildingBlocks/PrismRag.SharedKernel/**'
       - '.github/workflows/prism-agents.yml'
     tags: ['agents-v*']
   schedule:
@@ -89,6 +98,11 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 'true'
   NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+  # GitHub sets CI=true, which turns on ContinuousIntegrationBuild in the products' Directory.Build.props: deterministic source paths (/_/),
+  # under which the tests that find committed files beside their own source ([CallerFilePath]: the API reference pages, the OpenAPI document,
+  # the span snapshots, the source scans) look in a folder that does not exist. Building and testing run as on a developer's machine; the
+  # release jobs set CI back to true, so that their packages carry deterministic paths.
+  CI: 'false'
 
 defaults:
   run:
@@ -120,6 +134,8 @@ jobs:
         run: ./build.ps1 gateway-feed
       - name: Prism AI Workflow packages to the local feed
         run: ./build.ps1 workflow-feed
+      - name: Prism-RAG's client packages to the local feed (PrismAI.RAG.Client and the two it depends on)
+        run: ./build.ps1 rag-feed
       - name: restore
         run: ./build.ps1 restore
       - name: format
@@ -185,6 +201,8 @@ jobs:
         run: ./build.ps1 gateway-feed
       - name: Prism AI Workflow packages to the local feed
         run: ./build.ps1 workflow-feed
+      - name: Prism-RAG's client packages to the local feed (PrismAI.RAG.Client and the two it depends on)
+        run: ./build.ps1 rag-feed
       - name: build Prism.Agents.Protocols.A2A.slnf alone (warnings as errors)
         run: dotnet build Prism.Agents.Protocols.A2A.slnf -c Debug --nologo -warnaserror
       - name: unit
@@ -251,6 +269,8 @@ jobs:
         run: ./build.ps1 gateway-feed
       - name: Prism AI Workflow packages to the local feed
         run: ./build.ps1 workflow-feed
+      - name: Prism-RAG's client packages to the local feed (PrismAI.RAG.Client and the two it depends on)
+        run: ./build.ps1 rag-feed
       - name: build against ${{ steps.version.outputs.value }}
         run: dotnet build Prism.Agents.slnx -c Debug --nologo -p:FrameworkVersion=${{ steps.version.outputs.value }}
       - name: probe
@@ -286,6 +306,8 @@ jobs:
         run: ./build.ps1 gateway-feed
       - name: Prism AI Workflow packages to the local feed
         run: ./build.ps1 workflow-feed
+      - name: Prism-RAG's client packages to the local feed (PrismAI.RAG.Client and the two it depends on)
+        run: ./build.ps1 rag-feed
       - name: build
         run: ./build.ps1 build
       - name: unit
@@ -310,6 +332,8 @@ jobs:
         run: ./build.ps1 gateway-feed
       - name: Prism AI Workflow packages to the local feed
         run: ./build.ps1 workflow-feed
+      - name: Prism-RAG's client packages to the local feed (PrismAI.RAG.Client and the two it depends on)
+        run: ./build.ps1 rag-feed
       - name: restore
         run: ./build.ps1 restore
       - name: vulnerability scan (High and Critical fail)
@@ -467,6 +491,8 @@ jobs:
         run: ./build.ps1 gateway-feed
       - name: Prism AI Workflow packages to the local feed
         run: ./build.ps1 workflow-feed
+      - name: Prism-RAG's client packages to the local feed (PrismAI.RAG.Client and the two it depends on)
+        run: ./build.ps1 rag-feed
       - name: build
         run: ./build.ps1 build
       - name: integration (P1 to P16 of design 08, section 6; the PostgreSQL schema, roles and stores)
@@ -560,6 +586,8 @@ jobs:
         run: ./build.ps1 gateway-feed
       - name: Prism AI Workflow packages to the local feed
         run: ./build.ps1 workflow-feed
+      - name: Prism-RAG's client packages to the local feed (PrismAI.RAG.Client and the two it depends on)
+        run: ./build.ps1 rag-feed
       - name: build
         run: ./build.ps1 build
       - name: TCK-SANDBOX on the container provider
@@ -602,6 +630,8 @@ jobs:
         run: ./build.ps1 gateway-feed
       - name: Prism AI Workflow packages to the local feed
         run: ./build.ps1 workflow-feed
+      - name: Prism-RAG's client packages to the local feed (PrismAI.RAG.Client and the two it depends on)
+        run: ./build.ps1 rag-feed
       - name: build
         run: ./build.ps1 build
       - name: TCK-SANDBOX on the container provider
@@ -630,6 +660,8 @@ jobs:
         run: ./build.ps1 gateway-feed
       - name: Prism AI Workflow packages to the local feed
         run: ./build.ps1 workflow-feed
+      - name: Prism-RAG's client packages to the local feed (PrismAI.RAG.Client and the two it depends on)
+        run: ./build.ps1 rag-feed
       - name: build
         run: ./build.ps1 build
       - name: durability
@@ -667,6 +699,7 @@ jobs:
       id-token: write       # the signed provenance attestation
       attestations: write
     env:
+      CI: 'true'   # deterministic source paths in the release's packages
       # The registry and namespace the images are published under; the provider's defaults must name the sandbox image there (WP-9.6).
       PRISM_AGENTS_IMAGE_REGISTRY: ${{ vars.PRISM_AGENTS_IMAGE_REGISTRY || format('ghcr.io/{0}', github.repository_owner) }}
     steps:
@@ -691,6 +724,8 @@ jobs:
         run: ./build.ps1 gateway-feed
       - name: Prism AI Workflow packages to the local feed
         run: ./build.ps1 workflow-feed
+      - name: Prism-RAG's client packages to the local feed (PrismAI.RAG.Client and the two it depends on)
+        run: ./build.ps1 rag-feed
       - name: restore
         run: ./build.ps1 restore
       - name: build (warnings as errors)
@@ -739,6 +774,7 @@ jobs:
       id-token: write       # the images' provenance attestations
       attestations: write
     env:
+      CI: 'true'   # deterministic source paths in the release's packages
       PRISM_AGENTS_IMAGE_REGISTRY: ${{ vars.PRISM_AGENTS_IMAGE_REGISTRY || format('ghcr.io/{0}', github.repository_owner) }}
     steps:
       - uses: actions/checkout@v4

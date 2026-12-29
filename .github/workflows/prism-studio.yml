@@ -7,8 +7,11 @@
 #                                   and the web job: the web client's lint, tests and build, from the committed openapi/v1.json (T13.1)
 #   Push to master / nightly        the merge job: the end-to-end, security and contract tiers (document 00, section 8)
 #
-# A step whose target has not arrived yet (build.ps1 lists them) is added by the work package that brings it: test-browser (T13.13),
-# test-load (T12.5).
+# The components come from this repository, not a registry: ./build.ps1 feeds packs Prism Gateway (its committed packages, which lock files
+# pin, in place of their fresh twins), Prism AI Workflow and Prism-Agents (with Prism-RAG's client) into build/feeds. The context plane's
+# allow-list and the web client's context types are built from products/Prism-RAG/Prism-RAG/openapi/v1.json. The browser, load and
+# deployment tiers (test-browser, test-load, images and test-deployment) need a built host, images and an hour of chaos, and run with
+# ./build.ps1 release-check at a release candidate, not here.
 
 name: Prism AI Studio
 
@@ -18,6 +21,12 @@ on:
       - 'products/Prism-Studio/**'
       - 'design/Prism-Studio/**'
       - 'tools/prism-studio-plan.py'
+      - 'products/Prism-Gateway/src/**'
+      - 'products/Prism-Gateway/build/local-feed/**'
+      - 'products/Prism-Workflow/src/**'
+      - 'products/Prism-Agents/src/**'
+      - 'products/Prism-RAG/Prism-RAG/openapi/v1.json'
+      - 'products/Prism-RAG/Prism-RAG/src/Clients/PrismRag.Client/**'
       - '.github/workflows/prism-studio.yml'
   push:
     branches: [master]
@@ -25,6 +34,12 @@ on:
       - 'products/Prism-Studio/**'
       - 'design/Prism-Studio/**'
       - 'tools/prism-studio-plan.py'
+      - 'products/Prism-Gateway/src/**'
+      - 'products/Prism-Gateway/build/local-feed/**'
+      - 'products/Prism-Workflow/src/**'
+      - 'products/Prism-Agents/src/**'
+      - 'products/Prism-RAG/Prism-RAG/openapi/v1.json'
+      - 'products/Prism-RAG/Prism-RAG/src/Clients/PrismRag.Client/**'
       - '.github/workflows/prism-studio.yml'
   schedule:
     - cron: '30 2 * * *'   # nightly
@@ -42,6 +57,11 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 'true'
   NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+  # GitHub sets CI=true, which turns on ContinuousIntegrationBuild in the products' Directory.Build.props: deterministic source paths (/_/),
+  # under which the tests that find committed files beside their own source ([CallerFilePath]: the API reference pages, the OpenAPI document,
+  # the span snapshots, the source scans) look in a folder that does not exist. Building and testing run as on a developer's machine; the
+  # release jobs set CI back to true, so that their packages carry deterministic paths.
+  CI: 'false'
 
 defaults:
   run:

@@ -59,6 +59,11 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 'true'
   NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+  # GitHub sets CI=true, which turns on ContinuousIntegrationBuild in the products' Directory.Build.props: deterministic source paths (/_/),
+  # under which the tests that find committed files beside their own source ([CallerFilePath]: the API reference pages, the OpenAPI document,
+  # the span snapshots, the source scans) look in a folder that does not exist. Building and testing run as on a developer's machine; the
+  # release jobs set CI back to true, so that their packages carry deterministic paths.
+  CI: 'false'
   # Expressions that pick the tier; repeated in each job's `if`, since GitHub Actions has no workflow-level expressions.
   #   nightly: schedule '0 2 * * *', a dispatch with tier nightly, or a release tag
   #   weekly:  schedule '0 4 * * 0' or a dispatch with tier weekly
@@ -386,6 +391,8 @@ jobs:
   # ---------------------------------------------------------------- release
   release:
     name: Release ${{ github.ref_name }}
+    env:
+      CI: 'true'   # deterministic source paths in the release's packages
     if: startsWith(github.ref, 'refs/tags/gateway-v')
     needs: [pull-request, postgres, extensions-ai, platforms, pack-and-scan, image, mutation, ollama]
     runs-on: ubuntu-latest
