@@ -16,7 +16,7 @@ using Prism.Studio.Stores.PostgreSql;
 
 namespace Prism.Studio.Workspaces.Retention;
 
-/// <summary>The deployment's bounds on a workspace's retention (T11.6; L11, section 3): the longest each kind may be kept, which also says when a
+/// <summary>The deployment's bounds on a workspace's retention (L11, section 3): the longest each kind may be kept, which also says when a
 /// monthly partition holds nothing any workspace still keeps.</summary>
 public sealed class RetentionBounds
 {

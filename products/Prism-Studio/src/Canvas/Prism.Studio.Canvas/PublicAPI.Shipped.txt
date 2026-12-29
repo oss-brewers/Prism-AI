@@ -1,0 +1,1216 @@
+#nullable enable
+Prism.Studio.Canvas.CanvasDiff
+Prism.Studio.Canvas.CanvasDifference
+Prism.Studio.Canvas.CanvasDifference.<Clone>$() -> Prism.Studio.Canvas.CanvasDifference!
+Prism.Studio.Canvas.CanvasDifference.CanvasDifference(System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.DiffItem!>! Nodes, System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.DiffItem!>! Edges, System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.DiffItem!>! Variables, System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.PatchOperation!>! Settings) -> void
+Prism.Studio.Canvas.CanvasDifference.Deconstruct(out System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.DiffItem!>! Nodes, out System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.DiffItem!>! Edges, out System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.DiffItem!>! Variables, out System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.PatchOperation!>! Settings) -> void
+Prism.Studio.Canvas.CanvasDifference.Edges.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.DiffItem!>!
+Prism.Studio.Canvas.CanvasDifference.Edges.init -> void
+Prism.Studio.Canvas.CanvasDifference.Equals(Prism.Studio.Canvas.CanvasDifference? other) -> bool
+Prism.Studio.Canvas.CanvasDifference.IsEmpty.get -> bool
+Prism.Studio.Canvas.CanvasDifference.Nodes.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.DiffItem!>!
+Prism.Studio.Canvas.CanvasDifference.Nodes.init -> void
+Prism.Studio.Canvas.CanvasDifference.Settings.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.PatchOperation!>!
+Prism.Studio.Canvas.CanvasDifference.Settings.init -> void
+Prism.Studio.Canvas.CanvasDifference.Variables.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.DiffItem!>!
+Prism.Studio.Canvas.CanvasDifference.Variables.init -> void
+Prism.Studio.Canvas.CanvasReadProblem
+Prism.Studio.Canvas.CanvasReadProblem.<Clone>$() -> Prism.Studio.Canvas.CanvasReadProblem!
+Prism.Studio.Canvas.CanvasReadProblem.CanvasReadProblem(string! Code, string! Pointer, string! Message) -> void
+Prism.Studio.Canvas.CanvasReadProblem.Code.get -> string!
+Prism.Studio.Canvas.CanvasReadProblem.Code.init -> void
+Prism.Studio.Canvas.CanvasReadProblem.Deconstruct(out string! Code, out string! Pointer, out string! Message) -> void
+Prism.Studio.Canvas.CanvasReadProblem.Equals(Prism.Studio.Canvas.CanvasReadProblem? other) -> bool
+Prism.Studio.Canvas.CanvasReadProblem.Message.get -> string!
+Prism.Studio.Canvas.CanvasReadProblem.Message.init -> void
+Prism.Studio.Canvas.CanvasReadProblem.Pointer.get -> string!
+Prism.Studio.Canvas.CanvasReadProblem.Pointer.init -> void
+Prism.Studio.Canvas.CanvasReader
+Prism.Studio.Canvas.CanvasReading
+Prism.Studio.Canvas.CanvasReading.<Clone>$() -> Prism.Studio.Canvas.CanvasReading!
+Prism.Studio.Canvas.CanvasReading.CanvasReading() -> void
+Prism.Studio.Canvas.CanvasReading.Document.get -> Prism.Studio.Canvas.CanvasDocument?
+Prism.Studio.Canvas.CanvasReading.Document.init -> void
+Prism.Studio.Canvas.CanvasReading.Equals(Prism.Studio.Canvas.CanvasReading? other) -> bool
+Prism.Studio.Canvas.CanvasReading.Faults.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.SchemaFault!>!
+Prism.Studio.Canvas.CanvasReading.Faults.init -> void
+Prism.Studio.Canvas.CanvasReading.IsReadable.get -> bool
+Prism.Studio.Canvas.CanvasReading.Json.get -> System.Text.Json.Nodes.JsonObject?
+Prism.Studio.Canvas.CanvasReading.Json.init -> void
+Prism.Studio.Canvas.CanvasReading.Problem.get -> Prism.Studio.Canvas.CanvasReadProblem?
+Prism.Studio.Canvas.CanvasReading.Problem.init -> void
+Prism.Studio.Canvas.CanvasReading.Upgrade.get -> Prism.Studio.Canvas.UpgradeResult?
+Prism.Studio.Canvas.CanvasReading.Upgrade.init -> void
+Prism.Studio.Canvas.CanvasSchema
+Prism.Studio.Canvas.CanvasUpgrade
+Prism.Studio.Canvas.CanvasWriter
+Prism.Studio.Canvas.Compilation.AgentCompiler
+Prism.Studio.Canvas.Compilation.AgentCompiler.AgentCompiler() -> void
+Prism.Studio.Canvas.Compilation.AgentCompiler.Compile(Prism.Studio.Canvas.Compilation.CompilationInput! input) -> Prism.Studio.Canvas.Compilation.CompilationResult!
+Prism.Studio.Canvas.Compilation.AgentCompiler.Kind.get -> Prism.Studio.Canvas.CanvasKind
+Prism.Studio.Canvas.Compilation.CompilationInput
+Prism.Studio.Canvas.Compilation.CompilationInput.<Clone>$() -> Prism.Studio.Canvas.Compilation.CompilationInput!
+Prism.Studio.Canvas.Compilation.CompilationInput.CompilationInput() -> void
+Prism.Studio.Canvas.Compilation.CompilationInput.DesignSlug.get -> string!
+Prism.Studio.Canvas.Compilation.CompilationInput.DesignSlug.init -> void
+Prism.Studio.Canvas.Compilation.CompilationInput.Document.get -> Prism.Studio.Canvas.CanvasDocument!
+Prism.Studio.Canvas.Compilation.CompilationInput.Document.init -> void
+Prism.Studio.Canvas.Compilation.CompilationInput.DocumentHash.get -> string!
+Prism.Studio.Canvas.Compilation.CompilationInput.DocumentHash.init -> void
+Prism.Studio.Canvas.Compilation.CompilationInput.Equals(Prism.Studio.Canvas.Compilation.CompilationInput? other) -> bool
+Prism.Studio.Canvas.Compilation.CompilationInput.Mode.get -> Prism.Studio.Canvas.Compilation.PublicationMode
+Prism.Studio.Canvas.Compilation.CompilationInput.Mode.init -> void
+Prism.Studio.Canvas.Compilation.CompilationInput.Nodes.get -> Prism.Studio.Canvas.Nodes.NodeCatalogue!
+Prism.Studio.Canvas.Compilation.CompilationInput.Nodes.init -> void
+Prism.Studio.Canvas.Compilation.CompilationInput.References.get -> Prism.Studio.Canvas.Compilation.ResolvedReferences!
+Prism.Studio.Canvas.Compilation.CompilationInput.References.init -> void
+Prism.Studio.Canvas.Compilation.CompilationInput.SolutionSlug.get -> string!
+Prism.Studio.Canvas.Compilation.CompilationInput.SolutionSlug.init -> void
+Prism.Studio.Canvas.Compilation.CompilationInput.VersionNumber.get -> int?
+Prism.Studio.Canvas.Compilation.CompilationInput.VersionNumber.init -> void
+Prism.Studio.Canvas.Compilation.CompilationInput.Workspace.get -> Prism.Studio.WorkspaceId
+Prism.Studio.Canvas.Compilation.CompilationInput.Workspace.init -> void
+Prism.Studio.Canvas.Compilation.CompilationResult
+Prism.Studio.Canvas.Compilation.CompilationResult.<Clone>$() -> Prism.Studio.Canvas.Compilation.CompilationResult!
+Prism.Studio.Canvas.Compilation.CompilationResult.Artefacts.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Compilation.CompiledArtefact!>!
+Prism.Studio.Canvas.Compilation.CompilationResult.Artefacts.init -> void
+Prism.Studio.Canvas.Compilation.CompilationResult.CompilationResult(System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Compilation.CompiledArtefact!>! Artefacts, System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>! Findings) -> void
+Prism.Studio.Canvas.Compilation.CompilationResult.Context.get -> Prism.Studio.Canvas.Compilation.ContextCompilation?
+Prism.Studio.Canvas.Compilation.CompilationResult.Context.init -> void
+Prism.Studio.Canvas.Compilation.CompilationResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Compilation.CompiledArtefact!>! Artefacts, out System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>! Findings) -> void
+Prism.Studio.Canvas.Compilation.CompilationResult.Entry.get -> Prism.Studio.Canvas.Compilation.CompiledArtefact?
+Prism.Studio.Canvas.Compilation.CompilationResult.Equals(Prism.Studio.Canvas.Compilation.CompilationResult? other) -> bool
+Prism.Studio.Canvas.Compilation.CompilationResult.Findings.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>!
+Prism.Studio.Canvas.Compilation.CompilationResult.Findings.init -> void
+Prism.Studio.Canvas.Compilation.CompilationResult.HasErrors.get -> bool
+Prism.Studio.Canvas.Compilation.CompiledArtefact
+Prism.Studio.Canvas.Compilation.CompiledArtefact.<Clone>$() -> Prism.Studio.Canvas.Compilation.CompiledArtefact!
+Prism.Studio.Canvas.Compilation.CompiledArtefact.AgentPlan.get -> Prism.Studio.Plans.AgentPlan?
+Prism.Studio.Canvas.Compilation.CompiledArtefact.AgentPlan.init -> void
+Prism.Studio.Canvas.Compilation.CompiledArtefact.CompiledArtefact(Prism.Studio.Artefacts.ArtefactRef! Ref, string! Schema, System.ReadOnlyMemory<byte> Content) -> void
+Prism.Studio.Canvas.Compilation.CompiledArtefact.Content.get -> System.ReadOnlyMemory<byte>
+Prism.Studio.Canvas.Compilation.CompiledArtefact.Content.init -> void
+Prism.Studio.Canvas.Compilation.CompiledArtefact.Deconstruct(out Prism.Studio.Artefacts.ArtefactRef! Ref, out string! Schema, out System.ReadOnlyMemory<byte> Content) -> void
+Prism.Studio.Canvas.Compilation.CompiledArtefact.Equals(Prism.Studio.Canvas.Compilation.CompiledArtefact? other) -> bool
+Prism.Studio.Canvas.Compilation.CompiledArtefact.FlowPlan.get -> Prism.Studio.Plans.FlowPlan?
+Prism.Studio.Canvas.Compilation.CompiledArtefact.FlowPlan.init -> void
+Prism.Studio.Canvas.Compilation.CompiledArtefact.Ref.get -> Prism.Studio.Artefacts.ArtefactRef!
+Prism.Studio.Canvas.Compilation.CompiledArtefact.Ref.init -> void
+Prism.Studio.Canvas.Compilation.CompiledArtefact.Schema.get -> string!
+Prism.Studio.Canvas.Compilation.CompiledArtefact.Schema.init -> void
+Prism.Studio.Canvas.Compilation.ContextCanvasImporter
+Prism.Studio.Canvas.Compilation.ContextCompilation
+Prism.Studio.Canvas.Compilation.ContextCompilation.<Clone>$() -> Prism.Studio.Canvas.Compilation.ContextCompilation!
+Prism.Studio.Canvas.Compilation.ContextCompilation.ContextCompilation(Prism.Studio.Plans.ContextPlan! Plan, System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.TemplateOrigin!>! Origins) -> void
+Prism.Studio.Canvas.Compilation.ContextCompilation.Deconstruct(out Prism.Studio.Plans.ContextPlan! Plan, out System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.TemplateOrigin!>! Origins) -> void
+Prism.Studio.Canvas.Compilation.ContextCompilation.Equals(Prism.Studio.Canvas.Compilation.ContextCompilation? other) -> bool
+Prism.Studio.Canvas.Compilation.ContextCompilation.Origins.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.TemplateOrigin!>!
+Prism.Studio.Canvas.Compilation.ContextCompilation.Origins.init -> void
+Prism.Studio.Canvas.Compilation.ContextCompilation.Plan.get -> Prism.Studio.Plans.ContextPlan!
+Prism.Studio.Canvas.Compilation.ContextCompilation.Plan.init -> void
+Prism.Studio.Canvas.Compilation.ContextCompiler
+Prism.Studio.Canvas.Compilation.ContextCompiler.Compile(Prism.Studio.Canvas.CanvasDocument! document) -> Prism.Studio.Canvas.Compilation.ContextTemplates!
+Prism.Studio.Canvas.Compilation.ContextCompiler.Compile(Prism.Studio.Canvas.CanvasDocument! document, string! design) -> Prism.Studio.Canvas.Compilation.ContextTemplates!
+Prism.Studio.Canvas.Compilation.ContextCompiler.Compile(Prism.Studio.Canvas.Compilation.CompilationInput! input) -> Prism.Studio.Canvas.Compilation.CompilationResult!
+Prism.Studio.Canvas.Compilation.ContextCompiler.ContextCompiler() -> void
+Prism.Studio.Canvas.Compilation.ContextCompiler.Kind.get -> Prism.Studio.Canvas.CanvasKind
+Prism.Studio.Canvas.Compilation.ContextImport
+Prism.Studio.Canvas.Compilation.ContextImport.<Clone>$() -> Prism.Studio.Canvas.Compilation.ContextImport!
+Prism.Studio.Canvas.Compilation.ContextImport.Binding.get -> string?
+Prism.Studio.Canvas.Compilation.ContextImport.Binding.init -> void
+Prism.Studio.Canvas.Compilation.ContextImport.ContextImport() -> void
+Prism.Studio.Canvas.Compilation.ContextImport.Datasets.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DatasetRequest!>!
+Prism.Studio.Canvas.Compilation.ContextImport.Datasets.init -> void
+Prism.Studio.Canvas.Compilation.ContextImport.Design.get -> string!
+Prism.Studio.Canvas.Compilation.ContextImport.Design.init -> void
+Prism.Studio.Canvas.Compilation.ContextImport.Equals(Prism.Studio.Canvas.Compilation.ContextImport? other) -> bool
+Prism.Studio.Canvas.Compilation.ContextImport.Memories.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.MemoryRequest!>!
+Prism.Studio.Canvas.Compilation.ContextImport.Memories.init -> void
+Prism.Studio.Canvas.Compilation.ContextImport.Pins.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DatasetPin!>!
+Prism.Studio.Canvas.Compilation.ContextImport.Pins.init -> void
+Prism.Studio.Canvas.Compilation.ContextImport.Sources.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.SourceRequest!>!
+Prism.Studio.Canvas.Compilation.ContextImport.Sources.init -> void
+Prism.Studio.Canvas.Compilation.ContextImport.Templates.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.TemplateDocument!>!
+Prism.Studio.Canvas.Compilation.ContextImport.Templates.init -> void
+Prism.Studio.Canvas.Compilation.ContextTemplates
+Prism.Studio.Canvas.Compilation.ContextTemplates.<Clone>$() -> Prism.Studio.Canvas.Compilation.ContextTemplates!
+Prism.Studio.Canvas.Compilation.ContextTemplates.ContextTemplates(System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.TemplateDocument!>! Templates, System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.TemplateOrigin!>! Origins) -> void
+Prism.Studio.Canvas.Compilation.ContextTemplates.Deconstruct(out System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.TemplateDocument!>! Templates, out System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.TemplateOrigin!>! Origins) -> void
+Prism.Studio.Canvas.Compilation.ContextTemplates.Equals(Prism.Studio.Canvas.Compilation.ContextTemplates? other) -> bool
+Prism.Studio.Canvas.Compilation.ContextTemplates.Origins.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.TemplateOrigin!>!
+Prism.Studio.Canvas.Compilation.ContextTemplates.Origins.init -> void
+Prism.Studio.Canvas.Compilation.ContextTemplates.Templates.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.TemplateDocument!>!
+Prism.Studio.Canvas.Compilation.ContextTemplates.Templates.init -> void
+Prism.Studio.Canvas.Compilation.DelegateRisk
+Prism.Studio.Canvas.Compilation.FieldSchema
+Prism.Studio.Canvas.Compilation.FlowCompiler
+Prism.Studio.Canvas.Compilation.FlowCompiler.Compile(Prism.Studio.Canvas.Compilation.CompilationInput! input) -> Prism.Studio.Canvas.Compilation.CompilationResult!
+Prism.Studio.Canvas.Compilation.FlowCompiler.FlowCompiler() -> void
+Prism.Studio.Canvas.Compilation.FlowCompiler.Kind.get -> Prism.Studio.Canvas.CanvasKind
+Prism.Studio.Canvas.Compilation.IContextLayerCheck
+Prism.Studio.Canvas.Compilation.IContextLayerCheck.CheckAsync(Prism.Studio.Principal! by, Prism.Studio.Canvas.CanvasDocument! document, string! design, Prism.Studio.Canvas.Nodes.NodeCatalogue! nodes, Prism.Studio.Canvas.Validation.PublicationStage stage, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>!>
+Prism.Studio.Canvas.Compilation.IContextLayerCheck.Installed.get -> bool
+Prism.Studio.Canvas.Compilation.IContextTemplateCompiler
+Prism.Studio.Canvas.Compilation.IContextTemplateCompiler.Compile(Prism.Studio.Canvas.CanvasDocument! document) -> Prism.Studio.Canvas.Compilation.ContextTemplates!
+Prism.Studio.Canvas.Compilation.IContextTemplateCompiler.Compile(Prism.Studio.Canvas.CanvasDocument! document, string! design) -> Prism.Studio.Canvas.Compilation.ContextTemplates!
+Prism.Studio.Canvas.Compilation.IDesignCompiler
+Prism.Studio.Canvas.Compilation.IDesignCompiler.Compile(Prism.Studio.Canvas.Compilation.CompilationInput! input) -> Prism.Studio.Canvas.Compilation.CompilationResult!
+Prism.Studio.Canvas.Compilation.IDesignCompiler.Kind.get -> Prism.Studio.Canvas.CanvasKind
+Prism.Studio.Canvas.Compilation.ModelTargets
+Prism.Studio.Canvas.Compilation.NoContextTemplates
+Prism.Studio.Canvas.Compilation.NoContextTemplates.Compile(Prism.Studio.Canvas.CanvasDocument! document) -> Prism.Studio.Canvas.Compilation.ContextTemplates!
+Prism.Studio.Canvas.Compilation.NoContextTemplates.NoContextTemplates() -> void
+Prism.Studio.Canvas.Compilation.PublicationMode
+Prism.Studio.Canvas.Compilation.PublicationMode.Publish = 0 -> Prism.Studio.Canvas.Compilation.PublicationMode
+Prism.Studio.Canvas.Compilation.PublicationMode.Test = 1 -> Prism.Studio.Canvas.Compilation.PublicationMode
+Prism.Studio.Canvas.Compilation.ResolvedContextLayer
+Prism.Studio.Canvas.Compilation.ResolvedContextLayer.<Clone>$() -> Prism.Studio.Canvas.Compilation.ResolvedContextLayer!
+Prism.Studio.Canvas.Compilation.ResolvedContextLayer.Binding.get -> string!
+Prism.Studio.Canvas.Compilation.ResolvedContextLayer.Binding.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedContextLayer.Datasets.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Canvas.Compilation.ResolvedContextLayer.Datasets.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedContextLayer.Deconstruct(out string! Slug, out string! Binding) -> void
+Prism.Studio.Canvas.Compilation.ResolvedContextLayer.Equals(Prism.Studio.Canvas.Compilation.ResolvedContextLayer? other) -> bool
+Prism.Studio.Canvas.Compilation.ResolvedContextLayer.Memories.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Canvas.Compilation.ResolvedContextLayer.Memories.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedContextLayer.ResolvedContextLayer(string! Slug, string! Binding) -> void
+Prism.Studio.Canvas.Compilation.ResolvedContextLayer.Retrieval.get -> string?
+Prism.Studio.Canvas.Compilation.ResolvedContextLayer.Retrieval.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedContextLayer.Slug.get -> string!
+Prism.Studio.Canvas.Compilation.ResolvedContextLayer.Slug.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedDesign
+Prism.Studio.Canvas.Compilation.ResolvedDesign.<Clone>$() -> Prism.Studio.Canvas.Compilation.ResolvedDesign!
+Prism.Studio.Canvas.Compilation.ResolvedDesign.AgentPlan.get -> Prism.Studio.Plans.AgentPlan?
+Prism.Studio.Canvas.Compilation.ResolvedDesign.AgentPlan.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedDesign.Artefacts.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Artefacts.ArtefactRef!>!
+Prism.Studio.Canvas.Compilation.ResolvedDesign.Artefacts.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedDesign.Deconstruct(out string! Slug, out Prism.Studio.Canvas.CanvasKind Kind, out int Version) -> void
+Prism.Studio.Canvas.Compilation.ResolvedDesign.Description.get -> string?
+Prism.Studio.Canvas.Compilation.ResolvedDesign.Description.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedDesign.Entry.get -> Prism.Studio.Artefacts.ArtefactRef!
+Prism.Studio.Canvas.Compilation.ResolvedDesign.Equals(Prism.Studio.Canvas.Compilation.ResolvedDesign? other) -> bool
+Prism.Studio.Canvas.Compilation.ResolvedDesign.Kind.get -> Prism.Studio.Canvas.CanvasKind
+Prism.Studio.Canvas.Compilation.ResolvedDesign.Kind.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedDesign.ResolvedDesign(string! Slug, Prism.Studio.Canvas.CanvasKind Kind, int Version) -> void
+Prism.Studio.Canvas.Compilation.ResolvedDesign.Slug.get -> string!
+Prism.Studio.Canvas.Compilation.ResolvedDesign.Slug.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedDesign.Version.get -> int
+Prism.Studio.Canvas.Compilation.ResolvedDesign.Version.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedMcpServer
+Prism.Studio.Canvas.Compilation.ResolvedMcpServer.<Clone>$() -> Prism.Studio.Canvas.Compilation.ResolvedMcpServer!
+Prism.Studio.Canvas.Compilation.ResolvedMcpServer.AcceptedHash.get -> string!
+Prism.Studio.Canvas.Compilation.ResolvedMcpServer.AcceptedHash.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedMcpServer.Deconstruct(out string! Slug, out string! AcceptedHash) -> void
+Prism.Studio.Canvas.Compilation.ResolvedMcpServer.Equals(Prism.Studio.Canvas.Compilation.ResolvedMcpServer? other) -> bool
+Prism.Studio.Canvas.Compilation.ResolvedMcpServer.ResolvedMcpServer(string! Slug, string! AcceptedHash) -> void
+Prism.Studio.Canvas.Compilation.ResolvedMcpServer.Slug.get -> string!
+Prism.Studio.Canvas.Compilation.ResolvedMcpServer.Slug.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedMcpServer.Tools.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Canvas.Compilation.ResolvedMcpServer.Tools.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedPrompt
+Prism.Studio.Canvas.Compilation.ResolvedPrompt.<Clone>$() -> Prism.Studio.Canvas.Compilation.ResolvedPrompt!
+Prism.Studio.Canvas.Compilation.ResolvedPrompt.Deconstruct(out string! Slug, out int Version, out string! Text) -> void
+Prism.Studio.Canvas.Compilation.ResolvedPrompt.Equals(Prism.Studio.Canvas.Compilation.ResolvedPrompt? other) -> bool
+Prism.Studio.Canvas.Compilation.ResolvedPrompt.ResolvedPrompt(string! Slug, int Version, string! Text) -> void
+Prism.Studio.Canvas.Compilation.ResolvedPrompt.Slug.get -> string!
+Prism.Studio.Canvas.Compilation.ResolvedPrompt.Slug.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedPrompt.Text.get -> string!
+Prism.Studio.Canvas.Compilation.ResolvedPrompt.Text.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedPrompt.Version.get -> int
+Prism.Studio.Canvas.Compilation.ResolvedPrompt.Version.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedReferences
+Prism.Studio.Canvas.Compilation.ResolvedReferences.<Clone>$() -> Prism.Studio.Canvas.Compilation.ResolvedReferences!
+Prism.Studio.Canvas.Compilation.ResolvedReferences.ContextLayers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Prism.Studio.Canvas.Compilation.ResolvedContextLayer!>!
+Prism.Studio.Canvas.Compilation.ResolvedReferences.ContextLayers.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedReferences.Designs.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Prism.Studio.Canvas.Compilation.ResolvedDesign!>!
+Prism.Studio.Canvas.Compilation.ResolvedReferences.Designs.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedReferences.Equals(Prism.Studio.Canvas.Compilation.ResolvedReferences? other) -> bool
+Prism.Studio.Canvas.Compilation.ResolvedReferences.Guardrails.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Prism.Studio.Plans.GuardrailPlan!>!
+Prism.Studio.Canvas.Compilation.ResolvedReferences.Guardrails.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedReferences.McpServers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Prism.Studio.Canvas.Compilation.ResolvedMcpServer!>!
+Prism.Studio.Canvas.Compilation.ResolvedReferences.McpServers.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedReferences.Prompts.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Prism.Studio.Canvas.Compilation.ResolvedPrompt!>!
+Prism.Studio.Canvas.Compilation.ResolvedReferences.Prompts.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedReferences.RequiredGuardrails.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.GuardrailPlan!>!
+Prism.Studio.Canvas.Compilation.ResolvedReferences.RequiredGuardrails.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedReferences.ResolvedReferences() -> void
+Prism.Studio.Canvas.Compilation.ResolvedReferences.Sandboxes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Prism.Studio.Plans.SandboxPlan!>!
+Prism.Studio.Canvas.Compilation.ResolvedReferences.Sandboxes.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedReferences.SkillFiles.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.SkillFile!>!>!
+Prism.Studio.Canvas.Compilation.ResolvedReferences.SkillFiles.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedReferences.Skills.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Prism.Studio.Plans.SkillPlan!>!
+Prism.Studio.Canvas.Compilation.ResolvedReferences.Skills.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedReferences.SkillsWithScripts.get -> System.Collections.Generic.IReadOnlySet<string!>!
+Prism.Studio.Canvas.Compilation.ResolvedReferences.SkillsWithScripts.init -> void
+Prism.Studio.Canvas.Compilation.ResolvedReferences.Tools.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Prism.Studio.Plans.ToolPlan!>!
+Prism.Studio.Canvas.Compilation.ResolvedReferences.Tools.init -> void
+Prism.Studio.Canvas.Compilation.TeamCompiler
+Prism.Studio.Canvas.Compilation.TeamCompiler.Compile(Prism.Studio.Canvas.Compilation.CompilationInput! input) -> Prism.Studio.Canvas.Compilation.CompilationResult!
+Prism.Studio.Canvas.Compilation.TeamCompiler.Kind.get -> Prism.Studio.Canvas.CanvasKind
+Prism.Studio.Canvas.Compilation.TeamCompiler.TeamCompiler() -> void
+Prism.Studio.Canvas.Compilation.TemplateForm
+Prism.Studio.Canvas.Compilation.WorkflowDocumentExporter
+Prism.Studio.Canvas.Compilation.WorkflowExport
+Prism.Studio.Canvas.Compilation.WorkflowExport.<Clone>$() -> Prism.Studio.Canvas.Compilation.WorkflowExport!
+Prism.Studio.Canvas.Compilation.WorkflowExport.Blockers.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Compilation.WorkflowExportBlocker!>!
+Prism.Studio.Canvas.Compilation.WorkflowExport.Blockers.init -> void
+Prism.Studio.Canvas.Compilation.WorkflowExport.Deconstruct(out System.Text.Json.Nodes.JsonObject? Document, out System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Compilation.WorkflowExportBlocker!>! Blockers) -> void
+Prism.Studio.Canvas.Compilation.WorkflowExport.Document.get -> System.Text.Json.Nodes.JsonObject?
+Prism.Studio.Canvas.Compilation.WorkflowExport.Document.init -> void
+Prism.Studio.Canvas.Compilation.WorkflowExport.Equals(Prism.Studio.Canvas.Compilation.WorkflowExport? other) -> bool
+Prism.Studio.Canvas.Compilation.WorkflowExport.IsExportable.get -> bool
+Prism.Studio.Canvas.Compilation.WorkflowExport.Text.get -> string?
+Prism.Studio.Canvas.Compilation.WorkflowExport.WorkflowExport(System.Text.Json.Nodes.JsonObject? Document, System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Compilation.WorkflowExportBlocker!>! Blockers) -> void
+Prism.Studio.Canvas.Compilation.WorkflowExportBlocker
+Prism.Studio.Canvas.Compilation.WorkflowExportBlocker.<Clone>$() -> Prism.Studio.Canvas.Compilation.WorkflowExportBlocker!
+Prism.Studio.Canvas.Compilation.WorkflowExportBlocker.Deconstruct(out string? Node, out string! Reason) -> void
+Prism.Studio.Canvas.Compilation.WorkflowExportBlocker.Equals(Prism.Studio.Canvas.Compilation.WorkflowExportBlocker? other) -> bool
+Prism.Studio.Canvas.Compilation.WorkflowExportBlocker.Node.get -> string?
+Prism.Studio.Canvas.Compilation.WorkflowExportBlocker.Node.init -> void
+Prism.Studio.Canvas.Compilation.WorkflowExportBlocker.Reason.get -> string!
+Prism.Studio.Canvas.Compilation.WorkflowExportBlocker.Reason.init -> void
+Prism.Studio.Canvas.Compilation.WorkflowExportBlocker.WorkflowExportBlocker(string? Node, string! Reason) -> void
+Prism.Studio.Canvas.DiffItem
+Prism.Studio.Canvas.DiffItem.<Clone>$() -> Prism.Studio.Canvas.DiffItem!
+Prism.Studio.Canvas.DiffItem.Change.get -> string!
+Prism.Studio.Canvas.DiffItem.Change.init -> void
+Prism.Studio.Canvas.DiffItem.Deconstruct(out string! Id, out string! Change) -> void
+Prism.Studio.Canvas.DiffItem.DiffItem(string! Id, string! Change) -> void
+Prism.Studio.Canvas.DiffItem.Equals(Prism.Studio.Canvas.DiffItem? other) -> bool
+Prism.Studio.Canvas.DiffItem.Id.get -> string!
+Prism.Studio.Canvas.DiffItem.Id.init -> void
+Prism.Studio.Canvas.DiffItem.Patch.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.PatchOperation!>!
+Prism.Studio.Canvas.DiffItem.Patch.init -> void
+Prism.Studio.Canvas.DiffItem.RenamedFrom.get -> string?
+Prism.Studio.Canvas.DiffItem.RenamedFrom.init -> void
+Prism.Studio.Canvas.DiffItem.TypeFrom.get -> string?
+Prism.Studio.Canvas.DiffItem.TypeFrom.init -> void
+Prism.Studio.Canvas.DiffItem.Within.get -> string!
+Prism.Studio.Canvas.DiffItem.Within.init -> void
+Prism.Studio.Canvas.Nodes.AcceptsSpec
+Prism.Studio.Canvas.Nodes.AcceptsSpec.<Clone>$() -> Prism.Studio.Canvas.Nodes.AcceptsSpec!
+Prism.Studio.Canvas.Nodes.AcceptsSpec.AcceptsSpec(string! Kind, System.Collections.Generic.IReadOnlyList<string!>! Arguments) -> void
+Prism.Studio.Canvas.Nodes.AcceptsSpec.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Canvas.Nodes.AcceptsSpec.Arguments.init -> void
+Prism.Studio.Canvas.Nodes.AcceptsSpec.Deconstruct(out string! Kind, out System.Collections.Generic.IReadOnlyList<string!>! Arguments) -> void
+Prism.Studio.Canvas.Nodes.AcceptsSpec.Equals(Prism.Studio.Canvas.Nodes.AcceptsSpec? other) -> bool
+Prism.Studio.Canvas.Nodes.AcceptsSpec.Kind.get -> string!
+Prism.Studio.Canvas.Nodes.AcceptsSpec.Kind.init -> void
+Prism.Studio.Canvas.Nodes.BuiltInNodes
+Prism.Studio.Canvas.Nodes.BuiltInNodes.BuiltInNodes() -> void
+Prism.Studio.Canvas.Nodes.BuiltInNodes.Describe() -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.NodeDescriptor!>!
+Prism.Studio.Canvas.Nodes.CatalogueEntry
+Prism.Studio.Canvas.Nodes.CatalogueEntry.<Clone>$() -> Prism.Studio.Canvas.Nodes.CatalogueEntry!
+Prism.Studio.Canvas.Nodes.CatalogueEntry.CatalogueEntry(Prism.Studio.Nodes.NodeDescriptor! Descriptor, bool Enabled = true, string? DisabledReason = null) -> void
+Prism.Studio.Canvas.Nodes.CatalogueEntry.Deconstruct(out Prism.Studio.Nodes.NodeDescriptor! Descriptor, out bool Enabled, out string? DisabledReason) -> void
+Prism.Studio.Canvas.Nodes.CatalogueEntry.Descriptor.get -> Prism.Studio.Nodes.NodeDescriptor!
+Prism.Studio.Canvas.Nodes.CatalogueEntry.Descriptor.init -> void
+Prism.Studio.Canvas.Nodes.CatalogueEntry.DisabledReason.get -> string?
+Prism.Studio.Canvas.Nodes.CatalogueEntry.DisabledReason.init -> void
+Prism.Studio.Canvas.Nodes.CatalogueEntry.Enabled.get -> bool
+Prism.Studio.Canvas.Nodes.CatalogueEntry.Enabled.init -> void
+Prism.Studio.Canvas.Nodes.CatalogueEntry.Equals(Prism.Studio.Canvas.Nodes.CatalogueEntry? other) -> bool
+Prism.Studio.Canvas.Nodes.FieldAnnotations
+Prism.Studio.Canvas.Nodes.FieldAnnotations.<Clone>$() -> Prism.Studio.Canvas.Nodes.FieldAnnotations!
+Prism.Studio.Canvas.Nodes.FieldAnnotations.Accepts.get -> Prism.Studio.Canvas.Nodes.AcceptsSpec?
+Prism.Studio.Canvas.Nodes.FieldAnnotations.Accepts.init -> void
+Prism.Studio.Canvas.Nodes.FieldAnnotations.Advanced.get -> bool
+Prism.Studio.Canvas.Nodes.FieldAnnotations.Advanced.init -> void
+Prism.Studio.Canvas.Nodes.FieldAnnotations.Deconstruct(out string! Pointer) -> void
+Prism.Studio.Canvas.Nodes.FieldAnnotations.Editor.get -> string?
+Prism.Studio.Canvas.Nodes.FieldAnnotations.Editor.init -> void
+Prism.Studio.Canvas.Nodes.FieldAnnotations.Equals(Prism.Studio.Canvas.Nodes.FieldAnnotations? other) -> bool
+Prism.Studio.Canvas.Nodes.FieldAnnotations.FieldAnnotations(string! Pointer) -> void
+Prism.Studio.Canvas.Nodes.FieldAnnotations.Group.get -> string?
+Prism.Studio.Canvas.Nodes.FieldAnnotations.Group.init -> void
+Prism.Studio.Canvas.Nodes.FieldAnnotations.OptionsFrom.get -> string?
+Prism.Studio.Canvas.Nodes.FieldAnnotations.OptionsFrom.init -> void
+Prism.Studio.Canvas.Nodes.FieldAnnotations.Order.get -> int?
+Prism.Studio.Canvas.Nodes.FieldAnnotations.Order.init -> void
+Prism.Studio.Canvas.Nodes.FieldAnnotations.Pointer.get -> string!
+Prism.Studio.Canvas.Nodes.FieldAnnotations.Pointer.init -> void
+Prism.Studio.Canvas.Nodes.FieldAnnotations.VisibleWhen.get -> System.Text.Json.JsonElement?
+Prism.Studio.Canvas.Nodes.FieldAnnotations.VisibleWhen.init -> void
+Prism.Studio.Canvas.Nodes.INodeCatalogueProvider
+Prism.Studio.Canvas.Nodes.INodeCatalogueProvider.Catalogue.get -> Prism.Studio.Canvas.Nodes.NodeCatalogue!
+Prism.Studio.Canvas.Nodes.INodeCatalogueProvider.CatalogueForAsync(Prism.Studio.Principal! by, string? binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Canvas.Nodes.NodeCatalogue!>
+Prism.Studio.Canvas.Nodes.NodeCatalogue
+Prism.Studio.Canvas.Nodes.NodeCatalogue.Descriptors.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.NodeDescriptor!>!
+Prism.Studio.Canvas.Nodes.NodeCatalogue.ETag.get -> string!
+Prism.Studio.Canvas.Nodes.NodeCatalogue.ETagFor(Prism.Studio.Canvas.CanvasKind? kind, System.Collections.Generic.IReadOnlySet<string!>! deployment, System.Collections.Generic.IReadOnlySet<string!>? workspace = null) -> string!
+Prism.Studio.Canvas.Nodes.NodeCatalogue.Find(string! typeId, Prism.Studio.Canvas.CanvasKind kind) -> Prism.Studio.Nodes.NodeDescriptor?
+Prism.Studio.Canvas.Nodes.NodeCatalogue.For(Prism.Studio.Canvas.CanvasKind? kind, System.Collections.Generic.IReadOnlySet<string!>! deployment, System.Collections.Generic.IReadOnlySet<string!>? workspace = null) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Nodes.CatalogueEntry!>!
+Prism.Studio.Canvas.Nodes.NodeCatalogue.NodeCatalogue(System.Collections.Generic.IEnumerable<Prism.Studio.Nodes.NodeDescriptor!>! descriptors) -> void
+Prism.Studio.Canvas.Nodes.NodeCatalogue.Of(Prism.Studio.Canvas.CanvasKind kind) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.NodeDescriptor!>!
+Prism.Studio.Canvas.Nodes.NodeCatalogueProvider
+Prism.Studio.Canvas.Nodes.NodeCatalogueProvider.Catalogue.get -> Prism.Studio.Canvas.Nodes.NodeCatalogue!
+Prism.Studio.Canvas.Nodes.NodeCatalogueProvider.NodeCatalogueProvider(System.Collections.Generic.IEnumerable<Prism.Studio.Nodes.INodeDescriptorSource!>! sources) -> void
+Prism.Studio.Canvas.Nodes.NodeDescriptorRules
+Prism.Studio.Canvas.Nodes.SchemaAnnotations
+Prism.Studio.Canvas.PatchOperation
+Prism.Studio.Canvas.PatchOperation.<Clone>$() -> Prism.Studio.Canvas.PatchOperation!
+Prism.Studio.Canvas.PatchOperation.Deconstruct(out string! Op, out string! Path, out System.Text.Json.Nodes.JsonNode? Value) -> void
+Prism.Studio.Canvas.PatchOperation.Equals(Prism.Studio.Canvas.PatchOperation? other) -> bool
+Prism.Studio.Canvas.PatchOperation.Op.get -> string!
+Prism.Studio.Canvas.PatchOperation.Op.init -> void
+Prism.Studio.Canvas.PatchOperation.PatchOperation(string! Op, string! Path, System.Text.Json.Nodes.JsonNode? Value = null) -> void
+Prism.Studio.Canvas.PatchOperation.Path.get -> string!
+Prism.Studio.Canvas.PatchOperation.Path.init -> void
+Prism.Studio.Canvas.PatchOperation.Value.get -> System.Text.Json.Nodes.JsonNode?
+Prism.Studio.Canvas.PatchOperation.Value.init -> void
+Prism.Studio.Canvas.PendingDesign
+Prism.Studio.Canvas.PendingDesign.<Clone>$() -> Prism.Studio.Canvas.PendingDesign!
+Prism.Studio.Canvas.PendingDesign.Deconstruct(out string! Slug, out Prism.Studio.Canvas.CanvasKind Kind, out string! Name, out System.Text.Json.Nodes.JsonObject! Document, out string! FromNode) -> void
+Prism.Studio.Canvas.PendingDesign.Document.get -> System.Text.Json.Nodes.JsonObject!
+Prism.Studio.Canvas.PendingDesign.Document.init -> void
+Prism.Studio.Canvas.PendingDesign.Equals(Prism.Studio.Canvas.PendingDesign? other) -> bool
+Prism.Studio.Canvas.PendingDesign.FromNode.get -> string!
+Prism.Studio.Canvas.PendingDesign.FromNode.init -> void
+Prism.Studio.Canvas.PendingDesign.Kind.get -> Prism.Studio.Canvas.CanvasKind
+Prism.Studio.Canvas.PendingDesign.Kind.init -> void
+Prism.Studio.Canvas.PendingDesign.Name.get -> string!
+Prism.Studio.Canvas.PendingDesign.Name.init -> void
+Prism.Studio.Canvas.PendingDesign.PendingDesign(string! Slug, Prism.Studio.Canvas.CanvasKind Kind, string! Name, System.Text.Json.Nodes.JsonObject! Document, string! FromNode) -> void
+Prism.Studio.Canvas.PendingDesign.Slug.get -> string!
+Prism.Studio.Canvas.PendingDesign.Slug.init -> void
+Prism.Studio.Canvas.References.AcceptedValue
+Prism.Studio.Canvas.References.AcceptedValue.<Clone>$() -> Prism.Studio.Canvas.References.AcceptedValue!
+Prism.Studio.Canvas.References.AcceptedValue.AcceptedValue(string! NodeId, Prism.Studio.Canvas.Nodes.AcceptsSpec! Accepts, string! Value, string! Pointer) -> void
+Prism.Studio.Canvas.References.AcceptedValue.Accepts.get -> Prism.Studio.Canvas.Nodes.AcceptsSpec!
+Prism.Studio.Canvas.References.AcceptedValue.Accepts.init -> void
+Prism.Studio.Canvas.References.AcceptedValue.Deconstruct(out string! NodeId, out Prism.Studio.Canvas.Nodes.AcceptsSpec! Accepts, out string! Value, out string! Pointer) -> void
+Prism.Studio.Canvas.References.AcceptedValue.Equals(Prism.Studio.Canvas.References.AcceptedValue? other) -> bool
+Prism.Studio.Canvas.References.AcceptedValue.NodeId.get -> string!
+Prism.Studio.Canvas.References.AcceptedValue.NodeId.init -> void
+Prism.Studio.Canvas.References.AcceptedValue.Pointer.get -> string!
+Prism.Studio.Canvas.References.AcceptedValue.Pointer.init -> void
+Prism.Studio.Canvas.References.AcceptedValue.Value.get -> string!
+Prism.Studio.Canvas.References.AcceptedValue.Value.init -> void
+Prism.Studio.Canvas.References.AcceptedValues
+Prism.Studio.Canvas.References.AvailableValue
+Prism.Studio.Canvas.References.AvailableValue.<Clone>$() -> Prism.Studio.Canvas.References.AvailableValue!
+Prism.Studio.Canvas.References.AvailableValue.Always.get -> bool
+Prism.Studio.Canvas.References.AvailableValue.Always.init -> void
+Prism.Studio.Canvas.References.AvailableValue.AvailableValue(string! Root, string? Name, string! Type, bool Always = true) -> void
+Prism.Studio.Canvas.References.AvailableValue.Deconstruct(out string! Root, out string? Name, out string! Type, out bool Always) -> void
+Prism.Studio.Canvas.References.AvailableValue.Equals(Prism.Studio.Canvas.References.AvailableValue? other) -> bool
+Prism.Studio.Canvas.References.AvailableValue.Name.get -> string?
+Prism.Studio.Canvas.References.AvailableValue.Name.init -> void
+Prism.Studio.Canvas.References.AvailableValue.Root.get -> string!
+Prism.Studio.Canvas.References.AvailableValue.Root.init -> void
+Prism.Studio.Canvas.References.AvailableValue.Type.get -> string!
+Prism.Studio.Canvas.References.AvailableValue.Type.init -> void
+Prism.Studio.Canvas.References.DocumentTree
+Prism.Studio.Canvas.References.DocumentTree.All.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.References.LocatedNode!>!
+Prism.Studio.Canvas.References.DocumentTree.Ancestors(Prism.Studio.Canvas.References.LocatedNode! node) -> System.Collections.Generic.IEnumerable<Prism.Studio.Canvas.References.LocatedNode!>!
+Prism.Studio.Canvas.References.DocumentTree.Catalogue.get -> Prism.Studio.Canvas.Nodes.NodeCatalogue!
+Prism.Studio.Canvas.References.DocumentTree.DescriptorOf(Prism.Studio.Canvas.CanvasNode! node) -> Prism.Studio.Nodes.NodeDescriptor?
+Prism.Studio.Canvas.References.DocumentTree.Document.get -> Prism.Studio.Canvas.CanvasDocument!
+Prism.Studio.Canvas.References.DocumentTree.DocumentTree(Prism.Studio.Canvas.CanvasDocument! document, Prism.Studio.Canvas.Nodes.NodeCatalogue! catalogue) -> void
+Prism.Studio.Canvas.References.DocumentTree.Find(string! id) -> Prism.Studio.Canvas.References.LocatedNode?
+Prism.Studio.Canvas.References.DocumentTree.ScopeOf(Prism.Studio.Canvas.CanvasNode! container) -> string?
+Prism.Studio.Canvas.References.DominatorTree
+Prism.Studio.Canvas.References.DominatorTree.Dominates(string! m, string! n) -> bool
+Prism.Studio.Canvas.References.DominatorTree.Entry.get -> string!
+Prism.Studio.Canvas.References.DominatorTree.ImmediateDominator(string! node) -> string?
+Prism.Studio.Canvas.References.DominatorTree.Reaches(string! node) -> bool
+Prism.Studio.Canvas.References.Dominators
+Prism.Studio.Canvas.References.FlowGraph
+Prism.Studio.Canvas.References.FlowGraph.Contains(string! node) -> bool
+Prism.Studio.Canvas.References.FlowGraph.Nodes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Canvas.References.FlowGraph.Predecessors(string! node) -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Canvas.References.FlowGraph.ReachableFrom(string! start) -> System.Collections.Generic.IReadOnlySet<string!>!
+Prism.Studio.Canvas.References.FlowGraph.Sources.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Canvas.References.FlowGraph.Successors(string! node) -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Canvas.References.FlowGraph.WithoutBackEdges(string! entry) -> Prism.Studio.Canvas.References.FlowGraph!
+Prism.Studio.Canvas.References.IndexSegment
+Prism.Studio.Canvas.References.IndexSegment.Deconstruct(out int Index) -> void
+Prism.Studio.Canvas.References.IndexSegment.Equals(Prism.Studio.Canvas.References.IndexSegment? other) -> bool
+Prism.Studio.Canvas.References.IndexSegment.Index.get -> int
+Prism.Studio.Canvas.References.IndexSegment.Index.init -> void
+Prism.Studio.Canvas.References.IndexSegment.IndexSegment(int Index) -> void
+Prism.Studio.Canvas.References.LocatedNode
+Prism.Studio.Canvas.References.LocatedNode.<Clone>$() -> Prism.Studio.Canvas.References.LocatedNode!
+Prism.Studio.Canvas.References.LocatedNode.Container.get -> Prism.Studio.Canvas.CanvasNode?
+Prism.Studio.Canvas.References.LocatedNode.Container.init -> void
+Prism.Studio.Canvas.References.LocatedNode.Deconstruct(out Prism.Studio.Canvas.CanvasNode! Node, out string! Pointer, out string! GraphPointer, out Prism.Studio.Canvas.CanvasNode? Container, out int Depth) -> void
+Prism.Studio.Canvas.References.LocatedNode.Depth.get -> int
+Prism.Studio.Canvas.References.LocatedNode.Depth.init -> void
+Prism.Studio.Canvas.References.LocatedNode.Equals(Prism.Studio.Canvas.References.LocatedNode? other) -> bool
+Prism.Studio.Canvas.References.LocatedNode.GraphPointer.get -> string!
+Prism.Studio.Canvas.References.LocatedNode.GraphPointer.init -> void
+Prism.Studio.Canvas.References.LocatedNode.LocatedNode(Prism.Studio.Canvas.CanvasNode! Node, string! Pointer, string! GraphPointer, Prism.Studio.Canvas.CanvasNode? Container, int Depth) -> void
+Prism.Studio.Canvas.References.LocatedNode.Node.get -> Prism.Studio.Canvas.CanvasNode!
+Prism.Studio.Canvas.References.LocatedNode.Node.init -> void
+Prism.Studio.Canvas.References.LocatedNode.Pointer.get -> string!
+Prism.Studio.Canvas.References.LocatedNode.Pointer.init -> void
+Prism.Studio.Canvas.References.ParsedText
+Prism.Studio.Canvas.References.ParsedText.<Clone>$() -> Prism.Studio.Canvas.References.ParsedText!
+Prism.Studio.Canvas.References.ParsedText.Deconstruct(out System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.References.VariableReference!>! References, out System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.References.ReferenceError!>! Errors, out Prism.Studio.Canvas.References.VariableReference? Whole, out bool IsTemplate) -> void
+Prism.Studio.Canvas.References.ParsedText.Equals(Prism.Studio.Canvas.References.ParsedText? other) -> bool
+Prism.Studio.Canvas.References.ParsedText.Errors.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.References.ReferenceError!>!
+Prism.Studio.Canvas.References.ParsedText.Errors.init -> void
+Prism.Studio.Canvas.References.ParsedText.Filters.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Canvas.References.ParsedText.Filters.init -> void
+Prism.Studio.Canvas.References.ParsedText.IsTemplate.get -> bool
+Prism.Studio.Canvas.References.ParsedText.IsTemplate.init -> void
+Prism.Studio.Canvas.References.ParsedText.ParsedText(System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.References.VariableReference!>! References, System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.References.ReferenceError!>! Errors, Prism.Studio.Canvas.References.VariableReference? Whole, bool IsTemplate) -> void
+Prism.Studio.Canvas.References.ParsedText.References.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.References.VariableReference!>!
+Prism.Studio.Canvas.References.ParsedText.References.init -> void
+Prism.Studio.Canvas.References.ParsedText.Whole.get -> Prism.Studio.Canvas.References.VariableReference?
+Prism.Studio.Canvas.References.ParsedText.Whole.init -> void
+Prism.Studio.Canvas.References.PathSegment
+Prism.Studio.Canvas.References.PathSegment.PathSegment() -> void
+Prism.Studio.Canvas.References.PathSegment.PathSegment(Prism.Studio.Canvas.References.PathSegment! original) -> void
+Prism.Studio.Canvas.References.PropertySegment
+Prism.Studio.Canvas.References.PropertySegment.Deconstruct(out string! Name) -> void
+Prism.Studio.Canvas.References.PropertySegment.Dotted.get -> bool
+Prism.Studio.Canvas.References.PropertySegment.Dotted.init -> void
+Prism.Studio.Canvas.References.PropertySegment.Equals(Prism.Studio.Canvas.References.PropertySegment? other) -> bool
+Prism.Studio.Canvas.References.PropertySegment.Name.get -> string!
+Prism.Studio.Canvas.References.PropertySegment.Name.init -> void
+Prism.Studio.Canvas.References.PropertySegment.PropertySegment(string! Name) -> void
+Prism.Studio.Canvas.References.Reach
+Prism.Studio.Canvas.References.ReferenceError
+Prism.Studio.Canvas.References.ReferenceError.<Clone>$() -> Prism.Studio.Canvas.References.ReferenceError!
+Prism.Studio.Canvas.References.ReferenceError.Deconstruct(out int Position, out string! Message) -> void
+Prism.Studio.Canvas.References.ReferenceError.Equals(Prism.Studio.Canvas.References.ReferenceError? other) -> bool
+Prism.Studio.Canvas.References.ReferenceError.Message.get -> string!
+Prism.Studio.Canvas.References.ReferenceError.Message.init -> void
+Prism.Studio.Canvas.References.ReferenceError.Position.get -> int
+Prism.Studio.Canvas.References.ReferenceError.Position.init -> void
+Prism.Studio.Canvas.References.ReferenceError.ReferenceError(int Position, string! Message) -> void
+Prism.Studio.Canvas.References.ReferenceParser
+Prism.Studio.Canvas.References.ReferenceSite
+Prism.Studio.Canvas.References.ReferenceSite.<Clone>$() -> Prism.Studio.Canvas.References.ReferenceSite!
+Prism.Studio.Canvas.References.ReferenceSite.Code.get -> string?
+Prism.Studio.Canvas.References.ReferenceSite.Code.init -> void
+Prism.Studio.Canvas.References.ReferenceSite.Deconstruct(out string! NodeId, out string! Pointer, out Prism.Studio.Canvas.References.VariableReference! Reference, out bool Whole) -> void
+Prism.Studio.Canvas.References.ReferenceSite.Equals(Prism.Studio.Canvas.References.ReferenceSite? other) -> bool
+Prism.Studio.Canvas.References.ReferenceSite.NodeId.get -> string!
+Prism.Studio.Canvas.References.ReferenceSite.NodeId.init -> void
+Prism.Studio.Canvas.References.ReferenceSite.Pointer.get -> string!
+Prism.Studio.Canvas.References.ReferenceSite.Pointer.init -> void
+Prism.Studio.Canvas.References.ReferenceSite.Reference.get -> Prism.Studio.Canvas.References.VariableReference!
+Prism.Studio.Canvas.References.ReferenceSite.Reference.init -> void
+Prism.Studio.Canvas.References.ReferenceSite.ReferenceSite(string! NodeId, string! Pointer, Prism.Studio.Canvas.References.VariableReference! Reference, bool Whole) -> void
+Prism.Studio.Canvas.References.ReferenceSite.Type.get -> string!
+Prism.Studio.Canvas.References.ReferenceSite.Type.init -> void
+Prism.Studio.Canvas.References.ReferenceSite.Whole.get -> bool
+Prism.Studio.Canvas.References.ReferenceSite.Whole.init -> void
+Prism.Studio.Canvas.References.Rule
+Prism.Studio.Canvas.References.Rule.Rule() -> void
+Prism.Studio.Canvas.References.Rule.Rule(Prism.Studio.Canvas.References.Rule! original) -> void
+Prism.Studio.Canvas.References.RuleChecker
+Prism.Studio.Canvas.References.RuleEvaluator
+Prism.Studio.Canvas.References.RuleGroup
+Prism.Studio.Canvas.References.RuleGroup.All.get -> bool
+Prism.Studio.Canvas.References.RuleGroup.All.init -> void
+Prism.Studio.Canvas.References.RuleGroup.Deconstruct(out bool All, out System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.References.Rule!>! Rules) -> void
+Prism.Studio.Canvas.References.RuleGroup.Equals(Prism.Studio.Canvas.References.RuleGroup? other) -> bool
+Prism.Studio.Canvas.References.RuleGroup.RuleGroup(bool All, System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.References.Rule!>! Rules) -> void
+Prism.Studio.Canvas.References.RuleGroup.Rules.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.References.Rule!>!
+Prism.Studio.Canvas.References.RuleGroup.Rules.init -> void
+Prism.Studio.Canvas.References.RuleLeaf
+Prism.Studio.Canvas.References.RuleLeaf.Deconstruct(out System.Text.Json.JsonElement Left, out string! Operator, out System.Text.Json.JsonElement? Right, out bool IgnoreCase) -> void
+Prism.Studio.Canvas.References.RuleLeaf.Equals(Prism.Studio.Canvas.References.RuleLeaf? other) -> bool
+Prism.Studio.Canvas.References.RuleLeaf.IgnoreCase.get -> bool
+Prism.Studio.Canvas.References.RuleLeaf.IgnoreCase.init -> void
+Prism.Studio.Canvas.References.RuleLeaf.Left.get -> System.Text.Json.JsonElement
+Prism.Studio.Canvas.References.RuleLeaf.Left.init -> void
+Prism.Studio.Canvas.References.RuleLeaf.Operator.get -> string!
+Prism.Studio.Canvas.References.RuleLeaf.Operator.init -> void
+Prism.Studio.Canvas.References.RuleLeaf.Right.get -> System.Text.Json.JsonElement?
+Prism.Studio.Canvas.References.RuleLeaf.Right.init -> void
+Prism.Studio.Canvas.References.RuleLeaf.RuleLeaf(System.Text.Json.JsonElement Left, string! Operator, System.Text.Json.JsonElement? Right, bool IgnoreCase = false) -> void
+Prism.Studio.Canvas.References.RuleOperators
+Prism.Studio.Canvas.References.RuleProblem
+Prism.Studio.Canvas.References.RuleProblem.<Clone>$() -> Prism.Studio.Canvas.References.RuleProblem!
+Prism.Studio.Canvas.References.RuleProblem.Deconstruct(out string! Pointer, out string! Message) -> void
+Prism.Studio.Canvas.References.RuleProblem.Equals(Prism.Studio.Canvas.References.RuleProblem? other) -> bool
+Prism.Studio.Canvas.References.RuleProblem.Message.get -> string!
+Prism.Studio.Canvas.References.RuleProblem.Message.init -> void
+Prism.Studio.Canvas.References.RuleProblem.Pointer.get -> string!
+Prism.Studio.Canvas.References.RuleProblem.Pointer.init -> void
+Prism.Studio.Canvas.References.RuleProblem.RuleProblem(string! Pointer, string! Message) -> void
+Prism.Studio.Canvas.References.TemplateException
+Prism.Studio.Canvas.References.TemplateException.Code.get -> string!
+Prism.Studio.Canvas.References.TemplateException.TemplateException() -> void
+Prism.Studio.Canvas.References.TemplateException.TemplateException(string! code, string! message, System.Exception? innerException = null) -> void
+Prism.Studio.Canvas.References.TemplateException.TemplateException(string! message) -> void
+Prism.Studio.Canvas.References.TemplateException.TemplateException(string! message, System.Exception! innerException) -> void
+Prism.Studio.Canvas.References.TemplateFilters
+Prism.Studio.Canvas.References.TemplateLimits
+Prism.Studio.Canvas.References.TemplateLimits.<Clone>$() -> Prism.Studio.Canvas.References.TemplateLimits!
+Prism.Studio.Canvas.References.TemplateLimits.Deconstruct(out int MaximumOutputCharacters, out int MaximumSteps, out System.TimeSpan? Timeout) -> void
+Prism.Studio.Canvas.References.TemplateLimits.EffectiveTimeout.get -> System.TimeSpan
+Prism.Studio.Canvas.References.TemplateLimits.Equals(Prism.Studio.Canvas.References.TemplateLimits? other) -> bool
+Prism.Studio.Canvas.References.TemplateLimits.MaximumOutputCharacters.get -> int
+Prism.Studio.Canvas.References.TemplateLimits.MaximumOutputCharacters.init -> void
+Prism.Studio.Canvas.References.TemplateLimits.MaximumSteps.get -> int
+Prism.Studio.Canvas.References.TemplateLimits.MaximumSteps.init -> void
+Prism.Studio.Canvas.References.TemplateLimits.TemplateLimits(int MaximumOutputCharacters = 262144, int MaximumSteps = 10000, System.TimeSpan? Timeout = null) -> void
+Prism.Studio.Canvas.References.TemplateLimits.Timeout.get -> System.TimeSpan?
+Prism.Studio.Canvas.References.TemplateLimits.Timeout.init -> void
+Prism.Studio.Canvas.References.TemplateModel
+Prism.Studio.Canvas.References.TemplateModel.Roots.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>!
+Prism.Studio.Canvas.References.TemplateModel.TemplateModel() -> void
+Prism.Studio.Canvas.References.TemplateModel.With(string! root, System.Text.Json.JsonElement value) -> Prism.Studio.Canvas.References.TemplateModel!
+Prism.Studio.Canvas.References.TemplateModel.WithEnvironment(System.Collections.Generic.IEnumerable<Prism.Studio.Canvas.CanvasEnvironmentVariable!>! entries, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? values = null) -> Prism.Studio.Canvas.References.TemplateModel!
+Prism.Studio.Canvas.References.TemplateRenderer
+Prism.Studio.Canvas.References.TemplateRenderer.RenderAsync(string! template, Prism.Studio.Canvas.References.TemplateModel! model, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
+Prism.Studio.Canvas.References.TemplateRenderer.RenderAsync(string! template, System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>! model, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
+Prism.Studio.Canvas.References.TemplateRenderer.TemplateRenderer(Prism.Studio.Canvas.References.TemplateLimits? limits = null) -> void
+Prism.Studio.Canvas.References.ValueTypes
+Prism.Studio.Canvas.References.VariableReference
+Prism.Studio.Canvas.References.VariableReference.<Clone>$() -> Prism.Studio.Canvas.References.VariableReference!
+Prism.Studio.Canvas.References.VariableReference.Deconstruct(out string! Root, out System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.References.PathSegment!>! Path, out int Position) -> void
+Prism.Studio.Canvas.References.VariableReference.Equals(Prism.Studio.Canvas.References.VariableReference? other) -> bool
+Prism.Studio.Canvas.References.VariableReference.Name.get -> string?
+Prism.Studio.Canvas.References.VariableReference.Path.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.References.PathSegment!>!
+Prism.Studio.Canvas.References.VariableReference.Path.init -> void
+Prism.Studio.Canvas.References.VariableReference.Position.get -> int
+Prism.Studio.Canvas.References.VariableReference.Position.init -> void
+Prism.Studio.Canvas.References.VariableReference.Root.get -> string!
+Prism.Studio.Canvas.References.VariableReference.Root.init -> void
+Prism.Studio.Canvas.References.VariableReference.Text.get -> string!
+Prism.Studio.Canvas.References.VariableReference.VariableReference(string! Root, System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.References.PathSegment!>! Path, int Position) -> void
+Prism.Studio.Canvas.References.VariableRoots
+Prism.Studio.Canvas.SchemaFault
+Prism.Studio.Canvas.SchemaFault.<Clone>$() -> Prism.Studio.Canvas.SchemaFault!
+Prism.Studio.Canvas.SchemaFault.Deconstruct(out string! Pointer, out string! Message) -> void
+Prism.Studio.Canvas.SchemaFault.Equals(Prism.Studio.Canvas.SchemaFault? other) -> bool
+Prism.Studio.Canvas.SchemaFault.Message.get -> string!
+Prism.Studio.Canvas.SchemaFault.Message.init -> void
+Prism.Studio.Canvas.SchemaFault.Pointer.get -> string!
+Prism.Studio.Canvas.SchemaFault.Pointer.init -> void
+Prism.Studio.Canvas.SchemaFault.SchemaFault(string! Pointer, string! Message) -> void
+Prism.Studio.Canvas.UpgradeAttention
+Prism.Studio.Canvas.UpgradeAttention.<Clone>$() -> Prism.Studio.Canvas.UpgradeAttention!
+Prism.Studio.Canvas.UpgradeAttention.Arguments.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Canvas.UpgradeAttention.Arguments.init -> void
+Prism.Studio.Canvas.UpgradeAttention.Deconstruct(out string! Key, out string? NodeId, out string! Pointer) -> void
+Prism.Studio.Canvas.UpgradeAttention.Equals(Prism.Studio.Canvas.UpgradeAttention? other) -> bool
+Prism.Studio.Canvas.UpgradeAttention.Key.get -> string!
+Prism.Studio.Canvas.UpgradeAttention.Key.init -> void
+Prism.Studio.Canvas.UpgradeAttention.NodeId.get -> string?
+Prism.Studio.Canvas.UpgradeAttention.NodeId.init -> void
+Prism.Studio.Canvas.UpgradeAttention.Pointer.get -> string!
+Prism.Studio.Canvas.UpgradeAttention.Pointer.init -> void
+Prism.Studio.Canvas.UpgradeAttention.UpgradeAttention(string! Key, string? NodeId, string! Pointer) -> void
+Prism.Studio.Canvas.UpgradeContext
+Prism.Studio.Canvas.UpgradeContext.<Clone>$() -> Prism.Studio.Canvas.UpgradeContext!
+Prism.Studio.Canvas.UpgradeContext.Binding.get -> string?
+Prism.Studio.Canvas.UpgradeContext.Binding.init -> void
+Prism.Studio.Canvas.UpgradeContext.Dataset.get -> string?
+Prism.Studio.Canvas.UpgradeContext.Dataset.init -> void
+Prism.Studio.Canvas.UpgradeContext.Equals(Prism.Studio.Canvas.UpgradeContext? other) -> bool
+Prism.Studio.Canvas.UpgradeContext.UpgradeContext() -> void
+Prism.Studio.Canvas.UpgradeResult
+Prism.Studio.Canvas.UpgradeResult.<Clone>$() -> Prism.Studio.Canvas.UpgradeResult!
+Prism.Studio.Canvas.UpgradeResult.Attention.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.UpgradeAttention!>!
+Prism.Studio.Canvas.UpgradeResult.Attention.init -> void
+Prism.Studio.Canvas.UpgradeResult.Document.get -> System.Text.Json.Nodes.JsonObject?
+Prism.Studio.Canvas.UpgradeResult.Document.init -> void
+Prism.Studio.Canvas.UpgradeResult.Equals(Prism.Studio.Canvas.UpgradeResult? other) -> bool
+Prism.Studio.Canvas.UpgradeResult.FromVersion.get -> string?
+Prism.Studio.Canvas.UpgradeResult.FromVersion.init -> void
+Prism.Studio.Canvas.UpgradeResult.PendingDesigns.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.PendingDesign!>!
+Prism.Studio.Canvas.UpgradeResult.PendingDesigns.init -> void
+Prism.Studio.Canvas.UpgradeResult.Problem.get -> Prism.Studio.Canvas.CanvasReadProblem?
+Prism.Studio.Canvas.UpgradeResult.Problem.init -> void
+Prism.Studio.Canvas.UpgradeResult.Steps.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Canvas.UpgradeResult.Steps.init -> void
+Prism.Studio.Canvas.UpgradeResult.UpgradeResult() -> void
+Prism.Studio.Canvas.UpgradeResult.Upgraded.get -> bool
+Prism.Studio.Canvas.Validation.CanvasRule
+Prism.Studio.Canvas.Validation.CanvasRule.CanvasRule(string! code, int pass, Prism.Studio.Canvas.Validation.FindingSeverity severity, bool clientSide, params Prism.Studio.Canvas.CanvasKind[]! kinds) -> void
+Prism.Studio.Canvas.Validation.CanvasRule.Info.get -> Prism.Studio.Canvas.Validation.RuleInfo!
+Prism.Studio.Canvas.Validation.CanvasValidator
+Prism.Studio.Canvas.Validation.CanvasValidator.CanvasValidator(System.Collections.Generic.IEnumerable<Prism.Studio.Canvas.Validation.ICanvasRule!>? rules = null) -> void
+Prism.Studio.Canvas.Validation.CanvasValidator.Validate(Prism.Studio.Canvas.CanvasDocument! document, Prism.Studio.Canvas.Validation.ValidationContext! context, Prism.Studio.Canvas.Validation.ValidationPasses passes = Prism.Studio.Canvas.Validation.ValidationPasses.All) -> Prism.Studio.Canvas.Validation.ValidationReport!
+Prism.Studio.Canvas.Validation.CanvasValidator.Validate(System.Text.Json.Nodes.JsonNode? document, Prism.Studio.Canvas.Validation.ValidationContext! context, Prism.Studio.Canvas.Validation.ValidationPasses passes = Prism.Studio.Canvas.Validation.ValidationPasses.All) -> Prism.Studio.Canvas.Validation.ValidationReport!
+Prism.Studio.Canvas.Validation.CatalogueIndex
+Prism.Studio.Canvas.Validation.CatalogueIndex.<Clone>$() -> Prism.Studio.Canvas.Validation.CatalogueIndex!
+Prism.Studio.Canvas.Validation.CatalogueIndex.CatalogueIndex() -> void
+Prism.Studio.Canvas.Validation.CatalogueIndex.Equals(Prism.Studio.Canvas.Validation.CatalogueIndex? other) -> bool
+Prism.Studio.Canvas.Validation.CatalogueIndex.Find(string! kind, string! slug) -> Prism.Studio.Canvas.Validation.CatalogueItem?
+Prism.Studio.Canvas.Validation.CatalogueIndex.Holds(string! kind) -> bool
+Prism.Studio.Canvas.Validation.CatalogueIndex.Items.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.CatalogueItem!>!
+Prism.Studio.Canvas.Validation.CatalogueIndex.Items.init -> void
+Prism.Studio.Canvas.Validation.CatalogueIndex.Kinds.get -> System.Collections.Generic.IReadOnlySet<string!>?
+Prism.Studio.Canvas.Validation.CatalogueIndex.Kinds.init -> void
+Prism.Studio.Canvas.Validation.CatalogueIndex.Secrets.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Canvas.Validation.CatalogueIndex.Secrets.init -> void
+Prism.Studio.Canvas.Validation.CatalogueItem
+Prism.Studio.Canvas.Validation.CatalogueItem.<Clone>$() -> Prism.Studio.Canvas.Validation.CatalogueItem!
+Prism.Studio.Canvas.Validation.CatalogueItem.CatalogueItem(string! Kind, string! Slug) -> void
+Prism.Studio.Canvas.Validation.CatalogueItem.Credential.get -> string?
+Prism.Studio.Canvas.Validation.CatalogueItem.Credential.init -> void
+Prism.Studio.Canvas.Validation.CatalogueItem.Deconstruct(out string! Kind, out string! Slug) -> void
+Prism.Studio.Canvas.Validation.CatalogueItem.DefaultCredential.get -> string?
+Prism.Studio.Canvas.Validation.CatalogueItem.DefaultCredential.init -> void
+Prism.Studio.Canvas.Validation.CatalogueItem.Equals(Prism.Studio.Canvas.Validation.CatalogueItem? other) -> bool
+Prism.Studio.Canvas.Validation.CatalogueItem.HasScripts.get -> bool
+Prism.Studio.Canvas.Validation.CatalogueItem.HasScripts.init -> void
+Prism.Studio.Canvas.Validation.CatalogueItem.Host.get -> string?
+Prism.Studio.Canvas.Validation.CatalogueItem.Host.init -> void
+Prism.Studio.Canvas.Validation.CatalogueItem.Isolation.get -> string?
+Prism.Studio.Canvas.Validation.CatalogueItem.Isolation.init -> void
+Prism.Studio.Canvas.Validation.CatalogueItem.Kind.get -> string!
+Prism.Studio.Canvas.Validation.CatalogueItem.Kind.init -> void
+Prism.Studio.Canvas.Validation.CatalogueItem.Limits.get -> System.Text.Json.JsonElement
+Prism.Studio.Canvas.Validation.CatalogueItem.Limits.init -> void
+Prism.Studio.Canvas.Validation.CatalogueItem.ModelNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Canvas.Validation.CatalogueItem.ModelNames.init -> void
+Prism.Studio.Canvas.Validation.CatalogueItem.Risk.get -> string?
+Prism.Studio.Canvas.Validation.CatalogueItem.Risk.init -> void
+Prism.Studio.Canvas.Validation.CatalogueItem.Slug.get -> string!
+Prism.Studio.Canvas.Validation.CatalogueItem.Slug.init -> void
+Prism.Studio.Canvas.Validation.CatalogueItem.Usable.get -> bool
+Prism.Studio.Canvas.Validation.CatalogueItem.Usable.init -> void
+Prism.Studio.Canvas.Validation.CatalogueItem.Versions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Canvas.Validation.CatalogueItem.Versions.init -> void
+Prism.Studio.Canvas.Validation.ContextFindings
+Prism.Studio.Canvas.Validation.ContextValidation
+Prism.Studio.Canvas.Validation.ContextValidation.<Clone>$() -> Prism.Studio.Canvas.Validation.ContextValidation!
+Prism.Studio.Canvas.Validation.ContextValidation.ContextValidation() -> void
+Prism.Studio.Canvas.Validation.ContextValidation.Equals(Prism.Studio.Canvas.Validation.ContextValidation? other) -> bool
+Prism.Studio.Canvas.Validation.ContextValidation.Origins.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.TemplateOrigin!>!
+Prism.Studio.Canvas.Validation.ContextValidation.Origins.init -> void
+Prism.Studio.Canvas.Validation.ContextValidation.Strategies.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string?>?
+Prism.Studio.Canvas.Validation.ContextValidation.Strategies.init -> void
+Prism.Studio.Canvas.Validation.ContextValidation.TemplateFindings.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>!
+Prism.Studio.Canvas.Validation.ContextValidation.TemplateFindings.init -> void
+Prism.Studio.Canvas.Validation.ICanvasRule
+Prism.Studio.Canvas.Validation.ICanvasRule.Check(Prism.Studio.Canvas.Validation.RuleContext! context) -> void
+Prism.Studio.Canvas.Validation.ICanvasRule.Info.get -> Prism.Studio.Canvas.Validation.RuleInfo!
+Prism.Studio.Canvas.Validation.LandedFinding
+Prism.Studio.Canvas.Validation.LandedFinding.<Clone>$() -> Prism.Studio.Canvas.Validation.LandedFinding!
+Prism.Studio.Canvas.Validation.LandedFinding.Deconstruct(out string? NodeId, out string! Pointer) -> void
+Prism.Studio.Canvas.Validation.LandedFinding.Equals(Prism.Studio.Canvas.Validation.LandedFinding? other) -> bool
+Prism.Studio.Canvas.Validation.LandedFinding.LandedFinding(string? NodeId, string! Pointer) -> void
+Prism.Studio.Canvas.Validation.LandedFinding.NodeId.get -> string?
+Prism.Studio.Canvas.Validation.LandedFinding.NodeId.init -> void
+Prism.Studio.Canvas.Validation.LandedFinding.Pointer.get -> string!
+Prism.Studio.Canvas.Validation.LandedFinding.Pointer.init -> void
+Prism.Studio.Canvas.Validation.PublicationStage
+Prism.Studio.Canvas.Validation.PublicationStage.Draft = 0 -> Prism.Studio.Canvas.Validation.PublicationStage
+Prism.Studio.Canvas.Validation.PublicationStage.Publish = 2 -> Prism.Studio.Canvas.Validation.PublicationStage
+Prism.Studio.Canvas.Validation.PublicationStage.Test = 1 -> Prism.Studio.Canvas.Validation.PublicationStage
+Prism.Studio.Canvas.Validation.RuleCatalogue
+Prism.Studio.Canvas.Validation.RuleContext
+Prism.Studio.Canvas.Validation.RuleContext.Add(Prism.Studio.Canvas.Validation.FindingSeverity? severity, string? nodeId, string! pointer, params (string! Key, string! Value)[]! arguments) -> void
+Prism.Studio.Canvas.Validation.RuleContext.Add(string? nodeId, string! pointer, params (string! Key, string! Value)[]! arguments) -> void
+Prism.Studio.Canvas.Validation.RuleContext.DescriptorOf(Prism.Studio.Canvas.CanvasNode! node) -> Prism.Studio.Nodes.NodeDescriptor?
+Prism.Studio.Canvas.Validation.RuleContext.Document.get -> Prism.Studio.Canvas.CanvasDocument!
+Prism.Studio.Canvas.Validation.RuleContext.Graphs() -> System.Collections.Generic.IEnumerable<(Prism.Studio.Canvas.CanvasGraph! Graph, string! Prefix, Prism.Studio.Canvas.CanvasNode? Owner)>!
+Prism.Studio.Canvas.Validation.RuleContext.Json.get -> System.Text.Json.Nodes.JsonObject!
+Prism.Studio.Canvas.Validation.RuleContext.Kind.get -> Prism.Studio.Canvas.CanvasKind
+Prism.Studio.Canvas.Validation.RuleContext.Sites.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.References.ReferenceSite!>!
+Prism.Studio.Canvas.Validation.RuleContext.Tree.get -> Prism.Studio.Canvas.References.DocumentTree!
+Prism.Studio.Canvas.Validation.RuleContext.Validation.get -> Prism.Studio.Canvas.Validation.ValidationContext!
+Prism.Studio.Canvas.Validation.RuleInfo
+Prism.Studio.Canvas.Validation.RuleInfo.<Clone>$() -> Prism.Studio.Canvas.Validation.RuleInfo!
+Prism.Studio.Canvas.Validation.RuleInfo.ClientSide.get -> bool
+Prism.Studio.Canvas.Validation.RuleInfo.ClientSide.init -> void
+Prism.Studio.Canvas.Validation.RuleInfo.Code.get -> string!
+Prism.Studio.Canvas.Validation.RuleInfo.Code.init -> void
+Prism.Studio.Canvas.Validation.RuleInfo.Deconstruct(out string! Code, out int Pass, out Prism.Studio.Canvas.Validation.FindingSeverity Severity, out bool ClientSide) -> void
+Prism.Studio.Canvas.Validation.RuleInfo.Equals(Prism.Studio.Canvas.Validation.RuleInfo? other) -> bool
+Prism.Studio.Canvas.Validation.RuleInfo.FixKey.get -> string!
+Prism.Studio.Canvas.Validation.RuleInfo.Kinds.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.CanvasKind>!
+Prism.Studio.Canvas.Validation.RuleInfo.Kinds.init -> void
+Prism.Studio.Canvas.Validation.RuleInfo.MessageKey.get -> string!
+Prism.Studio.Canvas.Validation.RuleInfo.Pass.get -> int
+Prism.Studio.Canvas.Validation.RuleInfo.Pass.init -> void
+Prism.Studio.Canvas.Validation.RuleInfo.RuleInfo(string! Code, int Pass, Prism.Studio.Canvas.Validation.FindingSeverity Severity, bool ClientSide) -> void
+Prism.Studio.Canvas.Validation.RuleInfo.Severity.get -> Prism.Studio.Canvas.Validation.FindingSeverity
+Prism.Studio.Canvas.Validation.RuleInfo.Severity.init -> void
+Prism.Studio.Canvas.Validation.RuleText
+Prism.Studio.Canvas.Validation.RuleText.<Clone>$() -> Prism.Studio.Canvas.Validation.RuleText!
+Prism.Studio.Canvas.Validation.RuleText.Deconstruct(out string! Message, out string! Fix) -> void
+Prism.Studio.Canvas.Validation.RuleText.Equals(Prism.Studio.Canvas.Validation.RuleText? other) -> bool
+Prism.Studio.Canvas.Validation.RuleText.Fix.get -> string!
+Prism.Studio.Canvas.Validation.RuleText.Fix.init -> void
+Prism.Studio.Canvas.Validation.RuleText.Message.get -> string!
+Prism.Studio.Canvas.Validation.RuleText.Message.init -> void
+Prism.Studio.Canvas.Validation.RuleText.RuleText(string! Message, string! Fix) -> void
+Prism.Studio.Canvas.Validation.SolutionDesign
+Prism.Studio.Canvas.Validation.SolutionDesign.<Clone>$() -> Prism.Studio.Canvas.Validation.SolutionDesign!
+Prism.Studio.Canvas.Validation.SolutionDesign.Binding.get -> string?
+Prism.Studio.Canvas.Validation.SolutionDesign.Binding.init -> void
+Prism.Studio.Canvas.Validation.SolutionDesign.Deconstruct(out string! Slug, out Prism.Studio.Canvas.CanvasKind Kind) -> void
+Prism.Studio.Canvas.Validation.SolutionDesign.Equals(Prism.Studio.Canvas.Validation.SolutionDesign? other) -> bool
+Prism.Studio.Canvas.Validation.SolutionDesign.Kind.get -> Prism.Studio.Canvas.CanvasKind
+Prism.Studio.Canvas.Validation.SolutionDesign.Kind.init -> void
+Prism.Studio.Canvas.Validation.SolutionDesign.Published.get -> bool
+Prism.Studio.Canvas.Validation.SolutionDesign.Published.init -> void
+Prism.Studio.Canvas.Validation.SolutionDesign.Readable.get -> bool
+Prism.Studio.Canvas.Validation.SolutionDesign.Readable.init -> void
+Prism.Studio.Canvas.Validation.SolutionDesign.References.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Canvas.Validation.SolutionDesign.References.init -> void
+Prism.Studio.Canvas.Validation.SolutionDesign.Slug.get -> string!
+Prism.Studio.Canvas.Validation.SolutionDesign.Slug.init -> void
+Prism.Studio.Canvas.Validation.SolutionDesign.SolutionDesign(string! Slug, Prism.Studio.Canvas.CanvasKind Kind) -> void
+Prism.Studio.Canvas.Validation.SolutionIndex
+Prism.Studio.Canvas.Validation.SolutionIndex.<Clone>$() -> Prism.Studio.Canvas.Validation.SolutionIndex!
+Prism.Studio.Canvas.Validation.SolutionIndex.Current.get -> string?
+Prism.Studio.Canvas.Validation.SolutionIndex.Current.init -> void
+Prism.Studio.Canvas.Validation.SolutionIndex.Designs.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Prism.Studio.Canvas.Validation.SolutionDesign!>!
+Prism.Studio.Canvas.Validation.SolutionIndex.Designs.init -> void
+Prism.Studio.Canvas.Validation.SolutionIndex.Equals(Prism.Studio.Canvas.Validation.SolutionIndex? other) -> bool
+Prism.Studio.Canvas.Validation.SolutionIndex.Release.get -> System.Collections.Generic.IReadOnlySet<string!>!
+Prism.Studio.Canvas.Validation.SolutionIndex.Release.init -> void
+Prism.Studio.Canvas.Validation.SolutionIndex.ServedByApi.get -> bool
+Prism.Studio.Canvas.Validation.SolutionIndex.ServedByApi.init -> void
+Prism.Studio.Canvas.Validation.SolutionIndex.SolutionIndex() -> void
+Prism.Studio.Canvas.Validation.TemplateOrigin
+Prism.Studio.Canvas.Validation.TemplateOrigin.<Clone>$() -> Prism.Studio.Canvas.Validation.TemplateOrigin!
+Prism.Studio.Canvas.Validation.TemplateOrigin.Deconstruct(out int Template, out string! TemplatePointer, out string! NodeId, out string! NodePointer) -> void
+Prism.Studio.Canvas.Validation.TemplateOrigin.Equals(Prism.Studio.Canvas.Validation.TemplateOrigin? other) -> bool
+Prism.Studio.Canvas.Validation.TemplateOrigin.NodeId.get -> string!
+Prism.Studio.Canvas.Validation.TemplateOrigin.NodeId.init -> void
+Prism.Studio.Canvas.Validation.TemplateOrigin.NodePointer.get -> string!
+Prism.Studio.Canvas.Validation.TemplateOrigin.NodePointer.init -> void
+Prism.Studio.Canvas.Validation.TemplateOrigin.Template.get -> int
+Prism.Studio.Canvas.Validation.TemplateOrigin.Template.init -> void
+Prism.Studio.Canvas.Validation.TemplateOrigin.TemplateOrigin(int Template, string! TemplatePointer, string! NodeId, string! NodePointer = "") -> void
+Prism.Studio.Canvas.Validation.TemplateOrigin.TemplatePointer.get -> string!
+Prism.Studio.Canvas.Validation.TemplateOrigin.TemplatePointer.init -> void
+Prism.Studio.Canvas.Validation.ValidationContext
+Prism.Studio.Canvas.Validation.ValidationContext.<Clone>$() -> Prism.Studio.Canvas.Validation.ValidationContext!
+Prism.Studio.Canvas.Validation.ValidationContext.Capabilities.get -> System.Collections.Generic.IReadOnlySet<string!>!
+Prism.Studio.Canvas.Validation.ValidationContext.Capabilities.init -> void
+Prism.Studio.Canvas.Validation.ValidationContext.Catalogue.get -> Prism.Studio.Canvas.Validation.CatalogueIndex?
+Prism.Studio.Canvas.Validation.ValidationContext.Catalogue.init -> void
+Prism.Studio.Canvas.Validation.ValidationContext.Context.get -> Prism.Studio.Canvas.Validation.ContextValidation?
+Prism.Studio.Canvas.Validation.ValidationContext.Context.init -> void
+Prism.Studio.Canvas.Validation.ValidationContext.Equals(Prism.Studio.Canvas.Validation.ValidationContext? other) -> bool
+Prism.Studio.Canvas.Validation.ValidationContext.NodeChecks.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Func<Prism.Studio.Canvas.CanvasNode!, System.Collections.Generic.IReadOnlyList<string!>!>!>!
+Prism.Studio.Canvas.Validation.ValidationContext.NodeChecks.init -> void
+Prism.Studio.Canvas.Validation.ValidationContext.Nodes.get -> Prism.Studio.Canvas.Nodes.NodeCatalogue!
+Prism.Studio.Canvas.Validation.ValidationContext.Nodes.init -> void
+Prism.Studio.Canvas.Validation.ValidationContext.Policy.get -> Prism.Studio.Canvas.Validation.IPolicyJudge?
+Prism.Studio.Canvas.Validation.ValidationContext.Policy.init -> void
+Prism.Studio.Canvas.Validation.ValidationContext.Solution.get -> Prism.Studio.Canvas.Validation.SolutionIndex?
+Prism.Studio.Canvas.Validation.ValidationContext.Solution.init -> void
+Prism.Studio.Canvas.Validation.ValidationContext.Stage.get -> Prism.Studio.Canvas.Validation.PublicationStage
+Prism.Studio.Canvas.Validation.ValidationContext.Stage.init -> void
+Prism.Studio.Canvas.Validation.ValidationContext.SupportedTypeVersions.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlySet<string!>!>?
+Prism.Studio.Canvas.Validation.ValidationContext.SupportedTypeVersions.init -> void
+Prism.Studio.Canvas.Validation.ValidationContext.TestsObeyPolicy.get -> bool
+Prism.Studio.Canvas.Validation.ValidationContext.TestsObeyPolicy.init -> void
+Prism.Studio.Canvas.Validation.ValidationContext.ValidationContext() -> void
+Prism.Studio.Canvas.Validation.ValidationContext.WorkspaceCapabilities.get -> System.Collections.Generic.IReadOnlySet<string!>?
+Prism.Studio.Canvas.Validation.ValidationContext.WorkspaceCapabilities.init -> void
+Prism.Studio.Canvas.Validation.ValidationPasses
+Prism.Studio.Canvas.Validation.ValidationPasses.All = Prism.Studio.Canvas.Validation.ValidationPasses.ClientSide | Prism.Studio.Canvas.Validation.ValidationPasses.Solution | Prism.Studio.Canvas.Validation.ValidationPasses.Policy | Prism.Studio.Canvas.Validation.ValidationPasses.Context -> Prism.Studio.Canvas.Validation.ValidationPasses
+Prism.Studio.Canvas.Validation.ValidationPasses.ClientSide = Prism.Studio.Canvas.Validation.ValidationPasses.Document | Prism.Studio.Canvas.Validation.ValidationPasses.Structure | Prism.Studio.Canvas.Validation.ValidationPasses.Configuration | Prism.Studio.Canvas.Validation.ValidationPasses.References -> Prism.Studio.Canvas.Validation.ValidationPasses
+Prism.Studio.Canvas.Validation.ValidationPasses.Configuration = 4 -> Prism.Studio.Canvas.Validation.ValidationPasses
+Prism.Studio.Canvas.Validation.ValidationPasses.Context = 64 -> Prism.Studio.Canvas.Validation.ValidationPasses
+Prism.Studio.Canvas.Validation.ValidationPasses.Document = 1 -> Prism.Studio.Canvas.Validation.ValidationPasses
+Prism.Studio.Canvas.Validation.ValidationPasses.None = 0 -> Prism.Studio.Canvas.Validation.ValidationPasses
+Prism.Studio.Canvas.Validation.ValidationPasses.Policy = 32 -> Prism.Studio.Canvas.Validation.ValidationPasses
+Prism.Studio.Canvas.Validation.ValidationPasses.References = 8 -> Prism.Studio.Canvas.Validation.ValidationPasses
+Prism.Studio.Canvas.Validation.ValidationPasses.Solution = 16 -> Prism.Studio.Canvas.Validation.ValidationPasses
+Prism.Studio.Canvas.Validation.ValidationPasses.Structure = 2 -> Prism.Studio.Canvas.Validation.ValidationPasses
+Prism.Studio.Canvas.Validation.ValidationReport
+Prism.Studio.Canvas.Validation.ValidationReport.<Clone>$() -> Prism.Studio.Canvas.Validation.ValidationReport!
+Prism.Studio.Canvas.Validation.ValidationReport.Deconstruct(out System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>! Findings) -> void
+Prism.Studio.Canvas.Validation.ValidationReport.DocumentHash.get -> string?
+Prism.Studio.Canvas.Validation.ValidationReport.DocumentHash.init -> void
+Prism.Studio.Canvas.Validation.ValidationReport.Equals(Prism.Studio.Canvas.Validation.ValidationReport? other) -> bool
+Prism.Studio.Canvas.Validation.ValidationReport.Findings.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>!
+Prism.Studio.Canvas.Validation.ValidationReport.Findings.init -> void
+Prism.Studio.Canvas.Validation.ValidationReport.HasErrors.get -> bool
+Prism.Studio.Canvas.Validation.ValidationReport.ValidationReport(System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>! Findings) -> void
+abstract Prism.Studio.Canvas.References.PathSegment.<Clone>$() -> Prism.Studio.Canvas.References.PathSegment!
+abstract Prism.Studio.Canvas.References.Rule.<Clone>$() -> Prism.Studio.Canvas.References.Rule!
+abstract Prism.Studio.Canvas.Validation.CanvasRule.Check(Prism.Studio.Canvas.Validation.RuleContext! context) -> void
+const Prism.Studio.Canvas.Compilation.ContextCompiler.DefaultDesign = "layer" -> string!
+const Prism.Studio.Canvas.Compilation.TemplateForm.Format = "prism.rag/1.0" -> string!
+const Prism.Studio.Canvas.Compilation.WorkflowDocumentExporter.FileSuffix = ".workflow.json" -> string!
+const Prism.Studio.Canvas.Compilation.WorkflowDocumentExporter.Format = "prism.workflow/1.0" -> string!
+const Prism.Studio.Canvas.References.RuleChecker.MaximumLeaves = 50 -> int
+const Prism.Studio.Canvas.References.RuleChecker.MaximumNesting = 4 -> int
+const Prism.Studio.Canvas.References.TemplateException.DisallowedCode = "template.disallowed" -> string!
+const Prism.Studio.Canvas.References.TemplateException.OutputLimitCode = "template.output_limit" -> string!
+const Prism.Studio.Canvas.References.TemplateException.SyntaxCode = "template.syntax" -> string!
+const Prism.Studio.Canvas.References.TemplateException.TimeLimitCode = "template.time_limit" -> string!
+const Prism.Studio.Canvas.References.TemplateLimits.DefaultOutputCharacters = 262144 -> int
+const Prism.Studio.Canvas.References.TemplateLimits.DefaultSteps = 10000 -> int
+const Prism.Studio.Canvas.References.TemplateRenderer.MaximumCollectionSize = 100000 -> int
+const Prism.Studio.Canvas.References.VariableRoots.Conversation = "conv" -> string!
+const Prism.Studio.Canvas.References.VariableRoots.Environment = "env" -> string!
+const Prism.Studio.Canvas.References.VariableRoots.Item = "item" -> string!
+const Prism.Studio.Canvas.References.VariableRoots.Loop = "loop" -> string!
+const Prism.Studio.Canvas.References.VariableRoots.System = "sys" -> string!
+override Prism.Studio.Canvas.CanvasDifference.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.CanvasDifference.GetHashCode() -> int
+override Prism.Studio.Canvas.CanvasDifference.ToString() -> string!
+override Prism.Studio.Canvas.CanvasReadProblem.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.CanvasReadProblem.GetHashCode() -> int
+override Prism.Studio.Canvas.CanvasReadProblem.ToString() -> string!
+override Prism.Studio.Canvas.CanvasReading.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.CanvasReading.GetHashCode() -> int
+override Prism.Studio.Canvas.CanvasReading.ToString() -> string!
+override Prism.Studio.Canvas.Compilation.CompilationInput.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Compilation.CompilationInput.GetHashCode() -> int
+override Prism.Studio.Canvas.Compilation.CompilationInput.ToString() -> string!
+override Prism.Studio.Canvas.Compilation.CompilationResult.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Compilation.CompilationResult.GetHashCode() -> int
+override Prism.Studio.Canvas.Compilation.CompilationResult.ToString() -> string!
+override Prism.Studio.Canvas.Compilation.CompiledArtefact.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Compilation.CompiledArtefact.GetHashCode() -> int
+override Prism.Studio.Canvas.Compilation.CompiledArtefact.ToString() -> string!
+override Prism.Studio.Canvas.Compilation.ContextCompilation.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Compilation.ContextCompilation.GetHashCode() -> int
+override Prism.Studio.Canvas.Compilation.ContextCompilation.ToString() -> string!
+override Prism.Studio.Canvas.Compilation.ContextImport.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Compilation.ContextImport.GetHashCode() -> int
+override Prism.Studio.Canvas.Compilation.ContextImport.ToString() -> string!
+override Prism.Studio.Canvas.Compilation.ContextTemplates.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Compilation.ContextTemplates.GetHashCode() -> int
+override Prism.Studio.Canvas.Compilation.ContextTemplates.ToString() -> string!
+override Prism.Studio.Canvas.Compilation.ResolvedContextLayer.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Compilation.ResolvedContextLayer.GetHashCode() -> int
+override Prism.Studio.Canvas.Compilation.ResolvedContextLayer.ToString() -> string!
+override Prism.Studio.Canvas.Compilation.ResolvedDesign.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Compilation.ResolvedDesign.GetHashCode() -> int
+override Prism.Studio.Canvas.Compilation.ResolvedDesign.ToString() -> string!
+override Prism.Studio.Canvas.Compilation.ResolvedMcpServer.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Compilation.ResolvedMcpServer.GetHashCode() -> int
+override Prism.Studio.Canvas.Compilation.ResolvedMcpServer.ToString() -> string!
+override Prism.Studio.Canvas.Compilation.ResolvedPrompt.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Compilation.ResolvedPrompt.GetHashCode() -> int
+override Prism.Studio.Canvas.Compilation.ResolvedPrompt.ToString() -> string!
+override Prism.Studio.Canvas.Compilation.ResolvedReferences.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Compilation.ResolvedReferences.GetHashCode() -> int
+override Prism.Studio.Canvas.Compilation.ResolvedReferences.ToString() -> string!
+override Prism.Studio.Canvas.Compilation.WorkflowExport.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Compilation.WorkflowExport.GetHashCode() -> int
+override Prism.Studio.Canvas.Compilation.WorkflowExport.ToString() -> string!
+override Prism.Studio.Canvas.Compilation.WorkflowExportBlocker.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Compilation.WorkflowExportBlocker.GetHashCode() -> int
+override Prism.Studio.Canvas.Compilation.WorkflowExportBlocker.ToString() -> string!
+override Prism.Studio.Canvas.DiffItem.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.DiffItem.GetHashCode() -> int
+override Prism.Studio.Canvas.DiffItem.ToString() -> string!
+override Prism.Studio.Canvas.Nodes.AcceptsSpec.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Nodes.AcceptsSpec.GetHashCode() -> int
+override Prism.Studio.Canvas.Nodes.AcceptsSpec.ToString() -> string!
+override Prism.Studio.Canvas.Nodes.CatalogueEntry.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Nodes.CatalogueEntry.GetHashCode() -> int
+override Prism.Studio.Canvas.Nodes.CatalogueEntry.ToString() -> string!
+override Prism.Studio.Canvas.Nodes.FieldAnnotations.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Nodes.FieldAnnotations.GetHashCode() -> int
+override Prism.Studio.Canvas.Nodes.FieldAnnotations.ToString() -> string!
+override Prism.Studio.Canvas.PatchOperation.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.PatchOperation.GetHashCode() -> int
+override Prism.Studio.Canvas.PatchOperation.ToString() -> string!
+override Prism.Studio.Canvas.PendingDesign.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.PendingDesign.GetHashCode() -> int
+override Prism.Studio.Canvas.PendingDesign.ToString() -> string!
+override Prism.Studio.Canvas.References.AcceptedValue.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.References.AcceptedValue.GetHashCode() -> int
+override Prism.Studio.Canvas.References.AcceptedValue.ToString() -> string!
+override Prism.Studio.Canvas.References.AvailableValue.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.References.AvailableValue.GetHashCode() -> int
+override Prism.Studio.Canvas.References.AvailableValue.ToString() -> string!
+override Prism.Studio.Canvas.References.IndexSegment.<Clone>$() -> Prism.Studio.Canvas.References.IndexSegment!
+override Prism.Studio.Canvas.References.IndexSegment.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.References.IndexSegment.GetHashCode() -> int
+override Prism.Studio.Canvas.References.IndexSegment.ToString() -> string!
+override Prism.Studio.Canvas.References.LocatedNode.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.References.LocatedNode.GetHashCode() -> int
+override Prism.Studio.Canvas.References.LocatedNode.ToString() -> string!
+override Prism.Studio.Canvas.References.ParsedText.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.References.ParsedText.GetHashCode() -> int
+override Prism.Studio.Canvas.References.ParsedText.ToString() -> string!
+override Prism.Studio.Canvas.References.PathSegment.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.References.PathSegment.GetHashCode() -> int
+override Prism.Studio.Canvas.References.PathSegment.ToString() -> string!
+override Prism.Studio.Canvas.References.PropertySegment.<Clone>$() -> Prism.Studio.Canvas.References.PropertySegment!
+override Prism.Studio.Canvas.References.PropertySegment.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.References.PropertySegment.GetHashCode() -> int
+override Prism.Studio.Canvas.References.PropertySegment.ToString() -> string!
+override Prism.Studio.Canvas.References.ReferenceError.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.References.ReferenceError.GetHashCode() -> int
+override Prism.Studio.Canvas.References.ReferenceError.ToString() -> string!
+override Prism.Studio.Canvas.References.ReferenceSite.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.References.ReferenceSite.GetHashCode() -> int
+override Prism.Studio.Canvas.References.ReferenceSite.ToString() -> string!
+override Prism.Studio.Canvas.References.Rule.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.References.Rule.GetHashCode() -> int
+override Prism.Studio.Canvas.References.Rule.ToString() -> string!
+override Prism.Studio.Canvas.References.RuleGroup.<Clone>$() -> Prism.Studio.Canvas.References.RuleGroup!
+override Prism.Studio.Canvas.References.RuleGroup.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.References.RuleGroup.GetHashCode() -> int
+override Prism.Studio.Canvas.References.RuleGroup.ToString() -> string!
+override Prism.Studio.Canvas.References.RuleLeaf.<Clone>$() -> Prism.Studio.Canvas.References.RuleLeaf!
+override Prism.Studio.Canvas.References.RuleLeaf.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.References.RuleLeaf.GetHashCode() -> int
+override Prism.Studio.Canvas.References.RuleLeaf.ToString() -> string!
+override Prism.Studio.Canvas.References.RuleProblem.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.References.RuleProblem.GetHashCode() -> int
+override Prism.Studio.Canvas.References.RuleProblem.ToString() -> string!
+override Prism.Studio.Canvas.References.TemplateLimits.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.References.TemplateLimits.GetHashCode() -> int
+override Prism.Studio.Canvas.References.TemplateLimits.ToString() -> string!
+override Prism.Studio.Canvas.References.VariableReference.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.References.VariableReference.GetHashCode() -> int
+override Prism.Studio.Canvas.References.VariableReference.ToString() -> string!
+override Prism.Studio.Canvas.SchemaFault.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.SchemaFault.GetHashCode() -> int
+override Prism.Studio.Canvas.SchemaFault.ToString() -> string!
+override Prism.Studio.Canvas.UpgradeAttention.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.UpgradeAttention.GetHashCode() -> int
+override Prism.Studio.Canvas.UpgradeAttention.ToString() -> string!
+override Prism.Studio.Canvas.UpgradeContext.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.UpgradeContext.GetHashCode() -> int
+override Prism.Studio.Canvas.UpgradeContext.ToString() -> string!
+override Prism.Studio.Canvas.UpgradeResult.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.UpgradeResult.GetHashCode() -> int
+override Prism.Studio.Canvas.UpgradeResult.ToString() -> string!
+override Prism.Studio.Canvas.Validation.CatalogueIndex.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Validation.CatalogueIndex.GetHashCode() -> int
+override Prism.Studio.Canvas.Validation.CatalogueIndex.ToString() -> string!
+override Prism.Studio.Canvas.Validation.CatalogueItem.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Validation.CatalogueItem.GetHashCode() -> int
+override Prism.Studio.Canvas.Validation.CatalogueItem.ToString() -> string!
+override Prism.Studio.Canvas.Validation.ContextValidation.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Validation.ContextValidation.GetHashCode() -> int
+override Prism.Studio.Canvas.Validation.ContextValidation.ToString() -> string!
+override Prism.Studio.Canvas.Validation.LandedFinding.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Validation.LandedFinding.GetHashCode() -> int
+override Prism.Studio.Canvas.Validation.LandedFinding.ToString() -> string!
+override Prism.Studio.Canvas.Validation.RuleInfo.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Validation.RuleInfo.GetHashCode() -> int
+override Prism.Studio.Canvas.Validation.RuleInfo.ToString() -> string!
+override Prism.Studio.Canvas.Validation.RuleText.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Validation.RuleText.GetHashCode() -> int
+override Prism.Studio.Canvas.Validation.RuleText.ToString() -> string!
+override Prism.Studio.Canvas.Validation.SolutionDesign.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Validation.SolutionDesign.GetHashCode() -> int
+override Prism.Studio.Canvas.Validation.SolutionDesign.ToString() -> string!
+override Prism.Studio.Canvas.Validation.SolutionIndex.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Validation.SolutionIndex.GetHashCode() -> int
+override Prism.Studio.Canvas.Validation.SolutionIndex.ToString() -> string!
+override Prism.Studio.Canvas.Validation.TemplateOrigin.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Validation.TemplateOrigin.GetHashCode() -> int
+override Prism.Studio.Canvas.Validation.TemplateOrigin.ToString() -> string!
+override Prism.Studio.Canvas.Validation.ValidationContext.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Validation.ValidationContext.GetHashCode() -> int
+override Prism.Studio.Canvas.Validation.ValidationContext.ToString() -> string!
+override Prism.Studio.Canvas.Validation.ValidationReport.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Validation.ValidationReport.GetHashCode() -> int
+override Prism.Studio.Canvas.Validation.ValidationReport.ToString() -> string!
+override sealed Prism.Studio.Canvas.References.IndexSegment.Equals(Prism.Studio.Canvas.References.PathSegment? other) -> bool
+override sealed Prism.Studio.Canvas.References.PropertySegment.Equals(Prism.Studio.Canvas.References.PathSegment? other) -> bool
+override sealed Prism.Studio.Canvas.References.RuleGroup.Equals(Prism.Studio.Canvas.References.Rule? other) -> bool
+override sealed Prism.Studio.Canvas.References.RuleLeaf.Equals(Prism.Studio.Canvas.References.Rule? other) -> bool
+static Prism.Studio.Canvas.CanvasDiff.Between(Prism.Studio.Canvas.CanvasDocument! from, Prism.Studio.Canvas.CanvasDocument! to) -> Prism.Studio.Canvas.CanvasDifference!
+static Prism.Studio.Canvas.CanvasDiff.Patch(System.Text.Json.Nodes.JsonNode? from, System.Text.Json.Nodes.JsonNode? to) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.PatchOperation!>!
+static Prism.Studio.Canvas.CanvasDifference.operator !=(Prism.Studio.Canvas.CanvasDifference? left, Prism.Studio.Canvas.CanvasDifference? right) -> bool
+static Prism.Studio.Canvas.CanvasDifference.operator ==(Prism.Studio.Canvas.CanvasDifference? left, Prism.Studio.Canvas.CanvasDifference? right) -> bool
+static Prism.Studio.Canvas.CanvasReadProblem.operator !=(Prism.Studio.Canvas.CanvasReadProblem? left, Prism.Studio.Canvas.CanvasReadProblem? right) -> bool
+static Prism.Studio.Canvas.CanvasReadProblem.operator ==(Prism.Studio.Canvas.CanvasReadProblem? left, Prism.Studio.Canvas.CanvasReadProblem? right) -> bool
+static Prism.Studio.Canvas.CanvasReader.Read(System.Text.Json.Nodes.JsonNode? json, Prism.Studio.Canvas.UpgradeContext? context = null) -> Prism.Studio.Canvas.CanvasReading!
+static Prism.Studio.Canvas.CanvasReader.Read(string? json, Prism.Studio.Canvas.UpgradeContext? context = null) -> Prism.Studio.Canvas.CanvasReading!
+static Prism.Studio.Canvas.CanvasReader.Versions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Canvas.CanvasReading.operator !=(Prism.Studio.Canvas.CanvasReading? left, Prism.Studio.Canvas.CanvasReading? right) -> bool
+static Prism.Studio.Canvas.CanvasReading.operator ==(Prism.Studio.Canvas.CanvasReading? left, Prism.Studio.Canvas.CanvasReading? right) -> bool
+static Prism.Studio.Canvas.CanvasSchema.CheckDocument(System.Text.Json.JsonElement document) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.SchemaFault!>!
+static Prism.Studio.Canvas.CanvasSchema.CheckSettings(Prism.Studio.Canvas.CanvasKind kind, System.Text.Json.JsonElement settings) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.SchemaFault!>!
+static Prism.Studio.Canvas.CanvasSchema.Document.get -> System.Text.Json.JsonElement
+static Prism.Studio.Canvas.CanvasSchema.Name(Prism.Studio.Canvas.CanvasKind kind) -> string!
+static Prism.Studio.Canvas.CanvasSchema.SettingsOf(Prism.Studio.Canvas.CanvasKind kind) -> System.Text.Json.JsonElement
+static Prism.Studio.Canvas.CanvasUpgrade.From.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Canvas.CanvasUpgrade.ToCurrent(System.Text.Json.Nodes.JsonNode? document, Prism.Studio.Canvas.UpgradeContext? context = null) -> Prism.Studio.Canvas.UpgradeResult!
+static Prism.Studio.Canvas.CanvasWriter.CanonicalBytes(Prism.Studio.Canvas.CanvasDocument! document) -> byte[]!
+static Prism.Studio.Canvas.CanvasWriter.Hash(Prism.Studio.Canvas.CanvasDocument! document) -> string!
+static Prism.Studio.Canvas.CanvasWriter.Hash(System.Text.Json.Nodes.JsonNode! document) -> string!
+static Prism.Studio.Canvas.CanvasWriter.Text(Prism.Studio.Canvas.CanvasDocument! document) -> string!
+static Prism.Studio.Canvas.CanvasWriter.ToJson(Prism.Studio.Canvas.CanvasDocument! document) -> System.Text.Json.Nodes.JsonObject!
+static Prism.Studio.Canvas.Compilation.CompilationInput.operator !=(Prism.Studio.Canvas.Compilation.CompilationInput? left, Prism.Studio.Canvas.Compilation.CompilationInput? right) -> bool
+static Prism.Studio.Canvas.Compilation.CompilationInput.operator ==(Prism.Studio.Canvas.Compilation.CompilationInput? left, Prism.Studio.Canvas.Compilation.CompilationInput? right) -> bool
+static Prism.Studio.Canvas.Compilation.CompilationResult.operator !=(Prism.Studio.Canvas.Compilation.CompilationResult? left, Prism.Studio.Canvas.Compilation.CompilationResult? right) -> bool
+static Prism.Studio.Canvas.Compilation.CompilationResult.operator ==(Prism.Studio.Canvas.Compilation.CompilationResult? left, Prism.Studio.Canvas.Compilation.CompilationResult? right) -> bool
+static Prism.Studio.Canvas.Compilation.CompiledArtefact.operator !=(Prism.Studio.Canvas.Compilation.CompiledArtefact? left, Prism.Studio.Canvas.Compilation.CompiledArtefact? right) -> bool
+static Prism.Studio.Canvas.Compilation.CompiledArtefact.operator ==(Prism.Studio.Canvas.Compilation.CompiledArtefact? left, Prism.Studio.Canvas.Compilation.CompiledArtefact? right) -> bool
+static Prism.Studio.Canvas.Compilation.ContextCanvasImporter.BaseName(string! reference) -> string!
+static Prism.Studio.Canvas.Compilation.ContextCanvasImporter.Import(Prism.Studio.Canvas.Compilation.ContextImport! input) -> Prism.Studio.Canvas.CanvasDocument!
+static Prism.Studio.Canvas.Compilation.ContextCanvasImporter.Resolve(Prism.Studio.Plans.TemplateDocument! template, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.TemplateDocument!>! others) -> System.Text.Json.Nodes.JsonObject!
+static Prism.Studio.Canvas.Compilation.ContextCompilation.operator !=(Prism.Studio.Canvas.Compilation.ContextCompilation? left, Prism.Studio.Canvas.Compilation.ContextCompilation? right) -> bool
+static Prism.Studio.Canvas.Compilation.ContextCompilation.operator ==(Prism.Studio.Canvas.Compilation.ContextCompilation? left, Prism.Studio.Canvas.Compilation.ContextCompilation? right) -> bool
+static Prism.Studio.Canvas.Compilation.ContextCompiler.Draft(Prism.Studio.Canvas.CanvasDocument! document, string! design) -> Prism.Studio.Canvas.Compilation.ContextCompilation!
+static Prism.Studio.Canvas.Compilation.ContextCompiler.IsPrismRagSkill(string! skill) -> bool
+static Prism.Studio.Canvas.Compilation.ContextCompiler.Plan(Prism.Studio.Canvas.Compilation.CompilationInput! input) -> Prism.Studio.Canvas.Compilation.ContextCompilation!
+static Prism.Studio.Canvas.Compilation.ContextCompiler.StageOrder(string! stage) -> int
+static Prism.Studio.Canvas.Compilation.ContextImport.operator !=(Prism.Studio.Canvas.Compilation.ContextImport? left, Prism.Studio.Canvas.Compilation.ContextImport? right) -> bool
+static Prism.Studio.Canvas.Compilation.ContextImport.operator ==(Prism.Studio.Canvas.Compilation.ContextImport? left, Prism.Studio.Canvas.Compilation.ContextImport? right) -> bool
+static Prism.Studio.Canvas.Compilation.ContextTemplates.None.get -> Prism.Studio.Canvas.Compilation.ContextTemplates!
+static Prism.Studio.Canvas.Compilation.ContextTemplates.operator !=(Prism.Studio.Canvas.Compilation.ContextTemplates? left, Prism.Studio.Canvas.Compilation.ContextTemplates? right) -> bool
+static Prism.Studio.Canvas.Compilation.ContextTemplates.operator ==(Prism.Studio.Canvas.Compilation.ContextTemplates? left, Prism.Studio.Canvas.Compilation.ContextTemplates? right) -> bool
+static Prism.Studio.Canvas.Compilation.DelegateRisk.Of(Prism.Studio.Plans.AgentPlan! plan, System.Collections.Generic.IReadOnlyDictionary<string!, Prism.Studio.Canvas.Compilation.ResolvedMcpServer!>! servers, System.Func<string!, Prism.Studio.Plans.AgentPlan?>? handoffs = null, System.Collections.Generic.IDictionary<string!, string!>? memo = null, string? version = null) -> string!
+static Prism.Studio.Canvas.Compilation.DelegateRisk.Order.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Canvas.Compilation.DelegateRisk.Rank(string! risk) -> int
+static Prism.Studio.Canvas.Compilation.FieldSchema.FromJsonSchema(System.Text.Json.JsonElement schema) -> System.Text.Json.JsonElement?
+static Prism.Studio.Canvas.Compilation.FieldSchema.ToJsonSchema(System.Text.Json.JsonElement fields) -> System.Text.Json.JsonElement
+static Prism.Studio.Canvas.Compilation.FieldSchema.Types.get -> System.Collections.Generic.IReadOnlySet<string!>!
+static Prism.Studio.Canvas.Compilation.FlowCompiler.Version(Prism.Studio.Canvas.Compilation.CompilationInput! input) -> string!
+static Prism.Studio.Canvas.Compilation.ModelTargets.Of(System.Text.Json.JsonElement value, string! kind = "chat") -> string?
+static Prism.Studio.Canvas.Compilation.NoContextTemplates.Instance.get -> Prism.Studio.Canvas.Compilation.NoContextTemplates!
+static Prism.Studio.Canvas.Compilation.ResolvedContextLayer.operator !=(Prism.Studio.Canvas.Compilation.ResolvedContextLayer? left, Prism.Studio.Canvas.Compilation.ResolvedContextLayer? right) -> bool
+static Prism.Studio.Canvas.Compilation.ResolvedContextLayer.operator ==(Prism.Studio.Canvas.Compilation.ResolvedContextLayer? left, Prism.Studio.Canvas.Compilation.ResolvedContextLayer? right) -> bool
+static Prism.Studio.Canvas.Compilation.ResolvedDesign.operator !=(Prism.Studio.Canvas.Compilation.ResolvedDesign? left, Prism.Studio.Canvas.Compilation.ResolvedDesign? right) -> bool
+static Prism.Studio.Canvas.Compilation.ResolvedDesign.operator ==(Prism.Studio.Canvas.Compilation.ResolvedDesign? left, Prism.Studio.Canvas.Compilation.ResolvedDesign? right) -> bool
+static Prism.Studio.Canvas.Compilation.ResolvedMcpServer.operator !=(Prism.Studio.Canvas.Compilation.ResolvedMcpServer? left, Prism.Studio.Canvas.Compilation.ResolvedMcpServer? right) -> bool
+static Prism.Studio.Canvas.Compilation.ResolvedMcpServer.operator ==(Prism.Studio.Canvas.Compilation.ResolvedMcpServer? left, Prism.Studio.Canvas.Compilation.ResolvedMcpServer? right) -> bool
+static Prism.Studio.Canvas.Compilation.ResolvedPrompt.operator !=(Prism.Studio.Canvas.Compilation.ResolvedPrompt? left, Prism.Studio.Canvas.Compilation.ResolvedPrompt? right) -> bool
+static Prism.Studio.Canvas.Compilation.ResolvedPrompt.operator ==(Prism.Studio.Canvas.Compilation.ResolvedPrompt? left, Prism.Studio.Canvas.Compilation.ResolvedPrompt? right) -> bool
+static Prism.Studio.Canvas.Compilation.ResolvedReferences.operator !=(Prism.Studio.Canvas.Compilation.ResolvedReferences? left, Prism.Studio.Canvas.Compilation.ResolvedReferences? right) -> bool
+static Prism.Studio.Canvas.Compilation.ResolvedReferences.operator ==(Prism.Studio.Canvas.Compilation.ResolvedReferences? left, Prism.Studio.Canvas.Compilation.ResolvedReferences? right) -> bool
+static Prism.Studio.Canvas.Compilation.TemplateForm.Difference(System.Text.Json.Nodes.JsonObject! target, System.Text.Json.Nodes.JsonObject! current) -> System.Text.Json.Nodes.JsonObject!
+static Prism.Studio.Canvas.Compilation.TemplateForm.GlobOf(string! pattern) -> string?
+static Prism.Studio.Canvas.Compilation.TemplateForm.GlobPattern(string! glob) -> string!
+static Prism.Studio.Canvas.Compilation.TemplateForm.Identity(System.Text.Json.JsonElement template) -> string!
+static Prism.Studio.Canvas.Compilation.TemplateForm.Kinds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Canvas.Compilation.TemplateForm.Merge(System.Text.Json.Nodes.JsonObject! target, System.Text.Json.Nodes.JsonObject! patch) -> void
+static Prism.Studio.Canvas.Compilation.TemplateForm.Name(string! design, string! nodeId) -> string!
+static Prism.Studio.Canvas.Compilation.TemplateForm.Unidentified.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Canvas.Compilation.WorkflowDocumentExporter.DraftVersion(string! documentHash) -> string!
+static Prism.Studio.Canvas.Compilation.WorkflowDocumentExporter.Export(Prism.Studio.Canvas.CanvasDocument! document, string! name, string! version, string? description = null) -> Prism.Studio.Canvas.Compilation.WorkflowExport!
+static Prism.Studio.Canvas.Compilation.WorkflowExport.operator !=(Prism.Studio.Canvas.Compilation.WorkflowExport? left, Prism.Studio.Canvas.Compilation.WorkflowExport? right) -> bool
+static Prism.Studio.Canvas.Compilation.WorkflowExport.operator ==(Prism.Studio.Canvas.Compilation.WorkflowExport? left, Prism.Studio.Canvas.Compilation.WorkflowExport? right) -> bool
+static Prism.Studio.Canvas.Compilation.WorkflowExportBlocker.operator !=(Prism.Studio.Canvas.Compilation.WorkflowExportBlocker? left, Prism.Studio.Canvas.Compilation.WorkflowExportBlocker? right) -> bool
+static Prism.Studio.Canvas.Compilation.WorkflowExportBlocker.operator ==(Prism.Studio.Canvas.Compilation.WorkflowExportBlocker? left, Prism.Studio.Canvas.Compilation.WorkflowExportBlocker? right) -> bool
+static Prism.Studio.Canvas.DiffItem.operator !=(Prism.Studio.Canvas.DiffItem? left, Prism.Studio.Canvas.DiffItem? right) -> bool
+static Prism.Studio.Canvas.DiffItem.operator ==(Prism.Studio.Canvas.DiffItem? left, Prism.Studio.Canvas.DiffItem? right) -> bool
+static Prism.Studio.Canvas.Nodes.AcceptsSpec.Parse(string? text) -> Prism.Studio.Canvas.Nodes.AcceptsSpec?
+static Prism.Studio.Canvas.Nodes.AcceptsSpec.operator !=(Prism.Studio.Canvas.Nodes.AcceptsSpec? left, Prism.Studio.Canvas.Nodes.AcceptsSpec? right) -> bool
+static Prism.Studio.Canvas.Nodes.AcceptsSpec.operator ==(Prism.Studio.Canvas.Nodes.AcceptsSpec? left, Prism.Studio.Canvas.Nodes.AcceptsSpec? right) -> bool
+static Prism.Studio.Canvas.Nodes.BuiltInNodes.Instance.get -> Prism.Studio.Canvas.Nodes.BuiltInNodes!
+static Prism.Studio.Canvas.Nodes.BuiltInNodes.OfFile(Prism.Studio.Canvas.CanvasKind kind) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.NodeDescriptor!>!
+static Prism.Studio.Canvas.Nodes.CatalogueEntry.operator !=(Prism.Studio.Canvas.Nodes.CatalogueEntry? left, Prism.Studio.Canvas.Nodes.CatalogueEntry? right) -> bool
+static Prism.Studio.Canvas.Nodes.CatalogueEntry.operator ==(Prism.Studio.Canvas.Nodes.CatalogueEntry? left, Prism.Studio.Canvas.Nodes.CatalogueEntry? right) -> bool
+static Prism.Studio.Canvas.Nodes.FieldAnnotations.operator !=(Prism.Studio.Canvas.Nodes.FieldAnnotations? left, Prism.Studio.Canvas.Nodes.FieldAnnotations? right) -> bool
+static Prism.Studio.Canvas.Nodes.FieldAnnotations.operator ==(Prism.Studio.Canvas.Nodes.FieldAnnotations? left, Prism.Studio.Canvas.Nodes.FieldAnnotations? right) -> bool
+static Prism.Studio.Canvas.Nodes.NodeCatalogue.From(System.Collections.Generic.IEnumerable<Prism.Studio.Nodes.INodeDescriptorSource!>! sources) -> Prism.Studio.Canvas.Nodes.NodeCatalogue!
+static Prism.Studio.Canvas.Nodes.NodeCatalogue.Reason(string! capability) -> string!
+static Prism.Studio.Canvas.Nodes.NodeDescriptorRules.Check(Prism.Studio.Nodes.NodeDescriptor! descriptor) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Canvas.Nodes.NodeDescriptorRules.Check(System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.NodeDescriptor!>! descriptors) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Canvas.Nodes.SchemaAnnotations.AcceptsKinds.get -> System.Collections.Generic.IReadOnlySet<string!>!
+static Prism.Studio.Canvas.Nodes.SchemaAnnotations.At(System.Text.Json.JsonElement schema, string! pointer) -> Prism.Studio.Canvas.Nodes.FieldAnnotations?
+static Prism.Studio.Canvas.Nodes.SchemaAnnotations.CatalogueKinds.get -> System.Collections.Generic.IReadOnlySet<string!>!
+static Prism.Studio.Canvas.Nodes.SchemaAnnotations.Check(System.Text.Json.JsonElement schema) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.SchemaFault!>!
+static Prism.Studio.Canvas.Nodes.SchemaAnnotations.DesignKinds.get -> System.Collections.Generic.IReadOnlySet<string!>!
+static Prism.Studio.Canvas.Nodes.SchemaAnnotations.Known.get -> System.Collections.Generic.IReadOnlySet<string!>!
+static Prism.Studio.Canvas.Nodes.SchemaAnnotations.ModelKinds.get -> System.Collections.Generic.IReadOnlySet<string!>!
+static Prism.Studio.Canvas.Nodes.SchemaAnnotations.Read(System.Text.Json.JsonElement schema) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Nodes.FieldAnnotations!>!
+static Prism.Studio.Canvas.PatchOperation.operator !=(Prism.Studio.Canvas.PatchOperation? left, Prism.Studio.Canvas.PatchOperation? right) -> bool
+static Prism.Studio.Canvas.PatchOperation.operator ==(Prism.Studio.Canvas.PatchOperation? left, Prism.Studio.Canvas.PatchOperation? right) -> bool
+static Prism.Studio.Canvas.PendingDesign.operator !=(Prism.Studio.Canvas.PendingDesign? left, Prism.Studio.Canvas.PendingDesign? right) -> bool
+static Prism.Studio.Canvas.PendingDesign.operator ==(Prism.Studio.Canvas.PendingDesign? left, Prism.Studio.Canvas.PendingDesign? right) -> bool
+static Prism.Studio.Canvas.References.AcceptedValue.operator !=(Prism.Studio.Canvas.References.AcceptedValue? left, Prism.Studio.Canvas.References.AcceptedValue? right) -> bool
+static Prism.Studio.Canvas.References.AcceptedValue.operator ==(Prism.Studio.Canvas.References.AcceptedValue? left, Prism.Studio.Canvas.References.AcceptedValue? right) -> bool
+static Prism.Studio.Canvas.References.AcceptedValues.Of(Prism.Studio.Canvas.CanvasDocument! document, Prism.Studio.Canvas.Nodes.NodeCatalogue! nodes) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.References.AcceptedValue!>!
+static Prism.Studio.Canvas.References.AvailableValue.operator !=(Prism.Studio.Canvas.References.AvailableValue? left, Prism.Studio.Canvas.References.AvailableValue? right) -> bool
+static Prism.Studio.Canvas.References.AvailableValue.operator ==(Prism.Studio.Canvas.References.AvailableValue? left, Prism.Studio.Canvas.References.AvailableValue? right) -> bool
+static Prism.Studio.Canvas.References.Dominators.Of(Prism.Studio.Canvas.References.FlowGraph! graph, string! entry) -> Prism.Studio.Canvas.References.DominatorTree!
+static Prism.Studio.Canvas.References.FlowGraph.Of(Prism.Studio.Canvas.CanvasGraph! graph) -> Prism.Studio.Canvas.References.FlowGraph!
+static Prism.Studio.Canvas.References.FlowGraph.Of(System.Collections.Generic.IReadOnlyList<string!>! nodes, System.Collections.Generic.IEnumerable<(string! From, string! To)>! edges) -> Prism.Studio.Canvas.References.FlowGraph!
+static Prism.Studio.Canvas.References.IndexSegment.operator !=(Prism.Studio.Canvas.References.IndexSegment? left, Prism.Studio.Canvas.References.IndexSegment? right) -> bool
+static Prism.Studio.Canvas.References.IndexSegment.operator ==(Prism.Studio.Canvas.References.IndexSegment? left, Prism.Studio.Canvas.References.IndexSegment? right) -> bool
+static Prism.Studio.Canvas.References.LocatedNode.operator !=(Prism.Studio.Canvas.References.LocatedNode? left, Prism.Studio.Canvas.References.LocatedNode? right) -> bool
+static Prism.Studio.Canvas.References.LocatedNode.operator ==(Prism.Studio.Canvas.References.LocatedNode? left, Prism.Studio.Canvas.References.LocatedNode? right) -> bool
+static Prism.Studio.Canvas.References.ParsedText.Plain.get -> Prism.Studio.Canvas.References.ParsedText!
+static Prism.Studio.Canvas.References.ParsedText.operator !=(Prism.Studio.Canvas.References.ParsedText? left, Prism.Studio.Canvas.References.ParsedText? right) -> bool
+static Prism.Studio.Canvas.References.ParsedText.operator ==(Prism.Studio.Canvas.References.ParsedText? left, Prism.Studio.Canvas.References.ParsedText? right) -> bool
+static Prism.Studio.Canvas.References.PathSegment.operator !=(Prism.Studio.Canvas.References.PathSegment? left, Prism.Studio.Canvas.References.PathSegment? right) -> bool
+static Prism.Studio.Canvas.References.PathSegment.operator ==(Prism.Studio.Canvas.References.PathSegment? left, Prism.Studio.Canvas.References.PathSegment? right) -> bool
+static Prism.Studio.Canvas.References.PropertySegment.operator !=(Prism.Studio.Canvas.References.PropertySegment? left, Prism.Studio.Canvas.References.PropertySegment? right) -> bool
+static Prism.Studio.Canvas.References.PropertySegment.operator ==(Prism.Studio.Canvas.References.PropertySegment? left, Prism.Studio.Canvas.References.PropertySegment? right) -> bool
+static Prism.Studio.Canvas.References.Reach.Analyse(Prism.Studio.Canvas.CanvasDocument! document, Prism.Studio.Canvas.Nodes.NodeCatalogue! catalogue) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.References.ReferenceSite!>!
+static Prism.Studio.Canvas.References.Reach.Analyse(Prism.Studio.Canvas.References.DocumentTree! tree) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.References.ReferenceSite!>!
+static Prism.Studio.Canvas.References.Reach.Available(Prism.Studio.Canvas.CanvasDocument! document, Prism.Studio.Canvas.Nodes.NodeCatalogue! catalogue, string! nodeId) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.References.AvailableValue!>!
+static Prism.Studio.Canvas.References.Reach.Strings(System.Text.Json.JsonElement value, string! pointer) -> System.Collections.Generic.IEnumerable<(string! Pointer, string! Text)>!
+static Prism.Studio.Canvas.References.ReferenceError.operator !=(Prism.Studio.Canvas.References.ReferenceError? left, Prism.Studio.Canvas.References.ReferenceError? right) -> bool
+static Prism.Studio.Canvas.References.ReferenceError.operator ==(Prism.Studio.Canvas.References.ReferenceError? left, Prism.Studio.Canvas.References.ReferenceError? right) -> bool
+static Prism.Studio.Canvas.References.ReferenceParser.Parse(string! text) -> Prism.Studio.Canvas.References.ParsedText!
+static Prism.Studio.Canvas.References.ReferenceSite.operator !=(Prism.Studio.Canvas.References.ReferenceSite? left, Prism.Studio.Canvas.References.ReferenceSite? right) -> bool
+static Prism.Studio.Canvas.References.ReferenceSite.operator ==(Prism.Studio.Canvas.References.ReferenceSite? left, Prism.Studio.Canvas.References.ReferenceSite? right) -> bool
+static Prism.Studio.Canvas.References.Rule.operator !=(Prism.Studio.Canvas.References.Rule? left, Prism.Studio.Canvas.References.Rule? right) -> bool
+static Prism.Studio.Canvas.References.Rule.operator ==(Prism.Studio.Canvas.References.Rule? left, Prism.Studio.Canvas.References.Rule? right) -> bool
+static Prism.Studio.Canvas.References.RuleChecker.Check(System.Text.Json.JsonElement rule, System.Func<Prism.Studio.Canvas.References.VariableReference!, string!>? typeOf = null) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.References.RuleProblem!>!
+static Prism.Studio.Canvas.References.RuleChecker.PatternTimeLimit.get -> System.TimeSpan
+static Prism.Studio.Canvas.References.RuleChecker.Read(System.Text.Json.JsonElement rule) -> Prism.Studio.Canvas.References.Rule?
+static Prism.Studio.Canvas.References.RuleEvaluator.Compare(System.Text.Json.JsonElement left, string! op, System.Text.Json.JsonElement right, bool ignoreCase = false) -> bool
+static Prism.Studio.Canvas.References.RuleEvaluator.Evaluate(Prism.Studio.Canvas.References.Rule! rule, System.Func<System.Text.Json.JsonElement, System.Text.Json.JsonElement>! resolve) -> bool
+static Prism.Studio.Canvas.References.RuleGroup.operator !=(Prism.Studio.Canvas.References.RuleGroup? left, Prism.Studio.Canvas.References.RuleGroup? right) -> bool
+static Prism.Studio.Canvas.References.RuleGroup.operator ==(Prism.Studio.Canvas.References.RuleGroup? left, Prism.Studio.Canvas.References.RuleGroup? right) -> bool
+static Prism.Studio.Canvas.References.RuleLeaf.operator !=(Prism.Studio.Canvas.References.RuleLeaf? left, Prism.Studio.Canvas.References.RuleLeaf? right) -> bool
+static Prism.Studio.Canvas.References.RuleLeaf.operator ==(Prism.Studio.Canvas.References.RuleLeaf? left, Prism.Studio.Canvas.References.RuleLeaf? right) -> bool
+static Prism.Studio.Canvas.References.RuleOperators.All.get -> System.Collections.Generic.IReadOnlySet<string!>!
+static Prism.Studio.Canvas.References.RuleOperators.Unary.get -> System.Collections.Generic.IReadOnlySet<string!>!
+static Prism.Studio.Canvas.References.RuleProblem.operator !=(Prism.Studio.Canvas.References.RuleProblem? left, Prism.Studio.Canvas.References.RuleProblem? right) -> bool
+static Prism.Studio.Canvas.References.RuleProblem.operator ==(Prism.Studio.Canvas.References.RuleProblem? left, Prism.Studio.Canvas.References.RuleProblem? right) -> bool
+static Prism.Studio.Canvas.References.TemplateFilters.Allowed.get -> System.Collections.Generic.IReadOnlySet<string!>!
+static Prism.Studio.Canvas.References.TemplateLimits.DefaultTimeout.get -> System.TimeSpan
+static Prism.Studio.Canvas.References.TemplateLimits.operator !=(Prism.Studio.Canvas.References.TemplateLimits? left, Prism.Studio.Canvas.References.TemplateLimits? right) -> bool
+static Prism.Studio.Canvas.References.TemplateLimits.operator ==(Prism.Studio.Canvas.References.TemplateLimits? left, Prism.Studio.Canvas.References.TemplateLimits? right) -> bool
+static Prism.Studio.Canvas.References.TemplateRenderer.Check(string! template) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Canvas.References.ValueTypes.Accepts(string? fieldType, string! valueType) -> bool
+static Prism.Studio.Canvas.References.ValueTypes.BodyValues(Prism.Studio.Canvas.References.DocumentTree! tree, Prism.Studio.Canvas.CanvasNode! container) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.NodeValue!>!
+static Prism.Studio.Canvas.References.ValueTypes.Of(Prism.Studio.Canvas.References.DocumentTree! tree, Prism.Studio.Canvas.References.LocatedNode! at, Prism.Studio.Canvas.References.VariableReference! reference) -> (string! Type, bool Absent)
+static Prism.Studio.Canvas.References.ValueTypes.OutputValues(Prism.Studio.Canvas.References.DocumentTree! tree, Prism.Studio.Canvas.CanvasNode! node) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.NodeValue!>!
+static Prism.Studio.Canvas.References.VariableReference.operator !=(Prism.Studio.Canvas.References.VariableReference? left, Prism.Studio.Canvas.References.VariableReference? right) -> bool
+static Prism.Studio.Canvas.References.VariableReference.operator ==(Prism.Studio.Canvas.References.VariableReference? left, Prism.Studio.Canvas.References.VariableReference? right) -> bool
+static Prism.Studio.Canvas.References.VariableRoots.All.get -> System.Collections.Generic.IReadOnlySet<string!>!
+static Prism.Studio.Canvas.References.VariableRoots.SystemKeys.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+static Prism.Studio.Canvas.SchemaFault.operator !=(Prism.Studio.Canvas.SchemaFault? left, Prism.Studio.Canvas.SchemaFault? right) -> bool
+static Prism.Studio.Canvas.SchemaFault.operator ==(Prism.Studio.Canvas.SchemaFault? left, Prism.Studio.Canvas.SchemaFault? right) -> bool
+static Prism.Studio.Canvas.UpgradeAttention.operator !=(Prism.Studio.Canvas.UpgradeAttention? left, Prism.Studio.Canvas.UpgradeAttention? right) -> bool
+static Prism.Studio.Canvas.UpgradeAttention.operator ==(Prism.Studio.Canvas.UpgradeAttention? left, Prism.Studio.Canvas.UpgradeAttention? right) -> bool
+static Prism.Studio.Canvas.UpgradeContext.operator !=(Prism.Studio.Canvas.UpgradeContext? left, Prism.Studio.Canvas.UpgradeContext? right) -> bool
+static Prism.Studio.Canvas.UpgradeContext.operator ==(Prism.Studio.Canvas.UpgradeContext? left, Prism.Studio.Canvas.UpgradeContext? right) -> bool
+static Prism.Studio.Canvas.UpgradeResult.operator !=(Prism.Studio.Canvas.UpgradeResult? left, Prism.Studio.Canvas.UpgradeResult? right) -> bool
+static Prism.Studio.Canvas.UpgradeResult.operator ==(Prism.Studio.Canvas.UpgradeResult? left, Prism.Studio.Canvas.UpgradeResult? right) -> bool
+static Prism.Studio.Canvas.Validation.CatalogueIndex.operator !=(Prism.Studio.Canvas.Validation.CatalogueIndex? left, Prism.Studio.Canvas.Validation.CatalogueIndex? right) -> bool
+static Prism.Studio.Canvas.Validation.CatalogueIndex.operator ==(Prism.Studio.Canvas.Validation.CatalogueIndex? left, Prism.Studio.Canvas.Validation.CatalogueIndex? right) -> bool
+static Prism.Studio.Canvas.Validation.CatalogueItem.operator !=(Prism.Studio.Canvas.Validation.CatalogueItem? left, Prism.Studio.Canvas.Validation.CatalogueItem? right) -> bool
+static Prism.Studio.Canvas.Validation.CatalogueItem.operator ==(Prism.Studio.Canvas.Validation.CatalogueItem? left, Prism.Studio.Canvas.Validation.CatalogueItem? right) -> bool
+static Prism.Studio.Canvas.Validation.ContextFindings.Land(string? pointer, System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.TemplateOrigin!>! origins, Prism.Studio.Canvas.CanvasDocument! document) -> Prism.Studio.Canvas.Validation.LandedFinding!
+static Prism.Studio.Canvas.Validation.ContextValidation.operator !=(Prism.Studio.Canvas.Validation.ContextValidation? left, Prism.Studio.Canvas.Validation.ContextValidation? right) -> bool
+static Prism.Studio.Canvas.Validation.ContextValidation.operator ==(Prism.Studio.Canvas.Validation.ContextValidation? left, Prism.Studio.Canvas.Validation.ContextValidation? right) -> bool
+static Prism.Studio.Canvas.Validation.LandedFinding.operator !=(Prism.Studio.Canvas.Validation.LandedFinding? left, Prism.Studio.Canvas.Validation.LandedFinding? right) -> bool
+static Prism.Studio.Canvas.Validation.LandedFinding.operator ==(Prism.Studio.Canvas.Validation.LandedFinding? left, Prism.Studio.Canvas.Validation.LandedFinding? right) -> bool
+static Prism.Studio.Canvas.Validation.RuleCatalogue.All.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.RuleInfo!>!
+static Prism.Studio.Canvas.Validation.RuleCatalogue.Find(string! code) -> Prism.Studio.Canvas.Validation.RuleInfo?
+static Prism.Studio.Canvas.Validation.RuleCatalogue.Languages.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Canvas.Validation.RuleCatalogue.Render(Prism.Studio.Canvas.Validation.Finding! finding, string! language = "en-GB") -> string!
+static Prism.Studio.Canvas.Validation.RuleCatalogue.Rules.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.ICanvasRule!>!
+static Prism.Studio.Canvas.Validation.RuleCatalogue.Text(string! code, string! language = "en-GB") -> Prism.Studio.Canvas.Validation.RuleText?
+static Prism.Studio.Canvas.Validation.RuleCatalogue.TypeScript() -> string!
+static Prism.Studio.Canvas.Validation.RuleInfo.operator !=(Prism.Studio.Canvas.Validation.RuleInfo? left, Prism.Studio.Canvas.Validation.RuleInfo? right) -> bool
+static Prism.Studio.Canvas.Validation.RuleInfo.operator ==(Prism.Studio.Canvas.Validation.RuleInfo? left, Prism.Studio.Canvas.Validation.RuleInfo? right) -> bool
+static Prism.Studio.Canvas.Validation.RuleText.operator !=(Prism.Studio.Canvas.Validation.RuleText? left, Prism.Studio.Canvas.Validation.RuleText? right) -> bool
+static Prism.Studio.Canvas.Validation.RuleText.operator ==(Prism.Studio.Canvas.Validation.RuleText? left, Prism.Studio.Canvas.Validation.RuleText? right) -> bool
+static Prism.Studio.Canvas.Validation.SolutionDesign.operator !=(Prism.Studio.Canvas.Validation.SolutionDesign? left, Prism.Studio.Canvas.Validation.SolutionDesign? right) -> bool
+static Prism.Studio.Canvas.Validation.SolutionDesign.operator ==(Prism.Studio.Canvas.Validation.SolutionDesign? left, Prism.Studio.Canvas.Validation.SolutionDesign? right) -> bool
+static Prism.Studio.Canvas.Validation.SolutionIndex.operator !=(Prism.Studio.Canvas.Validation.SolutionIndex? left, Prism.Studio.Canvas.Validation.SolutionIndex? right) -> bool
+static Prism.Studio.Canvas.Validation.SolutionIndex.operator ==(Prism.Studio.Canvas.Validation.SolutionIndex? left, Prism.Studio.Canvas.Validation.SolutionIndex? right) -> bool
+static Prism.Studio.Canvas.Validation.TemplateOrigin.operator !=(Prism.Studio.Canvas.Validation.TemplateOrigin? left, Prism.Studio.Canvas.Validation.TemplateOrigin? right) -> bool
+static Prism.Studio.Canvas.Validation.TemplateOrigin.operator ==(Prism.Studio.Canvas.Validation.TemplateOrigin? left, Prism.Studio.Canvas.Validation.TemplateOrigin? right) -> bool
+static Prism.Studio.Canvas.Validation.ValidationContext.operator !=(Prism.Studio.Canvas.Validation.ValidationContext? left, Prism.Studio.Canvas.Validation.ValidationContext? right) -> bool
+static Prism.Studio.Canvas.Validation.ValidationContext.operator ==(Prism.Studio.Canvas.Validation.ValidationContext? left, Prism.Studio.Canvas.Validation.ValidationContext? right) -> bool
+static Prism.Studio.Canvas.Validation.ValidationReport.operator !=(Prism.Studio.Canvas.Validation.ValidationReport? left, Prism.Studio.Canvas.Validation.ValidationReport? right) -> bool
+static Prism.Studio.Canvas.Validation.ValidationReport.operator ==(Prism.Studio.Canvas.Validation.ValidationReport? left, Prism.Studio.Canvas.Validation.ValidationReport? right) -> bool
+static readonly Prism.Studio.Canvas.Compilation.FlowCompiler.Defaults -> Prism.Studio.Canvas.LimitSettings!
+virtual Prism.Studio.Canvas.References.PathSegment.EqualityContract.get -> System.Type!
+virtual Prism.Studio.Canvas.References.PathSegment.Equals(Prism.Studio.Canvas.References.PathSegment? other) -> bool
+virtual Prism.Studio.Canvas.References.PathSegment.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Prism.Studio.Canvas.References.Rule.EqualityContract.get -> System.Type!
+virtual Prism.Studio.Canvas.References.Rule.Equals(Prism.Studio.Canvas.References.Rule? other) -> bool
+virtual Prism.Studio.Canvas.References.Rule.PrintMembers(System.Text.StringBuilder! builder) -> bool

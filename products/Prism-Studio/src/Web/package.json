@@ -1,6 +1,6 @@
 {
   "name": "prism-studio-web",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "The web client of Prism AI Studio (design 12; L10).",
   "type": "module",

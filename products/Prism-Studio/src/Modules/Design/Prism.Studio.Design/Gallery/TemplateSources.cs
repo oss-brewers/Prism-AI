@@ -7,7 +7,7 @@ using Prism.Studio.Extensions;
 
 namespace Prism.Studio.Design.Gallery;
 
-/// <summary>The gallery's settings (T12.2): the files of templates an operator adds, <c>Prism:Studio:Gallery:Files</c>, each a solution package or a
+/// <summary>The gallery's settings: the files of templates an operator adds, <c>Prism:Studio:Gallery:Files</c>, each a solution package or a
 /// folder of them (<c>*.zip</c>).</summary>
 public sealed class GalleryOptions
 {

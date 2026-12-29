@@ -1,0 +1,93 @@
+#nullable enable
+Prism.Studio.Planes.Context.ContextBreaker
+Prism.Studio.Planes.Context.ContextBreaker.ContextBreaker(int failures, System.TimeSpan openFor, System.TimeProvider! time) -> void
+Prism.Studio.Planes.Context.ContextBreaker.Failed() -> void
+Prism.Studio.Planes.Context.ContextBreaker.IsOpen.get -> bool
+Prism.Studio.Planes.Context.ContextBreaker.Succeeded() -> void
+Prism.Studio.Planes.Context.ContextBreaker.TryEnter() -> bool
+Prism.Studio.Planes.Context.ContextCallKind
+Prism.Studio.Planes.Context.ContextCallKind.Forward = 2 -> Prism.Studio.Planes.Context.ContextCallKind
+Prism.Studio.Planes.Context.ContextCallKind.Read = 0 -> Prism.Studio.Planes.Context.ContextCallKind
+Prism.Studio.Planes.Context.ContextCallKind.Stream = 3 -> Prism.Studio.Planes.Context.ContextCallKind
+Prism.Studio.Planes.Context.ContextCallKind.Write = 1 -> Prism.Studio.Planes.Context.ContextCallKind
+Prism.Studio.Planes.Context.ContextHttpHandler
+Prism.Studio.Planes.Context.ContextHttpHandler.ContextHttpHandler() -> void
+Prism.Studio.Planes.Context.ContextHttpHandler.ContextHttpHandler(System.Net.Http.HttpMessageHandler! handler) -> void
+Prism.Studio.Planes.Context.ContextHttpHandler.Handler.get -> System.Net.Http.HttpMessageHandler!
+Prism.Studio.Planes.Context.ContextNodeCatalogueProvider
+Prism.Studio.Planes.Context.ContextNodeCatalogueProvider.Catalogue.get -> Prism.Studio.Canvas.Nodes.NodeCatalogue!
+Prism.Studio.Planes.Context.ContextNodeCatalogueProvider.CatalogueForAsync(Prism.Studio.Principal! by, string? binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Canvas.Nodes.NodeCatalogue!>
+Prism.Studio.Planes.Context.ContextNodeCatalogueProvider.ContextNodeCatalogueProvider(Prism.Studio.Canvas.Nodes.INodeCatalogueProvider! inner, Prism.Studio.Planes.IContextPlane! plane) -> void
+Prism.Studio.Planes.Context.ContextPlane
+Prism.Studio.Planes.Context.ContextPlane.ActivateAsync(Prism.Studio.Principal! by, string! binding, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DatasetPin!>! pins, Prism.Studio.Planes.ReapplyMode reapply, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.DatasetActivation!>!>
+Prism.Studio.Planes.Context.ContextPlane.AnswerAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.ContextAnswerRequest! request, System.Threading.CancellationToken ct) -> System.Collections.Generic.IAsyncEnumerable<Prism.Studio.Planes.ContextAnswerEvent!>!
+Prism.Studio.Planes.Context.ContextPlane.AttributeCitationsAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.CitationRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.CitationResult!>
+Prism.Studio.Planes.Context.ContextPlane.Bindings(Prism.Studio.WorkspaceId workspace) -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Planes.Context.ContextPlane.CheckAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.PlaneHealth!>
+Prism.Studio.Planes.Context.ContextPlane.CheckBindingAsync(Prism.Studio.Principal! by, string! binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.PlaneHealth!>
+Prism.Studio.Planes.Context.ContextPlane.Component.get -> string!
+Prism.Studio.Planes.Context.ContextPlane.ContextPlane(Prism.Studio.Planes.Context.ContextTransport! transport, Prism.Studio.Planes.Context.ContextPlaneOptions! options, System.TimeProvider! time) -> void
+Prism.Studio.Planes.Context.ContextPlane.EnsureTenantAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.ContextLimits! limits, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.Context.ContextPlane.EraseTenantAsync(Prism.Studio.Principal! by, string! binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
+Prism.Studio.Planes.Context.ContextPlane.ForgetUserAsync(Prism.Studio.Principal! by, string! binding, string! subject, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
+Prism.Studio.Planes.Context.ContextPlane.ForwardAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.ForwardedRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ForwardedResponse!>
+Prism.Studio.Planes.Context.ContextPlane.GetCatalogueAsync(Prism.Studio.Principal! by, string! binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ContextCatalogue!>
+Prism.Studio.Planes.Context.ContextPlane.IsAvailable.get -> bool
+Prism.Studio.Planes.Context.ContextPlane.PreviewActivationAsync(Prism.Studio.Principal! by, string! binding, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DatasetPin!>! pins, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.DatasetActivation!>!>
+Prism.Studio.Planes.Context.ContextPlane.PublishAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Plans.ContextPlan! plan, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ContextPublication!>
+Prism.Studio.Planes.Context.ContextPlane.RetrieveAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.ContextRetrievalRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ContextRetrieval!>
+Prism.Studio.Planes.Context.ContextPlane.SearchMemoryAsync(Prism.Studio.Principal! by, string! binding, string! memory, Prism.Studio.Planes.ContextMemoryQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextMemoryItem!>!>
+Prism.Studio.Planes.Context.ContextPlane.TestTemplateAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.TemplateTestRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.TemplateTestResult!>
+Prism.Studio.Planes.Context.ContextPlane.ValidateTemplatesAsync(Prism.Studio.Principal! by, string! binding, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.TemplateDocument!>! templates, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>!>
+Prism.Studio.Planes.Context.ContextPlane.WriteMemoryAsync(Prism.Studio.Principal! by, string! binding, string! memory, System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextMemoryMessage!>! messages, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.Context.ContextPlane.WriteMemoryAsync(Prism.Studio.Principal! by, string! binding, string! memory, System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextMemoryMessage!>! messages, string? idempotencyKey, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.Context.ContextPlaneOptions
+Prism.Studio.Planes.Context.ContextPlaneOptions.AllowedEndpoints.get -> System.Collections.Generic.IList<string!>!
+Prism.Studio.Planes.Context.ContextPlaneOptions.BreakerFailures.get -> int
+Prism.Studio.Planes.Context.ContextPlaneOptions.BreakerFailures.set -> void
+Prism.Studio.Planes.Context.ContextPlaneOptions.BreakerOpenFor.get -> System.TimeSpan
+Prism.Studio.Planes.Context.ContextPlaneOptions.BreakerOpenFor.set -> void
+Prism.Studio.Planes.Context.ContextPlaneOptions.CatalogueCacheFor.get -> System.TimeSpan
+Prism.Studio.Planes.Context.ContextPlaneOptions.CatalogueCacheFor.set -> void
+Prism.Studio.Planes.Context.ContextPlaneOptions.ContextPlaneOptions() -> void
+Prism.Studio.Planes.Context.ContextPlaneOptions.ForwardTimeout.get -> System.TimeSpan
+Prism.Studio.Planes.Context.ContextPlaneOptions.ForwardTimeout.set -> void
+Prism.Studio.Planes.Context.ContextPlaneOptions.ReadRetries.get -> int
+Prism.Studio.Planes.Context.ContextPlaneOptions.ReadRetries.set -> void
+Prism.Studio.Planes.Context.ContextPlaneOptions.ReadTimeout.get -> System.TimeSpan
+Prism.Studio.Planes.Context.ContextPlaneOptions.ReadTimeout.set -> void
+Prism.Studio.Planes.Context.ContextPlaneOptions.RetryDelay.get -> System.TimeSpan
+Prism.Studio.Planes.Context.ContextPlaneOptions.RetryDelay.set -> void
+Prism.Studio.Planes.Context.ContextPlaneOptions.Supports(string? version) -> bool
+Prism.Studio.Planes.Context.ContextPlaneOptions.TestedApiVersion.get -> string!
+Prism.Studio.Planes.Context.ContextPlaneOptions.TestedApiVersion.set -> void
+Prism.Studio.Planes.Context.ContextPlaneOptions.WriteTimeout.get -> System.TimeSpan
+Prism.Studio.Planes.Context.ContextPlaneOptions.WriteTimeout.set -> void
+Prism.Studio.Planes.Context.ContextPlaneServiceCollectionExtensions
+Prism.Studio.Planes.Context.ContextTransport
+Prism.Studio.Planes.Context.ContextTransport.Breaker(Prism.Studio.WorkspaceId workspace, string! binding) -> Prism.Studio.Planes.Context.ContextBreaker!
+Prism.Studio.Planes.Context.ContextTransport.ContextTransport(Prism.Studio.Planes.IContextBindingSource! bindings, Prism.Studio.Infrastructure.Security.IServiceTokenSource! tokens, Prism.Studio.Planes.Context.ContextPlaneOptions! options, Prism.Studio.Planes.Context.ContextHttpHandler! http, System.TimeProvider! time, Microsoft.Extensions.Logging.ILogger<Prism.Studio.Planes.Context.ContextTransport!>! logger, Prism.Studio.Infrastructure.Security.IWorkspaceSecretReader? credentials = null, Prism.Studio.Planes.Context.IEmbeddedContextHost? embedded = null) -> void
+Prism.Studio.Planes.Context.ContextTransport.Dispose() -> void
+Prism.Studio.Planes.Context.ContextTransport.EmbedsPrismRag.get -> bool
+Prism.Studio.Planes.Context.ContextTransport.Known(Prism.Studio.WorkspaceId workspace) -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Planes.Context.ContextTransport.OpenCircuits.get -> int
+Prism.Studio.Planes.Context.ContextTransport.ResolveAsync(Prism.Studio.WorkspaceId workspace, string! binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ContextBinding!>
+Prism.Studio.Planes.Context.ContextTransport.Route(Prism.Studio.Planes.ContextBinding! binding) -> (System.Net.Http.HttpMessageInvoker! Invoker, System.Uri! Root)
+Prism.Studio.Planes.Context.ContextTransport.SendAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.ContextBinding! binding, System.Func<System.Net.Http.HttpRequestMessage!>! make, Prism.Studio.Planes.Context.ContextCallKind kind, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
+Prism.Studio.Planes.Context.ForwardedHeaders
+Prism.Studio.Planes.Context.IEmbeddedContextHost
+Prism.Studio.Planes.Context.IEmbeddedContextHost.Pipeline.get -> Microsoft.AspNetCore.Http.RequestDelegate!
+Prism.Studio.Planes.Context.IEmbeddedContextHost.Services.get -> System.IServiceProvider!
+Prism.Studio.Planes.Context.PipelineMessageHandler
+Prism.Studio.Planes.Context.PipelineMessageHandler.PipelineMessageHandler(Prism.Studio.Planes.Context.IEmbeddedContextHost! host) -> void
+const Prism.Studio.Planes.Context.ContextPlaneOptions.Section = "Prism:Studio:Planes:Context" -> string!
+const Prism.Studio.Planes.Context.ContextTransport.Audience = "prism-rag" -> string!
+static Prism.Studio.Planes.Context.ContextNodeCatalogueProvider.Assemble(Prism.Studio.Canvas.Nodes.NodeCatalogue! catalogue, Prism.Studio.Planes.ContextCatalogue! offered) -> Prism.Studio.Canvas.Nodes.NodeCatalogue!
+static Prism.Studio.Planes.Context.ContextNodeCatalogueProvider.Describe(Prism.Studio.Nodes.NodeDescriptor! descriptor, Prism.Studio.Planes.ContextCatalogue! offered) -> Prism.Studio.Nodes.NodeDescriptor!
+static Prism.Studio.Planes.Context.ContextPlaneOptions.BuiltAgainst.get -> string!
+static Prism.Studio.Planes.Context.ContextPlaneServiceCollectionExtensions.AddPrismStudioContextPlane(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Prism.Studio.Planes.Context.ContextTransport.EnsureAsync(System.Net.Http.HttpResponseMessage! response, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+static Prism.Studio.Planes.Context.ContextTransport.ReadAsync(System.Net.Http.HttpResponseMessage! response, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Text.Json.JsonElement>!
+static Prism.Studio.Planes.Context.ForwardedHeaders.Request.get -> System.Collections.Generic.IReadOnlySet<string!>!
+static Prism.Studio.Planes.Context.ForwardedHeaders.Response.get -> System.Collections.Generic.IReadOnlySet<string!>!
+static readonly Prism.Studio.Planes.Context.ContextTransport.InProcessBase -> System.Uri!

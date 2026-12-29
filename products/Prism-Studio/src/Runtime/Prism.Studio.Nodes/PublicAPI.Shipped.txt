@@ -1,0 +1,999 @@
+#nullable enable
+Prism.Studio.Nodes.Execution.Activations
+Prism.Studio.Nodes.Execution.AgentRunFile
+Prism.Studio.Nodes.Execution.AgentRunFile.<Clone>$() -> Prism.Studio.Nodes.Execution.AgentRunFile!
+Prism.Studio.Nodes.Execution.AgentRunFile.AgentRunFile(string! Id, string! Name, string! MediaType, long SizeBytes) -> void
+Prism.Studio.Nodes.Execution.AgentRunFile.Deconstruct(out string! Id, out string! Name, out string! MediaType, out long SizeBytes) -> void
+Prism.Studio.Nodes.Execution.AgentRunFile.Equals(Prism.Studio.Nodes.Execution.AgentRunFile? other) -> bool
+Prism.Studio.Nodes.Execution.AgentRunFile.Id.get -> string!
+Prism.Studio.Nodes.Execution.AgentRunFile.Id.init -> void
+Prism.Studio.Nodes.Execution.AgentRunFile.MediaType.get -> string!
+Prism.Studio.Nodes.Execution.AgentRunFile.MediaType.init -> void
+Prism.Studio.Nodes.Execution.AgentRunFile.Name.get -> string!
+Prism.Studio.Nodes.Execution.AgentRunFile.Name.init -> void
+Prism.Studio.Nodes.Execution.AgentRunFile.SizeBytes.get -> long
+Prism.Studio.Nodes.Execution.AgentRunFile.SizeBytes.init -> void
+Prism.Studio.Nodes.Execution.AgentRunInput
+Prism.Studio.Nodes.Execution.AgentRunInput.<Clone>$() -> Prism.Studio.Nodes.Execution.AgentRunInput!
+Prism.Studio.Nodes.Execution.AgentRunInput.AgentRunInput() -> void
+Prism.Studio.Nodes.Execution.AgentRunInput.ConversationTurns.get -> int
+Prism.Studio.Nodes.Execution.AgentRunInput.ConversationTurns.init -> void
+Prism.Studio.Nodes.Execution.AgentRunInput.Debug.get -> System.Text.Json.JsonElement?
+Prism.Studio.Nodes.Execution.AgentRunInput.Debug.init -> void
+Prism.Studio.Nodes.Execution.AgentRunInput.Depth.get -> int
+Prism.Studio.Nodes.Execution.AgentRunInput.Depth.init -> void
+Prism.Studio.Nodes.Execution.AgentRunInput.Equals(Prism.Studio.Nodes.Execution.AgentRunInput? other) -> bool
+Prism.Studio.Nodes.Execution.AgentRunInput.Files.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.Execution.AgentRunFile!>!
+Prism.Studio.Nodes.Execution.AgentRunInput.Files.init -> void
+Prism.Studio.Nodes.Execution.AgentRunInput.History.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.Execution.HistoryMessage!>!
+Prism.Studio.Nodes.Execution.AgentRunInput.History.init -> void
+Prism.Studio.Nodes.Execution.AgentRunInput.Inputs.get -> System.Text.Json.JsonElement
+Prism.Studio.Nodes.Execution.AgentRunInput.Inputs.init -> void
+Prism.Studio.Nodes.Execution.AgentRunInput.Parent.get -> Prism.Studio.Nodes.Execution.FlowParent?
+Prism.Studio.Nodes.Execution.AgentRunInput.Parent.init -> void
+Prism.Studio.Nodes.Execution.AgentRunInput.Query.get -> string?
+Prism.Studio.Nodes.Execution.AgentRunInput.Query.init -> void
+Prism.Studio.Nodes.Execution.AgentRunInput.Session.get -> System.Guid?
+Prism.Studio.Nodes.Execution.AgentRunInput.Session.init -> void
+Prism.Studio.Nodes.Execution.AgentRunInput.ToJson() -> System.Text.Json.JsonElement
+Prism.Studio.Nodes.Execution.AgentRunInput.UserId.get -> string?
+Prism.Studio.Nodes.Execution.AgentRunInput.UserId.init -> void
+Prism.Studio.Nodes.Execution.AgentRunInput.Variables.get -> System.Text.Json.JsonElement
+Prism.Studio.Nodes.Execution.AgentRunInput.Variables.init -> void
+Prism.Studio.Nodes.Execution.BeginInputField
+Prism.Studio.Nodes.Execution.BeginInputField.<Clone>$() -> Prism.Studio.Nodes.Execution.BeginInputField!
+Prism.Studio.Nodes.Execution.BeginInputField.BeginInputField(string! Name, string! Type, bool Required, System.Collections.Generic.IReadOnlyList<string!>! Options) -> void
+Prism.Studio.Nodes.Execution.BeginInputField.Deconstruct(out string! Name, out string! Type, out bool Required, out System.Collections.Generic.IReadOnlyList<string!>! Options) -> void
+Prism.Studio.Nodes.Execution.BeginInputField.Equals(Prism.Studio.Nodes.Execution.BeginInputField? other) -> bool
+Prism.Studio.Nodes.Execution.BeginInputField.Name.get -> string!
+Prism.Studio.Nodes.Execution.BeginInputField.Name.init -> void
+Prism.Studio.Nodes.Execution.BeginInputField.Options.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Nodes.Execution.BeginInputField.Options.init -> void
+Prism.Studio.Nodes.Execution.BeginInputField.Required.get -> bool
+Prism.Studio.Nodes.Execution.BeginInputField.Required.init -> void
+Prism.Studio.Nodes.Execution.BeginInputField.Type.get -> string!
+Prism.Studio.Nodes.Execution.BeginInputField.Type.init -> void
+Prism.Studio.Nodes.Execution.BeginInputForm
+Prism.Studio.Nodes.Execution.BodyBinding
+Prism.Studio.Nodes.Execution.BodyBinding.<Clone>$() -> Prism.Studio.Nodes.Execution.BodyBinding!
+Prism.Studio.Nodes.Execution.BodyBinding.BodyBinding(Microsoft.Agents.AI.Workflows.ExecutorBinding! Entry, System.Collections.Generic.IReadOnlyList<Microsoft.Agents.AI.Workflows.ExecutorBinding!>! Exits, System.Collections.Generic.IReadOnlyDictionary<string!, Microsoft.Agents.AI.Workflows.ExecutorBinding!>! Nodes) -> void
+Prism.Studio.Nodes.Execution.BodyBinding.Deconstruct(out Microsoft.Agents.AI.Workflows.ExecutorBinding! Entry, out System.Collections.Generic.IReadOnlyList<Microsoft.Agents.AI.Workflows.ExecutorBinding!>! Exits, out System.Collections.Generic.IReadOnlyDictionary<string!, Microsoft.Agents.AI.Workflows.ExecutorBinding!>! Nodes) -> void
+Prism.Studio.Nodes.Execution.BodyBinding.Entries.get -> System.Collections.Generic.IReadOnlyList<Microsoft.Agents.AI.Workflows.ExecutorBinding!>!
+Prism.Studio.Nodes.Execution.BodyBinding.Entries.init -> void
+Prism.Studio.Nodes.Execution.BodyBinding.Entry.get -> Microsoft.Agents.AI.Workflows.ExecutorBinding!
+Prism.Studio.Nodes.Execution.BodyBinding.Entry.init -> void
+Prism.Studio.Nodes.Execution.BodyBinding.Equals(Prism.Studio.Nodes.Execution.BodyBinding? other) -> bool
+Prism.Studio.Nodes.Execution.BodyBinding.ExitNodeIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Nodes.Execution.BodyBinding.ExitNodeIds.init -> void
+Prism.Studio.Nodes.Execution.BodyBinding.Exits.get -> System.Collections.Generic.IReadOnlyList<Microsoft.Agents.AI.Workflows.ExecutorBinding!>!
+Prism.Studio.Nodes.Execution.BodyBinding.Exits.init -> void
+Prism.Studio.Nodes.Execution.BodyBinding.Nodes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Microsoft.Agents.AI.Workflows.ExecutorBinding!>!
+Prism.Studio.Nodes.Execution.BodyBinding.Nodes.init -> void
+Prism.Studio.Nodes.Execution.CanvasNodePlacement
+Prism.Studio.Nodes.Execution.CanvasNodePlacement.<Clone>$() -> Prism.Studio.Nodes.Execution.CanvasNodePlacement!
+Prism.Studio.Nodes.Execution.CanvasNodePlacement.CanvasNodePlacement(Prism.Studio.Canvas.CanvasDocument! Document, string! NodeId, string? LoopNodeId = null, string? ItemNodeId = null) -> void
+Prism.Studio.Nodes.Execution.CanvasNodePlacement.Deconstruct(out Prism.Studio.Canvas.CanvasDocument! Document, out string! NodeId, out string? LoopNodeId, out string? ItemNodeId) -> void
+Prism.Studio.Nodes.Execution.CanvasNodePlacement.Document.get -> Prism.Studio.Canvas.CanvasDocument!
+Prism.Studio.Nodes.Execution.CanvasNodePlacement.Document.init -> void
+Prism.Studio.Nodes.Execution.CanvasNodePlacement.Equals(Prism.Studio.Nodes.Execution.CanvasNodePlacement? other) -> bool
+Prism.Studio.Nodes.Execution.CanvasNodePlacement.ItemNodeId.get -> string?
+Prism.Studio.Nodes.Execution.CanvasNodePlacement.ItemNodeId.init -> void
+Prism.Studio.Nodes.Execution.CanvasNodePlacement.LoopNodeId.get -> string?
+Prism.Studio.Nodes.Execution.CanvasNodePlacement.LoopNodeId.init -> void
+Prism.Studio.Nodes.Execution.CanvasNodePlacement.NodeId.get -> string!
+Prism.Studio.Nodes.Execution.CanvasNodePlacement.NodeId.init -> void
+Prism.Studio.Nodes.Execution.ChildFailurePolicy
+Prism.Studio.Nodes.Execution.ChildFailurePolicy.CollectError = 1 -> Prism.Studio.Nodes.Execution.ChildFailurePolicy
+Prism.Studio.Nodes.Execution.ChildFailurePolicy.FailParent = 0 -> Prism.Studio.Nodes.Execution.ChildFailurePolicy
+Prism.Studio.Nodes.Execution.ChildRun
+Prism.Studio.Nodes.Execution.ChildRun.<Clone>$() -> Prism.Studio.Nodes.Execution.ChildRun!
+Prism.Studio.Nodes.Execution.ChildRun.ChildRun(Prism.Studio.Artefacts.ArtefactRef! Workflow, System.Text.Json.JsonElement Input) -> void
+Prism.Studio.Nodes.Execution.ChildRun.Deconstruct(out Prism.Studio.Artefacts.ArtefactRef! Workflow, out System.Text.Json.JsonElement Input) -> void
+Prism.Studio.Nodes.Execution.ChildRun.Equals(Prism.Studio.Nodes.Execution.ChildRun? other) -> bool
+Prism.Studio.Nodes.Execution.ChildRun.Input.get -> System.Text.Json.JsonElement
+Prism.Studio.Nodes.Execution.ChildRun.Input.init -> void
+Prism.Studio.Nodes.Execution.ChildRun.Workflow.get -> Prism.Studio.Artefacts.ArtefactRef!
+Prism.Studio.Nodes.Execution.ChildRun.Workflow.init -> void
+Prism.Studio.Nodes.Execution.ChildRunFailedException
+Prism.Studio.Nodes.Execution.ChildRunFailedException.Child.get -> Prism.Studio.Nodes.Execution.ChildRunResult?
+Prism.Studio.Nodes.Execution.ChildRunFailedException.ChildRunFailedException() -> void
+Prism.Studio.Nodes.Execution.ChildRunFailedException.ChildRunFailedException(Prism.Studio.Nodes.Execution.ChildRunResult! child) -> void
+Prism.Studio.Nodes.Execution.ChildRunFailedException.ChildRunFailedException(string! message) -> void
+Prism.Studio.Nodes.Execution.ChildRunFailedException.ChildRunFailedException(string! message, System.Exception! innerException) -> void
+Prism.Studio.Nodes.Execution.ChildRunOptions
+Prism.Studio.Nodes.Execution.ChildRunOptions.<Clone>$() -> Prism.Studio.Nodes.Execution.ChildRunOptions!
+Prism.Studio.Nodes.Execution.ChildRunOptions.ChildRunOptions(int Concurrency, Prism.Studio.Nodes.Execution.ChildFailurePolicy FailurePolicy) -> void
+Prism.Studio.Nodes.Execution.ChildRunOptions.Concurrency.get -> int
+Prism.Studio.Nodes.Execution.ChildRunOptions.Concurrency.init -> void
+Prism.Studio.Nodes.Execution.ChildRunOptions.Deconstruct(out int Concurrency, out Prism.Studio.Nodes.Execution.ChildFailurePolicy FailurePolicy) -> void
+Prism.Studio.Nodes.Execution.ChildRunOptions.Equals(Prism.Studio.Nodes.Execution.ChildRunOptions? other) -> bool
+Prism.Studio.Nodes.Execution.ChildRunOptions.FailurePolicy.get -> Prism.Studio.Nodes.Execution.ChildFailurePolicy
+Prism.Studio.Nodes.Execution.ChildRunOptions.FailurePolicy.init -> void
+Prism.Studio.Nodes.Execution.ChildRunOptions.Step.get -> int
+Prism.Studio.Nodes.Execution.ChildRunOptions.Step.init -> void
+Prism.Studio.Nodes.Execution.ChildRunResult
+Prism.Studio.Nodes.Execution.ChildRunResult.<Clone>$() -> Prism.Studio.Nodes.Execution.ChildRunResult!
+Prism.Studio.Nodes.Execution.ChildRunResult.ChildRunResult(int Index, Prism.Studio.Nodes.Execution.ChildRunStatus Status, System.Text.Json.JsonElement Outputs) -> void
+Prism.Studio.Nodes.Execution.ChildRunResult.Deconstruct(out int Index, out Prism.Studio.Nodes.Execution.ChildRunStatus Status, out System.Text.Json.JsonElement Outputs) -> void
+Prism.Studio.Nodes.Execution.ChildRunResult.Equals(Prism.Studio.Nodes.Execution.ChildRunResult? other) -> bool
+Prism.Studio.Nodes.Execution.ChildRunResult.Error.get -> string?
+Prism.Studio.Nodes.Execution.ChildRunResult.Error.init -> void
+Prism.Studio.Nodes.Execution.ChildRunResult.Index.get -> int
+Prism.Studio.Nodes.Execution.ChildRunResult.Index.init -> void
+Prism.Studio.Nodes.Execution.ChildRunResult.Outputs.get -> System.Text.Json.JsonElement
+Prism.Studio.Nodes.Execution.ChildRunResult.Outputs.init -> void
+Prism.Studio.Nodes.Execution.ChildRunResult.Status.get -> Prism.Studio.Nodes.Execution.ChildRunStatus
+Prism.Studio.Nodes.Execution.ChildRunResult.Status.init -> void
+Prism.Studio.Nodes.Execution.ChildRunResult.Succeeded.get -> bool
+Prism.Studio.Nodes.Execution.ChildRunStatus
+Prism.Studio.Nodes.Execution.ChildRunStatus.Cancelled = 2 -> Prism.Studio.Nodes.Execution.ChildRunStatus
+Prism.Studio.Nodes.Execution.ChildRunStatus.Completed = 0 -> Prism.Studio.Nodes.Execution.ChildRunStatus
+Prism.Studio.Nodes.Execution.ChildRunStatus.Failed = 1 -> Prism.Studio.Nodes.Execution.ChildRunStatus
+Prism.Studio.Nodes.Execution.CodeAnswer
+Prism.Studio.Nodes.Execution.CodeAnswer.<Clone>$() -> Prism.Studio.Nodes.Execution.CodeAnswer!
+Prism.Studio.Nodes.Execution.CodeAnswer.CodeAnswer(System.Text.Json.JsonElement Result, string? Output) -> void
+Prism.Studio.Nodes.Execution.CodeAnswer.Deconstruct(out System.Text.Json.JsonElement Result, out string? Output) -> void
+Prism.Studio.Nodes.Execution.CodeAnswer.Equals(Prism.Studio.Nodes.Execution.CodeAnswer? other) -> bool
+Prism.Studio.Nodes.Execution.CodeAnswer.Output.get -> string?
+Prism.Studio.Nodes.Execution.CodeAnswer.Output.init -> void
+Prism.Studio.Nodes.Execution.CodeAnswer.Result.get -> System.Text.Json.JsonElement
+Prism.Studio.Nodes.Execution.CodeAnswer.Result.init -> void
+Prism.Studio.Nodes.Execution.CodeCall
+Prism.Studio.Nodes.Execution.CodeCall.<Clone>$() -> Prism.Studio.Nodes.Execution.CodeCall!
+Prism.Studio.Nodes.Execution.CodeCall.CodeCall(string! Language, string! Source, System.Text.Json.JsonElement Inputs, System.Text.Json.JsonElement? Sandbox, System.TimeSpan Timeout) -> void
+Prism.Studio.Nodes.Execution.CodeCall.Deconstruct(out string! Language, out string! Source, out System.Text.Json.JsonElement Inputs, out System.Text.Json.JsonElement? Sandbox, out System.TimeSpan Timeout) -> void
+Prism.Studio.Nodes.Execution.CodeCall.Equals(Prism.Studio.Nodes.Execution.CodeCall? other) -> bool
+Prism.Studio.Nodes.Execution.CodeCall.Inputs.get -> System.Text.Json.JsonElement
+Prism.Studio.Nodes.Execution.CodeCall.Inputs.init -> void
+Prism.Studio.Nodes.Execution.CodeCall.Language.get -> string!
+Prism.Studio.Nodes.Execution.CodeCall.Language.init -> void
+Prism.Studio.Nodes.Execution.CodeCall.Sandbox.get -> System.Text.Json.JsonElement?
+Prism.Studio.Nodes.Execution.CodeCall.Sandbox.init -> void
+Prism.Studio.Nodes.Execution.CodeCall.Source.get -> string!
+Prism.Studio.Nodes.Execution.CodeCall.Source.init -> void
+Prism.Studio.Nodes.Execution.CodeCall.Timeout.get -> System.TimeSpan
+Prism.Studio.Nodes.Execution.CodeCall.Timeout.init -> void
+Prism.Studio.Nodes.Execution.CompiledWorkflow
+Prism.Studio.Nodes.Execution.CompiledWorkflow.<Clone>$() -> Prism.Studio.Nodes.Execution.CompiledWorkflow!
+Prism.Studio.Nodes.Execution.CompiledWorkflow.CompiledWorkflow(Microsoft.Agents.AI.Workflows.Workflow! Workflow, string! DefinitionHash, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! NodeMap) -> void
+Prism.Studio.Nodes.Execution.CompiledWorkflow.Deconstruct(out Microsoft.Agents.AI.Workflows.Workflow! Workflow, out string! DefinitionHash, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! NodeMap) -> void
+Prism.Studio.Nodes.Execution.CompiledWorkflow.DefinitionHash.get -> string!
+Prism.Studio.Nodes.Execution.CompiledWorkflow.DefinitionHash.init -> void
+Prism.Studio.Nodes.Execution.CompiledWorkflow.Equals(Prism.Studio.Nodes.Execution.CompiledWorkflow? other) -> bool
+Prism.Studio.Nodes.Execution.CompiledWorkflow.NodeMap.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Nodes.Execution.CompiledWorkflow.NodeMap.init -> void
+Prism.Studio.Nodes.Execution.CompiledWorkflow.Workflow.get -> Microsoft.Agents.AI.Workflows.Workflow!
+Prism.Studio.Nodes.Execution.CompiledWorkflow.Workflow.init -> void
+Prism.Studio.Nodes.Execution.ContainerBinding
+Prism.Studio.Nodes.Execution.ContainerBinding.<Clone>$() -> Prism.Studio.Nodes.Execution.ContainerBinding!
+Prism.Studio.Nodes.Execution.ContainerBinding.ContainerBinding(Microsoft.Agents.AI.Workflows.ExecutorBinding! Entry, Microsoft.Agents.AI.Workflows.ExecutorBinding! Exit) -> void
+Prism.Studio.Nodes.Execution.ContainerBinding.Deconstruct(out Microsoft.Agents.AI.Workflows.ExecutorBinding! Entry, out Microsoft.Agents.AI.Workflows.ExecutorBinding! Exit) -> void
+Prism.Studio.Nodes.Execution.ContainerBinding.Entry.get -> Microsoft.Agents.AI.Workflows.ExecutorBinding!
+Prism.Studio.Nodes.Execution.ContainerBinding.Entry.init -> void
+Prism.Studio.Nodes.Execution.ContainerBinding.Equals(Prism.Studio.Nodes.Execution.ContainerBinding? other) -> bool
+Prism.Studio.Nodes.Execution.ContainerBinding.Exit.get -> Microsoft.Agents.AI.Workflows.ExecutorBinding!
+Prism.Studio.Nodes.Execution.ContainerBinding.Exit.init -> void
+Prism.Studio.Nodes.Execution.ContainerCompilation
+Prism.Studio.Nodes.Execution.ContainerCompilation.Attach(Microsoft.Agents.AI.Workflows.Executor! executor) -> Microsoft.Agents.AI.Workflows.ExecutorBinding!
+Prism.Studio.Nodes.Execution.ContainerCompilation.Attacher.get -> Prism.Studio.Nodes.Execution.IExecutorAttacher!
+Prism.Studio.Nodes.Execution.ContainerCompilation.BindBody() -> Prism.Studio.Nodes.Execution.BodyBinding!
+Prism.Studio.Nodes.Execution.ContainerCompilation.Builder.get -> Microsoft.Agents.AI.Workflows.WorkflowBuilder!
+Prism.Studio.Nodes.Execution.ContainerCompilation.CompileBody() -> Prism.Studio.Nodes.Execution.CompiledWorkflow!
+Prism.Studio.Nodes.Execution.ContainerCompilation.Executor.get -> Microsoft.Agents.AI.Workflows.ExecutorBinding!
+Prism.Studio.Nodes.Execution.ContainerCompilation.ExecutorIdFor(string! role) -> string!
+Prism.Studio.Nodes.Execution.ContainerCompilation.Node.get -> Prism.Studio.Canvas.CanvasNode!
+Prism.Studio.Nodes.Execution.ContainerCompilation.Services.get -> System.IServiceProvider!
+Prism.Studio.Nodes.Execution.ConversationVariableSetEvent
+Prism.Studio.Nodes.Execution.ConversationVariableSetEvent.ConversationVariableSetEvent(string! Key, System.Text.Json.JsonElement Value) -> void
+Prism.Studio.Nodes.Execution.ConversationVariableSetEvent.Key.get -> string!
+Prism.Studio.Nodes.Execution.ConversationVariableSetEvent.Value.get -> System.Text.Json.JsonElement
+Prism.Studio.Nodes.Execution.EnvironmentVariables
+Prism.Studio.Nodes.Execution.EnvironmentVariables.EnvironmentVariables(System.Collections.Generic.IReadOnlyDictionary<string!, string!>! values, System.Collections.Generic.IEnumerable<string!>? secretKeys = null) -> void
+Prism.Studio.Nodes.Execution.EnvironmentVariables.HasSecrets.get -> bool
+Prism.Studio.Nodes.Execution.EnvironmentVariables.Redact(System.Text.Json.JsonElement value) -> System.Text.Json.JsonElement
+Prism.Studio.Nodes.Execution.EnvironmentVariables.Redact(string! text) -> string!
+Prism.Studio.Nodes.Execution.EnvironmentVariables.SecretKeys.get -> System.Collections.Generic.IReadOnlySet<string!>!
+Prism.Studio.Nodes.Execution.EnvironmentVariables.TryGet(string! key, out string! value) -> bool
+Prism.Studio.Nodes.Execution.ErrorAction
+Prism.Studio.Nodes.Execution.ErrorAction.Branch = 2 -> Prism.Studio.Nodes.Execution.ErrorAction
+Prism.Studio.Nodes.Execution.ErrorAction.Default = 1 -> Prism.Studio.Nodes.Execution.ErrorAction
+Prism.Studio.Nodes.Execution.ErrorAction.Fail = 0 -> Prism.Studio.Nodes.Execution.ErrorAction
+Prism.Studio.Nodes.Execution.ErrorPolicy
+Prism.Studio.Nodes.Execution.ErrorPolicy.<Clone>$() -> Prism.Studio.Nodes.Execution.ErrorPolicy!
+Prism.Studio.Nodes.Execution.ErrorPolicy.Action.get -> Prism.Studio.Nodes.Execution.ErrorAction
+Prism.Studio.Nodes.Execution.ErrorPolicy.Action.init -> void
+Prism.Studio.Nodes.Execution.ErrorPolicy.Deconstruct(out int Retries, out System.TimeSpan Delay, out Prism.Studio.Nodes.Execution.ErrorAction Action, out System.Text.Json.JsonElement? DefaultOutputs) -> void
+Prism.Studio.Nodes.Execution.ErrorPolicy.DefaultOutputs.get -> System.Text.Json.JsonElement?
+Prism.Studio.Nodes.Execution.ErrorPolicy.DefaultOutputs.init -> void
+Prism.Studio.Nodes.Execution.ErrorPolicy.Delay.get -> System.TimeSpan
+Prism.Studio.Nodes.Execution.ErrorPolicy.Delay.init -> void
+Prism.Studio.Nodes.Execution.ErrorPolicy.Equals(Prism.Studio.Nodes.Execution.ErrorPolicy? other) -> bool
+Prism.Studio.Nodes.Execution.ErrorPolicy.ErrorPolicy(int Retries = 0, System.TimeSpan Delay = default(System.TimeSpan), Prism.Studio.Nodes.Execution.ErrorAction Action = Prism.Studio.Nodes.Execution.ErrorAction.Fail, System.Text.Json.JsonElement? DefaultOutputs = null) -> void
+Prism.Studio.Nodes.Execution.ErrorPolicy.Retries.get -> int
+Prism.Studio.Nodes.Execution.ErrorPolicy.Retries.init -> void
+Prism.Studio.Nodes.Execution.ErrorPolicyExecutor
+Prism.Studio.Nodes.Execution.ErrorPolicyExecutor.ErrorPolicyExecutor(Prism.Studio.Nodes.Execution.ErrorPolicy! policy, System.TimeProvider? timeProvider = null) -> void
+Prism.Studio.Nodes.Execution.ErrorPolicyExecutor.ExecuteAsync(System.Func<int, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<Prism.Studio.Nodes.Execution.NodeResult!>>! work, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Prism.Studio.Nodes.Execution.ErrorPolicyOutcome!>
+Prism.Studio.Nodes.Execution.ErrorPolicyOutcome
+Prism.Studio.Nodes.Execution.ErrorPolicyOutcome.<Clone>$() -> Prism.Studio.Nodes.Execution.ErrorPolicyOutcome!
+Prism.Studio.Nodes.Execution.ErrorPolicyOutcome.Attempts.get -> int
+Prism.Studio.Nodes.Execution.ErrorPolicyOutcome.Attempts.init -> void
+Prism.Studio.Nodes.Execution.ErrorPolicyOutcome.Deconstruct(out Prism.Studio.Nodes.Execution.NodeResult! Result, out int Attempts, out System.Exception? Error) -> void
+Prism.Studio.Nodes.Execution.ErrorPolicyOutcome.Equals(Prism.Studio.Nodes.Execution.ErrorPolicyOutcome? other) -> bool
+Prism.Studio.Nodes.Execution.ErrorPolicyOutcome.Error.get -> System.Exception?
+Prism.Studio.Nodes.Execution.ErrorPolicyOutcome.Error.init -> void
+Prism.Studio.Nodes.Execution.ErrorPolicyOutcome.ErrorPolicyOutcome(Prism.Studio.Nodes.Execution.NodeResult! Result, int Attempts, System.Exception? Error = null) -> void
+Prism.Studio.Nodes.Execution.ErrorPolicyOutcome.Handled.get -> bool
+Prism.Studio.Nodes.Execution.ErrorPolicyOutcome.Result.get -> Prism.Studio.Nodes.Execution.NodeResult!
+Prism.Studio.Nodes.Execution.ErrorPolicyOutcome.Result.init -> void
+Prism.Studio.Nodes.Execution.FlowLimits
+Prism.Studio.Nodes.Execution.FlowParent
+Prism.Studio.Nodes.Execution.FlowParent.<Clone>$() -> Prism.Studio.Nodes.Execution.FlowParent!
+Prism.Studio.Nodes.Execution.FlowParent.Deconstruct(out string! Run, out string! Instance, out string! Node) -> void
+Prism.Studio.Nodes.Execution.FlowParent.Equals(Prism.Studio.Nodes.Execution.FlowParent? other) -> bool
+Prism.Studio.Nodes.Execution.FlowParent.FlowParent(string! Run, string! Instance, string! Node) -> void
+Prism.Studio.Nodes.Execution.FlowParent.Instance.get -> string!
+Prism.Studio.Nodes.Execution.FlowParent.Instance.init -> void
+Prism.Studio.Nodes.Execution.FlowParent.Node.get -> string!
+Prism.Studio.Nodes.Execution.FlowParent.Node.init -> void
+Prism.Studio.Nodes.Execution.FlowParent.Run.get -> string!
+Prism.Studio.Nodes.Execution.FlowParent.Run.init -> void
+Prism.Studio.Nodes.Execution.FlowPlanDocuments
+Prism.Studio.Nodes.Execution.FlowResultExecutor
+Prism.Studio.Nodes.Execution.FlowResultExecutor.FlowResultExecutor(Prism.Studio.Nodes.Execution.IRunBlobStore? blobs, Prism.Studio.Nodes.Execution.RunActivationContext? run) -> void
+Prism.Studio.Nodes.Execution.FlowResultExecutor.ResetAsync() -> System.Threading.Tasks.ValueTask
+Prism.Studio.Nodes.Execution.FlowRules
+Prism.Studio.Nodes.Execution.FlowWiring
+Prism.Studio.Nodes.Execution.FlowWiring.FlowWiring(Prism.Studio.Nodes.Execution.NodeFactories! factories) -> void
+Prism.Studio.Nodes.Execution.FlowWiring.Wire(Prism.Studio.Canvas.CanvasDocument! document, string! definitionHash, Prism.Studio.WorkspaceId workspace, System.IServiceProvider! services, Prism.Studio.Nodes.Execution.RunActivationContext? run = null, bool forRun = true, Prism.Studio.Nodes.Execution.IExecutorAttacher? attacher = null) -> Prism.Studio.Nodes.Execution.CompiledWorkflow!
+Prism.Studio.Nodes.Execution.FlowWiring.Wire(Prism.Studio.Plans.FlowPlan! plan, string! version, Prism.Studio.WorkspaceId workspace, System.IServiceProvider! services, Prism.Studio.Nodes.Execution.RunActivationContext? run, Prism.Studio.Nodes.Execution.IExecutorAttacher? attacher = null) -> Prism.Studio.Nodes.Execution.CompiledWorkflow!
+Prism.Studio.Nodes.Execution.FlowWiring.WireItemBody(Prism.Studio.Canvas.CanvasDocument! document, string! definitionHash, string! containerId, Prism.Studio.WorkspaceId workspace, System.IServiceProvider! services, Prism.Studio.Nodes.Execution.RunActivationContext? run = null, Prism.Studio.Nodes.Execution.IExecutorAttacher? attacher = null) -> Prism.Studio.Nodes.Execution.CompiledWorkflow!
+Prism.Studio.Nodes.Execution.HistoryMessage
+Prism.Studio.Nodes.Execution.HistoryMessage.<Clone>$() -> Prism.Studio.Nodes.Execution.HistoryMessage!
+Prism.Studio.Nodes.Execution.HistoryMessage.Content.get -> string!
+Prism.Studio.Nodes.Execution.HistoryMessage.Content.init -> void
+Prism.Studio.Nodes.Execution.HistoryMessage.Deconstruct(out string! Role, out string! Content) -> void
+Prism.Studio.Nodes.Execution.HistoryMessage.Equals(Prism.Studio.Nodes.Execution.HistoryMessage? other) -> bool
+Prism.Studio.Nodes.Execution.HistoryMessage.HistoryMessage(string! Role, string! Content) -> void
+Prism.Studio.Nodes.Execution.HistoryMessage.Role.get -> string!
+Prism.Studio.Nodes.Execution.HistoryMessage.Role.init -> void
+Prism.Studio.Nodes.Execution.HttpAnswer
+Prism.Studio.Nodes.Execution.HttpAnswer.<Clone>$() -> Prism.Studio.Nodes.Execution.HttpAnswer!
+Prism.Studio.Nodes.Execution.HttpAnswer.Body.get -> string!
+Prism.Studio.Nodes.Execution.HttpAnswer.Body.init -> void
+Prism.Studio.Nodes.Execution.HttpAnswer.Deconstruct(out int Status, out string! Body, out string? MediaType, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Headers) -> void
+Prism.Studio.Nodes.Execution.HttpAnswer.Equals(Prism.Studio.Nodes.Execution.HttpAnswer? other) -> bool
+Prism.Studio.Nodes.Execution.HttpAnswer.Headers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Nodes.Execution.HttpAnswer.Headers.init -> void
+Prism.Studio.Nodes.Execution.HttpAnswer.HttpAnswer(int Status, string! Body, string? MediaType, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Headers) -> void
+Prism.Studio.Nodes.Execution.HttpAnswer.MediaType.get -> string?
+Prism.Studio.Nodes.Execution.HttpAnswer.MediaType.init -> void
+Prism.Studio.Nodes.Execution.HttpAnswer.Status.get -> int
+Prism.Studio.Nodes.Execution.HttpAnswer.Status.init -> void
+Prism.Studio.Nodes.Execution.HttpCall
+Prism.Studio.Nodes.Execution.HttpCall.<Clone>$() -> Prism.Studio.Nodes.Execution.HttpCall!
+Prism.Studio.Nodes.Execution.HttpCall.Body.get -> string?
+Prism.Studio.Nodes.Execution.HttpCall.Body.init -> void
+Prism.Studio.Nodes.Execution.HttpCall.Credential.get -> string?
+Prism.Studio.Nodes.Execution.HttpCall.Credential.init -> void
+Prism.Studio.Nodes.Execution.HttpCall.Deconstruct(out string! Method, out string! Url, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Headers, out string? Body, out string? Credential, out System.TimeSpan Timeout) -> void
+Prism.Studio.Nodes.Execution.HttpCall.Equals(Prism.Studio.Nodes.Execution.HttpCall? other) -> bool
+Prism.Studio.Nodes.Execution.HttpCall.Headers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Nodes.Execution.HttpCall.Headers.init -> void
+Prism.Studio.Nodes.Execution.HttpCall.HttpCall(string! Method, string! Url, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Headers, string? Body, string? Credential, System.TimeSpan Timeout) -> void
+Prism.Studio.Nodes.Execution.HttpCall.Method.get -> string!
+Prism.Studio.Nodes.Execution.HttpCall.Method.init -> void
+Prism.Studio.Nodes.Execution.HttpCall.Timeout.get -> System.TimeSpan
+Prism.Studio.Nodes.Execution.HttpCall.Timeout.init -> void
+Prism.Studio.Nodes.Execution.HttpCall.Url.get -> string!
+Prism.Studio.Nodes.Execution.HttpCall.Url.init -> void
+Prism.Studio.Nodes.Execution.IChildRunCoordinator
+Prism.Studio.Nodes.Execution.IChildRunCoordinator.RunAsync(Prism.Studio.Nodes.Execution.RunActivationContext! parent, string! nodeId, System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.Execution.ChildRun!>! children, Prism.Studio.Nodes.Execution.ChildRunOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.Execution.ChildRunResult!>!>!
+Prism.Studio.Nodes.Execution.IContainerNodeCompiler
+Prism.Studio.Nodes.Execution.IContainerNodeCompiler.BodySettings.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+Prism.Studio.Nodes.Execution.IContainerNodeCompiler.Compile(Prism.Studio.Nodes.Execution.ContainerCompilation! compilation) -> Prism.Studio.Nodes.Execution.ContainerBinding!
+Prism.Studio.Nodes.Execution.IContainerNodeCompiler.HasBranches.get -> bool
+Prism.Studio.Nodes.Execution.IContainerNodeCompiler.TypeId.get -> string!
+Prism.Studio.Nodes.Execution.IDescribedNodeFactory
+Prism.Studio.Nodes.Execution.IDescribedNodeFactory.Descriptor.get -> Prism.Studio.Nodes.NodeDescriptor!
+Prism.Studio.Nodes.Execution.IEnvironmentVariableSource
+Prism.Studio.Nodes.Execution.IEnvironmentVariableSource.ResolveAsync(Prism.Studio.Artefacts.ArtefactRef! workflow, Prism.Studio.WorkspaceId workspace, System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.CanvasEnvironmentVariable!>! declared, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Prism.Studio.Nodes.Execution.EnvironmentVariables!>
+Prism.Studio.Nodes.Execution.IExecutorAttacher
+Prism.Studio.Nodes.Execution.IExecutorAttacher.Attach(Microsoft.Agents.AI.Workflows.Executor! executor, Prism.Studio.Nodes.Execution.NodeAttachment attachment) -> Microsoft.Agents.AI.Workflows.ExecutorBinding!
+Prism.Studio.Nodes.Execution.IExecutorAttacher.Raw(Microsoft.Agents.AI.Workflows.ExecutorBinding! binding) -> Microsoft.Agents.AI.Workflows.ExecutorBinding!
+Prism.Studio.Nodes.Execution.INodeHttp
+Prism.Studio.Nodes.Execution.INodeHttp.SendAsync(Prism.Studio.Nodes.Execution.NodeCall! call, Prism.Studio.Nodes.Execution.HttpCall! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Prism.Studio.Nodes.Execution.HttpAnswer!>
+Prism.Studio.Nodes.Execution.INodeModels
+Prism.Studio.Nodes.Execution.INodeModels.CompleteAsync(Prism.Studio.Nodes.Execution.NodeCall! call, Prism.Studio.Nodes.Execution.ModelPrompt! prompt, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Prism.Studio.Nodes.Execution.ModelAnswer!>
+Prism.Studio.Nodes.Execution.INodeSandbox
+Prism.Studio.Nodes.Execution.INodeSandbox.RunAsync(Prism.Studio.Nodes.Execution.NodeCall! call, Prism.Studio.Nodes.Execution.CodeCall! code, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Prism.Studio.Nodes.Execution.CodeAnswer!>
+Prism.Studio.Nodes.Execution.INodeTimers
+Prism.Studio.Nodes.Execution.INodeTimers.ScheduleAsync(Prism.Studio.Nodes.Execution.RunActivationContext! run, string! nodeId, int step, System.DateTimeOffset due, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Nodes.Execution.IRunBlobStore
+Prism.Studio.Nodes.Execution.IRunBlobStore.PutAsync(Prism.Studio.WorkspaceId workspace, string! key, System.ReadOnlyMemory<byte> content, string! mediaType, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Nodes.Execution.IRunBlobStore.ReadAsync(Prism.Studio.WorkspaceId workspace, string! key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]?>
+Prism.Studio.Nodes.Execution.IRunEffectLedger
+Prism.Studio.Nodes.Execution.IRunEffectLedger.BeginAsync(Prism.Studio.Nodes.Execution.RunActivationContext! run, string! key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Nodes.Execution.IRunEffectLedger.CompleteAsync(Prism.Studio.Nodes.Execution.RunActivationContext! run, string! key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Nodes.Execution.ISubflowLauncher
+Prism.Studio.Nodes.Execution.ISubflowLauncher.StartAsync(Prism.Studio.Nodes.Execution.RunActivationContext! parent, Prism.Studio.Artefacts.ArtefactRef! flow, System.Text.Json.JsonElement input, string! key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
+Prism.Studio.Nodes.Execution.IWorkflowNodeFactory
+Prism.Studio.Nodes.Execution.IWorkflowNodeFactory.CreateExecutor(Prism.Studio.Nodes.Execution.NodeDefinition! node, Prism.Studio.Nodes.Execution.NodeBuildContext! context) -> Microsoft.Agents.AI.Workflows.Executor!
+Prism.Studio.Nodes.Execution.IWorkflowNodeFactory.TypeId.get -> string!
+Prism.Studio.Nodes.Execution.IdempotencyKeys
+Prism.Studio.Nodes.Execution.ItemBodies
+Prism.Studio.Nodes.Execution.ItemBodyInput
+Prism.Studio.Nodes.Execution.ItemBodyInput.<Clone>$() -> Prism.Studio.Nodes.Execution.ItemBodyInput!
+Prism.Studio.Nodes.Execution.ItemBodyInput.Deconstruct(out System.Text.Json.JsonElement Item, out int Index) -> void
+Prism.Studio.Nodes.Execution.ItemBodyInput.Equals(Prism.Studio.Nodes.Execution.ItemBodyInput? other) -> bool
+Prism.Studio.Nodes.Execution.ItemBodyInput.Index.get -> int
+Prism.Studio.Nodes.Execution.ItemBodyInput.Index.init -> void
+Prism.Studio.Nodes.Execution.ItemBodyInput.Item.get -> System.Text.Json.JsonElement
+Prism.Studio.Nodes.Execution.ItemBodyInput.Item.init -> void
+Prism.Studio.Nodes.Execution.ItemBodyInput.ItemBodyInput(System.Text.Json.JsonElement Item, int Index) -> void
+Prism.Studio.Nodes.Execution.ItemBodyInput.Parent.get -> Prism.Studio.Nodes.Execution.FlowParent?
+Prism.Studio.Nodes.Execution.ItemBodyInput.Parent.init -> void
+Prism.Studio.Nodes.Execution.ItemBodyInput.ToJson() -> System.Text.Json.JsonElement
+Prism.Studio.Nodes.Execution.ItemBodyInput.Variables.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>!>!
+Prism.Studio.Nodes.Execution.ItemBodyInput.Variables.init -> void
+Prism.Studio.Nodes.Execution.ItemInputExecutor
+Prism.Studio.Nodes.Execution.ItemInputExecutor.ItemInputExecutor(string! containerId, Prism.Studio.Nodes.Execution.IRunBlobStore? blobs = null, Prism.Studio.Nodes.Execution.RunActivationContext? run = null) -> void
+Prism.Studio.Nodes.Execution.ItemInputExecutor.ResetAsync() -> System.Threading.Tasks.ValueTask
+Prism.Studio.Nodes.Execution.ItemOutputExecutor
+Prism.Studio.Nodes.Execution.ItemOutputExecutor.ItemOutputExecutor(Prism.Studio.Canvas.CanvasNode! container, System.IServiceProvider! services) -> void
+Prism.Studio.Nodes.Execution.ItemOutputExecutor.ResetAsync() -> System.Threading.Tasks.ValueTask
+Prism.Studio.Nodes.Execution.MissingVariablePolicy
+Prism.Studio.Nodes.Execution.MissingVariablePolicy.Default = 0 -> Prism.Studio.Nodes.Execution.MissingVariablePolicy
+Prism.Studio.Nodes.Execution.MissingVariablePolicy.Error = 1 -> Prism.Studio.Nodes.Execution.MissingVariablePolicy
+Prism.Studio.Nodes.Execution.ModelAnswer
+Prism.Studio.Nodes.Execution.ModelAnswer.<Clone>$() -> Prism.Studio.Nodes.Execution.ModelAnswer!
+Prism.Studio.Nodes.Execution.ModelAnswer.Deconstruct(out string! Text, out System.Text.Json.JsonElement? Structured, out Prism.Studio.Nodes.Execution.NodeUsage! Usage) -> void
+Prism.Studio.Nodes.Execution.ModelAnswer.Equals(Prism.Studio.Nodes.Execution.ModelAnswer? other) -> bool
+Prism.Studio.Nodes.Execution.ModelAnswer.ModelAnswer(string! Text, System.Text.Json.JsonElement? Structured, Prism.Studio.Nodes.Execution.NodeUsage! Usage) -> void
+Prism.Studio.Nodes.Execution.ModelAnswer.Structured.get -> System.Text.Json.JsonElement?
+Prism.Studio.Nodes.Execution.ModelAnswer.Structured.init -> void
+Prism.Studio.Nodes.Execution.ModelAnswer.Text.get -> string!
+Prism.Studio.Nodes.Execution.ModelAnswer.Text.init -> void
+Prism.Studio.Nodes.Execution.ModelAnswer.Usage.get -> Prism.Studio.Nodes.Execution.NodeUsage!
+Prism.Studio.Nodes.Execution.ModelAnswer.Usage.init -> void
+Prism.Studio.Nodes.Execution.ModelPrompt
+Prism.Studio.Nodes.Execution.ModelPrompt.<Clone>$() -> Prism.Studio.Nodes.Execution.ModelPrompt!
+Prism.Studio.Nodes.Execution.ModelPrompt.Deconstruct(out string? Model, out string? Instructions, out string! Prompt) -> void
+Prism.Studio.Nodes.Execution.ModelPrompt.Equals(Prism.Studio.Nodes.Execution.ModelPrompt? other) -> bool
+Prism.Studio.Nodes.Execution.ModelPrompt.Feature.get -> string!
+Prism.Studio.Nodes.Execution.ModelPrompt.Feature.init -> void
+Prism.Studio.Nodes.Execution.ModelPrompt.Instructions.get -> string?
+Prism.Studio.Nodes.Execution.ModelPrompt.Instructions.init -> void
+Prism.Studio.Nodes.Execution.ModelPrompt.Model.get -> string?
+Prism.Studio.Nodes.Execution.ModelPrompt.Model.init -> void
+Prism.Studio.Nodes.Execution.ModelPrompt.ModelPrompt(string? Model, string? Instructions, string! Prompt) -> void
+Prism.Studio.Nodes.Execution.ModelPrompt.OutputSchema.get -> System.Text.Json.JsonElement?
+Prism.Studio.Nodes.Execution.ModelPrompt.OutputSchema.init -> void
+Prism.Studio.Nodes.Execution.ModelPrompt.Prompt.get -> string!
+Prism.Studio.Nodes.Execution.ModelPrompt.Prompt.init -> void
+Prism.Studio.Nodes.Execution.NodeActivation
+Prism.Studio.Nodes.Execution.NodeActivation.<Clone>$() -> Prism.Studio.Nodes.Execution.NodeActivation!
+Prism.Studio.Nodes.Execution.NodeActivation.Deconstruct(out string! FromNodeId, out string! Port, out int Step) -> void
+Prism.Studio.Nodes.Execution.NodeActivation.Equals(Prism.Studio.Nodes.Execution.NodeActivation? other) -> bool
+Prism.Studio.Nodes.Execution.NodeActivation.FromNodeId.get -> string!
+Prism.Studio.Nodes.Execution.NodeActivation.FromNodeId.init -> void
+Prism.Studio.Nodes.Execution.NodeActivation.NodeActivation(string! FromNodeId, string! Port, int Step) -> void
+Prism.Studio.Nodes.Execution.NodeActivation.Port.get -> string!
+Prism.Studio.Nodes.Execution.NodeActivation.Port.init -> void
+Prism.Studio.Nodes.Execution.NodeActivation.Step.get -> int
+Prism.Studio.Nodes.Execution.NodeActivation.Step.init -> void
+Prism.Studio.Nodes.Execution.NodeAttachment
+Prism.Studio.Nodes.Execution.NodeAttachment.Gate = 2 -> Prism.Studio.Nodes.Execution.NodeAttachment
+Prism.Studio.Nodes.Execution.NodeAttachment.Plumbing = 1 -> Prism.Studio.Nodes.Execution.NodeAttachment
+Prism.Studio.Nodes.Execution.NodeAttachment.Work = 0 -> Prism.Studio.Nodes.Execution.NodeAttachment
+Prism.Studio.Nodes.Execution.NodeAttachmentEvent
+Prism.Studio.Nodes.Execution.NodeAttachmentEvent.BlobKey.get -> string!
+Prism.Studio.Nodes.Execution.NodeAttachmentEvent.MediaType.get -> string!
+Prism.Studio.Nodes.Execution.NodeAttachmentEvent.Name.get -> string!
+Prism.Studio.Nodes.Execution.NodeAttachmentEvent.NodeAttachmentEvent(string! NodeId, string! Name, string! MediaType, string! BlobKey, long SizeBytes) -> void
+Prism.Studio.Nodes.Execution.NodeAttachmentEvent.NodeId.get -> string!
+Prism.Studio.Nodes.Execution.NodeAttachmentEvent.SizeBytes.get -> long
+Prism.Studio.Nodes.Execution.NodeAttachments
+Prism.Studio.Nodes.Execution.NodeBuildContext
+Prism.Studio.Nodes.Execution.NodeBuildContext.NodeBuildContext() -> void
+Prism.Studio.Nodes.Execution.NodeCall
+Prism.Studio.Nodes.Execution.NodeCall.<Clone>$() -> Prism.Studio.Nodes.Execution.NodeCall!
+Prism.Studio.Nodes.Execution.NodeCall.Deconstruct(out Prism.Studio.Nodes.Execution.RunActivationContext? Run, out Prism.Studio.WorkspaceId Workspace, out string! NodeId, out int Step, out string! IdempotencyKey) -> void
+Prism.Studio.Nodes.Execution.NodeCall.Equals(Prism.Studio.Nodes.Execution.NodeCall? other) -> bool
+Prism.Studio.Nodes.Execution.NodeCall.IdempotencyKey.get -> string!
+Prism.Studio.Nodes.Execution.NodeCall.IdempotencyKey.init -> void
+Prism.Studio.Nodes.Execution.NodeCall.NodeCall(Prism.Studio.Nodes.Execution.RunActivationContext? Run, Prism.Studio.WorkspaceId Workspace, string! NodeId, int Step, string! IdempotencyKey) -> void
+Prism.Studio.Nodes.Execution.NodeCall.NodeId.get -> string!
+Prism.Studio.Nodes.Execution.NodeCall.NodeId.init -> void
+Prism.Studio.Nodes.Execution.NodeCall.Run.get -> Prism.Studio.Nodes.Execution.RunActivationContext?
+Prism.Studio.Nodes.Execution.NodeCall.Run.init -> void
+Prism.Studio.Nodes.Execution.NodeCall.Step.get -> int
+Prism.Studio.Nodes.Execution.NodeCall.Step.init -> void
+Prism.Studio.Nodes.Execution.NodeCall.Workspace.get -> Prism.Studio.WorkspaceId
+Prism.Studio.Nodes.Execution.NodeCall.Workspace.init -> void
+Prism.Studio.Nodes.Execution.NodeCodes
+Prism.Studio.Nodes.Execution.NodeCompletedEvent
+Prism.Studio.Nodes.Execution.NodeCompletedEvent.DryRun.get -> bool
+Prism.Studio.Nodes.Execution.NodeCompletedEvent.DryRun.init -> void
+Prism.Studio.Nodes.Execution.NodeCompletedEvent.Duration.get -> System.TimeSpan
+Prism.Studio.Nodes.Execution.NodeCompletedEvent.Inputs.get -> string?
+Prism.Studio.Nodes.Execution.NodeCompletedEvent.NodeCompletedEvent(string! NodeId, string! Port, System.TimeSpan Duration, Prism.Studio.Nodes.Execution.NodeUsage? Usage = null, string? Inputs = null, string? Outputs = null) -> void
+Prism.Studio.Nodes.Execution.NodeCompletedEvent.NodeId.get -> string!
+Prism.Studio.Nodes.Execution.NodeCompletedEvent.Outputs.get -> string?
+Prism.Studio.Nodes.Execution.NodeCompletedEvent.Port.get -> string!
+Prism.Studio.Nodes.Execution.NodeCompletedEvent.Retries.get -> int
+Prism.Studio.Nodes.Execution.NodeCompletedEvent.Retries.init -> void
+Prism.Studio.Nodes.Execution.NodeCompletedEvent.Usage.get -> Prism.Studio.Nodes.Execution.NodeUsage?
+Prism.Studio.Nodes.Execution.NodeDefinition
+Prism.Studio.Nodes.Execution.NodeDefinition.<Clone>$() -> Prism.Studio.Nodes.Execution.NodeDefinition!
+Prism.Studio.Nodes.Execution.NodeDefinition.Config.get -> System.Text.Json.JsonElement
+Prism.Studio.Nodes.Execution.NodeDefinition.Config.init -> void
+Prism.Studio.Nodes.Execution.NodeDefinition.Deconstruct(out string! Id, out string! TypeId, out System.Text.Json.JsonElement Config) -> void
+Prism.Studio.Nodes.Execution.NodeDefinition.DisplayName.get -> string?
+Prism.Studio.Nodes.Execution.NodeDefinition.DisplayName.init -> void
+Prism.Studio.Nodes.Execution.NodeDefinition.Equals(Prism.Studio.Nodes.Execution.NodeDefinition? other) -> bool
+Prism.Studio.Nodes.Execution.NodeDefinition.Id.get -> string!
+Prism.Studio.Nodes.Execution.NodeDefinition.Id.init -> void
+Prism.Studio.Nodes.Execution.NodeDefinition.NodeDefinition(string! Id, string! TypeId, System.Text.Json.JsonElement Config) -> void
+Prism.Studio.Nodes.Execution.NodeDefinition.TypeId.get -> string!
+Prism.Studio.Nodes.Execution.NodeDefinition.TypeId.init -> void
+Prism.Studio.Nodes.Execution.NodeEffects
+Prism.Studio.Nodes.Execution.NodeExecution
+Prism.Studio.Nodes.Execution.NodeExecution.Activation.get -> Prism.Studio.Nodes.Execution.NodeActivation!
+Prism.Studio.Nodes.Execution.NodeExecution.AskAsync(string! kind, System.Text.Json.JsonElement request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Prism.Studio.Nodes.Execution.NodeResult!>
+Prism.Studio.Nodes.Execution.NodeExecution.Attempt.get -> int
+Prism.Studio.Nodes.Execution.NodeExecution.AwaitReplyAsync(object! message, string! targetId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Prism.Studio.Nodes.Execution.NodeResult!>
+Prism.Studio.Nodes.Execution.NodeExecution.BeginEffectAsync(int callIndex, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Nodes.Execution.NodeExecution.CompleteEffectAsync(int callIndex, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Nodes.Execution.NodeExecution.Context.get -> Microsoft.Agents.AI.Workflows.IWorkflowContext!
+Prism.Studio.Nodes.Execution.NodeExecution.IdempotencyKey(int callIndex = 0) -> string!
+Prism.Studio.Nodes.Execution.NodeExecution.Inputs.get -> System.Text.Json.JsonElement
+Prism.Studio.Nodes.Execution.NodeExecution.References.get -> Prism.Studio.Nodes.Execution.ReferenceResolver!
+Prism.Studio.Nodes.Execution.NodeExecution.Run.get -> Prism.Studio.Nodes.Execution.RunActivationContext?
+Prism.Studio.Nodes.Execution.NodeExecution.Step.get -> int
+Prism.Studio.Nodes.Execution.NodeExecution.Variables.get -> Prism.Studio.Nodes.Execution.VariableStore!
+Prism.Studio.Nodes.Execution.NodeExecutor
+Prism.Studio.Nodes.Execution.NodeExecutor.Limits.get -> Prism.Studio.Nodes.Execution.RunLimits!
+Prism.Studio.Nodes.Execution.NodeExecutor.NodeExecutor(string! executorId, Prism.Studio.Nodes.Execution.NodeDefinition! node, System.IServiceProvider! services) -> void
+Prism.Studio.Nodes.Execution.NodeExecutor.NodeExecutor(string! executorId, string! nodeId, Prism.Studio.Nodes.Execution.RunLimits? limits = null, System.TimeProvider? timeProvider = null, Prism.Studio.Nodes.Execution.RunStepCounter? steps = null) -> void
+Prism.Studio.Nodes.Execution.NodeExecutor.NodeId.get -> string!
+Prism.Studio.Nodes.Execution.NodeExecutor.ResetAsync() -> System.Threading.Tasks.ValueTask
+Prism.Studio.Nodes.Execution.NodeExecutor.ResumeWithAsync(System.Text.Json.JsonElement reply, Microsoft.Agents.AI.Workflows.IWorkflowContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Nodes.Execution.NodeFactories
+Prism.Studio.Nodes.Execution.NodeFactories.Descriptor(string! typeId) -> Prism.Studio.Nodes.NodeDescriptor!
+Prism.Studio.Nodes.Execution.NodeFactories.Find(string! typeId) -> Prism.Studio.Nodes.Execution.IWorkflowNodeFactory?
+Prism.Studio.Nodes.Execution.NodeFactories.FindContainer(string! typeId) -> Prism.Studio.Nodes.Execution.IContainerNodeCompiler?
+Prism.Studio.Nodes.Execution.NodeFactories.NodeFactories(System.Collections.Generic.IEnumerable<Prism.Studio.Nodes.Execution.IWorkflowNodeFactory!>! factories, System.Collections.Generic.IEnumerable<Prism.Studio.Nodes.Execution.IContainerNodeCompiler!>! containers, Prism.Studio.Canvas.Nodes.NodeCatalogue! catalogue) -> void
+Prism.Studio.Nodes.Execution.NodeFactories.Types.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+Prism.Studio.Nodes.Execution.NodeFailedEvent
+Prism.Studio.Nodes.Execution.NodeFailedEvent.Code.get -> string!
+Prism.Studio.Nodes.Execution.NodeFailedEvent.Duration.get -> System.TimeSpan
+Prism.Studio.Nodes.Execution.NodeFailedEvent.Handled.get -> bool
+Prism.Studio.Nodes.Execution.NodeFailedEvent.Message.get -> string!
+Prism.Studio.Nodes.Execution.NodeFailedEvent.NodeFailedEvent(string! NodeId, string! Code, string! Message, System.TimeSpan Duration, bool Handled = false) -> void
+Prism.Studio.Nodes.Execution.NodeFailedEvent.NodeId.get -> string!
+Prism.Studio.Nodes.Execution.NodeFailedException
+Prism.Studio.Nodes.Execution.NodeFailedException.Code.get -> string!
+Prism.Studio.Nodes.Execution.NodeFailedException.NodeFailedException() -> void
+Prism.Studio.Nodes.Execution.NodeFailedException.NodeFailedException(string! code, string! message) -> void
+Prism.Studio.Nodes.Execution.NodeFailedException.NodeFailedException(string! message) -> void
+Prism.Studio.Nodes.Execution.NodeFailedException.NodeFailedException(string! message, System.Exception! innerException) -> void
+Prism.Studio.Nodes.Execution.NodeRequestPorts
+Prism.Studio.Nodes.Execution.NodeRequestPorts.<Clone>$() -> Prism.Studio.Nodes.Execution.NodeRequestPorts!
+Prism.Studio.Nodes.Execution.NodeRequestPorts.Deconstruct(out System.Collections.Generic.IReadOnlySet<string!>! Kinds) -> void
+Prism.Studio.Nodes.Execution.NodeRequestPorts.Equals(Prism.Studio.Nodes.Execution.NodeRequestPorts? other) -> bool
+Prism.Studio.Nodes.Execution.NodeRequestPorts.Kinds.get -> System.Collections.Generic.IReadOnlySet<string!>!
+Prism.Studio.Nodes.Execution.NodeRequestPorts.Kinds.init -> void
+Prism.Studio.Nodes.Execution.NodeRequestPorts.NodeRequestPorts(System.Collections.Generic.IReadOnlySet<string!>! Kinds) -> void
+Prism.Studio.Nodes.Execution.NodeResult
+Prism.Studio.Nodes.Execution.NodeResult.<Clone>$() -> Prism.Studio.Nodes.Execution.NodeResult!
+Prism.Studio.Nodes.Execution.NodeResult.Deconstruct(out string! Port) -> void
+Prism.Studio.Nodes.Execution.NodeResult.DryRun.get -> bool
+Prism.Studio.Nodes.Execution.NodeResult.DryRun.init -> void
+Prism.Studio.Nodes.Execution.NodeResult.Equals(Prism.Studio.Nodes.Execution.NodeResult? other) -> bool
+Prism.Studio.Nodes.Execution.NodeResult.IsWaiting.get -> bool
+Prism.Studio.Nodes.Execution.NodeResult.IsWaiting.init -> void
+Prism.Studio.Nodes.Execution.NodeResult.NodeResult(string! Port) -> void
+Prism.Studio.Nodes.Execution.NodeResult.Outputs.get -> System.Text.Json.JsonElement?
+Prism.Studio.Nodes.Execution.NodeResult.Outputs.init -> void
+Prism.Studio.Nodes.Execution.NodeResult.Port.get -> string!
+Prism.Studio.Nodes.Execution.NodeResult.Port.init -> void
+Prism.Studio.Nodes.Execution.NodeResult.Usage.get -> Prism.Studio.Nodes.Execution.NodeUsage?
+Prism.Studio.Nodes.Execution.NodeResult.Usage.init -> void
+Prism.Studio.Nodes.Execution.NodeStartedEvent
+Prism.Studio.Nodes.Execution.NodeStartedEvent.NodeId.get -> string!
+Prism.Studio.Nodes.Execution.NodeStartedEvent.NodeStartedEvent(string! NodeId, int Step) -> void
+Prism.Studio.Nodes.Execution.NodeStartedEvent.Step.get -> int
+Prism.Studio.Nodes.Execution.NodeSummaries
+Prism.Studio.Nodes.Execution.NodeUsage
+Prism.Studio.Nodes.Execution.NodeUsage.<Clone>$() -> Prism.Studio.Nodes.Execution.NodeUsage!
+Prism.Studio.Nodes.Execution.NodeUsage.Cost.get -> decimal?
+Prism.Studio.Nodes.Execution.NodeUsage.Cost.init -> void
+Prism.Studio.Nodes.Execution.NodeUsage.Deconstruct(out long InputTokens, out long OutputTokens) -> void
+Prism.Studio.Nodes.Execution.NodeUsage.Equals(Prism.Studio.Nodes.Execution.NodeUsage? other) -> bool
+Prism.Studio.Nodes.Execution.NodeUsage.InputTokens.get -> long
+Prism.Studio.Nodes.Execution.NodeUsage.InputTokens.init -> void
+Prism.Studio.Nodes.Execution.NodeUsage.NodeUsage(long InputTokens, long OutputTokens) -> void
+Prism.Studio.Nodes.Execution.NodeUsage.OutputTokens.get -> long
+Prism.Studio.Nodes.Execution.NodeUsage.OutputTokens.init -> void
+Prism.Studio.Nodes.Execution.NodeUsage.TotalTokens.get -> long
+Prism.Studio.Nodes.Execution.NodeWaits
+Prism.Studio.Nodes.Execution.PlainAttacher
+Prism.Studio.Nodes.Execution.PlainAttacher.Attach(Microsoft.Agents.AI.Workflows.Executor! executor, Prism.Studio.Nodes.Execution.NodeAttachment attachment) -> Microsoft.Agents.AI.Workflows.ExecutorBinding!
+Prism.Studio.Nodes.Execution.PlainAttacher.PlainAttacher() -> void
+Prism.Studio.Nodes.Execution.PlainAttacher.Raw(Microsoft.Agents.AI.Workflows.ExecutorBinding! binding) -> Microsoft.Agents.AI.Workflows.ExecutorBinding!
+Prism.Studio.Nodes.Execution.ReferenceResolver
+Prism.Studio.Nodes.Execution.ReferenceResolver.ReferenceResolver(Prism.Studio.Nodes.Execution.VariableStore! variables, Prism.Studio.Nodes.Execution.EnvironmentVariables! environment, Prism.Studio.Nodes.Execution.CanvasNodePlacement? placement, Prism.Studio.Canvas.References.TemplateRenderer! renderer) -> void
+Prism.Studio.Nodes.Execution.ReferenceResolver.RenderAsync(string! template, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
+Prism.Studio.Nodes.Execution.ReferenceResolver.ResolveAsync(Prism.Studio.Canvas.References.VariableReference! reference, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Text.Json.JsonElement>
+Prism.Studio.Nodes.Execution.ReferenceResolver.ResolveTextAsync(string! text, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Text.Json.JsonElement>
+Prism.Studio.Nodes.Execution.ReferenceResolver.ResolveValueAsync(System.Text.Json.JsonElement value, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Text.Json.JsonElement>
+Prism.Studio.Nodes.Execution.RunActivationContext
+Prism.Studio.Nodes.Execution.RunActivationContext.<Clone>$() -> Prism.Studio.Nodes.Execution.RunActivationContext!
+Prism.Studio.Nodes.Execution.RunActivationContext.Deconstruct(out Prism.Studio.RunId Run, out Prism.Studio.WorkspaceId Workspace, out Prism.Studio.Nodes.Execution.EnvironmentVariables! Environment) -> void
+Prism.Studio.Nodes.Execution.RunActivationContext.Depth.get -> int
+Prism.Studio.Nodes.Execution.RunActivationContext.Depth.init -> void
+Prism.Studio.Nodes.Execution.RunActivationContext.Environment.get -> Prism.Studio.Nodes.Execution.EnvironmentVariables!
+Prism.Studio.Nodes.Execution.RunActivationContext.Environment.init -> void
+Prism.Studio.Nodes.Execution.RunActivationContext.Equals(Prism.Studio.Nodes.Execution.RunActivationContext? other) -> bool
+Prism.Studio.Nodes.Execution.RunActivationContext.InstanceId.get -> string?
+Prism.Studio.Nodes.Execution.RunActivationContext.InstanceId.init -> void
+Prism.Studio.Nodes.Execution.RunActivationContext.Run.get -> Prism.Studio.RunId
+Prism.Studio.Nodes.Execution.RunActivationContext.Run.init -> void
+Prism.Studio.Nodes.Execution.RunActivationContext.RunActivationContext(Prism.Studio.RunId Run, Prism.Studio.WorkspaceId Workspace, Prism.Studio.Nodes.Execution.EnvironmentVariables! Environment) -> void
+Prism.Studio.Nodes.Execution.RunActivationContext.Workflow.get -> Prism.Studio.Artefacts.ArtefactRef?
+Prism.Studio.Nodes.Execution.RunActivationContext.Workflow.init -> void
+Prism.Studio.Nodes.Execution.RunActivationContext.Workspace.get -> Prism.Studio.WorkspaceId
+Prism.Studio.Nodes.Execution.RunActivationContext.Workspace.init -> void
+Prism.Studio.Nodes.Execution.RunInputExecutor
+Prism.Studio.Nodes.Execution.RunInputExecutor.ResetAsync() -> System.Threading.Tasks.ValueTask
+Prism.Studio.Nodes.Execution.RunInputExecutor.RunInputExecutor() -> void
+Prism.Studio.Nodes.Execution.RunLimitExceededException
+Prism.Studio.Nodes.Execution.RunLimitExceededException.Code.get -> string!
+Prism.Studio.Nodes.Execution.RunLimitExceededException.RunLimitExceededException() -> void
+Prism.Studio.Nodes.Execution.RunLimitExceededException.RunLimitExceededException(string! code, string! message) -> void
+Prism.Studio.Nodes.Execution.RunLimitExceededException.RunLimitExceededException(string! message) -> void
+Prism.Studio.Nodes.Execution.RunLimitExceededException.RunLimitExceededException(string! message, System.Exception! innerException) -> void
+Prism.Studio.Nodes.Execution.RunLimits
+Prism.Studio.Nodes.Execution.RunLimits.<Clone>$() -> Prism.Studio.Nodes.Execution.RunLimits!
+Prism.Studio.Nodes.Execution.RunLimits.Deadline.get -> System.DateTimeOffset?
+Prism.Studio.Nodes.Execution.RunLimits.Deadline.init -> void
+Prism.Studio.Nodes.Execution.RunLimits.Deconstruct(out int MaximumSteps) -> void
+Prism.Studio.Nodes.Execution.RunLimits.Equals(Prism.Studio.Nodes.Execution.RunLimits? other) -> bool
+Prism.Studio.Nodes.Execution.RunLimits.MaximumCost.get -> decimal?
+Prism.Studio.Nodes.Execution.RunLimits.MaximumCost.init -> void
+Prism.Studio.Nodes.Execution.RunLimits.MaximumDepth.get -> int
+Prism.Studio.Nodes.Execution.RunLimits.MaximumDepth.init -> void
+Prism.Studio.Nodes.Execution.RunLimits.MaximumSteps.get -> int
+Prism.Studio.Nodes.Execution.RunLimits.MaximumSteps.init -> void
+Prism.Studio.Nodes.Execution.RunLimits.MaximumTokens.get -> long?
+Prism.Studio.Nodes.Execution.RunLimits.MaximumTokens.init -> void
+Prism.Studio.Nodes.Execution.RunLimits.RunLimits(int MaximumSteps = 500) -> void
+Prism.Studio.Nodes.Execution.RunStepCounter
+Prism.Studio.Nodes.Execution.RunStepCounter.Executors.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+Prism.Studio.Nodes.Execution.RunStepCounter.Register(string! executorId) -> void
+Prism.Studio.Nodes.Execution.RunStepCounter.Reset() -> void
+Prism.Studio.Nodes.Execution.RunStepCounter.RunStepCounter() -> void
+Prism.Studio.Nodes.Execution.RunStepCounter.TryStart(int committed, int maximum) -> int?
+Prism.Studio.Nodes.Execution.TransientPortException
+Prism.Studio.Nodes.Execution.TransientPortException.TransientPortException() -> void
+Prism.Studio.Nodes.Execution.TransientPortException.TransientPortException(string! message) -> void
+Prism.Studio.Nodes.Execution.TransientPortException.TransientPortException(string! message, System.Exception! innerException) -> void
+Prism.Studio.Nodes.Execution.VariableNotFoundException
+Prism.Studio.Nodes.Execution.VariableNotFoundException.Key.get -> string!
+Prism.Studio.Nodes.Execution.VariableNotFoundException.Scope.get -> string!
+Prism.Studio.Nodes.Execution.VariableNotFoundException.VariableNotFoundException() -> void
+Prism.Studio.Nodes.Execution.VariableNotFoundException.VariableNotFoundException(string! message) -> void
+Prism.Studio.Nodes.Execution.VariableNotFoundException.VariableNotFoundException(string! message, System.Exception! innerException) -> void
+Prism.Studio.Nodes.Execution.VariableNotFoundException.VariableNotFoundException(string! scope, string! key) -> void
+Prism.Studio.Nodes.Execution.VariableScopes
+Prism.Studio.Nodes.Execution.VariableStore
+Prism.Studio.Nodes.Execution.VariableStore.GetAsync(string! scope, string! key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Text.Json.JsonElement?>
+Prism.Studio.Nodes.Execution.VariableStore.GetAsync(string! scope, string! key, string! type, Prism.Studio.Nodes.Execution.MissingVariablePolicy policy, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Text.Json.JsonElement>
+Prism.Studio.Nodes.Execution.VariableStore.GetOutputsAsync(string! nodeId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Text.Json.JsonElement?>
+Prism.Studio.Nodes.Execution.VariableStore.SetAsync(string! scope, string! key, System.Text.Json.JsonElement value, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Nodes.Execution.VariableStore.SetOutputsAsync(string! nodeId, System.Text.Json.JsonElement outputs, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Nodes.Execution.VariableStore.VariableStore(Microsoft.Agents.AI.Workflows.IWorkflowContext! context, Prism.Studio.Nodes.Execution.IRunBlobStore? blobs = null, Prism.Studio.Nodes.Execution.RunActivationContext? run = null) -> void
+Prism.Studio.Nodes.NodePlugins
+Prism.Studio.Nodes.NodesServiceCollectionExtensions
+Prism.Studio.Nodes.Types.AwaitResponseNodeFactory
+Prism.Studio.Nodes.Types.AwaitResponseNodeFactory.AwaitResponseNodeFactory() -> void
+Prism.Studio.Nodes.Types.BeginNodeFactory
+Prism.Studio.Nodes.Types.BeginNodeFactory.BeginNodeFactory() -> void
+Prism.Studio.Nodes.Types.CategorizeNodeFactory
+Prism.Studio.Nodes.Types.CategorizeNodeFactory.CategorizeNodeFactory() -> void
+Prism.Studio.Nodes.Types.CodeNodeFactory
+Prism.Studio.Nodes.Types.CodeNodeFactory.CodeNodeFactory() -> void
+Prism.Studio.Nodes.Types.DataConditions
+Prism.Studio.Nodes.Types.DataOperationsNodeFactory
+Prism.Studio.Nodes.Types.DataOperationsNodeFactory.DataOperationsNodeFactory() -> void
+Prism.Studio.Nodes.Types.DelayNodeFactory
+Prism.Studio.Nodes.Types.DelayNodeFactory.DelayNodeFactory() -> void
+Prism.Studio.Nodes.Types.DocumentGeneratorNodeFactory
+Prism.Studio.Nodes.Types.DocumentGeneratorNodeFactory.DocumentGeneratorNodeFactory() -> void
+Prism.Studio.Nodes.Types.DocumentWriters
+Prism.Studio.Nodes.Types.FlowNodeFactory
+Prism.Studio.Nodes.Types.FlowNodeFactory.CreateExecutor(Prism.Studio.Nodes.Execution.NodeDefinition! node, Prism.Studio.Nodes.Execution.NodeBuildContext! context) -> Microsoft.Agents.AI.Workflows.Executor!
+Prism.Studio.Nodes.Types.FlowNodeFactory.FlowNodeFactory(string! typeId) -> void
+Prism.Studio.Nodes.Types.FlowNodeFactory.TypeId.get -> string!
+Prism.Studio.Nodes.Types.GeneratedDocument
+Prism.Studio.Nodes.Types.GeneratedDocument.<Clone>$() -> Prism.Studio.Nodes.Types.GeneratedDocument!
+Prism.Studio.Nodes.Types.GeneratedDocument.Content.get -> System.ReadOnlyMemory<byte>
+Prism.Studio.Nodes.Types.GeneratedDocument.Content.init -> void
+Prism.Studio.Nodes.Types.GeneratedDocument.Deconstruct(out string! Name, out string! MediaType, out System.ReadOnlyMemory<byte> Content) -> void
+Prism.Studio.Nodes.Types.GeneratedDocument.Equals(Prism.Studio.Nodes.Types.GeneratedDocument? other) -> bool
+Prism.Studio.Nodes.Types.GeneratedDocument.GeneratedDocument(string! Name, string! MediaType, System.ReadOnlyMemory<byte> Content) -> void
+Prism.Studio.Nodes.Types.GeneratedDocument.MediaType.get -> string!
+Prism.Studio.Nodes.Types.GeneratedDocument.MediaType.init -> void
+Prism.Studio.Nodes.Types.GeneratedDocument.Name.get -> string!
+Prism.Studio.Nodes.Types.GeneratedDocument.Name.init -> void
+Prism.Studio.Nodes.Types.HttpRequestNodeFactory
+Prism.Studio.Nodes.Types.HttpRequestNodeFactory.HttpRequestNodeFactory() -> void
+Prism.Studio.Nodes.Types.IterationContainerCompiler
+Prism.Studio.Nodes.Types.IterationContainerCompiler.BodySettings.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+Prism.Studio.Nodes.Types.IterationContainerCompiler.Compile(Prism.Studio.Nodes.Execution.ContainerCompilation! compilation) -> Prism.Studio.Nodes.Execution.ContainerBinding!
+Prism.Studio.Nodes.Types.IterationContainerCompiler.IterationContainerCompiler() -> void
+Prism.Studio.Nodes.Types.IterationContainerCompiler.TypeId.get -> string!
+Prism.Studio.Nodes.Types.IterationNodeFactory
+Prism.Studio.Nodes.Types.IterationNodeFactory.IterationNodeFactory() -> void
+Prism.Studio.Nodes.Types.ListOperationsNodeFactory
+Prism.Studio.Nodes.Types.ListOperationsNodeFactory.ListOperationsNodeFactory() -> void
+Prism.Studio.Nodes.Types.LoopContainerCompiler
+Prism.Studio.Nodes.Types.LoopContainerCompiler.BodySettings.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+Prism.Studio.Nodes.Types.LoopContainerCompiler.Compile(Prism.Studio.Nodes.Execution.ContainerCompilation! compilation) -> Prism.Studio.Nodes.Execution.ContainerBinding!
+Prism.Studio.Nodes.Types.LoopContainerCompiler.LoopContainerCompiler() -> void
+Prism.Studio.Nodes.Types.LoopContainerCompiler.TypeId.get -> string!
+Prism.Studio.Nodes.Types.LoopNodeFactory
+Prism.Studio.Nodes.Types.LoopNodeFactory.LoopNodeFactory() -> void
+Prism.Studio.Nodes.Types.MessageNodeFactory
+Prism.Studio.Nodes.Types.MessageNodeFactory.MessageNodeFactory() -> void
+Prism.Studio.Nodes.Types.ModelNodeFactory
+Prism.Studio.Nodes.Types.ModelNodeFactory.ModelNodeFactory() -> void
+Prism.Studio.Nodes.Types.ParallelContainerCompiler
+Prism.Studio.Nodes.Types.ParallelContainerCompiler.BodySettings.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+Prism.Studio.Nodes.Types.ParallelContainerCompiler.Compile(Prism.Studio.Nodes.Execution.ContainerCompilation! compilation) -> Prism.Studio.Nodes.Execution.ContainerBinding!
+Prism.Studio.Nodes.Types.ParallelContainerCompiler.HasBranches.get -> bool
+Prism.Studio.Nodes.Types.ParallelContainerCompiler.ParallelContainerCompiler() -> void
+Prism.Studio.Nodes.Types.ParallelContainerCompiler.TypeId.get -> string!
+Prism.Studio.Nodes.Types.ParallelNodeFactory
+Prism.Studio.Nodes.Types.ParallelNodeFactory.ParallelNodeFactory() -> void
+Prism.Studio.Nodes.Types.SubflowNodeFactory
+Prism.Studio.Nodes.Types.SubflowNodeFactory.SubflowNodeFactory() -> void
+Prism.Studio.Nodes.Types.SwitchNodeFactory
+Prism.Studio.Nodes.Types.SwitchNodeFactory.SwitchNodeFactory() -> void
+Prism.Studio.Nodes.Types.TextNodeFactory
+Prism.Studio.Nodes.Types.TextNodeFactory.TextNodeFactory() -> void
+Prism.Studio.Nodes.Types.VariableAggregatorNodeFactory
+Prism.Studio.Nodes.Types.VariableAggregatorNodeFactory.VariableAggregatorNodeFactory() -> void
+Prism.Studio.Nodes.Types.VariableAssignerNodeFactory
+Prism.Studio.Nodes.Types.VariableAssignerNodeFactory.VariableAssignerNodeFactory() -> void
+Prism.Studio.Nodes.Types.WaitEventNodeFactory
+Prism.Studio.Nodes.Types.WaitEventNodeFactory.WaitEventNodeFactory() -> void
+abstract Prism.Studio.Nodes.Execution.NodeBuildContext.ExecutorId.get -> string!
+abstract Prism.Studio.Nodes.Execution.NodeBuildContext.Services.get -> System.IServiceProvider!
+abstract Prism.Studio.Nodes.Execution.NodeBuildContext.Workspace.get -> Prism.Studio.WorkspaceId
+abstract Prism.Studio.Nodes.Execution.NodeExecutor.ExecuteAsync(Prism.Studio.Nodes.Execution.NodeExecution! execution, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Prism.Studio.Nodes.Execution.NodeResult!>
+abstract Prism.Studio.Nodes.Types.FlowNodeFactory.Create(string! executorId, Prism.Studio.Nodes.Execution.NodeDefinition! node, System.IServiceProvider! services) -> Prism.Studio.Nodes.Execution.NodeExecutor!
+const Prism.Studio.Nodes.Execution.EnvironmentVariables.Redacted = "[redacted]" -> string!
+const Prism.Studio.Nodes.Execution.ErrorPolicy.ConfigProperty = "onError" -> string!
+const Prism.Studio.Nodes.Execution.ErrorPolicy.ErrorPort = "error" -> string!
+const Prism.Studio.Nodes.Execution.ErrorPolicy.MaximumRetries = 10 -> int
+const Prism.Studio.Nodes.Execution.FlowResultExecutor.ExecutorId = "flow:result" -> string!
+const Prism.Studio.Nodes.Execution.ItemInputExecutor.ExecutorId = "item:input" -> string!
+const Prism.Studio.Nodes.Execution.NodeCodes.Unavailable = "node.unavailable" -> string!
+const Prism.Studio.Nodes.Execution.NodeEffects.DryRunResultInput = "dryRunResult" -> string!
+const Prism.Studio.Nodes.Execution.NodeEffects.ModelFeature = "studio.flow.model" -> string!
+const Prism.Studio.Nodes.Execution.NodeEffects.UncertainCode = "node.effect_uncertain" -> string!
+const Prism.Studio.Nodes.Execution.NodeExecutor.AskScope = "ask" -> string!
+const Prism.Studio.Nodes.Execution.NodeExecutor.CostScope = "cost" -> string!
+const Prism.Studio.Nodes.Execution.NodeExecutor.RunScope = "run" -> string!
+const Prism.Studio.Nodes.Execution.NodeExecutor.StepsScope = "steps" -> string!
+const Prism.Studio.Nodes.Execution.NodeExecutor.UsageKey = "usage" -> string!
+const Prism.Studio.Nodes.Execution.NodeExecutor.UsageScope = "usage" -> string!
+const Prism.Studio.Nodes.Execution.NodeSummaries.Limit = 2000 -> int
+const Prism.Studio.Nodes.Execution.NodeWaits.Child = "child" -> string!
+const Prism.Studio.Nodes.Execution.NodeWaits.ChildFailedCode = "subflow.failed" -> string!
+const Prism.Studio.Nodes.Execution.NodeWaits.Children = "children" -> string!
+const Prism.Studio.Nodes.Execution.NodeWaits.Event = "event" -> string!
+const Prism.Studio.Nodes.Execution.NodeWaits.Timer = "timer" -> string!
+const Prism.Studio.Nodes.Execution.RunInputExecutor.ExecutorId = "run:input" -> string!
+const Prism.Studio.Nodes.Execution.RunInputExecutor.StateKey = "input" -> string!
+const Prism.Studio.Nodes.Execution.RunInputExecutor.StateScope = "run" -> string!
+const Prism.Studio.Nodes.Execution.RunLimits.CostLimitCode = "run.cost_limit" -> string!
+const Prism.Studio.Nodes.Execution.RunLimits.DefaultMaximumDepth = 3 -> int
+const Prism.Studio.Nodes.Execution.RunLimits.DefaultMaximumSteps = 500 -> int
+const Prism.Studio.Nodes.Execution.RunLimits.DepthLimitCode = "run.depth_limit" -> string!
+const Prism.Studio.Nodes.Execution.RunLimits.InputFailedCode = "node.input" -> string!
+const Prism.Studio.Nodes.Execution.RunLimits.NodeFailedCode = "node.failed" -> string!
+const Prism.Studio.Nodes.Execution.RunLimits.Section = "Prism:Studio:Runs:Limits" -> string!
+const Prism.Studio.Nodes.Execution.RunLimits.StepLimitCode = "run.step_limit" -> string!
+const Prism.Studio.Nodes.Execution.RunLimits.TimeLimitCode = "run.time_limit" -> string!
+const Prism.Studio.Nodes.Execution.RunLimits.TokenLimitCode = "run.token_limit" -> string!
+const Prism.Studio.Nodes.Execution.RunLimits.TransientFailureCode = "node.transient" -> string!
+const Prism.Studio.Nodes.Execution.VariableScopes.Conversation = "conv" -> string!
+const Prism.Studio.Nodes.Execution.VariableScopes.Environment = "env" -> string!
+const Prism.Studio.Nodes.Execution.VariableScopes.Item = "item" -> string!
+const Prism.Studio.Nodes.Execution.VariableScopes.ItemKey = "item" -> string!
+const Prism.Studio.Nodes.Execution.VariableScopes.ItemPrefix = "item:" -> string!
+const Prism.Studio.Nodes.Execution.VariableScopes.Loop = "loop" -> string!
+const Prism.Studio.Nodes.Execution.VariableScopes.LoopPrefix = "loop:" -> string!
+const Prism.Studio.Nodes.Execution.VariableScopes.Nodes = "nodes" -> string!
+const Prism.Studio.Nodes.Execution.VariableScopes.System = "sys" -> string!
+const Prism.Studio.Nodes.Execution.VariableStore.InlineLimitBytes = 65536 -> int
+const Prism.Studio.Nodes.Types.AwaitResponseNodeFactory.TypeIdValue = "await-response" -> string!
+const Prism.Studio.Nodes.Types.BeginNodeFactory.InputsInvalidCode = "begin.inputs_invalid" -> string!
+const Prism.Studio.Nodes.Types.CategorizeNodeFactory.ElsePort = "else" -> string!
+const Prism.Studio.Nodes.Types.CategorizeNodeFactory.TypeIdValue = "categorize" -> string!
+const Prism.Studio.Nodes.Types.CodeNodeFactory.TypeIdValue = "code" -> string!
+const Prism.Studio.Nodes.Types.DataConditions.Schema = "{\"type\":\"array\",\"title\":\"Conditions\",\"items\":{\"type\":\"object\",\"properties\":{\"key\":{\"type\":\"string\"},\"operator\":{\"type\":\"string\",\"enum\":[\"=\",\"≠\",\"contains\",\"not contains\",\"starts with\",\"ends with\",\">\",\"≥\",\"<\",\"≤\",\"in\",\"not in\",\"is empty\",\"is not empty\"]},\"value\":{}},\"required\":[\"operator\"]}}" -> string!
+const Prism.Studio.Nodes.Types.DataOperationsNodeFactory.RoundRobinOperation = "round-robin" -> string!
+const Prism.Studio.Nodes.Types.DataOperationsNodeFactory.TypeIdValue = "data-operations" -> string!
+const Prism.Studio.Nodes.Types.DelayNodeFactory.TypeIdValue = "delay" -> string!
+const Prism.Studio.Nodes.Types.DocumentGeneratorNodeFactory.FormatCode = "document.format" -> string!
+const Prism.Studio.Nodes.Types.DocumentGeneratorNodeFactory.TypeIdValue = "document-generator" -> string!
+const Prism.Studio.Nodes.Types.HttpRequestNodeFactory.TypeIdValue = "http-request" -> string!
+const Prism.Studio.Nodes.Types.IterationNodeFactory.ItemFailedCode = "iteration.item_failed" -> string!
+const Prism.Studio.Nodes.Types.IterationNodeFactory.ItemsInvalidCode = "iteration.items_invalid" -> string!
+const Prism.Studio.Nodes.Types.IterationNodeFactory.MaximumConcurrency = 16 -> int
+const Prism.Studio.Nodes.Types.IterationNodeFactory.TypeIdValue = "iteration" -> string!
+const Prism.Studio.Nodes.Types.ListOperationsNodeFactory.TypeIdValue = "list-operations" -> string!
+const Prism.Studio.Nodes.Types.LoopNodeFactory.BodyPort = "loop:body" -> string!
+const Prism.Studio.Nodes.Types.LoopNodeFactory.IndexVariable = "index" -> string!
+const Prism.Studio.Nodes.Types.LoopNodeFactory.NextPort = "loop:next" -> string!
+const Prism.Studio.Nodes.Types.LoopNodeFactory.TypeIdValue = "loop" -> string!
+const Prism.Studio.Nodes.Types.MessageNodeFactory.PieceLength = 64 -> int
+const Prism.Studio.Nodes.Types.ModelNodeFactory.TypeIdValue = "model" -> string!
+const Prism.Studio.Nodes.Types.ParallelNodeFactory.BranchFailedCode = "parallel.branch_failed" -> string!
+const Prism.Studio.Nodes.Types.ParallelNodeFactory.BranchesPort = "parallel:branches" -> string!
+const Prism.Studio.Nodes.Types.ParallelNodeFactory.TypeIdValue = "parallel" -> string!
+const Prism.Studio.Nodes.Types.SubflowNodeFactory.TypeIdValue = "subflow" -> string!
+const Prism.Studio.Nodes.Types.SwitchNodeFactory.ElsePort = "else" -> string!
+const Prism.Studio.Nodes.Types.VariableAssignerNodeFactory.AssignmentInvalidCode = "variable.assignment_invalid" -> string!
+const Prism.Studio.Nodes.Types.WaitEventNodeFactory.TimeoutPort = "timeout" -> string!
+const Prism.Studio.Nodes.Types.WaitEventNodeFactory.TypeIdValue = "wait-event" -> string!
+override Prism.Studio.Nodes.Execution.AgentRunFile.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.AgentRunFile.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.AgentRunFile.ToString() -> string!
+override Prism.Studio.Nodes.Execution.AgentRunInput.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.AgentRunInput.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.AgentRunInput.ToString() -> string!
+override Prism.Studio.Nodes.Execution.BeginInputField.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.BeginInputField.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.BeginInputField.ToString() -> string!
+override Prism.Studio.Nodes.Execution.BodyBinding.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.BodyBinding.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.BodyBinding.ToString() -> string!
+override Prism.Studio.Nodes.Execution.CanvasNodePlacement.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.CanvasNodePlacement.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.CanvasNodePlacement.ToString() -> string!
+override Prism.Studio.Nodes.Execution.ChildRun.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.ChildRun.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.ChildRun.ToString() -> string!
+override Prism.Studio.Nodes.Execution.ChildRunOptions.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.ChildRunOptions.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.ChildRunOptions.ToString() -> string!
+override Prism.Studio.Nodes.Execution.ChildRunResult.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.ChildRunResult.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.ChildRunResult.ToString() -> string!
+override Prism.Studio.Nodes.Execution.CodeAnswer.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.CodeAnswer.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.CodeAnswer.ToString() -> string!
+override Prism.Studio.Nodes.Execution.CodeCall.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.CodeCall.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.CodeCall.ToString() -> string!
+override Prism.Studio.Nodes.Execution.CompiledWorkflow.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.CompiledWorkflow.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.CompiledWorkflow.ToString() -> string!
+override Prism.Studio.Nodes.Execution.ContainerBinding.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.ContainerBinding.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.ContainerBinding.ToString() -> string!
+override Prism.Studio.Nodes.Execution.ErrorPolicy.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.ErrorPolicy.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.ErrorPolicy.ToString() -> string!
+override Prism.Studio.Nodes.Execution.ErrorPolicyOutcome.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.ErrorPolicyOutcome.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.ErrorPolicyOutcome.ToString() -> string!
+override Prism.Studio.Nodes.Execution.FlowParent.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.FlowParent.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.FlowParent.ToString() -> string!
+override Prism.Studio.Nodes.Execution.FlowResultExecutor.HandleAsync(Prism.Studio.Nodes.Execution.NodeActivation! message, Microsoft.Agents.AI.Workflows.IWorkflowContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+override Prism.Studio.Nodes.Execution.HistoryMessage.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.HistoryMessage.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.HistoryMessage.ToString() -> string!
+override Prism.Studio.Nodes.Execution.HttpAnswer.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.HttpAnswer.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.HttpAnswer.ToString() -> string!
+override Prism.Studio.Nodes.Execution.HttpCall.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.HttpCall.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.HttpCall.ToString() -> string!
+override Prism.Studio.Nodes.Execution.ItemBodyInput.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.ItemBodyInput.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.ItemBodyInput.ToString() -> string!
+override Prism.Studio.Nodes.Execution.ItemInputExecutor.HandleAsync(System.Text.Json.JsonElement message, Microsoft.Agents.AI.Workflows.IWorkflowContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+override Prism.Studio.Nodes.Execution.ItemOutputExecutor.HandleAsync(Prism.Studio.Nodes.Execution.NodeActivation! message, Microsoft.Agents.AI.Workflows.IWorkflowContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+override Prism.Studio.Nodes.Execution.ModelAnswer.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.ModelAnswer.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.ModelAnswer.ToString() -> string!
+override Prism.Studio.Nodes.Execution.ModelPrompt.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.ModelPrompt.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.ModelPrompt.ToString() -> string!
+override Prism.Studio.Nodes.Execution.NodeActivation.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.NodeActivation.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.NodeActivation.ToString() -> string!
+override Prism.Studio.Nodes.Execution.NodeCall.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.NodeCall.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.NodeCall.ToString() -> string!
+override Prism.Studio.Nodes.Execution.NodeDefinition.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.NodeDefinition.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.NodeDefinition.ToString() -> string!
+override Prism.Studio.Nodes.Execution.NodeExecutor.ConfigureProtocol(Microsoft.Agents.AI.Workflows.ProtocolBuilder! protocolBuilder) -> Microsoft.Agents.AI.Workflows.ProtocolBuilder!
+override Prism.Studio.Nodes.Execution.NodeExecutor.HandleAsync(Prism.Studio.Nodes.Execution.NodeActivation! message, Microsoft.Agents.AI.Workflows.IWorkflowContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+override Prism.Studio.Nodes.Execution.NodeExecutor.OnCheckpointRestoredAsync(Microsoft.Agents.AI.Workflows.IWorkflowContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+override Prism.Studio.Nodes.Execution.NodeExecutor.OnMessageDeliveryStartingAsync(Microsoft.Agents.AI.Workflows.IWorkflowContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+override Prism.Studio.Nodes.Execution.NodeRequestPorts.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.NodeRequestPorts.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.NodeRequestPorts.ToString() -> string!
+override Prism.Studio.Nodes.Execution.NodeResult.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.NodeResult.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.NodeResult.ToString() -> string!
+override Prism.Studio.Nodes.Execution.NodeUsage.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.NodeUsage.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.NodeUsage.ToString() -> string!
+override Prism.Studio.Nodes.Execution.RunActivationContext.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.RunActivationContext.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.RunActivationContext.ToString() -> string!
+override Prism.Studio.Nodes.Execution.RunInputExecutor.HandleAsync(System.Text.Json.JsonElement message, Microsoft.Agents.AI.Workflows.IWorkflowContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+override Prism.Studio.Nodes.Execution.RunLimits.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Execution.RunLimits.GetHashCode() -> int
+override Prism.Studio.Nodes.Execution.RunLimits.ToString() -> string!
+override Prism.Studio.Nodes.Types.GeneratedDocument.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Types.GeneratedDocument.GetHashCode() -> int
+override Prism.Studio.Nodes.Types.GeneratedDocument.ToString() -> string!
+static Prism.Studio.Nodes.Execution.Activations.Ends(Prism.Studio.Nodes.Execution.NodeActivation? activation) -> bool
+static Prism.Studio.Nodes.Execution.AgentRunFile.operator !=(Prism.Studio.Nodes.Execution.AgentRunFile? left, Prism.Studio.Nodes.Execution.AgentRunFile? right) -> bool
+static Prism.Studio.Nodes.Execution.AgentRunFile.operator ==(Prism.Studio.Nodes.Execution.AgentRunFile? left, Prism.Studio.Nodes.Execution.AgentRunFile? right) -> bool
+static Prism.Studio.Nodes.Execution.AgentRunInput.From(System.Text.Json.JsonElement json) -> Prism.Studio.Nodes.Execution.AgentRunInput!
+static Prism.Studio.Nodes.Execution.AgentRunInput.operator !=(Prism.Studio.Nodes.Execution.AgentRunInput? left, Prism.Studio.Nodes.Execution.AgentRunInput? right) -> bool
+static Prism.Studio.Nodes.Execution.AgentRunInput.operator ==(Prism.Studio.Nodes.Execution.AgentRunInput? left, Prism.Studio.Nodes.Execution.AgentRunInput? right) -> bool
+static Prism.Studio.Nodes.Execution.BeginInputField.operator !=(Prism.Studio.Nodes.Execution.BeginInputField? left, Prism.Studio.Nodes.Execution.BeginInputField? right) -> bool
+static Prism.Studio.Nodes.Execution.BeginInputField.operator ==(Prism.Studio.Nodes.Execution.BeginInputField? left, Prism.Studio.Nodes.Execution.BeginInputField? right) -> bool
+static Prism.Studio.Nodes.Execution.BeginInputForm.Check(System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.Execution.BeginInputField!>! fields, System.Text.Json.JsonElement values) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>!
+static Prism.Studio.Nodes.Execution.BeginInputForm.Coerce(System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.Execution.BeginInputField!>! fields, System.Text.Json.JsonElement values) -> (System.Text.Json.JsonElement Values, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>! Failures)
+static Prism.Studio.Nodes.Execution.BeginInputForm.Fields(Prism.Studio.Canvas.CanvasDocument! document) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.Execution.BeginInputField!>!
+static Prism.Studio.Nodes.Execution.BeginInputForm.FieldsOf(System.Text.Json.JsonElement config) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.Execution.BeginInputField!>!
+static Prism.Studio.Nodes.Execution.BeginInputForm.Types.get -> System.Collections.Generic.IReadOnlySet<string!>!
+static Prism.Studio.Nodes.Execution.BeginInputForm.ValueTypeOf(string! fieldType) -> string!
+static Prism.Studio.Nodes.Execution.BodyBinding.operator !=(Prism.Studio.Nodes.Execution.BodyBinding? left, Prism.Studio.Nodes.Execution.BodyBinding? right) -> bool
+static Prism.Studio.Nodes.Execution.BodyBinding.operator ==(Prism.Studio.Nodes.Execution.BodyBinding? left, Prism.Studio.Nodes.Execution.BodyBinding? right) -> bool
+static Prism.Studio.Nodes.Execution.CanvasNodePlacement.operator !=(Prism.Studio.Nodes.Execution.CanvasNodePlacement? left, Prism.Studio.Nodes.Execution.CanvasNodePlacement? right) -> bool
+static Prism.Studio.Nodes.Execution.CanvasNodePlacement.operator ==(Prism.Studio.Nodes.Execution.CanvasNodePlacement? left, Prism.Studio.Nodes.Execution.CanvasNodePlacement? right) -> bool
+static Prism.Studio.Nodes.Execution.ChildRun.operator !=(Prism.Studio.Nodes.Execution.ChildRun? left, Prism.Studio.Nodes.Execution.ChildRun? right) -> bool
+static Prism.Studio.Nodes.Execution.ChildRun.operator ==(Prism.Studio.Nodes.Execution.ChildRun? left, Prism.Studio.Nodes.Execution.ChildRun? right) -> bool
+static Prism.Studio.Nodes.Execution.ChildRunOptions.operator !=(Prism.Studio.Nodes.Execution.ChildRunOptions? left, Prism.Studio.Nodes.Execution.ChildRunOptions? right) -> bool
+static Prism.Studio.Nodes.Execution.ChildRunOptions.operator ==(Prism.Studio.Nodes.Execution.ChildRunOptions? left, Prism.Studio.Nodes.Execution.ChildRunOptions? right) -> bool
+static Prism.Studio.Nodes.Execution.ChildRunResult.operator !=(Prism.Studio.Nodes.Execution.ChildRunResult? left, Prism.Studio.Nodes.Execution.ChildRunResult? right) -> bool
+static Prism.Studio.Nodes.Execution.ChildRunResult.operator ==(Prism.Studio.Nodes.Execution.ChildRunResult? left, Prism.Studio.Nodes.Execution.ChildRunResult? right) -> bool
+static Prism.Studio.Nodes.Execution.CodeAnswer.operator !=(Prism.Studio.Nodes.Execution.CodeAnswer? left, Prism.Studio.Nodes.Execution.CodeAnswer? right) -> bool
+static Prism.Studio.Nodes.Execution.CodeAnswer.operator ==(Prism.Studio.Nodes.Execution.CodeAnswer? left, Prism.Studio.Nodes.Execution.CodeAnswer? right) -> bool
+static Prism.Studio.Nodes.Execution.CodeCall.operator !=(Prism.Studio.Nodes.Execution.CodeCall? left, Prism.Studio.Nodes.Execution.CodeCall? right) -> bool
+static Prism.Studio.Nodes.Execution.CodeCall.operator ==(Prism.Studio.Nodes.Execution.CodeCall? left, Prism.Studio.Nodes.Execution.CodeCall? right) -> bool
+static Prism.Studio.Nodes.Execution.CompiledWorkflow.Start.get -> Prism.Studio.Nodes.Execution.NodeActivation!
+static Prism.Studio.Nodes.Execution.CompiledWorkflow.operator !=(Prism.Studio.Nodes.Execution.CompiledWorkflow? left, Prism.Studio.Nodes.Execution.CompiledWorkflow? right) -> bool
+static Prism.Studio.Nodes.Execution.CompiledWorkflow.operator ==(Prism.Studio.Nodes.Execution.CompiledWorkflow? left, Prism.Studio.Nodes.Execution.CompiledWorkflow? right) -> bool
+static Prism.Studio.Nodes.Execution.ContainerBinding.operator !=(Prism.Studio.Nodes.Execution.ContainerBinding? left, Prism.Studio.Nodes.Execution.ContainerBinding? right) -> bool
+static Prism.Studio.Nodes.Execution.ContainerBinding.operator ==(Prism.Studio.Nodes.Execution.ContainerBinding? left, Prism.Studio.Nodes.Execution.ContainerBinding? right) -> bool
+static Prism.Studio.Nodes.Execution.EnvironmentVariables.Empty.get -> Prism.Studio.Nodes.Execution.EnvironmentVariables!
+static Prism.Studio.Nodes.Execution.ErrorPolicy.Check(System.Text.Json.JsonElement policy) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Nodes.Execution.ErrorPolicy.FromConfig(System.Text.Json.JsonElement config) -> Prism.Studio.Nodes.Execution.ErrorPolicy!
+static Prism.Studio.Nodes.Execution.ErrorPolicy.MaximumDelay.get -> System.TimeSpan
+static Prism.Studio.Nodes.Execution.ErrorPolicy.None.get -> Prism.Studio.Nodes.Execution.ErrorPolicy!
+static Prism.Studio.Nodes.Execution.ErrorPolicy.WithoutPolicy(System.Text.Json.JsonElement config) -> System.Text.Json.JsonElement
+static Prism.Studio.Nodes.Execution.ErrorPolicy.operator !=(Prism.Studio.Nodes.Execution.ErrorPolicy? left, Prism.Studio.Nodes.Execution.ErrorPolicy? right) -> bool
+static Prism.Studio.Nodes.Execution.ErrorPolicy.operator ==(Prism.Studio.Nodes.Execution.ErrorPolicy? left, Prism.Studio.Nodes.Execution.ErrorPolicy? right) -> bool
+static Prism.Studio.Nodes.Execution.ErrorPolicyOutcome.operator !=(Prism.Studio.Nodes.Execution.ErrorPolicyOutcome? left, Prism.Studio.Nodes.Execution.ErrorPolicyOutcome? right) -> bool
+static Prism.Studio.Nodes.Execution.ErrorPolicyOutcome.operator ==(Prism.Studio.Nodes.Execution.ErrorPolicyOutcome? left, Prism.Studio.Nodes.Execution.ErrorPolicyOutcome? right) -> bool
+static Prism.Studio.Nodes.Execution.FlowLimits.ChildDepth(Prism.Studio.Nodes.Execution.RunActivationContext? run, Prism.Studio.Nodes.Execution.RunLimits! limits, string! nodeId) -> int
+static Prism.Studio.Nodes.Execution.FlowLimits.Of(Prism.Studio.Canvas.LimitSettings? plan, Prism.Studio.Nodes.Execution.RunLimits? deployment = null) -> Prism.Studio.Nodes.Execution.RunLimits!
+static Prism.Studio.Nodes.Execution.FlowParent.operator !=(Prism.Studio.Nodes.Execution.FlowParent? left, Prism.Studio.Nodes.Execution.FlowParent? right) -> bool
+static Prism.Studio.Nodes.Execution.FlowParent.operator ==(Prism.Studio.Nodes.Execution.FlowParent? left, Prism.Studio.Nodes.Execution.FlowParent? right) -> bool
+static Prism.Studio.Nodes.Execution.FlowPlanDocuments.ToDocument(Prism.Studio.Plans.FlowPlan! plan) -> Prism.Studio.Canvas.CanvasDocument!
+static Prism.Studio.Nodes.Execution.FlowResultExecutor.Of(string! nodeId, System.Text.Json.JsonElement? outputs) -> System.Text.Json.JsonElement
+static Prism.Studio.Nodes.Execution.FlowRules.EventHolds(System.Text.Json.JsonElement written, System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>! kept, System.Text.Json.JsonElement payload) -> bool
+static Prism.Studio.Nodes.Execution.FlowRules.HoldsAsync(System.Text.Json.JsonElement written, Prism.Studio.Nodes.Execution.ReferenceResolver! references, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+static Prism.Studio.Nodes.Execution.FlowRules.ResolveBesidesEventAsync(System.Text.Json.JsonElement written, Prism.Studio.Nodes.Execution.ReferenceResolver! references, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>!>
+static Prism.Studio.Nodes.Execution.FlowWiring.Entries(Prism.Studio.Canvas.CanvasGraph! graph) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Nodes.Execution.FlowWiring.ExecutorId(Prism.Studio.Canvas.CanvasNode! node) -> string!
+static Prism.Studio.Nodes.Execution.FlowWiring.RequestKinds(Prism.Studio.Nodes.NodeDescriptor! descriptor) -> System.Collections.Generic.IReadOnlySet<string!>!
+static Prism.Studio.Nodes.Execution.HistoryMessage.operator !=(Prism.Studio.Nodes.Execution.HistoryMessage? left, Prism.Studio.Nodes.Execution.HistoryMessage? right) -> bool
+static Prism.Studio.Nodes.Execution.HistoryMessage.operator ==(Prism.Studio.Nodes.Execution.HistoryMessage? left, Prism.Studio.Nodes.Execution.HistoryMessage? right) -> bool
+static Prism.Studio.Nodes.Execution.HttpAnswer.operator !=(Prism.Studio.Nodes.Execution.HttpAnswer? left, Prism.Studio.Nodes.Execution.HttpAnswer? right) -> bool
+static Prism.Studio.Nodes.Execution.HttpAnswer.operator ==(Prism.Studio.Nodes.Execution.HttpAnswer? left, Prism.Studio.Nodes.Execution.HttpAnswer? right) -> bool
+static Prism.Studio.Nodes.Execution.HttpCall.operator !=(Prism.Studio.Nodes.Execution.HttpCall? left, Prism.Studio.Nodes.Execution.HttpCall? right) -> bool
+static Prism.Studio.Nodes.Execution.HttpCall.operator ==(Prism.Studio.Nodes.Execution.HttpCall? left, Prism.Studio.Nodes.Execution.HttpCall? right) -> bool
+static Prism.Studio.Nodes.Execution.IdempotencyKeys.For(Prism.Studio.RunId? run, string! nodeId, int step, int callIndex) -> string!
+static Prism.Studio.Nodes.Execution.ItemBodies.Of(Prism.Studio.Nodes.Execution.RunActivationContext! run, string! containerId) -> Prism.Studio.Artefacts.ArtefactRef!
+static Prism.Studio.Nodes.Execution.ItemBodies.Parse(string! versionHash) -> (string! DefinitionHash, string? Container)
+static Prism.Studio.Nodes.Execution.ItemBodies.VersionOf(string! definitionHash, string! containerId) -> string!
+static Prism.Studio.Nodes.Execution.ItemBodyInput.From(System.Text.Json.JsonElement json) -> Prism.Studio.Nodes.Execution.ItemBodyInput!
+static Prism.Studio.Nodes.Execution.ItemBodyInput.operator !=(Prism.Studio.Nodes.Execution.ItemBodyInput? left, Prism.Studio.Nodes.Execution.ItemBodyInput? right) -> bool
+static Prism.Studio.Nodes.Execution.ItemBodyInput.operator ==(Prism.Studio.Nodes.Execution.ItemBodyInput? left, Prism.Studio.Nodes.Execution.ItemBodyInput? right) -> bool
+static Prism.Studio.Nodes.Execution.ItemOutputExecutor.Outputs(System.Text.Json.JsonElement config) -> System.Collections.Generic.IReadOnlyList<(string! Name, System.Text.Json.JsonElement Value)>!
+static Prism.Studio.Nodes.Execution.ModelAnswer.operator !=(Prism.Studio.Nodes.Execution.ModelAnswer? left, Prism.Studio.Nodes.Execution.ModelAnswer? right) -> bool
+static Prism.Studio.Nodes.Execution.ModelAnswer.operator ==(Prism.Studio.Nodes.Execution.ModelAnswer? left, Prism.Studio.Nodes.Execution.ModelAnswer? right) -> bool
+static Prism.Studio.Nodes.Execution.ModelPrompt.operator !=(Prism.Studio.Nodes.Execution.ModelPrompt? left, Prism.Studio.Nodes.Execution.ModelPrompt? right) -> bool
+static Prism.Studio.Nodes.Execution.ModelPrompt.operator ==(Prism.Studio.Nodes.Execution.ModelPrompt? left, Prism.Studio.Nodes.Execution.ModelPrompt? right) -> bool
+static Prism.Studio.Nodes.Execution.NodeActivation.operator !=(Prism.Studio.Nodes.Execution.NodeActivation? left, Prism.Studio.Nodes.Execution.NodeActivation? right) -> bool
+static Prism.Studio.Nodes.Execution.NodeActivation.operator ==(Prism.Studio.Nodes.Execution.NodeActivation? left, Prism.Studio.Nodes.Execution.NodeActivation? right) -> bool
+static Prism.Studio.Nodes.Execution.NodeAttachments.Of(string! typeId) -> Prism.Studio.Nodes.Execution.NodeAttachment
+static Prism.Studio.Nodes.Execution.NodeCall.operator !=(Prism.Studio.Nodes.Execution.NodeCall? left, Prism.Studio.Nodes.Execution.NodeCall? right) -> bool
+static Prism.Studio.Nodes.Execution.NodeCall.operator ==(Prism.Studio.Nodes.Execution.NodeCall? left, Prism.Studio.Nodes.Execution.NodeCall? right) -> bool
+static Prism.Studio.Nodes.Execution.NodeCodes.Integer(System.Text.Json.JsonElement config, string! property, int fallback) -> int
+static Prism.Studio.Nodes.Execution.NodeDefinition.operator !=(Prism.Studio.Nodes.Execution.NodeDefinition? left, Prism.Studio.Nodes.Execution.NodeDefinition? right) -> bool
+static Prism.Studio.Nodes.Execution.NodeDefinition.operator ==(Prism.Studio.Nodes.Execution.NodeDefinition? left, Prism.Studio.Nodes.Execution.NodeDefinition? right) -> bool
+static Prism.Studio.Nodes.Execution.NodeEffects.BeginAsync(Prism.Studio.Nodes.Execution.NodeExecution! execution, string! nodeId, int callIndex, bool repeatable, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+static Prism.Studio.Nodes.Execution.NodeEffects.CallOf(Prism.Studio.Nodes.Execution.NodeExecution! execution, string! nodeId, Prism.Studio.WorkspaceId workspace, int callIndex = 0) -> Prism.Studio.Nodes.Execution.NodeCall!
+static Prism.Studio.Nodes.Execution.NodeEffects.DryRunResult(Prism.Studio.Nodes.Execution.NodeExecution! execution) -> Prism.Studio.Nodes.Execution.NodeResult!
+static Prism.Studio.Nodes.Execution.NodeEffects.IsDryRunAsync(Prism.Studio.Nodes.Execution.NodeExecution! execution, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+static Prism.Studio.Nodes.Execution.NodeExecutor.CodeOf(System.Exception! exception) -> string!
+static Prism.Studio.Nodes.Execution.NodeRequestPorts.operator !=(Prism.Studio.Nodes.Execution.NodeRequestPorts? left, Prism.Studio.Nodes.Execution.NodeRequestPorts? right) -> bool
+static Prism.Studio.Nodes.Execution.NodeRequestPorts.operator ==(Prism.Studio.Nodes.Execution.NodeRequestPorts? left, Prism.Studio.Nodes.Execution.NodeRequestPorts? right) -> bool
+static Prism.Studio.Nodes.Execution.NodeResult.Default.get -> Prism.Studio.Nodes.Execution.NodeResult!
+static Prism.Studio.Nodes.Execution.NodeResult.Waiting.get -> Prism.Studio.Nodes.Execution.NodeResult!
+static Prism.Studio.Nodes.Execution.NodeResult.WithOutputs(object! outputs) -> Prism.Studio.Nodes.Execution.NodeResult!
+static Prism.Studio.Nodes.Execution.NodeResult.operator !=(Prism.Studio.Nodes.Execution.NodeResult? left, Prism.Studio.Nodes.Execution.NodeResult? right) -> bool
+static Prism.Studio.Nodes.Execution.NodeResult.operator ==(Prism.Studio.Nodes.Execution.NodeResult? left, Prism.Studio.Nodes.Execution.NodeResult? right) -> bool
+static Prism.Studio.Nodes.Execution.NodeSummaries.Of(System.Text.Json.JsonElement value) -> string!
+static Prism.Studio.Nodes.Execution.NodeUsage.operator !=(Prism.Studio.Nodes.Execution.NodeUsage? left, Prism.Studio.Nodes.Execution.NodeUsage? right) -> bool
+static Prism.Studio.Nodes.Execution.NodeUsage.operator ==(Prism.Studio.Nodes.Execution.NodeUsage? left, Prism.Studio.Nodes.Execution.NodeUsage? right) -> bool
+static Prism.Studio.Nodes.Execution.NodeWaits.ChildKey(Prism.Studio.RunId run, string! nodeId, int step, int? index = null) -> string!
+static Prism.Studio.Nodes.Execution.NodeWaits.Data(System.Text.Json.JsonElement question) -> System.Text.Json.JsonElement
+static Prism.Studio.Nodes.Execution.NodeWaits.KindOf(System.Text.Json.JsonElement question) -> string?
+static Prism.Studio.Nodes.Execution.NodeWaits.NodeOf(System.Text.Json.JsonElement question) -> string?
+static Prism.Studio.Nodes.Execution.NodeWaits.Text(System.Text.Json.JsonElement data, string! property) -> string?
+static Prism.Studio.Nodes.Execution.NodeWaits.Texts(System.Text.Json.JsonElement data, string! property) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Nodes.Execution.NodeWaits.Time(System.Text.Json.JsonElement data, string! property) -> System.DateTimeOffset?
+static Prism.Studio.Nodes.Execution.PlainAttacher.Instance.get -> Prism.Studio.Nodes.Execution.PlainAttacher!
+static Prism.Studio.Nodes.Execution.RunActivationContext.operator !=(Prism.Studio.Nodes.Execution.RunActivationContext? left, Prism.Studio.Nodes.Execution.RunActivationContext? right) -> bool
+static Prism.Studio.Nodes.Execution.RunActivationContext.operator ==(Prism.Studio.Nodes.Execution.RunActivationContext? left, Prism.Studio.Nodes.Execution.RunActivationContext? right) -> bool
+static Prism.Studio.Nodes.Execution.RunLimits.operator !=(Prism.Studio.Nodes.Execution.RunLimits? left, Prism.Studio.Nodes.Execution.RunLimits? right) -> bool
+static Prism.Studio.Nodes.Execution.RunLimits.operator ==(Prism.Studio.Nodes.Execution.RunLimits? left, Prism.Studio.Nodes.Execution.RunLimits? right) -> bool
+static Prism.Studio.Nodes.Execution.VariableScopes.ItemOf(string! nodeId) -> string!
+static Prism.Studio.Nodes.Execution.VariableScopes.LoopOf(string! nodeId) -> string!
+static Prism.Studio.Nodes.Execution.VariableScopes.Roots.get -> System.Collections.Generic.IReadOnlySet<string!>!
+static Prism.Studio.Nodes.Execution.VariableScopes.SystemVariables.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+static Prism.Studio.Nodes.Execution.VariableStore.DefaultOf(string? type) -> System.Text.Json.JsonElement
+static Prism.Studio.Nodes.NodePlugins.AddContainer<T>(this Prism.Studio.Extensions.StudioPluginBuilder! builder) -> Prism.Studio.Extensions.StudioPluginBuilder!
+static Prism.Studio.Nodes.NodePlugins.AddNode<T>(this Prism.Studio.Extensions.StudioPluginBuilder! builder) -> Prism.Studio.Extensions.StudioPluginBuilder!
+static Prism.Studio.Nodes.NodesServiceCollectionExtensions.AddStudioNodes(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Prism.Studio.Nodes.Types.AwaitResponseNodeFactory.Faults(System.Text.Json.JsonElement question, System.Text.Json.JsonElement answer) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Nodes.Types.CategorizeNodeFactory.Categories(System.Text.Json.JsonElement inputs) -> System.Collections.Generic.IReadOnlyList<(string! Name, string? Description, System.Collections.Generic.IReadOnlyList<string!>! Examples)>!
+static Prism.Studio.Nodes.Types.CategorizeNodeFactory.Instructions(string? instructions, System.Collections.Generic.IReadOnlyList<(string! Name, string? Description, System.Collections.Generic.IReadOnlyList<string!>! Examples)>! categories) -> string!
+static Prism.Studio.Nodes.Types.DataConditions.Compare(System.Text.Json.JsonElement left, System.Text.Json.JsonElement right) -> int
+static Prism.Studio.Nodes.Types.DataConditions.Field(System.Text.Json.JsonElement item, string! path) -> System.Text.Json.JsonElement
+static Prism.Studio.Nodes.Types.DataConditions.Matches(System.Text.Json.JsonElement item, System.Text.Json.JsonElement condition) -> bool
+static Prism.Studio.Nodes.Types.DataConditions.Matches(System.Text.Json.JsonElement item, System.Text.Json.JsonElement conditions, string? logic) -> bool
+static Prism.Studio.Nodes.Types.DataConditions.Operators.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Nodes.Types.DataConditions.TextOf(System.Text.Json.JsonElement value) -> string!
+static Prism.Studio.Nodes.Types.DataOperationsNodeFactory.Apply(string! operation, System.Text.Json.JsonElement input, System.Text.Json.JsonElement settings) -> System.Text.Json.JsonElement
+static Prism.Studio.Nodes.Types.DataOperationsNodeFactory.RoundRobin(System.Text.Json.JsonElement over, System.Text.Json.JsonElement turn) -> string?
+static Prism.Studio.Nodes.Types.DocumentWriters.Formats.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Nodes.Types.DocumentWriters.Rows(System.Text.Json.JsonElement value) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>?
+static Prism.Studio.Nodes.Types.DocumentWriters.Write(string! format, string! fileName, string! content, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>? rows = null) -> Prism.Studio.Nodes.Types.GeneratedDocument!
+static Prism.Studio.Nodes.Types.FlowNodeFactory.Text(System.Text.Json.JsonElement value, string! property) -> string?
+static Prism.Studio.Nodes.Types.GeneratedDocument.operator !=(Prism.Studio.Nodes.Types.GeneratedDocument? left, Prism.Studio.Nodes.Types.GeneratedDocument? right) -> bool
+static Prism.Studio.Nodes.Types.GeneratedDocument.operator ==(Prism.Studio.Nodes.Types.GeneratedDocument? left, Prism.Studio.Nodes.Types.GeneratedDocument? right) -> bool
+static Prism.Studio.Nodes.Types.HttpRequestNodeFactory.Body(Prism.Studio.Nodes.Execution.HttpAnswer! answer, string? responseType) -> System.Text.Json.JsonElement
+static Prism.Studio.Nodes.Types.IterationNodeFactory.BodySettings.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+static Prism.Studio.Nodes.Types.IterationNodeFactory.Collect(System.Collections.Generic.IReadOnlyList<string!>! names, System.Collections.Generic.IReadOnlyList<Prism.Studio.Nodes.Execution.ChildRunResult!>! results) -> System.Text.Json.JsonElement
+static Prism.Studio.Nodes.Types.ListOperationsNodeFactory.Apply(string! operation, System.Text.Json.JsonElement items, System.Text.Json.JsonElement settings) -> System.Collections.Generic.IReadOnlyList<System.Text.Json.JsonElement>!
+static Prism.Studio.Nodes.Types.LoopNodeFactory.BodySettings.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+static Prism.Studio.Nodes.Types.LoopNodeFactory.Variables(System.Text.Json.JsonElement config) -> System.Collections.Generic.IReadOnlyList<(string! Name, string? Type, System.Text.Json.JsonElement? Value)>!
+static Prism.Studio.Nodes.Types.MessageNodeFactory.Pieces(string! text) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Nodes.Types.ModelNodeFactory.OutputSchema(System.Text.Json.JsonElement inputs) -> System.Text.Json.JsonElement?
+static Prism.Studio.Nodes.Types.ParallelNodeFactory.BodySettings.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+static Prism.Studio.Nodes.Types.TextNodeFactory.Split(string! text, System.Collections.Generic.IReadOnlyList<string!>! delimiters, bool removeEmpty) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Nodes.Types.VariableAggregatorNodeFactory.First(System.Text.Json.JsonElement sources) -> System.Text.Json.JsonElement
+static Prism.Studio.Nodes.Types.VariableAssignerNodeFactory.Apply(string! operation, System.Text.Json.JsonElement current, System.Text.Json.JsonElement? value, string? type) -> (System.Text.Json.JsonElement? Value, string? Problem)
+static Prism.Studio.Nodes.Types.VariableAssignerNodeFactory.Target(string! variable) -> (string! Scope, string! Name)?
+virtual Prism.Studio.Nodes.Execution.NodeExecutor.ResumeAsync(Prism.Studio.Nodes.Execution.NodeExecution! execution, System.Text.Json.JsonElement reply, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Prism.Studio.Nodes.Execution.NodeResult!>
+virtual Prism.Studio.Nodes.Execution.NodeExecutor.YieldedTypes.get -> System.Collections.Generic.IEnumerable<System.Type!>!

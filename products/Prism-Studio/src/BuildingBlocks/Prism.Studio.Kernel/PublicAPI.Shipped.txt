@@ -1,0 +1,304 @@
+#nullable enable
+Prism.Studio.Kernel.ContentHash
+Prism.Studio.Kernel.ContentHash.Bytes.get -> System.ReadOnlySpan<byte>
+Prism.Studio.Kernel.ContentHash.ContentHash() -> void
+Prism.Studio.Kernel.ContentHash.Equals(Prism.Studio.Kernel.ContentHash other) -> bool
+Prism.Studio.Kernel.ContentHash.IsEmpty.get -> bool
+Prism.Studio.Kernel.ContentHash.ToHex() -> string!
+Prism.Studio.Kernel.ContentHash.ToShortString(int length = 26) -> string!
+Prism.Studio.Kernel.Domain.AggregateRoot<TId>
+Prism.Studio.Kernel.Domain.AggregateRoot<TId>.AddDomainEvent(Prism.Studio.Kernel.Domain.IDomainEvent! domainEvent) -> void
+Prism.Studio.Kernel.Domain.AggregateRoot<TId>.AggregateRoot(TId id) -> void
+Prism.Studio.Kernel.Domain.AggregateRoot<TId>.DomainEvents.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Kernel.Domain.IDomainEvent!>!
+Prism.Studio.Kernel.Domain.AggregateRoot<TId>.TakeDomainEvents() -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Kernel.Domain.IDomainEvent!>!
+Prism.Studio.Kernel.Domain.Entity<TId>
+Prism.Studio.Kernel.Domain.Entity<TId>.Entity(TId id) -> void
+Prism.Studio.Kernel.Domain.Entity<TId>.Equals(Prism.Studio.Kernel.Domain.Entity<TId>? other) -> bool
+Prism.Studio.Kernel.Domain.Entity<TId>.Id.get -> TId
+Prism.Studio.Kernel.Domain.IDomainEvent
+Prism.Studio.Kernel.Domain.IDomainEvent.OccurredAt.get -> System.DateTimeOffset
+Prism.Studio.Kernel.Domain.IHasDomainEvents
+Prism.Studio.Kernel.Domain.IHasDomainEvents.DomainEvents.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Kernel.Domain.IDomainEvent!>!
+Prism.Studio.Kernel.Domain.IHasDomainEvents.TakeDomainEvents() -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Kernel.Domain.IDomainEvent!>!
+Prism.Studio.Kernel.Error
+Prism.Studio.Kernel.Error.Code.get -> string!
+Prism.Studio.Kernel.Error.Error(Prism.Studio.Kernel.Error! original) -> void
+Prism.Studio.Kernel.Error.Error(string! code, Prism.Studio.Kernel.ErrorKind kind, string! message, System.Collections.Generic.IReadOnlyDictionary<string!, object?>? metadata = null) -> void
+Prism.Studio.Kernel.Error.Kind.get -> Prism.Studio.Kernel.ErrorKind
+Prism.Studio.Kernel.Error.Message.get -> string!
+Prism.Studio.Kernel.Error.Metadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+Prism.Studio.Kernel.Error.WithMetadata(string! key, object? value) -> Prism.Studio.Kernel.Error!
+Prism.Studio.Kernel.ErrorKind
+Prism.Studio.Kernel.ErrorKind.Conflict = 5 -> Prism.Studio.Kernel.ErrorKind
+Prism.Studio.Kernel.ErrorKind.DependencyFailed = 11 -> Prism.Studio.Kernel.ErrorKind
+Prism.Studio.Kernel.ErrorKind.Forbidden = 3 -> Prism.Studio.Kernel.ErrorKind
+Prism.Studio.Kernel.ErrorKind.NotFound = 4 -> Prism.Studio.Kernel.ErrorKind
+Prism.Studio.Kernel.ErrorKind.NotImplemented = 10 -> Prism.Studio.Kernel.ErrorKind
+Prism.Studio.Kernel.ErrorKind.PayloadTooLarge = 7 -> Prism.Studio.Kernel.ErrorKind
+Prism.Studio.Kernel.ErrorKind.PreconditionFailed = 6 -> Prism.Studio.Kernel.ErrorKind
+Prism.Studio.Kernel.ErrorKind.RateLimited = 9 -> Prism.Studio.Kernel.ErrorKind
+Prism.Studio.Kernel.ErrorKind.Unauthenticated = 2 -> Prism.Studio.Kernel.ErrorKind
+Prism.Studio.Kernel.ErrorKind.Unexpected = 0 -> Prism.Studio.Kernel.ErrorKind
+Prism.Studio.Kernel.ErrorKind.Unprocessable = 8 -> Prism.Studio.Kernel.ErrorKind
+Prism.Studio.Kernel.ErrorKind.Validation = 1 -> Prism.Studio.Kernel.ErrorKind
+Prism.Studio.Kernel.FileNames
+Prism.Studio.Kernel.Guard
+Prism.Studio.Kernel.IClock
+Prism.Studio.Kernel.IClock.UtcNow.get -> System.DateTimeOffset
+Prism.Studio.Kernel.Ids.AgentId
+Prism.Studio.Kernel.Ids.AgentId.AgentId() -> void
+Prism.Studio.Kernel.Ids.AgentId.AgentId(System.Guid Value) -> void
+Prism.Studio.Kernel.Ids.AgentId.Deconstruct(out System.Guid Value) -> void
+Prism.Studio.Kernel.Ids.AgentId.Equals(Prism.Studio.Kernel.Ids.AgentId other) -> bool
+Prism.Studio.Kernel.Ids.AgentId.IsEmpty.get -> bool
+Prism.Studio.Kernel.Ids.AgentId.Value.get -> System.Guid
+Prism.Studio.Kernel.Ids.AgentId.Value.init -> void
+Prism.Studio.Kernel.Ids.AssistantId
+Prism.Studio.Kernel.Ids.AssistantId.AssistantId() -> void
+Prism.Studio.Kernel.Ids.AssistantId.AssistantId(System.Guid Value) -> void
+Prism.Studio.Kernel.Ids.AssistantId.Deconstruct(out System.Guid Value) -> void
+Prism.Studio.Kernel.Ids.AssistantId.Equals(Prism.Studio.Kernel.Ids.AssistantId other) -> bool
+Prism.Studio.Kernel.Ids.AssistantId.IsEmpty.get -> bool
+Prism.Studio.Kernel.Ids.AssistantId.Value.get -> System.Guid
+Prism.Studio.Kernel.Ids.AssistantId.Value.init -> void
+Prism.Studio.Kernel.Ids.ConversationId
+Prism.Studio.Kernel.Ids.ConversationId.ConversationId() -> void
+Prism.Studio.Kernel.Ids.ConversationId.ConversationId(System.Guid Value) -> void
+Prism.Studio.Kernel.Ids.ConversationId.Deconstruct(out System.Guid Value) -> void
+Prism.Studio.Kernel.Ids.ConversationId.Equals(Prism.Studio.Kernel.Ids.ConversationId other) -> bool
+Prism.Studio.Kernel.Ids.ConversationId.IsEmpty.get -> bool
+Prism.Studio.Kernel.Ids.ConversationId.Value.get -> System.Guid
+Prism.Studio.Kernel.Ids.ConversationId.Value.init -> void
+Prism.Studio.Kernel.Ids.IStronglyTypedId<TSelf>
+Prism.Studio.Kernel.Ids.IStronglyTypedId<TSelf>.FromGuid(System.Guid value) -> TSelf
+Prism.Studio.Kernel.Ids.IStronglyTypedId<TSelf>.Prefix.get -> string!
+Prism.Studio.Kernel.Ids.IStronglyTypedId<TSelf>.Value.get -> System.Guid
+Prism.Studio.Kernel.Ids.IdFactory
+Prism.Studio.Kernel.Ids.IdFactory.IdFactory(System.TimeProvider! timeProvider) -> void
+Prism.Studio.Kernel.Ids.IdFactory.NewGuid() -> System.Guid
+Prism.Studio.Kernel.Ids.StronglyTypedId
+Prism.Studio.Kernel.Ids.StronglyTypedIdJsonConverter<TId>
+Prism.Studio.Kernel.Ids.StronglyTypedIdJsonConverter<TId>.StronglyTypedIdJsonConverter() -> void
+Prism.Studio.Kernel.Ids.UserId
+Prism.Studio.Kernel.Ids.UserId.Deconstruct(out System.Guid Value) -> void
+Prism.Studio.Kernel.Ids.UserId.Equals(Prism.Studio.Kernel.Ids.UserId other) -> bool
+Prism.Studio.Kernel.Ids.UserId.IsEmpty.get -> bool
+Prism.Studio.Kernel.Ids.UserId.UserId() -> void
+Prism.Studio.Kernel.Ids.UserId.UserId(System.Guid Value) -> void
+Prism.Studio.Kernel.Ids.UserId.Value.get -> System.Guid
+Prism.Studio.Kernel.Ids.UserId.Value.init -> void
+Prism.Studio.Kernel.Paging.Cursor
+Prism.Studio.Kernel.Paging.Page<T>
+Prism.Studio.Kernel.Paging.Page<T>.<Clone>$() -> Prism.Studio.Kernel.Paging.Page<T>!
+Prism.Studio.Kernel.Paging.Page<T>.Deconstruct(out System.Collections.Generic.IReadOnlyList<T>! Items, out string? NextCursor, out long? Total) -> void
+Prism.Studio.Kernel.Paging.Page<T>.Equals(Prism.Studio.Kernel.Paging.Page<T>? other) -> bool
+Prism.Studio.Kernel.Paging.Page<T>.HasMore.get -> bool
+Prism.Studio.Kernel.Paging.Page<T>.Items.get -> System.Collections.Generic.IReadOnlyList<T>!
+Prism.Studio.Kernel.Paging.Page<T>.Items.init -> void
+Prism.Studio.Kernel.Paging.Page<T>.Map<TOut>(System.Func<T, TOut>! map) -> Prism.Studio.Kernel.Paging.Page<TOut>!
+Prism.Studio.Kernel.Paging.Page<T>.NextCursor.get -> string?
+Prism.Studio.Kernel.Paging.Page<T>.NextCursor.init -> void
+Prism.Studio.Kernel.Paging.Page<T>.Page(System.Collections.Generic.IReadOnlyList<T>! Items, string? NextCursor = null, long? Total = null) -> void
+Prism.Studio.Kernel.Paging.Page<T>.Total.get -> long?
+Prism.Studio.Kernel.Paging.Page<T>.Total.init -> void
+Prism.Studio.Kernel.Paging.PageRequest
+Prism.Studio.Kernel.Paging.PageRequest.Cursor.get -> string?
+Prism.Studio.Kernel.Paging.PageRequest.Equals(Prism.Studio.Kernel.Paging.PageRequest other) -> bool
+Prism.Studio.Kernel.Paging.PageRequest.Limit.get -> int
+Prism.Studio.Kernel.Paging.PageRequest.PageRequest() -> void
+Prism.Studio.Kernel.Result
+Prism.Studio.Kernel.Result.Equals(Prism.Studio.Kernel.Result other) -> bool
+Prism.Studio.Kernel.Result.Error.get -> Prism.Studio.Kernel.Error!
+Prism.Studio.Kernel.Result.IsFailure.get -> bool
+Prism.Studio.Kernel.Result.IsSuccess.get -> bool
+Prism.Studio.Kernel.Result.Match<TOut>(System.Func<TOut>! onSuccess, System.Func<Prism.Studio.Kernel.Error!, TOut>! onFailure) -> TOut
+Prism.Studio.Kernel.Result.Result() -> void
+Prism.Studio.Kernel.Result<T>
+Prism.Studio.Kernel.Result<T>.Bind<TOut>(System.Func<T, Prism.Studio.Kernel.Result<TOut>>! bind) -> Prism.Studio.Kernel.Result<TOut>
+Prism.Studio.Kernel.Result<T>.BindAsync<TOut>(System.Func<T, System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<TOut>>!>! bind) -> System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<TOut>>!
+Prism.Studio.Kernel.Result<T>.Ensure(System.Func<T, bool>! predicate, Prism.Studio.Kernel.Error! error) -> Prism.Studio.Kernel.Result<T>
+Prism.Studio.Kernel.Result<T>.Ensure(System.Func<T, bool>! predicate, System.Func<T, Prism.Studio.Kernel.Error!>! error) -> Prism.Studio.Kernel.Result<T>
+Prism.Studio.Kernel.Result<T>.Equals(Prism.Studio.Kernel.Result<T> other) -> bool
+Prism.Studio.Kernel.Result<T>.Error.get -> Prism.Studio.Kernel.Error!
+Prism.Studio.Kernel.Result<T>.IsFailure.get -> bool
+Prism.Studio.Kernel.Result<T>.IsSuccess.get -> bool
+Prism.Studio.Kernel.Result<T>.Map<TOut>(System.Func<T, TOut>! map) -> Prism.Studio.Kernel.Result<TOut>
+Prism.Studio.Kernel.Result<T>.MapAsync<TOut>(System.Func<T, System.Threading.Tasks.Task<TOut>!>! map) -> System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<TOut>>!
+Prism.Studio.Kernel.Result<T>.Match<TOut>(System.Func<T, TOut>! onSuccess, System.Func<Prism.Studio.Kernel.Error!, TOut>! onFailure) -> TOut
+Prism.Studio.Kernel.Result<T>.Result() -> void
+Prism.Studio.Kernel.Result<T>.ToResult() -> Prism.Studio.Kernel.Result
+Prism.Studio.Kernel.Result<T>.Value.get -> T
+Prism.Studio.Kernel.ResultExtensions
+Prism.Studio.Kernel.SharingScope
+Prism.Studio.Kernel.SharingScope.Private = 0 -> Prism.Studio.Kernel.SharingScope
+Prism.Studio.Kernel.SharingScope.Workspace = 1 -> Prism.Studio.Kernel.SharingScope
+Prism.Studio.Kernel.SharingScopes
+Prism.Studio.Kernel.SystemClock
+Prism.Studio.Kernel.SystemClock.SystemClock(System.TimeProvider! timeProvider) -> void
+Prism.Studio.Kernel.SystemClock.UtcNow.get -> System.DateTimeOffset
+Prism.Studio.Kernel.ValidationError
+Prism.Studio.Kernel.ValidationError.Equals(Prism.Studio.Kernel.ValidationError? other) -> bool
+Prism.Studio.Kernel.ValidationError.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
+Prism.Studio.Kernel.ValidationError.ValidationError(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, string!>>! failures, string! code = "validation.failed", string! message = "One or more values are not valid.") -> void
+Prism.Studio.Kernel.ValidationError.ValidationError(string! field, string! message) -> void
+Prism.Studio.Kernel.WorkspaceRole
+Prism.Studio.Kernel.WorkspaceRole.Admin = 2 -> Prism.Studio.Kernel.WorkspaceRole
+Prism.Studio.Kernel.WorkspaceRole.Builder = 1 -> Prism.Studio.Kernel.WorkspaceRole
+Prism.Studio.Kernel.WorkspaceRole.Owner = 3 -> Prism.Studio.Kernel.WorkspaceRole
+Prism.Studio.Kernel.WorkspaceRole.Viewer = 0 -> Prism.Studio.Kernel.WorkspaceRole
+Prism.Studio.Kernel.WorkspaceRoles
+const Prism.Studio.Kernel.ContentHash.ByteLength = 32 -> int
+const Prism.Studio.Kernel.ContentHash.DefaultShortLength = 26 -> int
+const Prism.Studio.Kernel.ContentHash.MaximumShortLength = 52 -> int
+const Prism.Studio.Kernel.Paging.Cursor.CurrentVersion = 1 -> byte
+const Prism.Studio.Kernel.Paging.PageRequest.DefaultLimit = 30 -> int
+const Prism.Studio.Kernel.Paging.PageRequest.MaximumLimit = 200 -> int
+const Prism.Studio.Kernel.ValidationError.DefaultCode = "validation.failed" -> string!
+override Prism.Studio.Kernel.ContentHash.Equals(object? obj) -> bool
+override Prism.Studio.Kernel.ContentHash.GetHashCode() -> int
+override Prism.Studio.Kernel.ContentHash.ToString() -> string!
+override Prism.Studio.Kernel.Domain.Entity<TId>.Equals(object? obj) -> bool
+override Prism.Studio.Kernel.Domain.Entity<TId>.GetHashCode() -> int
+override Prism.Studio.Kernel.Error.Equals(object? obj) -> bool
+override Prism.Studio.Kernel.Error.GetHashCode() -> int
+override Prism.Studio.Kernel.Error.ToString() -> string!
+override Prism.Studio.Kernel.Ids.AgentId.GetHashCode() -> int
+override Prism.Studio.Kernel.Ids.AgentId.ToString() -> string!
+override Prism.Studio.Kernel.Ids.AssistantId.GetHashCode() -> int
+override Prism.Studio.Kernel.Ids.AssistantId.ToString() -> string!
+override Prism.Studio.Kernel.Ids.ConversationId.GetHashCode() -> int
+override Prism.Studio.Kernel.Ids.ConversationId.ToString() -> string!
+override Prism.Studio.Kernel.Ids.StronglyTypedIdJsonConverter<TId>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> TId
+override Prism.Studio.Kernel.Ids.StronglyTypedIdJsonConverter<TId>.ReadAsPropertyName(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> TId
+override Prism.Studio.Kernel.Ids.StronglyTypedIdJsonConverter<TId>.Write(System.Text.Json.Utf8JsonWriter! writer, TId value, System.Text.Json.JsonSerializerOptions! options) -> void
+override Prism.Studio.Kernel.Ids.StronglyTypedIdJsonConverter<TId>.WriteAsPropertyName(System.Text.Json.Utf8JsonWriter! writer, TId value, System.Text.Json.JsonSerializerOptions! options) -> void
+override Prism.Studio.Kernel.Ids.UserId.GetHashCode() -> int
+override Prism.Studio.Kernel.Ids.UserId.ToString() -> string!
+override Prism.Studio.Kernel.Paging.Page<T>.Equals(object? obj) -> bool
+override Prism.Studio.Kernel.Paging.Page<T>.GetHashCode() -> int
+override Prism.Studio.Kernel.Paging.Page<T>.ToString() -> string!
+override Prism.Studio.Kernel.Paging.PageRequest.GetHashCode() -> int
+override Prism.Studio.Kernel.Result.Equals(object? obj) -> bool
+override Prism.Studio.Kernel.Result.GetHashCode() -> int
+override Prism.Studio.Kernel.Result.ToString() -> string!
+override Prism.Studio.Kernel.Result<T>.Equals(object? obj) -> bool
+override Prism.Studio.Kernel.Result<T>.GetHashCode() -> int
+override Prism.Studio.Kernel.Result<T>.ToString() -> string!
+override Prism.Studio.Kernel.ValidationError.<Clone>$() -> Prism.Studio.Kernel.ValidationError!
+override Prism.Studio.Kernel.ValidationError.Equals(object? obj) -> bool
+override Prism.Studio.Kernel.ValidationError.GetHashCode() -> int
+override Prism.Studio.Kernel.ValidationError.ToString() -> string!
+override sealed Prism.Studio.Kernel.ValidationError.Equals(Prism.Studio.Kernel.Error? other) -> bool
+static Prism.Studio.Kernel.ContentHash.Combine(params System.ReadOnlySpan<Prism.Studio.Kernel.ContentHash> parts) -> Prism.Studio.Kernel.ContentHash
+static Prism.Studio.Kernel.ContentHash.FromBytes(System.ReadOnlySpan<byte> sha256) -> Prism.Studio.Kernel.ContentHash
+static Prism.Studio.Kernel.ContentHash.OfBytes(System.ReadOnlySpan<byte> data) -> Prism.Studio.Kernel.ContentHash
+static Prism.Studio.Kernel.ContentHash.OfStreamAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Studio.Kernel.ContentHash>!
+static Prism.Studio.Kernel.ContentHash.OfString(string! text) -> Prism.Studio.Kernel.ContentHash
+static Prism.Studio.Kernel.ContentHash.operator !=(Prism.Studio.Kernel.ContentHash left, Prism.Studio.Kernel.ContentHash right) -> bool
+static Prism.Studio.Kernel.ContentHash.operator ==(Prism.Studio.Kernel.ContentHash left, Prism.Studio.Kernel.ContentHash right) -> bool
+static Prism.Studio.Kernel.Domain.Entity<TId>.operator !=(Prism.Studio.Kernel.Domain.Entity<TId>? left, Prism.Studio.Kernel.Domain.Entity<TId>? right) -> bool
+static Prism.Studio.Kernel.Domain.Entity<TId>.operator ==(Prism.Studio.Kernel.Domain.Entity<TId>? left, Prism.Studio.Kernel.Domain.Entity<TId>? right) -> bool
+static Prism.Studio.Kernel.Error.Conflict(string! code, string! message) -> Prism.Studio.Kernel.Error!
+static Prism.Studio.Kernel.Error.DependencyFailed(string! code, string! message) -> Prism.Studio.Kernel.Error!
+static Prism.Studio.Kernel.Error.Forbidden(string! code, string! message) -> Prism.Studio.Kernel.Error!
+static Prism.Studio.Kernel.Error.NotFound(string! code, string! message) -> Prism.Studio.Kernel.Error!
+static Prism.Studio.Kernel.Error.NotImplemented(string! code, string! message) -> Prism.Studio.Kernel.Error!
+static Prism.Studio.Kernel.Error.PayloadTooLarge(string! code, string! message) -> Prism.Studio.Kernel.Error!
+static Prism.Studio.Kernel.Error.PreconditionFailed(string! code, string! message) -> Prism.Studio.Kernel.Error!
+static Prism.Studio.Kernel.Error.RateLimited(string! code, string! message) -> Prism.Studio.Kernel.Error!
+static Prism.Studio.Kernel.Error.Unauthenticated(string! code, string! message) -> Prism.Studio.Kernel.Error!
+static Prism.Studio.Kernel.Error.Unexpected(string! code, string! message) -> Prism.Studio.Kernel.Error!
+static Prism.Studio.Kernel.Error.Unprocessable(string! code, string! message) -> Prism.Studio.Kernel.Error!
+static Prism.Studio.Kernel.Error.Validation(string! code, string! message) -> Prism.Studio.Kernel.Error!
+static Prism.Studio.Kernel.Error.operator !=(Prism.Studio.Kernel.Error? left, Prism.Studio.Kernel.Error? right) -> bool
+static Prism.Studio.Kernel.Error.operator ==(Prism.Studio.Kernel.Error? left, Prism.Studio.Kernel.Error? right) -> bool
+static Prism.Studio.Kernel.FileNames.WithoutPath(string? name) -> string!
+static Prism.Studio.Kernel.Guard.HasItems<T>(System.Collections.Generic.IReadOnlyCollection<T>? value, string? name = null) -> System.Collections.Generic.IReadOnlyCollection<T>!
+static Prism.Studio.Kernel.Guard.InRange<T>(T value, T minimum, T maximum, string? name = null) -> T
+static Prism.Studio.Kernel.Guard.MaxLength(string? value, int maximum, string? name = null) -> string!
+static Prism.Studio.Kernel.Guard.NotEmpty(string? value, string? name = null) -> string!
+static Prism.Studio.Kernel.Guard.NotNull<T>(T? value, string? name = null) -> T!
+static Prism.Studio.Kernel.Guard.RequireInRange<T>(T value, T minimum, T maximum, string! field) -> Prism.Studio.Kernel.Result<T>
+static Prism.Studio.Kernel.Guard.RequireMaxLength(string? value, int maximum, string! field) -> Prism.Studio.Kernel.Result<string!>
+static Prism.Studio.Kernel.Guard.RequireNotEmpty(string? value, string! field) -> Prism.Studio.Kernel.Result<string!>
+static Prism.Studio.Kernel.Guard.RequireNotNull<T>(T? value, string! field) -> Prism.Studio.Kernel.Result<T!>
+static Prism.Studio.Kernel.Ids.AgentId.FromGuid(System.Guid value) -> Prism.Studio.Kernel.Ids.AgentId
+static Prism.Studio.Kernel.Ids.AgentId.New() -> Prism.Studio.Kernel.Ids.AgentId
+static Prism.Studio.Kernel.Ids.AgentId.New(Prism.Studio.Kernel.Ids.IdFactory! factory) -> Prism.Studio.Kernel.Ids.AgentId
+static Prism.Studio.Kernel.Ids.AgentId.Parse(string! text) -> Prism.Studio.Kernel.Ids.AgentId
+static Prism.Studio.Kernel.Ids.AgentId.Prefix.get -> string!
+static Prism.Studio.Kernel.Ids.AgentId.TryParse(string? text, out Prism.Studio.Kernel.Ids.AgentId id) -> bool
+static Prism.Studio.Kernel.Ids.AgentId.operator !=(Prism.Studio.Kernel.Ids.AgentId left, Prism.Studio.Kernel.Ids.AgentId right) -> bool
+static Prism.Studio.Kernel.Ids.AgentId.operator ==(Prism.Studio.Kernel.Ids.AgentId left, Prism.Studio.Kernel.Ids.AgentId right) -> bool
+static Prism.Studio.Kernel.Ids.AssistantId.FromGuid(System.Guid value) -> Prism.Studio.Kernel.Ids.AssistantId
+static Prism.Studio.Kernel.Ids.AssistantId.New() -> Prism.Studio.Kernel.Ids.AssistantId
+static Prism.Studio.Kernel.Ids.AssistantId.New(Prism.Studio.Kernel.Ids.IdFactory! factory) -> Prism.Studio.Kernel.Ids.AssistantId
+static Prism.Studio.Kernel.Ids.AssistantId.Parse(string! text) -> Prism.Studio.Kernel.Ids.AssistantId
+static Prism.Studio.Kernel.Ids.AssistantId.Prefix.get -> string!
+static Prism.Studio.Kernel.Ids.AssistantId.TryParse(string? text, out Prism.Studio.Kernel.Ids.AssistantId id) -> bool
+static Prism.Studio.Kernel.Ids.AssistantId.operator !=(Prism.Studio.Kernel.Ids.AssistantId left, Prism.Studio.Kernel.Ids.AssistantId right) -> bool
+static Prism.Studio.Kernel.Ids.AssistantId.operator ==(Prism.Studio.Kernel.Ids.AssistantId left, Prism.Studio.Kernel.Ids.AssistantId right) -> bool
+static Prism.Studio.Kernel.Ids.ConversationId.FromGuid(System.Guid value) -> Prism.Studio.Kernel.Ids.ConversationId
+static Prism.Studio.Kernel.Ids.ConversationId.New() -> Prism.Studio.Kernel.Ids.ConversationId
+static Prism.Studio.Kernel.Ids.ConversationId.New(Prism.Studio.Kernel.Ids.IdFactory! factory) -> Prism.Studio.Kernel.Ids.ConversationId
+static Prism.Studio.Kernel.Ids.ConversationId.Parse(string! text) -> Prism.Studio.Kernel.Ids.ConversationId
+static Prism.Studio.Kernel.Ids.ConversationId.Prefix.get -> string!
+static Prism.Studio.Kernel.Ids.ConversationId.TryParse(string? text, out Prism.Studio.Kernel.Ids.ConversationId id) -> bool
+static Prism.Studio.Kernel.Ids.ConversationId.operator !=(Prism.Studio.Kernel.Ids.ConversationId left, Prism.Studio.Kernel.Ids.ConversationId right) -> bool
+static Prism.Studio.Kernel.Ids.ConversationId.operator ==(Prism.Studio.Kernel.Ids.ConversationId left, Prism.Studio.Kernel.Ids.ConversationId right) -> bool
+static Prism.Studio.Kernel.Ids.IdFactory.System.get -> Prism.Studio.Kernel.Ids.IdFactory!
+static Prism.Studio.Kernel.Ids.StronglyTypedId.Format<TId>(TId id) -> string!
+static Prism.Studio.Kernel.Ids.StronglyTypedId.New<TId>(Prism.Studio.Kernel.Ids.IdFactory? factory = null) -> TId
+static Prism.Studio.Kernel.Ids.StronglyTypedId.Parse<TId>(string! text) -> TId
+static Prism.Studio.Kernel.Ids.StronglyTypedId.TryParse<TId>(string? text, out TId id) -> bool
+static Prism.Studio.Kernel.Ids.UserId.FromGuid(System.Guid value) -> Prism.Studio.Kernel.Ids.UserId
+static Prism.Studio.Kernel.Ids.UserId.New() -> Prism.Studio.Kernel.Ids.UserId
+static Prism.Studio.Kernel.Ids.UserId.New(Prism.Studio.Kernel.Ids.IdFactory! factory) -> Prism.Studio.Kernel.Ids.UserId
+static Prism.Studio.Kernel.Ids.UserId.Parse(string! text) -> Prism.Studio.Kernel.Ids.UserId
+static Prism.Studio.Kernel.Ids.UserId.Prefix.get -> string!
+static Prism.Studio.Kernel.Ids.UserId.TryParse(string? text, out Prism.Studio.Kernel.Ids.UserId id) -> bool
+static Prism.Studio.Kernel.Ids.UserId.operator !=(Prism.Studio.Kernel.Ids.UserId left, Prism.Studio.Kernel.Ids.UserId right) -> bool
+static Prism.Studio.Kernel.Ids.UserId.operator ==(Prism.Studio.Kernel.Ids.UserId left, Prism.Studio.Kernel.Ids.UserId right) -> bool
+static Prism.Studio.Kernel.Paging.Cursor.Decode(string? token, System.ReadOnlySpan<byte> key) -> Prism.Studio.Kernel.Result<byte[]!>
+static Prism.Studio.Kernel.Paging.Cursor.DecodeString(string? token, System.ReadOnlySpan<byte> key) -> Prism.Studio.Kernel.Result<string!>
+static Prism.Studio.Kernel.Paging.Cursor.Encode(System.ReadOnlySpan<byte> payload, System.ReadOnlySpan<byte> key) -> string!
+static Prism.Studio.Kernel.Paging.Cursor.Encode(string! payload, System.ReadOnlySpan<byte> key) -> string!
+static Prism.Studio.Kernel.Paging.Page<T>.operator !=(Prism.Studio.Kernel.Paging.Page<T>? left, Prism.Studio.Kernel.Paging.Page<T>? right) -> bool
+static Prism.Studio.Kernel.Paging.Page<T>.operator ==(Prism.Studio.Kernel.Paging.Page<T>? left, Prism.Studio.Kernel.Paging.Page<T>? right) -> bool
+static Prism.Studio.Kernel.Paging.PageRequest.Create(int? limit = null, string? cursor = null) -> Prism.Studio.Kernel.Result<Prism.Studio.Kernel.Paging.PageRequest>
+static Prism.Studio.Kernel.Paging.PageRequest.operator !=(Prism.Studio.Kernel.Paging.PageRequest left, Prism.Studio.Kernel.Paging.PageRequest right) -> bool
+static Prism.Studio.Kernel.Paging.PageRequest.operator ==(Prism.Studio.Kernel.Paging.PageRequest left, Prism.Studio.Kernel.Paging.PageRequest right) -> bool
+static Prism.Studio.Kernel.Result.Failure(Prism.Studio.Kernel.Error! error) -> Prism.Studio.Kernel.Result
+static Prism.Studio.Kernel.Result.Failure<T>(Prism.Studio.Kernel.Error! error) -> Prism.Studio.Kernel.Result<T>
+static Prism.Studio.Kernel.Result.Success() -> Prism.Studio.Kernel.Result
+static Prism.Studio.Kernel.Result.Success<T>(T value) -> Prism.Studio.Kernel.Result<T>
+static Prism.Studio.Kernel.Result.implicit operator Prism.Studio.Kernel.Result(Prism.Studio.Kernel.Error! error) -> Prism.Studio.Kernel.Result
+static Prism.Studio.Kernel.Result.operator !=(Prism.Studio.Kernel.Result left, Prism.Studio.Kernel.Result right) -> bool
+static Prism.Studio.Kernel.Result.operator ==(Prism.Studio.Kernel.Result left, Prism.Studio.Kernel.Result right) -> bool
+static Prism.Studio.Kernel.Result<T>.implicit operator Prism.Studio.Kernel.Result<T>(Prism.Studio.Kernel.Error! error) -> Prism.Studio.Kernel.Result<T>
+static Prism.Studio.Kernel.Result<T>.implicit operator Prism.Studio.Kernel.Result<T>(T value) -> Prism.Studio.Kernel.Result<T>
+static Prism.Studio.Kernel.Result<T>.operator !=(Prism.Studio.Kernel.Result<T> left, Prism.Studio.Kernel.Result<T> right) -> bool
+static Prism.Studio.Kernel.Result<T>.operator ==(Prism.Studio.Kernel.Result<T> left, Prism.Studio.Kernel.Result<T> right) -> bool
+static Prism.Studio.Kernel.ResultExtensions.BindAsync<T, TOut>(this System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<T>>! task, System.Func<T, Prism.Studio.Kernel.Result<TOut>>! bind) -> System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<TOut>>!
+static Prism.Studio.Kernel.ResultExtensions.BindAsync<T, TOut>(this System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<T>>! task, System.Func<T, System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<TOut>>!>! bind) -> System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<TOut>>!
+static Prism.Studio.Kernel.ResultExtensions.MapAsync<T, TOut>(this System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<T>>! task, System.Func<T, TOut>! map) -> System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<TOut>>!
+static Prism.Studio.Kernel.ResultExtensions.MatchAsync<T, TOut>(this System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<T>>! task, System.Func<T, TOut>! onSuccess, System.Func<Prism.Studio.Kernel.Error!, TOut>! onFailure) -> System.Threading.Tasks.Task<TOut>!
+static Prism.Studio.Kernel.SharingScopes.Parse(string? text, string! field = "sharingScope") -> Prism.Studio.Kernel.Result<Prism.Studio.Kernel.SharingScope>
+static Prism.Studio.Kernel.SharingScopes.ToWireName(this Prism.Studio.Kernel.SharingScope scope) -> string!
+static Prism.Studio.Kernel.SharingScopes.TryParse(string? text, out Prism.Studio.Kernel.SharingScope scope) -> bool
+static Prism.Studio.Kernel.ValidationError.operator !=(Prism.Studio.Kernel.ValidationError? left, Prism.Studio.Kernel.ValidationError? right) -> bool
+static Prism.Studio.Kernel.ValidationError.operator ==(Prism.Studio.Kernel.ValidationError? left, Prism.Studio.Kernel.ValidationError? right) -> bool
+static Prism.Studio.Kernel.WorkspaceRoles.IsAtLeast(this Prism.Studio.Kernel.WorkspaceRole role, Prism.Studio.Kernel.WorkspaceRole minimum) -> bool
+static Prism.Studio.Kernel.WorkspaceRoles.Parse(string? text, string! field = "role") -> Prism.Studio.Kernel.Result<Prism.Studio.Kernel.WorkspaceRole>
+static Prism.Studio.Kernel.WorkspaceRoles.ToWireName(this Prism.Studio.Kernel.WorkspaceRole role) -> string!
+static Prism.Studio.Kernel.WorkspaceRoles.TryParse(string? text, out Prism.Studio.Kernel.WorkspaceRole role) -> bool
+virtual Prism.Studio.Kernel.Error.<Clone>$() -> Prism.Studio.Kernel.Error!
+virtual Prism.Studio.Kernel.Error.EqualityContract.get -> System.Type!
+virtual Prism.Studio.Kernel.Error.Equals(Prism.Studio.Kernel.Error? other) -> bool
+virtual Prism.Studio.Kernel.Error.PrintMembers(System.Text.StringBuilder! builder) -> bool
+~override Prism.Studio.Kernel.Ids.AgentId.Equals(object obj) -> bool
+~override Prism.Studio.Kernel.Ids.AssistantId.Equals(object obj) -> bool
+~override Prism.Studio.Kernel.Ids.ConversationId.Equals(object obj) -> bool
+~override Prism.Studio.Kernel.Ids.UserId.Equals(object obj) -> bool
+~override Prism.Studio.Kernel.Paging.PageRequest.Equals(object obj) -> bool
+~override Prism.Studio.Kernel.Paging.PageRequest.ToString() -> string

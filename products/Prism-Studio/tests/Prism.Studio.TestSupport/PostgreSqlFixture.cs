@@ -55,6 +55,21 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
         return new NpgsqlConnectionStringBuilder(ServerConnectionString) { Database = name }.ConnectionString;
     }
 
+    /// <summary>The schema of one database as <c>pg_dump --schema-only --no-owner</c> writes it, run in the container (T12.7: the baseline of Studio's
+    /// migrations is made from it, and compared by it).</summary>
+    public async Task<string> DumpSchemaAsync(string connectionString, string schema, CancellationToken ct)
+    {
+        var builder = new NpgsqlConnectionStringBuilder(connectionString);
+        var result = await _container.ExecAsync(
+            ["pg_dump", "--username", builder.Username!, "--dbname", builder.Database!, "--schema-only", "--no-owner", "--schema", schema], ct);
+        if (result.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"pg_dump failed ({result.ExitCode}): {result.Stderr}");
+        }
+
+        return result.Stdout.ReplaceLineEndings("\n");
+    }
+
     // The suite's migrations run once per server, into a template; each test's database is a copy of it (CREATE DATABASE … TEMPLATE), which
     // takes a fraction of the time that running every component's migrations again takes.
     private readonly SemaphoreSlim _templateGate = new(1, 1);

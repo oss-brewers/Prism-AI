@@ -3,7 +3,7 @@ using Prism.Studio.Planes;
 
 namespace Prism.Studio.Apps.Tracing;
 
-/// <summary>Where a deployment's telemetry back end shows one trace (T11.1): an address with <c>{traceId}</c> in it, such as
+/// <summary>Where a deployment's telemetry back end shows one trace: an address with <c>{traceId}</c> in it, such as
 /// <c>https://traces.example/trace/{traceId}</c>; none when unset.</summary>
 public sealed class RunTraceOptions
 {

@@ -1,0 +1,171 @@
+#nullable enable
+Prism.Studio.Planes.InProcess.AgentServices
+Prism.Studio.Planes.InProcess.AgentServices.<Clone>$() -> Prism.Studio.Planes.InProcess.AgentServices!
+Prism.Studio.Planes.InProcess.AgentServices.AgentServices(Prism.Agents.Tenancy.ITenantAdministration! Tenants, Prism.Agents.IAgentRunner! Runner, Prism.Agents.Hosting.IRunHost! Host, Prism.Agents.IRunControl! Control, Prism.Agents.IRunReader! Reader, Prism.Agents.Audit.IAuditWriter! AuditWriter, Prism.Agents.Audit.IAuditReader! AuditReader, System.Collections.Generic.IEnumerable<Prism.Agents.Sandbox.ISandboxProvider!>! Sandboxes) -> void
+Prism.Studio.Planes.InProcess.AgentServices.AuditReader.get -> Prism.Agents.Audit.IAuditReader!
+Prism.Studio.Planes.InProcess.AgentServices.AuditReader.init -> void
+Prism.Studio.Planes.InProcess.AgentServices.AuditWriter.get -> Prism.Agents.Audit.IAuditWriter!
+Prism.Studio.Planes.InProcess.AgentServices.AuditWriter.init -> void
+Prism.Studio.Planes.InProcess.AgentServices.Control.get -> Prism.Agents.IRunControl!
+Prism.Studio.Planes.InProcess.AgentServices.Control.init -> void
+Prism.Studio.Planes.InProcess.AgentServices.Deconstruct(out Prism.Agents.Tenancy.ITenantAdministration! Tenants, out Prism.Agents.IAgentRunner! Runner, out Prism.Agents.Hosting.IRunHost! Host, out Prism.Agents.IRunControl! Control, out Prism.Agents.IRunReader! Reader, out Prism.Agents.Audit.IAuditWriter! AuditWriter, out Prism.Agents.Audit.IAuditReader! AuditReader, out System.Collections.Generic.IEnumerable<Prism.Agents.Sandbox.ISandboxProvider!>! Sandboxes) -> void
+Prism.Studio.Planes.InProcess.AgentServices.Equals(Prism.Studio.Planes.InProcess.AgentServices? other) -> bool
+Prism.Studio.Planes.InProcess.AgentServices.Host.get -> Prism.Agents.Hosting.IRunHost!
+Prism.Studio.Planes.InProcess.AgentServices.Host.init -> void
+Prism.Studio.Planes.InProcess.AgentServices.Mcp.get -> Prism.Agents.Mcp.McpConnectionPool?
+Prism.Studio.Planes.InProcess.AgentServices.Mcp.init -> void
+Prism.Studio.Planes.InProcess.AgentServices.Reader.get -> Prism.Agents.IRunReader!
+Prism.Studio.Planes.InProcess.AgentServices.Reader.init -> void
+Prism.Studio.Planes.InProcess.AgentServices.Runner.get -> Prism.Agents.IAgentRunner!
+Prism.Studio.Planes.InProcess.AgentServices.Runner.init -> void
+Prism.Studio.Planes.InProcess.AgentServices.Sandboxes.get -> System.Collections.Generic.IEnumerable<Prism.Agents.Sandbox.ISandboxProvider!>!
+Prism.Studio.Planes.InProcess.AgentServices.Sandboxes.init -> void
+Prism.Studio.Planes.InProcess.AgentServices.Tenants.get -> Prism.Agents.Tenancy.ITenantAdministration!
+Prism.Studio.Planes.InProcess.AgentServices.Tenants.init -> void
+Prism.Studio.Planes.InProcess.ComponentCallers
+Prism.Studio.Planes.InProcess.ComponentHealth
+Prism.Studio.Planes.InProcess.ComponentHealth.ComponentHealth(Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckService! checks) -> void
+Prism.Studio.Planes.InProcess.ComponentHealth.RunAsync(System.Func<string!, bool>! owns, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<(bool Reachable, string? Detail)>
+Prism.Studio.Planes.InProcess.ComponentIdentityServiceCollectionExtensions
+Prism.Studio.Planes.InProcess.ComponentPermissions
+Prism.Studio.Planes.InProcess.InProcessAgentPlane
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.AnswerAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, string! requestId, System.Text.Json.JsonElement answer, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.CancelAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.CheckAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.PlaneHealth!>
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.Component.get -> string!
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.DecideAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, string! requestId, Prism.Studio.Planes.ApprovalDecision! decision, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.DeleteSessionAsync(Prism.Studio.Principal! by, string! agentSession, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.OperationRef!>
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.DeleteTenantAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.OperationRef!>
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.DeleteUserDataAsync(Prism.Studio.Principal! by, string! subject, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.OperationRef!>
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.EnsureTenantAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.ExportAuditAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AuditRange! range, System.IO.Stream! destination, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.GetOperationAsync(Prism.Studio.Principal! by, string! operation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.OperationRef?>
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.GetPendingAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.GetRunAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AgentRunInfo?>
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.GetRunRecordAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AgentRunRecord?>
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.GetTenantSettingsAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.Versioned<Prism.Studio.Planes.AgentTenantSettings!>!>
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.InProcessAgentPlane(Prism.Studio.Planes.InProcess.AgentServices! agents, System.TimeProvider! time, Prism.Studio.Planes.InProcess.ComponentHealth? health = null) -> void
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.IsAvailable.get -> bool
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.ListApprovalsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.ApprovalQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.ListMcpToolsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AgentMcpServer! server, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.McpToolList!>
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.ProbeSandboxAsync(Prism.Studio.Principal! by, Prism.Studio.Plans.SandboxPlan! sandbox, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.SandboxProbeResult!>
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.QueryAuditAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AuditQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AuditPage!>
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.ReadEventsAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, long afterSequence, bool follow, bool includeTree, System.Threading.CancellationToken ct) -> System.Collections.Generic.IAsyncEnumerable<Prism.Studio.Planes.ComponentEvent!>!
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.ResumeAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.ResumeTenantAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.RunInSandboxAsync(Prism.Studio.Principal! by, Prism.Studio.Plans.SandboxPlan! sandbox, Prism.Studio.Planes.SandboxRunRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.SandboxRunResult!>
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.StartRunAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AgentRunStart! start, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AgentRunStarted!>
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.SuspendAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.SuspendTenantAsync(Prism.Studio.Principal! by, string! reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.UpdateApprovalPolicyAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AgentApprovalPolicy! policy, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.UpdateTenantSettingsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AgentTenantSettings! settings, int expectedVersion, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.Versioned<Prism.Studio.Planes.AgentTenantSettings!>!>
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.VerifyAuditAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AuditRange! range, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AuditVerification!>
+Prism.Studio.Planes.InProcess.InProcessAgentPlane.WriteAuditAsync(Prism.Studio.WorkspaceId? workspace, Prism.Studio.Planes.AuditEntry! entry, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.InProcess.InProcessModelPlane
+Prism.Studio.Planes.InProcess.InProcessModelPlane.CheckAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.PlaneHealth!>
+Prism.Studio.Planes.InProcess.InProcessModelPlane.CheckConnectionAsync(Prism.Studio.Principal! by, string! connection, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ConnectionCheckResult!>
+Prism.Studio.Planes.InProcess.InProcessModelPlane.Component.get -> string!
+Prism.Studio.Planes.InProcess.InProcessModelPlane.DeleteTenantAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
+Prism.Studio.Planes.InProcess.InProcessModelPlane.DescribeAsync(Prism.Studio.Principal! by, string! modelRef, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ModelInfo?>
+Prism.Studio.Planes.InProcess.InProcessModelPlane.EstimateCostAsync(Prism.Studio.Principal! by, string! modelRef, long inputTokens, long outputTokens, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<decimal?>
+Prism.Studio.Planes.InProcess.InProcessModelPlane.ExportTenantAsync(Prism.Studio.Principal! by, System.IO.Stream! destination, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.InProcess.InProcessModelPlane.GetChatClientAsync(Prism.Studio.Principal! by, string! target, string! feature, Prism.Studio.Planes.ModelTags! tags, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Microsoft.Extensions.AI.IChatClient!>
+Prism.Studio.Planes.InProcess.InProcessModelPlane.GetQuotasAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ModelQuotas!>
+Prism.Studio.Planes.InProcess.InProcessModelPlane.GetSettingsAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.Versioned<Prism.Studio.Planes.ModelSettings!>?>
+Prism.Studio.Planes.InProcess.InProcessModelPlane.InProcessModelPlane(Prism.Gateway.Management.IGatewayAdministration! administration, Prism.Gateway.IModelCatalogue! catalogue, Prism.Gateway.Management.IUsageReader! usage, Prism.Gateway.IModelGateway! gateway, Prism.Studio.Planes.InProcess.ComponentHealth? health = null, Prism.Gateway.Usage.PriceTable? prices = null, Microsoft.Extensions.Options.IOptionsMonitor<Prism.Gateway.Configuration.PrismGatewayOptions!>? options = null) -> void
+Prism.Studio.Planes.InProcess.InProcessModelPlane.IsAvailable.get -> bool
+Prism.Studio.Planes.InProcess.InProcessModelPlane.ListModelsAsync(Prism.Studio.Principal! by, string! connection, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ModelInfo!>!>
+Prism.Studio.Planes.InProcess.InProcessModelPlane.QueryUsageAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.UsageQueryRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.UsagePageResult!>
+Prism.Studio.Planes.InProcess.InProcessModelPlane.ResolveAsync(Prism.Studio.Principal! by, string! target, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.RouteInfo?>
+Prism.Studio.Planes.InProcess.InProcessModelPlane.SumUsageAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.UsageSumRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.UsageSumRow!>!>
+Prism.Studio.Planes.InProcess.InProcessModelPlane.UpdateQuotasAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.ModelQuotas! quotas, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.InProcess.InProcessModelPlane.UpdateSettingsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.ModelSettings! settings, int expectedVersion, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.Versioned<Prism.Studio.Planes.ModelSettings!>!>
+Prism.Studio.Planes.InProcess.InProcessRunPlane
+Prism.Studio.Planes.InProcess.InProcessRunPlane.CancelAsync(Prism.Studio.Principal! by, string! instanceId, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.InProcess.InProcessRunPlane.CheckAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.PlaneHealth!>
+Prism.Studio.Planes.InProcess.InProcessRunPlane.Component.get -> string!
+Prism.Studio.Planes.InProcess.InProcessRunPlane.DecideAsync(Prism.Studio.Principal! by, string! approvalId, Prism.Studio.Planes.ApprovalDecision! decision, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.InProcess.InProcessRunPlane.EraseInstanceAsync(Prism.Studio.Principal! by, string! instanceId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
+Prism.Studio.Planes.InProcess.InProcessRunPlane.EraseTenantAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
+Prism.Studio.Planes.InProcess.InProcessRunPlane.GetAsync(Prism.Studio.Principal! by, string! instanceId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.FlowRunInfo?>
+Prism.Studio.Planes.InProcess.InProcessRunPlane.GetRequestsAsync(Prism.Studio.Principal! by, string! instanceId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
+Prism.Studio.Planes.InProcess.InProcessRunPlane.InProcessRunPlane(Prism.Studio.Planes.InProcess.WorkflowServices! workflow, System.TimeProvider! time, Prism.Studio.Planes.InProcess.ComponentHealth? health = null) -> void
+Prism.Studio.Planes.InProcess.InProcessRunPlane.IsAvailable.get -> bool
+Prism.Studio.Planes.InProcess.InProcessRunPlane.ListApprovalsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.ApprovalQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
+Prism.Studio.Planes.InProcess.InProcessRunPlane.ListRequestsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.ApprovalQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
+Prism.Studio.Planes.InProcess.InProcessRunPlane.PublishEventAsync(Prism.Studio.Principal! by, string! topic, string? correlationKey, System.Text.Json.JsonElement payload, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.InProcess.InProcessRunPlane.ReadEventsAsync(Prism.Studio.Principal! by, string! instanceId, long afterSequence, bool follow, System.Threading.CancellationToken ct) -> System.Collections.Generic.IAsyncEnumerable<Prism.Studio.Planes.ComponentEvent!>!
+Prism.Studio.Planes.InProcess.InProcessRunPlane.RerunAsync(Prism.Studio.Principal! by, string! instanceId, bool fromLastCheckpoint, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.FlowRunStarted!>
+Prism.Studio.Planes.InProcess.InProcessRunPlane.RespondAsync(Prism.Studio.Principal! by, string! instanceId, string! requestId, System.Text.Json.JsonElement response, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.InProcess.InProcessRunPlane.ResumeAsync(Prism.Studio.Principal! by, string! instanceId, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.InProcess.InProcessRunPlane.StartAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.FlowRunStart! start, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.FlowRunStarted!>
+Prism.Studio.Planes.InProcess.InProcessRunPlane.SubscribeEventsAsync(Prism.Studio.Principal! by, string! topicFilter, string! group, System.Func<Prism.Studio.Planes.FlowDomainEvent!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>! handler, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.IAsyncDisposable!>
+Prism.Studio.Planes.InProcess.InProcessRunPlane.SuspendAsync(Prism.Studio.Principal! by, string! instanceId, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.InProcess.ModelTargets
+Prism.Studio.Planes.InProcess.PlaneVersions
+Prism.Studio.Planes.InProcess.StudioAgentsAuthorizer
+Prism.Studio.Planes.InProcess.StudioAgentsAuthorizer.IsGrantedAsync(System.Security.Claims.ClaimsPrincipal! caller, Prism.Agents.Tenancy.TenantId tenant, string! permission, Prism.Agents.Security.ResourceRef? resource, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Planes.InProcess.StudioAgentsAuthorizer.StudioAgentsAuthorizer() -> void
+Prism.Studio.Planes.InProcess.StudioGatewayAuthorizer
+Prism.Studio.Planes.InProcess.StudioGatewayAuthorizer.IsGrantedAsync(System.Security.Claims.ClaimsPrincipal! caller, string? tenant, string! permission, Prism.Gateway.Hosting.GatewayResource? resource, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Planes.InProcess.StudioGatewayAuthorizer.StudioGatewayAuthorizer() -> void
+Prism.Studio.Planes.InProcess.WorkflowServices
+Prism.Studio.Planes.InProcess.WorkflowServices.<Clone>$() -> Prism.Studio.Planes.InProcess.WorkflowServices!
+Prism.Studio.Planes.InProcess.WorkflowServices.ApprovalStore.get -> Prism.Workflows.Core.IApprovalStore!
+Prism.Studio.Planes.InProcess.WorkflowServices.ApprovalStore.init -> void
+Prism.Studio.Planes.InProcess.WorkflowServices.Approvals.get -> Prism.Workflows.Core.IApprovalService!
+Prism.Studio.Planes.InProcess.WorkflowServices.Approvals.init -> void
+Prism.Studio.Planes.InProcess.WorkflowServices.Control.get -> Prism.Workflows.Api.IInstanceControl!
+Prism.Studio.Planes.InProcess.WorkflowServices.Control.init -> void
+Prism.Studio.Planes.InProcess.WorkflowServices.Deconstruct(out Prism.Workflows.Api.IInstanceLauncher! Launcher, out Prism.Workflows.Api.IInstanceControl! Control, out Prism.Workflows.Core.IApprovalService! Approvals, out Prism.Workflows.Core.IApprovalStore! ApprovalStore, out Prism.Workflows.Core.IInstanceStore! Instances, out Prism.Workflows.Core.IEventStore! Events, out Prism.Workflows.Api.IInstanceEraser! Eraser, out Prism.Workflows.Abstractions.IDomainEventPublisher! Publisher) -> void
+Prism.Studio.Planes.InProcess.WorkflowServices.Equals(Prism.Studio.Planes.InProcess.WorkflowServices? other) -> bool
+Prism.Studio.Planes.InProcess.WorkflowServices.Eraser.get -> Prism.Workflows.Api.IInstanceEraser!
+Prism.Studio.Planes.InProcess.WorkflowServices.Eraser.init -> void
+Prism.Studio.Planes.InProcess.WorkflowServices.Events.get -> Prism.Workflows.Core.IEventStore!
+Prism.Studio.Planes.InProcess.WorkflowServices.Events.init -> void
+Prism.Studio.Planes.InProcess.WorkflowServices.Instances.get -> Prism.Workflows.Core.IInstanceStore!
+Prism.Studio.Planes.InProcess.WorkflowServices.Instances.init -> void
+Prism.Studio.Planes.InProcess.WorkflowServices.Launcher.get -> Prism.Workflows.Api.IInstanceLauncher!
+Prism.Studio.Planes.InProcess.WorkflowServices.Launcher.init -> void
+Prism.Studio.Planes.InProcess.WorkflowServices.Publisher.get -> Prism.Workflows.Abstractions.IDomainEventPublisher!
+Prism.Studio.Planes.InProcess.WorkflowServices.Publisher.init -> void
+Prism.Studio.Planes.InProcess.WorkflowServices.Requests.get -> Prism.Workflows.Core.IExternalRequestStore?
+Prism.Studio.Planes.InProcess.WorkflowServices.Requests.init -> void
+Prism.Studio.Planes.InProcess.WorkflowServices.WorkflowServices(Prism.Workflows.Api.IInstanceLauncher! Launcher, Prism.Workflows.Api.IInstanceControl! Control, Prism.Workflows.Core.IApprovalService! Approvals, Prism.Workflows.Core.IApprovalStore! ApprovalStore, Prism.Workflows.Core.IInstanceStore! Instances, Prism.Workflows.Core.IEventStore! Events, Prism.Workflows.Api.IInstanceEraser! Eraser, Prism.Workflows.Abstractions.IDomainEventPublisher! Publisher) -> void
+const Prism.Studio.Planes.InProcess.ComponentCallers.AgentsRoleClaim = "role" -> string!
+const Prism.Studio.Planes.InProcess.ComponentCallers.AuthenticationType = "prism-studio" -> string!
+const Prism.Studio.Planes.InProcess.ComponentCallers.DecidersGroup = "studio-deciders" -> string!
+const Prism.Studio.Planes.InProcess.ComponentCallers.GroupsClaim = "groups" -> string!
+const Prism.Studio.Planes.InProcess.ComponentCallers.KindClaim = "prism_principal_kind" -> string!
+const Prism.Studio.Planes.InProcess.ComponentCallers.PermissionClaim = "prism_permission" -> string!
+const Prism.Studio.Planes.InProcess.ComponentCallers.TenantClaim = "tenant_id" -> string!
+const Prism.Studio.Planes.InProcess.ComponentHealth.StudioPrefix = "prism-studio" -> string!
+const Prism.Studio.Planes.InProcess.ComponentPermissions.Agents = "prism-agents" -> string!
+const Prism.Studio.Planes.InProcess.ComponentPermissions.Gateway = "prism-gateway" -> string!
+const Prism.Studio.Planes.InProcess.ComponentPermissions.Rag = "prism-rag" -> string!
+const Prism.Studio.Planes.InProcess.ComponentPermissions.Workflow = "prism-workflow" -> string!
+const Prism.Studio.Planes.InProcess.InProcessRunPlane.ApproverPermission = "prism.workflow.approve" -> string!
+override Prism.Studio.Planes.InProcess.AgentServices.Equals(object? obj) -> bool
+override Prism.Studio.Planes.InProcess.AgentServices.GetHashCode() -> int
+override Prism.Studio.Planes.InProcess.AgentServices.ToString() -> string!
+override Prism.Studio.Planes.InProcess.WorkflowServices.Equals(object? obj) -> bool
+override Prism.Studio.Planes.InProcess.WorkflowServices.GetHashCode() -> int
+override Prism.Studio.Planes.InProcess.WorkflowServices.ToString() -> string!
+static Prism.Studio.Planes.InProcess.AgentServices.operator !=(Prism.Studio.Planes.InProcess.AgentServices? left, Prism.Studio.Planes.InProcess.AgentServices? right) -> bool
+static Prism.Studio.Planes.InProcess.AgentServices.operator ==(Prism.Studio.Planes.InProcess.AgentServices? left, Prism.Studio.Planes.InProcess.AgentServices? right) -> bool
+static Prism.Studio.Planes.InProcess.ComponentCallers.For(Prism.Studio.Principal! principal, string! component) -> System.Security.Claims.ClaimsPrincipal!
+static Prism.Studio.Planes.InProcess.ComponentHealth.OwnedByAgents(string! name) -> bool
+static Prism.Studio.Planes.InProcess.ComponentHealth.OwnedByGateway(string! name) -> bool
+static Prism.Studio.Planes.InProcess.ComponentIdentityServiceCollectionExtensions.AddStudioInProcessPlanes(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Prism.Studio.Planes.InProcess.ComponentIdentityServiceCollectionExtensions.UseStudioComponentIdentity(this Prism.Agents.PrismAgentsBuilder! agents) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Studio.Planes.InProcess.ComponentPermissions.Of(string! component) -> System.Collections.Generic.IReadOnlySet<string!>!
+static Prism.Studio.Planes.InProcess.InProcessRunPlane.Faults(System.Text.Json.JsonElement question, System.Text.Json.JsonElement answer) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Planes.InProcess.ModelTargets.Parse(string! target) -> Prism.Gateway.ModelTarget!
+static Prism.Studio.Planes.InProcess.PlaneVersions.IsWithin(string? tested, string? version) -> bool
+static Prism.Studio.Planes.InProcess.PlaneVersions.Of(System.Type! componentType) -> string?
+static Prism.Studio.Planes.InProcess.PlaneVersions.SupportsComponent(string! component, string? version) -> bool
+static Prism.Studio.Planes.InProcess.PlaneVersions.Tested(string! component) -> string?
+static Prism.Studio.Planes.InProcess.WorkflowServices.operator !=(Prism.Studio.Planes.InProcess.WorkflowServices? left, Prism.Studio.Planes.InProcess.WorkflowServices? right) -> bool
+static Prism.Studio.Planes.InProcess.WorkflowServices.operator ==(Prism.Studio.Planes.InProcess.WorkflowServices? left, Prism.Studio.Planes.InProcess.WorkflowServices? right) -> bool
+static readonly Prism.Studio.Planes.InProcess.InProcessAgentPlane.SandboxIdleLimit -> System.TimeSpan
+static readonly Prism.Studio.Planes.InProcess.InProcessRunPlane.FollowInterval -> System.TimeSpan

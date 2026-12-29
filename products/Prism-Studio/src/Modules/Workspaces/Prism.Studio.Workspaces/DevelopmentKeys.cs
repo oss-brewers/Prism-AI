@@ -12,9 +12,9 @@ public sealed record DevelopmentCaller(WorkspaceId Workspace, Principal Principa
     public IReadOnlyList<Guid> Apps { get; init; } = [];
 }
 
-/// <summary>The interim credentials of T3.5, until sign-in (T4.1) and API keys (T4.7) arrive: bearer values from
-/// <c>Prism:Studio:Development:Keys</c>, each naming a workspace and either a member (<c>Kind</c> <c>Member</c>, a <c>Subject</c> and a
-/// <c>Role</c>) or a key (<c>Kind</c> <c>Key</c>, a <c>Subject</c> and optionally <c>Apps</c>). Refused in the environment <c>Production</c>.
+/// <summary>Credentials for development only, for a host without sign-in or API keys set up: bearer values from
+/// <c>Prism:Studio:Development:Keys</c>, each naming a workspace and either a member (<c>Kind</c> set to <c>Member</c>, a <c>Subject</c> and a
+/// <c>Role</c>) or a key (<c>Kind</c> set to <c>Key</c>, a <c>Subject</c> and optionally <c>Apps</c>). Refused in the environment <c>Production</c>.
 /// A value is compared by its SHA-256, in constant time.</summary>
 public sealed class DevelopmentKeys
 {

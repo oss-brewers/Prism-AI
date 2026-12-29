@@ -1,0 +1,230 @@
+#nullable enable
+Prism.Studio.Stores.PostgreSql.ArtefactSweep
+Prism.Studio.Stores.PostgreSql.ArtefactSweep.ArtefactSweep(Prism.Studio.Stores.PostgreSql.StudioDataSource! source) -> void
+Prism.Studio.Stores.PostgreSql.ArtefactSweep.SweepOnceAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+Prism.Studio.Stores.PostgreSql.ArtefactSweepService
+Prism.Studio.Stores.PostgreSql.ArtefactSweepService.ArtefactSweepService(Prism.Studio.Infrastructure.Jobs.ILeaseStore! leases, Prism.Studio.Stores.PostgreSql.ArtefactSweep! sweep, System.TimeProvider! time, Microsoft.Extensions.Logging.ILogger<Prism.Studio.Stores.PostgreSql.ArtefactSweepService!>! logger) -> void
+Prism.Studio.Stores.PostgreSql.AuditDelivery
+Prism.Studio.Stores.PostgreSql.AuditDelivery.AuditDelivery(Prism.Studio.Stores.PostgreSql.StudioDataSource! source, Prism.Studio.Planes.IAgentPlane! agents, System.TimeProvider! time, Microsoft.Extensions.Logging.ILogger<Prism.Studio.Stores.PostgreSql.AuditDelivery!>! logger) -> void
+Prism.Studio.Stores.PostgreSql.AuditDelivery.RunOnceAsync(int limit, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+Prism.Studio.Stores.PostgreSql.AuditDeliveryService
+Prism.Studio.Stores.PostgreSql.AuditDeliveryService.AuditDeliveryService(Prism.Studio.Infrastructure.Jobs.ILeaseStore! leases, Prism.Studio.Stores.PostgreSql.AuditDelivery! delivery, System.TimeProvider! time, Microsoft.Extensions.Logging.ILogger<Prism.Studio.Stores.PostgreSql.AuditDeliveryService!>! logger) -> void
+Prism.Studio.Stores.PostgreSql.AuditOutboxHealth
+Prism.Studio.Stores.PostgreSql.AuditOutboxHealth.AuditOutboxHealth(Prism.Studio.Stores.PostgreSql.StudioDataSource! source, System.TimeProvider! time) -> void
+Prism.Studio.Stores.PostgreSql.AuditOutboxHealth.ReadAsync(Prism.Studio.WorkspaceId workspace, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Infrastructure.Health.HealthCheckView!>!>
+Prism.Studio.Stores.PostgreSql.InMemoryRunPassages
+Prism.Studio.Stores.PostgreSql.InMemoryRunPassages.AddAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.RunId run, System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.RunPassage!>! passages, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Stores.PostgreSql.InMemoryRunPassages.InMemoryRunPassages() -> void
+Prism.Studio.Stores.PostgreSql.InMemoryRunPassages.ListAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.RunPassage!>!>
+Prism.Studio.Stores.PostgreSql.OutboxAuditor
+Prism.Studio.Stores.PostgreSql.OutboxAuditor.OutboxAuditor(Prism.Studio.Stores.PostgreSql.StudioDataSource! source, System.TimeProvider! time) -> void
+Prism.Studio.Stores.PostgreSql.OutboxAuditor.RecordAsync(Prism.Studio.WorkspaceId? workspace, Prism.Studio.Planes.AuditEntry! entry, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Stores.PostgreSql.OutboxDispatcher
+Prism.Studio.Stores.PostgreSql.OutboxDispatcher.DispatchOnceAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+Prism.Studio.Stores.PostgreSql.OutboxDispatcher.OutboxDispatcher(Prism.Studio.Stores.PostgreSql.StudioDataSource! source, Prism.Studio.Infrastructure.Jobs.ILeaseStore! leases, System.Collections.Generic.IEnumerable<Prism.Studio.Infrastructure.Messaging.IIntegrationEventHandler!>! handlers, System.TimeProvider! time, Microsoft.Extensions.Logging.ILogger<Prism.Studio.Stores.PostgreSql.OutboxDispatcher!>! logger) -> void
+Prism.Studio.Stores.PostgreSql.OutboxDispatcher.Period.get -> System.TimeSpan
+Prism.Studio.Stores.PostgreSql.OutboxDispatcher.Period.init -> void
+Prism.Studio.Stores.PostgreSql.OutboxWriter
+Prism.Studio.Stores.PostgreSql.OutboxWriter.OutboxWriter(System.TimeProvider! time) -> void
+Prism.Studio.Stores.PostgreSql.OutboxWriter.WriteAsync(Prism.Studio.Stores.PostgreSql.StudioTransaction! transaction, string! type, System.Text.Json.JsonElement payload, string? traceParent, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Guid>
+Prism.Studio.Stores.PostgreSql.PostgreSqlArtifactReader
+Prism.Studio.Stores.PostgreSql.PostgreSqlArtifactReader.FindAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.Artefacts.ArtefactRef! reference, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Artefacts.PublishedArtefact?>
+Prism.Studio.Stores.PostgreSql.PostgreSqlArtifactReader.FindOnlyVersionAsync(Prism.Studio.WorkspaceId workspace, string! pinnedName, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Artefacts.PublishedArtefact?>
+Prism.Studio.Stores.PostgreSql.PostgreSqlArtifactReader.OpenBlobAsync(Prism.Studio.WorkspaceId workspace, string! hash, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.IO.Stream?>
+Prism.Studio.Stores.PostgreSql.PostgreSqlArtifactReader.PostgreSqlArtifactReader(Prism.Studio.Stores.PostgreSql.StudioDataSource! source) -> void
+Prism.Studio.Stores.PostgreSql.PostgreSqlArtifactWriter
+Prism.Studio.Stores.PostgreSql.PostgreSqlArtifactWriter.AddAsync(Prism.Studio.Artefacts.PublishedArtefact! artefact, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Stores.PostgreSql.PostgreSqlArtifactWriter.AddAsync(Prism.Studio.Stores.PostgreSql.StudioTransaction! transaction, Prism.Studio.Artefacts.PublishedArtefact! artefact, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Stores.PostgreSql.PostgreSqlArtifactWriter.PostgreSqlArtifactWriter(Prism.Studio.Stores.PostgreSql.StudioDataSource! source, System.TimeProvider! time) -> void
+Prism.Studio.Stores.PostgreSql.PostgreSqlContextBindings
+Prism.Studio.Stores.PostgreSql.PostgreSqlContextBindings.AddAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.Planes.ContextBinding! binding, string! createdBy, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Stores.PostgreSql.PostgreSqlContextBindings.FindAsync(Prism.Studio.WorkspaceId workspace, string! slug, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ContextBinding?>
+Prism.Studio.Stores.PostgreSql.PostgreSqlContextBindings.ListAsync(Prism.Studio.WorkspaceId workspace, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextBinding!>!>
+Prism.Studio.Stores.PostgreSql.PostgreSqlContextBindings.ListWithDetailAsync(Prism.Studio.WorkspaceId workspace, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<(Prism.Studio.Planes.ContextBinding! Binding, string? Detail)>!>
+Prism.Studio.Stores.PostgreSql.PostgreSqlContextBindings.PostgreSqlContextBindings(Prism.Studio.Stores.PostgreSql.StudioDataSource! source, System.TimeProvider! time) -> void
+Prism.Studio.Stores.PostgreSql.PostgreSqlContextBindings.RecordCheckAsync(Prism.Studio.WorkspaceId workspace, string! slug, Prism.Studio.Planes.ContextBindingState state, string? apiVersion, string? detail, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Stores.PostgreSql.PostgreSqlInbox
+Prism.Studio.Stores.PostgreSql.PostgreSqlInbox.PostgreSqlInbox(Prism.Studio.Stores.PostgreSql.StudioDataSource! source, System.TimeProvider! time) -> void
+Prism.Studio.Stores.PostgreSql.PostgreSqlInbox.ProcessOnceAsync(string! consumer, System.Guid messageId, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>! work, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Stores.PostgreSql.PostgreSqlJobQueue
+Prism.Studio.Stores.PostgreSql.PostgreSqlJobQueue.CompleteAsync(System.Guid job, string! worker, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Stores.PostgreSql.PostgreSqlJobQueue.EnqueueAsync(Prism.Studio.Infrastructure.Jobs.JobRequest! job, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Guid>
+Prism.Studio.Stores.PostgreSql.PostgreSqlJobQueue.FailAsync(System.Guid job, string! worker, System.DateTimeOffset? retryAt, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Stores.PostgreSql.PostgreSqlJobQueue.LeaseAsync(string! queue, string! worker, int limit, System.TimeSpan leaseFor, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Infrastructure.Jobs.LeasedJob!>!>
+Prism.Studio.Stores.PostgreSql.PostgreSqlJobQueue.PostgreSqlJobQueue(Prism.Studio.Stores.PostgreSql.StudioDataSource! source, System.TimeProvider! time) -> void
+Prism.Studio.Stores.PostgreSql.PostgreSqlJobQueue.RenewAsync(System.Guid job, string! worker, System.TimeSpan leaseFor, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Stores.PostgreSql.PostgreSqlLeaseStore
+Prism.Studio.Stores.PostgreSql.PostgreSqlLeaseStore.PostgreSqlLeaseStore(Prism.Studio.Stores.PostgreSql.StudioDataSource! source, System.TimeProvider! time) -> void
+Prism.Studio.Stores.PostgreSql.PostgreSqlLeaseStore.ReleaseAsync(string! name, string! holder, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Stores.PostgreSql.PostgreSqlLeaseStore.TryAcquireAsync(string! name, string! holder, System.TimeSpan duration, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Stores.PostgreSql.PostgreSqlRateLimiter
+Prism.Studio.Stores.PostgreSql.PostgreSqlRateLimiter.PostgreSqlRateLimiter(Prism.Studio.Stores.PostgreSql.StudioDataSource! source, System.TimeProvider! time) -> void
+Prism.Studio.Stores.PostgreSql.PostgreSqlRateLimiter.PurgeAsync(System.DateTimeOffset before, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<int>
+Prism.Studio.Stores.PostgreSql.PostgreSqlRateLimiter.Queries.get -> long
+Prism.Studio.Stores.PostgreSql.PostgreSqlRateLimiter.TryAcquireAsync(Prism.Studio.Infrastructure.Limits.RateLimit! limit, string! key, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Infrastructure.Limits.RateDecision!>
+Prism.Studio.Stores.PostgreSql.PostgreSqlRunEffectLedger
+Prism.Studio.Stores.PostgreSql.PostgreSqlRunEffectLedger.BeginAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.RunId run, string! key, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Stores.PostgreSql.PostgreSqlRunEffectLedger.CompleteAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.RunId run, string! key, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Stores.PostgreSql.PostgreSqlRunEffectLedger.FindAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.RunId run, string! key, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Effects.EffectState?>
+Prism.Studio.Stores.PostgreSql.PostgreSqlRunEffectLedger.PostgreSqlRunEffectLedger(Prism.Studio.Stores.PostgreSql.StudioDataSource! source, System.TimeProvider! time) -> void
+Prism.Studio.Stores.PostgreSql.PostgreSqlRunPassages
+Prism.Studio.Stores.PostgreSql.PostgreSqlRunPassages.AddAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.RunId run, System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.RunPassage!>! passages, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Stores.PostgreSql.PostgreSqlRunPassages.ListAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.RunPassage!>!>
+Prism.Studio.Stores.PostgreSql.PostgreSqlRunPassages.PostgreSqlRunPassages(Prism.Studio.Stores.PostgreSql.StudioDataSource! source, System.TimeProvider! time) -> void
+Prism.Studio.Stores.PostgreSql.PostgreSqlRuntimeTimerStore
+Prism.Studio.Stores.PostgreSql.PostgreSqlRuntimeTimerStore.ClaimDueAsync(System.DateTimeOffset now, int max, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Effects.RuntimeTimer!>!>
+Prism.Studio.Stores.PostgreSql.PostgreSqlRuntimeTimerStore.PostgreSqlRuntimeTimerStore(Prism.Studio.Stores.PostgreSql.StudioDataSource! source) -> void
+Prism.Studio.Stores.PostgreSql.PostgreSqlRuntimeTimerStore.ScheduleAsync(Prism.Studio.Effects.RuntimeTimer! timer, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Stores.PostgreSql.PostgreSqlSecretNames
+Prism.Studio.Stores.PostgreSql.PostgreSqlSecretNames.AddAsync(Prism.Studio.WorkspaceId workspace, string! name, string! createdBy, string? description, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Stores.PostgreSql.PostgreSqlSecretNames.ListAsync(Prism.Studio.WorkspaceId workspace, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Stores.PostgreSql.SecretName!>!>
+Prism.Studio.Stores.PostgreSql.PostgreSqlSecretNames.PostgreSqlSecretNames(Prism.Studio.Stores.PostgreSql.StudioDataSource! source, System.TimeProvider! time) -> void
+Prism.Studio.Stores.PostgreSql.SecretName
+Prism.Studio.Stores.PostgreSql.SecretName.<Clone>$() -> Prism.Studio.Stores.PostgreSql.SecretName!
+Prism.Studio.Stores.PostgreSql.SecretName.CreatedAt.get -> System.DateTimeOffset
+Prism.Studio.Stores.PostgreSql.SecretName.CreatedAt.init -> void
+Prism.Studio.Stores.PostgreSql.SecretName.CreatedBy.get -> string!
+Prism.Studio.Stores.PostgreSql.SecretName.CreatedBy.init -> void
+Prism.Studio.Stores.PostgreSql.SecretName.Deconstruct(out string! Name, out string! CreatedBy, out System.DateTimeOffset CreatedAt) -> void
+Prism.Studio.Stores.PostgreSql.SecretName.Description.get -> string?
+Prism.Studio.Stores.PostgreSql.SecretName.Description.init -> void
+Prism.Studio.Stores.PostgreSql.SecretName.Equals(Prism.Studio.Stores.PostgreSql.SecretName? other) -> bool
+Prism.Studio.Stores.PostgreSql.SecretName.Name.get -> string!
+Prism.Studio.Stores.PostgreSql.SecretName.Name.init -> void
+Prism.Studio.Stores.PostgreSql.SecretName.SecretName(string! Name, string! CreatedBy, System.DateTimeOffset CreatedAt) -> void
+Prism.Studio.Stores.PostgreSql.Security.ContentKeyStore
+Prism.Studio.Stores.PostgreSql.Security.ContentKeyStore.ContentKeyStore(Prism.Studio.Stores.PostgreSql.StudioDataSource! source, Microsoft.AspNetCore.DataProtection.IDataProtectionProvider! protection, System.TimeProvider! time) -> void
+Prism.Studio.Stores.PostgreSql.Security.ContentKeyStore.CurrentAsync(Prism.Studio.WorkspaceId workspace, string! purpose, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<(string! Id, byte[]! Material)>
+Prism.Studio.Stores.PostgreSql.Security.ContentKeyStore.FindAsync(Prism.Studio.WorkspaceId workspace, string! purpose, string? keyId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<(string! Id, byte[]! Material)?>
+Prism.Studio.Stores.PostgreSql.Security.EmbedTokenDirectory
+Prism.Studio.Stores.PostgreSql.Security.EmbedTokenDirectory.EmbedTokenDirectory(Prism.Studio.Stores.PostgreSql.StudioDataSource! source) -> void
+Prism.Studio.Stores.PostgreSql.Security.EmbedTokenDirectory.WorkspaceOfAsync(string! prefix, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.WorkspaceId?>
+Prism.Studio.Stores.PostgreSql.Security.Jwks
+Prism.Studio.Stores.PostgreSql.Security.PostgreSqlXmlRepository
+Prism.Studio.Stores.PostgreSql.Security.PostgreSqlXmlRepository.GetAllElements() -> System.Collections.Generic.IReadOnlyCollection<System.Xml.Linq.XElement!>!
+Prism.Studio.Stores.PostgreSql.Security.PostgreSqlXmlRepository.PostgreSqlXmlRepository(Prism.Studio.Stores.PostgreSql.StudioDataSource! source) -> void
+Prism.Studio.Stores.PostgreSql.Security.PostgreSqlXmlRepository.StoreElement(System.Xml.Linq.XElement! element, string! friendlyName) -> void
+Prism.Studio.Stores.PostgreSql.Security.ProtectedSecretStore
+Prism.Studio.Stores.PostgreSql.Security.ProtectedSecretStore.CanWrite.get -> bool
+Prism.Studio.Stores.PostgreSql.Security.ProtectedSecretStore.CountAsync(Prism.Studio.WorkspaceId workspace, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<long>
+Prism.Studio.Stores.PostgreSql.Security.ProtectedSecretStore.DeleteAsync(Prism.Studio.WorkspaceId workspace, string! name, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Stores.PostgreSql.Security.ProtectedSecretStore.EraseAsync(Prism.Studio.WorkspaceId workspace, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<long>
+Prism.Studio.Stores.PostgreSql.Security.ProtectedSecretStore.ProtectedSecretStore(Prism.Studio.Stores.PostgreSql.StudioDataSource! source, Microsoft.AspNetCore.DataProtection.IDataProtectionProvider! protection, System.TimeProvider! time) -> void
+Prism.Studio.Stores.PostgreSql.Security.ProtectedSecretStore.ReadAsync(Prism.Studio.WorkspaceId workspace, string! name, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<string?>
+Prism.Studio.Stores.PostgreSql.Security.ProtectedSecretStore.WriteAsync(Prism.Studio.Stores.PostgreSql.StudioTransaction! tx, Prism.Studio.WorkspaceId workspace, string! name, string! value, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<int>
+Prism.Studio.Stores.PostgreSql.Security.ProtectedSecretStore.WriteAsync(Prism.Studio.WorkspaceId workspace, string! name, string! value, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<int>
+Prism.Studio.Stores.PostgreSql.Security.ServiceTokenValidator
+Prism.Studio.Stores.PostgreSql.Security.ServiceTokenValidator.Dispose() -> void
+Prism.Studio.Stores.PostgreSql.Security.ServiceTokenValidator.ServiceTokenValidator(Prism.Studio.Stores.PostgreSql.Security.SigningKeyRing! ring, string! issuer, System.TimeProvider! time) -> void
+Prism.Studio.Stores.PostgreSql.Security.ServiceTokenValidator.ServiceTokenValidator(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Stores.PostgreSql.Security.SigningKeyView!>!>>! keys, string! issuer, System.TimeProvider! time) -> void
+Prism.Studio.Stores.PostgreSql.Security.ServiceTokenValidator.ValidateAsync(string? token, System.Collections.Generic.IReadOnlyCollection<string!>! audiences, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken?>
+Prism.Studio.Stores.PostgreSql.Security.SigningKeyRing
+Prism.Studio.Stores.PostgreSql.Security.SigningKeyRing.CurrentAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<(string! Kid, System.Security.Cryptography.ECDsa! Key)>
+Prism.Studio.Stores.PostgreSql.Security.SigningKeyRing.Dispose() -> void
+Prism.Studio.Stores.PostgreSql.Security.SigningKeyRing.PublishedAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Stores.PostgreSql.Security.SigningKeyView!>!>
+Prism.Studio.Stores.PostgreSql.Security.SigningKeyRing.SigningKeyRing(Prism.Studio.Stores.PostgreSql.StudioDataSource! source, Microsoft.AspNetCore.DataProtection.IDataProtectionProvider! protection, System.TimeProvider! time) -> void
+Prism.Studio.Stores.PostgreSql.Security.SigningKeyView
+Prism.Studio.Stores.PostgreSql.Security.SigningKeyView.<Clone>$() -> Prism.Studio.Stores.PostgreSql.Security.SigningKeyView!
+Prism.Studio.Stores.PostgreSql.Security.SigningKeyView.CreatedAt.get -> System.DateTimeOffset
+Prism.Studio.Stores.PostgreSql.Security.SigningKeyView.CreatedAt.init -> void
+Prism.Studio.Stores.PostgreSql.Security.SigningKeyView.Deconstruct(out string! Kid, out System.Text.Json.Nodes.JsonObject! PublicJwk, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset RetiresAt) -> void
+Prism.Studio.Stores.PostgreSql.Security.SigningKeyView.Equals(Prism.Studio.Stores.PostgreSql.Security.SigningKeyView? other) -> bool
+Prism.Studio.Stores.PostgreSql.Security.SigningKeyView.Kid.get -> string!
+Prism.Studio.Stores.PostgreSql.Security.SigningKeyView.Kid.init -> void
+Prism.Studio.Stores.PostgreSql.Security.SigningKeyView.PublicJwk.get -> System.Text.Json.Nodes.JsonObject!
+Prism.Studio.Stores.PostgreSql.Security.SigningKeyView.PublicJwk.init -> void
+Prism.Studio.Stores.PostgreSql.Security.SigningKeyView.RetiresAt.get -> System.DateTimeOffset
+Prism.Studio.Stores.PostgreSql.Security.SigningKeyView.RetiresAt.init -> void
+Prism.Studio.Stores.PostgreSql.Security.SigningKeyView.SigningKeyView(string! Kid, System.Text.Json.Nodes.JsonObject! PublicJwk, System.DateTimeOffset CreatedAt, System.DateTimeOffset RetiresAt) -> void
+Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken
+Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken.<Clone>$() -> Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken!
+Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken.Audience.get -> string!
+Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken.Audience.init -> void
+Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken.Deconstruct(out Prism.Studio.Principal! Principal, out string! Audience, out System.DateTimeOffset ExpiresAt) -> void
+Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken.Equals(Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken? other) -> bool
+Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken.ExpiresAt.get -> System.DateTimeOffset
+Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken.ExpiresAt.init -> void
+Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken.Principal.get -> Prism.Studio.Principal!
+Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken.Principal.init -> void
+Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken.VerifiedServiceToken(Prism.Studio.Principal! Principal, string! Audience, System.DateTimeOffset ExpiresAt) -> void
+Prism.Studio.Stores.PostgreSql.StoresServiceCollectionExtensions
+Prism.Studio.Stores.PostgreSql.StudioDataSource
+Prism.Studio.Stores.PostgreSql.StudioDataSource.BeginAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Stores.PostgreSql.StudioTransaction!>
+Prism.Studio.Stores.PostgreSql.StudioDataSource.BeginForAsync(Prism.Studio.WorkspaceId workspace, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Stores.PostgreSql.StudioTransaction!>
+Prism.Studio.Stores.PostgreSql.StudioDataSource.Inner.get -> Npgsql.NpgsqlDataSource!
+Prism.Studio.Stores.PostgreSql.StudioDataSource.StudioDataSource(Npgsql.NpgsqlDataSource! dataSource) -> void
+Prism.Studio.Stores.PostgreSql.StudioMigrationScript
+Prism.Studio.Stores.PostgreSql.StudioMigrationScript.<Clone>$() -> Prism.Studio.Stores.PostgreSql.StudioMigrationScript!
+Prism.Studio.Stores.PostgreSql.StudioMigrationScript.Checksum.get -> string!
+Prism.Studio.Stores.PostgreSql.StudioMigrationScript.Checksum.init -> void
+Prism.Studio.Stores.PostgreSql.StudioMigrationScript.Deconstruct(out int Number, out string! Name, out string! Sql, out string! Checksum) -> void
+Prism.Studio.Stores.PostgreSql.StudioMigrationScript.Equals(Prism.Studio.Stores.PostgreSql.StudioMigrationScript? other) -> bool
+Prism.Studio.Stores.PostgreSql.StudioMigrationScript.Name.get -> string!
+Prism.Studio.Stores.PostgreSql.StudioMigrationScript.Name.init -> void
+Prism.Studio.Stores.PostgreSql.StudioMigrationScript.Number.get -> int
+Prism.Studio.Stores.PostgreSql.StudioMigrationScript.Number.init -> void
+Prism.Studio.Stores.PostgreSql.StudioMigrationScript.Sql.get -> string!
+Prism.Studio.Stores.PostgreSql.StudioMigrationScript.Sql.init -> void
+Prism.Studio.Stores.PostgreSql.StudioMigrationScript.StudioMigrationScript(int Number, string! Name, string! Sql, string! Checksum) -> void
+Prism.Studio.Stores.PostgreSql.StudioMigrator
+Prism.Studio.Stores.PostgreSql.StudioStoreHealthCheck
+Prism.Studio.Stores.PostgreSql.StudioStoreHealthCheck.CheckHealthAsync(Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult>!
+Prism.Studio.Stores.PostgreSql.StudioStoreHealthCheck.StudioStoreHealthCheck(Prism.Studio.Stores.PostgreSql.StudioDataSource! source) -> void
+Prism.Studio.Stores.PostgreSql.StudioTransaction
+Prism.Studio.Stores.PostgreSql.StudioTransaction.Command(string! sql) -> Npgsql.NpgsqlCommand!
+Prism.Studio.Stores.PostgreSql.StudioTransaction.CommitAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+Prism.Studio.Stores.PostgreSql.StudioTransaction.Connection.get -> Npgsql.NpgsqlConnection!
+Prism.Studio.Stores.PostgreSql.StudioTransaction.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Prism.Studio.Stores.PostgreSql.StudioTransaction.StudioTransaction(Npgsql.NpgsqlConnection! connection, Npgsql.NpgsqlTransaction! transaction) -> void
+Prism.Studio.Stores.PostgreSql.StudioTransaction.Transaction.get -> Npgsql.NpgsqlTransaction!
+Prism.Studio.Stores.PostgreSql.TenancySettings
+const Prism.Studio.Stores.PostgreSql.ArtefactSweepService.Lease = "artefact-sweep" -> string!
+const Prism.Studio.Stores.PostgreSql.AuditDeliveryService.Lease = "audit-delivery" -> string!
+const Prism.Studio.Stores.PostgreSql.AuditOutboxHealth.Name = "audit-outbox" -> string!
+const Prism.Studio.Stores.PostgreSql.OutboxDispatcher.LeaseName = "outbox-dispatch" -> string!
+const Prism.Studio.Stores.PostgreSql.Security.ProtectedSecretStore.Purpose = "Prism.Studio.Secrets.v1" -> string!
+const Prism.Studio.Stores.PostgreSql.StudioMigrator.Schema = "prism_studio" -> string!
+const Prism.Studio.Stores.PostgreSql.StudioStoreHealthCheck.Name = "prism-studio-store" -> string!
+const Prism.Studio.Stores.PostgreSql.TenancySettings.ApplicationRole = "prism_studio_app" -> string!
+const Prism.Studio.Stores.PostgreSql.TenancySettings.SystemScope = "prism.system_scope" -> string!
+const Prism.Studio.Stores.PostgreSql.TenancySettings.Tenant = "prism.tenant_id" -> string!
+override Prism.Studio.Stores.PostgreSql.SecretName.Equals(object? obj) -> bool
+override Prism.Studio.Stores.PostgreSql.SecretName.GetHashCode() -> int
+override Prism.Studio.Stores.PostgreSql.SecretName.ToString() -> string!
+override Prism.Studio.Stores.PostgreSql.Security.SigningKeyView.Equals(object? obj) -> bool
+override Prism.Studio.Stores.PostgreSql.Security.SigningKeyView.GetHashCode() -> int
+override Prism.Studio.Stores.PostgreSql.Security.SigningKeyView.ToString() -> string!
+override Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken.Equals(object? obj) -> bool
+override Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken.GetHashCode() -> int
+override Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken.ToString() -> string!
+override Prism.Studio.Stores.PostgreSql.StudioMigrationScript.Equals(object? obj) -> bool
+override Prism.Studio.Stores.PostgreSql.StudioMigrationScript.GetHashCode() -> int
+override Prism.Studio.Stores.PostgreSql.StudioMigrationScript.ToString() -> string!
+static Prism.Studio.Stores.PostgreSql.OutboxAuditor.Json.get -> System.Text.Json.JsonSerializerOptions!
+static Prism.Studio.Stores.PostgreSql.PostgreSqlContextBindings.ModeName(Prism.Studio.Planes.ContextBindingMode mode) -> string!
+static Prism.Studio.Stores.PostgreSql.PostgreSqlContextBindings.SlugOf(string! target) -> string?
+static Prism.Studio.Stores.PostgreSql.PostgreSqlContextBindings.StateName(Prism.Studio.Planes.ContextBindingState state) -> string!
+static Prism.Studio.Stores.PostgreSql.PostgreSqlContextBindings.TargetOf(string! slug) -> string!
+static Prism.Studio.Stores.PostgreSql.PostgreSqlRateLimiter.WindowOf(System.DateTimeOffset instant, System.TimeSpan window) -> System.DateTimeOffset
+static Prism.Studio.Stores.PostgreSql.SecretName.operator !=(Prism.Studio.Stores.PostgreSql.SecretName? left, Prism.Studio.Stores.PostgreSql.SecretName? right) -> bool
+static Prism.Studio.Stores.PostgreSql.SecretName.operator ==(Prism.Studio.Stores.PostgreSql.SecretName? left, Prism.Studio.Stores.PostgreSql.SecretName? right) -> bool
+static Prism.Studio.Stores.PostgreSql.Security.Jwks.Document(System.Collections.Generic.IEnumerable<Prism.Studio.Stores.PostgreSql.Security.SigningKeyView!>! keys) -> System.Text.Json.Nodes.JsonObject!
+static Prism.Studio.Stores.PostgreSql.Security.Jwks.Options.get -> System.Text.Json.JsonSerializerOptions!
+static Prism.Studio.Stores.PostgreSql.Security.SigningKeyRing.Base64Url(System.ReadOnlySpan<byte> bytes) -> string!
+static Prism.Studio.Stores.PostgreSql.Security.SigningKeyView.operator !=(Prism.Studio.Stores.PostgreSql.Security.SigningKeyView? left, Prism.Studio.Stores.PostgreSql.Security.SigningKeyView? right) -> bool
+static Prism.Studio.Stores.PostgreSql.Security.SigningKeyView.operator ==(Prism.Studio.Stores.PostgreSql.Security.SigningKeyView? left, Prism.Studio.Stores.PostgreSql.Security.SigningKeyView? right) -> bool
+static Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken.operator !=(Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken? left, Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken? right) -> bool
+static Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken.operator ==(Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken? left, Prism.Studio.Stores.PostgreSql.Security.VerifiedServiceToken? right) -> bool
+static Prism.Studio.Stores.PostgreSql.StoresServiceCollectionExtensions.AddPrismStudioOutboxDispatch(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Prism.Studio.Stores.PostgreSql.StoresServiceCollectionExtensions.AddPrismStudioStores(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Prism.Studio.Stores.PostgreSql.StudioMigrationScript.operator !=(Prism.Studio.Stores.PostgreSql.StudioMigrationScript? left, Prism.Studio.Stores.PostgreSql.StudioMigrationScript? right) -> bool
+static Prism.Studio.Stores.PostgreSql.StudioMigrationScript.operator ==(Prism.Studio.Stores.PostgreSql.StudioMigrationScript? left, Prism.Studio.Stores.PostgreSql.StudioMigrationScript? right) -> bool
+static Prism.Studio.Stores.PostgreSql.StudioMigrator.MigrateAsync(string! ownerConnectionString, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+static Prism.Studio.Stores.PostgreSql.StudioMigrator.Scripts() -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Stores.PostgreSql.StudioMigrationScript!>!
+static readonly Prism.Studio.Stores.PostgreSql.ArtefactSweepService.Period -> System.TimeSpan
+static readonly Prism.Studio.Stores.PostgreSql.PostgreSqlRateLimiter.KeepWindows -> System.TimeSpan
+static readonly Prism.Studio.Stores.PostgreSql.PostgreSqlRateLimiter.PurgeEvery -> System.TimeSpan
+static readonly Prism.Studio.Stores.PostgreSql.Security.ServiceTokenValidator.ClockSkew -> System.TimeSpan
+static readonly Prism.Studio.Stores.PostgreSql.Security.ServiceTokenValidator.MaxLifetime -> System.TimeSpan
+static readonly Prism.Studio.Stores.PostgreSql.Security.SigningKeyRing.Overlap -> System.TimeSpan
+static readonly Prism.Studio.Stores.PostgreSql.Security.SigningKeyRing.Rotation -> System.TimeSpan

@@ -1,0 +1,109 @@
+#nullable enable
+Prism.Studio.Extensions.Testing.ChannelFixture
+Prism.Studio.Extensions.Testing.ChannelFixture.ChannelFixture() -> void
+Prism.Studio.Extensions.Testing.ChatChannelConformanceTests<TFixture>
+Prism.Studio.Extensions.Testing.ChatChannelConformanceTests<TFixture>.A_group_message_that_does_not_address_the_app__is_marked_so() -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.Testing.ChatChannelConformanceTests<TFixture>.A_limited_send__is_a_throttled_failure_with_its_wait() -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.Testing.ChatChannelConformanceTests<TFixture>.A_long_lived_platform__delivers_a_pushed_message__and_closes_when_disposed() -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.Testing.ChatChannelConformanceTests<TFixture>.A_message_sent__reaches_its_conversation__and_is_named_for_an_edit() -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.Testing.ChatChannelConformanceTests<TFixture>.A_signed_message__is_delivered_once_with_its_conversation__and_a_forged_one_is_refused_with_401() -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.Testing.ChatChannelConformanceTests<TFixture>.An_edit__replaces_the_text_where_the_platform_can() -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.Testing.ChatChannelConformanceTests<TFixture>.ChatChannelConformanceTests(TFixture! fixture) -> void
+Prism.Studio.Extensions.Testing.ChatChannelConformanceTests<TFixture>.Fixture.get -> TFixture!
+Prism.Studio.Extensions.Testing.ChatChannelConformanceTests<TFixture>.Settings_without_their_secrets__are_invalid__naming_each() -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.Testing.ChatChannelConformanceTests<TFixture>.The_descriptor__is_well_formed__and_names_its_secret_settings_in_its_schema() -> void
+Prism.Studio.Extensions.Testing.GuardrailConformanceTests<TFixture>
+Prism.Studio.Extensions.Testing.GuardrailConformanceTests<TFixture>.Fixture.get -> TFixture!
+Prism.Studio.Extensions.Testing.GuardrailConformanceTests<TFixture>.For_each_stage__it_makes_the_guardrail_of_that_stage__answering_to_the_activations_identifier() -> void
+Prism.Studio.Extensions.Testing.GuardrailConformanceTests<TFixture>.GuardrailConformanceTests(TFixture! fixture) -> void
+Prism.Studio.Extensions.Testing.GuardrailConformanceTests<TFixture>.It_lets_an_ordinary_text_through_at_each_of_its_stages() -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.Testing.GuardrailConformanceTests<TFixture>.It_names_the_stages_it_guards__each_one_a_plan_knows() -> void
+Prism.Studio.Extensions.Testing.GuardrailConformanceTests<TFixture>.The_identifier__is_one_a_plan_can_name__with_a_display_name_and_an_objects_settings_schema() -> void
+Prism.Studio.Extensions.Testing.GuardrailFixture
+Prism.Studio.Extensions.Testing.GuardrailFixture.GuardrailFixture() -> void
+Prism.Studio.Extensions.Testing.NodeTypeConformanceTests<TFixture>
+Prism.Studio.Extensions.Testing.NodeTypeConformanceTests<TFixture>.A_flow_that_holds_the_node_with_its_valid_configuration__validates_without_an_error() -> void
+Prism.Studio.Extensions.Testing.NodeTypeConformanceTests<TFixture>.An_effect__goes_through_the_ledger_with_the_runs_idempotency_key__and_a_node_without_one_makes_no_call_outside_its_run() -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.Testing.NodeTypeConformanceTests<TFixture>.Cancelled__its_run_ends_within_2_seconds() -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.Testing.NodeTypeConformanceTests<TFixture>.Catalogue() -> Prism.Studio.Canvas.Nodes.NodeCatalogue!
+Prism.Studio.Extensions.Testing.NodeTypeConformanceTests<TFixture>.Fixture.get -> TFixture!
+Prism.Studio.Extensions.Testing.NodeTypeConformanceTests<TFixture>.No_event__carries_a_secret__or_more_of_a_value_than_the_summary_rule_allows() -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.Testing.NodeTypeConformanceTests<TFixture>.NodeTypeConformanceTests(TFixture! fixture) -> void
+Prism.Studio.Extensions.Testing.NodeTypeConformanceTests<TFixture>.Run_in_a_flow__it_writes_only_the_outputs_its_descriptor_declares__and_takes_a_port_it_has() -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.Testing.NodeTypeConformanceTests<TFixture>.The_descriptor__conforms_to_the_catalogues_rules() -> void
+Prism.Studio.Extensions.Testing.NodeTypeFixture
+Prism.Studio.Extensions.Testing.NodeTypeFixture.EmptyServices
+Prism.Studio.Extensions.Testing.NodeTypeFixture.EmptyServices.EmptyServices() -> void
+Prism.Studio.Extensions.Testing.NodeTypeFixture.EmptyServices.GetService(System.Type! serviceType) -> object?
+Prism.Studio.Extensions.Testing.NodeTypeFixture.NodeTypeFixture() -> void
+Prism.Studio.Extensions.Testing.RecordingInbox
+Prism.Studio.Extensions.Testing.RecordingInbox.DeliverAsync(Prism.Studio.Extensions.InboundMessage! message, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.Testing.RecordingInbox.Messages.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Extensions.InboundMessage!>!
+Prism.Studio.Extensions.Testing.RecordingInbox.RecordingInbox() -> void
+Prism.Studio.Extensions.Testing.RecordingInbox.WaitForAsync(int count, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.Testing.SolutionTemplateConformanceTests<TFixture>
+Prism.Studio.Extensions.Testing.SolutionTemplateConformanceTests<TFixture>.Each_package__is_a_solution_package_whose_designs_read_as_their_kinds() -> void
+Prism.Studio.Extensions.Testing.SolutionTemplateConformanceTests<TFixture>.Each_template__has_an_identifier_a_name_and_a_description__and_requires_only_what_a_deployment_can_have() -> void
+Prism.Studio.Extensions.Testing.SolutionTemplateConformanceTests<TFixture>.Each_template__imports_into_an_empty_workspace_and_validates_without_an_error() -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.Testing.SolutionTemplateConformanceTests<TFixture>.Fixture.get -> TFixture!
+Prism.Studio.Extensions.Testing.SolutionTemplateConformanceTests<TFixture>.No_package__holds_a_secrets_value() -> void
+Prism.Studio.Extensions.Testing.SolutionTemplateConformanceTests<TFixture>.SolutionTemplateConformanceTests(TFixture! fixture) -> void
+Prism.Studio.Extensions.Testing.SolutionTemplateFixture
+Prism.Studio.Extensions.Testing.SolutionTemplateFixture.SolutionTemplateFixture() -> void
+Prism.Studio.Extensions.Testing.TemplateImport
+Prism.Studio.Extensions.Testing.TemplateImport.<Clone>$() -> Prism.Studio.Extensions.Testing.TemplateImport!
+Prism.Studio.Extensions.Testing.TemplateImport.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Designs, out System.Collections.Generic.IReadOnlyList<string!>! Errors) -> void
+Prism.Studio.Extensions.Testing.TemplateImport.Designs.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Extensions.Testing.TemplateImport.Designs.init -> void
+Prism.Studio.Extensions.Testing.TemplateImport.Equals(Prism.Studio.Extensions.Testing.TemplateImport? other) -> bool
+Prism.Studio.Extensions.Testing.TemplateImport.Errors.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Extensions.Testing.TemplateImport.Errors.init -> void
+Prism.Studio.Extensions.Testing.TemplateImport.TemplateImport(System.Collections.Generic.IReadOnlyList<string!>! Designs, System.Collections.Generic.IReadOnlyList<string!>! Errors) -> void
+Prism.Studio.Extensions.Testing.ToolSourceConformanceTests<TFixture>
+Prism.Studio.Extensions.Testing.ToolSourceConformanceTests<TFixture>.A_test__never_returns_a_secret__or_more_than_2000_characters_of_a_body() -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.Testing.ToolSourceConformanceTests<TFixture>.A_tool_it_makes__has_the_plans_name_and_description() -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.Testing.ToolSourceConformanceTests<TFixture>.A_valid_registration__has_no_fault() -> void
+Prism.Studio.Extensions.Testing.ToolSourceConformanceTests<TFixture>.Each_ready_made_tool__is_one_it_can_make() -> System.Threading.Tasks.Task!
+Prism.Studio.Extensions.Testing.ToolSourceConformanceTests<TFixture>.Fixture.get -> TFixture!
+Prism.Studio.Extensions.Testing.ToolSourceConformanceTests<TFixture>.The_kind__is_a_name_a_plan_can_hold__and_the_settings_schema_is_an_objects() -> void
+Prism.Studio.Extensions.Testing.ToolSourceConformanceTests<TFixture>.ToolSourceConformanceTests(TFixture! fixture) -> void
+Prism.Studio.Extensions.Testing.ToolSourceFixture
+Prism.Studio.Extensions.Testing.ToolSourceFixture.Activation() -> Prism.Studio.Extensions.ToolActivation!
+Prism.Studio.Extensions.Testing.ToolSourceFixture.SecretMarker.get -> string!
+Prism.Studio.Extensions.Testing.ToolSourceFixture.ToolSourceFixture() -> void
+abstract Prism.Studio.Extensions.Testing.ChannelFixture.Channel.get -> Prism.Studio.Extensions.IChatChannel!
+abstract Prism.Studio.Extensions.Testing.ChannelFixture.Config.get -> Prism.Studio.Extensions.ChannelConfig!
+abstract Prism.Studio.Extensions.Testing.ChannelFixture.Edits.get -> System.Collections.Generic.IReadOnlyList<(string! Conversation, string! Message, string! Text)>!
+abstract Prism.Studio.Extensions.Testing.ChannelFixture.ForgedMessage(string! conversation, string! text) -> Prism.Studio.Extensions.InboundHttpRequest?
+abstract Prism.Studio.Extensions.Testing.ChannelFixture.InitializeAsync() -> System.Threading.Tasks.ValueTask
+abstract Prism.Studio.Extensions.Testing.ChannelFixture.Received.get -> System.Collections.Generic.IReadOnlyList<(string! Conversation, string! Text)>!
+abstract Prism.Studio.Extensions.Testing.ChannelFixture.SignedMessage(string! conversation, string! text, bool addressed) -> Prism.Studio.Extensions.InboundHttpRequest?
+abstract Prism.Studio.Extensions.Testing.ChannelFixture.ThrottleNextAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+abstract Prism.Studio.Extensions.Testing.GuardrailFixture.Factory.get -> Prism.Studio.Extensions.IGuardrailFactory!
+abstract Prism.Studio.Extensions.Testing.GuardrailFixture.ValidSettings.get -> System.Text.Json.JsonElement
+abstract Prism.Studio.Extensions.Testing.NodeTypeFixture.Factory.get -> Prism.Studio.Nodes.Execution.IWorkflowNodeFactory!
+abstract Prism.Studio.Extensions.Testing.NodeTypeFixture.ValidConfig.get -> System.Text.Json.JsonElement
+abstract Prism.Studio.Extensions.Testing.SolutionTemplateFixture.Source.get -> Prism.Studio.Extensions.ISolutionTemplateSource!
+abstract Prism.Studio.Extensions.Testing.ToolSourceFixture.Source.get -> Prism.Studio.Extensions.IToolSource!
+abstract Prism.Studio.Extensions.Testing.ToolSourceFixture.ValidSettings.get -> System.Text.Json.JsonElement
+const Prism.Studio.Extensions.Testing.SolutionTemplateConformanceTests<TFixture>.PackageFormat = "prism.studio/solution-package/1" -> string!
+override Prism.Studio.Extensions.Testing.TemplateImport.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.Testing.TemplateImport.GetHashCode() -> int
+override Prism.Studio.Extensions.Testing.TemplateImport.ToString() -> string!
+static Prism.Studio.Extensions.Testing.ChannelFixture.SecretFields(System.Text.Json.JsonElement schema) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Extensions.Testing.NodeTypeFixture.EmptyServices.Instance.get -> Prism.Studio.Extensions.Testing.NodeTypeFixture.EmptyServices!
+static Prism.Studio.Extensions.Testing.TemplateImport.operator !=(Prism.Studio.Extensions.Testing.TemplateImport? left, Prism.Studio.Extensions.Testing.TemplateImport? right) -> bool
+static Prism.Studio.Extensions.Testing.TemplateImport.operator ==(Prism.Studio.Extensions.Testing.TemplateImport? left, Prism.Studio.Extensions.Testing.TemplateImport? right) -> bool
+virtual Prism.Studio.Extensions.Testing.ChannelFixture.DisposeAsync() -> System.Threading.Tasks.ValueTask
+virtual Prism.Studio.Extensions.Testing.ChannelFixture.PushAsync(string! conversation, string! text, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+virtual Prism.Studio.Extensions.Testing.ChannelFixture.RequiredSettings.get -> System.Collections.Generic.IReadOnlyList<string!>!
+virtual Prism.Studio.Extensions.Testing.GuardrailFixture.AllowedText.get -> string!
+virtual Prism.Studio.Extensions.Testing.GuardrailFixture.OutputSchema.get -> System.Text.Json.JsonElement?
+virtual Prism.Studio.Extensions.Testing.GuardrailFixture.Services.get -> System.IServiceProvider!
+virtual Prism.Studio.Extensions.Testing.NodeTypeFixture.Descriptor.get -> Prism.Studio.Nodes.NodeDescriptor!
+virtual Prism.Studio.Extensions.Testing.NodeTypeFixture.HasEffect.get -> bool
+virtual Prism.Studio.Extensions.Testing.NodeTypeFixture.Query.get -> string!
+virtual Prism.Studio.Extensions.Testing.NodeTypeFixture.Services.get -> System.IServiceProvider!
+virtual Prism.Studio.Extensions.Testing.SolutionTemplateFixture.Import.get -> System.Func<Prism.Studio.Extensions.SolutionTemplate!, System.Threading.CancellationToken, System.Threading.Tasks.Task<Prism.Studio.Extensions.Testing.TemplateImport!>!>?
+virtual Prism.Studio.Extensions.Testing.ToolSourceFixture.Plan(System.Text.Json.JsonElement settings) -> Prism.Studio.Plans.ToolPlan!
+virtual Prism.Studio.Extensions.Testing.ToolSourceFixture.Services.get -> System.IServiceProvider!

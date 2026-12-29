@@ -14,6 +14,12 @@
     ./build.ps1 test-deployment              the profiles' Compose files and manifests against the images (after ./build.ps1 images)
     ./build.ps1 test-load                    the performance requirements against the Standard profile (after ./build.ps1 images)
     ./build.ps1 docs [-Fix]                  the documents against the product; -Fix writes their generated parts
+    ./build.ps1 release-check [-Quick] [-Records <folder>]
+                                             the release criteria (T12.7): every gate and tier, the records, the matrix, STATUS, the pre-release
+                                             rule, the versions and baselines. A step that passed at this commit from a clean tree (the ledger,
+                                             TestResults/ledger) is not run again; -Quick runs no step and reports each without such a pass.
+                                             -Records names the suites' evidence (TestResults/records by default)
+    ./build.ps1 sbom; sign                   the software bill of materials; the signing of artifacts/packages and the images (unsigned without a key)
 #>
 [CmdletBinding()]
 param(
@@ -24,7 +30,10 @@ param(
     [switch] $NoBuild,
     # The images' repository and tag (./build.ps1 images): prism-studio/prism-studio:dev by default; a release passes ghcr.io/oss-brewers and its version.
     [string] $Registry = 'prism-studio',
-    [string] $Tag = 'dev'
+    [string] $Tag = 'dev',
+    # release-check: report each step from the ledger and run none; and the folder of the suites' evidence.
+    [switch] $Quick,
+    [string] $Records
 )
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
@@ -66,7 +75,9 @@ $targets = [ordered]@{
     'pack'                 = @{ Does = 'Pack the packages into artifacts/packages and check them against build/packages.txt (PackageSetTests)'; From = 'T12.1'; Ready = $true }
     'images'               = @{ Does = 'Build the images prism-studio (the host, the web client, the components) and prism-studio-migrator, reproducibly'; From = 'T12.4'; Ready = $true }
     'test-deployment'      = @{ Does = "Tests of the tier Deployment: each profile's Compose file or manifests against the built images"; From = 'T12.4'; Ready = $true }
-    'release-check'        = @{ Does = 'The release criteria'; From = 'T12.7'; Ready = $false }
+    'sbom'                 = @{ Does = 'Write the software bill of materials (CycloneDX) of the packages and the client into artifacts/sbom'; From = 'T12.7'; Ready = $true }
+    'sign'                 = @{ Does = 'Sign artifacts/packages and the images when a key is configured; otherwise report each unsigned'; From = 'T12.7'; Ready = $true }
+    'release-check'        = @{ Does = 'The release criteria: every gate and tier, the records, the matrix, STATUS, pre-releases, versions, baselines'; From = 'T12.7'; Ready = $true }
 }
 
 # The test tiers other than Unit, as values of the trait Category (document 00, section 4).
@@ -228,11 +239,22 @@ if (-not $targets.Contains($Target)) { throw "Unknown target '$Target'. ./build.
 if (-not $targets[$Target].Ready) { throw "The target '$Target' is not yet available: it arrives with $($targets[$Target].From) (design/Prism-Studio/implementation/STATUS.md)." }
 
 Import-Module (Join-Path $PSScriptRoot 'build/scripts/Gates.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'build/scripts/Release.psm1') -Force
+
+# Every target's outcome goes to the ledger (TestResults/ledger/<target>.json) with the commit, which release-check reads. A run limited to one
+# project is not the target's whole run, and is not recorded.
+$ledgerTarget = ($Project -or $Target -eq 'release-check') ? $null : $Target
+$clock = [System.Diagnostics.Stopwatch]::StartNew()
+trap {
+    if ($ledgerTarget) { Write-LedgerEntry -Root $PSScriptRoot -Target $ledgerTarget -Passed $false -Seconds $clock.Elapsed.TotalSeconds }
+    break
+}
 
 switch ($Target) {
     'feeds' { Invoke-Step 'feeds' { & (Join-Path $PSScriptRoot 'build/feeds.ps1') } }
     'restore' {
-        if (-not (Test-Path build/feeds/agents)) { throw 'build/feeds is empty: run ./build.ps1 feeds first.' }
+        $source = ([xml](Get-Content (Join-Path $PSScriptRoot 'Directory.Build.props') -Raw)).Project.PropertyGroup.PrismComponentsSource | Where-Object { $_ } | Select-Object -First 1
+        if ($source -eq 'local' -and -not (Test-Path build/feeds/agents)) { throw 'build/feeds is empty: run ./build.ps1 feeds first.' }
         Invoke-Step 'restore' { dotnet restore $solution --nologo -v q }
     }
     'build' { Invoke-Step 'build' { dotnet build $solution -c $Configuration --nologo -v q -warnaserror } }
@@ -300,8 +322,9 @@ switch ($Target) {
         Invoke-Tests @() 'arch'
     }
     'openapi-check' {
+        # The committed description against the generated one, and against version 1.0.0's (T12.7: no breaking difference, ApiBaselineTests).
         $Project = 'Prism.Studio.Server.Tests'
-        Invoke-Tests @('--filter-class', '*ApiDescriptionTests') 'openapi'
+        Invoke-Tests @('--filter-class', '*ApiDescriptionTests', '--filter-class', '*ApiBaselineTests') 'openapi'
         # The .NET client is generated from the committed description by Kiota (T12.1): regenerated here and compared, or with -Fix written.
         Invoke-Step 'client' { Assert-GeneratedClient -Fix:$Fix }
     }
@@ -342,6 +365,35 @@ switch ($Target) {
     'migrate' {
         Invoke-Step 'migrate' { dotnet run --project hosts/Prism.Studio.Migrator -c $Configuration --nologo -- migrate --all }
     }
+    'sbom' { Invoke-Step 'sbom' { Write-Sbom -Root $PSScriptRoot -Solution $solution | Out-Null } }
+    'sign' {
+        # The images of this version, when ./build.ps1 images made them (-Registry and -Tag name them); the packages of ./build.ps1 pack.
+        $images = @('prism-studio', 'prism-studio-migrator') | ForEach-Object { "$Registry/${_}:$Tag" } | Where-Object { (Get-Command docker -ErrorAction SilentlyContinue) -and $(docker image inspect $_ *> $null; $LASTEXITCODE -eq 0) }
+        Invoke-Step 'sign' { Invoke-ReleaseSigning -Root $PSScriptRoot -Images @($images) }
+    }
+    'release-check' {
+        # T12.7: every gate of document 00, section 5, every tier, the suites' records, the matrix, STATUS, the pre-release rule, the versions, the
+        # baselines and the signing key. Each step runs in a process of its own (./build.ps1 <target>), unless the ledger shows it passed at this
+        # commit; with -Quick none runs. Every gap is listed, of every kind, and any gap fails the target.
+        $repository = Join-Path $PSScriptRoot '../..'
+        $buildScript = Join-Path $PSScriptRoot 'build.ps1'
+        $configuration = $Configuration
+        $runner = { param([string] $Step) & pwsh -NoProfile -File $buildScript $Step -Configuration $configuration | Out-Host; $LASTEXITCODE -eq 0 }.GetNewClosure()
+        $notReady = @($targets.GetEnumerator() | Where-Object { -not $_.Value.Ready } | ForEach-Object Key)
+        $gapArguments = @{
+            Root     = $PSScriptRoot
+            Design   = (Join-Path $repository 'design/Prism-Studio')
+            Tool     = (Join-Path $repository 'tools/prism-studio-plan.py')
+            NotReady = $notReady
+            Packages = @(Get-ResolvedPackages -Solution $solution)
+            Quick    = $Quick
+            Runner   = $runner
+        }
+        if ($Records) { $gapArguments.Records = (Resolve-Path $Records).Path }
+        $gaps = @(Get-ReleaseGaps @gapArguments)
+        Write-ReleaseGaps $gaps
+        if ($gaps.Count -gt 0) { throw "The release check found $($gaps.Count) gap(s)." }
+    }
     'pack' {
         # Every packable project (Directory.Build.props, PrismStudioPackages; the command line as a .NET tool), then PackageSetTests over what
         # was made: the set equals build/packages.txt, the names are PrismAI.Studio.* over Prism.Studio.* assemblies, and no package depends on a
@@ -354,8 +406,10 @@ switch ($Target) {
             $_.FullName -notmatch '[\\/](bin|obj|node_modules)[\\/]' -and -not (Select-String -Path $_.FullName -Pattern '<PrismStudioReceiving>true</PrismStudioReceiving>' -Quiet)
         }
         foreach ($packed in $projects) {
-            Invoke-Step "pack $($packed.BaseName)" { dotnet pack $packed.FullName -c $Configuration -o $packages --nologo -v q | Out-Host }
+            # Deterministic, with the commit recorded (T12.7: the packages built reproducibly).
+            Invoke-Step "pack $($packed.BaseName)" { dotnet pack $packed.FullName -c $Configuration -o $packages --nologo -v q -p:ContinuousIntegrationBuild=true | Out-Host }
         }
+        Invoke-Step 'package times' { Set-PackageTimes -Folder $packages -Time ([DateTimeOffset]::FromUnixTimeSeconds([long]((git log -1 --format=%ct 2>$null) ?? '0'))) }
         $env:PRISM_STUDIO_PACKAGES = $packages
         try {
             $Project = 'Prism.Studio.ArchitectureTests'
@@ -364,3 +418,4 @@ switch ($Target) {
         finally { Remove-Item Env:PRISM_STUDIO_PACKAGES -ErrorAction SilentlyContinue }
     }
 }
+if ($ledgerTarget) { Write-LedgerEntry -Root $PSScriptRoot -Target $ledgerTarget -Passed $true -Seconds $clock.Elapsed.TotalSeconds }

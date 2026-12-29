@@ -97,7 +97,7 @@ internal sealed class IdentityModuleOptions
     /// <summary>The fewest characters a password may have.</summary>
     public int MinimumPasswordLength { get; set; } = 12;
 
-    /// <summary>The address of the web client, for the links in emails, such as <c>https://rag.example.com</c>.</summary>
+    /// <summary>The address of the web client, for the links in emails, such as <c>https://studio.example</c>.</summary>
     public string? PublicBaseUrl { get; set; }
 
     /// <summary>A fixed bootstrap code instead of a generated one, for automated installs. Generated when empty.</summary>

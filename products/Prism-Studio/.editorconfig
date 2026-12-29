@@ -48,3 +48,6 @@ dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
 [src/Clients/Prism.Studio.Client/Generated/**.cs]
 generated_code = true
 dotnet_diagnostic.CS1591.severity = none
+# Kiota's files carry no nullable context of their own, so the public-API baseline (T12.7) would call every member oblivious (RS0041); their
+# members are in PublicAPI.Shipped.txt like any other, and their shape is held by openapi-check.
+dotnet_diagnostic.RS0041.severity = none

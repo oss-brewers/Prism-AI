@@ -7,6 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Migrations\*.sql" />
+    <!-- The release's baseline (T12.7): the schema of the scripts it names, for an empty database. -->
+    <EmbeddedResource Include="Migrations\Baseline\*.sql" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />

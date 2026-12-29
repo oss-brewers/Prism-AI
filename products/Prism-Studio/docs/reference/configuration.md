@@ -37,13 +37,13 @@ How answers are sent to the platforms, under `Prism:Studio:Channels`.
 
 ## `Prism:Studio:Development:Keys`
 
-The interim credentials of T3.5, until sign-in (T4.1) and API keys (T4.7) arrive: bearer values from `Prism:Studio:Development:Keys`, each naming a workspace and either a member (`Kind``Member`, a `Subject` and a `Role`) or a key (`Kind``Key`, a `Subject` and optionally `Apps`). Refused in the environment `Production`. A value is compared by its SHA-256, in constant time.
+Credentials for development only, for a host without sign-in or API keys set up: bearer values from `Prism:Studio:Development:Keys`, each naming a workspace and either a member (`Kind` set to `Member`, a `Subject` and a `Role`) or a key (`Kind` set to `Key`, a `Subject` and optionally `Apps`). Refused in the environment `Production`. A value is compared by its SHA-256, in constant time.
 
 Read by the host itself rather than bound to a class: the [operators' guide](../operators/README.md#configuration) describes its keys.
 
 ## `Prism:Studio:Gallery`
 
-The gallery's settings (T12.2): the files of templates an operator adds, `Prism:Studio:Gallery:Files`, each a solution package or a folder of them (`*.zip`).
+The gallery's settings: the files of templates an operator adds, `Prism:Studio:Gallery:Files`, each a solution package or a folder of them (`*.zip`).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -95,7 +95,7 @@ The settings of the identity module, read from `Prism:Studio:Identity`.
 | `Prism:Studio:Identity:EmailConfirmationLifetime` | duration (hh:mm:ss) | `1.00:00:00` | How long an email confirmation link stays valid. |
 | `Prism:Studio:Identity:InvitationLifetime` | duration (hh:mm:ss) | `7.00:00:00` | How long an invitation to a workspace stays valid. |
 | `Prism:Studio:Identity:MinimumPasswordLength` | whole number | `12` | The fewest characters a password may have. |
-| `Prism:Studio:Identity:PublicBaseUrl` | text | — | The address of the web client, for the links in emails, such as `https://rag.example.com`. |
+| `Prism:Studio:Identity:PublicBaseUrl` | text | — | The address of the web client, for the links in emails, such as `https://studio.example`. |
 | `Prism:Studio:Identity:BootstrapCode` | text | — | A fixed bootstrap code instead of a generated one, for automated installs. Generated when empty. |
 | `Prism:Studio:Identity:ExternalProviders` | map of text to ExternalProviderOptions | — | The external identity providers (FR-ID-003), by id: `Prism:Studio:Identity:ExternalProviders:{id}`. |
 
@@ -162,7 +162,7 @@ The deployment's policy (L08, section 4.1): `Prism:Studio:Policy`, validated at 
 
 ## `Prism:Studio:Retention`
 
-The deployment's bounds on a workspace's retention (T11.6; L11, section 3): the longest each kind may be kept, which also says when a monthly partition holds nothing any workspace still keeps.
+The deployment's bounds on a workspace's retention (L11, section 3): the longest each kind may be kept, which also says when a monthly partition holds nothing any workspace still keeps.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -178,7 +178,7 @@ Read by the host itself rather than bound to a class: the [operators' guide](../
 
 ## `Prism:Studio:Telemetry`
 
-Where a deployment's telemetry back end shows one trace (T11.1): an address with `{traceId}` in it, such as `https://traces.example/trace/{traceId}`; none when unset.
+Where a deployment's telemetry back end shows one trace: an address with `{traceId}` in it, such as `https://traces.example/trace/{traceId}`; none when unset.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
