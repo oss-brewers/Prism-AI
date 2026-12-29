@@ -113,7 +113,7 @@ public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contri
 | `tools[].approval == Always` | `RequireApproval(rule => rule.ForTool(names).AssignTo("group:studio-deciders"))` | Beyond what the tenant's policy asks for the tool's risk. Prism-Agents refuses a rule without approvers and a plan names none, so the rule is assigned to the workspace's deciders, a group the component caller gives every principal that holds `approvals.decide` (L06, section 2.1) |
 | `mcp[]` | `AddTools(provider, tools)` with a provider from `McpToolProvider.CreateAsync(registration, pool, tenant, ct)` | The registration is the tenant's `TenantMcpServer` of that name. If its current tool list's hash is not `pinnedToolsHash`, Prism-Agents withholds the tools, which is the intended behaviour |
 | `context[]` | Not handled here | A contributor of `Prism.Studio.Nodes.Context` handles it (section 3.2). With no contributor, the build fails with `studio.context.unavailable` |
-| `skills[]` | `AddContextProvider(skills.ProviderFor(workspace, plan.Skills, sandbox))` | Section 8 |
+| `skills[]` | `var skills = StudioSkills.ProviderFor(workspace, plan.Skills, plan.Sandbox, blobs, time)`; `AddContextProvider(skills, { Key, Cadence = Run, OnFailure = Continue })`; `AddTools(skills.Tools)` | Section 8. Without a reader of published artefacts the build fails with `studio.runtime.skills_unavailable` |
 | `guardrails[]` | `AddGuardrail(IInputGuardrail)`, `AddGuardrail(IToolCallGuardrail, escalateTo)`, `AddGuardrail(IOutputGuardrail)` | Section 8. An `escalate` finding of a tool-call guardrail goes to the approvers the plan names, or to `group:studio-deciders` when it names none |
 | `outputRelease` | `ReleaseOutput(OutputRelease.Streaming or AfterGuardrails)` | The compiler sets `AfterGuardrails` when an output guardrail may change or block |
 | `sandbox` | `WithSandbox(new SandboxPolicy { … })`; and the code tool of Prism-Agents when `codeExecution` | — |
@@ -295,35 +295,37 @@ HandleAsync(activation):
 
 A type's descriptor is the built-in one of the canvas library (`Nodes/Descriptors/flow.json`, L01, section 3); an executor's factory (`IWorkflowNodeFactory`) names the type it makes, and only an extension's factory carries a descriptor of its own (`IDescribedNodeFactory`). `GET /catalog/nodes?kind=flow` offers every built-in type; one the host has no factory for fails at build. `begin` is repeatable. `Ports` lists output ports other than `default` and `error`. All are `TypeVersion` 1.
 
+Each type's configuration below is that of its descriptor's schema; every step type also takes `onError`, its error policy (section 5).
+
 | Type | Configuration | Outputs | Ports and waiting | Effects |
 |---|---|---|---|---|
-| `begin` | `mode`, `greeting`, `fields[]` (name, type, required, options) | `query`, `fields.*`, `files` | — | Writes `run` and `sys` |
-| `message` | `text` (template), `attachments[]` | `text` | — | Streams `content.delta`; none outside the run |
-| `await-response` | `prompt`, `fields[]` | The answer's fields | Waits on `input:<id>` | None |
-| `approval` | `question`, `details` (template), `assignTo[]`, `requireApprovers`, `expiresAfter`, `onExpiry`, `onRejection`, `allowModification` | `decision`, `decidedBy[]`, `comment`, `modified` | `approved`, `rejected`, `expired`. It is a gate of Prism AI Workflow | None |
-| `delay` | `duration`, or `until` | `firedAt` | Parks | None |
-| `wait-event` | `topic`, `correlationKey`, `timeout` | `event` | `received`, `timeout` | None |
-| `subflow` | `flow`, `flowVersion`, `input` | The child's result | Parks | Starts an instance; key `<run>/<node>/<step>` |
-| `switch` | `cases[]` (id, rule), in order | `case` | One for each case, and `else` | None |
-| `categorize` | `model`, `input`, `categories[]` (id, description, examples) | `category`, `confidence` | One for each category, and `other` | One model call, structured output |
-| `loop` | `variables[]`, `until` (rule), `maxIterations` (1 to 100, default 10) | The loop variables | Container; body scope `loop` | — |
-| `iteration` | `items` (reference to an array), `parallelism` (default 1), `onItemError` (`fail` or `skip`) | `results[]`, `errors[]` | Container; body scope `item` | Every item's body is a child run (section 4.1), at most `parallelism` at once, also for a parallelism of 1. Under `fail` no item starts after one has failed, and those running are waited for |
-| `parallel` | `branches[]` | Each branch's last outputs, by branch id | Container; joins when all complete, or by `join: any` | — |
-| `agent` | `agent`, `agentVersion`, `input` (template), `session` (`shared` with the flow's, or `own`), `showOutput` | `output`, `structured`, `sources[]`, `usage` | Composite. The agent's own approvals and questions park the instance | A governed run of Prism-Agents |
-| `model` | `model`, `system`, `prompt`, `output` (text or fields), `parameters` | `text` or the fields | — | One model call through `IModelGateway`, feature `studio.flow.model`, tagged with the run and the node |
-| `retrieval` | `layer`, `query` (the run's question by default), `topK`, `history` | `passages[]`, `context` (formatted), `sources[]` | `empty` | One call to Prism-RAG `POST /retrieval` with the layer's pinned retrieval template, as the run's user, or its app within the app's datasets. The passages are numbered after those the run retrieved before |
+| `begin` | `mode`, `greeting`, `inputs[]` (name, label, type, required, options) | `query`, `fields.*`, `files` | — | Writes `run` and `sys` |
+| `message` | `text`, `attachments[]` (name, mediaType, blobKey, sizeBytes) | `text` | — | Streams `content.delta`; none outside the run |
+| `await-response` | `prompt`, `schema` | The answer's fields | Waits on `input:<id>` | None |
+| `approval` | `title`, `details`, `assignees`, `required`, `expiresAfter`, `onExpiry`, `onRejection`, `allowModification` | `decision`, `decidedBy[]`, `comment`, `modified` | `approved`, `rejected`, `expired`. It is a gate of Prism AI Workflow | None |
+| `delay` | `duration`, `until` | `firedAt` | Parks | None |
+| `wait-event` | `topic`, `match`, `timeout` | `event` | `received`, `timeout` | None |
+| `subflow` | `design`, `inputs` | The child's result | Parks | Starts an instance; key `<run>/<node>/<step>` |
+| `switch` | `cases[]` (name, rule) | `case` | One for each case, and `else` | None |
+| `categorize` | `model`, `query`, `instructions`, `categories[]` (name, description, examples) | `category`, `confidence` | One for each category, and `other` | One model call, structured output |
+| `loop` | `variables[]` (name, type, value), `maxCount`, `until` | The loop variables | Container; body scope `loop` | — |
+| `iteration` | `items`, `parallelism`, `onItemError` | `results[]`, `errors[]` | Container; body scope `item` | Every item's body is a child run (section 4.1), at most `parallelism` at once, also for a parallelism of 1. Under `fail` no item starts after one has failed, and those running are waited for |
+| `parallel` | `waitFor` | Each branch's last outputs, by branch id | Container; joins when all complete, or by `join: any` | — |
+| `agent` | `design`, `prompt`, `instructions`, `model`, `history` | `output`, `structured`, `sources[]`, `usage` | Composite. The agent's own approvals and questions park the instance | A governed run of Prism-Agents |
+| `model` | `model`, `instructions`, `prompt`, `output` | `text` or the fields | — | One model call through `IModelGateway`, feature `studio.flow.model`, tagged with the run and the node |
+| `retrieval` | `layer`, `query`, `topK`, `history` | `passages[]`, `context` (formatted), `sources[]` | `empty` | One call to Prism-RAG `POST /retrieval` with the layer's pinned retrieval template, as the run's user, or its app within the app's datasets. The passages are numbered after those the run retrieved before |
 | `answer` | `layer`, `question`, `history`, `showOutput` | `text`, `citations[]`, `sources[]` | `unsupported` | One call to `POST /answers` with the layer's pinned template, streamed to the user when `showOutput` |
 | `memory-read` | `memory`, `query`, `topN` | `items[]`, `text` | `empty` | One search of the layer's memory |
-| `memory-write` | `memory`, `content` (template), `role` (`user` or `assistant`) | `written` (the number of messages) | — | Writes memory, its effect begun in the ledger and its key sent. Prism-RAG's memory route ignores `Idempotency-Key`, so a write begun before a recovery and not known to have finished fails with `node.effect_uncertain` and is not retried |
-| `text` | `operation` (`split` or `merge`), `delimiters`, `template` | `parts[]` or `text` | — | None |
-| `variable-assigner` | `assignments[]` (target, operation `set`, `append`, `add`, `subtract`, `clear`, value) | — | — | Writes `conv` or `loop` |
-| `variable-aggregator` | `sources[]` (references, in order of preference) | `value` | — | None. Its references never raise `CNV-402` |
-| `data-operations` | `operation` (`select`, `filter`, `rename`, `append`, `remove`), `input`, arguments | `result` | — | None |
-| `list-operations` | `operation` (`filter`, `sort`, `take`, `deduplicate`), `input`, arguments | `result`, `count` | — | None |
-| `document-generator` | `format` (PDF, DOCX, XLSX, HTML, Markdown, text), `content`, `template`, `fileName` | `file` | — | Writes a blob; emits `NodeAttachmentEvent` |
-| `tool` | An inline `ToolPlan`, `arguments` (by parameter) | `result` | — | The tool's. The tool's risk applies: a risk that the tenant's policy says needs approval makes this node a gate with that policy's assignees |
-| `http-request` | `method`, `url`, `headers`, `query`, `body`, `credential`, `timeout`, `responseType` | `status`, `headers`, `body` | — | The request, through the guarded client, with an `Idempotency-Key` header for a method that is not safe |
-| `code` | An inline `SandboxPlan`, `language` (Python or JavaScript), `source`, `inputs`, `outputs[]` | The declared outputs, `stdout` | — | One execution in the sandbox, through Prism-Agents' `ISandboxProvider` |
+| `memory-write` | `memory`, `content`, `role` | `written` (the number of messages) | — | Writes memory, its effect begun in the ledger and its key sent. Prism-RAG's memory route ignores `Idempotency-Key`, so a write begun before a recovery and not known to have finished fails with `node.effect_uncertain` and is not retried |
+| `text` | `operation`, `text`, `delimiters`, `removeEmpty` | `parts[]` or `text` | — | None |
+| `variable-assigner` | `assignments[]` (variable, operation, value) | — | — | Writes `conv` or `loop` |
+| `variable-aggregator` | `sources` | `value` | — | None. Its references never raise `CNV-402` |
+| `data-operations` | `operation`, `input`, `fields` | `result` | — | None |
+| `list-operations` | `operation`, `input`, `rule`, `by`, `count` | `result`, `count` | — | None |
+| `document-generator` | `format`, `fileName`, `content`, `rows` | `file` | — | Writes a blob; emits `NodeAttachmentEvent` |
+| `tool` | `tool`, `arguments` | `result` | — | The tool's. The tool's risk applies: a risk that the tenant's policy says needs approval makes this node a gate with that policy's assignees |
+| `http-request` | `method`, `url`, `headers`, `credential`, `body`, `timeoutMs`, `responseType` | `status`, `headers`, `body` | — | The request, through the guarded client, with an `Idempotency-Key` header for a method that is not safe |
+| `code` | `profile`, `language`, `source`, `inputs`, `outputs[]` (name, type), `timeoutSeconds` | The declared outputs, `stdout` | — | One execution in the sandbox, through Prism-Agents' `ISandboxProvider` |
 
 Node types of the agent, team and context canvases have descriptors and no executor: they are compiled away. `INodeDescriptorSource` supplies them.
 
@@ -380,16 +382,16 @@ A guardrail of the pack judges texts: the input's text, each string of a tool ca
 
 A guardrail that calls a model takes the client from `Prism.Gateway.IModelGateway` with the run's tenant and tags, so its cost is the run's. A guardrail that fails (its model is unreachable) follows `onError` of its settings: `block` by default.
 
-**Skills.** `StudioSkills.ProviderFor(workspace, skills, sandbox)` returns the framework's `AgentSkillsProvider` over `StudioSkillsSource`, the moved `FileManagerSkillsSource` with a different back end.
+**Skills.** Not the framework's skills provider: Prism-Agents drops the tools a context provider supplies, so the skills are two parts (STATUS, deviation T8.4). `StudioSkills.ProviderFor(workspace, skills, sandbox, blobs, time)` returns `StudioSkillsProvider`, a context provider that tells the model once per run the skills it may load, each one's name and description from the plan alone; and its `Tools`, one tool provider of the agent (`studio.skills`) with the agent's own tools, each with its declared risk. Both read `StudioSkillsSource`, over the artefact reader's blob interface.
 
-| Call of the framework | Answered from |
+| What | Answered from |
 |---|---|
-| The list of skills, with name and description | The plan and `skill_versions.front_matter`, read through the artefact reader's blob interface. Nothing of a skill's body is read yet |
-| A skill's content | The blob of its `SKILL.md`, with the list of its resources and scripts appended |
-| A resource | The blob at that path, if the version lists it |
-| A script | Run in the agent's sandbox, as a tool call of risk `StateChanging`, with the script's files mounted read-only. With no sandbox the script is not offered |
+| The list of skills, with name and description | The plan (`skill_versions.front_matter` at publication). Nothing of a skill's body is read until the model asks |
+| `load_skill` (read only) | The blob of its `SKILL.md`, with the list of its resources and scripts appended |
+| `read_skill_resource` (read only) | The blob at that path, if the version lists it |
+| `run_skill_script` (`StateChanging`) | Run in a fresh sandbox session of the plan's sandbox, chosen directly (Prism-Agents' session manager is internal), with the version's files copied in. With no sandbox in the plan the tool is not offered |
 
-Loading a skill and reading a resource need no approval, as in the moved provider. Running a script follows the tenant's approval policy for its risk.
+A version is numbered as well as hashed, and a plan pins the hash. Loading a skill and reading a resource need no approval. Running a script follows the tenant's approval policy for its risk.
 
 ## 9. Limits of a flow
 
