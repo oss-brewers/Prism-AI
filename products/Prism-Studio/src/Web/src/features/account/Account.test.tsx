@@ -65,6 +65,21 @@ describe('Account', () => {
     await waitFor(() => expect(within(table).queryByText('Work laptop')).not.toBeInTheDocument());
   });
 
+  it('shows the recovery codes once when a passkey is the first second factor', async () => {
+    installPasskeys();
+    server.use(http.post(`${testOrigin}/api/v1/me/passkeys`, () => HttpResponse.json(
+      { id: 'pk-first', name: 'Phone', createdAt: new Date().toISOString(), lastUsedAt: null, recoveryCodes: ['abcd-efgh', 'ijkl-mnop'] }, { status: 201 })));
+    const { user } = renderApp('/me');
+    await user.click(await screen.findByRole('button', { name: 'Add a passkey' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add a passkey' });
+    await user.click(within(dialog).getByRole('button', { name: 'Make passkey' }));
+    const codes = await screen.findByRole('alertdialog', { name: 'Your recovery codes' });
+    expect((within(codes).getByLabelText('Value') as HTMLInputElement).value).toBe('abcd-efgh  ijkl-mnop');
+    await user.click(within(codes).getByRole('checkbox', { name: 'I have copied it' }));
+    await user.click(within(codes).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog', { name: 'Your recovery codes' })).not.toBeInTheDocument());
+  });
+
   it('cannot make a passkey in a browser without them, and says so', async () => {
     renderApp('/me');
     expect(await screen.findByRole('button', { name: 'Add a passkey' })).toBeDisabled();

@@ -134,7 +134,7 @@ A dashboard for these, a view for one workspace and a drill-down for one run shi
 | Contract | Each plane binding against the component it binds | The real component in process; and its HTTP form in a test host. The same suite runs on both bindings (STU-PLT-9) |
 | End to end | The six solution templates, built through the API, published and run | The whole host in a container, with a scripted model |
 | Client | Components and screens; the canvas's state; accessibility | Vitest, the testing library, a mock server generated from the OpenAPI description |
-| Browser | The timed journeys STU-UX-1 and STU-UX-2; hostile content | A browser driver against the end-to-end host |
+| Browser | The timed journeys STU-UX-1 and STU-UX-2; hostile content; the host's content policy; passkey registration and sign-in with a real authenticator | A browser driver against the end-to-end host; Chromium's virtual authenticator for the passkey ceremonies |
 
 ### 5.2 Tests that hold the architecture
 

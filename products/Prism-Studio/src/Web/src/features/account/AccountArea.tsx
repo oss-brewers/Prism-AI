@@ -177,13 +177,17 @@ function Passkeys() {
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
   const [removing, setRemoving] = useState<Passkey | null>(null);
+  const [codes, setCodes] = useState<string | null>(null);
   const supported = passkeysSupported();
   const add = async (): Promise<boolean> => {
     try {
       const options = (await api.POST('/api/v1/me/passkeys/options')).data as PasskeyOptions;
       const attestation = await createAttestation(options);
-      await api.POST('/api/v1/me/passkeys', { body: { name: name.trim(), attestation } });
-      await client.invalidateQueries({ queryKey: listKey });
+      const made = (await api.POST('/api/v1/me/passkeys', { body: { name: name.trim(), attestation } })).data;
+      // A first second factor comes with the recovery codes, shown once, as the authenticator app's are; their dialog opens once this one has closed.
+      const recovery = made?.recoveryCodes ?? [];
+      if (recovery.length > 0) setTimeout(() => setCodes(recovery.join('  ')), 0);
+      await client.invalidateQueries({ queryKey: key(outsideWorkspace, 'me') });
       notify.success(t('account.passkeyAdded', { name: name.trim() }));
       return true;
     } catch (error) {
@@ -214,6 +218,7 @@ function Passkeys() {
           <Input value={name} onChange={(_, d) => setName(d.value)} />
         </Field>
       </FormDialog>
+      <OneTimeSecretDialog open={codes !== null} title={t('account.recoveryTitle')} value={codes ?? ''} onClose={() => setCodes(null)} />
       <ConfirmDialog open={removing !== null} title={t('account.removePasskeyTitle', { name: removing?.name ?? '' })} confirmLabel={t('account.removePasskey')} danger
         onClose={() => setRemoving(null)}
         onConfirm={async () => {
