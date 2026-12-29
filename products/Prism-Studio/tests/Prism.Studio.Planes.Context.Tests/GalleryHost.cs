@@ -13,18 +13,6 @@ using Prism.Studio.TestSupport;
 
 namespace Prism.Studio.Planes.Context.Tests;
 
-/// <summary>Switches for what the gallery's end-to-end tests exercise before the work packages that serve it are merged.</summary>
-internal static class GalleryConditions
-{
-    /// <summary>Whether an agent's knowledge of a context layer runs: retrieval from the layer's Prism-RAG during the agent's run, which T10.5
-    /// (knowledge and memory on an agent; citations) serves. Until it is merged, the three assistants are created, validated and published with their
-    /// layers, and their chat runs are skipped with this reason. Switch it on at the merge of T10.5.</summary>
-    public const bool AgentKnowledgeRuns = false;
-
-    /// <summary>The reason a test gives while <see cref="AgentKnowledgeRuns"/> is off.</summary>
-    public const string AgentKnowledgeWaits = "An agent's knowledge of a context layer runs from T10.5: switch on GalleryConditions.AgentKnowledgeRuns at its merge.";
-}
-
 /// <summary>Studio's whole host in this process, with every role, on a migrated database of its own and a scripted model behind Prism Gateway (the
 /// end-to-end tier of design 09, section 5.1, in process: the context plane's package is loaded here). With Prism-RAG's hosts, the context plane
 /// is enabled and the workspace acme has a binding of each, signed with the host's shared key, which a secret of the workspace holds.</summary>

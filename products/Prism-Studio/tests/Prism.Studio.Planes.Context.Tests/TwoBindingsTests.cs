@@ -35,7 +35,7 @@ public sealed class PrismRagHostPairCollection : ICollectionFixture<PrismRagHost
 
 /// <summary>T12.2 (STU-CTX-11): one solution with context layers of two Prism-RAG deployments, each layer bound by its binding's slug (T10.1), and an
 /// agent with knowledge of both. Each layer validates against its own deployment's catalogue, is published into it and activated there, and the
-/// agent publishes with both; the agent's chat runs from T10.5 (<see cref="GalleryConditions.AgentKnowledgeRuns"/>). Skipped when Prism-RAG's images
+/// agent publishes with both and answers from both (T10.5). Skipped when Prism-RAG's images
 /// are not on this machine.</summary>
 [Collection(PrismRagHostPairCollection.Name)]
 [Trait("Category", "E2E")]
@@ -111,10 +111,6 @@ public sealed class TwoBindingsTests(PrismRagHostPair rag, PostgreSqlFixture pos
         (await BindingOfAsync(host, "east-policies")).Should().Be("east");
         (await BindingOfAsync(host, "west-policies")).Should().Be("west");
 
-        if (!GalleryConditions.AgentKnowledgeRuns)
-        {
-            Assert.Skip(GalleryConditions.AgentKnowledgeWaits);
-        }
 
         host.Model.Then(new ScriptedModelServer.Turn("Both offices refund within five days [1][2]."), new ScriptedModelServer.Turn("Refunds"));
         var run = await host.AskAsync("offices/assistant", "How long do refunds take in each office?");

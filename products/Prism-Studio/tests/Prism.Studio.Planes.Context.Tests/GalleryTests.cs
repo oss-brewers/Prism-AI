@@ -10,8 +10,7 @@ namespace Prism.Studio.Planes.Context.Tests;
 /// <summary>T12.2, the end-to-end tier of design 09, section 5.1 (STU-SOL-2; the release criterion of the requirements, section 12, item 2): each
 /// of the six templates of the gallery is created in an empty workspace with a model connection, and Prism-RAG's own host for the four that need a
 /// context layer; it publishes without a finding and runs to an answer with a scripted model. The first two run with the context plane off. An
-/// assistant's knowledge runs from T10.5 (<see cref="GalleryConditions.AgentKnowledgeRuns"/>); until then its chat is skipped after its publication.
-/// The four context cases are skipped when Prism-RAG's images are not on this machine.</summary>
+/// assistant answers from its layer's knowledge (T10.5). The four context cases are skipped when Prism-RAG's images are not on this machine.</summary>
 [Collection(PrismRagHostCollection.Name)]
 [Trait("Category", "E2E")]
 public sealed class GalleryTests(PrismRagHost rag, PostgreSqlFixture postgres)
@@ -106,10 +105,6 @@ public sealed class GalleryTests(PrismRagHost rag, PostgreSqlFixture postgres)
 
     private static async Task AskAssistantAsync(GalleryHost host, string design)
     {
-        if (!GalleryConditions.AgentKnowledgeRuns)
-        {
-            Assert.Skip(GalleryConditions.AgentKnowledgeWaits);
-        }
 
         host.Model.Then(new ScriptedModelServer.Turn("The documents say refunds take five days [1]."), new ScriptedModelServer.Turn("Refunds"));
         var run = await host.AskAsync(design, "How long does a refund take?");
