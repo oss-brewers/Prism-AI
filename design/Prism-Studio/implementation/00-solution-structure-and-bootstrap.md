@@ -101,7 +101,7 @@ From `products/Prism-Studio`. `./build.ps1` with no arguments lists every target
 
 | Gate | Threshold |
 |---|---|
-| Build | Warnings as errors; analyzers in `All` mode; a suppression only in `.editorconfig` with its reason |
+| Build | Warnings as errors; analyzers at `latest-recommended`, as Prism-Agents and Prism Gateway run them, with code style left to `dotnet format` in `verify` (the owner's decision of 2026-12-29); a suppression only in `.editorconfig` with its reason |
 | Coverage | 85 % lines and 75 % branches overall; 95 % and 90 % for `Abstractions`, `Canvas` and `Runtime`; 80 % and 70 % for plugins and the web client. Moved projects keep the thresholds they had |
 | Mutation | 70 % for `Canvas` and `Runtime` |
 | Architecture | The ten reference rules of design 01, and `StudioRunsNothingTests` |
