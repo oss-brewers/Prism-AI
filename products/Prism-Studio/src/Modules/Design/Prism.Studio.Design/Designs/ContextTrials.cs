@@ -146,22 +146,35 @@ public sealed class ContextTrials(StudioDataSource source, IWorkspaceContext con
 
         var template = plan.Templates[chosen.Value];
         var route = compiled.Origins.First(o => o.Template == chosen.Value && o.TemplatePointer.Length == 0).NodeId;
-        TemplateTestResult result;
+
+        // An extract stage names its extraction templates, which Prism-RAG resolves among the published ones: those this draft defines itself
+        // are not published yet. The route is tried without them, and each is tried on the sample beside it, its extract stage put in its place.
+        var drafted = plan.Templates.Where(t => t.Kind == "extraction").ToDictionary(t => t.Name, StringComparer.Ordinal);
+        var (tried, own) = WithoutDraftedExtractions(template, drafted);
+        IReadOnlyList<StageResult> results;
         try
         {
-            result = await _plane!.TestTemplateAsync(context.RequirePrincipal(), binding, new TemplateTestRequest(template)
+            var principal = context.RequirePrincipal();
+            var result = await _plane!.TestTemplateAsync(principal, binding, new TemplateTestRequest(tried)
             {
                 SampleContent = content,
                 SampleName = fileName,
                 SampleMediaType = type,
             }, ct);
+            var all = result.Stages.ToList();
+            foreach (var name in own)
+            {
+                all.Add(await ExtractionStageAsync(principal, binding, drafted[name], fileName, type, content, ct));
+            }
+
+            results = [.. all.Select((stage, i) => (stage, i)).OrderBy(x => ContextCompiler.StageOrder(x.stage.Stage) is var at && at > 0 ? at : int.MaxValue).ThenBy(x => x.i).Select(x => x.stage)];
         }
         catch (PlaneException exception)
         {
             return exception.Error;
         }
 
-        var stages = result.Stages.Select(stage =>
+        var stages = results.Select(stage =>
         {
             var at = ContextCompiler.StageOrder(stage.Stage);
             var stageNode = compiled.Origins.FirstOrDefault(o => o.Template == chosen.Value && o.TemplatePointer == "/stages/" + stage.Stage)?.NodeId ?? route;
@@ -291,6 +304,58 @@ public sealed class ContextTrials(StudioDataSource source, IWorkspaceContext con
     }
 
     // Whether a template's match takes a document of a media type, as far as the media type tells: a match of a path or metadata is not judged here.
+    /// <summary>The ingestion template without the extraction templates of this draft its extract stage names, and those names in order.</summary>
+    private static (TemplateDocument Tried, IReadOnlyList<string> Own) WithoutDraftedExtractions(TemplateDocument template, Dictionary<string, TemplateDocument> drafted)
+    {
+        if (drafted.Count == 0 || System.Text.Json.Nodes.JsonNode.Parse(template.Body.GetRawText()) is not System.Text.Json.Nodes.JsonObject body
+            || body["stages"] is not System.Text.Json.Nodes.JsonObject stages || stages["extract"] is not System.Text.Json.Nodes.JsonArray extract)
+        {
+            return (template, []);
+        }
+
+        var own = extract.Select(e => e?.GetValueKind() == JsonValueKind.String ? e.GetValue<string>() : null).OfType<string>().Where(drafted.ContainsKey).ToList();
+        if (own.Count == 0)
+        {
+            return (template, []);
+        }
+
+        foreach (var item in extract.Where(e => e?.GetValueKind() == JsonValueKind.String && own.Contains(e.GetValue<string>())).ToList())
+        {
+            extract.Remove(item);
+        }
+
+        if (extract.Count == 0)
+        {
+            stages.Remove("extract");
+        }
+
+        return (template with { Body = JsonSerializer.SerializeToElement(body) }, own);
+    }
+
+    /// <summary>A draft's extraction template tried on the sample, as the extract stage of the route. Prism-RAG tries an extraction template on a
+    /// text alone: on another file the stage is skipped, and runs on it once the layer is published.</summary>
+    private async Task<StageResult> ExtractionStageAsync(Principal principal, string binding, TemplateDocument extraction, string fileName, string type,
+        ReadOnlyMemory<byte> content, CancellationToken ct)
+    {
+        if (!type.StartsWith("text/", StringComparison.OrdinalIgnoreCase))
+        {
+            return new StageResult("extract", default)
+            {
+                Status = "skipped",
+                Warnings = [$"The extraction '{extraction.Name}' is tried on a text sample before it is published; on {fileName} it runs once the layer is published."],
+            };
+        }
+
+        var tried = await _plane!.TestTemplateAsync(principal, binding, new TemplateTestRequest(extraction)
+        {
+            SampleContent = content,
+            SampleName = fileName,
+            SampleMediaType = type,
+        }, ct);
+        return tried.Stages.LastOrDefault(s => s.Stage == "extract")
+            ?? new StageResult("extract", default) { Status = "skipped", Warnings = [$"The extraction '{extraction.Name}' gave no extract stage."] };
+    }
+
     private static bool Takes(JsonElement template, string mediaType)
     {
         if (!template.TryGetProperty("match", out var match) || match.ValueKind != JsonValueKind.Object)

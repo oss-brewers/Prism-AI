@@ -125,6 +125,44 @@ public sealed class TemplateTestRouteTests(PostgreSqlFixture postgres)
     }
 
     [Fact]
+    public async Task A_drafts_own_extraction_is_tried_beside_its_route_and_its_stage_put_in_place_since_prism_rag_knows_only_published_ones()
+    {
+        var layer = JsonNode.Parse("""
+            {"schemaVersion":"2.0","kind":"context","settings":{"binding":"main"},"variables":{},
+             "nodes":[{"id":"ds","type":"dataset","config":{"dataset":"handbook"}},{"id":"r","type":"route"},{"id":"p","type":"parse"},
+                      {"id":"c","type":"chunk","config":{"chunker":"token"}},
+                      {"id":"f","type":"extract","config":{"scope":"document","target":"metadata","instructions":"Give the title.","fields":[{"name":"title","type":"string"}]}},
+                      {"id":"i","type":"index"},{"id":"s","type":"strategy","config":{"strategy":"hybrid"}},{"id":"a","type":"answer-settings","config":{"citations":"inline"}}],
+             "edges":[{"from":"ds","to":"r"},{"from":"r","to":"p"},{"from":"p","to":"c"},{"from":"c","to":"f"},{"from":"f","to":"i"},{"from":"s","to":"a"}]}
+            """)!;
+        var (rig, plane, builder, design) = await LayerAsync(layer);
+        await using var owned = rig;
+        plane.TestResult = request => request.Template.Kind == "extraction"
+            ? new TemplateTestResult([
+                new StageResult("chunk", JsonElement.Parse("{}")),
+                new StageResult("extract", JsonElement.Parse("""{"items":[{"title":"Refunds"}]}""")) { DurationMs = 7 }])
+            : new TemplateTestResult([
+                new StageResult("parse", JsonElement.Parse("{}")),
+                new StageResult("chunk", JsonElement.Parse("{}")),
+                new StageResult("index", JsonElement.Parse("{}"))]);
+
+        var (response, body) = await builder.SendContentAsync(HttpMethod.Post, $"{design}/draft:sample", Sample("refunds.txt", "Refunds take 14 days.", "text/plain"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, body.ToString());
+        body.GetProperty("stages").EnumerateArray().Select(s => (s.GetProperty("nodeId").GetString(), s.GetProperty("status").GetString()))
+            .Should().Equal(("p", "succeeded"), ("c", "succeeded"), ("f", "succeeded"), ("i", "succeeded"));
+        plane.Tests.Select(t => (t.Template.Kind, t.Template.Name)).Should().Equal(("ingestion", "kb-r"), ("extraction", "kb-f"));
+        plane.Tests.First().Template.Body.GetProperty("stages").TryGetProperty("extract", out _).Should().BeFalse("Prism-RAG resolves an extract stage among published templates");
+
+        // On a file that is not a text, Prism-RAG cannot try an extraction alone: the stage is skipped and says why.
+        var (pdf, skipped) = await builder.SendContentAsync(HttpMethod.Post, $"{design}/draft:sample", Sample("refunds.pdf", "%PDF-1.7", "application/pdf"));
+        pdf.StatusCode.Should().Be(HttpStatusCode.OK, skipped.ToString());
+        var stage = skipped.GetProperty("stages").EnumerateArray().Single(s => s.GetProperty("nodeId").GetString() == "f");
+        stage.GetProperty("status").GetString().Should().Be("skipped");
+        stage.GetProperty("warnings")[0].GetString().Should().Contain("once the layer is published");
+    }
+
+    [Fact]
     public async Task A_question_runs_through_one_retrieval_template_or_two_side_by_side_with_what_each_step_did()
     {
         var (rig, plane, builder, design) = await LayerAsync();
