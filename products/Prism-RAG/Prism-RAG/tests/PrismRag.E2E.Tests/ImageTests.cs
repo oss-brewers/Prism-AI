@@ -53,7 +53,7 @@ public sealed class ImageFixture : IAsyncLifetime
             "-c", "max_connections=300");
         postgres.ExitCode.Should().Be(0, postgres.Output);
         var deadline = TimeProvider.System.GetUtcNow().AddMinutes(2);
-        while ((await ComposeFixture.DockerAsync(["exec", Container("postgres"), "pg_isready", "-U", "prism_rag_owner", "-d", "prismrag"])).ExitCode != 0)
+        while ((await ComposeFixture.DockerAsync(["exec", Container("postgres"), "pg_isready", "-h", "127.0.0.1", "-U", "prism_rag_owner", "-d", "prismrag"])).ExitCode != 0)
         {
             TimeProvider.System.GetUtcNow().Should().BeBefore(deadline, "PostgreSQL starts within two minutes");
             await Task.Delay(TimeSpan.FromSeconds(1));
