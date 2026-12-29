@@ -449,11 +449,13 @@ public sealed class CredentialEndpoints : IEndpointModule
             .WithName("GetJwks").WithTags("Keys").WithSummary("The public keys that verify Studio's service tokens.").AllowAnonymous();
 
         // The discovery document of the issuer of service tokens (T12.3), so that a component's host validates them by configuration alone: its
-        // bearer scheme's Authority is the design part's address, and it finds the keys above through this document. Not part of Studio's API.
-        endpoints.MapGet(DiscoveryPath, (ServiceTokenOptions options) => Results.Text(new JsonObject
+        // bearer scheme's Authority is the design part's address, and it finds the keys above through this document. The issuer is the public
+        // address the tokens name; the keys are at the address the caller reached, which a component in another container can reach where it
+        // cannot reach the public one (http://localhost:8080 is the component itself there). Not part of Studio's API.
+        endpoints.MapGet(DiscoveryPath, (HttpRequest request, ServiceTokenOptions options) => Results.Text(new JsonObject
         {
             ["issuer"] = options.Issuer,
-            ["jwks_uri"] = options.Issuer.TrimEnd('/') + JwksPath,
+            ["jwks_uri"] = $"{request.Scheme}://{request.Host}{request.PathBase}{JwksPath}",
             ["id_token_signing_alg_values_supported"] = new JsonArray("ES256"),
             ["response_types_supported"] = new JsonArray("token"),
             ["subject_types_supported"] = new JsonArray("public"),
