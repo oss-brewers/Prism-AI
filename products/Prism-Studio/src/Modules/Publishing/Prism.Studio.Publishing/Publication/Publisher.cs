@@ -121,6 +121,14 @@ public sealed record ReleaseView(Guid? Release, int? Number, IReadOnlyList<Publi
 /// <param name="Artefacts">Every artefact, the entry first.</param>
 public sealed record TestPublication(DesignHandle Design, ArtefactRef Entry, IReadOnlyList<ArtefactRef> Artefacts);
 
+/// <summary>A test publication of one node of a flow's draft, cut out to run alone (L09, section 3.11): what to run, the design it is of, and the
+/// run's message.</summary>
+/// <param name="Design">The design.</param>
+/// <param name="Entry">The entry artefact: the one-node flow.</param>
+/// <param name="Artefacts">Every artefact, the entry first.</param>
+/// <param name="Query">The run's message.</param>
+public sealed record NodeTestPublication(DesignHandle Design, ArtefactRef Entry, IReadOnlyList<ArtefactRef> Artefacts, string Query);
+
 /// <summary>Publishes designs' drafts (T6.5, T6.6; L04, sections 7, 7.1 and 9). Steps 2 to 6 prepare a publication: read the draft and compare its
 /// hash; validate passes 1 to 6 at the stage of the mode against the policy in force; resolve; compile. Step 8 commits one or several in one
 /// transaction that locks the designs in identifier order, checks each draft again, writes the versions and every artefact, moves
@@ -367,12 +375,104 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
             return prepared.Error!;
         }
 
+        var refs = await WriteTestAsync(prepared.Value!.Compiled, ct);
+        return new TestPublication(found.Value!, refs[0], refs);
+    }
+
+    /// <summary>A test publication of one node of a flow's draft, cut out to run alone (L09, section 3.11; <see cref="NodeHarness"/>): the draft, read
+    /// as the builder saw it, gives a flow of its begin and the node with the input given; that flow is validated at the test stage, resolved and
+    /// compiled, and its artefacts written to expire in an hour, as a draft's test publication's are.</summary>
+    /// <param name="solution">The solution.</param>
+    /// <param name="design">The design.</param>
+    /// <param name="draftHash">The hash of the draft the builder looked at.</param>
+    /// <param name="node">The node.</param>
+    /// <param name="input">The values of what the node refers to, by reference root.</param>
+    /// <param name="fromDesign">The design of the earlier run the input was taken from, which must be this one; null for an input by hand.</param>
+    /// <param name="ct">Cancels the publication.</param>
+    public async Task<Result<NodeTestPublication>> TestNodeAsync(string solution, string design, string? draftHash, string node, JsonElement input, Guid? fromDesign,
+        CancellationToken ct)
+    {
+        if (draftHash is not { Length: > 0 })
+        {
+            return Field("draftHash", "A test names the hash of the draft it runs.");
+        }
+
+        var found = await drafts.FindAsync(solution, design, Permission.RunTests, ct);
+        if (!found.IsSuccess)
+        {
+            return found.Error!;
+        }
+
+        var handle = found.Value!;
+        if (fromDesign is { } other && other != handle.Id)
+        {
+            return Field("fromRun", "The run is of another design than this one.");
+        }
+
+        if (await drafts.ReadDraftAsync(handle, ct) is not { } draft)
+        {
+            return StudioErrors.Create(StudioErrors.NotFound, "The design has no draft.");
+        }
+
+        if (draft.Hash != draftHash)
+        {
+            return DraftChanged(draft.Hash);
+        }
+
+        var reading = CanvasReader.Read(draft.Document);
+        if (!reading.IsReadable)
+        {
+            return StudioErrors.Create(StudioErrors.DesignUnreadable, reading.Problem.Message);
+        }
+
+        var harness = NodeHarness.Build(reading.Document, node, input, nodes.Catalogue);
+        if (!harness.IsSuccess)
+        {
+            return harness.Error!;
+        }
+
+        var document = harness.Value!.Document;
+        var validation = await drafts.ValidateAsync(handle, CanvasWriter.Text(document), forTest: true, ct);
+        if (validation.Findings.Any(f => f.Severity == FindingSeverity.Error))
+        {
+            return Invalid(validation.Findings);
+        }
+
+        var resolved = await resolver.ResolveAsync(document, nodes.Catalogue, new ResolutionScope(ResolutionMode.Test, solution), ct);
+        if (!resolved.IsSuccess)
+        {
+            return resolved.Error!;
+        }
+
+        var compiled = new FlowCompiler().Compile(new CompilationInput
+        {
+            Workspace = context.RequirePrincipal().Workspace,
+            SolutionSlug = solution,
+            DesignSlug = design,
+            Document = document,
+            DocumentHash = CanvasWriter.Hash(document),
+            References = resolved.Value!.References,
+            Nodes = nodes.Catalogue,
+            Mode = PublicationMode.Test,
+        });
+        if (compiled.HasErrors)
+        {
+            return Invalid(compiled.Findings);
+        }
+
+        var refs = await WriteTestAsync(compiled, ct);
+        return new NodeTestPublication(handle, refs[0], refs, harness.Value.Query);
+    }
+
+    // A test publication's artefacts, which expire in an hour.
+    private async Task<List<ArtefactRef>> WriteTestAsync(CompilationResult compiled, CancellationToken ct)
+    {
         var principal = context.RequirePrincipal();
         var expires = time.GetUtcNow() + TestLifetime;
         await using (var tx = await source.BeginForAsync(principal.Workspace, ct))
         {
             var writer = new PostgreSqlArtifactWriter(source, time);
-            foreach (var artefact in prepared.Value!.Compiled.Artefacts)
+            foreach (var artefact in compiled.Artefacts)
             {
                 await writer.AddAsync(tx, new PublishedArtefact(principal.Workspace, artefact.Ref)
                 {
@@ -386,8 +486,7 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
             await tx.CommitAsync(ct);
         }
 
-        var refs = prepared.Value.Compiled.Artefacts.Select(a => a.Ref).ToList();
-        return new TestPublication(found.Value!, refs[0], refs);
+        return [.. compiled.Artefacts.Select(a => a.Ref)];
     }
 
     /// <summary>Kahn's order: a design after those it names among the listed; null for a cycle.</summary>

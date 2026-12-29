@@ -169,6 +169,12 @@ Each code below has its title, the pattern of its detail (a value in braces stan
 |---|---|---|---|---|---|
 | <a id="studio.model.bad_target"></a>`studio.model.bad_target` | 422 | no | The model target is not valid. | '{target}' is not a model target such as route:chat or deployment:gpt. | Choose a route or deployment the model list shows. |
 
+## node
+
+| Code | Status | Retryable | What happened | Detail | What to do next |
+|---|---|---|---|---|---|
+| <a id="studio.node.not_runnable"></a>`studio.node.not_runnable` | — | no | The node does not run alone. | {message} | Run another node of the flow alone, such as one inside the container, or run the whole draft as a test. |
+
 ## not_found
 
 | Code | Status | Retryable | What happened | Detail | What to do next |

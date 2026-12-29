@@ -36,12 +36,17 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.De
         {
         }
         /// <summary>
-        /// Runs one node of a flow&apos;s draft alone, with input given by hand or from an earlier run&apos;s trace (from T7).
+        /// Runs one node of a flow&apos;s draft alone, with input given by hand or from an earlier run&apos;s trace: the run&apos;s event stream.
         /// </summary>
         /// <returns>A <see cref="Stream"/></returns>
         /// <param name="body">The request body</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Prism.Studio.Client.Generated.Models.ProblemDetails">When receiving a 400 status code</exception>
+        /// <exception cref="global::Prism.Studio.Client.Generated.Models.ProblemDetails">When receiving a 403 status code</exception>
+        /// <exception cref="global::Prism.Studio.Client.Generated.Models.ProblemDetails">When receiving a 404 status code</exception>
+        /// <exception cref="global::Prism.Studio.Client.Generated.Models.ProblemDetails">When receiving a 409 status code</exception>
+        /// <exception cref="global::Prism.Studio.Client.Generated.Models.ProblemDetails">When receiving a 422 status code</exception>
         /// <exception cref="global::Prism.Studio.Client.Generated.Models.ProblemDetails">When receiving a 501 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -56,12 +61,17 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.De
             var requestInfo = ToPostRequestInformation(body, requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
+                { "400", global::Prism.Studio.Client.Generated.Models.ProblemDetails.CreateFromDiscriminatorValue },
+                { "403", global::Prism.Studio.Client.Generated.Models.ProblemDetails.CreateFromDiscriminatorValue },
+                { "404", global::Prism.Studio.Client.Generated.Models.ProblemDetails.CreateFromDiscriminatorValue },
+                { "409", global::Prism.Studio.Client.Generated.Models.ProblemDetails.CreateFromDiscriminatorValue },
+                { "422", global::Prism.Studio.Client.Generated.Models.ProblemDetails.CreateFromDiscriminatorValue },
                 { "501", global::Prism.Studio.Client.Generated.Models.ProblemDetails.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendPrimitiveAsync<Stream>(requestInfo, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Runs one node of a flow&apos;s draft alone, with input given by hand or from an earlier run&apos;s trace (from T7).
+        /// Runs one node of a flow&apos;s draft alone, with input given by hand or from an earlier run&apos;s trace: the run&apos;s event stream.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

@@ -3245,6 +3245,8 @@ Prism.Studio.Client.Generated.Models.NodeRole.Step = 0 -> Prism.Studio.Client.Ge
 Prism.Studio.Client.Generated.Models.NodeRunBody
 Prism.Studio.Client.Generated.Models.NodeRunBody.DraftHash.get -> string?
 Prism.Studio.Client.Generated.Models.NodeRunBody.DraftHash.set -> void
+Prism.Studio.Client.Generated.Models.NodeRunBody.FromRun.get -> string?
+Prism.Studio.Client.Generated.Models.NodeRunBody.FromRun.set -> void
 Prism.Studio.Client.Generated.Models.NodeRunBody.Input.get -> Prism.Studio.Client.Generated.Models.JsonElement?
 Prism.Studio.Client.Generated.Models.NodeRunBody.Input.set -> void
 Prism.Studio.Client.Generated.Models.NodeRunBody.NodeRunBody() -> void

@@ -216,17 +216,24 @@ public sealed class RunListRoutes(RunRoutes runs, IRunList list, IAppStore apps,
     /// <summary><c>GET /runs/{run}/trace</c>.</summary>
     public async Task<IResult> TraceAsync(string run, CancellationToken ct)
     {
+        var read = await ReadTraceAsync(run, ct);
+        return read.IsSuccess ? Results.Ok(read.Value.Trace) : read.Error!.ToProblem();
+    }
+
+    /// <summary>A run's link and its trace, as the caller may read them; a run the caller may not see is not found.</summary>
+    internal async Task<Result<(RunLink Link, RunTrace Trace)>> ReadTraceAsync(string run, CancellationToken ct)
+    {
         var resolved = await runs.ResolveAsync(run, ct);
         if (resolved.IsFailure)
         {
-            return resolved.Error!.ToProblem();
+            return resolved.Error!;
         }
 
         var (link, app, principal) = resolved.Value;
         var info = await StateAsync(principal, link.Run, ct);
         var status = info is not null ? RunRoutes.StatusOf(info.Status) : link.FinalStatus is { } final ? RunRoutes.FinalStatusOf(final) : "queued";
         var content = await CanReadContentAsync(principal, link, app, ct);
-        return Results.Ok(await traces.ReadAsync(principal, link, status, content, ct));
+        return (link, await traces.ReadAsync(principal, link, status, content, ct));
     }
 
     /// <summary><c>POST /runs/{run}/rerun</c>: a new run with the same input on the version the run had, or a flow from its last checkpoint.</summary>

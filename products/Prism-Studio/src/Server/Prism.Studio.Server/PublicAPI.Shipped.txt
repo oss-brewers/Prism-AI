@@ -42,6 +42,8 @@ Prism.Studio.Server.Runs.NodeRunBody.<Clone>$() -> Prism.Studio.Server.Runs.Node
 Prism.Studio.Server.Runs.NodeRunBody.DraftHash.get -> string?
 Prism.Studio.Server.Runs.NodeRunBody.DraftHash.init -> void
 Prism.Studio.Server.Runs.NodeRunBody.Equals(Prism.Studio.Server.Runs.NodeRunBody? other) -> bool
+Prism.Studio.Server.Runs.NodeRunBody.FromRun.get -> string?
+Prism.Studio.Server.Runs.NodeRunBody.FromRun.init -> void
 Prism.Studio.Server.Runs.NodeRunBody.Input.get -> System.Text.Json.JsonElement?
 Prism.Studio.Server.Runs.NodeRunBody.Input.init -> void
 Prism.Studio.Server.Runs.NodeRunBody.NodeRunBody() -> void

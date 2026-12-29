@@ -303,6 +303,32 @@ The operator's routes need `Me.isOperator`: `GET /admin/workspaces` lists `{ slu
 
 `GET /grants`, optionally with `resourceKind` and `resourceId`, lists `{ id, resource: { kind, id }, subject: { kind: "user" | "group", id, name }, role: "reader" | "editor" | "owner", grantedBy, grantedAt }`. `POST /grants` with `{ "resourceKind", "resourceId", "subjectKind", "subjectId", "role" }` answers 201 with the grant, or changes the role the subject holds on the resource already; `DELETE /grants/{grant}` removes one. Granting, removing and reading a resource's grants need `Grant` on it: workspace-wide for an administrator and the owner, and on one resource for whoever holds a grant of owner on it or its parent; reading every grant needs it workspace-wide. A grant to a person who is not a member is `studio.validation` with the error `{ "field": "subjectId", "code": "not_a_member" }`, and one to a group that does not exist has the code `unknown`.
 
+### 3.11 A draft's test run and a node run alone
+
+`POST …/designs/{design}/draft:run` with `{ "draftHash": "5d1c…e0", "input": { "text": "Where is my refund?" } }` publishes the draft as a test (L04, section 9: no version row, artefacts that expire in an hour, a flow's version `0.0.0-test.<first 16 of the hash>`) and runs it as the builder with the mode `test` and the trigger `editor`, without an app or a session. The answer is the run's event stream (section 4); only the builder who started the run reads it afterwards. A missing message is `400 studio.validation` (`input.text`); a hash that is not the draft's, `409 studio.design.draft_changed`; findings that block a test, `422 studio.design.invalid`.
+
+`POST …/designs/{design}/draft/nodes/{node}:run` runs one node of a flow's draft alone:
+
+```json
+{ "draftHash": "5d1c…e0",
+  "input": { "lookup": { "body": { "status": "shipped" } }, "sys": { "query": "Where is A-1009?" }, "conv": { "tier": "gold" } },
+  "fromRun": "01JG…" }
+```
+
+The input is the values of what the node's configuration refers to, by reference root: another node's id for its outputs, `loop` and `item` inside a container, `sys` and `conv`. A root the node does not read is ignored, and one it reads that is given nothing is null. The node is cut out into a flow of its own: the draft's begin with its mode (not its form), then the node, which ends the run. Each root other than `sys`, `conv` and `env` becomes a conversation variable of that flow whose default is the value given, and the node's references to it are rewritten to that variable (`{{lookup.body}}` to `{{conv.in_lookup.body}}`); its templates, filters and tags are otherwise kept, so that it runs as its draft says. The values under `conv` become the defaults of the variables the draft declares; `sys.query`, or else the `query` of the begin node's value, is the run's message. An error branch, which leads out of the node, becomes a failure. The flow is validated at the test stage, resolved, compiled and published as a test, and run as the builder as `draft:run` is; the answer is the same event stream.
+
+`fromRun` names an earlier run of this design, which the caller can read with its content: its trace (section 3.3) gives each node's last recorded output under its id, begin's holding the query, and a value in `input` replaces the trace's for its root. A summary the trace cut at 2,000 characters is taken as it was recorded.
+
+| Answer | When |
+|---|---|
+| `200` `text/event-stream` | The run's events |
+| `400 studio.validation` | No `draftHash`; an `input` that is not an object, or whose `sys` or `conv` is not one; a `fromRun` of another design (`fromRun`) |
+| `403 studio.auth.forbidden` | The caller may not read the content of the run `fromRun` names |
+| `404 studio.not_found` | No such design, node (`node`) or run the caller can read |
+| `409 studio.design.draft_changed` | The hash is not the draft's |
+| `422 studio.node.not_runnable` | The design is not a flow, or the node is begin or a container, whose body is other nodes (`node`) |
+| `422 studio.design.invalid` | The cut-out flow has findings that block a test |
+
 ## 4. Events of a run
 
 Every stream of a run carries these. `id` is `<sequence>.<index>` (L07, section 4.3) and is absent for a transient event.
@@ -387,6 +413,7 @@ A draft's test run uses the same stream. The overlay needs nothing else.
 | `studio.design.locked` | 423 | Another person holds the lock and the request did not take it over |
 | `studio.design.invalid` | 422 | Findings |
 | `studio.design.too_large`, `studio.design.unreadable` | 413, 422 | Section 2.1 |
+| `studio.node.not_runnable` | 422 | A node that does not run alone: of a design that is not a flow, begin, or a container (section 3.11) |
 | `studio.publish.unresolved`, `studio.publish.conflict`, `studio.publish.artefact_collision` | 422, 409, 500 | L04, section 7 |
 | `studio.context.not_installed` | 409 | The deployment has no Prism-RAG |
 | `studio.context.unavailable` | 503 | It has one, and it does not answer. Retryable |

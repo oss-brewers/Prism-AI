@@ -217,7 +217,7 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         ["DELETE /api/v1/workspaces/{workspace}/gallery/{template}"] = ("studio.template.removed", null),
         ["POST /api/v1/workspaces/{workspace}/solutions:from-template"] = ("studio.solution.imported", null),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:run"] = (null, "a test publication that expires and a test run, which Prism-Agents records with the mode test"),
-        ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/nodes/{node}:run"] = (null, "a node run alone, from T7: refused until then"),
+        ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/nodes/{node}:run"] = (null, "a test publication of the node cut out, which expires, and a test run, which Prism AI Workflow records with the mode test"),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number:int}:restore"] = (null, "a draft's save, kept in its history; what is published is recorded"),
     };
 

@@ -8,7 +8,7 @@ using System;
 namespace Prism.Studio.Client.Generated.Models
 {
     /// <summary>
-    /// A node run alone: the hash of the draft and the node&apos;s input, given by hand or taken from an earlier run&apos;s trace.
+    /// A node run alone (L09, section 3.11): the hash of the draft and the node&apos;s input, given by hand or taken from an earlier run&apos;s trace.
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class NodeRunBody : IAdditionalDataHolder, IParsable
@@ -22,6 +22,14 @@ namespace Prism.Studio.Client.Generated.Models
 #nullable restore
 #else
         public string DraftHash { get; set; }
+#endif
+        /// <summary>An earlier run of this design, whose trace gives the input: each node&apos;s last recorded output under its id, begin&apos;s holding the    run&apos;s query.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? FromRun { get; set; }
+#nullable restore
+#else
+        public string FromRun { get; set; }
 #endif
         /// <summary>The input property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -57,6 +65,7 @@ namespace Prism.Studio.Client.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "draftHash", n => { DraftHash = n.GetStringValue(); } },
+                { "fromRun", n => { FromRun = n.GetStringValue(); } },
                 { "input", n => { Input = n.GetObjectValue<global::Prism.Studio.Client.Generated.Models.JsonElement>(global::Prism.Studio.Client.Generated.Models.JsonElement.CreateFromDiscriminatorValue); } },
             };
         }
@@ -68,6 +77,7 @@ namespace Prism.Studio.Client.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteStringValue("draftHash", DraftHash);
+            writer.WriteStringValue("fromRun", FromRun);
             writer.WriteObjectValue<global::Prism.Studio.Client.Generated.Models.JsonElement>("input", Input);
             writer.WriteAdditionalData(AdditionalData);
         }

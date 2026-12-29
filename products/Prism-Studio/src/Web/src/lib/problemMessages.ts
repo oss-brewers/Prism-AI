@@ -61,6 +61,7 @@ export const problemMessages: Readonly<Record<string, ProblemMessage>> = {
   'studio.design.invalid': { text: 'problem.designInvalid', step: 'fixFields' },
   'studio.design.too_large': { text: 'problem.designTooLarge', step: 'none' },
   'studio.design.unreadable': { text: 'problem.designUnreadable', step: 'none' },
+  'studio.node.not_runnable': { text: 'problem.nodeNotRunnable', step: 'none' },
   'studio.publish.unresolved': { text: 'problem.publishUnresolved', step: 'fixFields' },
   'studio.publish.conflict': { text: 'problem.publishConflict', step: 'reload' },
   'studio.publish.artefact_collision': { text: 'problem.publishCollision', step: 'retry' },

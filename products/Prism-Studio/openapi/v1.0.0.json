@@ -5651,7 +5651,7 @@
         "tags": [
           "Runs"
         ],
-        "summary": "Runs one node of a flow\u0027s draft alone, with input given by hand or from an earlier run\u0027s trace (from T7).",
+        "summary": "Runs one node of a flow\u0027s draft alone, with input given by hand or from an earlier run\u0027s trace: the run\u0027s event stream.",
         "operationId": "RunDraftNode",
         "parameters": [
           {
@@ -5706,6 +5706,56 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           },
           "501": {
             "description": "Not Implemented",
@@ -24506,13 +24556,20 @@
                 "type": "null"
               },
               {
-                "description": "The node\u0027s input.",
+                "description": "The node\u0027s input: the values of what its configuration refers to, by reference root, such as\r\n    \u0060{ \u0022lookup\u0022: { \u0022body\u0022: { \u0022status\u0022: \u0022shipped\u0022 } }, \u0022sys\u0022: { \u0022query\u0022: \u0022Where is A-1009?\u0022 }, \u0022conv\u0022: { \u0022tier\u0022: \u0022gold\u0022 } }\u0060. A value given here\r\n    replaces the one the trace of \u0060fromRun\u0060 gives for its root.",
                 "$ref": "#/components/schemas/JsonElement"
               }
             ]
+          },
+          "fromRun": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "An earlier run of this design, whose trace gives the input: each node\u0027s last recorded output under its id, begin\u0027s holding the\r\n    run\u0027s query."
           }
         },
-        "description": "A node run alone: the hash of the draft and the node\u0027s input, given by hand or taken from an earlier run\u0027s trace."
+        "description": "A node run alone (L09, section 3.11): the hash of the draft and the node\u0027s input, given by hand or taken from an earlier run\u0027s trace."
       },
       "NodeValue": {
         "required": [

@@ -355,7 +355,7 @@ Authentication: a person's session cookie (with `X-CSRF-Token` on a request that
 | POST | `/api/v1/workspaces/{workspace}/runs/{run}/resume` | Asks the run's component to resume it. |
 | POST | `/api/v1/workspaces/{workspace}/runs/{run}/suspend` | Asks the run's component to suspend it. |
 | GET | `/api/v1/workspaces/{workspace}/runs/{run}/trace` | The run's per-node record for the overlay and its tree of steps, assembled from its components' events and records. |
-| POST | `/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/nodes/{node}:run` | Runs one node of a flow's draft alone, with input given by hand or from an earlier run's trace (from T7). |
+| POST | `/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/nodes/{node}:run` | Runs one node of a flow's draft alone, with input given by hand or from an earlier run's trace: the run's event stream. |
 | POST | `/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:run` | Publishes the draft as a test and runs it as the builder: the run's event stream. |
 
 ## Secrets

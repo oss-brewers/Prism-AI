@@ -155,6 +155,7 @@
     "designInvalid": "This design has problems to fix before it can be saved.",
     "designTooLarge": "This design is too large to save.",
     "designUnreadable": "This design can't be read.",
+    "nodeNotRunnable": "This step can't run alone. Run the whole draft as a test instead.",
     "publishUnresolved": "Some references in this design can't be resolved.",
     "publishConflict": "Someone else published a version at the same time.",
     "publishCollision": "Publishing clashed with something that already exists. Try again.",

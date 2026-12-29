@@ -185,7 +185,8 @@ public sealed class ReleaseAndTestRoutesTests(PostgreSqlFixture postgres)
 
         (await ada.SendAsync(HttpMethod.Post, $"{design}/draft:run", new { draftHash = hash, input = new { text = "" } })).Response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await ada.SendAsync(HttpMethod.Post, $"{design}/draft:run", new { draftHash = new string('0', 64), input = new { text = "Hi" } })).Response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await ada.SendAsync(HttpMethod.Post, $"{design}/draft/nodes/agent:run", new { draftHash = hash, input = new { } })).Response.StatusCode.Should().Be(HttpStatusCode.NotImplemented);
+        (await ada.SendAsync(HttpMethod.Post, $"{design}/draft/nodes/agent:run", new { draftHash = hash, input = new { } })).Response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity,
+            "only a flow's node runs alone");
 
         var test = await TestAsync(rig, adaId, hash);
         rig.Agents.AddAgent(new FakeAgent(test.Entry.Name, test.Entry.Version));
