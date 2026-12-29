@@ -27295,6 +27295,87 @@
         },
         "description": "The answer of a start: the run and, when it ended within the wait, its output."
       },
+      "RunSourceView": {
+        "required": [
+          "number",
+          "document"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Its number in the run.",
+            "format": "int32"
+          },
+          "document": {
+            "type": "string",
+            "description": "Its document."
+          },
+          "documentName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The document\u0027s name."
+          },
+          "dataset": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The dataset."
+          },
+          "chunk": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The chunk, which the source viewer opens the document at."
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "description": "The pages it comes from."
+          },
+          "score": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Its relevance as the knowledge source ranked it.",
+            "format": "double"
+          },
+          "step": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The step whose provider or tool supplied it first.",
+            "format": "int32"
+          },
+          "origin": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What supplied it: a provider\u0027s key or a tool\u0027s name."
+          }
+        },
+        "description": "A passage that reached a run\u0027s model (T10.5): its number, which the answer cites it by, and where it comes from."
+      },
       "RunTrace": {
         "required": [
           "runId",
@@ -27495,6 +27576,16 @@
                 "$ref": "#/components/schemas/UsageView"
               }
             ]
+          },
+          "sources": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RunSourceView"
+            },
+            "description": "The passages that reached the model, in order of number, once the run has ended (T10.5): what its answer may cite."
           },
           "links": {
             "description": "Where to read more.",

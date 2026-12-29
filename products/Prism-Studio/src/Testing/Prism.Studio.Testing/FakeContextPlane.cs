@@ -195,8 +195,78 @@ public sealed class FakeContextPlane : FakePlane, IContextPlane
     public ValueTask<CitationResult> AttributeCitationsAsync(Principal by, string binding, CitationRequest request, CancellationToken ct)
     {
         Call(nameof(AttributeCitationsAsync), by, binding);
-        return ValueTask.FromResult(new CitationResult(Plans.PlanJson.EmptyObject, Plans.PlanJson.EmptyObject));
+        Before?.Invoke(nameof(AttributeCitationsAsync));
+        if (request is null)
+        {
+            return ValueTask.FromResult(new CitationResult(Plans.PlanJson.EmptyObject, Plans.PlanJson.EmptyObject));
+        }
+
+        Attributions.Enqueue(request);
+        return ValueTask.FromResult(Attribution?.Invoke(request) ?? new CitationResult(Plans.PlanJson.EmptyObject, Plans.PlanJson.EmptyObject));
     }
+
+    /// <summary>What an attribution answers, from its request; empty citations and sources when unset.</summary>
+    public Func<CitationRequest, CitationResult>? Attribution { get; set; }
+
+    /// <summary>The attributions asked for, in order.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<CitationRequest> Attributions { get; } = new();
+
+    /// <summary>The passages each dataset holds, by Prism-RAG's identifier: a retrieval answers those of the datasets it names, in order, whose text
+    /// shares a word of four letters or more with the question.</summary>
+    public Dictionary<string, List<ContextPassage>> Passages { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The datasets each subject may read, where a test narrows them: a retrieval as another subject reads every dataset it names.</summary>
+    public Dictionary<string, HashSet<string>> Grants { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The retrievals asked for, in order, with the principal.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<(Principal By, ContextRetrievalRequest Request)> Retrievals { get; } = new();
+
+    /// <summary>The items each memory holds, by its identifier or name.</summary>
+    public Dictionary<string, List<ContextMemoryItem>> Memories { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The messages written to memories, in order: the memory and the messages.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<(string Memory, IReadOnlyList<ContextMemoryMessage> Messages)> MemoryWrites { get; } = new();
+
+    /// <inheritdoc />
+    public ValueTask<ContextRetrieval> RetrieveAsync(Principal by, string binding, ContextRetrievalRequest request, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(by);
+        ArgumentNullException.ThrowIfNull(request);
+        Call(nameof(RetrieveAsync), by, binding);
+        Before?.Invoke(nameof(RetrieveAsync));
+        Retrievals.Enqueue((by, request));
+        var words = Words(request.Question);
+        var readable = Grants.TryGetValue(by.Subject, out var granted) ? granted : null;
+        var found = request.Datasets.Where(d => readable is null || readable.Contains(d))
+            .SelectMany(d => Passages.GetValueOrDefault(d) ?? [])
+            .Where(p => Words(p.Text).Overlaps(words))
+            .Take(request.TopN ?? 8)
+            .ToList();
+        return ValueTask.FromResult(new ContextRetrieval(found) { Strategy = "hybrid" });
+    }
+
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyList<ContextMemoryItem>> SearchMemoryAsync(Principal by, string binding, string memory, ContextMemoryQuery query, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        Call(nameof(SearchMemoryAsync), by, binding);
+        Before?.Invoke(nameof(SearchMemoryAsync));
+        IReadOnlyList<ContextMemoryItem> items = [.. (Memories.GetValueOrDefault(memory) ?? []).Take(query.TopN ?? 5)];
+        return ValueTask.FromResult(items);
+    }
+
+    /// <inheritdoc />
+    public ValueTask WriteMemoryAsync(Principal by, string binding, string memory, IReadOnlyList<ContextMemoryMessage> messages, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(messages);
+        Call(nameof(WriteMemoryAsync), by, binding);
+        Before?.Invoke(nameof(WriteMemoryAsync));
+        MemoryWrites.Enqueue((memory, messages));
+        return ValueTask.CompletedTask;
+    }
+
+    private static HashSet<string> Words(string text) =>
+        [.. text.Split([' ', ',', '.', '?', '!', ';', ':', '\n'], StringSplitOptions.RemoveEmptyEntries).Where(w => w.Length >= 4).Select(w => w.ToLowerInvariant())];
 
     /// <inheritdoc />
     public ValueTask EnsureTenantAsync(Principal by, string binding, ContextLimits limits, CancellationToken ct)

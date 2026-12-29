@@ -38,6 +38,7 @@ public sealed class StudioRuntimeBuilder
         Services.TryAddSingleton<PostgreSqlArtifactReader>();
         Services.TryAddSingleton<Effects.IRunEffectLedger, PostgreSqlRunEffectLedger>();
         Services.TryAddSingleton<Effects.IRuntimeTimerStore, PostgreSqlRuntimeTimerStore>();
+        Services.TryAddSingleton<Planes.IRunPassages, PostgreSqlRunPassages>();
         return UseArtefacts(sp => sp.GetRequiredService<PostgreSqlArtifactReader>(), options);
     }
 

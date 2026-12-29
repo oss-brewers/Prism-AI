@@ -162,6 +162,8 @@ public sealed class HttpAgentPlane(PlaneTransport transport, IStudioAuditor? out
                 Score = s.Prop("score") is { ValueKind: JsonValueKind.Number } score ? score.GetDouble() : 0,
                 Step = (int)(s.Long("step") ?? 0),
                 Origin = s.Str("origin"),
+                Chunk = s.Str("chunk"),
+                Positions = s.Prop("positions") is { ValueKind: JsonValueKind.Object or JsonValueKind.Array } positions ? positions.Clone() : null,
             })],
             Error = error.ValueKind == JsonValueKind.Object
                 ? new AgentRunError(error.Str("code") ?? "run.failed", error.Str("message") ?? string.Empty, error.Bool("retryable"))
@@ -281,7 +283,7 @@ public sealed class HttpAgentPlane(PlaneTransport transport, IStudioAuditor? out
                     Run = payload.Str("run") is { Length: > 0 } of ? new RunId(of) : run,
                 };
                 yield return item;
-                if (!follow && (sequence is { } at && at >= info.LastSequence || IsTerminal(item.Type)))
+                if (!follow && ((sequence is { } at && at >= info.LastSequence) || IsTerminal(item.Type)))
                 {
                     caughtUp = true;
                 }

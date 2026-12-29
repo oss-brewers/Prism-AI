@@ -16,8 +16,12 @@ internal static class ContextPlaneComposition
     /// <summary>The package's assembly.</summary>
     public const string AssemblyName = "Prism.Studio.Planes.Context";
 
-    /// <summary>Registers the context plane, and a reader of bindings' credentials over the host's secret provider where it has one.</summary>
-    public static void Add(WebApplicationBuilder builder)
+    /// <summary>The context nodes' assembly (T10.5), which the runtime role loads with the plane.</summary>
+    public const string NodesAssemblyName = "Prism.Studio.Nodes.Context";
+
+    /// <summary>Registers the context plane, and a reader of bindings' credentials over the host's secret provider where it has one; for the runtime
+    /// role, the context nodes too, so that an agent with knowledge or memory builds.</summary>
+    public static void Add(WebApplicationBuilder builder, bool runtime = false)
     {
         var assembly = Load() ?? throw new StudioConfigurationException(
         [
@@ -28,17 +32,30 @@ internal static class ContextPlaneComposition
             ?? throw new StudioConfigurationException([$"{AssemblyName} has no AddPrismStudioContextPlane: it is not the version this host was built with."]);
         add.Invoke(null, [builder.Services, builder.Configuration]);
         builder.Services.TryAddSingleton<IWorkspaceSecretReader>(sp => new SecretProviderReader(sp.GetService<ISecretProvider>()));
+        if (!runtime)
+        {
+            return;
+        }
+
+        var nodes = Load(NodesAssemblyName) ?? throw new StudioConfigurationException(
+        [
+            $"'Prism:Studio:Planes:Context:Enabled' is true, and the runtime has no context nodes: build the host with -p:PrismStudioContext=true, or put {NodesAssemblyName}.dll beside it.",
+        ]);
+        var addNodes = nodes.GetType("Prism.Studio.Nodes.Context.ContextNodesServiceCollectionExtensions", throwOnError: true)!
+            .GetMethod("AddStudioContextNodes", [typeof(IServiceCollection)])
+            ?? throw new StudioConfigurationException([$"{NodesAssemblyName} has no AddStudioContextNodes: it is not the version this host was built with."]);
+        addNodes.Invoke(null, [builder.Services]);
     }
 
-    private static Assembly? Load()
+    private static Assembly? Load(string name = AssemblyName)
     {
         try
         {
-            return Assembly.Load(new AssemblyName(AssemblyName));
+            return Assembly.Load(new AssemblyName(name));
         }
         catch (FileNotFoundException)
         {
-            var beside = Path.Combine(AppContext.BaseDirectory, AssemblyName + ".dll");
+            var beside = Path.Combine(AppContext.BaseDirectory, name + ".dll");
             return File.Exists(beside) ? AssemblyLoadContext.Default.LoadFromAssemblyPath(beside) : null;
         }
     }

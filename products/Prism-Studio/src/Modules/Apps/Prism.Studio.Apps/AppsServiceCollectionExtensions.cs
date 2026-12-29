@@ -25,7 +25,15 @@ public static class AppsServiceCollectionExtensions
         services.TryAddSingleton<Following.IRunFollowing, Following.RunFollowQueue>();
         services.TryAddSingleton<Following.RunTurnWriter>();
         services.TryAddSingleton(sp => new Running.RunComponents(sp.GetRequiredService<IAgentPlane>(), sp.GetRequiredService<Stores.IRunLinkStore>(),
-            sp.GetRequiredService<Projection.IEventProjector>(), sp.GetService<IRunPlane>()));
+            sp.GetRequiredService<Projection.IEventProjector>(), sp.GetService<IRunPlane>(),
+            sp.GetService<IContextPlane>() is { IsAvailable: true } ? sp.GetService<Running.TurnCitations>() : null));
+
+        // Knowledge at run time (T10.5): who a run acts for, the passages it retrieved, and the citations of its turn, which ask the context plane only
+        // for a run that retrieved something.
+        services.TryAddSingleton<IRunIdentities, Running.RunIdentities>();
+        services.TryAddSingleton<IRunPassages, Prism.Studio.Stores.PostgreSql.PostgreSqlRunPassages>();
+        services.TryAddSingleton(sp => new Running.TurnCitations(sp.GetRequiredService<IRunPassages>(), sp.GetRequiredService<IContextPlane>(),
+            sp.GetRequiredService<IAgentPlane>(), sp.GetService<IRunIdentities>()));
         services.TryAddSingleton<Streams.RunStreams>();
         services.TryAddSingleton(new Streams.StreamLimits());
         services.TryAddSingleton<Following.IRunWatch, Following.PostgreSqlRunWatch>();

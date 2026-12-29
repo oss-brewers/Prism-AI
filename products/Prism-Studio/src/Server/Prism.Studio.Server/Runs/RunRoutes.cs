@@ -118,7 +118,14 @@ public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IA
         var (link, app, principal) = resolved.Value;
         var info = await agents.GetRunAsync(principal, link.Run, ct);
         var item = list is null ? null : await list.GetAsync(principal.Workspace, link.Run, ct);
-        return Results.Ok(View(link, app, info, info?.Pending, http, item));
+        var sources = IsTerminal(info) ? await agents.GetSourcesAsync(principal, link.Run, ct) : [];
+        return Results.Ok(View(link, app, info, info?.Pending, http, item) with
+        {
+            Sources = sources.Count == 0 ? null : [.. sources.Select(s => new RunSourceView(s.Number, s.Document)
+            {
+                DocumentName = s.DocumentName, Dataset = s.Dataset, Chunk = s.Chunk, Pages = s.Pages, Score = s.Score, Step = s.Step, Origin = s.Origin,
+            })],
+        });
     }
 
     /// <summary><c>GET /runs/{run}/events</c>, resumed after <c>Last-Event-ID</c>.</summary>

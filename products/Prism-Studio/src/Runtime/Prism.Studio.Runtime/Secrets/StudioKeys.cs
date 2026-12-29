@@ -61,7 +61,9 @@ public sealed class StudioUserTokenProvider(IServiceTokenSource tokens) : IUserT
             return null;
         }
 
-        var principal = new Principal(workspace, "user:" + user.Id.Value, PrincipalKind.User);
+        // Studio starts a run with its user's subject, user:<id>, which is taken as it is (T10.5); a bare identifier gains the prefix.
+        var subject = user.Id.Value.StartsWith("user:", StringComparison.Ordinal) ? user.Id.Value : "user:" + user.Id.Value;
+        var principal = new Principal(workspace, subject, PrincipalKind.User);
         return await tokens.MintAsync(principal, audience, ct);
     }
 }

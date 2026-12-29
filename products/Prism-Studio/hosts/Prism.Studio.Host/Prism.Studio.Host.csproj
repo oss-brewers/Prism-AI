@@ -31,10 +31,11 @@
     <ProjectReference Include="..\..\src\Modules\Channels\Prism.Studio.Channels\Prism.Studio.Channels.csproj" />
     <ProjectReference Include="..\..\src\Plugins\Channels\Prism.Studio.Plugins.Channels\Prism.Studio.Plugins.Channels.csproj" />
   </ItemGroup>
-  <!-- The context plane (T10.1) is in a host built with -p:PrismStudioContext=true, for a deployment with Prism-RAG; otherwise the host carries
-       nothing of it, and ContextPlaneComposition finds it by name when the plane is enabled. -->
+  <!-- The context plane (T10.1) and the context nodes (T10.5) are in a host built with -p:PrismStudioContext=true, for a deployment with Prism-RAG;
+       otherwise the host carries nothing of them, and ContextPlaneComposition finds them by name when the plane is enabled. -->
   <ItemGroup Condition="'$(PrismStudioContext)' == 'true'">
     <ProjectReference Include="..\..\src\Planes\Prism.Studio.Planes.Context\Prism.Studio.Planes.Context.csproj" />
+    <ProjectReference Include="..\..\src\Runtime\Prism.Studio.Nodes.Context\Prism.Studio.Nodes.Context.csproj" />
   </ItemGroup>
   <!-- The web client's build (src/Web/dist, from npm run build) is published as web/ beside the assemblies, where StudioWebClient finds it (T12.4):
        ./build.ps1 images builds the client first, so the image holds it. A build of the host copies nothing, so that the tests' hosts serve the API

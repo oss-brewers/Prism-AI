@@ -26,6 +26,7 @@ public sealed class AppsRetention(StudioDataSource source, PostgreSqlAttachmentS
                 removed += await DeleteAsync(tx, workspace, "DELETE FROM prism_studio.run_links WHERE workspace_id = @w AND final_status IS NOT NULL AND started_at < @before",
                     now.AddDays(-runs), ct);
                 removed += await DeleteAsync(tx, workspace, "DELETE FROM prism_studio.run_children WHERE workspace_id = @w AND created_at < @before", now.AddDays(-runs), ct);
+                removed += await DeleteAsync(tx, workspace, "DELETE FROM prism_studio.run_passages WHERE workspace_id = @w AND created_at < @before", now.AddDays(-runs), ct);
             }
 
             if (settings.TranscriptsDays is { } transcripts)

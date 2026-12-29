@@ -36,6 +36,7 @@
     </Folder>
     <Folder Name="/src/Runtime/">
       <Project Path="src/Runtime/Prism.Studio.Nodes/Prism.Studio.Nodes.csproj" />
+      <Project Path="src/Runtime/Prism.Studio.Nodes.Context/Prism.Studio.Nodes.Context.csproj" />
       <Project Path="src/Runtime/Prism.Studio.Runtime/Prism.Studio.Runtime.csproj" />
     </Folder>
     <Folder Name="/src/Server/">
@@ -74,6 +75,7 @@
     <Project Path="tests/Prism.Studio.Planes.Context.Tests/Prism.Studio.Planes.Context.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Planes.Http.Tests/Prism.Studio.Planes.Http.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Planes.InProcess.Tests/Prism.Studio.Planes.InProcess.Tests.csproj" />
+    <Project Path="tests/Prism.Studio.Nodes.Context.Tests/Prism.Studio.Nodes.Context.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Nodes.Tests/Prism.Studio.Nodes.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Runtime.Tests/Prism.Studio.Runtime.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Server.Tests/Prism.Studio.Server.Tests.csproj" />

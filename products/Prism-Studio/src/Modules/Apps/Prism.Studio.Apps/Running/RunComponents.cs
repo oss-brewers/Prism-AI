@@ -15,7 +15,8 @@ namespace Prism.Studio.Apps.Running;
 /// <param name="links">The links of runs.</param>
 /// <param name="agentProjector">The projection of Prism-Agents' events.</param>
 /// <param name="runs">The run plane, where the host has Prism AI Workflow.</param>
-public sealed class RunComponents(IAgentPlane agents, IRunLinkStore links, IEventProjector agentProjector, IRunPlane? runs = null)
+/// <param name="citations">The citations of a turn whose knowledge retrieved passages (T10.5), where the host has the context plane's parts.</param>
+public sealed class RunComponents(IAgentPlane agents, IRunLinkStore links, IEventProjector agentProjector, IRunPlane? runs = null, TurnCitations? citations = null)
 {
     private static readonly WorkflowEventProjector WorkflowProjector = new();
 
@@ -37,6 +38,13 @@ public sealed class RunComponents(IAgentPlane agents, IRunLinkStore links, IEven
     {
         ArgumentNullException.ThrowIfNull(by);
         return await FlowLinkAsync(by, run, ct) is { } link ? await FlowInfoAsync(by, link, ct) : await agents.GetRunAsync(by, run, ct);
+    }
+
+    /// <summary>The passages that reached an agent's run's model, once it has ended (T10.5); none for a flow's run, whose agents' runs hold their own.</summary>
+    public async ValueTask<IReadOnlyList<AgentSourceRecord>> GetSourcesAsync(Principal by, RunId run, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(by);
+        return await FlowLinkAsync(by, run, ct) is not null ? [] : (await agents.GetRunRecordAsync(by, run, ct))?.Sources ?? [];
     }
 
     /// <summary>The run's pending items: a flow's approval steps and questions to a person.</summary>
@@ -107,11 +115,31 @@ public sealed class RunComponents(IAgentPlane agents, IRunLinkStore links, IEven
             ? WorkflowProjector.Project(runs!.ReadEventsAsync(by, link.ComponentRef, 0, follow: true, ct), context, ct)
             : agentProjector.Project(agents.ReadEventsAsync(by, run, 0, follow: true, includeTree: false, ct), context with
             {
-                Outcome = context.Outcome ?? (async c => await agents.GetRunAsync(by, run, c) is { } info ? new RunOutcome(info.Output, info.StructuredOutput, info.Cost) : null),
+                Outcome = context.Outcome ?? (async c => await agents.GetRunAsync(by, run, c) is { } info
+                    ? new RunOutcome(info.Output, info.StructuredOutput, info.Cost) { Citations = await CitationsAsync(by, run, info.Output, c) }
+                    : null),
             }, ct);
         await foreach (var item in events.WithCancellation(ct))
         {
             yield return item;
+        }
+    }
+
+    // The turn's citations; a failure to read what the run retrieved leaves the answer without them, never without its text.
+    private async ValueTask<TurnCitation?> CitationsAsync(Principal by, RunId run, string? text, CancellationToken ct)
+    {
+        if (citations is null || string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        try
+        {
+            return await citations.ForAsync(by, run, text, ct);
+        }
+        catch (Exception failure) when (failure is PlaneException or Npgsql.NpgsqlException or InvalidOperationException)
+        {
+            return null;
         }
     }
 

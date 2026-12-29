@@ -13,7 +13,7 @@ import { atLeast, useRequiredWorkspace } from '@/lib/session';
 import { Page } from '@/ui/Page';
 import { Button, makeStyles, Text, tokens, Tooltip } from '@/ui/primitives';
 import { ErrorState, SkeletonBlock, SkeletonRows } from '@/ui/States';
-import { Conversation, type ChatTransport } from './Conversation';
+import { contextSourceLink, Conversation, type ChatTransport } from './Conversation';
 
 const useStyles = makeStyles({
   root: { display: 'grid', height: '100%', minHeight: 0 },
@@ -108,6 +108,8 @@ function Chat() {
         {session !== undefined && history.isPending ? <SkeletonBlock lines={6} label={t('app.loading')} /> : history.error ? <ErrorState error={history.error} /> : (
           <Conversation key={session ?? 'new'} transport={transport} session={session} history={history.data?.items ?? []}
             showContent={atLeast(workspace.role, 'builder')}
+            sourceLink={(source) => contextSourceLink(ws, source)}
+            openSource={(href) => void navigate(href)}
             onSession={(id) => {
               void client.invalidateQueries({ queryKey: key(ws, 'sessions', app) });
               // The conversation keeps its state; the address records it for a reload or a link.

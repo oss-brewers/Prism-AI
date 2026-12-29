@@ -90,8 +90,38 @@ public sealed record RunView
     /// <summary>What it cost.</summary>
     public UsageView? Usage { get; init; }
 
+    /// <summary>The passages that reached the model, in order of number, once the run has ended (T10.5): what its answer may cite.</summary>
+    public IReadOnlyList<RunSourceView>? Sources { get; init; }
+
     /// <summary>Where to read more.</summary>
     public required RunLinksView Links { get; init; }
+}
+
+/// <summary>A passage that reached a run's model (T10.5): its number, which the answer cites it by, and where it comes from.</summary>
+/// <param name="Number">Its number in the run.</param>
+/// <param name="Document">Its document.</param>
+public sealed record RunSourceView(int Number, string Document)
+{
+    /// <summary>The document's name.</summary>
+    public string? DocumentName { get; init; }
+
+    /// <summary>The dataset.</summary>
+    public string? Dataset { get; init; }
+
+    /// <summary>The chunk, which the source viewer opens the document at.</summary>
+    public string? Chunk { get; init; }
+
+    /// <summary>The pages it comes from.</summary>
+    public IReadOnlyList<int> Pages { get; init; } = [];
+
+    /// <summary>Its relevance as the knowledge source ranked it.</summary>
+    public double Score { get; init; }
+
+    /// <summary>The step whose provider or tool supplied it first.</summary>
+    public int Step { get; init; }
+
+    /// <summary>What supplied it: a provider's key or a tool's name.</summary>
+    public string? Origin { get; init; }
 }
 
 /// <summary>An app, as a run names it.</summary>

@@ -196,7 +196,8 @@ public sealed record ContextBindingPlan(string Kind, string Binding)
     /// <summary><c>provider</c>, <c>tools</c> or <c>both</c>.</summary>
     public string Mode { get; init; } = "provider";
 
-    /// <summary><c>continue</c> or <c>fail</c>, when the context layer cannot be reached.</summary>
+    /// <summary>What the run does when the context layer cannot be reached: <c>fail</c> ends it, <c>continue</c> answers without the passages, <c>say</c>
+    /// answers that the documents could not be consulted (T10.5).</summary>
     public string OnFailure { get; init; } = "continue";
 
     /// <summary>The memory's name, for memory.</summary>

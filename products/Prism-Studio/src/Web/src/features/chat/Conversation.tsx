@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import type { Attachment, ChatMessage, ChatTurn } from '@/api/pending';
 import { announce } from '@/lib/announce';
 import { formatBytes } from '@/lib/format';
-import { isActive, type Citations, type PendingRequest } from '@/lib/runState';
+import { isActive, type CitationSource, type Citations, type PendingRequest } from '@/lib/runState';
 import { useRunStream, type Resume } from '@/lib/useRunStream';
 import { MarkdownView } from '@/ui/MarkdownView';
 import { Button, Caption1, Card, Input, Link, makeStyles, ProgressBar, Text, Textarea, tokens, Tooltip } from '@/ui/primitives';
@@ -37,6 +37,11 @@ export interface ConversationProps {
   /** Whether this person may read a run's content: tool calls and their arguments. */
   showContent?: boolean;
   onSession?: (id: string) => void;
+  /** Where a cited source opens, in the host's own viewer (T10.5): Studio's chat opens the Context area's document at the passage; the embedded
+   * page has no viewer and gives none. */
+  sourceLink?: (source: CitationSource) => string | undefined;
+  /** Opens a source's viewer within the host, such as by the router; a plain link's navigation when not given. */
+  openSource?: (href: string) => void;
 }
 
 interface Turn {
@@ -69,23 +74,54 @@ const useStyles = makeStyles({
   dropping: { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', backgroundColor: tokens.colorNeutralBackgroundAlpha2, border: `2px dashed ${tokens.colorBrandStroke1}`, zIndex: 3, pointerEvents: 'none' },
 });
 
-function CitationChips({ citations }: { citations: Citations }) {
+interface ChipsProps {
+  citations: Citations;
+  sourceLink?: ((source: CitationSource) => string | undefined) | undefined;
+  openSource?: ((href: string) => void) | undefined;
+}
+
+function CitationChips({ citations, sourceLink, openSource }: ChipsProps) {
   const { t } = useTranslation();
   const styles = useStyles();
   if (citations.sources.length === 0) return null;
   return (
     <ul className={styles.row} aria-label={t('chat.sources')} style={{ listStyleType: 'none', margin: 0, padding: 0 }}>
-      {citations.sources.map((s, i) => (
-        <li key={s.id}>
-          {s.link ? (
-            <Link href={s.link} target="_blank" rel="noopener noreferrer" className={styles.chip}>
-              {t('chat.source', { n: i + 1, name: s.documentName })}{s.pages?.length ? ` · ${t('chat.pages', { pages: s.pages.join(', ') })}` : ''}
-            </Link>
-          ) : <span className={styles.chip}>{t('chat.source', { n: i + 1, name: s.documentName })}</span>}
-        </li>
-      ))}
+      {citations.sources.map((s, i) => {
+        const label = <>{t('chat.source', { n: i + 1, name: s.documentName })}{s.pages?.length ? ` · ${t('chat.pages', { pages: s.pages.join(', ') })}` : ''}</>;
+        const viewer = sourceLink?.(s);
+        return (
+          <li key={s.id}>
+            {viewer ? (
+              // The host's own viewer, in the same window: the document at the cited passage and its page.
+              <Link href={viewer} className={styles.chip} onClick={(e) => {
+                if (openSource) {
+                  e.preventDefault();
+                  openSource(viewer);
+                }
+              }}>{label}</Link>
+            ) : s.link ? (
+              <Link href={s.link} target="_blank" rel="noopener noreferrer" className={styles.chip}>{label}</Link>
+            ) : <span className={styles.chip}>{t('chat.source', { n: i + 1, name: s.documentName })}</span>}
+          </li>
+        );
+      })}
     </ul>
   );
+}
+
+// A transcript row's citations, as the end of its turn stored them: spans and their sources.
+function isCitations(value: unknown): value is Citations {
+  return typeof value === 'object' && value !== null && Array.isArray((value as Citations).sources) && Array.isArray((value as Citations).citations);
+}
+
+/** Where a cited passage opens in the Context area (T10.5): its document, at the chunk and the page the passage comes from; none for a source
+ * that is not a passage of a context binding. */
+export function contextSourceLink(ws: string, source: CitationSource): string | undefined {
+  if (!source.binding || !source.dataset || !source.document) return undefined;
+  const query = new URLSearchParams({ binding: source.binding });
+  if (source.chunkId) query.set('passage', source.chunkId);
+  if (source.pages?.length) query.set('page', String(source.pages[0]));
+  return `/w/${ws}/context/datasets/${encodeURIComponent(source.dataset)}/documents/${encodeURIComponent(source.document)}?${query.toString()}`;
 }
 
 function Feedback({ onRate }: { onRate: (rating: 'up' | 'down', comment?: string) => Promise<void> }) {
@@ -143,13 +179,16 @@ function RequestCard({ request, decide }: { request: PendingRequest; decide?: ((
 
 let uploadSeq = 0;
 
-export function Conversation({ transport, session: initialSession, history = [], greeting, showContent = false, onSession }: ConversationProps) {
+export function Conversation({ transport, session: initialSession, history = [], greeting, showContent = false, onSession, sourceLink, openSource }: ConversationProps) {
   const { t } = useTranslation();
   const styles = useStyles();
   const stream = useRunStream(transport.resume);
   const { state } = stream;
   const [session, setSession] = useState(initialSession);
-  const [turns, setTurns] = useState<Turn[]>(() => history.map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', text: m.text, messageId: m.id, ...(m.attachments ? { attachments: m.attachments } : {}) })));
+  const [turns, setTurns] = useState<Turn[]>(() => history.map((m) => ({
+    role: m.role === 'user' ? 'user' : 'assistant', text: m.text, messageId: m.id, ...(m.attachments ? { attachments: m.attachments } : {}),
+    ...(isCitations(m.citations) ? { citations: m.citations } : {}),
+  })));
   const [text, setText] = useState('');
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [lastTurn, setLastTurn] = useState<ChatTurn | null>(null);
@@ -230,7 +269,7 @@ export function Conversation({ transport, session: initialSession, history = [],
           ) : (
             <li key={i} className={styles.answer}>
               <MarkdownView>{turn.text}</MarkdownView>
-              {turn.citations && <CitationChips citations={turn.citations} />}
+              {turn.citations && <CitationChips citations={turn.citations} sourceLink={sourceLink} openSource={openSource} />}
               {turn.messageId && session && transport.feedback && (
                 <Feedback onRate={(rating, comment) => transport.feedback!(session, turn.messageId!, rating, comment)} />
               )}

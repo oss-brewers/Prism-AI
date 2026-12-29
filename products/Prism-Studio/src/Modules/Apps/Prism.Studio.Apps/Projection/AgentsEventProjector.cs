@@ -6,7 +6,11 @@ using Prism.Studio.Planes;
 namespace Prism.Studio.Apps.Projection;
 
 /// <summary>How a run ended, from the component's record of it: the final text and the structured answer.</summary>
-public sealed record RunOutcome(string? Text, JsonElement? Structured, decimal? Cost);
+public sealed record RunOutcome(string? Text, JsonElement? Structured, decimal? Cost)
+{
+    /// <summary>The turn's citations, where the run's knowledge retrieved passages (T10.5; L07, section 5).</summary>
+    public Running.TurnCitation? Citations { get; init; }
+}
 
 /// <summary>Who reads a projection and from where (L07, sections 4.3 and 4.4).</summary>
 public sealed record ProjectionContext
@@ -174,16 +178,36 @@ public sealed class AgentsEventProjector : IEventProjector
                 var outcome = context.Outcome is { } read ? await read(ct) : null;
                 var usage = p.ValueKind == JsonValueKind.Object && p.TryGetProperty("usage", out var u) ? u.Clone() : PlanJsonEmpty;
                 var cost = p.ValueKind == JsonValueKind.Object && p.TryGetProperty("cost", out var c) && c.ValueKind == JsonValueKind.Number ? c.GetDecimal() : outcome?.Cost;
-                return
-                [
-                    ("usage", Data(new { usage, cost, currency = Text(p, "currency") })),
-                    ("message.completed", Data(new
+                var ending = new List<(string Type, JsonElement Data)> { ("usage", Data(new { usage, cost, currency = Text(p, "currency") })) };
+                if (outcome?.Citations is { } cited)
+                {
+                    // L07, section 5: what the run's knowledge retrieved, the citations before the message, and a warning for each statement no source
+                    // supports; the answer's text without its markers.
+                    ending.AddRange(cited.Retrievals.Select(r => ("retrieval.completed", Data(new { step = r.Step, origin = r.Origin, passages = r.Sources.Count, sources = r.Sources }))));
+                    if (content)
+                    {
+                        ending.Add(("citations", cited.Citations));
+                        ending.AddRange(cited.Warnings.Select(w => ("warning", Data(new { code = w.Code, message = w.Message, start = w.Start, end = w.End }))));
+                    }
+
+                    ending.Add(("message.completed", Data(new
+                    {
+                        text = content ? cited.Text : null,
+                        structured = content ? outcome.Structured : null,
+                        citations = content ? cited.Citations : (JsonElement?)null,
+                    })));
+                }
+                else
+                {
+                    ending.Add(("message.completed", Data(new
                     {
                         text = content ? outcome?.Text ?? (partial.Length > 0 ? partial : null) : null,
                         structured = content ? outcome?.Structured : null,
-                    })),
-                    ("run.completed", Data(new { runId = item.Run?.Value, reason = Text(p, "reason") })),
-                ];
+                    })));
+                }
+
+                ending.Add(("run.completed", Data(new { runId = item.Run?.Value, reason = Text(p, "reason") })));
+                return ending;
             default:
                 // model.completed accumulates into usage, which run.completed carries; anything new to Studio is not shown.
                 return [];

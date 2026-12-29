@@ -175,7 +175,7 @@ public sealed class InProcessAgentPlane(AgentServices agents, TimeProvider time,
                 var result = await agents.Reader.GetResultAsync(Caller(by), Run(run), ct);
                 sources = result is null ? [] : [.. result.Sources.Select(s => new AgentSourceRecord(s.Number, s.Document)
                 {
-                    Dataset = s.Dataset, DocumentName = s.DocumentName, Pages = [.. s.Pages], Score = s.Score, Step = s.Step, Origin = s.Origin,
+                    Dataset = s.Dataset, DocumentName = s.DocumentName, Pages = [.. s.Pages], Score = s.Score, Step = s.Step, Origin = s.Origin, Chunk = s.Chunk, Positions = s.Positions,
                 })];
             }
             catch (AgentException failure) when (failure.Error.Code == "run.not_ended")

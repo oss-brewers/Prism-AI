@@ -49,6 +49,11 @@ export interface CitationSource {
   score?: number;
   link?: string;
   sourceUrl?: string;
+  /** The context binding, dataset, document and chunk of a passage a run retrieved (T10.5), which the source viewer opens it through. */
+  binding?: string;
+  dataset?: string;
+  document?: string;
+  chunkId?: string | null;
 }
 
 export interface Citations {

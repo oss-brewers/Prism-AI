@@ -329,7 +329,8 @@
             "type": "string",
             "enum": [
               "continue",
-              "fail"
+              "fail",
+              "say"
             ],
             "default": "continue"
           }

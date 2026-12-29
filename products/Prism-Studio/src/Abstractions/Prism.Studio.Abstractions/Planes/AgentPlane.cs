@@ -440,6 +440,12 @@ public sealed record AgentSourceRecord(int Number, string Document)
 
     /// <summary>What supplied it: a context provider's key or a tool's name.</summary>
     public string? Origin { get; init; }
+
+    /// <summary>The chunk it is (T10.5), which the source viewer opens the document at.</summary>
+    public string? Chunk { get; init; }
+
+    /// <summary>Where on its pages, as the knowledge source gave it.</summary>
+    public JsonElement? Positions { get; init; }
 }
 
 /// <summary>Why a run did not complete, as the component said.</summary>

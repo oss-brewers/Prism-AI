@@ -242,7 +242,7 @@ public sealed partial class ContextPlane(ContextTransport transport, ContextPlan
         }
 
         var cited = await PostAsync(by, bound, "rag/v1/citations:attribute", new JsonObject { ["text"] = request.Text, ["sources"] = sources, ["attribute"] = true }, ContextCallKind.Read, ct);
-        return new CitationResult(Property(cited, "citations"), Property(cited, "sources"));
+        return new CitationResult(Property(cited, "citations"), Property(cited, "sources")) { Text = Text(cited, "text") };
     }
 
     /// <inheritdoc />

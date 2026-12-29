@@ -238,7 +238,7 @@ public static class StudioHostComposition
         // one, with nothing of Prism-RAG or of the plane's package loaded. Its health is never a readiness check (L06, section 8).
         if (settings.ContextEnabled && settings.ConnectionString is not null)
         {
-            ContextPlaneComposition.Add(builder);
+            ContextPlaneComposition.Add(builder, settings.Has(HostRoles.Runtime));
         }
 
         services.TryAddSingleton<IContextPlane>(NullContextPlane.Instance);

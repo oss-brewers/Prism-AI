@@ -55,6 +55,17 @@ public sealed class NullContextPlane : IContextPlane
     public ValueTask<CitationResult> AttributeCitationsAsync(Principal by, string binding, CitationRequest request, CancellationToken ct) => throw NotInstalled();
 
     /// <inheritdoc />
+    public ValueTask<ContextRetrieval> RetrieveAsync(Principal by, string binding, ContextRetrievalRequest request, CancellationToken ct) => throw NotInstalled();
+
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyList<ContextMemoryItem>> SearchMemoryAsync(Principal by, string binding, string memory, ContextMemoryQuery query, CancellationToken ct) =>
+        throw NotInstalled();
+
+    /// <inheritdoc />
+    public ValueTask WriteMemoryAsync(Principal by, string binding, string memory, IReadOnlyList<ContextMemoryMessage> messages, CancellationToken ct) =>
+        throw NotInstalled();
+
+    /// <inheritdoc />
     public ValueTask EnsureTenantAsync(Principal by, string binding, ContextLimits limits, CancellationToken ct) => throw NotInstalled();
 
     /// <inheritdoc />

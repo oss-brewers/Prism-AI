@@ -147,3 +147,9 @@ public sealed class PrismRagHostTests(PrismRagHost host, PostgreSqlFixture postg
         findings.Where(f => f.Severity == FindingSeverity.Error).Should().BeEmpty(string.Join("; ", findings.Select(f => $"{f.Code} {f.Pointer} {f.Arguments.GetValueOrDefault("message")}")));
     }
 }
+
+[CollectionDefinition(Name)]
+public sealed class PrismRagHostCollection : ICollectionFixture<PrismRagHost>, ICollectionFixture<PostgreSqlFixture>
+{
+    public const string Name = "prism-rag-host";
+}

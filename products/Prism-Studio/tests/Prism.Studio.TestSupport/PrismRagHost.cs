@@ -9,8 +9,9 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using Xunit;
 
-namespace Prism.Studio.Planes.Context.Tests;
+namespace Prism.Studio.TestSupport;
 
 /// <summary>Prism-RAG's own host, in its minimal deployment profile (products/Prism-RAG/Prism-RAG/deploy/compose/minimal): PostgreSQL with pgvector, the
 /// migrator run once, and one application container with every role, started with Testcontainers from the images Prism-RAG's build tags locally
@@ -21,8 +22,8 @@ namespace Prism.Studio.Planes.Context.Tests;
 /// are not there, <see cref="Unavailable"/> says why and the tests that need the host are skipped.</summary>
 public sealed class PrismRagHost : IAsyncLifetime
 {
-    /// <summary>The issuer Studio's tokens carry in the context plane's tests.</summary>
-    public const string Issuer = RecordedRagHost.Issuer;
+    /// <summary>The issuer Studio's tokens carry in the tests of the context packages (the recorded host's too).</summary>
+    public const string Issuer = "https://studio.example";
 
     private const string Password = "prism-rag-contract-tests";
 
@@ -129,24 +130,36 @@ public sealed class PrismRagHost : IAsyncLifetime
             ["Prism__Rag__Database__Password"] = Password,
             ["Prism__Rag__Plugins__SearchIndex__Provider"] = "postgres",
         };
-        var migrator = new ContainerBuilder(MigratorImage).WithNetwork(_network).WithEnvironment(database)
-            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new Exited(), o => o.WithTimeout(TimeSpan.FromMinutes(3)))).Build();
-        try
+        // The migrator runs once and exits. PostgreSQL can answer its own readiness check a moment before the network reaches it: a migrator that
+        // could not connect is run again, up to three times.
+        for (var attempt = 1; ; attempt++)
         {
-            await migrator.StartAsync();
-        }
-        catch (Exception exception) when (exception.GetType().Name == "ContainerNotRunningException")
-        {
-            // The migrator runs once and exits: Testcontainers reports an exit before its checks; the exit code says how it went.
-        }
+            var migrator = new ContainerBuilder(MigratorImage).WithNetwork(_network).WithEnvironment(database)
+                .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new Exited(), o => o.WithTimeout(TimeSpan.FromMinutes(3)))).Build();
+            try
+            {
+                await migrator.StartAsync();
+            }
+            catch (Exception exception) when (exception.GetType().Name == "ContainerNotRunningException")
+            {
+                // Testcontainers reports an exit before its checks; the exit code says how it went.
+            }
 
-        var exit = await migrator.GetExitCodeAsync();
-        if (exit != 0)
-        {
-            throw new InvalidOperationException($"The migrator exited with {exit}: {await LogsAsync(migrator)}");
-        }
+            var exit = await migrator.GetExitCodeAsync();
+            var logs = exit == 0 ? string.Empty : await LogsAsync(migrator);
+            await migrator.DisposeAsync();
+            if (exit == 0)
+            {
+                break;
+            }
 
-        await migrator.DisposeAsync();
+            if (attempt >= 3 || !logs.Contains("Failed to connect", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException($"The migrator exited with {exit}: {logs}");
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(2));
+        }
 
         var key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
         var settings = new Dictionary<string, string>(database)
@@ -275,10 +288,4 @@ public sealed class PrismRagHost : IAsyncLifetime
     {
         public Task<bool> UntilAsync(IContainer container) => Task.FromResult(container.State == TestcontainersStates.Exited);
     }
-}
-
-[CollectionDefinition(Name)]
-public sealed class PrismRagHostCollection : ICollectionFixture<PrismRagHost>, ICollectionFixture<Prism.Studio.TestSupport.PostgreSqlFixture>
-{
-    public const string Name = "prism-rag-host";
 }

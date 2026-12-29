@@ -735,6 +735,11 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
                     await move.ExecuteNonQueryAsync(ct);
                 }
 
+                if (item.Context is null)
+                {
+                    await ScopeAppsAsync(tx, item.Handle.Id, artefacts, ct);
+                }
+
                 await FaultAsync("inside");
                 await outbox.WriteAsync(tx, PublishedEvent, JsonSerializer.SerializeToElement(new
                 {
@@ -768,6 +773,27 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
         }
 
         return new Committed(releaseId, releaseNumber, [.. plans.Select(p => p.View)]);
+    }
+
+    // The datasets an app's principal may read (T10.5; L07, section 8): those of the context layers the design's version uses, written on the apps of
+    // the design with the version, so that an embedded visitor or a key retrieves within them and no further.
+    private static async Task ScopeAppsAsync(StudioTransaction tx, Guid design, IReadOnlyList<PublishedArtefact> artefacts, CancellationToken ct)
+    {
+        var datasets = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var artefact in artefacts.Where(a => a.Schema == AgentPlan.Schema))
+        {
+            foreach (var entry in AgentPlanReader.Read(artefact.Content.Span).Context.Where(c => c.Kind == "knowledge"))
+            {
+                datasets.UnionWith(entry.Datasets);
+            }
+        }
+
+        await using var scope = tx.Command("""
+            UPDATE prism_studio.apps SET app_principal_scope = @scope WHERE design_id = @design AND app_principal_scope IS DISTINCT FROM @scope
+            """);
+        scope.Parameters.AddWithValue("design", design);
+        scope.Parameters.Add(new NpgsqlParameter("scope", NpgsqlTypes.NpgsqlDbType.Jsonb) { Value = datasets.Count == 0 ? "{}" : JsonSerializer.Serialize(new { datasets }) });
+        await scope.ExecuteNonQueryAsync(ct);
     }
 
     private static string RequestHash(Guid design, PublishBody body) =>

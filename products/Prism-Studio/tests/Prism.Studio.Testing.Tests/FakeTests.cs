@@ -349,3 +349,103 @@ public sealed class FakeContextPlaneTests
             .Where(e => e.Error.Code == StudioErrors.NotFound);
     }
 }
+
+/// <summary>T10.5: the context plane's fake retrieves the passages of the datasets named that share a word with the question, within the grants a test
+/// sets, and keeps memories' searches and writes.</summary>
+public sealed class FakeKnowledgeTests
+{
+    private static readonly Principal Ana = new(new WorkspaceId("acme"), "user:ana", PrincipalKind.User);
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Retrieval_answers_matching_passages_within_the_grants_and_memories_are_kept()
+    {
+        var plane = new FakeContextPlane { EnforcePermissions = false }.Bind(Ana.Workspace, "main");
+        plane.Passages["ds_a"] = [new ContextPassage("c1", "Annual leave is generous.", "ds_a", "d1"), new ContextPassage("c2", "Nothing related.", "ds_a", "d1")];
+        plane.Passages["ds_b"] = [new ContextPassage("c3", "Annual budgets close in March.", "ds_b", "d2")];
+
+        var all = await plane.RetrieveAsync(Ana, "main", new ContextRetrievalRequest("annual review", ["ds_a", "ds_b"]) { TopN = 5 }, Ct);
+        all.Passages.Select(p => p.Chunk).Should().Equal("c1", "c3");
+        all.Strategy.Should().Be("hybrid");
+        plane.Grants["user:ana"] = ["ds_b"];
+        (await plane.RetrieveAsync(Ana, "main", new ContextRetrievalRequest("annual review", ["ds_a", "ds_b"]), Ct)).Passages.Select(p => p.Chunk).Should().Equal("c3");
+        plane.Retrievals.Should().HaveCount(2);
+
+        plane.Memories["mem"] = [new ContextMemoryItem("m1", "semantic", "Likes tea."), new ContextMemoryItem("m2", "semantic", "Works Fridays.")];
+        (await plane.SearchMemoryAsync(Ana, "main", "mem", new ContextMemoryQuery("tea") { TopN = 1 }, Ct)).Should().ContainSingle().Which.Id.Should().Be("m1");
+        (await plane.SearchMemoryAsync(Ana, "main", "other", new ContextMemoryQuery("tea"), Ct)).Should().BeEmpty();
+        await plane.WriteMemoryAsync(Ana, "main", "mem", [new ContextMemoryMessage("user", "I like tea.")], Ct);
+        plane.MemoryWrites.Should().ContainSingle().Which.Memory.Should().Be("mem");
+
+        plane.Attribution = r => new CitationResult(Plans.PlanJson.EmptyObject, Plans.PlanJson.EmptyObject) { Text = r.Text };
+        (await plane.AttributeCitationsAsync(Ana, "main", new CitationRequest("Hi [ID:1].", []), Ct)).Text.Should().Be("Hi [ID:1].");
+        plane.Attributions.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task A_plane_written_before_knowledge_at_run_time_answers_unsupported()
+    {
+        IContextPlane plane = new OldPlane();
+        foreach (var call in new Func<Task>[]
+                 {
+                     async () => await plane.RetrieveAsync(Ana, "main", new ContextRetrievalRequest("q", ["d"]), Ct),
+                     async () => await plane.SearchMemoryAsync(Ana, "main", "m", new ContextMemoryQuery("q"), Ct),
+                     async () => await plane.WriteMemoryAsync(Ana, "main", "m", [], Ct),
+                 })
+        {
+            await call.Should().ThrowAsync<PlaneException>().Where(e => e.Error.Code == StudioErrors.PlaneUnsupported);
+        }
+
+        foreach (var call in new Func<Task>[]
+                 {
+                     async () => await NullContextPlane.Instance.RetrieveAsync(Ana, "main", new ContextRetrievalRequest("q", ["d"]), Ct),
+                     async () => await NullContextPlane.Instance.SearchMemoryAsync(Ana, "main", "m", new ContextMemoryQuery("q"), Ct),
+                     async () => await NullContextPlane.Instance.WriteMemoryAsync(Ana, "main", "m", [], Ct),
+                 })
+        {
+            await call.Should().ThrowAsync<PlaneException>().Where(e => e.Error.Code == StudioErrors.ContextNotInstalled);
+        }
+    }
+
+    /// <summary>A plane of an extension written before T10.5: every member it has is the null plane's.</summary>
+    private sealed class OldPlane : IContextPlane
+    {
+        private static readonly IContextPlane Null = NullContextPlane.Instance;
+
+        public string Component => Null.Component;
+
+        public bool IsAvailable => Null.IsAvailable;
+
+        public ValueTask<PlaneHealth> CheckAsync(CancellationToken ct) => Null.CheckAsync(ct);
+
+        public IReadOnlyList<string> Bindings(WorkspaceId workspace) => Null.Bindings(workspace);
+
+        public ValueTask<PlaneHealth> CheckBindingAsync(Principal by, string binding, CancellationToken ct) => Null.CheckBindingAsync(by, binding, ct);
+
+        public ValueTask<ContextCatalogue> GetCatalogueAsync(Principal by, string binding, CancellationToken ct) => Null.GetCatalogueAsync(by, binding, ct);
+
+        public ValueTask<IReadOnlyList<Canvas.Validation.Finding>> ValidateTemplatesAsync(Principal by, string binding, IReadOnlyList<Plans.TemplateDocument> templates, CancellationToken ct) =>
+            Null.ValidateTemplatesAsync(by, binding, templates, ct);
+
+        public ValueTask<TemplateTestResult> TestTemplateAsync(Principal by, string binding, TemplateTestRequest request, CancellationToken ct) => Null.TestTemplateAsync(by, binding, request, ct);
+
+        public ValueTask<ContextPublication> PublishAsync(Principal by, string binding, Plans.ContextPlan plan, CancellationToken ct) => Null.PublishAsync(by, binding, plan, ct);
+
+        public ValueTask<IReadOnlyList<DatasetActivation>> PreviewActivationAsync(Principal by, string binding, IReadOnlyList<Plans.DatasetPin> pins, CancellationToken ct) =>
+            Null.PreviewActivationAsync(by, binding, pins, ct);
+
+        public ValueTask<IReadOnlyList<DatasetActivation>> ActivateAsync(Principal by, string binding, IReadOnlyList<Plans.DatasetPin> pins, ReapplyMode reapply, CancellationToken ct) =>
+            Null.ActivateAsync(by, binding, pins, reapply, ct);
+
+        public ValueTask<CitationResult> AttributeCitationsAsync(Principal by, string binding, CitationRequest request, CancellationToken ct) => Null.AttributeCitationsAsync(by, binding, request, ct);
+
+        public ValueTask EnsureTenantAsync(Principal by, string binding, ContextLimits limits, CancellationToken ct) => Null.EnsureTenantAsync(by, binding, limits, ct);
+
+        public ValueTask<ErasureReport> EraseTenantAsync(Principal by, string binding, CancellationToken ct) => Null.EraseTenantAsync(by, binding, ct);
+
+        public ValueTask<ErasureReport> ForgetUserAsync(Principal by, string binding, string subject, CancellationToken ct) => Null.ForgetUserAsync(by, binding, subject, ct);
+
+        public ValueTask<ForwardedResponse> ForwardAsync(Principal by, string binding, ForwardedRequest request, CancellationToken ct) => Null.ForwardAsync(by, binding, request, ct);
+    }
+}

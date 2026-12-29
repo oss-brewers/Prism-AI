@@ -1,5 +1,4 @@
 # The packages ./build.ps1 pack makes (T12.1; design 01, section 2), one identity a line. PackageSetTests fails when the packed set differs.
-# PrismAI.Studio.Nodes.Context joins the list with the package that creates its project (T10.6); PrismAI.Studio.Planes.Context is packed since T10.1.
 PrismAI.Studio.Abstractions
 PrismAI.Studio.Canvas
 PrismAI.Studio.Cli
@@ -8,6 +7,7 @@ PrismAI.Studio.Extensions.Testing
 PrismAI.Studio.Infrastructure
 PrismAI.Studio.Kernel
 PrismAI.Studio.Nodes
+PrismAI.Studio.Nodes.Context
 PrismAI.Studio.Planes.Context
 PrismAI.Studio.Planes.Http
 PrismAI.Studio.Planes.InProcess

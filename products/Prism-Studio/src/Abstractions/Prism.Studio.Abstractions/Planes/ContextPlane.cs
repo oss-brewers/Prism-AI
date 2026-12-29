@@ -39,6 +39,25 @@ public interface IContextPlane : IPlane
     /// <summary>Attributes the statements of an answer to the passages retrieved.</summary>
     ValueTask<CitationResult> AttributeCitationsAsync(Principal by, string binding, CitationRequest request, CancellationToken ct);
 
+    /// <summary>Retrieves passages for a question from datasets of the binding, as the principal, with a pinned retrieval template where one is given
+    /// (T10.5): what an agent's knowledge and a flow's retrieval node read. Prism-RAG applies the principal's grants on the datasets.</summary>
+    /// <exception cref="PlaneException"><c>studio.context.unavailable</c> when Prism-RAG cannot be reached; <c>studio.auth.component_refused</c> when it
+    /// refuses the principal.</exception>
+    /// <remarks>A plane written before T10.5 answers <c>studio.plane.unsupported</c>.</remarks>
+    ValueTask<ContextRetrieval> RetrieveAsync(Principal by, string binding, ContextRetrievalRequest request, CancellationToken ct) => throw Unsupported(nameof(RetrieveAsync));
+
+    /// <summary>Searches a memory of the binding, by its identifier or its name, as the principal (T10.5).</summary>
+    ValueTask<IReadOnlyList<ContextMemoryItem>> SearchMemoryAsync(Principal by, string binding, string memory, ContextMemoryQuery query, CancellationToken ct) =>
+        throw Unsupported(nameof(SearchMemoryAsync));
+
+    /// <summary>Writes the messages of an exchange to a memory of the binding, by its identifier or its name, as the principal; Prism-RAG extracts
+    /// what it keeps on its own (T10.5).</summary>
+    ValueTask WriteMemoryAsync(Principal by, string binding, string memory, IReadOnlyList<ContextMemoryMessage> messages, CancellationToken ct) =>
+        throw Unsupported(nameof(WriteMemoryAsync));
+
+    private static PlaneException Unsupported(string member) =>
+        new(StudioErrors.Create(StudioErrors.PlaneUnsupported, $"This context plane has no {member}: it was written before knowledge at run time (T10.5)."));
+
     /// <summary>Creates the workspace's tenant in the binding, with its limits.</summary>
     ValueTask EnsureTenantAsync(Principal by, string binding, ContextLimits limits, CancellationToken ct);
 
@@ -195,8 +214,95 @@ public sealed record CitationRequest(string Text, IReadOnlyList<JsonElement> Pas
 /// <summary>Citations and their sources, as Prism-RAG gives them.</summary>
 public sealed record CitationResult(JsonElement Citations, JsonElement Sources)
 {
+    /// <summary>The answer without its markers, which the citations' offsets count characters of; null where Prism-RAG gave none.</summary>
+    public string? Text { get; init; }
+
     /// <summary>Statements that could not be attributed.</summary>
     public IReadOnlyList<string> Warnings { get; init; } = [];
+}
+
+/// <summary>A retrieval (T10.5): a question over datasets, with the pinned retrieval template of a context layer.</summary>
+/// <param name="Question">The question.</param>
+/// <param name="Datasets">The datasets to search, by Prism-RAG's identifiers; at least one.</param>
+public sealed record ContextRetrievalRequest(string Question, IReadOnlyList<string> Datasets)
+{
+    /// <summary>The retrieval template, <c>name@sha256:&lt;hex&gt;</c> as published; the strategy's defaults when null.</summary>
+    public string? Template { get; init; }
+
+    /// <summary>How many passages to return; the template's when null.</summary>
+    public int? TopN { get; init; }
+}
+
+/// <summary>What a retrieval found, best first.</summary>
+/// <param name="Passages">The passages.</param>
+public sealed record ContextRetrieval(IReadOnlyList<ContextPassage> Passages)
+{
+    /// <summary>The strategy that answered.</summary>
+    public string? Strategy { get; init; }
+
+    /// <summary>An answer the strategy produced itself, as an agentic retriever does.</summary>
+    public string? Answer { get; init; }
+}
+
+/// <summary>A passage as Prism-RAG ranked it, with where it comes from.</summary>
+/// <param name="Chunk">The chunk's identifier.</param>
+/// <param name="Text">Its text.</param>
+/// <param name="Dataset">Its dataset.</param>
+/// <param name="Document">Its document.</param>
+public sealed record ContextPassage(string Chunk, string Text, string Dataset, string Document)
+{
+    /// <summary>The document's name.</summary>
+    public string? DocumentName { get; init; }
+
+    /// <summary>The pages it comes from.</summary>
+    public IReadOnlyList<int> Pages { get; init; } = [];
+
+    /// <summary>Where on those pages, as the parser gave them; null without a layout.</summary>
+    public JsonElement? Positions { get; init; }
+
+    /// <summary>Its relevance.</summary>
+    public double Score { get; init; }
+
+    /// <summary>Where the document came from, for one a connector brought in.</summary>
+    public Uri? Url { get; init; }
+
+    /// <summary>Prism-RAG's signed handle of the passage, which a citation names it by.</summary>
+    public string? Ref { get; init; }
+}
+
+/// <summary>A search of a memory.</summary>
+/// <param name="Query">What to look for.</param>
+public sealed record ContextMemoryQuery(string Query)
+{
+    /// <summary>How many items, 1 to 50; Prism-RAG's default when null.</summary>
+    public int? TopN { get; init; }
+
+    /// <summary>Only what is about this end user.</summary>
+    public string? EndUser { get; init; }
+
+    /// <summary>Only what this agent's runs wrote.</summary>
+    public string? Agent { get; init; }
+}
+
+/// <summary>An item of a memory.</summary>
+/// <param name="Id">Its identifier.</param>
+/// <param name="Type"><c>semantic</c>, <c>episodic</c> or <c>procedural</c>.</param>
+/// <param name="Content">What it says.</param>
+public sealed record ContextMemoryItem(string Id, string Type, string Content);
+
+/// <summary>A message to write to a memory.</summary>
+/// <param name="Role"><c>user</c> or <c>assistant</c>.</param>
+/// <param name="Content">What was said.</param>
+public sealed record ContextMemoryMessage(string Role, string Content)
+{
+    /// <summary>The agent whose run said or heard it.</summary>
+    public string? Agent { get; init; }
+
+    /// <summary>The session it was said in.</summary>
+    public string? Session { get; init; }
+
+    /// <summary>The end user it is about.</summary>
+    public string? EndUser { get; init; }
 }
 
 /// <summary>A workspace's limits in a binding.</summary>

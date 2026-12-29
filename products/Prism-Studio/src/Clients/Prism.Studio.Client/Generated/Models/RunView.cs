@@ -67,6 +67,14 @@ namespace Prism.Studio.Client.Generated.Models
 #endif
         /// <summary>The session.</summary>
         public Guid? SessionId { get; set; }
+        /// <summary>The passages that reached the model, in order of number, once the run has ended (T10.5): what its answer may cite.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::Prism.Studio.Client.Generated.Models.RunSourceView>? Sources { get; set; }
+#nullable restore
+#else
+        public List<global::Prism.Studio.Client.Generated.Models.RunSourceView> Sources { get; set; }
+#endif
         /// <summary>When it started.</summary>
         public DateTimeOffset? StartedAt { get; set; }
         /// <summary>Who started it.</summary>
@@ -144,6 +152,7 @@ namespace Prism.Studio.Client.Generated.Models
                 { "links", n => { Links = n.GetObjectValue<global::Prism.Studio.Client.Generated.Models.RunLinksView>(global::Prism.Studio.Client.Generated.Models.RunLinksView.CreateFromDiscriminatorValue); } },
                 { "mode", n => { Mode = n.GetStringValue(); } },
                 { "sessionId", n => { SessionId = n.GetGuidValue(); } },
+                { "sources", n => { Sources = n.GetCollectionOfObjectValues<global::Prism.Studio.Client.Generated.Models.RunSourceView>(global::Prism.Studio.Client.Generated.Models.RunSourceView.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "startedAt", n => { StartedAt = n.GetDateTimeOffsetValue(); } },
                 { "startedBy", n => { StartedBy = n.GetObjectValue<global::Prism.Studio.Client.Generated.Models.StartedByView>(global::Prism.Studio.Client.Generated.Models.StartedByView.CreateFromDiscriminatorValue); } },
                 { "status", n => { Status = n.GetStringValue(); } },
@@ -168,6 +177,7 @@ namespace Prism.Studio.Client.Generated.Models
             writer.WriteObjectValue<global::Prism.Studio.Client.Generated.Models.RunLinksView>("links", Links);
             writer.WriteStringValue("mode", Mode);
             writer.WriteGuidValue("sessionId", SessionId);
+            writer.WriteCollectionOfObjectValues<global::Prism.Studio.Client.Generated.Models.RunSourceView>("sources", Sources);
             writer.WriteDateTimeOffsetValue("startedAt", StartedAt);
             writer.WriteObjectValue<global::Prism.Studio.Client.Generated.Models.StartedByView>("startedBy", StartedBy);
             writer.WriteStringValue("status", Status);

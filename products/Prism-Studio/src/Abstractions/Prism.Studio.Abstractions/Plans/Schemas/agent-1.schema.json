@@ -111,9 +111,9 @@
         "retrieval": { "type": "string", "pattern": "^[^@\\s]+@[^@\\s]+$" },
         "datasets": { "type": "array", "items": { "type": "string" } },
         "mode": { "enum": ["provider", "tools", "both"] },
-        "onFailure": { "enum": ["continue", "fail"] },
+        "onFailure": { "enum": ["continue", "fail", "say"] },
         "memory": { "type": "string" },
-        "access": { "enum": ["read", "write", "read-write"] }
+        "access": { "enum": ["read", "write", "read-write", "both"] }
       }
     },
     "skill": {

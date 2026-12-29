@@ -271,21 +271,25 @@ function DocumentPage() {
   const { datasetId = '', documentId = '' } = useParams();
   const [params] = useSearchParams();
   const passage = params.get('passage');
+  // A citation opens the document at its passage, and at its page where the passage is not among the chunks read (T10.5).
+  const page = Number(params.get('page')) || undefined;
   const { ws, binding } = useBinding();
   const rag = useMemo(() => (binding ? contextClient(ws, binding.id) : null), [ws, binding]);
   const doc = useQuery({ queryKey: key(ws, 'context', binding?.id ?? '', documentId), enabled: rag !== null, queryFn: async ({ signal }) => (await rag!.GET('/rag/v1/datasets/{datasetId}/documents/{documentId}', { signal, params: { path: { datasetId, documentId } } })).data! });
   const chunks = useQuery({ queryKey: key(ws, 'context', binding?.id ?? '', documentId, 'chunks'), enabled: rag !== null, queryFn: async ({ signal }) => (await rag!.GET('/rag/v1/datasets/{datasetId}/documents/{documentId}/chunks', { signal, params: { path: { datasetId, documentId } } })).data! });
+  const items = chunks.data?.items ?? [];
+  const cited = passage && items.some((c) => c.id === passage) ? passage : items.find((c) => page !== undefined && (c.pages ?? []).includes(page))?.id;
   useEffect(() => {
-    if (passage && chunks.data) document.getElementById(`chunk-${passage}`)?.scrollIntoView?.({ block: 'center' });
-  }, [passage, chunks.data]);
+    if (cited) document.getElementById(`chunk-${cited}`)?.scrollIntoView?.({ block: 'center' });
+  }, [cited]);
   if (doc.error) return <ErrorState error={doc.error} />;
   return (
     <article className={styles.card} aria-label={doc.data?.name ?? t('app.loading')}>
       <Subtitle2 as="h2">{doc.data?.name}</Subtitle2>
       {chunks.isPending ? <SkeletonRows rows={4} label={t('app.loading')} /> : (
         <ol className={styles.list} aria-label={t('context.documents.passages')}>
-          {(chunks.data?.items ?? []).map((c) => (
-            <li key={c.id} id={`chunk-${c.id}`} className={c.id === passage ? styles.passage : undefined} aria-current={c.id === passage ? 'location' : undefined}>
+          {items.map((c) => (
+            <li key={c.id} id={`chunk-${c.id}`} className={c.id === cited ? styles.passage : undefined} aria-current={c.id === cited ? 'location' : undefined}>
               <Caption1 className={styles.muted}>{t('context.documents.passageLine', { pages: (c.pages ?? []).join(', '), heading: (c.headingPath ?? []).join(' › ') })}</Caption1>
               <Text block>{c.text}</Text>
             </li>
