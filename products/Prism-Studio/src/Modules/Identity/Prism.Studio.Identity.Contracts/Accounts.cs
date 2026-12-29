@@ -100,11 +100,11 @@ public sealed record UserRegistered(UserId UserId, string Email, string DisplayN
 }
 
 /// <summary>
-/// A user's account was deleted (integration event <c>identity.user_deleted</c>, FR-ID-042): the user's row holds no
-/// personal data any more, and each module removes or anonymises what it keeps of the user when it receives it.
+/// A user's account was deleted (integration event <c>identity.user_deleted</c>, FR-ID-042), with the payload
+/// <c>{ "userId": "&lt;id&gt;" }</c>: a SCIM deletion writes it in the transaction that marks the account deleted, and the Workspaces module
+/// erases the person in each of their workspaces when it receives it, as an administrator's privacy request of kind <c>delete</c> would (T11.6).
 /// </summary>
 /// <param name="UserId">The user, whose id stays as the author of what remains in shared workspaces.</param>
-[ExcludeFromCodeCoverage(Justification = "A data contract of the code that waits in Received (account deletion, password reset); nothing compiled uses it yet.")]
 public sealed record UserDeleted(UserId UserId)
 {
     /// <inheritdoc />

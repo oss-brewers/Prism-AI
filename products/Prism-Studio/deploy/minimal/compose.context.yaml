@@ -62,7 +62,9 @@ services:
       Prism__Rag__Plugins__SecretStore__Provider: dataprotection
       Prism__Rag__Security__KeyEncryptionKeyFile: /run/secrets/rag_key_encryption_key
       Prism__Rag__Security__AllowPlainHttp: 'true'
-      # Studio is the issuer of the tokens Prism-RAG accepts: its discovery document and keys at the host's address.
+      # Studio is the issuer of the tokens Prism-RAG accepts: its discovery document and keys at the host's address. Its tokens carry Prism-RAG's
+      # own permissions (rag.knowledge.read and the rest, by the person's workspace role) in prism_permission, the claim Prism-RAG reads by
+      # default, so no claim names or role map are configured here.
       Prism__Rag__Access__Issuers__0__Name: studio
       Prism__Rag__Access__Issuers__0__Authority: http://studio:8080
       Prism__Rag__Access__Issuers__0__Issuer: ${PRISM_STUDIO_PUBLIC_URL:-http://localhost:8080}

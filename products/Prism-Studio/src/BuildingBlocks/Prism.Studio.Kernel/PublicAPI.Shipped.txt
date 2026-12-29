@@ -154,6 +154,7 @@ const Prism.Studio.Kernel.Paging.Cursor.CurrentVersion = 1 -> byte
 const Prism.Studio.Kernel.Paging.PageRequest.DefaultLimit = 30 -> int
 const Prism.Studio.Kernel.Paging.PageRequest.MaximumLimit = 200 -> int
 const Prism.Studio.Kernel.ValidationError.DefaultCode = "validation.failed" -> string!
+const Prism.Studio.Kernel.WorkspaceRoles.GroupPrefix = "role:" -> string!
 override Prism.Studio.Kernel.ContentHash.Equals(object? obj) -> bool
 override Prism.Studio.Kernel.ContentHash.GetHashCode() -> int
 override Prism.Studio.Kernel.ContentHash.ToString() -> string!
@@ -290,6 +291,8 @@ static Prism.Studio.Kernel.ValidationError.operator !=(Prism.Studio.Kernel.Valid
 static Prism.Studio.Kernel.ValidationError.operator ==(Prism.Studio.Kernel.ValidationError? left, Prism.Studio.Kernel.ValidationError? right) -> bool
 static Prism.Studio.Kernel.WorkspaceRoles.IsAtLeast(this Prism.Studio.Kernel.WorkspaceRole role, Prism.Studio.Kernel.WorkspaceRole minimum) -> bool
 static Prism.Studio.Kernel.WorkspaceRoles.Parse(string? text, string! field = "role") -> Prism.Studio.Kernel.Result<Prism.Studio.Kernel.WorkspaceRole>
+static Prism.Studio.Kernel.WorkspaceRoles.ToComponentAssignee(string! assignee) -> string!
+static Prism.Studio.Kernel.WorkspaceRoles.ToGroup(this Prism.Studio.Kernel.WorkspaceRole role) -> string!
 static Prism.Studio.Kernel.WorkspaceRoles.ToWireName(this Prism.Studio.Kernel.WorkspaceRole role) -> string!
 static Prism.Studio.Kernel.WorkspaceRoles.TryParse(string? text, out Prism.Studio.Kernel.WorkspaceRole role) -> bool
 virtual Prism.Studio.Kernel.Error.<Clone>$() -> Prism.Studio.Kernel.Error!

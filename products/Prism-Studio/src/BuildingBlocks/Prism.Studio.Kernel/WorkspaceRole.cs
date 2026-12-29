@@ -61,4 +61,25 @@ public static class WorkspaceRoles
     /// <summary>Reads a role from its name, or returns a validation failure for <paramref name="field"/>.</summary>
     public static Result<WorkspaceRole> Parse(string? text, string field = "role") =>
         TryParse(text, out var role) ? role : new ValidationError(field, "The role must be 'viewer', 'editor', 'admin' or 'owner'.");
+
+    /// <summary>The prefix of a role as a group and as an assignee: <c>role:&lt;role&gt;</c>.</summary>
+    public const string GroupPrefix = "role:";
+
+    /// <summary>The group a member carries for their role in a workspace, <c>role:&lt;role&gt;</c> (L08, section 2), by which an approval assigned
+    /// to the role is decided: in Studio's inbox, in Prism AI Workflow (an assignee <c>group:role:&lt;role&gt;</c>, checked by the caller's roles)
+    /// and in Prism-Agents (likewise, checked by the caller's <c>role</c> claims).</summary>
+    public static string ToGroup(this WorkspaceRole role) => GroupPrefix + role.ToWireName();
+
+    /// <summary>An assignee as the components name it: a role, <c>role:&lt;role&gt;</c>, becomes the group of its members,
+    /// <c>group:role:&lt;role&gt;</c>, by the role's wire name (so <c>role:editor</c> is <c>group:role:builder</c>); anything else is as written.</summary>
+    public static string ToComponentAssignee(string assignee)
+    {
+        ArgumentNullException.ThrowIfNull(assignee);
+        if (!assignee.StartsWith(GroupPrefix, StringComparison.Ordinal))
+        {
+            return assignee;
+        }
+
+        return "group:" + (TryParse(assignee[GroupPrefix.Length..], out var role) ? role.ToGroup() : assignee);
+    }
 }

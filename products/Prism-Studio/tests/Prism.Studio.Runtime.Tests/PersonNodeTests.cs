@@ -182,6 +182,24 @@ public sealed class ApprovalNodeTests
 
         (await DecideAsync(rig, (await PendingAsync(rig, instance)).ApprovalId, Person("eve"), ApprovalOutcomeKind.Approve)).Kind.Should().Be(DecisionResultKind.Forbidden);
     }
+
+    [Fact]
+    public async Task An_approval_assigned_to_a_role_is_decided_by_a_member_whose_caller_carries_the_role()
+    {
+        // As the workspace's scope makes a member's principal: their role as the group role:<role>, which ComponentCallers gives Prism AI Workflow
+        // as the identity's roles.
+        static ClaimsPrincipal Member(string subject, Kernel.WorkspaceRole role) => Planes.InProcess.ComponentCallers.For(
+            new Principal(Plans.Acme, subject, PrincipalKind.User) { Groups = [Kernel.WorkspaceRoles.ToGroup(role)] }, Planes.InProcess.ComponentPermissions.Workflow);
+
+        var (rig, instance) = await StartAsync(PersonFlows.Config(["role:editor"]), "run_approve_role");
+        await using var _ = rig;
+        var approval = await PendingAsync(rig, instance);
+        approval.Assignees.Should().Equal("group:role:builder");
+
+        (await DecideAsync(rig, approval.ApprovalId, Member("user:sam", Kernel.WorkspaceRole.Viewer), ApprovalOutcomeKind.Approve)).Kind.Should().Be(DecisionResultKind.Forbidden);
+        (await DecideAsync(rig, approval.ApprovalId, Member("user:dana", Kernel.WorkspaceRole.Builder), ApprovalOutcomeKind.Approve)).Kind.Should().Be(DecisionResultKind.Accepted);
+        (await TextAsync(rig, instance)).Should().Be("approved by user:dana");
+    }
 }
 
 /// <summary>T7.4, runtime: await-response parks the instance with no process held while it waits; an answer that does not fit the form asks again.</summary>

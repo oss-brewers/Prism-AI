@@ -179,6 +179,46 @@ public sealed class ScimServiceTests(PostgresFixture server) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Users_delete__publishes_user_deleted_in_its_transaction__and_a_refused_deletion_publishes_nothing()
+    {
+        var administrator = await RegisterAdministratorAsync("root@example.com");
+        var user = await CreateUserAsync("ana@example.com", "Ana");
+
+        (await UsersAsync(users => users.DeleteAsync(administrator, Cancellation))).Status.Should().Be(409);
+        (await UserDeletedEventsAsync()).Should().BeEmpty("the last platform administrator is not deleted, so nothing is announced");
+
+        (await UsersAsync(users => users.DeleteAsync(user, Cancellation))).Status.Should().Be(204);
+        var published = (await UserDeletedEventsAsync()).Should().ContainSingle().Subject;
+        published.Workspace.Should().BeNull("an account belongs to no workspace");
+        var id = UserId.Parse(user).Value;
+        JsonNode.Parse(published.Payload)!["userId"]!.GetValue<string>().Should().Be(id.ToString("D"), "the person as the workspaces' memberships name them");
+        (await _harness.CountAsync($"SELECT count(*) FROM users WHERE id = '{id}' AND status = 'Deleted'")).Should().Be(1);
+    }
+
+    // The outbox's rows of identity.user_deleted, read in the system scope that a row of no workspace needs.
+    private async Task<List<(string? Workspace, string Payload)>> UserDeletedEventsAsync()
+    {
+        await using var connection = new Npgsql.NpgsqlConnection(_harness.Database);
+        await connection.OpenAsync(Cancellation);
+        await using var transaction = await connection.BeginTransactionAsync(Cancellation);
+        await using (var system = new Npgsql.NpgsqlCommand("SELECT set_config('prism.system_scope', 'on', true)", connection, transaction))
+        {
+            await system.ExecuteNonQueryAsync(Cancellation);
+        }
+
+        await using var read = new Npgsql.NpgsqlCommand("SELECT workspace_id, payload::text FROM prism_studio.outbox_messages WHERE type = @type", connection, transaction);
+        read.Parameters.AddWithValue("type", Contracts.UserDeleted.EventType);
+        await using var reader = await read.ExecuteReaderAsync(Cancellation);
+        var rows = new List<(string? Workspace, string Payload)>();
+        while (await reader.ReadAsync(Cancellation))
+        {
+            rows.Add((reader.IsDBNull(0) ? null : reader.GetString(0), reader.GetString(1)));
+        }
+
+        return rows;
+    }
+
+    [Fact]
     public async Task Users_delete__an_unknown_user__is_not_found()
     {
         var deleted = await UsersAsync(users => users.DeleteAsync("not-an-id", Cancellation));

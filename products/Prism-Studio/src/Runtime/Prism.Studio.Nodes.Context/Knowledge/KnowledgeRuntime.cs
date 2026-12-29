@@ -54,7 +54,7 @@ public sealed partial class KnowledgeRuntime(IContextPlane plane, IRunPassages p
 {
     /// <summary>The permission in Prism-RAG of a person retrieving at run time: the least that reading needs, so that Prism-RAG's grants and the
     /// datasets' sharing decide what the person reads (L08, section 3.3).</summary>
-    public static readonly IReadOnlyList<string> ReaderPermissions = ["reader"];
+    public static readonly IReadOnlyList<string> ReaderPermissions = ["rag.knowledge.read"];
 
     /// <summary>The instruction that tells the model how to cite the passages it is given.</summary>
     public const string CitationInstruction =

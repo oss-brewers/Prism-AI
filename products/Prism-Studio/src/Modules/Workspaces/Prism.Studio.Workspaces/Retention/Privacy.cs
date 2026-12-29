@@ -61,6 +61,40 @@ public sealed class PrivacyStore(StudioDataSource source)
         await tx.CommitAsync(ct);
     }
 
+    /// <summary>Records a request, queued, unless a request of its identifier is recorded already; true when this call recorded it.</summary>
+    public async ValueTask<bool> AddOnceAsync(WorkspaceId workspace, PrivacyRequestView request, string requestedBy, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        await using var tx = await source.BeginForAsync(workspace, ct);
+        await using var insert = tx.Command("""
+            INSERT INTO prism_studio.privacy_requests (id, workspace_id, subject, kind, state, requested_by, created_at) VALUES (@id, @w, @subject, @kind, @state, @by, @at)
+            ON CONFLICT (id) DO NOTHING
+            """);
+        insert.Parameters.AddWithValue("id", request.Id);
+        insert.Parameters.AddWithValue("w", workspace.Value);
+        insert.Parameters.AddWithValue("subject", request.Subject);
+        insert.Parameters.AddWithValue("kind", request.Kind);
+        insert.Parameters.AddWithValue("state", request.State);
+        insert.Parameters.AddWithValue("by", requestedBy);
+        insert.Parameters.AddWithValue("at", request.CreatedAt);
+        var added = await insert.ExecuteNonQueryAsync(ct) == 1;
+        await tx.CommitAsync(ct);
+        return added;
+    }
+
+    /// <summary>Whether a job of the privacy queue for the request waits or runs.</summary>
+    public async ValueTask<bool> HasPendingJobAsync(WorkspaceId workspace, Guid id, CancellationToken ct)
+    {
+        await using var tx = await source.BeginForAsync(workspace, ct);
+        await using var read = tx.Command("""
+            SELECT EXISTS (SELECT 1 FROM prism_studio.jobs WHERE workspace_id = @w AND queue = @queue AND state IN ('ready', 'leased') AND payload->>'request' = @id)
+            """);
+        read.Parameters.AddWithValue("w", workspace.Value);
+        read.Parameters.AddWithValue("queue", PrivacyWorker.Queue);
+        read.Parameters.AddWithValue("id", id.ToString("D"));
+        return (bool)(await read.ExecuteScalarAsync(ct))!;
+    }
+
     /// <summary>A request of the workspace.</summary>
     public async ValueTask<PrivacyRequestView?> FindAsync(WorkspaceId workspace, Guid id, CancellationToken ct)
     {
@@ -136,17 +170,67 @@ public sealed class PrivacyService(PrivacyStore store, IJobQueue jobs, IWorkspac
         var principal = workspace.RequirePrincipal();
         var request = new PrivacyRequestView(Guid.CreateVersion7(time.GetUtcNow()), subject, body.Kind, OperationStates.Queued, time.GetUtcNow());
         await store.AddAsync(ws, request, principal.Subject, ct);
+        await QueueAsync(ws, request, ct);
+        var (kind, actor) = AuditActors.Of(principal);
+        await AuditAsync(ws, request, kind, actor, reason: null, ct);
+        return request;
+    }
+
+    /// <summary>Queues a person's deletion that Studio asks for itself, as the system principal <c>system:privacy</c> with a reason that the audit
+    /// record names (T11.6): the same request and the same parts as an administrator's request of kind <c>delete</c>. The request's identifier is
+    /// the caller's, so that a reason delivered twice records one request; a request already recorded, still queued and with no job waiting for it
+    /// (the job was not queued when the request was recorded) is queued again. Null when the request was recorded before.</summary>
+    /// <param name="ws">The workspace.</param>
+    /// <param name="id">The request's identifier.</param>
+    /// <param name="subject">The person: <c>user:&lt;id&gt;</c>.</param>
+    /// <param name="reason">Why, such as <c>identity.user_deleted</c>.</param>
+    /// <param name="ct">Cancellation.</param>
+    public async Task<PrivacyRequestView?> DeleteForAsync(WorkspaceId ws, Guid id, string subject, string reason, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(subject);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        var request = new PrivacyRequestView(id, subject, "delete", OperationStates.Queued, time.GetUtcNow());
+        if (!await store.AddOnceAsync(ws, request, SystemActor, ct))
+        {
+            if (await store.FindAsync(ws, id, ct) is { State: OperationStates.Queued } queued && !await store.HasPendingJobAsync(ws, id, ct))
+            {
+                await QueueAsync(ws, queued, ct);
+            }
+
+            return null;
+        }
+
+        await QueueAsync(ws, request, ct);
+        await AuditAsync(ws, request, AuditActors.System, SystemActor, reason, ct);
+        return request;
+    }
+
+    /// <summary>The system principal of the requests Studio asks for itself, and of the worker that runs every request.</summary>
+    public const string SystemActor = "system:privacy";
+
+    private async ValueTask QueueAsync(WorkspaceId ws, PrivacyRequestView request, CancellationToken ct)
+    {
+        // The job is the workspace's, which the worker opens the scope of.
+        using var scope = WorkspaceScope.Begin(ws);
         await jobs.EnqueueAsync(new JobRequest(PrivacyWorker.Queue, PrivacyWorker.JobKind, JsonSerializer.SerializeToElement(new { request = request.Id }))
         {
             FairKey = ws.Value,
         }, ct);
-        var (kind, actor) = AuditActors.Of(principal);
-        await audit.RecordAsync(ws, new AuditEntry(kind, actor, "studio.privacy.requested", "subject", subject, "success", time.GetUtcNow())
+    }
+
+    private ValueTask AuditAsync(WorkspaceId ws, PrivacyRequestView request, string kind, string actor, string? reason, CancellationToken ct)
+    {
+        var details = new Dictionary<string, string> { ["kind"] = request.Kind, ["request"] = request.Id.ToString("D") };
+        if (reason is not null)
         {
-            Details = new Dictionary<string, string> { ["kind"] = body.Kind, ["request"] = request.Id.ToString("D") },
+            details["reason"] = reason;
+        }
+
+        return audit.RecordAsync(ws, new AuditEntry(kind, actor, "studio.privacy.requested", "subject", request.Subject, "success", time.GetUtcNow())
+        {
+            Details = details,
             TraceId = Activity.Current?.TraceId.ToString(),
         }, ct);
-        return request;
     }
 
     /// <summary>A request of the workspace.</summary>
@@ -234,7 +318,7 @@ public sealed partial class PrivacyWorker(IJobQueue jobs, PrivacyStore store, IE
     {
         ArgumentNullException.ThrowIfNull(request);
         await store.SetAsync(workspace, request.Id, OperationStates.Running, request.Report, request.Export, null, null, ct);
-        var by = new Principal(workspace, "system:privacy", PrincipalKind.System).WithPermissions(["data.delete", "runs.read", "runs.read_content", "prism.workflow.erase"]);
+        var by = new Principal(workspace, PrivacyService.SystemActor, PrincipalKind.System).WithPermissions(["data.delete", "runs.read", "runs.read_content", "prism.workflow.erase"]);
         var report = new List<PrivacyPart>();
         foreach (var participant in participants)
         {
@@ -286,6 +370,58 @@ public sealed partial class PrivacyWorker(IJobQueue jobs, PrivacyStore store, IE
 
     [LoggerMessage(EventId = 2, Level = LogLevel.Warning, Message = "The requests of people failed ({Error}).")]
     private static partial void LogFailed(ILogger logger, string error);
+}
+
+/// <summary>A person's account deleted (<c>identity.user_deleted</c>, which a SCIM deletion publishes): the same erasure as an administrator's request
+/// of kind <c>delete</c>, in every workspace the person is a member of, directly or through a directory group, asked by <c>system:privacy</c> with
+/// the reason <c>identity.user_deleted</c> (T11.6). Each workspace's request takes its identifier from the event's and the workspace's, so that an
+/// event delivered again records no second request.</summary>
+public sealed class UserDeletedPrivacyHandler(StudioDataSource source, PrivacyService privacy) : Infrastructure.Messaging.IIntegrationEventHandler
+{
+    /// <summary>The type of the event, and the reason of the requests.</summary>
+    public static string EventType => Identity.Contracts.UserDeleted.EventType;
+
+    /// <inheritdoc />
+    public IReadOnlyCollection<string> Types => [EventType];
+
+    /// <inheritdoc />
+    public async ValueTask HandleAsync(Infrastructure.Messaging.OutboxMessage message, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        if (message.Payload.ValueKind != JsonValueKind.Object || !message.Payload.TryGetProperty("userId", out var value)
+            || value.ValueKind != JsonValueKind.String || !value.TryGetGuid(out var user))
+        {
+            return;
+        }
+
+        foreach (var workspace in await WorkspacesOfAsync(user, ct))
+        {
+            await privacy.DeleteForAsync(workspace, RequestId(message.Id, workspace), $"user:{user:D}", EventType, ct);
+        }
+    }
+
+    /// <summary>The identifier of the request an event asks of a workspace: the same for the same event and workspace.</summary>
+    public static Guid RequestId(Guid message, WorkspaceId workspace)
+    {
+        var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"{message:N}\n{workspace.Value}"));
+        return new Guid(hash.AsSpan(0, 16));
+    }
+
+    // The person's workspaces, whatever their state, by the function that reads memberships across workspaces.
+    private async Task<IReadOnlyList<WorkspaceId>> WorkspacesOfAsync(Guid user, CancellationToken ct)
+    {
+        var found = new List<WorkspaceId>();
+        await using var tx = await source.BeginAsync(ct);
+        await using var read = tx.Command("SELECT DISTINCT workspace_id FROM prism_studio.memberships_of(@u) ORDER BY workspace_id");
+        read.Parameters.AddWithValue("u", user);
+        await using var reader = await read.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+        {
+            found.Add(new WorkspaceId(reader.GetString(0)));
+        }
+
+        return found;
+    }
 }
 
 /// <summary>The Workspaces module's part: the subject's membership of the workspace and the grants made to them.</summary>

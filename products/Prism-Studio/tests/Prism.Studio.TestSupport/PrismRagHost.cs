@@ -17,8 +17,8 @@ namespace Prism.Studio.TestSupport;
 /// migrator run once, and one application container with every role, started with Testcontainers from the images Prism-RAG's build tags locally
 /// (<c>prism-rag:1.0.0</c> and <c>prism-rag-migrator:1.0.0</c>; others by <c>PRISM_RAG_IMAGE</c> and <c>PRISM_RAG_MIGRATOR_IMAGE</c>). Its one issuer is
 /// Studio's, by the key a binding's credential holds (HS256, the path T10.1 built for a Prism-RAG that cannot read Studio's published keys), and it reads
-/// Studio's workspace roles from <c>prism_permission</c> by a role map: <c>reader</c> reads, <c>editor</c> (a builder) authors datasets and templates,
-/// <c>owner</c> administers. Its models are a small OpenAI-compatible endpoint on this machine, for the embedding model a new dataset needs. When the images
+/// Prism-RAG's own permissions from <c>prism_permission</c>, its default claim, which Studio's permission map fills (L08, section 3.3): no map of claims
+/// or roles, as a deployment has none. Its models are a small OpenAI-compatible endpoint on this machine, for the embedding model a new dataset needs. When the images
 /// are not there, <see cref="Unavailable"/> says why and the tests that need the host are skipped.</summary>
 public sealed class PrismRagHost : IAsyncLifetime
 {
@@ -176,21 +176,12 @@ public sealed class PrismRagHost : IAsyncLifetime
             ["Prism__Rag__Access__DataProtection__Key"] = key,
             ["Prism__Rag__Security__AllowPlainHttp"] = "true",
 
-            // Studio's tokens: HS256 by the binding's key, Studio's workspace roles read from prism_permission.
+            // Studio's tokens: HS256 by the binding's key; Prism-RAG's permissions (rag.*) in prism_permission, which Prism-RAG reads by default.
             ["Prism__Rag__Access__Issuers__0__Name"] = "studio",
             ["Prism__Rag__Access__Issuers__0__Issuer"] = Issuer,
             ["Prism__Rag__Access__Issuers__0__Audience"] = "prism-rag",
             ["Prism__Rag__Access__Issuers__0__SigningKey"] = SharedKey,
             ["Prism__Rag__Access__Issuers__0__RequireHttpsMetadata"] = "false",
-            ["Prism__Rag__Access__Issuers__0__Claims__Roles"] = "prism_permission",
-            ["Prism__Rag__Access__Issuers__0__Claims__Permissions"] = "prism_rag_permissions",
-            ["Prism__Rag__Access__RoleMap__reader__0"] = "rag.knowledge.read",
-            ["Prism__Rag__Access__RoleMap__editor__0"] = "rag.knowledge.read",
-            ["Prism__Rag__Access__RoleMap__editor__1"] = "rag.knowledge.create",
-            ["Prism__Rag__Access__RoleMap__editor__2"] = "rag.knowledge.write",
-            ["Prism__Rag__Access__RoleMap__editor__3"] = "rag.templates.publish",
-            ["Prism__Rag__Access__RoleMap__editor__4"] = "rag.sources.manage",
-            ["Prism__Rag__Access__RoleMap__owner__0"] = "rag.admin.manage",
 
             // The models.
             ["Prism__Gateway__Connections__scripted__Provider"] = "openai-compatible",

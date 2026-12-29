@@ -61,7 +61,7 @@ public sealed class DesiredTests
                 ByRisk = new Dictionary<string, ApprovalRule>
                 {
                     [Risks.Destructive] = new(true) { RequireApprovers = 2, ExpiresAfter = TimeSpan.FromHours(4) },
-                    [Risks.StateChanging] = new(true) { AssignTo = ["group:ops"] },
+                    [Risks.StateChanging] = new(true) { AssignTo = ["group:ops", "role:admin"] },
                     [Risks.ReadOnly] = new(false),
                 },
             },
@@ -70,7 +70,7 @@ public sealed class DesiredTests
         var rules = Desired.Approvals(policy).Rules;
 
         rules.Select(r => r.Subject).Should().Equal("risk:state_changing", "risk:destructive");
-        rules[0].Assignees.Should().Equal("group:ops");
+        rules[0].Assignees.Should().Equal(["group:ops", "group:role:admin"], "a role is the group its members carry, which Prism-Agents matches by role claims");
         rules[1].Should().Match<AgentApprovalRule>(r => r.Assignees.Single() == Desired.DefaultAssignee && r.RequiredApprovers == 2 && r.ExpiresAfter == TimeSpan.FromHours(4));
         Desired.Approvals(PolicyCombiner.Combine(new DeploymentPolicy(), new WorkspacePolicy(), 1)).Rules.Should().BeEmpty();
     }

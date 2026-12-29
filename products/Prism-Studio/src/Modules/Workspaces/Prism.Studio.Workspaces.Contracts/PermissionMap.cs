@@ -5,7 +5,8 @@ namespace Prism.Studio.Workspaces;
 
 /// <summary>What Studio asks of each component on behalf of a role (L08, section 3.3): one static table. A principal carries the union of its
 /// role's permissions in every component, which never collide (Prism Gateway's start with <c>gateway.</c>, Prism AI Workflow's with
-/// <c>prism.workflow.</c>, Prism-RAG's are its roles), and a plane gives each component only its own.</summary>
+/// <c>prism.workflow.</c>, Prism-RAG's with <c>rag.</c>), and a plane gives each component only its own. Each component is given its own
+/// permission names, which it reads from <c>prism_permission</c> without a map of claims or roles in its deployment.</summary>
 public static class PermissionMap
 {
     /// <summary>The components by the name a plane uses.</summary>
@@ -24,6 +25,13 @@ public static class PermissionMap
     // maps the two it checks on a principal.
     private static readonly string[] WorkflowAdmin = ["prism.workflow.approve", "prism.workflow.erase"];
 
+    // Prism-RAG's tenant-wide permissions (its RagPermissions), which it reads from prism_permission by default: a viewer reads; a builder
+    // authors datasets, memories, templates and skills, publishes templates and manages sources, as Prism-RAG's grants and Studio's own
+    // checks narrow; an administrator also administers the tenant (keys, limits, erasure, export).
+    private static readonly string[] RagViewer = ["rag.knowledge.read"];
+    private static readonly string[] RagBuilder = [.. RagViewer, "rag.knowledge.create", "rag.knowledge.write", "rag.templates.publish", "rag.sources.manage"];
+    private static readonly string[] RagAdmin = [.. RagBuilder, "rag.admin.manage"];
+
     private static readonly FrozenDictionary<(WorkspaceRole, string), FrozenSet<string>> Table = new Dictionary<(WorkspaceRole, string), FrozenSet<string>>
     {
         [(WorkspaceRole.Viewer, Agents)] = Set(AgentsViewer),
@@ -38,10 +46,10 @@ public static class PermissionMap
         [(WorkspaceRole.Builder, Workflow)] = Set([]),
         [(WorkspaceRole.Admin, Workflow)] = Set(WorkflowAdmin),
         [(WorkspaceRole.Owner, Workflow)] = Set(WorkflowAdmin),
-        [(WorkspaceRole.Viewer, Rag)] = Set(["reader"]),
-        [(WorkspaceRole.Builder, Rag)] = Set(["editor"]),
-        [(WorkspaceRole.Admin, Rag)] = Set(["owner"]),
-        [(WorkspaceRole.Owner, Rag)] = Set(["owner"]),
+        [(WorkspaceRole.Viewer, Rag)] = Set(RagViewer),
+        [(WorkspaceRole.Builder, Rag)] = Set(RagBuilder),
+        [(WorkspaceRole.Admin, Rag)] = Set(RagAdmin),
+        [(WorkspaceRole.Owner, Rag)] = Set(RagAdmin),
     }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<string, FrozenDictionary<string, FrozenSet<string>>> Systems = new Dictionary<string, FrozenDictionary<string, FrozenSet<string>>>
@@ -51,14 +59,14 @@ public static class PermissionMap
             [Agents] = Set(["tenants.manage", "data.delete"]),
             [Gateway] = Set(["gateway.tenants.delete"]),
             [Workflow] = Set(["prism.workflow.erase-tenant"]),
-            [Rag] = Set(["owner"]),
+            [Rag] = Set(["rag.admin.manage"]),
         }.ToFrozenDictionary(),
         ["provisioning"] = new Dictionary<string, FrozenSet<string>>
         {
             [Agents] = Set(["tenants.manage", "settings.read", "settings.write", "policy.write"]),
             [Gateway] = Set(["gateway.settings.read", "gateway.settings.write"]),
             [Workflow] = Set([]),
-            [Rag] = Set(["owner"]),
+            [Rag] = Set(["rag.admin.manage"]),
         }.ToFrozenDictionary(),
         ["scheduler"] = new Dictionary<string, FrozenSet<string>>
         {
@@ -117,7 +125,7 @@ public static class PermissionMap
     {
         // The content of the runs it starts, which an API app returns to its caller (T3.6).
         Agents => Set(["runs.start", "runs.read", "runs.read_content", "runs.answer"]),
-        Rag => Set(["reader"]),
+        Rag => Set(RagViewer),
         Gateway or Workflow => Set([]),
         _ => throw new ArgumentException($"'{component}' is not a component of the suite.", nameof(component)),
     };

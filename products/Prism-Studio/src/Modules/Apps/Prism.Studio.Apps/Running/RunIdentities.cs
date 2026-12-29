@@ -14,7 +14,7 @@ public sealed class RunIdentities(IRunLinkStore links, IAppStore apps, StudioDat
 {
     /// <summary>A person's permission in Prism-RAG at run time: the least that reading needs, so that Prism-RAG's grants and the datasets' sharing
     /// decide what they read.</summary>
-    public static readonly IReadOnlyList<string> Reader = ["reader"];
+    public static readonly IReadOnlyList<string> Reader = ["rag.knowledge.read"];
 
     // How far up a tree of child runs the run that Studio started is looked for.
     private const int Depth = 8;

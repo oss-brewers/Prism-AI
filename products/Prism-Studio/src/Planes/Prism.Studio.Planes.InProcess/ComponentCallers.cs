@@ -78,8 +78,9 @@ public static class ComponentPermissions
         // Prism AI Workflow has no constants of its permissions: they are its options' defaults (ApprovalOptions.ApproverPermission,
         // WorkflowApiOptions.ErasePermission and .TenantErasePermission).
         [Workflow] = new[] { "prism.workflow.approve", "prism.workflow.erase", "prism.workflow.erase-tenant" }.ToFrozenSet(StringComparer.Ordinal),
-        // Prism-RAG's roles on its resources (its design, L09, section 3).
-        [Rag] = new[] { "reader", "editor", "owner" }.ToFrozenSet(StringComparer.Ordinal),
+        // Prism-RAG's tenant-wide permissions (its RagPermissions; its design, L09, section 3), in the suite's form rag.<resource>.<action>.
+        [Rag] = new[] { "rag.knowledge.read", "rag.knowledge.write", "rag.knowledge.create", "rag.templates.publish", "rag.sources.manage", "rag.admin.manage" }
+            .ToFrozenSet(StringComparer.Ordinal),
     }.ToFrozenDictionary();
 
     /// <summary>A component's permissions.</summary>

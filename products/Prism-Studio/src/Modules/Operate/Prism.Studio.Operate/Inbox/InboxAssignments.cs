@@ -54,7 +54,9 @@ public static class InboxAssignments
         return run is { Mode: RunMode.Test, StartedBy: { } starter } && SameSubject(starter, principal.Subject);
     }
 
-    /// <summary>Whether an assignee names a principal: their subject, one of their groups, their role, or the deciders' group.</summary>
+    /// <summary>Whether an assignee names a principal: their subject, one of their groups, their role, or the deciders' group. A member carries
+    /// their role as the group <c>role:&lt;role&gt;</c> (<see cref="Kernel.WorkspaceRoles.ToGroup"/>), which a role assignee, <c>role:&lt;role&gt;</c> or
+    /// <c>group:role:&lt;role&gt;</c> as the components name it, matches by the role's wire name.</summary>
     public static bool Names(string assignee, Principal principal)
     {
         ArgumentNullException.ThrowIfNull(assignee);
@@ -70,7 +72,9 @@ public static class InboxAssignments
             return true;
         }
 
-        return group.StartsWith("role:", StringComparison.Ordinal) && principal.Groups.Contains(group, StringComparer.Ordinal);
+        return group.StartsWith(Kernel.WorkspaceRoles.GroupPrefix, StringComparison.Ordinal)
+               && Kernel.WorkspaceRoles.TryParse(group[Kernel.WorkspaceRoles.GroupPrefix.Length..], out var role)
+               && principal.Groups.Contains(Kernel.WorkspaceRoles.ToGroup(role), StringComparer.Ordinal);
     }
 
     /// <summary>The assignees of an item who are not the principal: who else may decide it.</summary>

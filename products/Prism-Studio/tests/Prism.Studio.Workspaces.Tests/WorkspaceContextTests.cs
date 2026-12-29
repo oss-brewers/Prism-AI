@@ -200,7 +200,7 @@ public sealed class SingleWorkspaceTests
         var (status, seen, role) = await SendAsync(new StudioTenancyOptions(), "/api/v1/workspaces/acme/runs", Keys(), BuilderKey);
         status.Should().Be(200);
         seen!.Subject.Should().Be("user:ana");
-        seen.Groups.Should().Equal("finance", "ops");
+        seen.Groups.Should().Equal("finance", "ops", "role:builder");
         seen.Permissions.Should().Contain("runs.cancel", "a builder's permissions in every component");
         role.Should().Be(WorkspaceRole.Builder);
         (await SendAsync(new StudioTenancyOptions(), "/api/v1/workspaces/globex/runs", Keys(), BuilderKey)).Status.Should().Be(404);
@@ -260,6 +260,29 @@ public sealed class RolePermissionTests
         using (WorkspaceContext.Begin(new Principal(new WorkspaceId("acme"), "app:1", PrincipalKind.App), WorkspaceRole.Owner))
         {
             context.Principal!.Permissions.Should().BeEmpty("an app's permissions are its own (L07, section 8), never a role's");
+            context.Principal!.Groups.Should().BeEmpty("an app holds no role");
+        }
+    }
+
+    [Fact]
+    public void A_member_carries_their_role_as_a_group_and_no_directory_group_that_names_a_role()
+    {
+        var context = new WorkspaceContext();
+        var person = new Principal(new WorkspaceId("acme"), "user:1", PrincipalKind.User) { Groups = ["finance", "role:owner"] };
+        using (WorkspaceContext.Begin(person, WorkspaceRole.Builder))
+        {
+            context.Principal!.Groups.Should().Equal("finance", "role:builder");
+
+            // A scope opened again inside, with the principal it has, keeps one role group.
+            using (WorkspaceContext.Begin(context.Principal!, WorkspaceRole.Viewer))
+            {
+                context.Principal!.Groups.Should().Equal("finance", "role:viewer");
+            }
+        }
+
+        using (WorkspaceContext.Begin(person))
+        {
+            context.Principal!.Groups.Should().Equal(["finance"], "without a role, a person carries no role group, and never a directory group that names one");
         }
     }
 }

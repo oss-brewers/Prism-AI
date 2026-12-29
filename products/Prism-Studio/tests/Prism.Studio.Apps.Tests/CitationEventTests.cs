@@ -254,7 +254,7 @@ public sealed class CitationTranscriptTests(PostgreSqlFixture postgres)
         person.Datasets.Should().BeNull("a person's grants in Prism-RAG decide what they read");
 
         var embedded = await identities.FindAsync(Make.Acme, visitor, Ct);
-        embedded!.Principal.Should().Match<Principal>(p => p.Subject == $"app:{app.Id}" && p.Kind == PrincipalKind.App && p.Permissions.Contains("reader"));
+        embedded!.Principal.Should().Match<Principal>(p => p.Subject == $"app:{app.Id}" && p.Kind == PrincipalKind.App && p.Permissions.Contains("rag.knowledge.read"));
         embedded.Datasets.Should().Equal("ds_a", "ds_b");
         (await identities.FindAsync(Make.Acme, new RunId("run_child"), Ct))!.Datasets.Should().Equal("ds_a", "ds_b");
         (await identities.FindAsync(Make.Acme, new RunId("run_unknown"), Ct)).Should().BeNull();

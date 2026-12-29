@@ -60,7 +60,8 @@ public static class Desired
 
     /// <summary>The tenant's approval policy (target <c>agents-approvals</c>): a rule for each risk class whose calls the policy says wait for a
     /// person, assigned as the policy says or to the workspace's deciders, with its quorum and expiry. A class without a rule is left to the
-    /// agent's own rules.</summary>
+    /// agent's own rules. A role the policy assigns, <c>role:&lt;role&gt;</c>, is the group its members carry, <c>group:role:&lt;role&gt;</c>, which
+    /// Prism-Agents matches by the caller's role claims.</summary>
     public static AgentApprovalPolicy Approvals(EffectivePolicy policy)
     {
         ArgumentNullException.ThrowIfNull(policy);
@@ -72,7 +73,7 @@ public static class Desired
                 .Select(r => new AgentApprovalRule(RiskSubjects[r.Risk])
                 {
                     Mode = "RequireApproval",
-                    Assignees = r.Rule!.AssignTo.Count > 0 ? r.Rule.AssignTo : [DefaultAssignee],
+                    Assignees = r.Rule!.AssignTo.Count > 0 ? [.. r.Rule.AssignTo.Select(Kernel.WorkspaceRoles.ToComponentAssignee)] : [DefaultAssignee],
                     RequiredApprovers = r.Rule.RequireApprovers,
                     ExpiresAfter = r.Rule.ExpiresAfter,
                 })],

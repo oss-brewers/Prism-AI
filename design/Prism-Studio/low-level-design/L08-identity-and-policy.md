@@ -61,6 +61,8 @@ A header never names the workspace. In `single` tenancy mode, step 2 is replaced
 
 Every workspace comes into being the same way, so that step 3 holds for each: `WorkspaceLifecycle.CreateAsync` writes its row in `provisioning`, its owner's membership, the default policy, a provisioning row for each component and the operation `create` in one transaction, and queues the saga's job (L06, section 6). The saga makes it `active` once Prism Gateway and Prism-Agents have it, and records `studio.workspace.created`. `POST /workspaces` creates through it with the person signed in as the owner; the single-mode bootstrap with the implicit owner; and the development command `prism-studio dev publish-plan` (L11, section 6), for a workspace it names that does not exist, with the implicit owner and `system:dev-publish-plan` as the operation's requester. None of them writes a workspace `active` directly: the workspace serves requests once a host that runs the saga has carried it there.
 
+A person's principal takes, in step 4, their role's permissions in every component (section 3.3) and their role as one more group, `role:<role>` (`WorkspaceRoles.ToGroup`: `role:viewer`, `role:builder`, `role:admin`, `role:owner`). A group of the directory whose name begins with `role:` is dropped, with a role or without one, so that only the membership gives a role's group. The group is what an approval assigned to a role names: Studio's inbox matches an assignee `role:<role>` or `group:role:<role>` by it, and the components see it among the caller's groups (L06, section 2.1). A key, an app and a service carry no role and no role's group.
+
 ## 3. Permissions
 
 ### 3.1 The check
@@ -126,11 +128,15 @@ public static class PermissionMap
 
 | Role | `prism-agents` | `prism-gateway` | `prism-workflow` | `prism-rag` |
 |---|---|---|---|---|
-| Viewer | `runs.start`, `runs.read`, `runs.answer`, `approvals.decide` | — | — | `reader` |
-| Builder | + `runs.read_content`, `runs.cancel` | `gateway.usage.read` | — | `editor` |
-| Admin | + `runs.suspend`, `sessions.continue_any`, `settings.read`, `settings.write`, `policy.write`, `data.delete`, `audit.read`, `audit.export`, `audit.verify` | + `gateway.settings.read`, `gateway.settings.write`, `gateway.connections.check` | `prism.workflow.approve`, `prism.workflow.erase` | `owner` |
+| Viewer | `runs.start`, `runs.read`, `runs.answer`, `approvals.decide` | — | — | `rag.knowledge.read` |
+| Builder | + `runs.read_content`, `runs.cancel` | `gateway.usage.read` | — | + `rag.knowledge.create`, `rag.knowledge.write`, `rag.templates.publish`, `rag.sources.manage` |
+| Admin | + `runs.suspend`, `sessions.continue_any`, `settings.read`, `settings.write`, `policy.write`, `data.delete`, `audit.read`, `audit.export`, `audit.verify` | + `gateway.settings.read`, `gateway.settings.write`, `gateway.connections.check` | `prism.workflow.approve`, `prism.workflow.erase` | + `rag.admin.manage` |
 | Owner | + `tenants.export` | + `gateway.tenants.export` | The same | The same |
-| System, `offboarding` | `tenants.manage`, `data.delete` | `gateway.tenants.delete` | `prism.workflow.erase-tenant` | `owner` |
+| An app | `runs.start`, `runs.read`, `runs.read_content`, `runs.answer` | — | — | `rag.knowledge.read` |
+| System, `offboarding` | `tenants.manage`, `data.delete` | `gateway.tenants.delete` | `prism.workflow.erase-tenant` | `rag.admin.manage` |
+| System, `provisioning` | `tenants.manage`, `settings.read`, `settings.write`, `policy.write` | `gateway.settings.read`, `gateway.settings.write` | — | `rag.admin.manage` |
+
+Prism-RAG's column holds its own tenant-wide permissions (its `RagPermissions`, in the suite's form `rag.<resource>.<action>`), which Prism-RAG reads from the claim `prism_permission` by default. A deployment with a context layer therefore configures no map of claims or roles on Prism-RAG: it trusts Studio as an issuer and reads the permissions the token carries (L06, section 2.2; L11, section 7.2). Prism-RAG's grants and the datasets' sharing narrow them further, as Studio's own checks narrow the other components'. A person retrieving at run time carries `rag.knowledge.read` alone (L06, section 7.3).
 
 Of Prism AI Workflow's permissions only `prism.workflow.approve`, `.erase` and `.erase-tenant` exist. Starting an instance, reading it, controlling it and deciding an approval assigned to the caller are authorised in process by the tenant the caller passes and by the approval's assignees (L06, section 2.1), so they have no permission strings.
 
@@ -288,5 +294,6 @@ Written through `IAgentPlane.WriteAuditAsync`, or to `audit_outbox` when the des
 | `studio.test.self_decided` | `run` | the request, when a builder decided an approval of their own test |
 | `studio.operator.read` | `workspace` | what, and the reason of the system scope |
 | `studio.user.exported`, `.erased` | `user` | each component's report |
+| `studio.privacy.requested` | `subject` | kind (`export`, `delete`), the request; `reason` when Studio asked itself. An administrator's request is theirs; the erasure that a deleted account starts (a SCIM deletion, which publishes `identity.user_deleted`) is asked in each of the person's workspaces by the system actor `system:privacy` with the reason `identity.user_deleted` (L11, section 3) |
 
 Content is never a detail: a document hash, a patch of settings, a count. A value that could be a secret is replaced by its name. `AuditCoverageTests` drives every route that changes state and asserts that a record of the action in this table was written.

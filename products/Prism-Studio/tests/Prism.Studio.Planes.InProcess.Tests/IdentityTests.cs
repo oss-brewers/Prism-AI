@@ -50,8 +50,7 @@ public sealed class PermissionMapTests
     [Fact]
     public void A_higher_role_holds_everything_a_lower_one_does()
     {
-        // Prism-RAG's map is one role of its own for each level (reader, editor, owner), which replaces the one below.
-        foreach (var component in PermissionMap.Components.Where(c => c != PermissionMap.Rag))
+        foreach (var component in PermissionMap.Components)
         {
             PermissionMap.For(WorkspaceRole.Viewer, component).Should().BeSubsetOf(PermissionMap.For(WorkspaceRole.Builder, component));
             PermissionMap.For(WorkspaceRole.Builder, component).Should().BeSubsetOf(PermissionMap.For(WorkspaceRole.Admin, component));
@@ -67,7 +66,13 @@ public sealed class PermissionMapTests
         PermissionMap.For(WorkspaceRole.Builder, PermissionMap.Gateway).Should().Equal("gateway.usage.read");
         PermissionMap.For(WorkspaceRole.Owner, PermissionMap.Gateway).Should().Contain("gateway.tenants.export");
         PermissionMap.ForSystem("offboarding", PermissionMap.Workflow).Should().Equal("prism.workflow.erase-tenant");
-        PermissionMap.For(WorkspaceRole.Builder).Should().Contain(["runs.cancel", "gateway.usage.read", "editor"]);
+        PermissionMap.For(WorkspaceRole.Builder).Should().Contain(["runs.cancel", "gateway.usage.read", "rag.knowledge.create"]);
+        PermissionMap.For(WorkspaceRole.Viewer, PermissionMap.Rag).Should().Equal("rag.knowledge.read");
+        PermissionMap.For(WorkspaceRole.Builder, PermissionMap.Rag).Should().BeEquivalentTo(
+            ["rag.knowledge.read", "rag.knowledge.create", "rag.knowledge.write", "rag.templates.publish", "rag.sources.manage"]);
+        PermissionMap.For(WorkspaceRole.Admin, PermissionMap.Rag).Should().BeEquivalentTo(ComponentPermissions.Of(PermissionMap.Rag));
+        PermissionMap.ForApp(PermissionMap.Rag).Should().Equal("rag.knowledge.read");
+        PermissionMap.ForSystem("offboarding", PermissionMap.Rag).Should().Equal("rag.admin.manage");
     }
 
     // What justifies each permission Studio asks of a component (T4.3): the Studio permissions of L08, section 3.2, any one of which a role must
@@ -98,9 +103,12 @@ public sealed class PermissionMapTests
         ["gateway.tenants.export"] = [Permission.DeleteWorkspace],
         ["prism.workflow.approve"] = [Permission.DecideAny],
         ["prism.workflow.erase"] = [Permission.ManagePolicy],
-        ["reader"] = [Permission.Read],
-        ["editor"] = [Permission.Edit],
-        ["owner"] = [Permission.EditAny],
+        ["rag.knowledge.read"] = [Permission.Read],
+        ["rag.knowledge.create"] = [Permission.Create],
+        ["rag.knowledge.write"] = [Permission.Edit],
+        ["rag.templates.publish"] = [Permission.Publish],
+        ["rag.sources.manage"] = [Permission.Edit],
+        ["rag.admin.manage"] = [Permission.EditAny, Permission.ManagePolicy],
     };
 
     [Theory]
@@ -232,6 +240,16 @@ public sealed class PlaneIdentityTests
         caller.FindAll("permission").Select(c => c.Value).Should().BeEquivalentTo(["prism.workflow.approve", "prism.workflow.erase"]);
         caller.IsInRole("finance").Should().BeTrue();
         caller.FindFirst(ComponentCallers.KindClaim)!.Value.Should().Be("user");
+    }
+
+    [Fact]
+    public void A_members_role_group_reaches_each_component_as_it_reads_a_deciders_groups()
+    {
+        // A member's principal carries their role as the group role:<role> (WorkspaceContext.Begin), which an assignee group:role:<role> names.
+        var member = For(WorkspaceRole.Builder) with { Groups = ["finance", WorkspaceRole.Builder.ToGroup()] };
+        ComponentCallers.For(member, ComponentPermissions.Workflow).IsInRole("role:builder").Should().BeTrue("Prism AI Workflow checks group:role:builder by IsInRole");
+        ComponentCallers.For(member, ComponentPermissions.Agents).FindAll(ComponentCallers.AgentsRoleClaim).Select(c => c.Value).Should()
+            .Contain("role:builder", "Prism-Agents matches group:role:builder by the caller's role claims");
     }
 
     [Fact]

@@ -95,6 +95,9 @@ public static class WorkspacesServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService, Retention.RetentionWork>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService, Retention.PrivacyWorker>());
 
+        // A person whose account is deleted (a SCIM deletion) is erased in each of their workspaces as an administrator's request would.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Infrastructure.Messaging.IIntegrationEventHandler, Retention.UserDeletedPrivacyHandler>());
+
         // The projection of the policy into the components (T4.6): the wanted versions rise in the transaction of a change, the screens read
         // where each component stands, and a process without the planes asks the saga's job to apply.
         services.TryAddSingleton<ProjectionVersions>();

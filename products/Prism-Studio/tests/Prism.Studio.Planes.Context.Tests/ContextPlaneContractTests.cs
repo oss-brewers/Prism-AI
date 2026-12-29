@@ -114,7 +114,8 @@ public sealed class ContextPlaneContractTests(PostgreSqlFixture postgres)
         rig.Rag.Seen.Should().NotBeEmpty().And.OnlyContain(s =>
             s.Subject == "user:ana" && s.Tenant == "acme" && s.Kind == "user" && s.Audience == "prism-rag" && s.Issuer == RecordedRagHost.Issuer && s.Algorithm == "ES256");
         rig.Rag.Seen.Should().OnlyContain(s => s.Groups.SequenceEqual(new[] { "finance", "support" }));
-        rig.Rag.Seen.Should().OnlyContain(s => s.Permissions.SequenceEqual(new[] { "editor" }), "the token carries the builder's permissions in Prism-RAG and no other component's");
+        rig.Rag.Seen.Should().OnlyContain(s => s.Permissions.SequenceEqual(new[] { "rag.knowledge.create", "rag.knowledge.read", "rag.knowledge.write", "rag.sources.manage", "rag.templates.publish" }),
+            "the token carries the builder's permissions in Prism-RAG, by Prism-RAG's own names, and no other component's");
         rig.Rag.Seen.Should().NotContain(s => s.Kind == "service" || s.Subject!.StartsWith("service", StringComparison.Ordinal));
     }
 

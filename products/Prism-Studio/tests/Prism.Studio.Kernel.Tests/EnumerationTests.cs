@@ -51,6 +51,20 @@ public class EnumerationTests
     }
 
     [Theory]
+    [InlineData("role:builder", "group:role:builder")]
+    [InlineData("role:editor", "group:role:builder")]
+    [InlineData("role:Admin", "group:role:admin")]
+    [InlineData("role:chief", "group:role:chief")]
+    [InlineData("group:finance", "group:finance")]
+    [InlineData("user:dana", "user:dana")]
+    public void WorkspaceRole__an_assignee_role_is_the_group_its_members_carry(string assignee, string expected)
+    {
+        WorkspaceRoles.ToComponentAssignee(assignee).Should().Be(expected);
+        WorkspaceRole.Owner.ToGroup().Should().Be("role:owner");
+        WorkspaceRole.Builder.ToGroup().Should().StartWith(WorkspaceRoles.GroupPrefix);
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("superuser")]

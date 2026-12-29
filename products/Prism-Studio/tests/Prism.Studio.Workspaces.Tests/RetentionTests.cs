@@ -156,6 +156,60 @@ public sealed class PrivacyRequestTests(PostgreSqlFixture postgres)
     }
 
     [Fact]
+    public async Task A_deleted_account_is_erased_in_each_of_its_workspaces_as_an_administrators_delete_would_be_once_for_an_event_delivered_twice()
+    {
+        await using var rig = await SagaRig.CreateAsync(postgres);
+        await rig.CreateAsync(SagaRig.Acme);
+        await rig.CreateAsync(SagaRig.Globex);
+        var store = new PrivacyStore(rig.Source);
+        var service = new PrivacyService(store, rig.Jobs, new WorkspaceContext(), rig.Time, rig.Audit);
+        var handler = new UserDeletedPrivacyHandler(rig.Source, service);
+        handler.Types.Should().Equal(Identity.Contracts.UserDeleted.EventType);
+        var message = new Infrastructure.Messaging.OutboxMessage(Guid.NewGuid(), Identity.Contracts.UserDeleted.EventType,
+            JsonSerializer.SerializeToElement(new { userId = SagaRig.AnaId.ToString("D") }), Workspace: null, rig.Time.GetUtcNow());
+
+        // As the outbox delivers it: with no scope open, and at least once.
+        await handler.HandleAsync(message, Ct);
+        await handler.HandleAsync(message, Ct);
+        (await rig.ScalarAsync<long>("SELECT count(*) FROM prism_studio.jobs WHERE queue = 'privacy'")).Should().Be(2, "a request delivered again whose job waits is not queued again");
+
+        var subject = $"user:{SagaRig.AnaId:D}";
+        foreach (var workspace in new[] { SagaRig.Acme, SagaRig.Globex })
+        {
+            var request = (await store.FindAsync(workspace, UserDeletedPrivacyHandler.RequestId(message.Id, workspace), Ct))!;
+            (request.Subject, request.Kind, request.State).Should().Be((subject, "delete", OperationStates.Queued));
+            rig.Audit.Records.Should().ContainSingle(r => r.Workspace == workspace && r.Entry.Action == "studio.privacy.requested")
+                .Which.Entry.Should().Match<AuditEntry>(e => e.ActorKind == "system" && e.ActorId == PrivacyService.SystemActor && e.TargetId == subject
+                                                            && e.Details["reason"] == Identity.Contracts.UserDeleted.EventType && e.Details["kind"] == "delete");
+        }
+
+        (await rig.ScalarAsync<long>("SELECT count(*) FROM prism_studio.privacy_requests")).Should().Be(2, "one request in each workspace, whatever the deliveries");
+        (await rig.ScalarAsync<string>("SELECT string_agg(DISTINCT requested_by, ',') FROM prism_studio.privacy_requests")).Should().Be(PrivacyService.SystemActor);
+
+        // The worker runs them as it runs an administrator's: every part, for the person.
+        var part = new Part("apps");
+        var worker = new PrivacyWorker(rig.Jobs, store, [part, new MembershipPrivacy(rig.Source)], rig.Time, NullLogger<PrivacyWorker>.Instance);
+        while (await worker.RunOnceAsync(Ct) > 0)
+        {
+        }
+
+        foreach (var workspace in new[] { SagaRig.Acme, SagaRig.Globex })
+        {
+            var done = (await store.FindAsync(workspace, UserDeletedPrivacyHandler.RequestId(message.Id, workspace), Ct))!;
+            done.State.Should().Be(OperationStates.Succeeded);
+            done.Report.Select(p => p.Part).Should().Equal("apps", "workspaces");
+        }
+
+        part.Deleted.Should().BeEquivalentTo([(SagaRig.Acme, subject), (SagaRig.Globex, subject)], "each part erases the person in each workspace");
+
+        // An event without a person, or of someone in no workspace, asks nothing.
+        await handler.HandleAsync(message with { Id = Guid.NewGuid(), Payload = JsonSerializer.SerializeToElement(new { }) }, Ct);
+        await handler.HandleAsync(message with { Id = Guid.NewGuid(), Payload = JsonSerializer.SerializeToElement(new { userId = 7 }) }, Ct);
+        await handler.HandleAsync(message with { Id = Guid.NewGuid(), Payload = JsonSerializer.SerializeToElement(new { userId = Guid.NewGuid() }) }, Ct);
+        (await rig.ScalarAsync<long>("SELECT count(*) FROM prism_studio.privacy_requests")).Should().Be(2);
+    }
+
+    [Fact]
     public async Task An_export_holds_what_each_part_exported()
     {
         await using var rig = await SagaRig.CreateAsync(postgres);
@@ -173,12 +227,22 @@ public sealed class PrivacyRequestTests(PostgreSqlFixture postgres)
     {
         public int FailuresLeft { get; set; }
 
+        public List<(WorkspaceId Workspace, string Subject)> Deleted { get; } = [];
+
         public string Name => name;
 
         public ValueTask<PrivacyPart> ExportAsync(Principal by, string subject, CancellationToken ct) =>
             ValueTask.FromResult(new PrivacyPart(name, 1) { Exported = JsonSerializer.SerializeToElement(new { what = "exported" }) });
 
-        public ValueTask<PrivacyPart> DeleteAsync(Principal by, string subject, CancellationToken ct) =>
-            FailuresLeft-- > 0 ? throw new PlaneException(StudioErrors.Create(StudioErrors.PlaneUnavailable, "down")) : ValueTask.FromResult(new PrivacyPart(name, 1));
+        public ValueTask<PrivacyPart> DeleteAsync(Principal by, string subject, CancellationToken ct)
+        {
+            if (FailuresLeft-- > 0)
+            {
+                throw new PlaneException(StudioErrors.Create(StudioErrors.PlaneUnavailable, "down"));
+            }
+
+            Deleted.Add((by.Workspace, subject));
+            return ValueTask.FromResult(new PrivacyPart(name, 1));
+        }
     }
 }

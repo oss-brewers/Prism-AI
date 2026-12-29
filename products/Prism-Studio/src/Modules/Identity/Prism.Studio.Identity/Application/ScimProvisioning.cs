@@ -378,7 +378,8 @@ internal sealed class ScimUserService(IdentityDbContext context, UnitOfWork<Iden
             : await ChangeAsync(row.User, row.Link, state, baseUrl, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Deletes the account as an administrator would (FR-ID-042): it stops at once, and a job removes its data.</summary>
+    /// <summary>Deletes the account as an administrator would (FR-ID-042): it stops at once, and <see cref="Contracts.UserDeleted"/>, written in the same
+    /// transaction, starts the erasure of the person in each of their workspaces (T11.6).</summary>
     public async Task<ScimOutcome> DeleteAsync(string id, CancellationToken cancellationToken)
     {
         if (await FindAsync(id, cancellationToken).ConfigureAwait(false) is not { } row)
@@ -386,14 +387,23 @@ internal sealed class ScimUserService(IdentityDbContext context, UnitOfWork<Iden
             return ScimOutcome.Of(ScimError.NotFound("The user"));
         }
 
-        var deleted = await UserAdministration.DeleteAsync(context, row.User.Id, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        var now = timeProvider.GetUtcNow();
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        var deleted = await UserAdministration.DeleteAsync(context, row.User.Id, now, cancellationToken).ConfigureAwait(false);
         if (deleted.IsFailure)
         {
             return ScimOutcome.Of(ScimError.From(deleted.Error));
         }
 
+        await IdentityEvents.UserDeletedAsync(context, row.User.Id, now, cancellationToken).ConfigureAwait(false);
         var saved = await unit.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return saved.IsFailure ? ScimOutcome.Of(ScimError.From(saved.Error)) : ScimOutcome.NoContent;
+        if (saved.IsFailure)
+        {
+            return ScimOutcome.Of(ScimError.From(saved.Error));
+        }
+
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return ScimOutcome.NoContent;
     }
 
     private async Task<ScimOutcome> ChangeAsync(User user, ProvisionedUser? link, ScimUserState state, string baseUrl, CancellationToken cancellationToken)

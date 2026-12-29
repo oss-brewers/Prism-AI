@@ -144,7 +144,8 @@ All of it is leased in `prism_studio.leases` or queued in `prism_studio.jobs`, s
 
 | Work | Role | Kind | Period | Does |
 |---|---|---|---|---|
-| `outbox-dispatch` | `design`, `apps` | Lease | 1 s | Delivers integration events to in-process handlers and outbound webhooks |
+| `outbox-dispatch` | `design`, `apps` | Lease | 1 s | Delivers integration events to in-process handlers and outbound webhooks. `identity.user_deleted`, which a SCIM deletion of an account writes in the transaction that marks it deleted, starts the person's erasure: a privacy request of kind `delete` in each workspace the person is a member of, directly or through a directory group, asked by `system:privacy` with the reason `identity.user_deleted`, its identifier made from the event's and the workspace's so that a second delivery asks nothing more |
+| `privacy` | `design`, `apps`, `scheduler`, `channels` | Job (`privacy.request`) | On demand | A person's request, an administrator's or one that a deleted account started: every part (`IPrivacyParticipant`: the workspace's memberships and grants, Prism-Agents' `DeleteUserDataAsync`, Prism-RAG's `ForgetUserAsync` in each binding) as `system:privacy`; a part that fails fails the request with what the others did, and the job is taken up again, five times in all |
 | `audit-delivery` | `runtime` | Lease | 1 s | Reads `audit_outbox` in order for each workspace and writes through `IAuditWriter`. A record is marked delivered only after the writer returns |
 | `projection-retry` | `design` | Lease | 30 s | L06, section 5 |
 | `workspace-saga` | `design` | Job | On demand | Creation and deletion of a workspace, step by step |
@@ -265,7 +266,7 @@ services:
 
 Every container runs read-only, with every capability dropped. The first start writes a one-time bootstrap code to the log, with which the first operator creates their account in the web client or at `POST /api/v1/auth/bootstrap`.
 
-Context layers are an overlay, `compose.context.yaml`. Since the host embeds no Prism-RAG yet (section 2), the overlay runs Prism-RAG's own images beside the host, its migrator and its API, on the same PostgreSQL (with pgvector) in a schema of its own, with Prism-RAG's own settings and key-encryption key. It turns the context plane on and allows the one address `http://prism-rag:8080`, which a workspace binds its context layer to over HTTP; Prism-RAG trusts Studio as an issuer, by its discovery document and keys. The overlay has been checked with `docker compose config` only, not run in the deployment tests.
+Context layers are an overlay, `compose.context.yaml`. Since the host embeds no Prism-RAG yet (section 2), the overlay runs Prism-RAG's own images beside the host, its migrator and its API, on the same PostgreSQL (with pgvector) in a schema of its own, with Prism-RAG's own settings and key-encryption key. It turns the context plane on and allows the one address `http://prism-rag:8080`, which a workspace binds its context layer to over HTTP; Prism-RAG trusts Studio as an issuer, by its discovery document and keys. Studio's tokens carry Prism-RAG's own permissions in `prism_permission` (L08, section 3.3), the claim Prism-RAG reads by default, so the overlay configures no claim names and no role map on Prism-RAG; the tests of the context packages start Prism-RAG's images with the same settings (`PrismRagHost`). The overlay has been checked with `docker compose config` only, not run in the deployment tests.
 
 ### 7.3 Standard and Scale
 

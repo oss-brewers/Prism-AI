@@ -285,7 +285,7 @@ public sealed class PostgreSqlInboxRecipients(StudioDataSource source) : IInboxR
             }
             else if ((group ?? assignee) is { } named && named.StartsWith("role:", StringComparison.Ordinal))
             {
-                roles.Add(named[5..]);
+                roles.Add(WorkspaceRoles.TryParse(named[5..], out var role) ? role.ToWireName() : named[5..]);
             }
             else if (group is not null)
             {

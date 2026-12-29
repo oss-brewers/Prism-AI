@@ -146,11 +146,12 @@ public sealed class ApprovalNodeCompiler : IContainerNodeCompiler
     public static string DecisionId(string nodeId, string typeId = ApprovalNodeFactory.TypeIdValue) => $"{typeId}:{nodeId}:decision";
 
     /// <summary>An assignee of the node as Prism AI Workflow names it: a person, <c>user:&lt;id&gt;</c>, is already the subject Studio gives the
-    /// component (the decider's <c>sub</c>), and stays as it is; <c>role:</c> is a group; <c>group:</c> and anything else are as written.</summary>
+    /// component (the decider's <c>sub</c>), and stays as it is; <c>role:</c> is the group of the role's members, <c>group:role:&lt;role&gt;</c>, which
+    /// a member's caller carries (<see cref="Kernel.WorkspaceRoles.ToComponentAssignee"/>); <c>group:</c> and anything else are as written.</summary>
     public static string Assignee(string assignee)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(assignee);
-        return assignee.StartsWith("role:", StringComparison.Ordinal) ? "group:" + assignee : assignee;
+        return Kernel.WorkspaceRoles.ToComponentAssignee(assignee);
     }
 
     /// <summary>The gate of an approval node's configuration.</summary>

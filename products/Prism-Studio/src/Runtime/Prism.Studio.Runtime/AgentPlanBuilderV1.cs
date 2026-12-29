@@ -267,7 +267,8 @@ public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contri
                     builder.AddGuardrail((Prism.Agents.Guardrails.IInputGuardrail)made);
                     break;
                 case "toolCall":
-                    var approvers = guardrail.EscalateTo.Count > 0 ? guardrail.EscalateTo.ToArray() : ["group:" + DecidersGroup];
+                    // A role, role:<role>, is the group its members carry (group:role:<role>), which Prism-Agents matches by the caller's role claims.
+                    var approvers = guardrail.EscalateTo.Count > 0 ? guardrail.EscalateTo.Select(Kernel.WorkspaceRoles.ToComponentAssignee).ToArray() : ["group:" + DecidersGroup];
                     builder.AddGuardrail((Prism.Agents.Guardrails.IToolCallGuardrail)made, guardrail.OnFinding == "escalate" ? rule => rule.AssignTo(approvers) : null);
                     break;
                 default:

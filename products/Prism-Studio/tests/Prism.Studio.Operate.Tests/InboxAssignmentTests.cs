@@ -30,6 +30,9 @@ public sealed class InboxAssignmentTests
         { "names a group: one not in it", ["group:finance"], "sam", false },
         { "names a role", ["group:role:admin"], "lee", true },
         { "names a role: another role", ["group:role:admin"], "dana", false },
+        { "names a role as a policy writes it", ["role:admin"], "lee", true },
+        { "names a role by its older name", ["role:editor"], "builder", true },
+        { "names a role by its older name: another role", ["group:role:editor"], "lee", false },
         { "names the deciders' group", [InboxAssignments.DecidersGroup], "sam", true },
     };
 
@@ -37,7 +40,7 @@ public sealed class InboxAssignmentTests
     [MemberData(nameof(Table))]
     public void Who_may_decide_an_item(string because, string[] assignees, string who, bool may)
     {
-        var principal = who switch { "dana" => Dana, "sam" => Sam, "lee" => Lee, _ => Key };
+        var principal = who switch { "dana" => Dana, "sam" => Sam, "lee" => Lee, "builder" => Member("user:bo", WorkspaceRole.Builder, "role:builder"), _ => Key };
         InboxAssignments.MayDecide(principal, Approval(assignees)).Should().Be(may, because);
     }
 

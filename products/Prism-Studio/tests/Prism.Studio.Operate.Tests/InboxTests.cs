@@ -58,6 +58,34 @@ public sealed class InboxTests
     }
 
     [Fact]
+    public async Task An_approval_assigned_to_a_role_is_decided_by_a_member_with_that_role_whose_directory_groups_do_not_name_it()
+    {
+        // The runtime names a role as the group its members carry (role:builder as group:role:builder); a member's groups from the directory never
+        // do, and the scope of their request adds it by their role.
+        var (agents, run) = await WaitingAsync(new FakeAgent("support--refunds", "v1") { ApprovalAssignees = ["group:role:builder"], Output = "Refunded." });
+        var dana = new Principal(Acme, "user:dana", PrincipalKind.User);
+        var sam = new Principal(Acme, "user:sam", PrincipalKind.User);
+
+        var item = (await AsRoleAsync(dana, WorkspaceRole.Builder, s => s.ListAsync(50, Ct), agents)).Value.Items.Should().ContainSingle().Subject;
+        item.CanDecide.Should().BeTrue("dana is a builder");
+        (await AsRoleAsync(sam, WorkspaceRole.Viewer, s => s.ListAsync(50, Ct), agents)).Value.Items.Single().CanDecide.Should().BeFalse("sam is a viewer");
+        (await AsRoleAsync(sam, WorkspaceRole.Viewer, s => s.DecideAsync(item.Id, new DecisionBody { Decision = "approve" }, Ct), agents)).Error!.Code
+            .Should().Be(StudioErrors.InboxNotAssigned);
+
+        // The component decides by the caller's groups too: the decision reaches it as dana's, with the role's group.
+        (await AsRoleAsync(dana, WorkspaceRole.Builder, s => s.DecideAsync(item.Id, new DecisionBody { Decision = "approve" }, Ct), agents)).IsSuccess.Should().BeTrue();
+        (await agents.GetRunAsync(Member(subject: "user:dana"), run, Ct))!.Status.Should().Be("Completed");
+    }
+
+    private static async Task<T> AsRoleAsync<T>(Principal principal, WorkspaceRole role, Func<InboxService, Task<T>> act, FakeAgentPlane agents)
+    {
+        using (WorkspaceContext.Begin(principal, role))
+        {
+            return await act(new InboxService(agents, new WorkspaceContext()));
+        }
+    }
+
+    [Fact]
     public async Task Someone_not_assigned_and_a_key_are_refused_and_a_bad_identifier_is_not_found()
     {
         var (agents, run) = await WaitingAsync(new FakeAgent("support--refunds", "v1") { ApprovalAssignees = ["group:finance"] });
