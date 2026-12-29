@@ -28,7 +28,12 @@ public sealed class TraceShapeTests(PostgresFixture server) : IAsyncLifetime
 
         var (_, trace) = await _host.AskAsync(owner, "How long is parental leave?");
 
-        await Eventually.BecomesTrueAsync(() => _host.Capture.Trace(trace).Any(IsChat), "the chat span of the keyword analysis", TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        // The request's span is recorded when it stops, which can be just after the client has read the response.
+        await Eventually.BecomesTrueAsync(
+            () => _host.Capture.Trace(trace).Any(IsChat) && _host.Capture.Trace(trace).Any(IsServer),
+            "the chat span of the keyword analysis and the request's span",
+            TimeSpan.FromSeconds(30),
+            TestContext.Current.CancellationToken);
         var spans = _host.Capture.Trace(trace);
         spans.Should().Contain(span => span.Kind == ActivityKind.Server, "the request starts the trace");
         spans.Should().Contain(span => span.Source.Name == "Prism.Rag.Retrieval" && span.DisplayName == "retrieve");
@@ -56,8 +61,8 @@ public sealed class TraceShapeTests(PostgresFixture server) : IAsyncLifetime
         (await _host.SettledAsync(owner)).Should().OnlyContain(status => status == "succeeded");
 
         await Eventually.BecomesTrueAsync(
-            () => _host.Capture.Trace(trace).Any(span => span.Source.Name == "Prism.Rag.Jobs") && _host.Capture.Trace(trace).Any(span => Operation(span) == "embeddings"),
-            "the ingestion's job and embedding spans in the upload's trace",
+            () => _host.Capture.Trace(trace).Any(span => span.Source.Name == "Prism.Rag.Jobs") && _host.Capture.Trace(trace).Any(span => Operation(span) == "embeddings") && _host.Capture.Trace(trace).Any(IsServer),
+            "the upload's span and the ingestion's job and embedding spans in its trace",
             TimeSpan.FromSeconds(30),
             TestContext.Current.CancellationToken);
         var spans = _host.Capture.Trace(trace);
@@ -72,4 +77,6 @@ public sealed class TraceShapeTests(PostgresFixture server) : IAsyncLifetime
     private static string? Operation(Activity span) => span.GetTagItem(TelemetryAttributes.GenAiOperation) as string;
 
     private static bool IsChat(Activity span) => Operation(span) == "chat";
+
+    private static bool IsServer(Activity span) => span.Kind == ActivityKind.Server;
 }
