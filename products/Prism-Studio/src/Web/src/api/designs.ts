@@ -1,7 +1,7 @@
 // The Design module's answers (T5.6) as the client's types have them: the generated schema types a number as text or a number (the server
 // reads either), and a missing value as null; the canvas and the lists take numbers and leave a missing value out.
 import type { components } from './schema.gen';
-import type { Design, DraftSaved, Finding, Publication, Solution, ValidationResult, Version } from './pending';
+import type { Design, DesignDocument, DraftSaved, Finding, GalleryTemplate, Publication, Solution, ValidationResult, Version } from './pending';
 
 type Schemas = components['schemas'];
 
@@ -9,6 +9,15 @@ export function asSolution(s: Schemas['SolutionView']): Solution {
   return {
     id: s.id, slug: s.slug, name: s.name, designs: Number(s.designs), apps: Number(s.apps), updatedAt: s.updatedAt, updatedBy: s.updatedBy,
     ...(s.description ? { description: s.description } : {}),
+  };
+}
+
+export function asGalleryTemplate(g: Schemas['GalleryTemplateView']): GalleryTemplate {
+  return {
+    id: g.id, name: g.name, kind: g.kind, description: g.description, document: g.document as unknown as DesignDocument,
+    category: g.category ?? 'general', source: g.source ?? 'studio', requires: [...(g.requires ?? [])],
+    designs: (g.designs ?? []).map((d) => ({ slug: d.slug, kind: d.kind, name: d.name })),
+    asks: { models: [...(g.asks?.models ?? [])], bindings: [...(g.asks?.bindings ?? [])] },
   };
 }
 

@@ -97,6 +97,22 @@ public sealed record PackageManifest
 
     /// <summary>The path of the workspace's settings, for a workspace's package.</summary>
     public string? Settings { get; init; }
+
+    /// <summary>How the gallery shows the package as a template (T12.2); absent from an export, whose solution's slug and first design serve.</summary>
+    public PackageGallery? Gallery { get; init; }
+}
+
+/// <summary>How the gallery shows a solution package as a template (T12.2).</summary>
+public sealed record PackageGallery
+{
+    /// <summary>The template's identifier; the solution's slug when absent.</summary>
+    public string? Id { get; init; }
+
+    /// <summary>The gallery's group for it.</summary>
+    public string? Category { get; init; }
+
+    /// <summary>The slug of the design the gallery shows, whose kind and document a card and an empty design's start take; the first when absent.</summary>
+    public string? Entry { get; init; }
 }
 
 /// <summary>A package read back: its manifest, the designs' documents and the catalogue items, by the paths the manifest names.</summary>

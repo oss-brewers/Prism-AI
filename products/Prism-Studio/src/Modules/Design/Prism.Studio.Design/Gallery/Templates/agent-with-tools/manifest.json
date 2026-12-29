@@ -1,0 +1,38 @@
+{
+  "format": "prism.studio/solution-package/1",
+  "kind": "solution",
+  "studioVersion": "1.0.0",
+  "requires": {
+    "capabilities": [],
+    "models": [
+      "default"
+    ],
+    "toolSources": [],
+    "guardrails": [],
+    "credentials": [],
+    "contextBindings": []
+  },
+  "solutions": [
+    {
+      "slug": "agent-with-tools",
+      "name": "Agent with tools",
+      "description": "An assistant that answers by itself and fetches public web pages when a question needs them; no knowledge.",
+      "designs": [
+        {
+          "slug": "assistant",
+          "kind": "agent",
+          "name": "Assistant",
+          "document": "solutions/agent-with-tools/designs/assistant.json",
+          "documentHash": "",
+          "notes": "Answers questions, and fetches a page of the web when an answer needs one."
+        }
+      ]
+    }
+  ],
+  "catalogue": [],
+  "gallery": {
+    "id": "agent-with-tools",
+    "category": "agents",
+    "entry": "assistant"
+  }
+}

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A sample extension package (T12.2; STU-EXT-1, STU-EXT-2): one node type, one tool source and one guardrail, registered by one IStudioPlugin and
+       loaded by a deployment that names it in Prism:Studio:Plugins. It builds against the packages an extension uses: the contracts, the node pack
+       for its executor, and Prism-Agents' guardrail contracts. Its tests derive from the published conformance kit. Not a package of Studio's. -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Samples.Extension</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Runtime\Prism.Studio.Nodes\Prism.Studio.Nodes.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PrismAI.Agents.Abstractions" />
+  </ItemGroup>
+</Project>

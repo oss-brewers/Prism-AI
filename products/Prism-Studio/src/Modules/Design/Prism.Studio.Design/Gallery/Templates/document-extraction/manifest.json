@@ -1,0 +1,42 @@
+{
+  "format": "prism.studio/solution-package/1",
+  "kind": "solution",
+  "studioVersion": "1.0.0",
+  "requires": {
+    "capabilities": [
+      "context"
+    ],
+    "models": [
+      "default"
+    ],
+    "toolSources": [],
+    "guardrails": [],
+    "credentials": [],
+    "contextBindings": [
+      "main"
+    ]
+  },
+  "solutions": [
+    {
+      "slug": "document-extraction",
+      "name": "Document-extraction context layer",
+      "description": "Reads each document as it arrives and extracts its title, its parties, its dates and a summary into the document's metadata.",
+      "designs": [
+        {
+          "slug": "extraction",
+          "kind": "context",
+          "name": "Extraction",
+          "document": "solutions/document-extraction/designs/extraction.json",
+          "documentHash": "",
+          "notes": "Each document parsed, its fields extracted into its metadata, then cut into passages and indexed."
+        }
+      ]
+    }
+  ],
+  "catalogue": [],
+  "gallery": {
+    "id": "document-extraction",
+    "category": "knowledge",
+    "entry": "extraction"
+  }
+}

@@ -4,7 +4,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { api } from '@/api/client';
 import { areaKey, key } from '@/api/keys';
 import { asApp } from '@/api/apps';
-import { asDesign, asSolution } from '@/api/designs';
+import { asDesign, asGalleryTemplate, asSolution } from '@/api/designs';
 import { asModelEntry } from '@/api/models';
 import type { Design, DesignKind, Solution } from '@/api/pending';
 
@@ -55,7 +55,10 @@ export function useAllDesigns(workspace: string, solutions: readonly Solution[] 
 export function useGallery(workspace: string, kind?: DesignKind) {
   return useQuery({
     queryKey: key(workspace, 'gallery', kind ?? 'all'),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/gallery', { signal, params: { path: { workspace }, query: kind ? { kind } : {} } })).data!,
+    queryFn: async ({ signal }) => {
+      const page = (await api.GET('/api/v1/workspaces/{workspace}/gallery', { signal, params: { path: { workspace }, query: kind ? { kind } : {} } })).data!;
+      return { ...page, items: page.items.map(asGalleryTemplate) };
+    },
     staleTime: 10 * 60_000,
   });
 }
@@ -80,14 +83,17 @@ export function useModels(workspace: string) {
   });
 }
 
-/** A solution made from a template of the gallery; the solutions are read again. */
+/** A solution made from a template of the gallery, with the short form's mapping (T12.2); the solutions are read again. */
 export function useCreateFromTemplate(workspace: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ template, name, idempotencyKey }: { template: string; name: string; idempotencyKey?: string }) =>
-      (await api.POST('/api/v1/workspaces/{workspace}/solutions:from-template', {
-        params: { path: { workspace } }, body: { template, name }, ...(idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : {}),
-      })).data!,
+    mutationFn: async ({ template, name, mapping, idempotencyKey }: {
+      template: string; name: string; mapping?: { models?: Record<string, string>; bindings?: Record<string, string> } | undefined; idempotencyKey?: string;
+    }) =>
+      asSolution((await api.POST('/api/v1/workspaces/{workspace}/solutions:from-template', {
+        params: { path: { workspace } }, body: { template, name, ...(mapping ? { mapping } : {}) },
+        ...(idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : {}),
+      })).data!),
     onSuccess: () => Promise.all([
       client.invalidateQueries({ queryKey: areaKey(workspace, 'solutions') }),
       client.invalidateQueries({ queryKey: areaKey(workspace, 'designs') }),

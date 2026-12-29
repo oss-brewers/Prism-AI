@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/Prism.Studio.Samples.Extension/Prism.Studio.Samples.Extension.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Folder Name="/src/BuildingBlocks/">
       <Project Path="src/BuildingBlocks/Prism.Studio.Infrastructure/Prism.Studio.Infrastructure.csproj" />
@@ -42,6 +45,7 @@
       <Project Path="src/Stores/Prism.Studio.Stores.PostgreSql/Prism.Studio.Stores.PostgreSql.csproj" />
     </Folder>
     <Folder Name="/src/Testing/">
+      <Project Path="src/Testing/Prism.Studio.Extensions.Testing/Prism.Studio.Extensions.Testing.csproj" />
       <Project Path="src/Testing/Prism.Studio.Testing/Prism.Studio.Testing.csproj" />
     </Folder>
     <Folder Name="/src/Abstractions/">
@@ -75,6 +79,7 @@
     <Project Path="tests/Prism.Studio.Server.Tests/Prism.Studio.Server.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Stores.PostgreSql.Tests/Prism.Studio.Stores.PostgreSql.Tests.csproj" />
     <Project Path="tests/Prism.Studio.TestSupport/Prism.Studio.TestSupport.csproj" />
+    <Project Path="tests/Prism.Studio.Extensions.Testing.Tests/Prism.Studio.Extensions.Testing.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Testing.Tests/Prism.Studio.Testing.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Workspaces.Tests/Prism.Studio.Workspaces.Tests.csproj" />
   </Folder>

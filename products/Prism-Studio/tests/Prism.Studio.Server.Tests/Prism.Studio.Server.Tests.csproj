@@ -12,6 +12,8 @@
     <ProjectReference Include="..\..\src\Modules\Workspaces\Prism.Studio.Workspaces\Prism.Studio.Workspaces.csproj" />
     <ProjectReference Include="..\Prism.Studio.TestSupport\Prism.Studio.TestSupport.csproj" />
     <ProjectReference Include="..\..\src\Testing\Prism.Studio.Testing\Prism.Studio.Testing.csproj" />
+    <!-- TCK-TEMPLATE over Studio's own templates (T12.2). -->
+    <ProjectReference Include="..\..\src\Testing\Prism.Studio.Extensions.Testing\Prism.Studio.Extensions.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.TestHost" />

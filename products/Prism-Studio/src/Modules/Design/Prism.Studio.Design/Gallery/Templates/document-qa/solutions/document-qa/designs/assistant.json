@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "agent",
+  "settings": {},
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "agent",
+      "type": "agent",
+      "name": "Assistant",
+      "config": {
+        "instructions": "Answer the question from the documents you are given. Cite each passage you use. When the documents do not say, say so; do not guess.",
+        "model": "default"
+      }
+    },
+    {
+      "id": "knowledge",
+      "type": "knowledge",
+      "config": {
+        "layer": "documents",
+        "mode": "provider"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "knowledge",
+      "to": "agent",
+      "port": "context"
+    }
+  ],
+  "layout": {}
+}

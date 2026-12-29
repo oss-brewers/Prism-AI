@@ -22,6 +22,7 @@ import { Page } from '@/ui/Page';
 import { Button, Card, Field, Input, makeStyles, Radio, RadioGroup, Text, Textarea, tokens, ToggleButton, Tooltip } from '@/ui/primitives';
 import { EmptyState, ErrorState, SkeletonRows, useDelayed } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
+import { mappingOf, TemplateShortForm } from '@/forms/TemplateShortForm';
 
 export const packageTypes = ['.json', '.zip', 'application/json', 'application/zip'] as const;
 export const packageLimit = 20 * 1024 * 1024;
@@ -91,12 +92,15 @@ export function TemplateDialog({ workspace, open, onClose }: { workspace: string
   const create = useCreateFromTemplate(workspace);
   const [chosen, setChosen] = useState('');
   const [name, setName] = useState('');
+  const [model, setModel] = useState('');
+  const [binding, setBinding] = useState('');
   const templates: GalleryTemplate[] = gallery.data?.items ?? [];
+  const template = templates.find((tpl) => tpl.id === chosen);
   return (
     <FormDialog open={open} title={t('solutions.templateTitle')} submitLabel={t('solutions.create')} submitDisabled={chosen === '' || name.trim() === ''}
-      onClose={() => { setChosen(''); setName(''); onClose(); }}
+      onClose={() => { setChosen(''); setName(''); setModel(''); setBinding(''); onClose(); }}
       onSubmit={async () => {
-        const solution = await create.mutateAsync({ template: chosen, name: name.trim() });
+        const solution = await create.mutateAsync({ template: chosen, name: name.trim(), mapping: mappingOf(template, model, binding) });
         void navigate(`/w/${workspace}/solutions/${solution.slug}`);
       }}>
       <Field label={t('solutions.template')} required>
@@ -108,6 +112,7 @@ export function TemplateDialog({ workspace, open, onClose }: { workspace: string
         </RadioGroup>
       </Field>
       <Field label={t('solutions.name')} required><Input value={name} onChange={(_, d) => setName(d.value)} /></Field>
+      <TemplateShortForm workspace={workspace} template={template} model={model} binding={binding} onModel={setModel} onBinding={setBinding} />
     </FormDialog>
   );
 }

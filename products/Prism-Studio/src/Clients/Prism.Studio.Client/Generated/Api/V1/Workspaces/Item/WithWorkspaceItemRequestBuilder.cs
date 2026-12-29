@@ -14,6 +14,7 @@ using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ContextBindings;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.EmbedTokens;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.EvaluationSets;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Exports;
+using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Gallery;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Grants;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Groups;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Guardrails;
@@ -44,6 +45,7 @@ using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Secrets;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Skills;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.SkillsImport;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions;
+using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.SolutionsFromTemplate;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.SolutionsImport;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.System;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ToolCredentials;
@@ -119,6 +121,11 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item
         public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Exports.ExportsRequestBuilder Exports
         {
             get => new global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Exports.ExportsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The gallery property</summary>
+        public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Gallery.GalleryRequestBuilder Gallery
+        {
+            get => new global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Gallery.GalleryRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The grants property</summary>
         public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Grants.GrantsRequestBuilder Grants
@@ -269,6 +276,11 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item
         public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.SolutionsRequestBuilder Solutions
         {
             get => new global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.SolutionsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The solutionsFromTemplate property</summary>
+        public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.SolutionsFromTemplate.SolutionsFromTemplateRequestBuilder SolutionsFromTemplate
+        {
+            get => new global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.SolutionsFromTemplate.SolutionsFromTemplateRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The solutionsImport property</summary>
         public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.SolutionsImport.SolutionsImportRequestBuilder SolutionsImport

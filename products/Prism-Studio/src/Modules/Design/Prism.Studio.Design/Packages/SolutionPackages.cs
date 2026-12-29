@@ -178,6 +178,23 @@ public sealed class SolutionPackages(SolutionService solutions, DraftService dra
         return await ImportAsync(content, body!.Mapping ?? new PackageMapping(), body.Solution, body.Name, withSettings: false, ct);
     }
 
+    /// <summary>Imports a template's package, already read, as a new solution of the slug and name given (T12.2): what creating a solution from the
+    /// gallery does.</summary>
+    internal async Task<Result<ImportResultView>> ImportTemplateAsync(PackageContent content, PackageMapping mapping, string slug, string name, CancellationToken ct)
+    {
+        if (Member() is { } refused)
+        {
+            return refused;
+        }
+
+        if (!workspace.Holds(Permission.Create))
+        {
+            return SolutionService.Forbidden("design.create");
+        }
+
+        return await ImportAsync(content, mapping, slug, name, withSettings: false, ct);
+    }
+
     /// <summary>Imports a workspace's package into the workspace of the request: its settings, its catalogue and every solution.</summary>
     public async Task<Result<ImportResultView>> ImportWorkspaceAsync(ImportBody? body, CancellationToken ct)
     {
@@ -313,8 +330,9 @@ public sealed class SolutionPackages(SolutionService solutions, DraftService dra
         {
             foreach (var model in requires.Models)
             {
+                // A design's "default" is the workspace's default model of the kind its field takes, chat for every field a package names (T12.2).
                 var target = Mapped(mapping.Models, model);
-                if (await _models.ResolveAsync(workspace.RequirePrincipal(), target, ct) is null)
+                if (await _models.ResolveAsync(workspace.RequirePrincipal(), target == "default" ? "default:chat" : target, ct) is null)
                 {
                     missing.Add(new FieldError($"model:{model}", "unmapped", $"the model '{model}'{(target == model ? string.Empty : $", mapped to '{target}',")} which the workspace's models do not resolve"));
                 }

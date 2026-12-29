@@ -8,6 +8,9 @@
     <!-- The client and the command line, against the host (T12.1: ClientLibraryTests, CliTests). -->
     <ProjectReference Include="..\..\src\Clients\Prism.Studio.Client\Prism.Studio.Client.csproj" />
     <ProjectReference Include="..\..\hosts\Prism.Studio.Cli\Prism.Studio.Cli.csproj" />
+    <!-- The sample extension, loaded by the host from the path of its file, and its kits (T12.2: SampleExtensionTests). -->
+    <ProjectReference Include="..\..\samples\Prism.Studio.Samples.Extension\Prism.Studio.Samples.Extension.csproj" />
+    <ProjectReference Include="..\..\src\Testing\Prism.Studio.Extensions.Testing\Prism.Studio.Extensions.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

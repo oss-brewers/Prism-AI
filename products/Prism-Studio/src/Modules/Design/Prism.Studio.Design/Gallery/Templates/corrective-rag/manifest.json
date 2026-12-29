@@ -1,0 +1,50 @@
+{
+  "format": "prism.studio/solution-package/1",
+  "kind": "solution",
+  "studioVersion": "1.0.0",
+  "requires": {
+    "capabilities": [
+      "context"
+    ],
+    "models": [
+      "default"
+    ],
+    "toolSources": [],
+    "guardrails": [],
+    "credentials": [],
+    "contextBindings": [
+      "main"
+    ]
+  },
+  "solutions": [
+    {
+      "slug": "corrective-rag",
+      "name": "Corrective RAG assistant",
+      "description": "Grades the passages it retrieves, rewrites the question and searches again when they do not suffice.",
+      "designs": [
+        {
+          "slug": "checked-documents",
+          "kind": "context",
+          "name": "Checked documents",
+          "document": "solutions/corrective-rag/designs/checked-documents.json",
+          "documentHash": "",
+          "notes": "The documents, searched with corrective retrieval: each passage graded and the search tried again when they do not suffice."
+        },
+        {
+          "slug": "assistant",
+          "kind": "agent",
+          "name": "Assistant",
+          "document": "solutions/corrective-rag/designs/assistant.json",
+          "documentHash": "",
+          "notes": "Answers only from passages that were graded relevant."
+        }
+      ]
+    }
+  ],
+  "catalogue": [],
+  "gallery": {
+    "id": "corrective-rag",
+    "category": "knowledge",
+    "entry": "assistant"
+  }
+}

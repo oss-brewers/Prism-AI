@@ -6,6 +6,8 @@
     <ProjectReference Include="..\..\src\Plugins\Tools\Prism.Studio.Plugins.Tools.Scholar\Prism.Studio.Plugins.Tools.Scholar.csproj" />
     <ProjectReference Include="..\..\src\Plugins\Tools\Prism.Studio.Plugins.Tools.Sql\Prism.Studio.Plugins.Tools.Sql.csproj" />
     <ProjectReference Include="..\Prism.Studio.TestSupport\Prism.Studio.TestSupport.csproj" />
+    <!-- TCK-TOOLSOURCE, the published kit (T12.2), over the moved plugins' sources. -->
+    <ProjectReference Include="..\..\src\Testing\Prism.Studio.Extensions.Testing\Prism.Studio.Extensions.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

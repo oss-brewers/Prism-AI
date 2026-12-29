@@ -35,7 +35,7 @@
        is never a package of its own: Prism.Studio.Server carries the modules it composes (PrismStudioBundlesModules), and no package depends on
        one. The command line, a host, is packed as a .NET tool by its own project file. -->
   <PropertyGroup>
-    <PrismStudioPackages>;Prism.Studio.Abstractions;Prism.Studio.Kernel;Prism.Studio.Infrastructure;Prism.Studio.Canvas;Prism.Studio.Runtime;Prism.Studio.Nodes;Prism.Studio.Nodes.Context;Prism.Studio.Planes.InProcess;Prism.Studio.Planes.Http;Prism.Studio.Planes.Context;Prism.Studio.Stores.PostgreSql;Prism.Studio.Server;Prism.Studio.Client;Prism.Studio.Testing;</PrismStudioPackages>
+    <PrismStudioPackages>;Prism.Studio.Abstractions;Prism.Studio.Kernel;Prism.Studio.Infrastructure;Prism.Studio.Canvas;Prism.Studio.Runtime;Prism.Studio.Nodes;Prism.Studio.Nodes.Context;Prism.Studio.Planes.InProcess;Prism.Studio.Planes.Http;Prism.Studio.Planes.Context;Prism.Studio.Stores.PostgreSql;Prism.Studio.Server;Prism.Studio.Client;Prism.Studio.Testing;Prism.Studio.Extensions.Testing;</PrismStudioPackages>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(IsPrismStudioSource)' == 'true'">

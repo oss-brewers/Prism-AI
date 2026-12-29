@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "agent",
+  "settings": {},
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "agent",
+      "type": "agent",
+      "name": "Writer",
+      "config": {
+        "instructions": "You are the writer of the team. Write a clear, friendly reply from the facts you are given, in plain English.",
+        "model": "default"
+      }
+    }
+  ],
+  "edges": [],
+  "layout": {}
+}

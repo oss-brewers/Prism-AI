@@ -71,7 +71,7 @@ export function seed(): Record<string, Row[]> {
     gallery: [
       { id: 'tpl_support', name: 'Support agent', kind: 'agent', description: 'Answers customers from your help articles and hands over to a person.', document: emptyDocument('agent') },
       { id: 'tpl_research', name: 'Research team', kind: 'team', description: 'A planner, a researcher and a writer working on one question.', document: emptyDocument('team') },
-      { id: 'tpl_qa', name: 'Document Q&A', kind: 'context', description: 'Answers questions over a set of documents, with citations.', document: emptyDocument('context') },
+      { id: 'tpl_qa', name: 'Document Q&A', kind: 'context', description: 'Answers questions over a set of documents, with citations.', document: emptyDocument('context'), requires: ['context'], asks: { models: ['default'], bindings: ['main'] } },
       { id: 'tpl_approval', name: 'Approval flow', kind: 'flow', description: 'Routes a request to a person for approval and acts on the answer.', document: emptyDocument('flow') },
     ],
     versions: [

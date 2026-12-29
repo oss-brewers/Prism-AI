@@ -1,0 +1,62 @@
+{
+  "format": "prism.studio/solution-package/1",
+  "kind": "solution",
+  "studioVersion": "1.0.0",
+  "requires": {
+    "capabilities": [],
+    "models": [
+      "default"
+    ],
+    "toolSources": [],
+    "guardrails": [],
+    "credentials": [],
+    "contextBindings": []
+  },
+  "solutions": [
+    {
+      "slug": "supervised-team",
+      "name": "Team under a supervisor",
+      "description": "A supervisor that hands each part of a request to a researcher or a writer and puts their answers together.",
+      "designs": [
+        {
+          "slug": "supervisor",
+          "kind": "agent",
+          "name": "Supervisor",
+          "document": "solutions/supervised-team/designs/supervisor.json",
+          "documentHash": "",
+          "notes": "Plans the work, hands each part to a member and puts their answers together."
+        },
+        {
+          "slug": "researcher",
+          "kind": "agent",
+          "name": "Researcher",
+          "document": "solutions/supervised-team/designs/researcher.json",
+          "documentHash": "",
+          "notes": "Finds and checks the facts a request needs."
+        },
+        {
+          "slug": "writer",
+          "kind": "agent",
+          "name": "Writer",
+          "document": "solutions/supervised-team/designs/writer.json",
+          "documentHash": "",
+          "notes": "Writes the reply from the facts it is given."
+        },
+        {
+          "slug": "team",
+          "kind": "team",
+          "name": "Team",
+          "document": "solutions/supervised-team/designs/team.json",
+          "documentHash": "",
+          "notes": "The supervisor and its two members."
+        }
+      ]
+    }
+  ],
+  "catalogue": [],
+  "gallery": {
+    "id": "supervised-team",
+    "category": "teams",
+    "entry": "team"
+  }
+}

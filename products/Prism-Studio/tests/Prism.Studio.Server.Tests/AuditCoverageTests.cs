@@ -212,6 +212,10 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         ["POST /api/v1/workspaces/{workspace}/package:export"] = ("studio.workspace.exported", null),
         ["POST /api/v1/workspaces/{workspace}/package:import"] = ("studio.solution.imported", null),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:export-workflow"] = ("studio.design.exported", null),
+        // The gallery (T12.2).
+        ["POST /api/v1/workspaces/{workspace}/gallery"] = ("studio.template.added", null),
+        ["DELETE /api/v1/workspaces/{workspace}/gallery/{template}"] = ("studio.template.removed", null),
+        ["POST /api/v1/workspaces/{workspace}/solutions:from-template"] = ("studio.solution.imported", null),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:run"] = (null, "a test publication that expires and a test run, which Prism-Agents records with the mode test"),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/nodes/{node}:run"] = (null, "a node run alone, from T7: refused until then"),
         ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number:int}:restore"] = (null, "a draft's save, kept in its history; what is published is recorded"),
@@ -258,6 +262,11 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         await Expect(rig, "studio.catalogue.changed", HttpMethod.Put, "sandboxes/py", ServerRig.Admin, new { isolation = "UserSpaceKernel" });
         await Expect(rig, "studio.catalogue.changed", HttpMethod.Delete, "sandboxes/py", ServerRig.Admin);
         await Expect(rig, "studio.catalogue.changed", HttpMethod.Post, "context-bindings", ServerRig.Admin, new { id = "main", name = "Main", mode = "inprocess" });
+        // The gallery (T12.2): a solution from a template, and a template of the workspace's own added from its package and removed.
+        await Expect(rig, "studio.solution.imported", HttpMethod.Post, "solutions:from-template", ServerRig.Admin, new { template = "supervised-team", name = "Audited", slug = "audited" });
+        var exported = await Expect(rig, "studio.solution.exported", HttpMethod.Post, "solutions/audited:export", ServerRig.Admin, new { });
+        await Expect(rig, "studio.template.added", HttpMethod.Post, "gallery", ServerRig.Admin, new { blob = exported.GetProperty("result").GetProperty("blob").GetString() });
+        await Expect(rig, "studio.template.removed", HttpMethod.Delete, "gallery/audited", ServerRig.Admin);
         await Expect(rig, "studio.workspace.deleted", HttpMethod.Delete, "/api/v1/workspaces/acme", ServerRig.OwnerKey);
 
         var records = await rig.Agents.QueryAuditAsync(Reader(), new AuditQuery { Limit = 500 }, TestContext.Current.CancellationToken);

@@ -1,0 +1,116 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "context",
+  "settings": {
+    "binding": "main"
+  },
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "ds",
+      "type": "dataset",
+      "config": {
+        "dataset": "extracted-documents"
+      }
+    },
+    {
+      "id": "all",
+      "type": "route"
+    },
+    {
+      "id": "parse",
+      "type": "parse"
+    },
+    {
+      "id": "chunk",
+      "type": "chunk",
+      "config": {
+        "chunker": "token"
+      }
+    },
+    {
+      "id": "fields",
+      "type": "extract",
+      "config": {
+        "scope": "document",
+        "target": "metadata",
+        "instructions": "Read the document and give its title, the people or organisations it names as parties, the dates it names, and a summary of two sentences.",
+        "fields": [
+          {
+            "name": "title",
+            "type": "string"
+          },
+          {
+            "name": "parties",
+            "type": "array"
+          },
+          {
+            "name": "dates",
+            "type": "array"
+          },
+          {
+            "name": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "embed",
+      "type": "embed"
+    },
+    {
+      "id": "index",
+      "type": "index"
+    },
+    {
+      "id": "search",
+      "type": "strategy",
+      "config": {
+        "strategy": "hybrid",
+        "topK": 8
+      }
+    },
+    {
+      "id": "answer",
+      "type": "answer-settings",
+      "config": {
+        "citations": "inline"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "ds",
+      "to": "all"
+    },
+    {
+      "from": "all",
+      "to": "parse"
+    },
+    {
+      "from": "parse",
+      "to": "chunk"
+    },
+    {
+      "from": "chunk",
+      "to": "fields"
+    },
+    {
+      "from": "fields",
+      "to": "embed"
+    },
+    {
+      "from": "embed",
+      "to": "index"
+    },
+    {
+      "from": "search",
+      "to": "answer"
+    }
+  ],
+  "layout": {}
+}

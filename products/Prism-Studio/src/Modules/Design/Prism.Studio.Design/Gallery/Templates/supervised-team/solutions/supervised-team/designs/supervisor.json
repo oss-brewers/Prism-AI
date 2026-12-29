@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "agent",
+  "settings": {},
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "agent",
+      "type": "agent",
+      "name": "Supervisor",
+      "config": {
+        "instructions": "You lead a team of a researcher and a writer. Decide which of them each part of the request needs, hand it to them, and put their answers together into one reply.",
+        "model": "default"
+      }
+    }
+  ],
+  "edges": [],
+  "layout": {}
+}

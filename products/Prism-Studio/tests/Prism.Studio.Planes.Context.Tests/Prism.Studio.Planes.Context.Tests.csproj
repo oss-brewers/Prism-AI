@@ -13,6 +13,10 @@
     <None Include="catalogue\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The scripted model of the end-to-end tier, for the gallery's tests (T12.2), which run the whole host in this process. -->
+    <Compile Include="..\Prism.Studio.E2E.Tests\ScriptedModelServer.cs" Link="ScriptedModelServer.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.TestHost" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>

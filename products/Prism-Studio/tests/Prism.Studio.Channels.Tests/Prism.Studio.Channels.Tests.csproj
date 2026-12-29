@@ -8,8 +8,13 @@
     <ProjectReference Include="..\..\src\Plugins\Channels\Prism.Studio.Plugins.Channels\Prism.Studio.Plugins.Channels.csproj" />
     <ProjectReference Include="..\Prism.Studio.TestSupport\Prism.Studio.TestSupport.csproj" />
     <ProjectReference Include="..\..\src\Testing\Prism.Studio.Testing\Prism.Studio.Testing.csproj" />
+    <!-- TCK-CHANNEL, the published kit (T12.2), over the five platforms. -->
+    <ProjectReference Include="..\..\src\Testing\Prism.Studio.Extensions.Testing\Prism.Studio.Extensions.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Prism.Studio.Extensions.Testing" />
   </ItemGroup>
 </Project>

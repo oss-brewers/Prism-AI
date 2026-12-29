@@ -92,18 +92,26 @@ public sealed record GuardrailActivation(WorkspaceId Workspace, IServiceProvider
     public System.Text.Json.JsonElement? OutputSchema { get; init; }
 }
 
-/// <summary>A source of solution templates for the gallery (STU-EXT-3).</summary>
+/// <summary>A source of solution templates for the gallery (STU-EXT-3; T12.2): Studio's built-in templates, an extension package's, or the files an
+/// operator names in <c>Prism:Studio:Gallery:Files</c>.</summary>
 public interface ISolutionTemplateSource
 {
     /// <summary>The templates.</summary>
     IReadOnlyList<SolutionTemplate> Templates { get; }
 }
 
-/// <summary>A solution template: a solution package with what it requires of a deployment.</summary>
+/// <summary>A solution template: a solution package (the archive <c>POST /solutions/{solution}:export</c> writes) with what it requires of a
+/// deployment. Creating a solution from it is an import of the package.</summary>
+/// <param name="Id">Its identifier in the gallery: lower case words joined by hyphens, unique across the deployment's sources.</param>
+/// <param name="Name">The name people see.</param>
+/// <param name="Description">What it is for.</param>
 public sealed record SolutionTemplate(string Id, string Name, string Description)
 {
-    /// <summary>The capabilities it needs, such as <c>context</c>.</summary>
+    /// <summary>The capabilities it needs, such as <c>context</c>: a deployment that lacks one does not list it.</summary>
     public IReadOnlyList<string> Requires { get; init; } = [];
+
+    /// <summary>The gallery's group for it, such as <c>agents</c>, <c>teams</c> or <c>knowledge</c>.</summary>
+    public string Category { get; init; } = "general";
 
     /// <summary>Opens the package.</summary>
     public required Func<Stream> OpenPackage { get; init; }
@@ -119,8 +127,8 @@ public interface IStudioPlugin
     void Register(StudioPluginBuilder builder);
 }
 
-/// <summary>What a plugin can add: tool sources, guardrails, templates and, from T9.6, chat platforms. Node types and containers join when their
-/// contracts arrive (T7.1).</summary>
+/// <summary>What a plugin can add: tool sources, guardrails, templates and, from T9.6, chat platforms. Node types and containers are added by the
+/// node pack's extensions of this builder (<c>AddNode</c> and <c>AddContainer</c> in <c>Prism.Studio.Nodes</c>), whose contracts live there.</summary>
 public sealed class StudioPluginBuilder(IServiceCollection services)
 {
     /// <summary>The host's services.</summary>

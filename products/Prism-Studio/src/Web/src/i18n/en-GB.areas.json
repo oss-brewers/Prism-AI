@@ -396,6 +396,14 @@
     "create": "Create solution",
     "templateTitle": "New solution from a template",
     "template": "Template",
+    "shortForm": {
+      "model": "Model",
+      "modelHint": "The model the template's designs use.",
+      "templateModel": "The workspace's default model",
+      "binding": "Knowledge",
+      "bindingHint": "Where the template's context layers keep their documents.",
+      "onlyBinding": "The workspace's binding"
+    },
     "importTitle": "Import a solution",
     "importIntro": "Choose or drop a solution package exported from Studio (.json or .zip, up to 20 MB).",
     "dropToImport": "Drop to import this package",

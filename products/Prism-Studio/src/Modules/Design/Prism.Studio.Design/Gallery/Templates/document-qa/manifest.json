@@ -1,0 +1,50 @@
+{
+  "format": "prism.studio/solution-package/1",
+  "kind": "solution",
+  "studioVersion": "1.0.0",
+  "requires": {
+    "capabilities": [
+      "context"
+    ],
+    "models": [
+      "default"
+    ],
+    "toolSources": [],
+    "guardrails": [],
+    "credentials": [],
+    "contextBindings": [
+      "main"
+    ]
+  },
+  "solutions": [
+    {
+      "slug": "document-qa",
+      "name": "Question-answering assistant over documents",
+      "description": "Answers questions from a set of documents, citing the passages it used.",
+      "designs": [
+        {
+          "slug": "documents",
+          "kind": "context",
+          "name": "Documents",
+          "document": "solutions/document-qa/designs/documents.json",
+          "documentHash": "",
+          "notes": "The documents: parsed, cut into passages, embedded and searched by meaning and by words."
+        },
+        {
+          "slug": "assistant",
+          "kind": "agent",
+          "name": "Assistant",
+          "document": "solutions/document-qa/designs/assistant.json",
+          "documentHash": "",
+          "notes": "Answers from the documents, with citations."
+        }
+      ]
+    }
+  ],
+  "catalogue": [],
+  "gallery": {
+    "id": "document-qa",
+    "category": "knowledge",
+    "entry": "assistant"
+  }
+}

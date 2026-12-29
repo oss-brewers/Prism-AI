@@ -58,6 +58,10 @@ public static class StudioHostComposition
         services.AddSingleton(TimeProvider.System);
         services.Configure<HostOptions>(o => o.ShutdownTimeout = settings.ShutdownGrace);
 
+        // Extension packages (T12.2): read first, so that a package that cannot be loaded stops the host before anything starts, and registered
+        // once for every role.
+        StudioPlugins.Add(services, StudioPlugins.Load(builder.Configuration));
+
         // Foundations: the data source that every part of the host shares, and the health checks.
         var health = services.AddHealthChecks()
             .AddCheck("prism-studio-live", () => HealthCheckResult.Healthy(), [LiveTag]);
@@ -95,6 +99,11 @@ public static class StudioHostComposition
                 services.AddPrismStudioServer();
                 services.AddPrismStudioOperate();
                 services.AddPrismStudioCatalogue();
+
+                // The gallery's files of templates that the operator adds (T12.2).
+                var gallery = new Prism.Studio.Design.Gallery.GalleryOptions();
+                builder.Configuration.GetSection(Prism.Studio.Design.Gallery.GalleryOptions.Section).Bind(gallery);
+                services.AddSingleton(gallery);
                 services.AddPrismStudioDesign();
                 services.AddPrismStudioPublishing();
 

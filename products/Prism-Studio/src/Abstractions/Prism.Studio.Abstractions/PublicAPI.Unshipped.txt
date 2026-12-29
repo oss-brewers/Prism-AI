@@ -471,6 +471,8 @@ Prism.Studio.Extensions.SentMessage.MessageId.init -> void
 Prism.Studio.Extensions.SentMessage.SentMessage(string! ConversationKey, string? MessageId) -> void
 Prism.Studio.Extensions.SolutionTemplate
 Prism.Studio.Extensions.SolutionTemplate.<Clone>$() -> Prism.Studio.Extensions.SolutionTemplate!
+Prism.Studio.Extensions.SolutionTemplate.Category.get -> string!
+Prism.Studio.Extensions.SolutionTemplate.Category.init -> void
 Prism.Studio.Extensions.SolutionTemplate.Deconstruct(out string! Id, out string! Name, out string! Description) -> void
 Prism.Studio.Extensions.SolutionTemplate.Description.get -> string!
 Prism.Studio.Extensions.SolutionTemplate.Description.init -> void

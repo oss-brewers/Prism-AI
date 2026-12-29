@@ -1,0 +1,50 @@
+{
+  "format": "prism.studio/solution-package/1",
+  "kind": "solution",
+  "studioVersion": "1.0.0",
+  "requires": {
+    "capabilities": [
+      "context"
+    ],
+    "models": [
+      "default"
+    ],
+    "toolSources": [],
+    "guardrails": [],
+    "credentials": [],
+    "contextBindings": [
+      "main"
+    ]
+  },
+  "solutions": [
+    {
+      "slug": "graphrag-research",
+      "name": "GraphRAG research assistant",
+      "description": "Builds a graph of the entities and relations in a body of documents and answers research questions across it.",
+      "designs": [
+        {
+          "slug": "research-graph",
+          "kind": "context",
+          "name": "Research graph",
+          "document": "solutions/graphrag-research/designs/research-graph.json",
+          "documentHash": "",
+          "notes": "The documents, with a graph of their entities and relations compiled from their passages."
+        },
+        {
+          "slug": "researcher",
+          "kind": "agent",
+          "name": "Researcher",
+          "document": "solutions/graphrag-research/designs/researcher.json",
+          "documentHash": "",
+          "notes": "Answers research questions across the graph, with citations."
+        }
+      ]
+    }
+  ],
+  "catalogue": [],
+  "gallery": {
+    "id": "graphrag-research",
+    "category": "knowledge",
+    "entry": "researcher"
+  }
+}

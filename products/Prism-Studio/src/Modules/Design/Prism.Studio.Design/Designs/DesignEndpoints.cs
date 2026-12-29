@@ -219,6 +219,13 @@ public static class DesignServiceCollectionExtensions
         services.AddEndpointModule<DesignEndpoints>();
         services.TryAddScoped<Packages.SolutionPackages>();
         services.AddEndpointModule<Packages.PackageEndpoints>();
+        // The gallery (T12.2): Studio's templates, an operator's files and the workspace's own; extension packages add their sources.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Extensions.ISolutionTemplateSource>(Gallery.BuiltInTemplates.Instance));
+        services.TryAddSingleton<Gallery.GalleryOptions>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Extensions.ISolutionTemplateSource, Gallery.FileTemplates>());
+        services.TryAddSingleton<Gallery.GalleryCatalog>();
+        services.TryAddScoped<Gallery.GalleryService>();
+        services.AddEndpointModule<Gallery.GalleryEndpoints>();
         services.TryAddScoped<WorkflowExports>();
         services.AddEndpointModule<WorkflowExportEndpoints>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Workspaces.IRetentionParticipant, DesignRetention>());

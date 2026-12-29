@@ -203,7 +203,7 @@ public sealed class PrismRagHost : IAsyncLifetime
         var plugins = new[]
         {
             "queue.postgres", "search.postgres", "storage.filesystem", "secrets.dataprotection", "analysis.standard", "parsing.text", "parsing.web", "parsing.office",
-            "parsing.pdf", "chunking.builtin", "rerank.http", "connector.rss", "connector.rest", "functions.builtin", "strategies.builtin",
+            "parsing.pdf", "chunking.builtin", "compilation.builtin", "rerank.http", "connector.rss", "connector.rest", "functions.builtin", "strategies.builtin",
         };
         for (var i = 0; i < plugins.Length; i++)
         {

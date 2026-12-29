@@ -425,7 +425,7 @@ const solutionRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
     return HttpResponse.json({ items: db.list('gallery').filter((t) => !kind || t.kind === kind) });
   },
   'POST /api/v1/workspaces/{workspace}/solutions:from-template': async (request, p) => {
-    const { template, name } = await body(request) as { template?: string; name?: string };
+    const { template, name } = await body(request) as { template?: string; name?: string; mapping?: unknown };
     const found = db.find('gallery', template ?? '');
     if (!found) return problem('studio.not_found', 'There is no such template.');
     const now = new Date().toISOString();
@@ -1351,6 +1351,16 @@ for (const served of servedByT12_1) {
   const [method, path] = served.split(' ') as [Method, string];
   const resolver = special[served] ?? generic;
   const route = { method, path, servedBy: 'T12.1' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
+// T12.2 serves the gallery and a solution's creation from a template; the mock keeps answering them in mock mode from its seed, as it did while
+// they were pending.
+const servedByT12_2 = ['GET /api/v1/workspaces/{workspace}/gallery', 'POST /api/v1/workspaces/{workspace}/solutions:from-template'] as const;
+for (const served of servedByT12_2) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy: 'T12.2' } as unknown as PendingRoute;
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 

@@ -19,6 +19,7 @@ import { Badge, Button, Card, CardHeader, Field, Input, makeStyles, Subtitle1, T
 import { StatusBadge } from '@/ui/StatusBadge';
 import { EmptyState, Loadable } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
+import { mappingOf, TemplateShortForm } from '@/forms/TemplateShortForm';
 
 const useStyles = makeStyles({
   sections: { display: 'grid', gap: tokens.spacingVerticalXXL },
@@ -223,6 +224,8 @@ function Gallery({ workspace, canBuild }: { workspace: string; canBuild: boolean
   const create = useCreateFromTemplate(workspace);
   const [chosen, setChosen] = useState<GalleryTemplate | null>(null);
   const [name, setName] = useState('');
+  const [model, setModel] = useState('');
+  const [binding, setBinding] = useState('');
   return (
     <section className={styles.section} aria-labelledby="gallery-heading">
       <Subtitle1 as="h2" id="gallery-heading">{t('home.gallery.title')}</Subtitle1>
@@ -237,7 +240,7 @@ function Gallery({ workspace, canBuild }: { workspace: string; canBuild: boolean
                   <Text size={200} className={styles.muted}>{template.description}</Text>
                   {canBuild && (
                     <span>
-                      <Button icon={<SparkleRegular />} onClick={() => { setName(template.name); setChosen(template); }}
+                      <Button icon={<SparkleRegular />} onClick={() => { setName(template.name); setModel(''); setBinding(''); setChosen(template); }}
                         aria-label={t('home.gallery.useNamed', { name: template.name })}>
                         {t('home.gallery.use')}
                       </Button>
@@ -253,13 +256,14 @@ function Gallery({ workspace, canBuild }: { workspace: string; canBuild: boolean
         submitDisabled={name.trim() === '' || create.isPending} onClose={() => setChosen(null)}
         onSubmit={async () => {
           if (!chosen) return;
-          const solution = await create.mutateAsync({ template: chosen.id, name: name.trim() });
+          const solution = await create.mutateAsync({ template: chosen.id, name: name.trim(), mapping: mappingOf(chosen, model, binding) });
           void navigate(`/w/${workspace}/solutions/${solution.slug}`);
         }}>
         <Text>{chosen?.description}</Text>
         <Field label={t('home.gallery.name')} required>
           <Input value={name} onChange={(_, d) => setName(d.value)} />
         </Field>
+        <TemplateShortForm workspace={workspace} template={chosen} model={model} binding={binding} onModel={setModel} onBinding={setBinding} />
       </FormDialog>
     </section>
   );

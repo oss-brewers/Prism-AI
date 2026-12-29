@@ -148,13 +148,20 @@ export interface Design {
   etag?: string;
 }
 
-/** A template of the gallery (design 12, section 6.2): a solution with one design of its kind, ready to adapt. */
+/** A template of the gallery (design 12, section 6.2; served by T12.2): a solution package, shown by its entry design's kind and document, ready to
+ *  adapt. `asks` is what the short form of creating a solution from it maps: its model targets and its context bindings. */
 export interface GalleryTemplate {
   id: string;
   name: string;
   kind: DesignKind;
   description: string;
   document: DesignDocument;
+  category?: string;
+  /** studio, extension, file (an operator's) or workspace. */
+  source?: string;
+  requires?: string[];
+  designs?: { slug: string; kind: DesignKind; name: string }[];
+  asks?: { models: string[]; bindings: string[] };
 }
 
 /** A model a connection offers (design 12, section 6.9). */
@@ -463,43 +470,40 @@ export interface Problem extends Omit<ApiErrorShape, 'retryAfterSeconds' | 'exte
 // The path form of openapi-typescript
 // ---------------------------------------------------------------------------------------------------------------------------------------
 
+// Since T12.2 no route is pending: the helpers are exported, so that they are kept for the next route a package adds before it serves it.
 type Json<T> = { 'application/json': T };
 type Headers = { [name: string]: unknown };
 type Failure = { default: { headers: Headers; content: { 'application/problem+json': Problem } } };
 
 /** A route without path parameters takes none: its params may be left out. */
-type Params<PathParams, Query = never> = { query?: Query; header?: never; cookie?: never }
+export type Params<PathParams, Query = never> = { query?: Query; header?: never; cookie?: never }
   & ([PathParams] extends [never] ? { path?: never } : { path: PathParams });
 
 /** An operation without a body. */
-type Read<P, R, Status extends number = 200> = {
+export type Read<P, R, Status extends number = 200> = {
   parameters: P;
   requestBody?: never;
   responses: { [S in Status]: { headers: Headers; content: Json<R> } } & Failure;
 };
 
 /** An operation with a JSON body. */
-type Write<P, B, R, Status extends number = 200> = {
+export type Write<P, B, R, Status extends number = 200> = {
   parameters: P;
   requestBody: { content: Json<B> };
   responses: { [S in Status]: { headers: Headers; content: Json<R> } } & Failure;
 };
 
-type Ws = { workspace: string };
+export type Ws = { workspace: string };
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
 // The pending routes
 // ---------------------------------------------------------------------------------------------------------------------------------------
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- no route is pending since T12.2; a package that adds one adds it here
 export interface pendingPaths {
   // Identity and workspaces (design 08, section 2.1)
 
-  // Design (design 08, section 2.2)
-  '/api/v1/workspaces/{workspace}/solutions:from-template': {
-    parameters: Params<Ws>;
-    post: Write<Params<Ws>, { template: string; name: string }, Solution, 201>;
-  };
-  '/api/v1/workspaces/{workspace}/gallery': { parameters: Params<Ws, { kind?: DesignKind }>; get: Read<Params<Ws, { kind?: DesignKind }>, Page<GalleryTemplate>> };
+  // Design (design 08, section 2.2): the gallery is served from T12.2
 
   // Catalogue (design 08, section 2.3): a context layer's sample is served from T10.3
 
@@ -514,23 +518,25 @@ export interface pendingPaths {
 
 export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
+/** A pending route's path: one of pendingPaths, or any path while none is pending (since T12.2), so that the mock's code over routes still reads. */
+type PendingPath = [keyof pendingPaths & string] extends [never] ? string : keyof pendingPaths & string;
+
 export interface PendingRoute {
   method: Method;
-  path: keyof pendingPaths & string;
+  path: PendingPath;
   /** The work package that will serve it. */
   servedBy: string;
 }
 
-export const pendingRoutes = [
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions:from-template', servedBy: 'T12.2' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/gallery', servedBy: 'T12.2' },
-] as const satisfies readonly PendingRoute[];
+const listed = [] as const satisfies readonly PendingRoute[];
+
+export const pendingRoutes: readonly PendingRoute[] = listed;
 
 // The compiler holds the list and the interface in step: every (method, path) of one is in the other.
 type Declared = {
   [P in keyof pendingPaths & string]: `${Uppercase<Exclude<keyof pendingPaths[P], 'parameters'> & string>} ${P}`;
 }[keyof pendingPaths & string];
-type Routes = typeof pendingRoutes;
+type Routes = typeof listed;
 type Pair<R> = R extends { method: infer M extends string; path: infer P extends string } ? `${M} ${P}` : never;
 type Listed = Pair<Routes[number]>;
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;

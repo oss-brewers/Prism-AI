@@ -88,12 +88,13 @@ public static class ReferenceRules
         select $"the module project {p.Name} references the component package {package}; a module reaches a component through a plane";
 
     /// <summary>Rule 5: only Runtime, Nodes and Planes.InProcess reference Prism-Agents', Prism AI Workflow's and Prism Gateway's packages
-    /// (and the hosts, which compose them).</summary>
+    /// (and the hosts, which compose them). The conformance kit (T12.2) references Prism-Agents' contracts alone, which a guardrail is made of.</summary>
     public static IEnumerable<string> Rule5(ProjectGraph graph) =>
         from p in graph.Projects
         where p.IsSource && !RuntimeProjects.Contains(p.Name) && !ContextProjects.Contains(p.Name)
         from package in p.Packages
         where ComponentPrefixes.Any(prefix => package.StartsWith(prefix, StringComparison.Ordinal))
+        where !(p.Name == "Prism.Studio.Extensions.Testing" && package == "PrismAI.Agents.Abstractions")
         select $"{p.Name} references {package}; only {string.Join(", ", RuntimeProjects)} may";
 
     /// <summary>Rule 6: only Nodes.Context and Planes.Context reference Prism-RAG's packages, and only the host references those two, besides the test

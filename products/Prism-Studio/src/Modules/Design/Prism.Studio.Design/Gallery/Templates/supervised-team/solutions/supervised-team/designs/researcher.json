@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "agent",
+  "settings": {},
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "agent",
+      "type": "agent",
+      "name": "Researcher",
+      "config": {
+        "instructions": "You are the researcher of the team. Find the facts the request needs and list them briefly, with how sure you are of each.",
+        "model": "default"
+      }
+    }
+  ],
+  "edges": [],
+  "layout": {}
+}

@@ -9,6 +9,10 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The gallery's built-in templates (T12.2): each folder a solution package's files, written into an archive at first use. -->
+    <EmbeddedResource Include="Gallery\Templates\**\*.json" LogicalName="gallery/%(RecursiveDir)%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Prism.Studio.Design.Contracts\Prism.Studio.Design.Contracts.csproj" />
     <ProjectReference Include="..\..\Workspaces\Prism.Studio.Workspaces.Contracts\Prism.Studio.Workspaces.Contracts.csproj" />
     <ProjectReference Include="..\..\Catalogue\Prism.Studio.Catalogue.Contracts\Prism.Studio.Catalogue.Contracts.csproj" />
