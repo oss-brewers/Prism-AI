@@ -12,6 +12,7 @@ Those of the moved code (`PrismRag.Infrastructure/Api`), which become Studio's.
 |---|---|
 | Base | `/api/v1`. A workspace is in the path: `/api/v1/workspaces/{workspace}/…`. The tables below leave that prefix out |
 | Description | OpenAPI 3.1, generated from the routes, published at a stable address and with each release. A pipeline check fails on a breaking difference from the last release |
+| Reference | *Proposed 2026-12-26 ([API surface report](../../design-changes/prism-suite-api-surface.md), section 9.3; AS-3).* A [Scalar](https://github.com/scalar/scalar) reference at `/scalar` (`Scalar.AspNetCore`), which lists one document for each installed component: Studio's, and those of Prism-Agents, Prism AI Workflow and Prism Gateway, generated in process by their own packages. Prism-RAG's is added when the deployment has a context layer, fetched through a route of Studio's when Prism-RAG is at an address. Each document's `servers` names where its routes are reached. It is on in development and off elsewhere (`Prism:Studio:Api:Reference:Enabled`) |
 | Errors | RFC 9457 problem details: a stable `code`, field errors, a trace identifier, `retryable` |
 | Collections | Cursor pagination, filters, sorting |
 | Writes | An `Idempotency-Key` on a create. `If-Match` with an entity tag on an update. A draft uses its document hash for the same purpose |

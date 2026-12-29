@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Design &amp; Architecture — Prism AI Suite</title>
+  <meta name="description" content="Product design, layered architecture, 15 typed seams (S1-S15), and component specifications for Prism Studio, Prism Agents, Prism RAG, Prism Workflow, and Prism Gateway.">
+  <meta name="theme-color" content="#0d1117">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    (function () {
+      var t = localStorage.getItem("prism-theme") || "dark";
+      if (t === "light") document.documentElement.setAttribute("data-theme", "light");
+    })();
+  </script>
+</head>
+<body>
+  <!-- Navigation -->
+  <header class="prism-nav" id="top-nav">
+    <div class="prism-nav__inner">
+      <a class="prism-brand" href="index.html">
+        <img class="prism-brand__logo" src="assets/favicon.svg" alt="Prism AI Suite logo" width="30" height="30">
+        <span>Prism AI Suite</span>
+        <span class="prism-brand__tag">.NET 11</span>
+      </a>
+
+      <ul class="prism-nav__links">
+        <li><a href="index.html#features" data-ga-event="nav_click" data-ga-label="features">Features</a></li>
+        <li><a href="architecture.html" style="color:var(--text-primary);" data-ga-event="nav_click" data-ga-label="architecture_page">Design &amp; Architecture</a></li>
+        <li><a href="api-flows.html" data-ga-event="nav_click" data-ga-label="code">API &amp; Flows</a></li>
+        <li><a href="index.html#ecosystem" data-ga-event="nav_click" data-ga-label="ecosystem">Components</a></li>
+        <li><a href="index.html#profiles" data-ga-event="nav_click" data-ga-label="profiles">Deployment</a></li>
+      </ul>
+
+      <div class="prism-nav__actions">
+        <button class="prism-theme-toggle" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle light/dark theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+        <a class="prism-btn prism-btn--secondary" href="https://github.com/oss-brewers/Prism-AI" target="_blank" rel="noopener noreferrer" data-ga-event="outbound_github" data-ga-label="arch_nav_github">GitHub</a>
+        <button class="prism-nav__toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="prism-hero" style="padding:60px 0 52px;">
+      <div class="prism-hero__grid-bg"></div>
+      <div class="container" style="position:relative;z-index:1;">
+        <div class="prism-hero__eyebrow">
+          <span class="prism-hero__dot"></span>
+          <span>Architecture &amp; Product Design Specifications</span>
+        </div>
+        <h1 class="prism-hero__title" style="max-width:22ch;">
+          <span class="prism-gradient-text">Product Design</span> &amp; Suite Architecture
+        </h1>
+        <p class="prism-hero__subtitle" style="max-width:66ch;">
+          Explore the four-layer architecture, fifteen typed seams (<code>S1&ndash;S15</code>), suite-wide contract, and individual product design sets for <strong>Prism Studio</strong>, <strong>Prism Agents</strong>, <strong>Prism RAG</strong>, <strong>Prism Workflow</strong>, and <strong>Prism Gateway</strong>.
+        </p>
+        <div class="prism-hero__actions" style="margin-bottom:0;">
+          <a class="prism-btn prism-btn--primary" href="#products-design">Product Design Sets</a>
+          <a class="prism-btn prism-btn--secondary" href="#suite-diagrams">Architecture Diagrams</a>
+          <a class="prism-btn prism-btn--ghost" href="https://github.com/oss-brewers/Prism-AI/blob/master/design/architecture/prism-suite-architecture.md" target="_blank" rel="noopener noreferrer">Read Full Architecture Spec &nearr;</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Per-Product Design & Architecture -->
+    <section id="products-design" class="prism-section">
+      <div class="container">
+        <div class="prism-section__head">
+          <span class="prism-section__kicker">Five Components</span>
+          <h2 class="prism-section__title">Product Design &amp; Architecture Pages</h2>
+          <p class="prism-section__desc">
+            Each component owns a clear responsibility with dedicated requirements, architecture, design, and implementation specifications in the monorepo.
+          </p>
+        </div>
+
+        <div class="prism-ecosystem">
+          <!-- Prism Studio -->
+          <article class="prism-component" id="design-studio">
+            <div class="prism-component__top">
+              <span class="prism-pill prism-pill--studio">Layer 1 &middot; Experience</span>
+              <span class="prism-component__pkg">design/Prism-Studio</span>
+            </div>
+            <h3>Prism Studio</h3>
+            <p>No-code canvas for agents, teams, flows, and context layers. Owns immutable publication, apps (chat, API, webhooks, schedules, channels), workspaces, roles, and the unified operator console.</p>
+            <ul style="margin:4px 0 8px;padding-left:18px;font-size:0.86rem;color:var(--text-secondary);">
+              <li><a href="https://github.com/oss-brewers/Prism-AI/blob/master/design/Prism-Studio/README.md" target="_blank" rel="noopener noreferrer">Design Overview (README) &nearr;</a></li>
+              <li><a href="https://github.com/oss-brewers/Prism-AI/tree/master/design/Prism-Studio/architecture" target="_blank" rel="noopener noreferrer">Architecture Specs &nearr;</a></li>
+              <li><a href="https://github.com/oss-brewers/Prism-AI/tree/master/design/Prism-Studio/design" target="_blank" rel="noopener noreferrer">Detailed Design &nearr;</a></li>
+              <li><a href="https://github.com/oss-brewers/Prism-AI/tree/master/design/Prism-Studio/low-level-design" target="_blank" rel="noopener noreferrer">Low-Level Design &nearr;</a></li>
+            </ul>
+            <div class="prism-component__meta">
+              <span>87 work packages (5 done)</span>
+              <a href="https://github.com/oss-brewers/Prism-AI/tree/master/products/Prism-Studio" target="_blank" rel="noopener noreferrer">Code &nearr;</a>
+            </div>
+          </article>
+
+          <!-- Prism Agents -->
+          <article class="prism-component" id="design-agents">
+            <div class="prism-component__top">
+              <span class="prism-pill prism-pill--agents">Layer 2 &middot; Agents</span>
+              <span class="prism-component__pkg">design/Prism-Agents</span>
+            </div>
+            <h3>Prism Agents</h3>
+            <p>Governed agent runtime built on Microsoft Agent Framework. Owns loop controls, budgets, tool &amp; MCP policies, code sandbox, guardrails, tool-call approvals, audit store, and evaluation kit.</p>
+            <ul style="margin:4px 0 8px;padding-left:18px;font-size:0.86rem;color:var(--text-secondary);">
+              <li><a href="https://github.com/oss-brewers/Prism-AI/blob/master/design/Prism-Agents/README.md" target="_blank" rel="noopener noreferrer">Design Overview (README) &nearr;</a></li>
+              <li><a href="https://github.com/oss-brewers/Prism-AI/tree/master/design/Prism-Agents/architecture" target="_blank" rel="noopener noreferrer">Architecture &amp; Diagrams &nearr;</a></li>
+              <li><a href="https://github.com/oss-brewers/Prism-AI/tree/master/design/Prism-Agents/design" target="_blank" rel="noopener noreferrer">Detailed Design &amp; ADRs &nearr;</a></li>
+              <li><a href="https://github.com/oss-brewers/Prism-AI/tree/master/design/Prism-Agents/product" target="_blank" rel="noopener noreferrer">Product &amp; Requirements &nearr;</a></li>
+            </ul>
+            <div class="prism-component__meta">
+              <span>98 work packages (65 done, 33 in review)</span>
+              <a href="https://github.com/oss-brewers/Prism-AI/tree/master/products/Prism-Agents" target="_blank" rel="noopener noreferrer">Code &nearr;</a>
+            </div>
+          </article>
+
+          <!-- Prism RAG -->
+          <article class="prism-component" id="design-rag">
+            <div class="prism-component__top">
+              <span class="prism-pill prism-pill--rag">Layer 3 &middot; Context</span>
+              <span class="prism-component__pkg">design/Prism-RAG</span>
+            </div>
+            <h3>Prism RAG</h3>
+            <p>Knowledge and memory layer: connectors, ingestion, document intelligence, templates &amp; skills, compiled knowledge, hybrid/graph/corrective/agentic retrieval, and cited answers.</p>
+            <ul style="margin:4px 0 8px;padding-left:18px;font-size:0.86rem;color:var(--text-secondary);">
+              <li><a href="https://github.com/oss-brewers/Prism-AI/blob/master/design/Prism-RAG/README.md" target="_blank" rel="noopener noreferrer">Design Overview (README) &nearr;</a></li>
+              <li><a href="https://github.com/oss-brewers/Prism-AI/tree/master/design/Prism-RAG/architecture" target="_blank" rel="noopener noreferrer">Context-Layer Architecture &nearr;</a></li>
+              <li><a href="https://github.com/oss-brewers/Prism-AI/tree/master/design/Prism-RAG/design" target="_blank" rel="noopener noreferrer">Detailed Design &nearr;</a></li>
+              <li><a href="https://github.com/oss-brewers/Prism-AI/blob/master/design/design-changes/prism-rag-changes.md" target="_blank" rel="noopener noreferrer">Context-Layer Change Doc &nearr;</a></li>
+            </ul>
+            <div class="prism-component__meta">
+              <span>REST, MCP &amp; .NET Client</span>
+              <a href="https://github.com/oss-brewers/Prism-AI/tree/master/products/Prism-RAG" target="_blank" rel="noopener noreferrer">Code &nearr;</a>
+            </div>
+          </article>
+
+          <!-- Prism Workflow -->
+          <article class="prism-component" id="design-workflow">
+            <div class="prism-component__top">
+              <span class="prism-pill prism-pill--wf">Layer 3 &middot; Runs</span>
+              <span class="prism-component__pkg">products/Prism-Workflow</span>
+            </div>
+            <h3>Prism Workflow</h3>
+            <p>Durable execution engine keeping runs alive across restarts and human approvals: PostgreSQL leases, checkpoints, quorum approval gates, deadlines, segregation of duties, and event triggers.</p>
+            <ul style="margin:4px 0 8px;padding-left:18px;font-size:0.86rem;color:var(--text-secondary);">
+              <li><a href="https://github.com/oss-brewers/Prism-AI/blob/master/products/Prism-Workflow/README.md" target="_blank" rel="noopener noreferrer">Product README &amp; Guide &nearr;</a></li>
+              <li><a href="https://github.com/oss-brewers/Prism-AI/tree/master/products/Prism-Workflow/docs" target="_blank" rel="noopener noreferrer">Workflow Docs &nearr;</a></li>
+              <li><a href="https://github.com/oss-brewers/Prism-AI/blob/master/design/design-changes/prism-ai-workflow-changes.md" target="_blank" rel="noopener noreferrer">Suite Change Document &nearr;</a></li>
+            </ul>
+            <div class="prism-component__meta">
+              <span>PrismAI.Workflow 1.0.0 (.NET 11)</span>
+              <a href="https://github.com/oss-brewers/Prism-AI/tree/master/products/Prism-Workflow" target="_blank" rel="noopener noreferrer">Code &nearr;</a>
+            </div>
+          </article>
+
+          <!-- Prism Gateway -->
+          <article class="prism-component" id="design-gateway">
+            <div class="prism-component__top">
+              <span class="prism-pill prism-pill--gateway">Layer 4 &middot; Model Access</span>
+              <span class="prism-component__pkg">design/Prism-Gateway</span>
+            </div>
+            <h3>Prism Gateway</h3>
+            <p>Single path to every model endpoint: providers &amp; connections, encrypted tenant credentials, capability checks, retry &amp; fallback, rate limits, usage &amp; cost ledger, and quotas.</p>
+            <ul style="margin:4px 0 8px;padding-left:18px;font-size:0.86rem;color:var(--text-secondary);">
+              <li><a href="https://github.com/oss-brewers/Prism-AI/blob/master/design/Prism-Gateway/README.md" target="_blank" rel="noopener noreferrer">Design Overview (README) &nearr;</a></li>
+              <li><a href="https://github.com/oss-brewers/Prism-AI/tree/master/design/Prism-Gateway/architecture" target="_blank" rel="noopener noreferrer">Architecture Specs &nearr;</a></li>
+              <li><a href="https://github.com/oss-brewers/Prism-AI/tree/master/design/Prism-Gateway/design" target="_blank" rel="noopener noreferrer">Detailed Design &nearr;</a></li>
+              <li><a href="https://github.com/oss-brewers/Prism-AI/tree/master/design/Prism-Gateway/product" target="_blank" rel="noopener noreferrer">Product &amp; Requirements &nearr;</a></li>
+            </ul>
+            <div class="prism-component__meta">
+              <span>62 work packages (45 done, 13 in review)</span>
+              <a href="https://github.com/oss-brewers/Prism-AI/tree/master/products/Prism-Gateway" target="_blank" rel="noopener noreferrer">Code &nearr;</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Architecture Diagrams -->
+    <section id="suite-diagrams" class="prism-section prism-section--alt">
+      <div class="container">
+        <div class="prism-section__head">
+          <span class="prism-section__kicker">Visual Topology</span>
+          <h2 class="prism-section__title">Suite Architecture Diagrams</h2>
+          <p class="prism-section__desc">
+            Inspect the layered topology, end-to-end request sequence, audit lineage, minimal deployment profile, and simplification plan order.
+          </p>
+        </div>
+
+        <div class="prism-diagram-box">
+          <div class="prism-diagram-box__toolbar">
+            <div class="prism-terminal__tabs">
+              <button class="prism-tab-btn is-active" data-diagram-btn="overview">Suite Overview</button>
+              <button class="prism-tab-btn" data-diagram-btn="request">Request Flow</button>
+              <button class="prism-tab-btn" data-diagram-btn="lineage">Audit Lineage</button>
+              <button class="prism-tab-btn" data-diagram-btn="minimal">Minimal Profile</button>
+              <button class="prism-tab-btn" data-diagram-btn="plan">Plan Order</button>
+            </div>
+            <a id="diagram-open-raw" class="prism-btn prism-btn--ghost" href="assets/images/prism-suite-overview.svg" target="_blank" rel="noopener noreferrer">Open SVG &nearr;</a>
+          </div>
+          <div class="prism-diagram-box__canvas" style="max-height:700px;">
+            <img id="diagram-img" src="assets/images/prism-suite-overview.svg" alt="Prism AI Suite Architecture Overview">
+          </div>
+          <div class="prism-diagram-box__caption" id="diagram-caption">
+            Five components in four layers. Dependencies point down; tenant, run, trace, and audit cross every seam.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Suite Contract & Architecture Docs -->
+    <section class="prism-section">
+      <div class="container">
+        <div class="prism-section__head">
+          <span class="prism-section__kicker">Cross-Cutting Governance</span>
+          <h2 class="prism-section__title">Suite Contract &amp; Architecture Documents</h2>
+          <p class="prism-section__desc">
+            Shared invariants enforced across all 15 seams (<code>S1&ndash;S15</code>) and the strategic suite specification documents.
+          </p>
+        </div>
+
+        <div class="prism-grid-3">
+          <article class="prism-card">
+            <h3>Identity &amp; Traceability</h3>
+            <p>Every seam propagates <code>tenant_id</code>, <code>run_id</code>, and W3C <code>traceparent</code> headers with standardized OpenTelemetry span attributes and outbound network guards.</p>
+          </article>
+          <article class="prism-card">
+            <h3>Suite Architecture Spec</h3>
+            <p>Covers single ownership of concerns, seam contracts (<code>S1&ndash;S15</code>), deployment profiles, and open decisions. <a href="https://github.com/oss-brewers/Prism-AI/blob/master/design/architecture/prism-suite-architecture.md" target="_blank" rel="noopener noreferrer">Read spec &nearr;</a></p>
+          </article>
+          <article class="prism-card">
+            <h3>Simplification Plan</h3>
+            <p>Phased plan removing overlap across components so every concern has exactly one owner. <a href="https://github.com/oss-brewers/Prism-AI/blob/master/design/design-changes/prism-suite-simplification-plan.md" target="_blank" rel="noopener noreferrer">Read plan &nearr;</a></p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="prism-footer">
+    <div class="container prism-footer__bottom">
+      <span>&copy; 2026 OSS Brewers &mdash; Prism AI Suite. Apache-2.0 Licensed.</span>
+      <span>Analytics: <span id="footer-ga-status">Checking...</span></span>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

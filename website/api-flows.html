@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API &amp; Flows — Prism AI Suite</title>
+  <meta name="description" content="HTTP API routes, .NET contracts, MCP tools, and workflow definitions for Prism Studio, Prism Agents, Prism RAG, Prism Workflow, and Prism Gateway.">
+  <meta name="theme-color" content="#0d1117">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .api-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 36px;
+    }
+    .api-product-block {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      margin-bottom: 28px;
+    }
+    .api-product-block[hidden] {
+      display: none;
+    }
+    .api-product-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .api-product-head h2 {
+      margin: 0;
+      font-size: 1.45rem;
+    }
+    .api-columns {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .api-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-primary);
+    }
+    .api-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    .api-table th,
+    .api-table td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .api-table tr:last-child td {
+      border-bottom: none;
+    }
+    .api-table th {
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: var(--bg-tertiary);
+    }
+    .http-method {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-right: 4px;
+    }
+    .http-get    { background: rgba(88, 166, 255, 0.16); color: var(--blue-bright); }
+    .http-post   { background: rgba(63, 185, 80, 0.16); color: var(--green-bright); }
+    .http-put    { background: rgba(251, 191, 36, 0.16); color: var(--prism-workflow); }
+    .http-delete { background: rgba(248, 81, 73, 0.16); color: var(--red); }
+    .api-code-box {
+      background: #0b0f15;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    .api-code-box__bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      background: #161b22;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: #8b949e;
+    }
+    .api-code-box pre {
+      margin: 0;
+      padding: 14px 16px;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: #e6edf3;
+      overflow-x: auto;
+    }
+    .flow-steps {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 24px;
+    }
+    .flow-step {
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+    .flow-step__num {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--blue);
+      margin-bottom: 6px;
+    }
+    .flow-step h4 {
+      margin: 0 0 6px;
+      font-size: 0.96rem;
+    }
+    .flow-step p {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+    @media (max-width: 980px) {
+      .api-columns { grid-template-columns: 1fr; }
+      .flow-steps { grid-template-columns: 1fr; }
+    }
+  </style>
+  <script>
+    (function () {
+      var t = localStorage.getItem("prism-theme") || "dark";
+      if (t === "light") document.documentElement.setAttribute("data-theme", "light");
+    })();
+  </script>
+</head>
+<body>
+  <!-- Navigation -->
+  <header class="prism-nav" id="top-nav">
+    <div class="prism-nav__inner">
+      <a class="prism-brand" href="index.html">
+        <img class="prism-brand__logo" src="assets/favicon.svg" alt="Prism AI Suite logo" width="30" height="30">
+        <span>Prism AI Suite</span>
+        <span class="prism-brand__tag">.NET 11</span>
+      </a>
+
+      <ul class="prism-nav__links">
+        <li><a href="index.html#features" data-ga-event="nav_click" data-ga-label="features">Features</a></li>
+        <li><a href="architecture.html" data-ga-event="nav_click" data-ga-label="architecture">Design &amp; Architecture</a></li>
+        <li><a href="api-flows.html" style="color:var(--text-primary);" data-ga-event="nav_click" data-ga-label="api_flows">API &amp; Flows</a></li>
+        <li><a href="index.html#ecosystem" data-ga-event="nav_click" data-ga-label="ecosystem">Components</a></li>
+        <li><a href="index.html#profiles" data-ga-event="nav_click" data-ga-label="profiles">Deployment</a></li>
+      </ul>
+
+      <div class="prism-nav__actions">
+        <button class="prism-theme-toggle" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle light/dark theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+        <a class="prism-btn prism-btn--secondary" href="https://github.com/oss-brewers/Prism-AI" target="_blank" rel="noopener noreferrer" data-ga-event="outbound_github" data-ga-label="api_nav_github">GitHub</a>
+        <button class="prism-nav__toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="prism-hero" style="padding:58px 0 48px;">
+      <div class="prism-hero__grid-bg"></div>
+      <div class="container" style="position:relative;z-index:1;">
+        <div class="prism-hero__eyebrow">
+          <span class="prism-hero__dot"></span>
+          <span>HTTP Routes &middot; .NET Contracts &middot; MCP Tools &middot; Flow Definitions</span>
+        </div>
+        <h1 class="prism-hero__title" style="max-width:22ch;">
+          <span class="prism-gradient-text">API &amp; Flows</span> Across Every Product
+        </h1>
+        <p class="prism-hero__subtitle" style="max-width:66ch;">
+          Reference definitions for all five components of the Prism AI Suite. Every HTTP route follows camelCase JSON, RFC 3339 UTC timestamps, <code>traceparent</code> propagation, <code>Idempotency-Key</code> on creates, and RFC 9457 problem details.
+        </p>
+      </div>
+    </section>
+
+    <!-- Product Filter & Definitions -->
+    <section class="prism-section">
+      <div class="container">
+        <div class="api-filter-bar" role="tablist" aria-label="Filter by product">
+          <button class="prism-tab-btn is-active" data-api-filter="all">All Products (5)</button>
+          <button class="prism-tab-btn" data-api-filter="studio">Prism Studio</button>
+          <button class="prism-tab-btn" data-api-filter="agents">Prism Agents</button>
+          <button class="prism-tab-btn" data-api-filter="rag">Prism RAG</button>
+          <button class="prism-tab-btn" data-api-filter="workflow">Prism Workflow</button>
+          <button class="prism-tab-btn" data-api-filter="gateway">Prism Gateway</button>
+        </div>
+
+        <!-- 1. Prism Studio -->
+        <article class="api-product-block" data-api-product="studio">
+          <div class="api-product-head">
+            <div>
+              <span class="prism-pill prism-pill--studio">Layer 1 &middot; Experience</span>
+              <h2 style="margin-top:8px;">Prism Studio &mdash; Design, Validation &amp; Publication API</h2>
+            </div>
+            <a class="prism-btn prism-btn--ghost" href="https://github.com/oss-brewers/Prism-AI/blob/master/design/Prism-Studio/low-level-design/L09-api-contracts.md" target="_blank" rel="noopener noreferrer">L09 API Contracts &nearr;</a>
+          </div>
+
+          <div class="api-columns">
+            <div class="api-table-wrap">
+              <table class="api-table">
+                <thead>
+                  <tr><th>Route (<code>/api/v1</code>)</th><th>Purpose</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="http-method http-get">GET</span><code>.../designs/{design}/draft</code></td>
+                    <td>Fetch current draft document (<code>schemaVersion: "2.0"</code>), lock holder, and validation findings.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="http-method http-put">PUT</span><code>.../designs/{design}/draft</code></td>
+                    <td>Save draft with optimistic concurrency via <code>baseHash</code> (returns <code>409</code> on conflict).</td>
+                  </tr>
+                  <tr>
+                    <td><span class="http-method http-post">POST</span><code>.../draft:validate</code></td>
+                    <td>Run 6-pass static &amp; graph validation returning JSON Pointer findings (<code>CNV-*</code>).</td>
+                  </tr>
+                  <tr>
+                    <td><span class="http-method http-post">POST</span><code>.../designs/{design}:publish</code></td>
+                    <td>Compile &amp; publish immutable versioned workflow/agent artefacts and pinned model routes.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="http-method http-get">GET</span><code>/catalog/nodes?kind=flow</code></td>
+                    <td>Return available canvas node types, JSON config schemas, and runtime capabilities.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="api-code-box">
+              <div class="api-code-box__bar"><span>POST .../designs/{design}:publish &rarr; 201</span><span>JSON</span></div>
+              <pre><code>{
+  "version": { "id": "0196...", "number": 8, "documentHash": "a7..." },
+  "unchanged": false,
+  "entry": { "kind": "workflow", "name": "support--intake", "version": "8.0.0" },
+  "artefacts": [
+    { "kind": "workflow", "name": "support--intake", "version": "8.0.0" },
+    { "kind": "agent", "name": "support--intake-9be2a1c0", "version": "77fa..." }
+  ],
+  "pins": { "designs": { "triage-agent": { "version": 7 } }, "models": { "chat": "route:assistants" } }
+}</code></pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 2. Prism Agents -->
+        <article class="api-product-block" data-api-product="agents">
+          <div class="api-product-head">
+            <div>
+              <span class="prism-pill prism-pill--agents">Layer 2 &middot; Agents</span>
+              <h2 style="margin-top:8px;">Prism Agents &mdash; Runs, Approvals, A2A &amp; Sandbox Executor</h2>
+            </div>
+            <a class="prism-btn prism-btn--ghost" href="https://github.com/oss-brewers/Prism-AI/tree/master/products/Prism-Agents/src" target="_blank" rel="noopener noreferrer">Source Routes &nearr;</a>
+          </div>
+
+          <div class="api-columns">
+            <div class="api-table-wrap">
+              <table class="api-table">
+                <thead>
+                  <tr><th>Route</th><th>Purpose</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="http-method http-post">POST</span><code>/agents/{agent}/runs</code></td>
+                    <td>Start a governed agent run with budgets, MCP policy, and trace context.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="http-method http-get">GET</span><code>/runs</code> &amp; <code>/runs/{runId}</code></td>
+                    <td>Query runs by session, status, agent, or root; inspect step journal &amp; run state.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="http-method http-get">GET</span><code>/approvals</code> &amp; <span class="http-method http-put">PUT</span><code>/runs/{runId}/approvals/{requestId}</code></td>
+                    <td>List pending tool-call approvals and submit human approve/reject decisions.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="http-method http-post">POST</span><code>/runs/{runId}/inputs/{requestId}</code></td>
+                    <td>Provide deferred human-in-the-loop input to resume a paused agent run.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="http-method http-post">POST</span><code>/execute</code> &amp; <code>/sessions/{id}/files/{**name}</code></td>
+                    <td>Isolated code sandbox execution and session file upload/download.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="http-method http-get">GET</span><code>/.well-known/agent.json</code></td>
+                    <td>Agent-to-Agent (A2A) discovery card describing agent capabilities.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="api-code-box">
+              <div class="api-code-box__bar"><span>PrismAI.Agents Host Composition</span><span>C# (.NET 11)</span></div>
+              <pre><code>builder.Services.AddPrismAgents(agents =>
+{
+    agents.UseGatewayClient();
+    agents.UseWorkflowDurability();
+    agents.WithDefaultLimits(maxSteps: 12, maxTokens: 32_000);
+    agents.RequireApprovalFor("filesystem.write", "sql.execute");
+    agents.AddAuditStore(postgresConnectionString);
+});</code></pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 3. Prism RAG -->
+        <article class="api-product-block" data-api-product="rag">
+          <div class="api-product-head">
+            <div>
+              <span class="prism-pill prism-pill--rag">Layer 3 &middot; Context</span>
+              <h2 style="margin-top:8px;">Prism RAG &mdash; REST API, MCP Server &amp; In-Process Contracts</h2>
+            </div>
+            <a class="prism-btn prism-btn--ghost" href="https://github.com/oss-brewers/Prism-AI/blob/master/design/Prism-RAG/design/09-api-hosting-and-operations.md" target="_blank" rel="noopener noreferrer">09 API &amp; Hosting &nearr;</a>
+          </div>
+
+          <div class="api-columns">
+            <div class="api-table-wrap">
+              <table class="api-table">
+                <thead>
+                  <tr><th>Surface / Route Group</th><th>Operations &amp; Tools</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Datasets &amp; Documents</strong> (<code>/api/v1</code>)</td>
+                    <td><code>datasets</code>, <code>datasets/{id}/documents</code>, <code>documents:parse</code>, <code>chunks</code>, <code>ingestion-runs</code>, <code>events</code> (SSE).</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Retrieval &amp; Answers</strong> (<code>/api/v1</code>)</td>
+                    <td><code>retrieval</code>, <code>retrieval/comparison</code>, <code>answers</code> (streaming cited answers), <code>citations:attribute</code>.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Graph, Templates &amp; Memory</strong></td>
+                    <td><code>graph/entities</code>, <code>communities</code>, <code>templates</code> (<code>:publish</code>, <code>:validate</code>), <code>skills</code>, <code>memories</code>.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>MCP Server</strong> (<code>/mcp</code>)</td>
+                    <td><code>retrieve</code>, <code>answer</code>, <code>grep_chunks</code>, <code>search_keyword_chunks</code>, <code>search_semantic_chunks</code>, <code>graph_neighbours</code>, <code>search_memory</code>, <code>write_memory</code>.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>In-Process Contracts</strong></td>
+                    <td><code>IRetrievalService</code>, <code>IAnswerService</code>, <code>ICitationService</code>, <code>IMemoryService</code>, <code>IChunkReader</code>, <code>ISkillLibrary</code>.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="api-code-box">
+              <div class="api-code-box__bar"><span>PrismRag.Server Composition</span><span>C#</span></div>
+              <pre><code>builder.Services.AddPrismGateway(builder.Configuration);
+builder.Services.AddPrismRag(builder.Configuration, rag =>
+{
+    rag.UsePlugins();
+    rag.UseBearerAndKeyAuthentication();
+});
+app.MapPrismRag(PrismRagRouteGroups.All);</code></pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 4. Prism Workflow -->
+        <article class="api-product-block" data-api-product="workflow">
+          <div class="api-product-head">
+            <div>
+              <span class="prism-pill prism-pill--wf">Layer 3 &middot; Runs</span>
+              <h2 style="margin-top:8px;">Prism Workflow &mdash; Durable Execution, Gates &amp; JSON DSL</h2>
+            </div>
+            <a class="prism-btn prism-btn--ghost" href="https://github.com/oss-brewers/Prism-AI/blob/master/products/Prism-Workflow/README.md" target="_blank" rel="noopener noreferrer">Workflow README &nearr;</a>
+          </div>
+
+          <div class="api-columns">
+            <div class="api-table-wrap">
+              <table class="api-table">
+                <thead>
+                  <tr><th>Contract / Surface</th><th>Capabilities</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>IWorkflowDefinition</code> (C#)</td>
+                    <td>Typed or untyped durable workflow definitions built with <code>WorkflowBuildContext.Node(...)</code>.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Approval Gates</strong></td>
+                    <td><code>ExecutionMode.RequireApproval</code>, <code>AssignTo("group:ops")</code>, <code>ExpiresAfter(...)</code>, quorum &amp; segregation of duties.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>JSON Workflow DSL</strong></td>
+                    <td>Declarative workflow documents compiled to the same <code>IWorkflowDefinition</code> runtime.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Durable Adapters</strong></td>
+                    <td><code>PrismAI.Workflow.Stores.PostgreSql</code> (leases + RLS) &amp; <code>PrismAI.Workflow.Messaging.PostgreSql</code> (LISTEN/NOTIFY SSE backplane).</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Host Probes</strong></td>
+                    <td><span class="http-method http-get">GET</span><code>/health/live</code> &amp; <span class="http-method http-get">GET</span><code>/health/ready</code></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="api-code-box">
+              <div class="api-code-box__bar"><span>IWorkflowDefinition with Approval Gate</span><span>C# (.NET 11)</span></div>
+              <pre><code>public ValueTask&lt;Workflow&gt; BuildAsync(
+    WorkflowBuildContext context, CancellationToken ct)
+{
+    var validate = context.Node(new Validate("validate"));
+    var notify = context.Node(new Notify("notify"), gate => gate
+        .Mode(ExecutionMode.RequireApproval)
+        .AssignTo("group:ops")
+        .ExpiresAfter(TimeSpan.FromHours(4)));
+
+    return context.Chain(validate, notify);
+}</code></pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 5. Prism Gateway -->
+        <article class="api-product-block" data-api-product="gateway">
+          <div class="api-product-head">
+            <div>
+              <span class="prism-pill prism-pill--gateway">Layer 4 &middot; Model Access</span>
+              <h2 style="margin-top:8px;">Prism Gateway &mdash; <code>IModelGateway</code> &amp; OpenAI-Shaped HTTP API</h2>
+            </div>
+            <a class="prism-btn prism-btn--ghost" href="https://github.com/oss-brewers/Prism-AI/blob/master/design/Prism-Gateway/design/01-solution-structure-and-contracts.md" target="_blank" rel="noopener noreferrer">01 Contracts &nearr;</a>
+          </div>
+
+          <div class="api-columns">
+            <div class="api-table-wrap">
+              <table class="api-table">
+                <thead>
+                  <tr><th>Route / Contract</th><th>Purpose</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="http-method http-post">POST</span><code>/chat/completions</code></td>
+                    <td>OpenAI-shaped chat completions with tenant quotas, fallbacks, and cost ledger recording.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="http-method http-post">POST</span><code>/embeddings</code> &amp; <span class="http-method http-get">GET</span><code>/models</code></td>
+                    <td>Embedding generation and capability-checked model catalogue per tenant.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="http-method http-get">GET</span><span class="http-method http-put">PUT</span><code>/tenants/{tenant}/settings</code> &amp; <code>/quotas</code></td>
+                    <td>Manage encrypted tenant provider settings, rate limits, and spending caps.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="http-method http-post">POST</span><code>/tenants/{tenant}/connections/{name}/check</code></td>
+                    <td>Verify provider connectivity and credentials for a tenant connection.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="http-method http-get">GET</span><code>/tenants/{tenant}/usage</code> &amp; <code>/usage/sums</code></td>
+                    <td>Query itemized token usage, latency, and cost ledger aggregations.</td>
+                  </tr>
+                  <tr>
+                    <td><code>IModelGateway</code> (.NET)</td>
+                    <td><code>GetChatClientAsync</code>, <code>GetEmbeddingGeneratorAsync</code>, <code>GetRerankerAsync</code> returning <code>Microsoft.Extensions.AI</code> clients.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="api-code-box">
+              <div class="api-code-box__bar"><span>IModelGateway.ModelRequest</span><span>C# (.NET 11)</span></div>
+              <pre><code>var client = await gateway.GetChatClientAsync(new ModelRequest
+{
+    Tenant = tenantId,
+    Target = new ModelTarget.Route("assistants"),
+    Use = new ModelUse("agents.run")
+    {
+        Tags = new ModelCallTags { RunId = runId, Agent = "triage", Step = 1 }
+    },
+    Fallbacks = [ModelRef.Parse("anthropic/claude-sonnet-4")],
+    Deadline = DateTimeOffset.UtcNow.AddSeconds(30)
+}, ct);</code></pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- End-to-End Flow -->
+        <div class="api-product-block" style="margin-top:36px;">
+          <div class="api-product-head" style="margin-bottom:12px;">
+            <div>
+              <span class="prism-pill prism-pill--agents">End-to-End Flow</span>
+              <h2 style="margin-top:8px;">One Request Across All Five Products</h2>
+            </div>
+          </div>
+          <p style="margin:0;color:var(--text-secondary);font-size:0.94rem;">
+            Every request carries <code>tenant_id</code>, <code>run_id</code>, and W3C <code>traceparent</code> downward through the four layers.
+          </p>
+          <div class="flow-steps">
+            <div class="flow-step">
+              <div class="flow-step__num">01 &middot; PRISM STUDIO</div>
+              <h4>Publish &amp; Dispatch</h4>
+              <p>User invokes an app endpoint. Studio resolves the immutable published version and starts the run.</p>
+            </div>
+            <div class="flow-step">
+              <div class="flow-step__num">02 &middot; PRISM AGENTS</div>
+              <h4>Enforce &amp; Guard</h4>
+              <p>Agents checks step/token budgets, MCP tool policies, and records every decision to the audit store.</p>
+            </div>
+            <div class="flow-step">
+              <div class="flow-step__num">03 &middot; PRISM WORKFLOW</div>
+              <h4>Checkpoint &amp; Approve</h4>
+              <p>Durable leases persist state across restarts and pause at human approval gates when required.</p>
+            </div>
+            <div class="flow-step">
+              <div class="flow-step__num">04 &middot; PRISM RAG</div>
+              <h4>Retrieve &amp; Cite</h4>
+              <p>Hybrid/graph retrieval returns tenant-scoped chunks and cited evidence via REST, MCP, or in-process.</p>
+            </div>
+            <div class="flow-step">
+              <div class="flow-step__num">05 &middot; PRISM GATEWAY</div>
+              <h4>Meter &amp; Route</h4>
+              <p>Every LLM call routes through <code>IModelGateway</code> with fallbacks, quotas, and cost ledger tracking.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="prism-footer">
+    <div class="container prism-footer__bottom">
+      <span>&copy; 2026 OSS Brewers &mdash; Prism AI Suite. Apache-2.0 Licensed.</span>
+      <span>Analytics: <span id="footer-ga-status">Checking...</span></span>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    (function () {
+      var btns = document.querySelectorAll("[data-api-filter]");
+      var blocks = document.querySelectorAll("[data-api-product]");
+      btns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var target = btn.getAttribute("data-api-filter");
+          btns.forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          blocks.forEach(function (block) {
+            block.hidden = (target !== "all" && block.getAttribute("data-api-product") !== target);
+          });
+          if (window.PrismAnalytics) {
+            window.PrismAnalytics.trackEvent("api_filter", { product: target });
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
