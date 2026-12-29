@@ -1,6 +1,6 @@
 // Builds the package that is published to the npm registry, and packs it.
 //
-//   node scripts/pack.mjs --version 0.1.0 --out <folder>
+//   node scripts/pack.mjs --version 1.0.0 --out <folder>
 //
 // The workspace package exports its TypeScript sources, which the web client and Vitest read directly. The published
 // package is the same code compiled to ES modules with declarations, in dist/, with a manifest of its own: the name,
