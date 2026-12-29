@@ -40,7 +40,7 @@ The guides start at [Getting started as a backend](quickstart.md).
 
 | Item | Where it is taken |
 |---|---|
-| Release 1.0: the merge to `master`, the tag, the packages at 1.0.0, the release check and the evidence pack. The release check refuses until the traceability matrix matches the tests that exist, the attestations RC-3, RC-6, RC-7 and REVIEW are given, and Prism Gateway's packages are stable: `./build.ps1 pack` stops at the NuGet packages while they depend on its pre-release 1.0.0-alpha.1 | C7.6, the owner |
+| Release 1.0: the merge to `master`, the release check and the evidence pack. Every product of the suite is at 1.0.0, Prism Gateway's packages included (2026-12-29), and ships under one tag of the repository, `v1.0.0`, kept local. The release check refuses until the traceability matrix matches the tests that exist and the attestations RC-3, RC-6, RC-7 and REVIEW are given | C7.6, the owner |
 | The latency gates of the load tier (retrieval p50, the answer's overhead p95, errors under a burst), which fail on the development laptop, and the 100,000-record search test: to be measured on the reference deployment | The owner (hardware) |
 | Each strategy's record under real models | The milestone *Four forms of RAG* |
 | Acceptance of agentic retrieval with Prism-Agents | Prism-Agents' side (AG-RAG) |

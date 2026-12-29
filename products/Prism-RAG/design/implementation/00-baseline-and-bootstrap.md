@@ -68,7 +68,7 @@ The solution `products/Prism-RAG/Prism-RAG/PrismRag.slnx`, as read on 2026-12-24
 | Name | What it is | Needed by | State on 2026-12-24 |
 |---|---|---|---|
 | The owner's decision 1 | That the platform as built is tagged and not released as Prism-RAG 1.0 (change document, section 9) | C0.2 | Open |
-| `GW` | Prism Gateway's packages (`PrismAI.Gateway.Abstractions`, the engine, the PostgreSQL store, `PrismAI.Gateway.Testing`) restorable from a local feed, as Prism AI Workflow and Prism-Agents restore them | C0.6 (versions), C2.1 | Built as 1.0.0-alpha.1; a local feed exists at `products/Prism-Gateway/build/local-feed` |
+| `GW` | Prism Gateway's packages (`PrismAI.Gateway.Abstractions`, the engine, the PostgreSQL store, `PrismAI.Gateway.Testing`) restorable from a local feed, as Prism AI Workflow and Prism-Agents restore them | C0.6 (versions), C2.1 | Built; 1.0.0 since 2026-12-29 (79fcbe0b), before that 1.0.0-alpha.1; a local feed exists at `products/Prism-Gateway/build/local-feed` |
 | `STU-T0` | A solution in `products/Prism-Studio` with empty receiving projects that build (Prism AI Studio's phase T0) | C3.1 | Not started |
 | `AG-RAG` | Prism-Agents' connection package implements `IAgenticRetriever` and `ISkillScriptRunner` | Acceptance of C5.7 in a host with Prism-Agents. The package itself needs only the interfaces | Not started |
 
