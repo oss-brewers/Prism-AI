@@ -399,5 +399,4 @@ For a runtime host that is not given access to the schema. A service token is re
 | `GET /api/v1/runtime/artefacts/{workspace}/{kind}/{name}/{version}` | `200` with the canonical bytes as `application/json`, and the headers `X-Content-Hash`, `X-Schema`, `X-Expires-At` (a test artefact), `Cache-Control: immutable` (a published one). `404` when there is none |
 | `GET /api/v1/runtime/artefacts/{workspace}/agent/{name}` | The single version under a pinned name; `404` for any other name |
 | `GET /api/v1/runtime/blobs/{workspace}/{hash}` | The blob. The caller checks the hash |
-| `GET /api/v1/runtime/policy/{workspace}/hosts` | The allowed hosts for `http-request`, with an entity tag |
 | `POST /api/v1/runtime/audit` | Not offered: audit travels the other way, from the design part's outbox to the writer in the runtime host |

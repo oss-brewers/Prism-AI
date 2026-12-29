@@ -33,7 +33,7 @@ public sealed class PlaneOptions                              // Prism:Studio:Pl
 public sealed class ContextPlaneOptions                       // Prism:Studio:Planes:Context
 {
     public bool Enabled { get; set; }
-    public PlaneBinding DefaultBinding { get; set; } = PlaneBinding.InProcess;
+    public PlaneBinding DefaultBinding { get; set; } = PlaneBinding.InProcess;   // a binding in process needs an embedded host, which 1.0 does not ship: it checks as unsupported
     public IList<Uri> AllowedEndpoints { get; } = [];         // for bindings a workspace adds over HTTP
 }
 
@@ -59,7 +59,7 @@ public sealed class StudioStoreOptions                        // Prism:Studio:St
 |---|---|
 | A role is on and a plane it needs is neither in process nor at an address | "`Prism:Studio:Planes:Agent:Address` is required when the binding is `Http`." |
 | `Runtime` is on and the artefact reader cannot be built | Names the reader's missing setting |
-| `Context` is on and `Planes:Context:Enabled` is false | "The role `context` embeds Prism-RAG; set `Prism:Studio:Planes:Context:Enabled` to true, or remove the role." |
+| `Context` is on and `Planes:Context:Enabled` is false | "The role `context` embeds Prism-RAG; set `Prism:Studio:Planes:Context:Enabled` to true, or remove the role." (In 1.0 the role is accepted but embeds nothing: Prism-RAG runs as its own service, reached over HTTP, as section 7's context overlay shows.) |
 | `Single` tenancy outside loopback without the confirmation | Names the confirmation key and says what it exposes |
 | `Design` is on and no secret provider can write, and none is filled | A warning, not an error: the secret screen will list names only |
 | The deployment policy is not well formed | The rule and the value |

@@ -538,25 +538,35 @@ The DTOs (`ModelSettings`, `AgentTenantSettings`, `ApprovalPolicyDto` and the ot
 ```csharp
 namespace Prism.Studio.Extensions;
 
-public interface IToolSource                                              // runtime pack
+public interface IToolSource                                              // runtime pack; a design part registers the sources too (T12.3)
 {
     string Kind { get; }
-    JsonNode SettingsSchema { get; }
+    JsonElement SettingsSchema { get; }
     ValueTask<AIFunction> CreateAsync(ToolPlan tool, ToolActivation activation, CancellationToken ct);
     ValueTask<ToolTestResult> TestAsync(ToolPlan tool, ToolActivation activation, CancellationToken ct);
+    IReadOnlyList<string> Check(ToolPlan tool) => [];                     // faults beyond the settings' schema; the catalogue refuses them (T8.2)
+    IReadOnlyList<BuiltinTool> BuiltIns => [];                            // ready-made tools the catalogue seeds for each workspace (T8.2)
 }
 public sealed record ToolActivation(WorkspaceId Workspace, IServiceProvider Services)
 {
-    public RunId? Run { get; init; }  public Func<string, CancellationToken, ValueTask<string>>? ReadCredential { get; init; }
+    public RunId? Run { get; init; }  public string? Agent { get; init; }
+    public Func<string, CancellationToken, ValueTask<string>>? ReadCredential { get; init; }
 }
 
 public interface IGuardrailFactory                                        // runtime pack
 {
     string Id { get; }
     string DisplayName { get; }
-    JsonNode SettingsSchema { get; }
+    JsonElement SettingsSchema { get; }
     IReadOnlyList<string> Stages { get; }                                 // "input", "toolCall", "output"
     object Create(JsonElement settings, GuardrailActivation activation);  // an IInputGuardrail, IToolCallGuardrail or IOutputGuardrail of Prism-Agents
+}
+public sealed record GuardrailActivation(WorkspaceId Workspace, IServiceProvider Services)
+{
+    public RunId? Run { get; init; }
+    public string? Id { get; init; }                                      // <id>@<hash prefix>, so that an audit record names the exact settings
+    public string OnFinding { get; init; } = "block";                     // block, change or escalate
+    public JsonElement? OutputSchema { get; init; }                       // the agent's declared output, for a guardrail that checks against it
 }
 
 public interface IChatChannel { /* moved from PrismRag.Abstractions.Channels, unchanged */ }
