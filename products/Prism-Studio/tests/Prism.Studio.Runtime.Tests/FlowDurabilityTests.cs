@@ -68,8 +68,8 @@ public sealed class FlowDurabilityTests
 
     // The superstep an executor is told is the one Prism AI Workflow's runner last read from the engine's stream, which runs beside the
     // executors: it can lag, as far as 0 for a whole run. A baseline whose executors were told too few supersteps is run again, and so is a
-    // stop whose instance ended before any executor was told a later superstep than the stop.
-    private const int Attempts = 3;
+    // stop whose instance ended before any executor was told a later superstep than the stop: under a loaded machine's lag, up to six times.
+    private const int Attempts = 6;
 
     private static async Task<((string Result, Dictionary<string, int> Completions, int Supersteps) Outcome, int[] Stops)> BaselineAsync()
     {

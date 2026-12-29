@@ -124,7 +124,8 @@ public sealed class VersionService(StudioDataSource source, IWorkspaceContext co
 
         var names = await solutions.NamesAsync([.. releases.Select(r => r.By)], ct);
         var page = releases.Take(limit).Select(r => new SolutionReleaseView(r.Id, r.Number, r.At, SolutionService.Person(r.By, names),
-            publications.TryGetValue(r.Id, out var list) ? list : []) { Notes = r.Notes }).ToList();
+            publications.TryGetValue(r.Id, out var list) ? list : [])
+        { Notes = r.Notes }).ToList();
         return new Page<SolutionReleaseView>(page, releases.Count > limit ? page[^1].Number.ToString(CultureInfo.InvariantCulture) : null);
     }
 

@@ -393,7 +393,8 @@ public sealed class AppRoutesTests(PostgreSqlFixture postgres)
         var (unknown, why) = await live.Ada.SendAsync(HttpMethod.Post, $"{LiveApp.Acme}/apps", new { name = "Nothing", kind = "api", design = "nobody" });
         unknown.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         why.GetProperty("errors")[0].GetProperty("field").GetString().Should().Be("design");
-        (await live.Ada.SendAsync(HttpMethod.Post, $"{LiveApp.Acme}/apps", new { name = "Search", kind = "search", design = "helper" })).Response.StatusCode.Should().Be(HttpStatusCode.BadRequest, "a search app serves a context layer");
+        var (search, noLayer) = await live.Ada.SendAsync(HttpMethod.Post, $"{LiveApp.Acme}/apps", new { name = "Search", kind = "search", design = "helper" });
+        (search.StatusCode, noLayer.GetProperty("code").GetString()).Should().Be((HttpStatusCode.Conflict, "studio.context.not_installed"), "a deployment without a context layer offers no search app (T10.6)");
         (await live.Ada.SendAsync(HttpMethod.Post, $"{LiveApp.Acme}/apps", new { name = "Desk", kind = "api", design = "helper" })).Response.StatusCode.Should().Be(HttpStatusCode.BadRequest, "the slug is taken");
     }
 

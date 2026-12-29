@@ -188,10 +188,10 @@ public sealed class ScimServiceTests(PostgresFixture server) : IAsyncLifetime
         (await UserDeletedEventsAsync()).Should().BeEmpty("the last platform administrator is not deleted, so nothing is announced");
 
         (await UsersAsync(users => users.DeleteAsync(user, Cancellation))).Status.Should().Be(204);
-        var published = (await UserDeletedEventsAsync()).Should().ContainSingle().Subject;
-        published.Workspace.Should().BeNull("an account belongs to no workspace");
+        var (workspace, payload) = (await UserDeletedEventsAsync()).Should().ContainSingle().Subject;
+        workspace.Should().BeNull("an account belongs to no workspace");
         var id = UserId.Parse(user).Value;
-        JsonNode.Parse(published.Payload)!["userId"]!.GetValue<string>().Should().Be(id.ToString("D"), "the person as the workspaces' memberships name them");
+        JsonNode.Parse(payload)!["userId"]!.GetValue<string>().Should().Be(id.ToString("D"), "the person as the workspaces' memberships name them");
         (await _harness.CountAsync($"SELECT count(*) FROM users WHERE id = '{id}' AND status = 'Deleted'")).Should().Be(1);
     }
 

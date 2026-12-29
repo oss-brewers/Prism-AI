@@ -74,6 +74,8 @@ public sealed partial class WorkspaceSaga(
     /// <summary>One pass for one workspace.</summary>
     public async Task<SagaOutcome> AdvanceAsync(WorkspaceId workspace, CancellationToken ct)
     {
+        // Everything of the pass is the workspace's: its spans, its plane calls and its audit records carry the tenant (L11, section 5).
+        using var scope = StudioTelemetry.Begin(workspace.Value);
         var (state, operations) = await ReadAsync(workspace, ct);
         var retry = new List<DateTimeOffset>();
         foreach (var operation in operations)

@@ -181,14 +181,20 @@ public sealed partial class SearchService(IAppStore apps, ISearchLayers layers, 
     public async Task<Result<SearchOpened>> OpenAsync(Caller caller, string app, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(caller);
+        var workspace = caller.Principal.Workspace;
+        var found = Guid.TryParse(app, out var id) ? await apps.GetAsync(workspace, id, ct) : await apps.FindBySlugAsync(workspace, app ?? string.Empty, ct);
+        if (found is not null && found.Kind != AppKind.Search)
+        {
+            // An app of another kind is not found here, with a context layer or without one.
+            return StudioErrors.Create(StudioErrors.NotFound, "There is no such search app.");
+        }
+
         if (!plane.IsAvailable)
         {
             return StudioErrors.Create(StudioErrors.ContextNotInstalled, "This deployment has no context layer: a search app needs Prism-RAG.");
         }
 
-        var workspace = caller.Principal.Workspace;
-        var found = Guid.TryParse(app, out var id) ? await apps.GetAsync(workspace, id, ct) : await apps.FindBySlugAsync(workspace, app ?? string.Empty, ct);
-        if (found is null || found.Kind != AppKind.Search)
+        if (found is null)
         {
             return StudioErrors.Create(StudioErrors.NotFound, "There is no such search app.");
         }
