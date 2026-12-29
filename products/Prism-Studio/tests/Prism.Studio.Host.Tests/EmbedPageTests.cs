@@ -61,16 +61,16 @@ public sealed class EmbedPageTests(PostgreSqlFixture postgres) : IAsyncDisposabl
         foreach (var path in new[] { $"/embed.html?token={made.Value}", $"/embed?token={made.Value}" })
         {
             var page = await client.GetAsync(new Uri(path, UriKind.Relative), Ct);
-            page.Headers.GetValues("Content-Security-Policy").Single().Should()
+            SpaFallbackTests.PolicyOf(page).Should()
                 .Be(StudioWebClient.EmbedPolicy.Replace("frame-ancestors 'none'", "frame-ancestors https://shop.example https://www.shop.example:8443", StringComparison.Ordinal));
         }
 
-        (await client.GetAsync(new Uri("/embed.html?token=pet_aaaaaaaaaaaa_" + new string('b', 43), UriKind.Relative), Ct)).Headers.GetValues("Content-Security-Policy").Single()
+        SpaFallbackTests.PolicyOf(await client.GetAsync(new Uri("/embed.html?token=pet_aaaaaaaaaaaa_" + new string('b', 43), UriKind.Relative), Ct))
             .Should().Be(StudioWebClient.EmbedPolicy, "an unknown token lets no site frame the page");
         await store.RevokeAsync(new WorkspaceId("acme"), made.Credential.Id, embed: true, Ct);
-        (await client.GetAsync(new Uri($"/embed.html?token={made.Value}", UriKind.Relative), Ct)).Headers.GetValues("Content-Security-Policy").Single()
+        SpaFallbackTests.PolicyOf(await client.GetAsync(new Uri($"/embed.html?token={made.Value}", UriKind.Relative), Ct))
             .Should().Be(StudioWebClient.EmbedPolicy, "a revoked token lets no site frame the page");
-        (await client.GetAsync(new Uri("/", UriKind.Relative), Ct)).Headers.GetValues("Content-Security-Policy").Single().Should().Be(StudioWebClient.ApplicationPolicy);
+        SpaFallbackTests.PolicyOf(await client.GetAsync(new Uri("/", UriKind.Relative), Ct)).Should().Be(StudioWebClient.ApplicationPolicy);
     }
 
     [Fact]

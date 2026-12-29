@@ -16,7 +16,11 @@ public static class StudioWebClient
     /// <summary>The prefixes the client's fallback never answers.</summary>
     public static readonly IReadOnlyList<string> Reserved = ["/api", "/health", "/.well-known", "/openapi"];
 
-    /// <summary>The policy of the application's page: script and style from Studio's origin only, no inline script, never in a frame.</summary>
+    /// <summary>The placeholder of the page's meta element <c>csp-nonce</c>, which each page served carries in place of a fresh nonce.</summary>
+    public const string NoncePlaceholder = "__CSP_NONCE__";
+
+    /// <summary>The policy of the application's page: script and style from Studio's origin only, no inline script, never in a frame. A page
+    /// served also allows the style elements that carry its own nonce (<see cref="WithNonce"/>): the style engine inserts them at run time.</summary>
     public const string ApplicationPolicy =
         "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; " +
         "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
@@ -28,6 +32,17 @@ public static class StudioWebClient
         "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
     private const string ImmutableCache = "public, max-age=31536000, immutable";
+
+    /// <summary>A policy that also allows the style elements carrying <paramref name="nonce"/>.</summary>
+    public static string WithNonce(string policy, string nonce)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+        ArgumentException.ThrowIfNullOrEmpty(nonce);
+        return policy.Replace("style-src 'self'", $"style-src 'self' 'nonce-{nonce}'", StringComparison.Ordinal);
+    }
+
+    /// <summary>A nonce for one page: 16 random bytes, in base64.</summary>
+    public static string NewNonce() => Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
 
     /// <summary>The policy of the embedded chat's page for an embed token's origins: framed by pages of those origins only.</summary>
     public static string EmbedPolicyFor(IEnumerable<string> origins) =>
@@ -100,6 +115,12 @@ public static class StudioWebClient
             var hashed = path.StartsWith("/assets/", StringComparison.Ordinal);
             var policy = !type.StartsWith("text/html", StringComparison.Ordinal) ? null
                 : path.Equals("/embed.html", StringComparison.OrdinalIgnoreCase) ? await EmbedPolicyAsync(context) : ApplicationPolicy;
+            if (policy is not null)
+            {
+                await SendPageAsync(context, file, policy);
+                return;
+            }
+
             await SendAsync(context, file, type, hashed ? ImmutableCache : "no-cache", policy);
             return;
         }
@@ -111,7 +132,31 @@ public static class StudioWebClient
             return;
         }
 
-        await SendAsync(context, page, "text/html; charset=utf-8", "no-cache", embed ? await EmbedPolicyAsync(context) : ApplicationPolicy);
+        await SendPageAsync(context, page, embed ? await EmbedPolicyAsync(context) : ApplicationPolicy);
+    }
+
+    // A page: its meta element csp-nonce given a fresh nonce, which its policy allows for style elements, never cached.
+    private static async Task SendPageAsync(HttpContext context, IFileInfo file, string policy)
+    {
+        var nonce = NewNonce();
+        string text;
+        await using (var stream = file.CreateReadStream())
+        using (var reader = new StreamReader(stream))
+        {
+            text = (await reader.ReadToEndAsync(context.RequestAborted)).Replace(NoncePlaceholder, nonce, StringComparison.Ordinal);
+        }
+
+        var body = System.Text.Encoding.UTF8.GetBytes(text);
+        var headers = context.Response.Headers;
+        context.Response.ContentType = "text/html; charset=utf-8";
+        context.Response.ContentLength = body.Length;
+        headers[HeaderNames.CacheControl] = "no-store";
+        headers[HeaderNames.XContentTypeOptions] = "nosniff";
+        headers[HeaderNames.ContentSecurityPolicy] = WithNonce(policy, nonce);
+        if (!HttpMethods.IsHead(context.Request.Method))
+        {
+            await context.Response.Body.WriteAsync(body, context.RequestAborted);
+        }
     }
 
     private static async Task SendAsync(HttpContext context, IFileInfo file, string contentType, string cache, string? policy)

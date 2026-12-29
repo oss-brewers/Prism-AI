@@ -51,8 +51,8 @@ public sealed class SpaFallbackTests : IAsyncDisposable
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Content.Headers.ContentType!.MediaType.Should().Be("text/html");
         (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Should().Contain("<title>Prism AI Studio</title>");
-        response.Headers.GetValues("Content-Security-Policy").Single().Should().Be(StudioWebClient.ApplicationPolicy);
-        response.Headers.CacheControl!.NoCache.Should().BeTrue();
+        PolicyOf(response).Should().Be(StudioWebClient.ApplicationPolicy);
+        response.Headers.CacheControl!.NoStore.Should().BeTrue("a page carries a nonce of its own");
     }
 
     [Fact]
@@ -64,8 +64,37 @@ public sealed class SpaFallbackTests : IAsyncDisposable
 
         var page = await Get(client, "/index.html");
 
-        page.Headers.GetValues("Content-Security-Policy").Single().Should().Be(StudioWebClient.ApplicationPolicy);
+        PolicyOf(page).Should().Be(StudioWebClient.ApplicationPolicy);
     }
+
+    [Fact]
+    public async Task Each_page_gets_a_fresh_nonce_written_into_its_meta_element_which_its_policy_allows_for_style_elements_and_an_asset_gets_none()
+    {
+        var client = await StartAsync();
+        // A page is read at each request: the build's placeholder, as Vite leaves it in index.html.
+        await File.WriteAllTextAsync(Path.Combine(root.FullName, "index.html"),
+            $"<!doctype html><meta name=\"csp-nonce\" content=\"{StudioWebClient.NoncePlaceholder}\" /><title>Prism AI Studio</title>", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(root.FullName, "assets", "app-3f9a1c.js"), $"// {StudioWebClient.NoncePlaceholder}", TestContext.Current.CancellationToken);
+
+        var first = await Get(client, "/");
+        var second = await Get(client, "/solutions");
+        var asset = await Get(client, "/assets/app-3f9a1c.js");
+
+        string NonceOf(HttpResponseMessage response) =>
+            System.Text.RegularExpressions.Regex.Match(response.Headers.GetValues("Content-Security-Policy").Single(), "style-src 'self' 'nonce-([^']+)'").Groups[1].Value;
+        var nonce = NonceOf(first);
+        nonce.Should().NotBeNullOrEmpty();
+        Convert.FromBase64String(nonce).Should().HaveCount(16);
+        (await first.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Should().Contain($"content=\"{nonce}\"").And.NotContain(StudioWebClient.NoncePlaceholder);
+        NonceOf(second).Should().NotBe(nonce, "each page has its own");
+        asset.Headers.Contains("Content-Security-Policy").Should().BeFalse();
+        (await asset.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Should().Contain(StudioWebClient.NoncePlaceholder, "an asset is served as it is");
+        StudioWebClient.WithNonce(StudioWebClient.EmbedPolicy, "abc").Should().Contain("style-src 'self' 'nonce-abc';");
+    }
+
+    /// <summary>A page's policy without its nonce, which is fresh for each page.</summary>
+    internal static string PolicyOf(HttpResponseMessage response) =>
+        System.Text.RegularExpressions.Regex.Replace(response.Headers.GetValues("Content-Security-Policy").Single(), " 'nonce-[^']+'", string.Empty);
 
     [Theory]
     [InlineData("/api/v1/workspaces/acme/nothing")]
@@ -118,7 +147,7 @@ public sealed class SpaFallbackTests : IAsyncDisposable
         var response = await Get(client, path);
 
         (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Should().Contain("Embedded chat");
-        response.Headers.GetValues("Content-Security-Policy").Single().Should().Be(StudioWebClient.EmbedPolicy);
+        PolicyOf(response).Should().Be(StudioWebClient.EmbedPolicy);
     }
 
     [Fact]

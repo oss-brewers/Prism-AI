@@ -1,9 +1,10 @@
 // The embedded chat's entry (L10, sections 2 and 12; design 12, section 6.6): a bundle of its own that talks only to the public app routes
 // with its token, without the workspace's session, and imports nothing from app/ or other features: only features/chat/Conversation, the
 // design system and the client. The site's colours come with the app; nothing of the workspace beyond the app is shown.
-import { FluentProvider, Spinner, Text, webLightTheme, type Theme } from '@fluentui/react-components';
+import { FluentProvider, RendererProvider, Spinner, Text, webLightTheme, type Theme } from '@fluentui/react-components';
 import { StrictMode, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { studioRenderer } from '@/ui/styleRenderer';
 import { useTranslation } from 'react-i18next';
 import { api, buildRequest, upload } from '@/api/client';
 import type { Attachment } from '@/api/pending';
@@ -87,7 +88,9 @@ async function start(): Promise<void> {
   if (root === null) throw new Error('embed.html has no #root.');
   createRoot(root).render(
     <StrictMode>
-      <EmbedRoot />
+      <RendererProvider renderer={studioRenderer()} targetDocument={document}>
+        <EmbedRoot />
+      </RendererProvider>
     </StrictMode>,
   );
 }

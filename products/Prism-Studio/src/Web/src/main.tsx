@@ -4,6 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from '@/app/App';
 import { initText } from '@/i18n/i18n';
+import { RendererProvider, studioRenderer } from '@/ui/styleRenderer';
 
 async function start(): Promise<void> {
   initText();
@@ -17,7 +18,9 @@ async function start(): Promise<void> {
   if (root === null) throw new Error('index.html has no #root.');
   createRoot(root).render(
     <StrictMode>
-      <App />
+      <RendererProvider renderer={studioRenderer()} targetDocument={document}>
+        <App />
+      </RendererProvider>
     </StrictMode>,
   );
 }
