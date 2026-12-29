@@ -63,6 +63,7 @@
     <Project Path="tests/Prism.Studio.Apps.Tests/Prism.Studio.Apps.Tests.csproj" />
     <Project Path="tests/Prism.Studio.ArchitectureTests/Prism.Studio.ArchitectureTests.csproj" />
     <Project Path="tests/Prism.Studio.Contract.Tests/Prism.Studio.Contract.Tests.csproj" />
+    <Project Path="tests/Prism.Studio.Docs.Tests/Prism.Studio.Docs.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Canvas.Tests/Prism.Studio.Canvas.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Client.Tests/Prism.Studio.Client.Tests.csproj" />
     <Project Path="tests/Prism.Studio.E2E.Tests/Prism.Studio.E2E.Tests.csproj" />

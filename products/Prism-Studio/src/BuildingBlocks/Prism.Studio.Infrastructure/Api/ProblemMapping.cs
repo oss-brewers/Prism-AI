@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Prism.Studio.Infrastructure.Localization;
 
 namespace Prism.Studio.Infrastructure.Api;
 
@@ -24,7 +25,8 @@ public static class ProblemMapping
         {
             Type = TypeBase + code,
             Status = StudioErrors.StatusOf(error.Kind),
-            Title = TitleOf(error.Kind),
+            // The code's own title in the caller's language (ProblemTexts, T12.6); a component's code passed through has its kind's.
+            Title = ProblemTexts.Title(code) ?? TitleOf(error.Kind),
             Detail = unexpected ? "The request could not be completed. Quote the trace identifier when you report this." : error.Message,
         };
         problem.Extensions["code"] = code;
@@ -54,7 +56,7 @@ public static class ProblemMapping
     /// <summary>The HTTP result of a result: <c>200</c> with the value, or the problem of the error.</summary>
     public static IResult ToHttpResult<T>(this Result<T> result) => result.IsSuccess ? Results.Ok(result.Value) : result.Error!.ToProblem();
 
-    /// <summary>The title of an error's kind: for a person, in English until localisation arrives.</summary>
+    /// <summary>The title of an error's kind, for a code that has no words of its own in <see cref="ProblemTexts"/>: for a person, in English.</summary>
     public static string TitleOf(ErrorKind kind) => kind switch
     {
         ErrorKind.Validation => "The request is not valid.",

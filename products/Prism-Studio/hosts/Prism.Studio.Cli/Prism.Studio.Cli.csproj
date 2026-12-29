@@ -17,6 +17,8 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Prism.Studio.E2E.Tests" />
+    <!-- DocsBuildTests parse every command line of the documents with the command tree (T12.6). -->
+    <InternalsVisibleTo Include="Prism.Studio.Docs.Tests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Clients\Prism.Studio.Client\Prism.Studio.Client.csproj" />

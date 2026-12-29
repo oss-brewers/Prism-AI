@@ -13,6 +13,7 @@
     ./build.ps1 images [-Registry ghcr.io/oss-brewers -Tag 1.0.0]     the images prism-studio and prism-studio-migrator
     ./build.ps1 test-deployment              the profiles' Compose files and manifests against the images (after ./build.ps1 images)
     ./build.ps1 test-load                    the performance requirements against the Standard profile (after ./build.ps1 images)
+    ./build.ps1 docs [-Fix]                  the documents against the product; -Fix writes their generated parts
 #>
 [CmdletBinding()]
 param(
@@ -52,6 +53,7 @@ $targets = [ordered]@{
     'test-load'            = @{ Does = 'The performance requirements: the tier Load against the Standard profile (after ./build.ps1 images) and the timed canvas in the browser'; From = 'T12.5'; Ready = $true }
     'arch'                 = @{ Does = 'The architecture tests'; From = 'T0.3'; Ready = $true }
     'openapi-check'        = @{ Does = 'The generated OpenAPI description against the committed one'; From = 'T3.5'; Ready = $true }
+    'docs'                 = @{ Does = 'The documents under docs/ against the product (DocsBuildTests, ErrorMessageReviewTests); with -Fix, write their generated parts'; From = 'T12.6'; Ready = $true }
     'coverage'             = @{ Does = 'Merge the coverage of the last test run'; From = 'T0.2'; Ready = $true }
     'coverage-gate'        = @{ Does = 'Apply build/coverage-thresholds.json to the merged coverage'; From = 'T0.2'; Ready = $true }
     'mutation'             = @{ Does = 'Mutation testing of Canvas and Runtime'; From = 'T0.2'; Ready = $false }
@@ -302,6 +304,14 @@ switch ($Target) {
         Invoke-Tests @('--filter-class', '*ApiDescriptionTests') 'openapi'
         # The .NET client is generated from the committed description by Kiota (T12.1): regenerated here and compared, or with -Fix written.
         Invoke-Step 'client' { Assert-GeneratedClient -Fix:$Fix }
+    }
+    'docs' {
+        # The reference under docs/ is written from the product (T12.6): DocsBuildTests fail while a committed copy is stale, and with -Fix write it.
+        # The same tests run in test-unit, so a stale document fails the pipeline too.
+        $Project = 'Prism.Studio.Docs.Tests'
+        if ($Fix) { $env:PRISM_STUDIO_UPDATE_DOCS = '1' }
+        try { Invoke-Tests @() 'docs' }
+        finally { Remove-Item Env:PRISM_STUDIO_UPDATE_DOCS -ErrorAction SilentlyContinue }
     }
     'coverage' { Invoke-Step 'coverage' { Merge-Coverage -Root $PSScriptRoot } }
     'coverage-gate' { Invoke-Step 'coverage-gate' { Assert-CoverageGate -Root $PSScriptRoot } }
