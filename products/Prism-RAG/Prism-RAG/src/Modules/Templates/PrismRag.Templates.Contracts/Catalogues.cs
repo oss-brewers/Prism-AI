@@ -102,6 +102,20 @@ public interface ITemplateDatasets
     /// <param name="cancellationToken">Cancels the change.</param>
     Task<SharedKernel.Result> RecordProfileAsync(DatasetId dataset, string profile, string? retrievalTemplate, CancellationToken cancellationToken) =>
         Task.FromResult<SharedKernel.Result>(SharedKernel.Error.NotImplemented("dataset.pinning_unavailable", "This host cannot record a dataset's profile."));
+    /// <summary>The datasets of the tenant with a pin among those given (<c>name@sha256:…</c>), with all their pins in order (an ontology's roll-out).</summary>
+    /// <param name="pins">The pinned references looked for.</param>
+    /// <param name="cancellationToken">Cancels the lookup.</param>
+    Task<IReadOnlyList<DatasetPins>> PinnedWithAsync(IReadOnlyCollection<string> pins, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<DatasetPins>>([]);
+
+    /// <summary>
+    /// Has the dataset ingest again the documents whose configuration changed, as <c>POST /datasets/{id}/documents:reapply</c>
+    /// does, after an ontology's roll-out pinned it again; the work is done by ingestion, after this returns.
+    /// </summary>
+    /// <param name="dataset">The dataset.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    Task<SharedKernel.Result> RequestReapplyAsync(DatasetId dataset, CancellationToken cancellationToken) =>
+        Task.FromResult<SharedKernel.Result>(SharedKernel.Error.NotImplemented("dataset.pinning_unavailable", "This host cannot ingest a dataset's documents again."));
 }
 
 /// <summary>What the host supplies that some templates need (L04, section 5, TPL-405 and TPL-633).</summary>

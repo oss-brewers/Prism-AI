@@ -27,7 +27,7 @@ public sealed class KubernetesClusterFixture : IAsyncLifetime
 
     public string Cluster { get; } = $"prismrag-e2e-{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(3))}";
 
-    public string Version { get; } = Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "0.1.0";
+    public string Version { get; } = Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "1.0.0";
 
     /// <summary>The port of this machine the API's node port is published on.</summary>
     public int Port { get; } = FreePort();

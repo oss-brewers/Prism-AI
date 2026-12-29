@@ -37,7 +37,7 @@ public partial class ComposeFixture : IAsyncLifetime
     public string Project { get; } = $"prismrag-e2e-{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(4))}";
 
     /// <summary>The image tag of the Prism-RAG images the profile starts with.</summary>
-    public virtual string Version { get; } = Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "0.1.0";
+    public virtual string Version { get; } = Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "1.0.0";
 
     public int Port { get; } = FreePort();
 

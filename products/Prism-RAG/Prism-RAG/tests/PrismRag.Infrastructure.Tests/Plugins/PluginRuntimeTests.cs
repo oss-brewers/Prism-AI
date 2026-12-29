@@ -480,7 +480,7 @@ public sealed class PluginSdkTests
         manifest.DisplayName.Should().Be("Fixture fusion (compiled in)");
         manifest.Implements.Should().Equal(PortId.FusionStrategy);
         manifest.ContractVersion.Should().Be(ContractVersion.Current);
-        manifest.Version.Should().Be(new Version(0, 1, 0), "the version of the plugin's assembly");
+        manifest.Version.Should().Be(new Version(typeof(CompiledInFusionPlugin).Assembly.GetName().Version!.ToString(3)), "the version of the plugin's assembly");
         manifest.License.Should().Be("Apache-2.0");
         manifest.Stability.Should().Be(PluginStability.Stable);
         manifest.RequiresPlugins.Should().BeEmpty();

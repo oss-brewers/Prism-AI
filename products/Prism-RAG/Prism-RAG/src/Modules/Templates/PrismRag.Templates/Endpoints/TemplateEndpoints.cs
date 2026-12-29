@@ -48,6 +48,9 @@ internal sealed class TemplateEndpointModule : IEndpointModule
             .RequirePermission(Permission.Edit, WriteScope).Audited("template.draft");
         templates.MapPost("/{kind}/{name}:publish", PublishAsync).WithName("PublishTemplate").WithSummary("Publishes the draft as a new version, or returns the latest one when nothing changed.")
             .Produces<PublishResponse>().RequirePermission(Permission.Edit, WriteScope).Audited("template.publish");
+        templates.MapPost("/ontology/{name}:roll-out", RollOutAsync).WithName("RollOutOntology")
+            .WithSummary("Carries a published version of an ontology forward: publishes again the templates that pin an older one, pins the datasets that use them again and, unless told not to, has them ingest the changed documents again; a dry run writes nothing.")
+            .Produces<OntologyRolloutResponse>().RequirePermission(Permission.Edit, WriteScope).Audited("template.ontology_rollout");
         templates.MapPost("/{kind}/{name}:retire", RetireAsync).WithName("RetireTemplateVersion").WithSummary("Retires a version: what pins it keeps it; nothing new may.")
             .Produces<TemplateResponse>().RequirePermission(Permission.Edit, WriteScope).Audited("template.retire");
         templates.MapPost("/{kind}/{name}:restore", RestoreAsync).WithName("RestoreTemplateVersion").WithSummary("Restores a retired version.")
@@ -197,6 +200,9 @@ internal sealed class TemplateEndpointModule : IEndpointModule
         TemplateKinds.TryParse(kind, out var parsed)
             ? (await templates.PublishAsync(parsed, name, request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult()
             : TemplateService.NotFound.ToProblem();
+
+    private static async Task<IResult> RollOutAsync(string name, OntologyRolloutRequest request, OntologyRollout rollout, HttpContext context) =>
+        (await rollout.RollOutAsync(name, request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
 
     private static async Task<IResult> RetireAsync(string kind, string name, VersionStateRequest request, TemplateService templates, HttpContext context) =>
         TemplateKinds.TryParse(kind, out var parsed)

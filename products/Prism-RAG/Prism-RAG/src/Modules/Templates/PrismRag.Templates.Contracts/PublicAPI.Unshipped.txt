@@ -1446,3 +1446,93 @@ static PrismRag.Templates.Contracts.VersionStateRequest.operator !=(PrismRag.Tem
 static PrismRag.Templates.Contracts.VersionStateRequest.operator ==(PrismRag.Templates.Contracts.VersionStateRequest? left, PrismRag.Templates.Contracts.VersionStateRequest? right) -> bool
 ~override PrismRag.Templates.Contracts.TemplateReference.Equals(object obj) -> bool
 ~override PrismRag.Templates.Contracts.TemplateVersionId.Equals(object obj) -> bool
+PrismRag.Templates.Contracts.DatasetPins
+PrismRag.Templates.Contracts.DatasetPins.<Clone>$() -> PrismRag.Templates.Contracts.DatasetPins!
+PrismRag.Templates.Contracts.DatasetPins.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Templates.Contracts.DatasetPins.DatasetId.init -> void
+PrismRag.Templates.Contracts.DatasetPins.DatasetPins(PrismRag.SharedKernel.Ids.DatasetId DatasetId, System.Collections.Generic.IReadOnlyList<string!>! Pins) -> void
+PrismRag.Templates.Contracts.DatasetPins.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out System.Collections.Generic.IReadOnlyList<string!>! Pins) -> void
+PrismRag.Templates.Contracts.DatasetPins.Equals(PrismRag.Templates.Contracts.DatasetPins? other) -> bool
+PrismRag.Templates.Contracts.DatasetPins.Pins.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.DatasetPins.Pins.init -> void
+PrismRag.Templates.Contracts.ITemplateDatasets.PinnedWithAsync(System.Collections.Generic.IReadOnlyCollection<string!>! pins, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.DatasetPins!>!>!
+PrismRag.Templates.Contracts.ITemplateDatasets.RequestReapplyAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result>!
+PrismRag.Templates.Contracts.OntologyRolloutRequest
+PrismRag.Templates.Contracts.OntologyRolloutRequest.<Clone>$() -> PrismRag.Templates.Contracts.OntologyRolloutRequest!
+PrismRag.Templates.Contracts.OntologyRolloutRequest.Deconstruct(out int? Version, out bool DryRun, out bool Reapply) -> void
+PrismRag.Templates.Contracts.OntologyRolloutRequest.DryRun.get -> bool
+PrismRag.Templates.Contracts.OntologyRolloutRequest.DryRun.init -> void
+PrismRag.Templates.Contracts.OntologyRolloutRequest.Equals(PrismRag.Templates.Contracts.OntologyRolloutRequest? other) -> bool
+PrismRag.Templates.Contracts.OntologyRolloutRequest.OntologyRolloutRequest(int? Version = null, bool DryRun = false, bool Reapply = true) -> void
+PrismRag.Templates.Contracts.OntologyRolloutRequest.Reapply.get -> bool
+PrismRag.Templates.Contracts.OntologyRolloutRequest.Reapply.init -> void
+PrismRag.Templates.Contracts.OntologyRolloutRequest.Version.get -> int?
+PrismRag.Templates.Contracts.OntologyRolloutRequest.Version.init -> void
+PrismRag.Templates.Contracts.OntologyRolloutResponse
+PrismRag.Templates.Contracts.OntologyRolloutResponse.<Clone>$() -> PrismRag.Templates.Contracts.OntologyRolloutResponse!
+PrismRag.Templates.Contracts.OntologyRolloutResponse.Datasets.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.RolledOutDataset!>!
+PrismRag.Templates.Contracts.OntologyRolloutResponse.Datasets.init -> void
+PrismRag.Templates.Contracts.OntologyRolloutResponse.Deconstruct(out string! Ontology, out bool DryRun, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.RolledOutTemplate!>! Templates, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.RolledOutDataset!>! Datasets) -> void
+PrismRag.Templates.Contracts.OntologyRolloutResponse.DryRun.get -> bool
+PrismRag.Templates.Contracts.OntologyRolloutResponse.DryRun.init -> void
+PrismRag.Templates.Contracts.OntologyRolloutResponse.Equals(PrismRag.Templates.Contracts.OntologyRolloutResponse? other) -> bool
+PrismRag.Templates.Contracts.OntologyRolloutResponse.Ontology.get -> string!
+PrismRag.Templates.Contracts.OntologyRolloutResponse.Ontology.init -> void
+PrismRag.Templates.Contracts.OntologyRolloutResponse.OntologyRolloutResponse(string! Ontology, bool DryRun, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.RolledOutTemplate!>! Templates, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.RolledOutDataset!>! Datasets) -> void
+PrismRag.Templates.Contracts.OntologyRolloutResponse.Templates.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.RolledOutTemplate!>!
+PrismRag.Templates.Contracts.OntologyRolloutResponse.Templates.init -> void
+PrismRag.Templates.Contracts.RolledOutDataset
+PrismRag.Templates.Contracts.RolledOutDataset.<Clone>$() -> PrismRag.Templates.Contracts.RolledOutDataset!
+PrismRag.Templates.Contracts.RolledOutDataset.AffectedDocuments.get -> int?
+PrismRag.Templates.Contracts.RolledOutDataset.AffectedDocuments.init -> void
+PrismRag.Templates.Contracts.RolledOutDataset.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Templates.Contracts.RolledOutDataset.DatasetId.init -> void
+PrismRag.Templates.Contracts.RolledOutDataset.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out System.Collections.Generic.IReadOnlyList<string!>! Pins, out int? AffectedDocuments, out bool ReapplyRequested, out string? Problem) -> void
+PrismRag.Templates.Contracts.RolledOutDataset.Equals(PrismRag.Templates.Contracts.RolledOutDataset? other) -> bool
+PrismRag.Templates.Contracts.RolledOutDataset.Pins.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.RolledOutDataset.Pins.init -> void
+PrismRag.Templates.Contracts.RolledOutDataset.Problem.get -> string?
+PrismRag.Templates.Contracts.RolledOutDataset.Problem.init -> void
+PrismRag.Templates.Contracts.RolledOutDataset.ReapplyRequested.get -> bool
+PrismRag.Templates.Contracts.RolledOutDataset.ReapplyRequested.init -> void
+PrismRag.Templates.Contracts.RolledOutDataset.RolledOutDataset(PrismRag.SharedKernel.Ids.DatasetId DatasetId, System.Collections.Generic.IReadOnlyList<string!>! Pins, int? AffectedDocuments, bool ReapplyRequested, string? Problem) -> void
+PrismRag.Templates.Contracts.RolledOutTemplate
+PrismRag.Templates.Contracts.RolledOutTemplate.<Clone>$() -> PrismRag.Templates.Contracts.RolledOutTemplate!
+PrismRag.Templates.Contracts.RolledOutTemplate.Deconstruct(out string! Kind, out string! Name, out int FromVersion, out int? ToVersion, out string? Problem) -> void
+PrismRag.Templates.Contracts.RolledOutTemplate.Equals(PrismRag.Templates.Contracts.RolledOutTemplate? other) -> bool
+PrismRag.Templates.Contracts.RolledOutTemplate.FromVersion.get -> int
+PrismRag.Templates.Contracts.RolledOutTemplate.FromVersion.init -> void
+PrismRag.Templates.Contracts.RolledOutTemplate.Kind.get -> string!
+PrismRag.Templates.Contracts.RolledOutTemplate.Kind.init -> void
+PrismRag.Templates.Contracts.RolledOutTemplate.Name.get -> string!
+PrismRag.Templates.Contracts.RolledOutTemplate.Name.init -> void
+PrismRag.Templates.Contracts.RolledOutTemplate.Problem.get -> string?
+PrismRag.Templates.Contracts.RolledOutTemplate.Problem.init -> void
+PrismRag.Templates.Contracts.RolledOutTemplate.RolledOutTemplate(string! Kind, string! Name, int FromVersion, int? ToVersion, string? Problem) -> void
+PrismRag.Templates.Contracts.RolledOutTemplate.ToVersion.get -> int?
+PrismRag.Templates.Contracts.RolledOutTemplate.ToVersion.init -> void
+override PrismRag.Templates.Contracts.DatasetPins.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.DatasetPins.GetHashCode() -> int
+override PrismRag.Templates.Contracts.DatasetPins.ToString() -> string!
+override PrismRag.Templates.Contracts.OntologyRolloutRequest.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.OntologyRolloutRequest.GetHashCode() -> int
+override PrismRag.Templates.Contracts.OntologyRolloutRequest.ToString() -> string!
+override PrismRag.Templates.Contracts.OntologyRolloutResponse.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.OntologyRolloutResponse.GetHashCode() -> int
+override PrismRag.Templates.Contracts.OntologyRolloutResponse.ToString() -> string!
+override PrismRag.Templates.Contracts.RolledOutDataset.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.RolledOutDataset.GetHashCode() -> int
+override PrismRag.Templates.Contracts.RolledOutDataset.ToString() -> string!
+override PrismRag.Templates.Contracts.RolledOutTemplate.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.RolledOutTemplate.GetHashCode() -> int
+override PrismRag.Templates.Contracts.RolledOutTemplate.ToString() -> string!
+static PrismRag.Templates.Contracts.DatasetPins.operator !=(PrismRag.Templates.Contracts.DatasetPins? left, PrismRag.Templates.Contracts.DatasetPins? right) -> bool
+static PrismRag.Templates.Contracts.DatasetPins.operator ==(PrismRag.Templates.Contracts.DatasetPins? left, PrismRag.Templates.Contracts.DatasetPins? right) -> bool
+static PrismRag.Templates.Contracts.OntologyRolloutRequest.operator !=(PrismRag.Templates.Contracts.OntologyRolloutRequest? left, PrismRag.Templates.Contracts.OntologyRolloutRequest? right) -> bool
+static PrismRag.Templates.Contracts.OntologyRolloutRequest.operator ==(PrismRag.Templates.Contracts.OntologyRolloutRequest? left, PrismRag.Templates.Contracts.OntologyRolloutRequest? right) -> bool
+static PrismRag.Templates.Contracts.OntologyRolloutResponse.operator !=(PrismRag.Templates.Contracts.OntologyRolloutResponse? left, PrismRag.Templates.Contracts.OntologyRolloutResponse? right) -> bool
+static PrismRag.Templates.Contracts.OntologyRolloutResponse.operator ==(PrismRag.Templates.Contracts.OntologyRolloutResponse? left, PrismRag.Templates.Contracts.OntologyRolloutResponse? right) -> bool
+static PrismRag.Templates.Contracts.RolledOutDataset.operator !=(PrismRag.Templates.Contracts.RolledOutDataset? left, PrismRag.Templates.Contracts.RolledOutDataset? right) -> bool
+static PrismRag.Templates.Contracts.RolledOutDataset.operator ==(PrismRag.Templates.Contracts.RolledOutDataset? left, PrismRag.Templates.Contracts.RolledOutDataset? right) -> bool
+static PrismRag.Templates.Contracts.RolledOutTemplate.operator !=(PrismRag.Templates.Contracts.RolledOutTemplate? left, PrismRag.Templates.Contracts.RolledOutTemplate? right) -> bool
+static PrismRag.Templates.Contracts.RolledOutTemplate.operator ==(PrismRag.Templates.Contracts.RolledOutTemplate? left, PrismRag.Templates.Contracts.RolledOutTemplate? right) -> bool

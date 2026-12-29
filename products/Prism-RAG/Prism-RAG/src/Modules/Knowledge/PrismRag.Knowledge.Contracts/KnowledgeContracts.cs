@@ -430,6 +430,18 @@ public sealed record DocumentsUploaded(TenantId TenantId, DatasetId DatasetId, I
     public static string EventType => "knowledge.documents_uploaded";
 }
 
+/// <summary>
+/// A dataset is to ingest again the documents whose configuration changed (an ontology's roll-out pinned it again), which
+/// ingestion does as <c>POST /datasets/{id}/documents:reapply</c> does.
+/// </summary>
+/// <param name="TenantId">The dataset's tenant.</param>
+/// <param name="DatasetId">The dataset.</param>
+public sealed record DatasetReapplyRequested(TenantId TenantId, DatasetId DatasetId) : IIntegrationEventPayload
+{
+    /// <inheritdoc />
+    public static string EventType => "knowledge.dataset_reapply_requested";
+}
+
 /// <summary>Documents were deleted, with their index records; an ingestion run of one is cancelled by ingestion.</summary>
 /// <param name="TenantId">The workspace.</param>
 /// <param name="DatasetId">The dataset.</param>

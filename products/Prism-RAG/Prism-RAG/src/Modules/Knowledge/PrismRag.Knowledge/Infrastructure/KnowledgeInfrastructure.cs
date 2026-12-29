@@ -413,6 +413,9 @@ internal sealed class KnowledgeEventMapper : IIntegrationEventMapper
             case DatasetChanged changed:
                 yield return OutgoingEvent.Of(new DatasetUpdated(changed.Dataset, changed.Workspace, changed.Scope, changed.SharingChanged, changed.SettingsChanged), changed.Workspace);
                 break;
+            case DatasetReapplyAsked asked:
+                yield return OutgoingEvent.Of(new DatasetReapplyRequested(asked.Workspace, asked.Dataset), asked.Workspace);
+                break;
             case DatasetRemoved removed:
                 yield return OutgoingEvent.Of(new DatasetDeleted(removed.Dataset, removed.Workspace), removed.Workspace);
                 break;

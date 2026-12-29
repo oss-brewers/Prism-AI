@@ -1714,3 +1714,18 @@ static PrismRag.Knowledge.Contracts.UploadSessionDto.operator !=(PrismRag.Knowle
 static PrismRag.Knowledge.Contracts.UploadSessionDto.operator ==(PrismRag.Knowledge.Contracts.UploadSessionDto? left, PrismRag.Knowledge.Contracts.UploadSessionDto? right) -> bool
 static PrismRag.Knowledge.Contracts.VisionSettings.operator !=(PrismRag.Knowledge.Contracts.VisionSettings? left, PrismRag.Knowledge.Contracts.VisionSettings? right) -> bool
 static PrismRag.Knowledge.Contracts.VisionSettings.operator ==(PrismRag.Knowledge.Contracts.VisionSettings? left, PrismRag.Knowledge.Contracts.VisionSettings? right) -> bool
+PrismRag.Knowledge.Contracts.DatasetReapplyRequested
+PrismRag.Knowledge.Contracts.DatasetReapplyRequested.<Clone>$() -> PrismRag.Knowledge.Contracts.DatasetReapplyRequested!
+PrismRag.Knowledge.Contracts.DatasetReapplyRequested.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Knowledge.Contracts.DatasetReapplyRequested.DatasetId.init -> void
+PrismRag.Knowledge.Contracts.DatasetReapplyRequested.DatasetReapplyRequested(PrismRag.SharedKernel.Ids.TenantId TenantId, PrismRag.SharedKernel.Ids.DatasetId DatasetId) -> void
+PrismRag.Knowledge.Contracts.DatasetReapplyRequested.Deconstruct(out PrismRag.SharedKernel.Ids.TenantId TenantId, out PrismRag.SharedKernel.Ids.DatasetId DatasetId) -> void
+PrismRag.Knowledge.Contracts.DatasetReapplyRequested.Equals(PrismRag.Knowledge.Contracts.DatasetReapplyRequested? other) -> bool
+PrismRag.Knowledge.Contracts.DatasetReapplyRequested.TenantId.get -> PrismRag.SharedKernel.Ids.TenantId
+PrismRag.Knowledge.Contracts.DatasetReapplyRequested.TenantId.init -> void
+override PrismRag.Knowledge.Contracts.DatasetReapplyRequested.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.DatasetReapplyRequested.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.DatasetReapplyRequested.ToString() -> string!
+static PrismRag.Knowledge.Contracts.DatasetReapplyRequested.EventType.get -> string!
+static PrismRag.Knowledge.Contracts.DatasetReapplyRequested.operator !=(PrismRag.Knowledge.Contracts.DatasetReapplyRequested? left, PrismRag.Knowledge.Contracts.DatasetReapplyRequested? right) -> bool
+static PrismRag.Knowledge.Contracts.DatasetReapplyRequested.operator ==(PrismRag.Knowledge.Contracts.DatasetReapplyRequested? left, PrismRag.Knowledge.Contracts.DatasetReapplyRequested? right) -> bool

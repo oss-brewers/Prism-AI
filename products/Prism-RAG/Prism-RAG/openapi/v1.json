@@ -15518,6 +15518,97 @@
         }
       }
     },
+    "/rag/v1/templates/ontology/{name}:roll-out": {
+      "post": {
+        "tags": [
+          "Templates"
+        ],
+        "summary": "Carries a published version of an ontology forward: publishes again the templates that pin an older one, pins the datasets that use them again and, unless told not to, has them ingest the changed documents again; a dry run writes nothing.",
+        "operationId": "RollOutOntology",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OntologyRolloutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyRolloutResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/rag/v1/templates/{kind}/{name}:retire": {
       "post": {
         "tags": [
@@ -26197,6 +26288,68 @@
         "additionalProperties": false,
         "description": "A relation type of an ontology, as the catalogue lists it."
       },
+      "OntologyRolloutRequest": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The ontology\u0027s version carried forward; its current version when none is given.",
+            "format": "int32"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "True to say what it would publish and pin, and write nothing.",
+            "default": false
+          },
+          "reapply": {
+            "type": "boolean",
+            "description": "True to have each dataset whose documents\u0027 configuration changes ingest them again, so that the compile backlog\nrecompiles what rests on the ontology; otherwise \u0060POST /datasets/{id}/documents:reapply\u0060 does it.",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Carries a published version of a tenant\u0027s ontology forward (design 04, section 11): the tenant templates whose latest\nversion pins an older version of it, and those that pin them in turn, are published again naming the new versions,\nand the datasets that pin one of those ingestion templates are pinned to the new version."
+      },
+      "OntologyRolloutResponse": {
+        "required": [
+          "ontology",
+          "dryRun",
+          "templates",
+          "datasets"
+        ],
+        "type": "object",
+        "properties": {
+          "ontology": {
+            "type": "string",
+            "description": "The ontology version carried forward, \u0060name@version\u0060."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "Whether nothing was written."
+          },
+          "templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RolledOutTemplate"
+            },
+            "description": "The templates published again, in the order they were."
+          },
+          "datasets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RolledOutDataset"
+            },
+            "description": "The datasets pinned again."
+          }
+        },
+        "additionalProperties": false,
+        "description": "What a roll-out did, or would do."
+      },
       "OperationResponse": {
         "required": [
           "id",
@@ -28285,6 +28438,100 @@
         },
         "additionalProperties": false,
         "description": "A turn of the conversation a question follows, for the multi-turn rewrite."
+      },
+      "RolledOutDataset": {
+        "required": [
+          "datasetId",
+          "pins",
+          "affectedDocuments",
+          "reapplyRequested",
+          "problem"
+        ],
+        "type": "object",
+        "properties": {
+          "datasetId": {
+            "type": "string",
+            "description": "The dataset."
+          },
+          "pins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Its ingestion pins after the roll-out, in order."
+          },
+          "affectedDocuments": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "How many documents\u0027 configuration the new pins change; null in a dry run or when not pinned.",
+            "format": "int32"
+          },
+          "reapplyRequested": {
+            "type": "boolean",
+            "description": "Whether its changed documents are being ingested again."
+          },
+          "problem": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why it was not pinned again (such as a dataset the caller may not edit); null when it was."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A dataset the roll-out pins again, or would."
+      },
+      "RolledOutTemplate": {
+        "required": [
+          "kind",
+          "name",
+          "fromVersion",
+          "toVersion",
+          "problem"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "Its kind."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "fromVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The version that pinned the old references.",
+            "format": "int32"
+          },
+          "toVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The new version; null in a dry run, or when it could not be published.",
+            "format": "int32"
+          },
+          "problem": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why it could not be published, with its findings; null when it was."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A template the roll-out publishes again, or would."
       },
       "SavedQueryDto": {
         "required": [

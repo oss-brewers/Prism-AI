@@ -49,6 +49,7 @@ The wire shapes of the routes that are new or changed, the events of an answer a
 | `GET /templates/{kind}/{name}/versions/{n}` | A version: `document` (resolved), `source` (as written), `identity`, `refs`, state. `?form=source` for the author's form |
 | `POST /templates:validate` | `{ "document": {…}, "stage": "publish" }` → `{ "findings": […], "identity": "…", "resolved": {…} }` |
 | `POST /templates/{kind}/{name}:retire`, `:restore`, `:set-current` | The template |
+| `POST /templates/ontology/{name}:roll-out` | `{ "version": 2, "dryRun": true, "reapply": true }` → the templates published again (`kind`, `name`, `fromVersion`, `toVersion`, `problem`) and the datasets pinned again (`datasetId`, `pins`, `affectedDocuments`, `reapplyRequested`, `problem`) |
 | `GET /templates/{kind}/{name}/usage` | What pins a version: datasets, documents, memories, other templates |
 | `POST /templates:export`, `:import` | An archive of templates and the skills they name; on import, a report of what was created, what existed by identity, and what could not be resolved |
 

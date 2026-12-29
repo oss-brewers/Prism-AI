@@ -43,7 +43,7 @@ This adds the template, short name `prismrag-plugin`, to your user's template li
 |---|---|---|---|
 | `--kind` | `-k` | `blob` | The port, one of the six kinds above |
 | `--key` | `-ke` | `custom` | The provider key; used by the infrastructure kinds (`search-index`, `blob`, `queue`) |
-| `--sdk-source` | `-ss` | empty | The folder that holds `PrismRag.slnx`. When given, the projects reference `PrismRag.Plugins.Sdk` and `PrismRag.Conformance` by project; otherwise by package (version `0.1.0`) |
+| `--sdk-source` | `-ss` | empty | The folder that holds `PrismRag.slnx`. When given, the projects reference `PrismRag.Plugins.Sdk` and `PrismRag.Conformance` by project; otherwise by package (version `1.0.0`) |
 | `--name` | `-n` | the output folder's name | The project name; the **plugin id is the name in lower case** |
 | `--output` | `-o` | | Where to create it |
 
@@ -81,7 +81,7 @@ dotnet build Acme.sln
 
 ### Why the template needs a source tree
 
-Without `--sdk-source`, the generated projects reference the packages `PrismAI.RAG.Plugins.Sdk` and `PrismAI.RAG.Conformance` at version `0.1.0`. They are published with the release (C7.6); before then, `./build.ps1 pack` produces them, with `PrismRag.Testing` and the contract packages, into `artifacts/packages`, which `dotnet nuget add source` makes a local feed. Otherwise, use `--sdk-source`.
+Without `--sdk-source`, the generated projects reference the packages `PrismAI.RAG.Plugins.Sdk` and `PrismAI.RAG.Conformance` at version `1.0.0`. They are published with the release (C7.6); before then, `./build.ps1 pack` produces them, with `PrismRag.Testing` and the contract packages, into `artifacts/packages`, which `dotnet nuget add source` makes a local feed. Otherwise, use `--sdk-source`.
 
 ## Step 3 — The entry point and manifest
 

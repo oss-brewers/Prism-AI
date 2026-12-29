@@ -1257,15 +1257,36 @@ internal sealed class OntologyRule(IFunctionCatalogue functions) : ITemplateRule
                 if (Doc.Text(attribute["normalise"]) is { } normalise && FunctionReferencesRule.Parse(normalise) is { } reference
                     && functions.Find(reference.Id, reference.Version) is { } function
                     && Doc.Text(attribute["type"]) is { } attributeType
-                    && function.Descriptor.InputSchema.Root.ValueKind == JsonValueKind.Object && function.Descriptor.InputSchema.Root.TryGetProperty("type", out var input) && input.ValueKind == JsonValueKind.String
-                    && input.GetString() != (attributeType == "date" ? "string" : attributeType) && !(input.GetString() == "number" && attributeType == "integer"))
+                    && ValueType(function.Descriptor.InputSchema.Root) is { } input
+                    && input != (attributeType == "date" ? "string" : attributeType) && !(input == "number" && attributeType == "integer"))
                 {
-                    context.Error("TPL-642", $"{typePointer}{pointer}/normalise", $"The function '{normalise}' takes a {input.GetString()}, and the attribute is a {attributeType}.");
+                    context.Error("TPL-642", $"{typePointer}{pointer}/normalise", $"The function '{normalise}' takes a {input}, and the attribute is a {attributeType}.");
                 }
             }
         }
 
         return ValueTask.CompletedTask;
+    }
+
+    // The type of the value a normalising function is given: a function takes an object whose `value` is the attribute's
+    // value (as dates.normalise@1 and text.normalise@1 do), so its `value` member's type when it has one, else its own.
+    private static string? ValueType(JsonElement schema)
+    {
+        if (schema.ValueKind != JsonValueKind.Object || !schema.TryGetProperty("type", out var type) || type.ValueKind != JsonValueKind.String)
+        {
+            return null;
+        }
+
+        if (type.GetString() != "object")
+        {
+            return type.GetString();
+        }
+
+        return schema.TryGetProperty("properties", out var properties) && properties.ValueKind == JsonValueKind.Object
+            && properties.TryGetProperty("value", out var value) && value.ValueKind == JsonValueKind.Object
+            && value.TryGetProperty("type", out var valueType) && valueType.ValueKind == JsonValueKind.String
+                ? valueType.GetString()
+                : null;
     }
 }
 

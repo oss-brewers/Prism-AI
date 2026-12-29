@@ -82,6 +82,7 @@ public static class IngestionModule
         services.AddJobHandler<Maintenance.SearchMaintenanceJob, Maintenance.SearchMaintenanceJobHandler>();
         services.AddSingleton<IIntegrationEventMapper, IngestionEventMapper>();
         services.AddIntegrationEventHandler<DocumentsUploaded, AutoParseOnUpload, IngestionDbContext>(AutoParseOnUpload.Consumer);
+        services.AddIntegrationEventHandler<DatasetReapplyRequested, ReapplyOnRequest, IngestionDbContext>(ReapplyOnRequest.Consumer);
         services.AddIntegrationEventHandler<DocumentsUploaded, ThumbnailOnUpload, IngestionDbContext>(ThumbnailOnUpload.Consumer);
         services.AddIntegrationEventHandler<DocumentsDeleted, CancelOnDelete, IngestionDbContext>(CancelOnDelete.Consumer);
         services.AddIntegrationEventHandler<DocumentsDeleted, DeletedDocumentCaches, IngestionDbContext>(DeletedDocumentCaches.Consumer);

@@ -2236,6 +2236,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rag/v1/templates/ontology/{name}:roll-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Carries a published version of an ontology forward: publishes again the templates that pin an older one, pins the datasets that use them again and, unless told not to, has them ingest the changed documents again; a dry run writes nothing. */
+        post: operations["RollOutOntology"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rag/v1/templates/{kind}/{name}:retire": {
         parameters: {
             query?: never;
@@ -5441,6 +5458,40 @@ export interface components {
             /** @description Whether it holds both ways. */
             symmetric: boolean;
         };
+        /**
+         * @description Carries a published version of a tenant's ontology forward (design 04, section 11): the tenant templates whose latest
+         *     version pins an older version of it, and those that pin them in turn, are published again naming the new versions,
+         *     and the datasets that pin one of those ingestion templates are pinned to the new version.
+         */
+        OntologyRolloutRequest: {
+            /**
+             * Format: int32
+             * @description The ontology's version carried forward; its current version when none is given.
+             */
+            version?: null | number | string;
+            /**
+             * @description True to say what it would publish and pin, and write nothing.
+             * @default false
+             */
+            dryRun: boolean;
+            /**
+             * @description True to have each dataset whose documents' configuration changes ingest them again, so that the compile backlog
+             *     recompiles what rests on the ontology; otherwise `POST /datasets/{id}/documents:reapply` does it.
+             * @default true
+             */
+            reapply: boolean;
+        };
+        /** @description What a roll-out did, or would do. */
+        OntologyRolloutResponse: {
+            /** @description The ontology version carried forward, `name@version`. */
+            ontology: string;
+            /** @description Whether nothing was written. */
+            dryRun: boolean;
+            /** @description The templates published again, in the order they were. */
+            templates: components["schemas"]["RolledOutTemplate"][];
+            /** @description The datasets pinned again. */
+            datasets: components["schemas"]["RolledOutDataset"][];
+        };
         /** @description An operation as a client follows it. */
         OperationResponse: {
             /**
@@ -6190,6 +6241,41 @@ export interface components {
             role: string;
             /** @description What was said. */
             text: string;
+        };
+        /** @description A dataset the roll-out pins again, or would. */
+        RolledOutDataset: {
+            /** @description The dataset. */
+            datasetId: string;
+            /** @description Its ingestion pins after the roll-out, in order. */
+            pins: string[];
+            /**
+             * Format: int32
+             * @description How many documents' configuration the new pins change; null in a dry run or when not pinned.
+             */
+            affectedDocuments: null | number | string;
+            /** @description Whether its changed documents are being ingested again. */
+            reapplyRequested: boolean;
+            /** @description Why it was not pinned again (such as a dataset the caller may not edit); null when it was. */
+            problem: null | string;
+        };
+        /** @description A template the roll-out publishes again, or would. */
+        RolledOutTemplate: {
+            /** @description Its kind. */
+            kind: string;
+            /** @description Its name. */
+            name: string;
+            /**
+             * Format: int32
+             * @description The version that pinned the old references.
+             */
+            fromVersion: number | string;
+            /**
+             * Format: int32
+             * @description The new version; null in a dry run, or when it could not be published.
+             */
+            toVersion: null | number | string;
+            /** @description Why it could not be published, with its findings; null when it was. */
+            problem: null | string;
         };
         /** @description A saved test query of a dataset. */
         SavedQueryDto: {
@@ -19481,6 +19567,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublishResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    RollOutOntology: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OntologyRolloutRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OntologyRolloutResponse"];
                 };
             };
             /** @description Bad Request */
