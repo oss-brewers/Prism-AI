@@ -1,6 +1,6 @@
 # Threat-model review
 
-**Level:** Advanced · **Status:** The platform's review of 2026-12-07 (WP-9.10), re-read against the context layer on 2026-12-28 (C7.5). A security review of what is new in the context layer (templates, skills and their uploads, function invocation, the answer route, token and key handling) is part of release 1.0, work package C7.6. One finding of the re-reading, F20, is open
+**Level:** Advanced · **Status:** The platform's review of 2026-12-07 (WP-9.10), re-read against the context layer on 2026-12-28 (C7.5). A security review of what is new in the context layer (templates, skills and their uploads, function invocation, the answer route, token and key handling) is part of release 1.0, work package C7.6. The one finding of the re-reading, F20, is fixed (C7.4)
 
 ## In short
 
@@ -22,10 +22,10 @@ Severity: **high** (one tenant's data or a credential reachable by another, code
 
 | # | Area | Threat | Finding (2026-12-07 unless dated) | Severity | Status then | For the context layer |
 |---|---|---|---|---|---|---|
-| F1 | API host | T10 | The rate limits applied to `/api` only; the OpenAI-compatible API and the MCP server had none | Medium | Fixed: `RateLimitingMiddleware.LimitedPrefixes` | The OpenAI-compatible API left. See F20: the prefixes were not moved to `/rag/v1` |
-| F2 | API host | T10 | The inference limits (60 a minute per credential; 20 in flight per tenant) and upload concurrency (8) were not built | Medium | Fixed: `EndpointClass.Inference`, `WorkspaceConcurrencyMiddleware` | Stands: retrieval, answers, the tools and the external retrieval route declare the inference class; concurrency is chosen by the class. The per-minute limit is subject to F20 |
+| F1 | API host | T10 | The rate limits applied to `/api` only; the OpenAI-compatible API and the MCP server had none | Medium | Fixed: `RateLimitingMiddleware.LimitedPrefixes` | The OpenAI-compatible API left. The prefixes follow the routes under `/rag` since F20 was fixed |
+| F2 | API host | T10 | The inference limits (60 a minute per credential; 20 in flight per tenant) and upload concurrency (8) were not built | Medium | Fixed: `EndpointClass.Inference`, `WorkspaceConcurrencyMiddleware` | Stands: retrieval, answers, the tools and the external retrieval route declare the inference class; concurrency is chosen by the class. The per-minute limit applies to the routes under `/rag` since F20 was fixed |
 | F3 | API host | T9, T10 | Rate-limit partitions keyed by the raw `Authorization` header; the table of windows cleared whole | Medium | Fixed: the partition is the accepted credential, else the address | Stands. The public embed routes it also covered left with the chat widget |
-| F4 | API host | T7, T8 | No security headers on the API's responses | Medium | Fixed: `SecurityHeadersMiddleware` | Stands; `Cache-Control: no-store` is subject to F20 |
+| F4 | API host | T7, T8 | No security headers on the API's responses | Medium | Fixed: `SecurityHeadersMiddleware` | Stands; `Cache-Control: no-store` reaches the routes under `/rag` since F20 was fixed |
 | F5 | Web client | T7 | The entry page's policy refused `blob:` addresses | Low | Fixed | Left with the web client (Prism AI Studio) |
 | F6 | API host | T8 | No explicit cross-origin policy | Low | Fixed: empty by default, never with credentials | Stands: `Prism:Rag:Security:Cors:AllowedOrigins` |
 | F7 | Knowledge | T6 | Containers handed to parsers without expansion limits | High | Fixed: `UploadInspector` with entry, size, ratio and nesting limits | Stands |
@@ -41,7 +41,7 @@ Severity: **high** (one tenant's data or a credential reachable by another, code
 | F17 | Outbound HTTP | T4 | The SSRF guard missed IPv4 addresses embedded in IPv6 forms | Medium | Fixed: `SsrfGuard.IsPrivate` judges the embedded address | Stands; the same guard serves Prism Gateway's endpoint checks |
 | F18 | Retrieval | T10 | A retrieval over an embedding dimension never indexed answered 500 | Low | Fixed: an empty result (`UnindexedDimensionTests`) | Stands |
 | F19 | API host, web client | — | `Cross-Origin-Resource-Policy` blocked the chat widget's script | High (a feature broken) | Fixed | Left with the chat widget |
-| F20 | API host | T10, T7 | *2026-12-28, found while writing these pages.* Four steps of the request pipeline select requests by the prefixes `/api`, `/openai` and `/mcp`: the rate limits (`RateLimitingMiddleware`), the body-size limits (`RequestLimitsMiddleware`), `Cache-Control: no-store` (`SecurityHeadersMiddleware`) and the database-availability answer (`DatabaseAvailabilityMiddleware`). The routes moved to `/rag/v1` in C6.6, and the reference host rewrites `/api/v1` to `/rag/v1` before them, so on the REST routes none of the four applies | Medium | — | **Open**: the prefixes are to follow `EndpointModuleExtensions.ApiRoot`, with a test that names a `/rag/v1` route (the security tier, `RateLimitHardeningTests`, has not run since C6) |
+| F20 | API host | T10, T7 | *2026-12-28, found while writing these pages.* Four steps of the request pipeline select requests by the prefixes `/api`, `/openai` and `/mcp`: the rate limits (`RateLimitingMiddleware`), the body-size limits (`RequestLimitsMiddleware`), `Cache-Control: no-store` (`SecurityHeadersMiddleware`) and the database-availability answer (`DatabaseAvailabilityMiddleware`). The routes moved to `/rag/v1` in C6.6, and the reference host rewrites `/api/v1` to `/rag/v1` before them, so on the REST routes none of the four applies | Medium | — | **Fixed** (C7.4, commit ab1304eb): the four steps select requests by one list, `ApiSurfaces.Prefixes` = `/rag`, `/api`, `/mcp` ([`ApiConventions.cs`](../../src/BuildingBlocks/PrismRag.Infrastructure/Api/ApiConventions.cs), [`WebSecurity.cs`](../../src/BuildingBlocks/PrismRag.Infrastructure/Api/WebSecurity.cs), [`DatabaseAvailabilityMiddleware.cs`](../../src/BuildingBlocks/PrismRag.Infrastructure/Persistence/DatabaseAvailabilityMiddleware.cs)); `ApiSurfacesTests` names `/rag/v1` routes |
 
 ## Module by module, for the context layer
 
@@ -49,7 +49,7 @@ Severity: **high** (one tenant's data or a credential reachable by another, code
 
 - **Entry points:** every route group under `/rag/v1` (and `/api/v1` as an alias on the reference host), `/mcp`, `/rag/v1/external/retrieval`, `/health/*`, `/openapi/v1.json`, `/scalar`.
 - **Threats:** T1 (a route that forgets its check), T7, T8, T9 and T10.
-- **Mitigations:** every route declares its security scheme and permission or the architecture tests fail; a host that maps a subset of route groups serves only those, behind its own policy as well (`RouteGroupTests`); problem documents never carry a stack trace; security headers and an explicit cross-origin policy; rate limits and concurrency per credential and tenant (subject to F20); forwarded headers only from known proxies.
+- **Mitigations:** every route declares its security scheme and permission or the architecture tests fail; a host that maps a subset of route groups serves only those, behind its own policy as well (`RouteGroupTests`); problem documents never carry a stack trace; security headers and an explicit cross-origin policy; rate limits and concurrency per credential and tenant, on `/rag`, `/api` and `/mcp` (F20, fixed); forwarded headers only from known proxies.
 - **Findings:** F1 to F4, F6, F20.
 - **Tests:** `SecurityHeadersTests`, `RateLimitHardeningTests`, `AuthorizationMatrixTests`, `ViewerEditorMatrixTests`, `IsolationSuiteTests`, `RouteGroupTests`, `ErrorShapeTests`.
 
@@ -138,14 +138,14 @@ Severity: **high** (one tenant's data or a credential reachable by another, code
 |---|---|---|
 | `AuthorizationMatrixTests`, `ViewerEditorMatrixTests`, `ResourceGrantTests` | Security | Every route answers every principal as the matrix predicts; grants decide as designed |
 | `IsolationSuiteTests`, `SurfaceIsolationTests`, `AclIsolationSuite`, `AccessOnEveryPathTests`, `InProcessTests` | Security | Another tenant's ids yield nothing, and a restricted document reaches nobody who may not read it, on every route, MCP tool and in-process path |
-| `SecurityHeadersTests`, `RateLimitHardeningTests` | Security | Headers and limits on every response class (to be extended for F20) |
+| `SecurityHeadersTests`, `RateLimitHardeningTests` | Security | Headers and limits on every response class |
 | `StolenDatabaseTests` | Security | No usable credential in a dump |
 | `EgressInventoryTests` | Security | Only configured destinations are contacted |
 | `ContentScannerTests`, `UploadAbuseTests`, `SsrfFixtureTests`, `RedactionTests` | Security | Quarantine and fail modes; archive and image bombs; the SSRF and redaction fixture sets |
 | `AuditTrailTests` | Security | The audit records of security-relevant actions |
 | `DynamicPluginLoaderTests`, `SqlStatementInjectionTests` | Unit | The plugin allow-list; the `sql` strategy's statement validation |
 
-The security tier did not run in phase C6, as Docker was unavailable on the build machine; the cases of removed features in it are reworked in work package C7.4, which also extends the injection corpus to extraction, grading, the answer check and community reports, and adds a secret-leak test over connectors' credentials and skill uploads.
+The security tier ran with work package C7.4 on 2026-12-28 and passes (245 tests). Its cases of removed features were reworked to the context layer: subjects and groups as the identity provider issues them, the grant roles reader, editor and owner, the audit sink in place of the platform's audit table, and, in `StolenDatabaseTests`, the secrets that stayed (API keys, a data-source credential, the webhook secret, a gateway connection's key and the key-encryption key). `ApiSurfacesTests` (unit tier) holds the request pipeline's surfaces for F20.
 
 ## Related
 

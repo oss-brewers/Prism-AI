@@ -1,6 +1,6 @@
 # Answers and citations
 
-**Level:** Beginner → Advanced · **Status:** Built (phase C5: the answer service in C5.2, the answer check in C5.3, attribution of a caller's text in C5.7); component tests that need PostgreSQL wait for Docker
+**Level:** Beginner → Advanced · **Status:** Built (phase C5: the answer service in C5.2, the answer check in C5.3, attribution of a caller's text in C5.7); component tests that need PostgreSQL ran in C7.4 and pass
 
 ## In short
 

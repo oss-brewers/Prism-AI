@@ -1,6 +1,6 @@
 # Run it locally
 
-**Level:** Beginner → Intermediate · **Status:** Works with the hosts run by `dotnet run` against PostgreSQL in a container. The application host that started everything with one command was removed with the web client in C3.6; C7.3 adds a new one for the four hosts
+**Level:** Beginner → Intermediate · **Status:** Works with the hosts run by `dotnet run` against PostgreSQL in a container. The application host that started everything with one command was removed with the web client in C3.6; the low-level design plans a new one for the four hosts, which waits on the owner (its hosting packages are not pinned)
 
 ## In short
 
@@ -49,7 +49,7 @@ dotnet run --project src/Hosts/PrismRag.Migrator -- --bootstrap dev
 # Bootstrap key: prk_...
 ```
 
-The migrator applies the schema and exits; with `--bootstrap <tenant>` it also makes that tenant's first API key and prints it once. Keep it: it administers the tenant `dev`.
+The migrator applies the schema and exits; with `--bootstrap <tenant>` it also makes that tenant's first API key and prints it once. Keep it: it carries every scope, so it both administers the tenant `dev` and works in it, making datasets and asking for answers.
 
 ## 4. Name a model endpoint
 

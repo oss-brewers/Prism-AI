@@ -1,12 +1,12 @@
 # What works today
 
-**Level:** Beginner · **Status:** On 2026-12-28: phases C0 to C6 of the context layer are done (52 of 58 work packages); phase C7, baseline and release, is in progress. Nothing is released
+**Level:** Beginner · **Status:** On 2026-12-28: phases C0 to C6 of the context layer and C7.1 to C7.5 are done (57 of 58 work packages); C7.6, release 1.0, waits on the owner. Nothing is released
 
 ## In short
 
 Prism-RAG was first built as a full platform: a web client, a canvas, chat assistants, agents, channels, accounts, a model gateway, a run host and a sandbox. The owner decided on 2026-12-24 that it is the **context layer** of the Prism AI suite only, and on 2026-12-26 asked for that change to be built. The platform as built was tagged `prism-rag-platform-fixed-point` and is not released.
 
-The change is planned as 58 work packages in eight phases, C0 to C7. Phases C0 to C6 are done: what left the product has left, every model comes from Prism Gateway, templates, skills, functions, ontologies and profiles configure ingestion and retrieval, the five strategies and the answer operation are in place, and callers are tenants and subjects from tokens and keys. Phase C7 brings the single schema baseline, the index schema on every search provider, the deployment assets, the requirement suites, these documents and release 1.0.
+The change is planned as 58 work packages in eight phases, C0 to C7. All but the last are done: what left the product has left, every model comes from Prism Gateway, templates, skills, functions, ontologies and profiles configure ingestion and retrieval, the five strategies and the answer operation are in place, callers are tenants and subjects from tokens and keys, the database has one schema baseline, every search provider carries the index schema, the deployment assets and images exist, and every test tier has run. Release 1.0 (C7.6) waits for steps only the owner can take.
 
 ## The phases
 
@@ -19,7 +19,7 @@ The change is planned as 58 work packages in eight phases, C0 to C7. Phases C0 t
 | C4 Templates, skills, functions and ontologies | 10 | The template document, store, validation and catalogue; ingestion templates with parity; supporting functions; the skill library; the extract stage; compilation templates; trying and exporting templates; domain ontologies | Done |
 | C5 Retrieval strategies, answers and profiles | 10 | The strategy port and retrieval templates; answers and citations as routes; `corrective`, `graph` (local and global, with communities), `agentic` through the host, `sql`; wiki pages as records; evaluation by strategy; RAG profiles | Done |
 | C6 Access and the contract | 6 | The tenant as a string; issuers, claims and `prk_` keys; document access with subjects on every path; the missing routes; limits, erasure and export; the server package, the routes under `/rag/v1` and the clients | Done |
-| C7 Baseline and release | 6 | C7.1 one baseline; C7.2 the index schema on every provider; C7.3 deployment assets and images; C7.4 the requirement suites; C7.5 documents; C7.6 release 1.0 | In progress |
+| C7 Baseline and release | 6 | C7.1 one migration baseline (datasets pin ingestion templates, the role `prism_rag_app`); C7.2 the index schema on every provider; C7.3 deployment assets and images, the engine packable; C7.4 the requirement suites; C7.5 these documents — all done. C7.6 release 1.0 | C7.6 in progress |
 
 The plan and the evidence of each work package are in the [implementation plan](../../design/implementation/README.md) and its [status](../../design/implementation/STATUS.md).
 
@@ -27,11 +27,12 @@ The plan and the evidence of each work package are in the [implementation plan](
 
 On the branch where the work is committed, from the source:
 
-- **The REST API** under `/rag/v1` (the reference host still answers `/api/v1` as an alias), described by `openapi/v1.json` (188 paths) and served with a Scalar reference at `/scalar`: datasets and documents, uploads and ingestion, templates and skills, the catalogue, compiled knowledge and the graph, retrieval, answers and citation attribution, the tool routes, evaluation, memory, data sources, keys and grants, administration.
+- **The REST API** under `/rag/v1` (the reference host still answers `/api/v1` as an alias), described by `openapi/v1.json` (183 paths) and served with a Scalar reference at `/scalar`: datasets and documents, uploads and ingestion, templates and skills, the catalogue, compiled knowledge and the graph, retrieval, answers and citation attribution, the tool routes, evaluation, memory, data sources, keys and grants, administration.
 - **The MCP server** at `/mcp`, with the retrieval, answer, chunk, metadata, navigation, graph, memory and skill tools.
 - **The clients**: `PrismAI.RAG.Client` for .NET and `@prismrag/client` for TypeScript, both generated from the description, with helpers for resumable uploads, waiting for an ingestion and streaming an answer. The Python client is generated by `./build.ps1 python-client`, which needs Docker.
 - **The command-line tool** `prism-rag`: datasets, documents, sources, templates and skills, retrieval, keys, and administration.
-- **The server package** `PrismRag.Server`, to embed Prism-RAG in another host. It builds, but cannot be packed until the engine has packages of its own (phase C7).
+- **The server package** `PrismAI.RAG.Server` (project `PrismRag.Server`), to embed Prism-RAG in another host. It and the engine's projects are packable; the packages are published with the release (C7.6).
+- **The deployment assets**: the images `prism-rag`, `prism-rag-parser`, `prism-rag-migrator` and `prism-rag-cli`, the Compose profiles minimal and standard, and the Kubernetes manifests ([Deploying Prism-RAG](deploy/README.md)).
 
 The guides start at [Getting started as a backend](quickstart.md).
 
@@ -39,19 +40,29 @@ The guides start at [Getting started as a backend](quickstart.md).
 
 | Item | Where it is taken |
 |---|---|
-| One migration baseline in the schema `prism_rag`, the database role `prism_rag_app`, datasets' parsing mode converted to template pins | C7.1 |
-| The new index fields (`acl_documents`, `entity_type`, `level`, `source_documents`) on every search provider, and a command that migrates an existing collection | C7.2 |
-| The Compose and Kubernetes assets and the images for the context layer (`prism-rag`, `prism-rag-parser`, `prism-rag-migrator`); a host for local orchestration; packages for the engine | C7.3 |
-| A recorded result for every quality requirement: load, scale, soak, chaos, security and evaluation | C7.4 |
-| Packages at 1.0.0, the compatibility baseline of the API description, the release check, the evidence pack, the merge and the tag | C7.6 |
+| Release 1.0: the merge to `master`, the tag, the packages at 1.0.0, the release check and the evidence pack. The release check refuses until the traceability matrix matches the tests that exist, the attestations RC-3, RC-6, RC-7 and REVIEW are given, and Prism Gateway's packages are stable: `./build.ps1 pack` stops at the NuGet packages while they depend on its pre-release 1.0.0-alpha.1 | C7.6, the owner |
+| The latency gates of the load tier (retrieval p50, the answer's overhead p95, errors under a burst), which fail on the development laptop, and the 100,000-record search test: to be measured on the reference deployment | The owner (hardware) |
 | Each strategy's record under real models | The milestone *Four forms of RAG* |
 | Acceptance of agentic retrieval with Prism-Agents | Prism-Agents' side (AG-RAG) |
 | Forgetting a user as an operation above 10,000 rows (it runs in the request for now) | Not yet given to a package: the owner's choice |
-| The rate, body-size, no-store and database-availability steps of the request pipeline still select requests by the platform's prefix `/api` ([threat-model review](architecture/threat-model-review.md), F20) | Open |
+| The tables in the schema `prism_rag`: they stay in the connection's schema for now | Open item |
+| The import tool `tools/PrismRag.Migration` still calls routes that left with the re-scope and is not usable against the context layer; whether it is reworked or retired | The owner's decision |
+| A local orchestration host (AppHost), which needs the Aspire hosting packages pinned; a Prism Gateway connection's API key given as a file or kept in the default secret store | Open items |
 
-## What has not run
+## What ran on 2026-12-28
 
-The unit tier of the whole solution (10,222 tests) and the architecture tests passed at the end of phase C6, and the in-process conformance kits with them. The **component tiers**, the security tier and the Python client, which need PostgreSQL or a build in containers, **did not run in phase C6**: Docker did not answer on the build machine. The tests of C6.2 to C6.6 that need PostgreSQL are written and build, and have not run. The integration, chaos and end-to-end tiers need the deployment assets of C7.3. The phase records are in [`records/`](../../design/implementation/records/c6-phase-end.md).
+With Docker available, every test tier ran at the end of C7.4:
+
+| Tier | Result |
+|---|---|
+| Unit (`./build.ps1 test-unit`) | 5,204 passed, 12 skipped |
+| Component (776 tests) and integration | Pass |
+| Security | 245 tests pass |
+| Load (smoke profile) | The scenarios run end to end; the latency gates fail on the development laptop and are to be measured on the reference deployment |
+| End-to-end | 59 tests pass, on images built from the release's source |
+| Release | The upgrade test, the restore drill, and the npm and Python clients installed into clean environments pass |
+
+`./build.ps1 verify` passes. A few classes that met a busy database probe under the load of a whole tier pass when run alone. The details are in the C7.4 row of the [status](../../design/implementation/STATUS.md).
 
 ## How to check progress yourself
 

@@ -4,7 +4,7 @@
 
 ## In short
 
-The API and the worker run in containers of their own, with PostgreSQL. Compose profiles add what a deployment needs: an S3-compatible object store, Valkey as the cache and the leases, NATS as the queue's transport, Qdrant as the search store, an observability stack and a local model server for Prism Gateway to reach. Two overlays add a TLS proxy and an air-gapped network layout.
+The API (image `prism-rag`) and the worker (image `prism-rag-parser`, with the parser host) run in containers of their own, with PostgreSQL. Compose profiles add what a deployment needs: an S3-compatible object store, Valkey as the cache and the leases, NATS as the queue's transport, Qdrant as the search store, and an observability stack. Models come through Prism Gateway, in the hosts' own process, from the connections in `models.env`. Two overlays add a TLS proxy and an air-gapped network layout.
 
 ## Run it
 
@@ -26,9 +26,20 @@ With the TLS proxy: add `-f deploy/compose/standard/compose.proxy.yaml` ([TLS an
 | `valkey` | Cache and, if asked, leases | `PRISM_RAG_CACHE_PROVIDER=redis`, `PRISM_RAG_LEASE_PROVIDER=redis` |
 | `nats` | The queue's transport and the event bus | `PRISM_RAG_QUEUE_PROVIDER=nats` |
 | `observability` | An OpenTelemetry collector and the dashboard on this machine | `OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317` |
-| `ollama` | A local model server | A Prism Gateway connection to `http://ollama:11434` (`Prism__Gateway__Connections__ollama__Provider=ollama`, `…__Endpoint`, `…__AllowInsecureTransport=true`) in a `compose.override.yaml` |
 
-Profiles combine: `COMPOSE_PROFILES=layout,s3,valkey,observability`. Every variable is documented, with its default, in `deploy/compose/standard/.env.example`. As for the Minimal profile, give Prism Gateway a model connection and the API the issuer of your tokens, and make a tenant's first API key with `docker compose run --rm migrator --bootstrap <tenant>` ([Minimal profile](minimal.md#run-it)).
+Profiles combine: `COMPOSE_PROFILES=layout,s3,valkey,observability`. Every variable is documented, with its default, in `deploy/compose/standard/.env.example`. As for the Minimal profile, give Prism Gateway a model connection in `deploy/compose/standard/models.env`, copied from `models.env.example` (the API and the worker both read it; a model server of your own, such as Ollama, is one connection, and a plain-HTTP one needs `AllowInsecureTransport=true`), give the API the issuer of your tokens, and make a tenant's first API key with `docker compose run --rm migrator --bootstrap <tenant>` ([Minimal profile](minimal.md#run-it)).
+
+## What it runs
+
+| Service | Image |
+|---|---|
+| `postgres` | `pgvector/pgvector:pg17` |
+| `migrator` | `prism-rag-migrator`, run to completion before the hosts start |
+| `api` | `prism-rag`, role `api` |
+| `worker` | `prism-rag-parser`, the background roles (`PRISM_RAG_WORKER_ROLES`) |
+| `model-pack` (profile `layout`) | `prism-rag-cli` |
+
+The Prism-RAG images come from `${PRISM_RAG_IMAGE_PREFIX:-ghcr.io/oss-brewers}`, tagged with `PRISM_RAG_VERSION` ([Images](images.md)). The hosts connect as the owner login and take the database role `prism_rag_app`, which the migrator creates ([Database and migrations](../operate/database-and-migrations.md)).
 
 ## Health checks
 

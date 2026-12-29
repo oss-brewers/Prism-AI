@@ -82,10 +82,13 @@ attribute an answer to text it was never given. It is shared by every host, so a
 
 ### 4. Database
 
-The hosts take the role `prismrag_app` at the start of each transaction, which reads and writes rows but cannot change
-the schema or turn off row-level security; row-level security by tenant is forced for it. Give the hosts a login
-(`Prism:Rag:Database:User`) that is a member of `prismrag_app` and not the owner; keep the owner login for the migrator.
-The role becomes `prism_rag_app` in C7.1 ([Database and migrations](database-and-migrations.md)).
+The hosts take the role `prism_rag_app` on every connection they open, which reads and writes rows but cannot change
+the schema or turn off row-level security; row-level security by tenant is forced for it. Prism Gateway's stores, in the
+same hosts, start their sessions in its own role `prism_gateway_app`, under the gateway's row-level security, and the
+gateway refuses a role that can bypass it. Give the hosts a login (`Prism:Rag:Database:User`) that is a member of both
+roles and not the owner; keep the owner login for the migrator, which creates both roles and grants `prism_gateway_app`
+to the login it runs as. The Compose files connect the hosts as the owner, which suits one machine
+([Database and migrations](database-and-migrations.md#database-roles)).
 
 ### 5. Response headers
 

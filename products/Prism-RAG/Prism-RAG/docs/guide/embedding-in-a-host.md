@@ -1,6 +1,6 @@
 # Embedding Prism-RAG in a host
 
-**Level:** Advanced · **Status:** Built (C6.6: the server project `src/Server/PrismRag.Server`). Its package `PrismAI.RAG.Server` cannot be packed yet, because the modules and the infrastructure it references have no packages of their own (open until C7.3 or C7.5, before C7.6 packs it); until then a host references the project
+**Level:** Advanced · **Status:** Built (C6.6: the server project `src/Server/PrismRag.Server`). Its package `PrismAI.RAG.Server` and the engine's packages it depends on are packable since C7.3 and are published with release 1.0 (C7.6); until then a host references the project
 
 ## In short
 
@@ -28,7 +28,7 @@ app.Run();
 | PostgreSQL 16 or later with `pgvector`, migrated by `PrismRag.Migrator` | The relational store, and by default the search store, the queue and the leases. Hosts refuse a schema older than they need, with the command to run |
 | A model connection for Prism Gateway | `AddPrismRag` registers Prism Gateway in process with its PostgreSQL stores; the host names its connections and defaults under `Prism:Gateway` ([Models through Prism Gateway](models-through-prism-gateway.md)) |
 | Settings under `Prism:Rag:` | The database, the plugins of each port, the access settings ([Configuration](../operate/configuration.md)) |
-| A reference to `PrismRag.Server` | The project today; the package `PrismAI.RAG.Server` once it can be packed |
+| A reference to `PrismRag.Server` | The project today; the package `PrismAI.RAG.Server` once release 1.0 publishes it |
 
 ## The calls
 

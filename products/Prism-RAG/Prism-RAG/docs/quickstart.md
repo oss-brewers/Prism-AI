@@ -1,6 +1,6 @@
 # Quick start: Prism-RAG as a backend
 
-**Level:** Beginner · **Status:** Built (phases C0 to C6); the Minimal profile's assets are being renamed and completed by C7.3, and the end-to-end run of this page is part of the release check of C7.6 · **Time:** about 20 minutes
+**Level:** Beginner · **Status:** Available — the Minimal profile and every call below; the end-to-end run of this page is part of the release check of C7.6 · **Time:** about 20 minutes
 
 ## In short
 
@@ -29,7 +29,7 @@ From the `products/Prism-RAG/Prism-RAG` folder of the source:
 ./build.ps1 images
 ```
 
-This builds the application image (`prismrag/api`, which runs the API and every background role) and the migrator image (`prismrag/migrator`) into your local Docker, tagged with the version of the source. C7.3 renames them `prism-rag` and `prism-rag-migrator`; the steps stay the same.
+This builds the images of a release into your local Docker, tagged with the version of the source, both under their own names and as `ghcr.io/oss-brewers/<image>:<version>`, the names the Compose files run ([Images](deploy/images.md)). The Minimal profile runs two of them: `prism-rag`, which runs the API and every background role, and `prism-rag-migrator`, which applies the schema.
 
 ## 2. Create the secrets and the settings
 
@@ -43,26 +43,33 @@ This creates the secret files under `deploy/compose/secrets/` with random values
 
 ## 3. Name a model endpoint
 
-Prism-RAG obtains every model, chat, embedding and rerank, from Prism Gateway, which it runs in process. The gateway reads its connections from configuration under `Prism:Gateway` ([Models through Prism Gateway](guide/models-through-prism-gateway.md)). The Minimal profile's files do not name one yet, so add a file of your own beside `compose.yaml`, for example `deploy/compose/minimal/models.yaml`, for an Ollama server on your machine:
+Prism-RAG obtains every model, chat, embedding and rerank, from Prism Gateway, which it runs in process. The gateway reads its connections and default models from configuration under `Prism:Gateway` ([Models through Prism Gateway](guide/models-through-prism-gateway.md)). The Minimal profile gives them to the container from `models.env` beside its Compose file, when that file exists; copy the example, which documents every setting:
 
-```yaml
-services:
-  prismrag:
-    environment:
-      Prism__Gateway__Connections__ollama__Endpoint: http://host.docker.internal:11434/
-      Prism__Gateway__Connections__ollama__AllowInsecureTransport: 'true'
-      Prism__Gateway__Defaults__Chat: ollama/llama3.2
-      Prism__Gateway__Defaults__Embedding: ollama/nomic-embed-text
-      # The endpoint is on a private address, which Prism-RAG's outbound guard refuses unless it is allowed by name.
-      Prism__Rag__Http__Outbound__AllowedHosts__0: host.docker.internal
+```powershell
+Copy-Item deploy/compose/minimal/models.env.example deploy/compose/minimal/models.env
 ```
 
-Pull the two models into Ollama first (`ollama pull llama3.2`, `ollama pull nomic-embed-text`). For another endpoint, name it as a connection with its provider (`openai`, `openai-compatible`, `ollama`, or another provider Prism Gateway has), its `Endpoint`, and its `Credential`: the name of a secret, never the value. A model the gateway cannot describe, such as one on an OpenAI-compatible endpoint, needs a catalogue entry: see [Models through Prism Gateway](guide/models-through-prism-gateway.md#describing-a-model).
+Then uncomment and set a connection and the two default models. For an Ollama server on your machine:
+
+```sh
+# deploy/compose/minimal/models.env
+Prism__Gateway__Connections__ollama__Provider=ollama
+Prism__Gateway__Connections__ollama__Endpoint=http://host.docker.internal:11434/
+Prism__Gateway__Connections__ollama__AllowInsecureTransport=true
+Prism__Gateway__Defaults__Chat=ollama/llama3.2
+Prism__Gateway__Defaults__Embedding=ollama/nomic-embed-text
+# The endpoint is on a private address, which Prism-RAG's outbound guard refuses unless it is allowed by name.
+Prism__Rag__Http__Outbound__AllowedHosts__0=host.docker.internal
+```
+
+A connection is named by the middle part of its keys (`ollama` here), and a default model is `<connection>/<model>`. Pull the two models into Ollama first (`ollama pull llama3.2`, `ollama pull nomic-embed-text`). Docker Desktop resolves `host.docker.internal` to your machine; on Linux with Docker Engine, use the machine's address on the Docker bridge instead, in `Endpoint` and in `AllowedHosts`.
+
+For another endpoint, name it as a connection with its `Provider` (`openai`, `openai-compatible`, `ollama`, or another provider Prism Gateway has), its `Endpoint`, and, when the provider needs a key, its `Credential`: the name of a secret, never the value. A plain-HTTP endpoint needs `AllowInsecureTransport=true`. A model the gateway cannot describe, such as one on an OpenAI-compatible endpoint, needs a catalogue entry: see [Models through Prism Gateway](guide/models-through-prism-gateway.md#describing-a-model). These are settings, never secrets.
 
 ## 4. Start it
 
 ```powershell
-docker compose -f deploy/compose/minimal/compose.yaml -f deploy/compose/minimal/models.yaml up -d --wait
+docker compose -f deploy/compose/minimal/compose.yaml up -d --wait
 ```
 
 PostgreSQL starts, the migrator applies the schema and stops, and then the application starts; the built-in templates and skills are part of the build. `--wait` returns once it is healthy, usually within a minute. `docker compose … ps` shows each service; `curl -i http://localhost:8080/health/ready` answers `200` once PostgreSQL, the search store, the blob store and the queue answer.
@@ -75,7 +82,7 @@ Callers authenticate with a bearer token of the deployment's identity provider, 
 docker compose -f deploy/compose/minimal/compose.yaml run --rm migrator --bootstrap acme
 ```
 
-The migrator migrates if it must, then prints `Bootstrap key: prk_…` once. That key administers the tenant (`rag.admin.manage`): make every other key with it over the API, and keep it out of code. With the command-line tool and a database it can reach, `prism-rag admin bootstrap --tenant acme` does the same. Keys and tokens are explained in [Access and API keys](guide/access-and-api-keys.md).
+The migrator migrates if it must, then prints `Bootstrap key: prk_…` once. That key carries every scope, so it both administers the tenant (`rag.admin.manage`) and works in it, which is what the steps below need: make every other key with it over the API, and keep it out of code. With the command-line tool and a database it can reach, `prism-rag admin bootstrap --tenant acme` does the same. Keys and tokens are explained in [Access and API keys](guide/access-and-api-keys.md).
 
 ```sh
 export PRISM_RAG_URL=http://localhost:8080
@@ -101,7 +108,7 @@ curl -s -X POST "$PRISM_RAG_URL/rag/v1/datasets/$DATASET/documents?autoParse=tru
 # → [ { "id": "0197…", "name": "handbook.pdf", "status": "queued", … } ]
 ```
 
-The document is parsed, chunked, embedded and indexed in the background under the dataset's ingestion template (`builtin/general` unless you pin others: [Templates and skills](guide/templates-and-skills.md)). Read it until its `status` is `succeeded`:
+The document is parsed, chunked, embedded and indexed in the background under the dataset's ingestion template (`builtin/general@1` unless you pin others: [Templates and skills](guide/templates-and-skills.md)). Read it until its `status` is `succeeded`:
 
 ```sh
 curl -s "$PRISM_RAG_URL/rag/v1/datasets/$DATASET/documents/<document-id>" -H "Authorization: Bearer $PRISM_RAG_API_KEY"
@@ -193,9 +200,9 @@ for await (const event of prism.answers.ask({ question: 'How long is annual leav
 |---|---|
 | `port is already allocated` | Change `PRISM_RAG_HTTP_PORT` and `PRISM_RAG_PUBLIC_URL` in `.env` |
 | `set PRISM_RAG_VERSION` | `.env` is missing: step 2 creates it |
-| The application is not healthy | `docker compose -f deploy/compose/minimal/compose.yaml logs prismrag` says why; a missing secret file or a model connection the gateway cannot use names its setting |
+| The application is not healthy | `docker compose -f deploy/compose/minimal/compose.yaml logs prismrag` says why; a missing secret file or a model connection the gateway cannot use names its setting. After changing `models.env`, run the command of step 4 again: Compose recreates the container with the new settings |
 | `401` with `access.unauthenticated` | The `Authorization: Bearer` header is missing or the key is wrong or revoked |
-| `422` `model.not_configured` when creating a dataset | No default embedding model: set `Prism__Gateway__Defaults__Embedding` (step 3) |
+| `422` `model.not_configured` when creating a dataset | No default embedding model: set `Prism__Gateway__Defaults__Embedding` in `models.env` (step 3), then run step 4 again |
 | A document ends `failed` | `GET /rag/v1/datasets/{id}/ingestion-runs` names the stage and the error; most often the embedding model cannot be reached, or the outbound guard refused its private address |
 | An answer fails with a `model.*` or `gateway.*` code | Prism Gateway's refusal, passed through: the chat model is not configured, unknown to its catalogue, or unreachable |
 

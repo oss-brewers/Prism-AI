@@ -1,6 +1,6 @@
 # Security model
 
-**Level:** Advanced · **Status:** Built (phase C6: callers as subjects with issuers and `prk_` keys, document access on every path, tenant erasure and export, limits); deciding permissions by the per-action table of L09 and forgetting a user as an operation above 10,000 rows are open. The security tier has not yet run on phase C6 (Docker was unavailable)
+**Level:** Advanced · **Status:** Built (phase C6: callers as subjects with issuers and `prk_` keys, document access on every path, tenant erasure and export, limits); deciding permissions by the per-action table of L09 and forgetting a user as an operation above 10,000 rows are open. The security tier ran in C7.4 and passes (245 tests)
 
 ## In short
 
@@ -62,7 +62,7 @@ A dataset the caller may not read is answered as "not found", exactly like one t
 | Layer | Mechanism |
 |---|---|
 | The application | The tenant is ambient, opened by middleware for a request and from the envelope for a job; a named query filter and a save guard on every tenant-owned entity |
-| The database | Forced row-level security, policy `tenant_isolation`, on every tenant-owned table; the session settings `prism.tenant_id` and `prism.system_scope` set inside each transaction, under an application role that owns no table (`prismrag_app`, renamed `prism_rag_app` in C7.1). The in-process Prism Gateway refuses a role that can bypass row-level security |
+| The database | Forced row-level security, policy `tenant_isolation`, on every tenant-owned table; the session settings `prism.tenant_id` and `prism.system_scope` set inside each transaction, under an application role that owns no table (`prism_rag_app` since C7.1). The in-process Prism Gateway refuses a role that can bypass row-level security |
 | The stores | Every search call carries `IndexScope` with the tenant; every blob key starts with `t/{tenant}/` |
 | Crossing | Only under the system scope, with a reason, for maintenance; an operator's request that acts on another tenant crosses through `TenantCrossing` |
 
@@ -92,7 +92,7 @@ A connector's credential is a reference to the secret store (`ISecretStore`: Dat
 
 `UsePrismRag()` adds, in order: the request's language, security headers (a content security policy, `X-Frame-Options`, `Referrer-Policy`, `Cache-Control: no-store`, HSTS outside development), forwarded headers from known proxies only, the exception handler (a problem document, never a stack trace), database availability (`503` within seconds when PostgreSQL does not answer), deprecation headers, CORS (an explicit list, empty by default, never with credentials), authentication where Prism-RAG's own is used, the principal, rate limits per credential, the tenant, concurrency per tenant, authorisation. Credentials over plain HTTP are refused outside development unless `Prism:Rag:Security:AllowPlainHttp` is set, which the host logs as a warning.
 
-> **Open finding (F20 of the [threat-model review](threat-model-review.md)).** Four steps of this pipeline still choose the requests they apply to by the platform's path prefixes `/api`, `/openai` and `/mcp`: the rate limits (`RateLimitingMiddleware.LimitedPrefixes`), the body-size limits (`RequestLimitsMiddleware`), `Cache-Control: no-store` (`SecurityHeadersMiddleware`) and the `503` on an unavailable database (`DatabaseAvailabilityMiddleware`). Since the routes moved to `/rag/v1` in C6.6, and the reference host rewrites `/api/v1` to `/rag/v1` before the pipeline, they apply to `/mcp` only. Until it is fixed, the limits below are not enforced on the REST routes.
+The rate limits, the body-size limits, `Cache-Control: no-store` and the `503` on an unavailable database choose the requests they apply to by one list of the API's surfaces, `ApiSurfaces.Prefixes`: `/rag` (the REST routes), the older root `/api` and `/mcp` ([`ApiConventions.cs`](../../src/BuildingBlocks/PrismRag.Infrastructure/Api/ApiConventions.cs)). Until C7.4 they still used the platform's prefixes and missed the routes under `/rag/v1` (F20 of the [threat-model review](threat-model-review.md), now fixed).
 
 | Limit | Default |
 |---|---|

@@ -15,16 +15,25 @@ This guide describes every feature of Prism-RAG from the point of view of whoeve
 | [Parsing and chunking](parsing-and-chunking.md) | Formats and parsers, layout analysis, the built-in ingestion templates and their chunkers, chunk inspection and editing | Beginner → Advanced |
 | [Enrichment and knowledge compilation](enrichment-and-knowledge-compilation.md) | Keywords, questions, summaries, tags and metadata; trees, page indexes, graphs and communities, timelines, wikis | Intermediate → Advanced |
 | [Retrieval and search](retrieval-and-search.md) | The hybrid pipeline, every setting with its default, metadata filters, evaluation, the ranking formulas | Beginner → Advanced |
-| [Retrieval strategies](retrieval-strategies.md) | `hybrid`, `corrective`, `graph`, `agentic` and `sql`: when to use each, their settings and bounds | Intermediate → Advanced |
+| [Retrieval strategies](retrieval-strategies.md) | `hybrid`, `corrective`, `graph`, `agentic` and `sql`: when to use each, their settings and bounds; the built-in retrieval templates and the profiles that set each up | Intermediate → Advanced |
 | [Answers and citations](answers-and-citations.md) | Cited answers, their stream, the answer check, attributing a caller's own text | Beginner → Advanced |
 | [Tools and the MCP server](tools-and-mcp.md) | The retrieval toolset as routes and as MCP tools, the MCP server, the external retrieval route | Intermediate → Advanced |
 | [Memory](memory.md) | Memories, messages and items, extraction, search, forgetting an end user | Intermediate → Advanced |
 | [Data sources](data-sources.md) | Connectors, links, incremental sync, prune and rebuild, permissions from the source | Intermediate → Advanced |
 | [Access and API keys](access-and-api-keys.md) | Tenants, subjects, groups and permissions; tokens of an identity provider; API keys; grants; document access lists | Intermediate → Advanced |
 | [Models through Prism Gateway](models-through-prism-gateway.md) | How every model is reached; connections, routes, defaults and features | Beginner → Advanced |
-| [APIs, clients and the CLI](apis-sdks-and-cli.md) | REST conventions, the .NET, TypeScript and Python clients, the `prism-rag` tool | Beginner → Advanced |
+| [APIs, clients and the CLI](apis-sdks-and-cli.md) | REST conventions, the .NET, TypeScript and Python clients, the `prism-rag` tool, building a UI over Prism-RAG | Beginner → Advanced |
 | [Embedding Prism-RAG in a host](embedding-in-a-host.md) | `AddPrismRag`, `UsePrismRag`, `MapPrismRag` with route groups and a policy, `MapPrismRagMcp`, host interfaces, in-process calls | Advanced |
 | [Administration](administration.md) | Tenants, limits, retention, export and erasure; runtime settings; status, plugins and dead letters; webhooks | Intermediate → Advanced |
+
+Sections that answer a question of their own:
+
+| Section | What it covers |
+|---|---|
+| [Ontologies](templates-and-skills.md#ontologies) | The entity and relation types a knowledge graph may hold in a domain: writing one, how it narrows extraction and filters relations, its versions, the four built-in ontologies |
+| [Profiles and RAG architectures](templates-and-skills.md#profiles-and-rag-architectures) | Setting a dataset up as naive, hybrid, graph, corrective, agentic, structured or wiki RAG in one call: parameters and bindings, the dry run, the built-in profiles, when one is unavailable, what applying does not do yet |
+| [The built-in retrieval templates](retrieval-strategies.md#the-built-in-retrieval-templates) | What `builtin/naive`, `builtin/hybrid`, `builtin/graph`, `builtin/corrective`, `builtin/agentic`, `builtin/structured` and `builtin/wiki` set |
+| [Building a UI over Prism-RAG](apis-sdks-and-cli.md#building-a-ui-over-prism-rag) | The routes a user interface such as Prism AI Studio uses to show and customise Prism-RAG, grouped by screen, and how such a host authenticates |
 
 Start with the [quick start](../quickstart.md) for a first cited answer, then read [Datasets and documents](datasets-and-documents.md), [Templates and skills](templates-and-skills.md) and [Retrieval strategies](retrieval-strategies.md).
 

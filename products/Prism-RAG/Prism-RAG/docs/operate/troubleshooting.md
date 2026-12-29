@@ -160,15 +160,17 @@ another provider Prism Gateway has; an `http` endpoint (a local Ollama) needs `A
 ### The database schema does not match
 
 ```text
-The database has no schema version. Run the migrator (PrismRag.Migrator) against it, then start this host. This host needs schema 3.1.
-The database schema is at <found>; this host needs 3.1. Run the migrator (PrismRag.Migrator) of this release, then start this host.
-The database schema is at <found>, from a newer release; this host understands 3.x only. Upgrade the host to the release that migrated the database.
+The database has no schema version. Run the migrator (PrismRag.Migrator) against it, then start this host. This host needs schema 1.0.
+The database schema is at <found>; this host needs 1.0. Run the migrator (PrismRag.Migrator) of this release, then start this host.
+The database schema is at <found>, from a newer release; this host understands 1.x only. Upgrade the host to the release that migrated the database.
+The database was made before the migration baseline of Prism-RAG 1.0: its history holds migrations this release no longer has. A database of that form is not upgraded in place. Recreate it (drop and create it, then run the migrator), and load its content again through the API: make the datasets and upload the original documents.
 ```
 
 **Fix.** Run the migrator of the same release as the host ([Database and migrations](database-and-migrations.md)).
 After `PrismRag.Migrator --target …` no version is recorded on purpose, so the first message appears until the migrator
-runs again without `--target`. A database at 1.x was made by the platform before the context layer's schema changes
-(2.0 and 3.0 are major steps): run the migrator of this release against it. Once the one baseline migration of C7.1 replaces the migration set, such a database is recreated instead, as the migrator's message will say.
+runs again without `--target`. A database made before the one baseline of C7.1 (by the platform, or by the context
+layer at schema 2.x or 3.x) is not upgraded: a host reports it as from a newer release, and the migrator refuses it with
+the last message. Recreate it, run the migrator, and bring the content in again through the API.
 
 ### A host setting is wrong
 
@@ -251,7 +253,7 @@ the `Link` header and the API description (`x-successor`) name what replaces it.
 | A dead-lettered job is shown as unreadable, with the error "The job's payload is not a job envelope, so no worker can run it" | Its row in `jobs` held something other than a job envelope, so the queue set it aside on its first lease. Discard it; a re-drive would only set it aside again |
 | With NATS as the broker, documents uploaded while a host was cut off stay queued for up to `EventVisibilityTimeout` (30 s by default) before another host starts them | Expected: the upload's event was held by the host that stopped answering, and JetStream gives it to another host when that time passes |
 | An answer ends with `completeness` partial | A strategy reached a bound (rounds, tokens, time) or found its requirements missing (no compiled graph, no communities) and returned what it had; the trace says which |
-| A document fails to ingest at the embed stage | Most often the embedding model cannot be reached: check the Prism Gateway connection and the default embedding model, and `GET /rag/v1/system/providers` |
+| A document fails to ingest at the embed stage | Most often the embedding model cannot be reached: check the Prism Gateway connection and the default embedding model ([Models through Prism Gateway](../guide/models-through-prism-gateway.md)); the run's log names the error. The model providers' state is Prism Gateway's, not reported by Prism-RAG's API ([Prism Gateway operations](../../../../Prism-Gateway/docs/operations.md)) |
 
 ## Related
 

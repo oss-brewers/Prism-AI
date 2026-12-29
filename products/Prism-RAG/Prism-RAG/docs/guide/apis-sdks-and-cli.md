@@ -1,6 +1,6 @@
 # APIs, clients and the CLI
 
-**Level:** Beginner → Advanced · **Status:** Built: the REST API under `/rag/v1` (C6.6), its OpenAPI description (188 paths), the .NET and TypeScript clients generated from it, the Python client's generator, the MCP server and the `prism-rag` command-line tool. The Python client is built by `./build.ps1 python-client`, which needs Docker; the client contract tests against a host need PostgreSQL
+**Level:** Beginner → Advanced · **Status:** Built: the REST API under `/rag/v1` (C6.6), its OpenAPI description (183 paths), the .NET and TypeScript clients generated from it, the Python client's generator, the MCP server and the `prism-rag` command-line tool. The Python client is built by `./build.ps1 python-client`, which needs Docker; the client contract tests against a host need PostgreSQL
 
 ## In short
 
@@ -200,11 +200,11 @@ prism-rag dataset list
 |---|---|
 | `auth` | `login --server <url> [--api-key-stdin \| --token-stdin]`, `logout`, `status` |
 | `key` | `list`, `create --name <n> [--scope <s>]… [--expires <date>]` (the secret is shown once), `revoke <id> [--yes]` |
-| `dataset` | `list`, `create`, `get`, `update`, `delete`, `stats`, `reembed <dataset> --model <target> [--wait]`, `templates show\|set\|reapply` (a dataset's ingestion templates) |
+| `dataset` | `list`, `create`, `get`, `update`, `delete`, `stats`, `reembed <dataset> --model <target> [--wait]`, `templates show\|set` (a dataset's ingestion templates), `reapply <dataset> [--dry-run]` (ingest again the documents whose configuration changed) |
 | `retrieve` | `<question> --dataset <d>… [--top-n] [--threshold] [--keyword-weight] [--candidates] [--fusion] [--offset] [--trace]`: the ranked chunks with their scores |
 | `document` | `list`, `upload <dataset> <file>… [--parse \| --wait]`, `parse`, `cancel`, `status`, `delete`, `download` |
 | `chunk` | `list`, `get`, `update`, `delete` (a change by hand survives a new parse) |
-| `template` | `list`, `validate <file>`, `test <file or reference> --sample <file> [--stop-after] [--include]`, `publish <file> [--notes]`, `retire`, `diff`, `export`, `import` |
+| `template` | `list [--kind]`, `validate <file>`, `test <file or reference> --sample <file> [--stop-after] [--include]`, `publish <file> [--notes]`, `retire`, `diff`, `export`, `import` |
 | `skill` | `list`, `push <folder> [--label]`, `show <name> [--version]`, `pull <name> [--version] --out <folder>` |
 | `source` | `list`, `add`, `test`, `remove`, `link add\|sync\|logs` ([Data sources](data-sources.md)) |
 | `admin` | `bootstrap --tenant <t>`, `migrate`, `status`, `config explain`, `compose init`, `settings`, `plugins`, `jobs`, `secrets rotate`, `diagnostics`, `models install\|list\|verify` (the layout model pack), `search migrate\|verify\|rebuild`, `storage migrate` ([Administration](administration.md#the-command-line-tool)) |
@@ -225,6 +225,110 @@ Every command takes `--output json` (`-o json`) and `--profile <name>`. Results 
 | 1 | The deployment refused the request or could not be reached, or a wait ended in failure |
 | 2 | The command line was wrong |
 | 3 | No profile, or not signed in |
+
+## Building a UI over Prism-RAG
+
+Prism-RAG has no screens. A user interface over it, such as Prism AI Studio's context designer or a portal of your own, is built from the same routes as everything else, and keeps no knowledge configuration of its own: templates, skills, ontologies and profiles live in Prism-RAG, and the UI reads the catalogue to know what it may offer. The design names this surface as the whole of what Studio's context designer needs (design 04, section 12). The groups below are in the order a designer usually meets them; each route is in the [API reference](../reference/api.md) with its request and answer.
+
+### Authentication for a host
+
+A UI calls with the user's **token of the identity provider** the deployment trusts (Prism AI Studio, or the organisation's own provider, issues it), sent as `Authorization: Bearer <token>`. The token names the tenant (claim `tenant_id` by default), the subject (`sub`), the groups and the permissions (`prism_permission`, or `roles` through the role map), so Prism-RAG applies that user's grants and document access lists on every path; a token without a tenant is refused with `401 access.tenant_missing`. A back end with no user, such as a scheduled job of the host, uses an API key (`prk_…`) instead. See [Access and API keys](access-and-api-keys.md).
+
+The tenant always comes from the credential. `X-Workspace-Id` may be sent as well (the .NET client's `Workspace` option and the TypeScript client's `workspace` option send it on every request), but it can only repeat the credential's tenant: another tenant is refused with `403 workspace.mismatch`, and a value that is not a tenant id with `400 workspace.invalid`. `GET /rag/v1/whoami` tells a UI who the credential is and what it may do (`tenant`, `subject`, `groups`, `permissions`, `datasetScope`), which is enough to hide the actions it may not take.
+
+A UI usually calls Prism-RAG from its own server. A page that calls it straight from the browser needs its origin listed in `Prism:Rag:Security:Cors:AllowedOrigins`; such a request may send `Authorization`, `X-Workspace-Id`, `Idempotency-Key`, `If-Match`, `If-None-Match` and `Last-Event-ID`, but never the browser's own credentials ([Security hardening](../operate/security-hardening.md)). A host that carries Prism-RAG in its own process can call the same contracts without HTTP: see [Embedding Prism-RAG in a host](embedding-in-a-host.md).
+
+### The catalogue: what may be offered
+
+| Route | Gives |
+|---|---|
+| `GET /rag/v1/catalog/profiles` | The built-in RAG profiles, each with its parameters' JSON Schema (render it as a form; `x-prism-ref` says which picker a field needs), `requires`, and `available` or the reason it is `unavailable` |
+| `GET /rag/v1/catalog/strategies` | The retrieval strategies, the schema of each one's settings, what it requires, and why it is unavailable |
+| `GET /rag/v1/catalog/ontologies` | The built-in ontologies and the tenant's, with their entity and relation types |
+| `GET /rag/v1/catalog/templates` | The template kinds with their JSON Schemas, and the built-in templates |
+| `GET /rag/v1/catalog/functions`, `/chunkers`, `/enrichers`, `/compilers`, `/parsers` | The functions and plugins a template may name, each with the schema of its options |
+| `GET /rag/v1/catalog/capabilities` | The strategies, the functions and what the host supplies: a runner for skill scripts, an agentic retriever, web search |
+| `GET /rag/v1/templates?kind=&search=`, `GET /rag/v1/skills` | The tenant's templates and skills, with the built-in ones |
+| `GET /rag/v1/system/info` | The version, roles and plugins of the deployment |
+
+The catalogue answers other than `/ontologies` and `/parsers` carry an `ETag` that changes with what is loaded; send it back in `If-None-Match` and an unchanged catalogue answers `304`.
+
+### Templates and skills: editing and trying
+
+| Route | Does |
+|---|---|
+| `GET /rag/v1/templates/{kind}/{name}`, `GET /rag/v1/templates/{kind}/builtin/{name}` | A template with its draft and versions; a built-in one |
+| `GET /rag/v1/templates/{kind}/{name}/versions/{number}` (`?form=source` for the document as written) | One version, resolved |
+| `POST /rag/v1/templates:validate` | Findings for a document as the user types, without saving it; each points at the member with a JSON Pointer |
+| `PUT /rag/v1/templates/{kind}/{name}/draft` | Saves the draft; `{ "baseHash" }` guards against a draft changed meanwhile (`409 template.draft_changed`) |
+| `POST /rag/v1/templates/{kind}/{name}:publish`, `:retire`, `:restore`, `:set-current` | The life cycle of versions |
+| `GET /rag/v1/templates/{kind}/{name}/usage` | What pins each version, before retiring one |
+| `POST /rag/v1/templates:test` | Runs a template on a sample without touching a dataset, and gives each stage's status, counters, warnings and, if asked, its output: the "try it" button |
+| `POST /rag/v1/templates:export`, `:import` | Archives, to move configuration between deployments |
+| `PUT /rag/v1/skills/{name}/versions`; `GET /rag/v1/skills/{name}/versions/{version}`, `…/files/{path}`, `…/prompt` | Skills: put a version, read it, and preview the prompt a template would get |
+
+Templates may be sent and read as `application/yaml`, which suits a code editor; a form editor sends JSON. How each kind is written is in [Templates and skills](templates-and-skills.md).
+
+### Setting a dataset up
+
+| Route | Does |
+|---|---|
+| `POST /rag/v1/datasets/{datasetId}:apply-profile` | Applies a profile with the user's parameter values; `dryRun: true` shows the plan first. The answer names the retrieval template to ask with, which the UI keeps for the dataset ([Profiles and RAG architectures](templates-and-skills.md#profiles-and-rag-architectures)) |
+| `GET`, `PUT /rag/v1/datasets/{datasetId}/templates` | The dataset's ingestion pins, for an advanced editor |
+| `POST /rag/v1/datasets/{datasetId}/documents:reapply` | Ingests again the documents a change of pins affects; `dryRun` counts them for a confirmation dialogue |
+
+### Datasets, documents and ingestion progress
+
+| Route | Does |
+|---|---|
+| `GET`, `POST /rag/v1/datasets`; `GET`, `PATCH`, `DELETE /rag/v1/datasets/{datasetId}`; `GET …/stats` | Datasets and their overview |
+| `POST /rag/v1/datasets/{datasetId}/uploads`, `PUT …/uploads/{uploadId}/parts/{number}`, `POST …/uploads/{uploadId}/complete` | Resumable uploads in parts (the clients' upload helpers use them) |
+| `GET`, `POST /rag/v1/datasets/{datasetId}/documents`; `POST …/documents:parse`, `:cancel`, `:retry` | Documents and their ingestion |
+| `GET /rag/v1/datasets/{datasetId}/events` | Ingestion progress as server-sent events, resumed with `Last-Event-ID`: the live progress bar |
+| `GET /rag/v1/datasets/{datasetId}/ingestion-runs`, `GET /rag/v1/ingestion-runs/{runId}` | Runs, with each stage's outcome |
+| `GET /rag/v1/datasets/{datasetId}/documents/{documentId}/chunks`, `…/parsed`, `…/content`, `…/thumbnail` | What a document became: its chunks (editable), its parsed form, the original, a preview |
+
+### Asking: retrieval and cited answers
+
+| Route | Does |
+|---|---|
+| `POST /rag/v1/answers` with `"stream": true` | A cited answer as server-sent events (`content.delta`, then `answer.completed` with citations and sources); `template` names the retrieval template a profile answered |
+| `POST /rag/v1/retrieval` | The ranked passages, with `includeTrace` for a "why these results" panel |
+| `POST /rag/v1/retrieval/comparison` | One question under two settings, with each passage's movement |
+| `POST /rag/v1/citations:attribute` | Markers for a text the host wrote itself |
+
+The events of an answer are in [Answers and citations](answers-and-citations.md#streaming).
+
+### Compiled knowledge and the graph
+
+| Route | Does |
+|---|---|
+| `GET /rag/v1/datasets/{datasetId}/compilation/status`; `POST …/artifacts:regenerate` | Whether dataset compilation is waiting or running; compile again |
+| `GET /rag/v1/datasets/{datasetId}/artifacts`, `…/artifacts/{artifactId}` (`PUT` to edit a wiki page or summary, `DELETE`) | Trees, page indexes, timelines, wiki pages |
+| `GET /rag/v1/datasets/{datasetId}/graph/entities`, `…/graph/neighbours`, `…/graph/communities`, `…/graph/community`; `GET …/artifacts/graph` | The graph explorer: entities a query names, their relations to depth 1 or 2, communities with their reports, as the caller may see them |
+| `GET /rag/v1/datasets/{datasetId}/navigation`, `…/navigation/{nodeId}/children` | A browsable tree of the dataset's compiled structure |
+| `GET /rag/v1/datasets/{datasetId}/documents/{documentId}/structure`, `…/claims` | A document's outline and the claims its passages make |
+
+### Evaluation
+
+| Route | Does |
+|---|---|
+| `GET`, `POST /rag/v1/datasets/{datasetId}/evaluation-sets`; `GET`, `PUT`, `DELETE …/evaluation-sets/{setId}` | Sets of questions with what should be found |
+| `POST`, `GET …/evaluation-sets/{setId}/runs`; `GET …/runs/{runId}` | Runs with a template or a strategy: recall, MRR, nDCG and, with answers, groundedness and citation measures, with their cost |
+| `GET …/evaluation-sets/{setId}/comparison` | Two runs side by side, case by case: the screen for choosing between two profiles |
+| `GET`, `POST /rag/v1/datasets/{datasetId}/saved-queries`; `DELETE …/saved-queries/{queryId}` | Saved test queries |
+
+### Access, grants and keys
+
+| Route | Does |
+|---|---|
+| `GET /rag/v1/whoami` | Who the credential is and what it may do |
+| `GET`, `POST /rag/v1/datasets/{datasetId}/grants`; `DELETE …/grants/{grantId}` | Who may read, edit or own a dataset (`reader`, `editor`, `owner`; a subject or a group) |
+| `GET`, `POST /rag/v1/memories/{memoryId}/grants`; `DELETE …/grants/{grantId}` | The same for a memory |
+| `PUT`, `DELETE /rag/v1/grants` | A grant on any resource by kind and id |
+| `GET`, `POST /rag/v1/api-keys`; `DELETE /rag/v1/api-keys/{keyId}` | API keys; the secret is in the answer to `POST` only |
+
+Data sources (`/rag/v1/data-sources`, [Data sources](data-sources.md)), memories (`/rag/v1/memories`, [Memory](memory.md)) and tenant administration (`/rag/v1/admin/…`, [Administration](administration.md)) complete the surface for a UI that offers them.
 
 ## How the description is kept honest
 

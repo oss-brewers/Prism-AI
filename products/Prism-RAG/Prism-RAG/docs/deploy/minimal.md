@@ -1,6 +1,6 @@
 # Minimal profile
 
-**Level:** Beginner · **Status:** Available — the Compose file and the checks of `ComposeFilesTests` and `ComposeMinimalSmokeTests`; the profile of L11, section 7, with the images renamed, arrives with C7.3
+**Level:** Beginner · **Status:** Available — the Compose file and the checks of `ComposeFilesTests`, `ComposeMinimalSmokeTests` and `MinimalProfileTests`: the profile of L11, section 7
 
 ## In short
 
@@ -20,11 +20,13 @@ from any random source, and copy `.env.example` to `.env`.
 `up --wait` returns once PostgreSQL is healthy, the migrator has applied the schema and exited, and the application
 reports ready. The application starts only after the migration succeeded.
 
-Two things are yours to add, in a `compose.override.yaml` beside the profile or in `.env`:
+Two things are yours to add:
 
-- **A model connection** for Prism Gateway, with a chat and an embedding model: the `Prism__Gateway__Connections__…`
-  settings on the `prismrag` service, as [Models through Prism Gateway](../guide/models-through-prism-gateway.md) shows.
-  The Compose file names none.
+- **A model connection** for Prism Gateway, with a chat and an embedding model: copy `models.env.example` to
+  `models.env` beside the Compose file and uncomment the `Prism__Gateway__Connections__<name>__…` settings and the
+  defaults `Prism__Gateway__Defaults__Chat` and `Prism__Gateway__Defaults__Embedding`. The `prismrag` service reads
+  the file when it exists ([Models through Prism Gateway](../guide/models-through-prism-gateway.md)). Without it, each
+  tenant configures its own connections through the gateway's management API.
 - **The issuer** of your identity provider's tokens: `PRISM_RAG_ISSUER_AUTHORITY`, `PRISM_RAG_ISSUER` and
   `PRISM_RAG_ISSUER_AUDIENCE` in `.env`. Without one, the API accepts API keys alone.
 
@@ -34,10 +36,10 @@ Two things are yours to add, in a `compose.override.yaml` beside the profile or 
 |---|---|---|
 | `postgres` | `pgvector/pgvector:pg17` | Its password is the file `secrets/postgres_password` |
 | `volumes-init` | `busybox` | Gives the application's user its volumes, once, with no network |
-| `migrator` | `prismrag/migrator` | Runs to completion before the application starts |
-| `prismrag` | `prismrag/api` | Every role; HTTP on `PRISM_RAG_HTTP_PORT` (8080): the API under `/rag/v1`, the MCP server at `/mcp` |
+| `migrator` | `prism-rag-migrator` | Runs to completion before the application starts |
+| `prismrag` | `prism-rag` | Every role; HTTP on `PRISM_RAG_HTTP_PORT` (8080): the API under `/rag/v1`, the MCP server at `/mcp` |
 
-The settings are in `.env` (see `deploy/compose/minimal/.env.example`, which documents each); [L11, section 7](../../../design/low-level-design/L11-hosting-and-operations.md) gives the profile's design.
+Both Prism-RAG images come from `${PRISM_RAG_IMAGE_PREFIX:-ghcr.io/oss-brewers}`, tagged with `PRISM_RAG_VERSION` ([Images](images.md)). The settings are in `.env` (see `deploy/compose/minimal/.env.example`, which documents each) and the models in `models.env`; [L11, section 7](../../../design/low-level-design/L11-hosting-and-operations.md) gives the profile's design.
 
 ## Before it faces a network
 

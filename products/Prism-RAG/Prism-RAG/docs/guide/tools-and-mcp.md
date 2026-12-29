@@ -1,6 +1,6 @@
 # Tools and the MCP server
 
-**Level:** Intermediate → Advanced · **Status:** Built (the toolset in C5.7, the graph tool in C5.5, the MCP server's memory and skill tools in C5); component tests that need PostgreSQL wait for Docker
+**Level:** Intermediate → Advanced · **Status:** Built (the toolset in C5.7, the graph tool in C5.5, the MCP server's memory and skill tools in C5); component tests that need PostgreSQL ran in C7.4 and pass
 
 ## In short
 

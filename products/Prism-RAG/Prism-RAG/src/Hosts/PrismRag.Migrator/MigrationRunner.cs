@@ -109,7 +109,7 @@ internal sealed partial class MigrationRunner(
         if (provider == RelationalProvider.Postgres && await MadeBeforeTheBaselineAsync(cancellationToken).ConfigureAwait(false))
         {
             throw new SchemaVersionMismatchException(
-                "The database was made before the migration baseline of Prism-RAG 1.0: its history holds migrations this release no longer has. A database of that form is not upgraded in place. Recreate it (drop and create it, then run the migrator), and bring its data across with the import tool.");
+                "The database was made before the migration baseline of Prism-RAG 1.0: its history holds migrations this release no longer has. A database of that form is not upgraded in place. Recreate it (drop and create it, then run the migrator), and load its content again through the API: make the datasets and upload the original documents.");
         }
 
         var found = await SchemaReaders.For(provider, connectionString).ReadAsync(RelationalSchema.Component, cancellationToken).ConfigureAwait(false);

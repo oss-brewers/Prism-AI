@@ -59,7 +59,7 @@ Prism-RAG/
 ├─ spikes/layout/                       the layout-analysis spike of the platform
 ├─ src/                                 the product
 ├─ tests/                               the tests
-├─ tools/PrismRag.Migration/            the import tool for a deployment of the reference implementation
+├─ tools/PrismRag.Migration/            the import tool of the platform; not usable against the context layer (the owner decides)
 └─ artifacts/                           build output (git-ignored): test results, coverage, packages, the docs site
 ```
 

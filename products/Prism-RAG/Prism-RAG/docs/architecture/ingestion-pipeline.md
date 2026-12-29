@@ -25,7 +25,7 @@ stages:
 
 Thirteen built-in ingestion templates ship (`builtin/general`, `paper`, `book`, `laws`, `manual`, `presentation`, `qa`, `table`, `picture`, `email`, `audio`, `one` and `enriched`), upserted by the migrator with stable version numbers. A tenant writes its own, usually extending a built-in one. Writing templates is described in [Templates and skills](../guide/templates-and-skills.md); the engine (canonical form, identity, inheritance, validation codes `TPL-nnn`) in [L04](../../../design/low-level-design/L04-template-engine.md).
 
-The dataset's former `parsing_mode` is converted to pins by the migrator in work package C7.1, which then removes `ParsingMode` from the contracts.
+Since work package C7.1 a dataset has no parsing mode: `ParsingMode` left the contracts, the route `/catalog/parsing-modes` went, and a dataset takes ordered template pins, `builtin/general` when it names none. A database made before the baseline is not upgraded in place, so no parsing mode reaches the pipeline.
 
 ## The stages
 

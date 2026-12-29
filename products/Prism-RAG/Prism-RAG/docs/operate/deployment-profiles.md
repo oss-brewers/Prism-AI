@@ -1,6 +1,6 @@
 # Deployment profiles
 
-**Level:** Beginner → Advanced · **Status:** Available — the Minimal and Standard Docker Compose profiles and the Kubernetes assets of the Scale profile, under [`deploy/`](../../deploy); the per-profile guides are in [Deploying Prism-RAG](../deploy/README.md). The image and asset renames of the low-level design (`prism-rag`, `prism-rag-parser`, `prism-rag-migrator`) arrive with C7.3
+**Level:** Beginner → Advanced · **Status:** Available — the Minimal and Standard Docker Compose profiles and the Kubernetes assets of the Scale profile, under [`deploy/`](../../deploy); the per-profile guides are in [Deploying Prism-RAG](../deploy/README.md)
 
 ## In short
 
@@ -20,17 +20,18 @@ deployment gives it the connections to the model providers ([Models through Pris
 
 ### The processes
 
-| Process | Project | Image today | What it does |
+| Process | Project | Image | What it does |
 |---|---|---|---|
-| API host | [`PrismRag.Api`](../../src/Hosts/PrismRag.Api) | `prismrag/api` | All inbound HTTP: the REST API under `/rag/v1`, the MCP server at `/mcp`, event streams, uploads, the API description at `/openapi/v1.json` and its reference at `/scalar`, the health endpoints. May also run background roles |
-| Worker | [`PrismRag.Worker`](../../src/Hosts/PrismRag.Worker) | `prismrag/worker` | Background roles only; its web server exists for the health endpoints |
-| Migrator | [`PrismRag.Migrator`](../../src/Hosts/PrismRag.Migrator) | `prismrag/migrator` | Applies the schema, records its version, upserts the built-in templates and skills, and exits; with `--bootstrap <tenant>`, makes the tenant's first API key |
-| Parser host | [`PrismRag.ParserHost`](../../src/Hosts/PrismRag.ParserHost) | inside `api` and `worker` | A supervised child process of a host with the ingestion role, for PDF rendering, layout models and legacy Office files |
-| CLI | [`PrismRag.Cli`](../../src/Hosts/PrismRag.Cli) (`prism-rag`) | `prismrag/cli` | Administration and scripting against a deployment; one-off jobs such as installing a model pack |
+| API host | [`PrismRag.Api`](../../src/Hosts/PrismRag.Api) | `prism-rag` | All inbound HTTP: the REST API under `/rag/v1`, the MCP server at `/mcp`, event streams, uploads, the API description at `/openapi/v1.json` and its reference at `/scalar`, the health endpoints. May also run background roles |
+| Worker | [`PrismRag.Worker`](../../src/Hosts/PrismRag.Worker) | `prism-rag-parser` | Background roles only; its web server exists for the health endpoints |
+| Migrator | [`PrismRag.Migrator`](../../src/Hosts/PrismRag.Migrator) | `prism-rag-migrator` | Applies the schema, records its version, upserts the built-in templates and skills, and exits; with `--bootstrap <tenant>`, makes the tenant's first API key |
+| Parser host | [`PrismRag.ParserHost`](../../src/Hosts/PrismRag.ParserHost) | inside `prism-rag` and `prism-rag-parser` | A supervised child process of a host with the ingestion role, for PDF rendering, layout models and legacy Office files |
+| CLI | [`PrismRag.Cli`](../../src/Hosts/PrismRag.Cli) (`prism-rag`) | `prism-rag-cli` | Administration and scripting against a deployment; one-off jobs such as installing a model pack |
 
 The images are built with the SDK's container support on the chiselled ASP.NET runtime, run as the non-root user `app`
 (uid 1654), and carry the native libraries of their one platform only: `./build.ps1 images` builds the four for
-`linux-x64` (`PRISM_RAG_IMAGE_PLATFORMS` names others). A chiselled image has no shell, so the API host and the worker
+`linux-x64` (`PRISM_RAG_IMAGE_PLATFORMS` names others). The deployment files take them as
+`${PRISM_RAG_IMAGE_PREFIX:-ghcr.io/oss-brewers}/<image>:${PRISM_RAG_VERSION}` ([Images](../deploy/images.md)). A chiselled image has no shell, so the API host and the worker
 check their own health when run with `--healthcheck`. The API image serves no web client: the experience is Prism AI
 Studio's.
 
@@ -81,8 +82,8 @@ dotnet run --project src/Hosts/PrismRag.Cli -- admin compose init deploy/compose
 docker compose -f deploy/compose/minimal/compose.yaml up -d --wait
 ```
 
-Then give Prism Gateway a model connection ([Models through Prism Gateway](../guide/models-through-prism-gateway.md))
-and make the tenant's first API key ([Database and migrations](database-and-migrations.md#make-the-first-api-key)).
+Then give Prism Gateway a model connection, in `deploy/compose/minimal/models.env` copied from `models.env.example`
+([Models through Prism Gateway](../guide/models-through-prism-gateway.md)), and make the tenant's first API key ([Database and migrations](database-and-migrations.md#make-the-first-api-key)).
 
 ### Run the Standard profile
 
@@ -94,19 +95,18 @@ docker compose -f deploy/compose/standard/compose.yaml up -d --wait
 |---|---|---|
 | `postgres` | `pgvector/pgvector:pg17` | The database |
 | `volumes-init` | `busybox` | Gives the application's user the `blobs` and `models` volumes, then exits |
-| `migrator` | `prismrag/migrator` | Applies the schema, then exits; the hosts start only after it succeeded |
-| `api` | `prismrag/api` | The API and the MCP server on port 8080; role `api` only, so it parses nothing |
-| `worker` | `prismrag/worker` | The roles `ingestion`, `compilation`, `sync` and `scheduler` (`PRISM_RAG_WORKER_ROLES`) and the `ingestion`, `memory`, `connectors` and `webhooks` queues, with its parser host processes; `PRISM_RAG_WORKER_REPLICAS` copies |
-| `model-pack` (profile `layout`) | `prismrag/cli` | `prism-rag admin models install` into the `models` volume, before the worker starts |
+| `migrator` | `prism-rag-migrator` | Applies the schema, then exits; the hosts start only after it succeeded |
+| `api` | `prism-rag` | The API and the MCP server on port 8080; role `api` only, so it parses nothing |
+| `worker` | `prism-rag-parser` | The roles `ingestion`, `compilation`, `sync` and `scheduler` (`PRISM_RAG_WORKER_ROLES`) and the `ingestion`, `memory`, `connectors` and `webhooks` queues, with its parser host processes; `PRISM_RAG_WORKER_REPLICAS` copies |
+| `model-pack` (profile `layout`) | `prism-rag-cli` | `prism-rag admin models install` into the `models` volume, before the worker starts |
 | `qdrant` (profile `qdrant`) | `qdrant/qdrant` | The Qdrant search store |
 | `objectstore` (profile `s3`) | `rustfs/rustfs` (`S3_IMAGE`) | An S3-compatible object store for the blobs; its own settings in `objectstore.env` |
 | `valkey` (profile `valkey`) | `valkey/valkey` | The distributed cache, and the leases if asked |
 | `nats` (profile `nats`) | `nats` (Alpine) | NATS JetStream: the job queue's transport (the jobs' rows stay in PostgreSQL) and the event bus |
 | `otel-collector`, `dashboard` (profile `observability`) | OpenTelemetry collector, Aspire dashboard | Receive the hosts' traces, metrics and logs; the dashboard on this machine's port 18888 only |
-| `ollama` (profile `ollama`) | `ollama/ollama` | A local model server, which a Prism Gateway connection names |
 
 `COMPOSE_PROFILES` in `.env` names the optional services: `layout` (the default of `.env.example`), `qdrant`, `s3`,
-`valkey`, `nats`, `observability` and `ollama`. A profile adds its service; a setting selects it:
+`valkey`, `nats` and `observability`. A profile adds its service; a setting selects it:
 
 | Profile | Settings in `.env` |
 |---|---|
@@ -115,12 +115,14 @@ docker compose -f deploy/compose/standard/compose.yaml up -d --wait
 | `valkey` | `PRISM_RAG_CACHE_PROVIDER=redis`, and `PRISM_RAG_LEASE_PROVIDER=redis` for the leases |
 | `nats` | `PRISM_RAG_QUEUE_PROVIDER=nats` |
 | `observability` | `OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317`; the dashboard asks for the sign-in token it prints in its log |
-| `ollama` | A Prism Gateway connection: `Prism__Gateway__Connections__ollama__Provider=ollama`, `…__Endpoint=http://ollama:11434`, `…__AllowInsecureTransport=true`, given to the hosts in a `compose.override.yaml` |
 
 A broker or a cache is enabled only when it is selected, so leave `PRISM_RAG_QUEUE_PROVIDER` and
 `PRISM_RAG_CACHE_PROVIDER` empty for PostgreSQL and the in-process caches. The other settings — worker roles, replicas
 and memory, ingestion concurrency, parser processes and their memory, the model pack, the issuer of the access tokens —
-are described in [`.env.example`](../../deploy/compose/standard/.env.example).
+are described in [`.env.example`](../../deploy/compose/standard/.env.example). Prism Gateway's connections and default
+models go in `models.env`, copied from [`models.env.example`](../../deploy/compose/standard/models.env.example), which the
+API and the worker both read; a model server of your own, such as Ollama, is one of those connections (a plain-HTTP
+endpoint needs `AllowInsecureTransport=true`).
 
 The layout job downloads each file of the pack from its fixed source and checks it against its SHA-256; running it again
 downloads nothing. For a machine without internet access, see [Air-gapped deployment](../deploy/air-gapped.md).
@@ -135,7 +137,8 @@ unbuffered, takes uploads up to 1 GiB and sets the `X-Forwarded-*` headers. See
 
 `deploy/compose/dev` starts PostgreSQL (and, by profile, Qdrant, Valkey and NATS) on loopback ports for hosts run from
 an IDE or with `dotnet run`; see [Run it locally](../getting-started/run-locally.md). The platform's Aspire application
-model was removed with the re-scope; the low-level design plans a new one for the four hosts (C7.3).
+model was removed with the re-scope. The low-level design plans a new one for the four hosts; C7.3 did not build it,
+because the hosting packages it needs are not pinned, and it waits on the owner.
 
 ### Split the worker by role
 
@@ -164,10 +167,10 @@ supplies what it has (its own authentication, an audit sink, an agentic retrieve
 | Job queues | `Prism:Rag:Jobs:Queues:<queue>:Concurrency` — `ingestion`, `memory`, `connectors`, `webhooks` |
 | Parser host | `Prism:Rag:ParserHost:PoolSize`, `MemoryLimitMegabytes`, `TimeLimit` |
 | Layout models | `Prism:Rag:Plugins:Catalogue:layout.onnx:ModelsDirectory`, `Pack` |
-| Images | `api`, `worker`, `migrator` and `cli` under `${PRISM_RAG_IMAGE_PREFIX}` (`prismrag`), built by `./build.ps1 images` |
+| Images | `prism-rag`, `prism-rag-parser`, `prism-rag-migrator` and `prism-rag-cli` under `${PRISM_RAG_IMAGE_PREFIX}` (`ghcr.io/oss-brewers`), tagged `${PRISM_RAG_VERSION}`, built by `./build.ps1 images` |
 | Compose folders | `deploy/compose/dev`, `minimal`, `standard`, `secrets` |
 | Health check | `dotnet PrismRag.Api.dll --healthcheck`, `dotnet PrismRag.Worker.dll --healthcheck` |
-| Build targets | `images` (`-Project` api, migrator, worker or cli; `PRISM_RAG_IMAGE_PLATFORMS` for both architectures), `deploy-assets` |
+| Build targets | `images` (`-Project` and an image's name, such as `prism-rag-migrator`; `PRISM_RAG_IMAGE_PLATFORMS` for both architectures), `deploy-assets` |
 
 ## Related
 

@@ -1,6 +1,6 @@
 # Memory
 
-**Level:** Intermediate → Advanced · **Status:** Built (the platform's memory, with the end-user index on subjects in C6.4 and forgetting a user in C6.4); component tests that need PostgreSQL wait for Docker
+**Level:** Intermediate → Advanced · **Status:** Built (the platform's memory, with the end-user index on subjects in C6.4 and forgetting a user in C6.4); component tests that need PostgreSQL ran in C7.4 and pass
 
 ## In short
 

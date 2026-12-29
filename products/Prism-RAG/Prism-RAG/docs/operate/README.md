@@ -30,7 +30,6 @@ is doing, how to make it safe, how it scales and recovers, and what to do when i
 | [Large-scale validation](scale-validation.md) | The scale suite and the results measured so far |
 | [Search store tuning](search-tuning.md) | Shards, replicas, index parameters and tenant placement for each search store |
 | [Troubleshooting](troubleshooting.md) | Start-up failures with their exact messages, and how to diagnose |
-| [Importing from the reference implementation](migration.md) | The import tool and where it stands after the re-scope |
 
 The per-profile deployment guides, with TLS, sizing and upgrades, are in [Deploying Prism-RAG](../deploy/README.md).
 

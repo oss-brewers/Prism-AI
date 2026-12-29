@@ -29,7 +29,7 @@ The job runs the migrator to completion. Each host pod has an init container, `w
 
 The cluster needs KEDA (2.21), a metrics server and an ingress controller; the `scale` overlay sets ingress-nginx's annotations for streamed answers and 1 GiB uploads.
 
-1. Edit `deploy/kubernetes/overlays/scale/settings.yaml`: where PostgreSQL 17 with pgvector is, the S3-compatible store and its bucket, the public address, the issuer of the access tokens (`Prism__Rag__Access__Issuers__0__…`), the Prism Gateway connections (`Prism__Gateway__Connections__…`), and the ingress controller's pod network (whose forwarded headers the API trusts). Set the host of the Ingress, and the image tags and registry in `kustomization.yaml`.
+1. Edit `deploy/kubernetes/overlays/scale/settings.yaml`: where PostgreSQL 17 with pgvector is, the S3-compatible store and its bucket, the public address, the issuer of the access tokens (`Prism__Rag__Access__Issuers__0__…`), the Prism Gateway connections (`Prism__Gateway__Connections__…`), and the ingress controller's pod network (whose forwarded headers the API trusts). Set the host of the Ingress, and the image tags and registry in `kustomization.yaml`: the manifests name `ghcr.io/oss-brewers/prism-rag` (the API), `prism-rag-parser` (both groups of workers), `prism-rag-migrator` (the job and the hosts' wait for it) and, with the layout component, `prism-rag-cli`.
 2. Create the namespace and the secret, from files made by `prism-rag admin compose init` or by hand:
 
    ```bash
@@ -45,7 +45,7 @@ The cluster needs KEDA (2.21), a metrics server and an ingress controller; the `
 
 ## Try it on one machine
 
-The `local` overlay brings PostgreSQL and an object store into the namespace (their data is lost with their pods), publishes the API on node port 30080 over plain HTTP, and gives the workers less memory. With a kind cluster whose node maps port 30080 to the machine, KEDA installed, and the images loaded (`kind load docker-image prismrag/api:<version>` and the worker and migrator), the steps above with `overlays/local` give a deployment at `http://localhost:30080`. `KubernetesAssetsTests` does exactly this.
+The `local` overlay brings PostgreSQL and an object store into the namespace (their data is lost with their pods), publishes the API on node port 30080 over plain HTTP, and gives the workers less memory. With a kind cluster whose node maps port 30080 to the machine, KEDA installed, and the images loaded (`kind load docker-image ghcr.io/oss-brewers/prism-rag:<version>`, and the same for `prism-rag-parser` and `prism-rag-migrator`, as `./build.ps1 images` tags them), the steps above with `overlays/local` give a deployment at `http://localhost:30080`. `KubernetesAssetsTests` does exactly this.
 
 ## Autoscaling
 

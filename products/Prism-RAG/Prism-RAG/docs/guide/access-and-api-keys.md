@@ -1,6 +1,6 @@
 # Access and API keys
 
-**Level:** Intermediate → Advanced · **Status:** Built (phase C6: callers as subjects in C6.2, document access on every path in C6.3); component tests that need PostgreSQL wait for Docker
+**Level:** Intermediate → Advanced · **Status:** Built (phase C6: callers as subjects in C6.2, document access on every path in C6.3); component tests that need PostgreSQL ran in C7.4 and pass
 
 ## In short
 

@@ -1,6 +1,6 @@
 # Telemetry: signals, attributes and content policy
 
-**Level:** Intermediate → Advanced · **Status:** Available — the traces, metrics and logs below, the content policy, and the dashboards and alert rules under `deploy/observability/`. Open: the spans the low-level design names (`rag.retrieve`, `rag.answer`, `rag.strategy.round` and the others of L11, section 5) are not all emitted yet, and the dashboards and alerts are cut to knowledge, with the instruments of the strategies and of extraction, by C7.3
+**Level:** Intermediate → Advanced · **Status:** Available — the traces, metrics and logs below, the content policy, and the dashboards and alert rules under `deploy/observability/`. Open: the spans the low-level design names (`rag.retrieve`, `rag.answer`, `rag.strategy.round` and the others of L11, section 5) are not all emitted yet, and there are no dashboard panels for extraction units or communities, which have no instruments
 
 ## In short
 
@@ -72,12 +72,12 @@ are Prism Gateway's to export.
 
 | File | What |
 |---|---|
-| `grafana/dashboards/requests.json` | Request rate, errors (5xx share) and latency per route; the hosts' memory and temporary disk; secret reveals |
+| `grafana/dashboards/requests.json` | Request rate, errors (5xx share) and latency per route, client errors (4xx) by status; the hosts' memory and temporary disk; secret reveals |
 | `grafana/dashboards/queues.json` | Depth, age and dead letters per queue; jobs ended and their duration per type |
-| `grafana/dashboards/ingestion.json` | Ingestion runs by status, their duration, each stage's duration and failures, the ingestion queue, embedding tokens |
-| `grafana/dashboards/retrieval.json` | Retrievals, latency (whole and per step), hits and candidates, empty retrievals, the query vector cache's hit rate |
+| `grafana/dashboards/ingestion.json` | Ingestion runs by status, their duration, each stage's duration and failures, the ingestion queue, embedding tokens; extraction and compile stages by outcome, the extraction stage's duration, extraction and enrichment tokens |
+| `grafana/dashboards/retrieval.json` | Retrievals, latency (whole and per step), hits and candidates, empty retrievals, the query vector cache's hit rate; corrective rounds, passages graded by grade and the share found irrelevant, unsupported sentences removed from answers |
 | `grafana/dashboards/models.json` | Model calls through Prism Gateway, failures, the gateway's overhead and tokens per connection and model; dropped usage records |
-| `grafana/dashboards/runs.json` | Runs by kind and status, their duration and their nodes' durations and failures: the platform's dashboard of runs, of which only ingestion runs remain; C7.3 cuts the dashboards to knowledge |
+| `grafana/dashboards/sources.json` | Data-source sync and prune jobs by type and outcome, the sync jobs' duration, the `connectors` queue's ready jobs, age and dead letters |
 | `prometheus/alerts.yaml` | The alert rules below |
 
 The dashboards are in the JSON model of Grafana (import them, choosing a Prometheus data source; Prism-RAG does not ship

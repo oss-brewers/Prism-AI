@@ -1,6 +1,6 @@
 # System overview
 
-**Level:** Intermediate → Advanced · **Status:** Built (phases C0 to C6); the single schema baseline, the index schema on every provider, the deployment assets and the release are phase C7
+**Level:** Intermediate → Advanced · **Status:** Built (phases C0 to C6, and C7.1 to C7.5: the single schema baseline, the index schema on every provider, the deployment assets and the requirement suites); release 1.0 (C7.6) waits on the owner
 
 ## In short
 
@@ -96,7 +96,7 @@ app.MapPrismRag(PrismRagRouteGroups.All);          // or a subset, behind the ho
 app.MapPrismRagMcp();                              // /mcp
 ```
 
-`PrismRagBuilder` lets the host replace the defaults of five host interfaces: `UseAuthorizer<T>`, `UsePrincipalDirectory<T>`, `UseAuditSink<T>`, `UseAgenticRetriever<T>` and `UseSkillScriptRunner<T>`. `MapPrismRag(groups, authorizationPolicy)` serves only the route groups given (`Knowledge`, `Ingestion`, `Templates`, `Skills`, `Catalogue`, `Compilation`, `Graph`, `Retrieval`, `Tools`, `Evaluation`, `Memory`, `Sources`, `Access`, `Administration`, `External`). The reference host is exactly these calls, plus `AddPrismRagLegacyRoot()`, which answers the platform's old root `/api/v1` as `/rag/v1`. The package cannot be packed yet: the modules and the infrastructure it references have no packages of their own, which is open for phase C7. The guide is [Embedding Prism-RAG in a host](../guide/embedding-in-a-host.md).
+`PrismRagBuilder` lets the host replace the defaults of five host interfaces: `UseAuthorizer<T>`, `UsePrincipalDirectory<T>`, `UseAuditSink<T>`, `UseAgenticRetriever<T>` and `UseSkillScriptRunner<T>`. `MapPrismRag(groups, authorizationPolicy)` serves only the route groups given (`Knowledge`, `Ingestion`, `Templates`, `Skills`, `Catalogue`, `Compilation`, `Graph`, `Retrieval`, `Tools`, `Evaluation`, `Memory`, `Sources`, `Access`, `Administration`, `External`). The reference host is exactly these calls, plus `AddPrismRagLegacyRoot()`, which answers the platform's old root `/api/v1` as `/rag/v1`. Since C7.3 the package `PrismAI.RAG.Server` and the engine's projects it references are packable, one `PrismAI.RAG.*` package per project; they are published with release 1.0 (C7.6). The guide is [Embedding Prism-RAG in a host](../guide/embedding-in-a-host.md).
 
 ## The parser host
 
@@ -113,7 +113,7 @@ Native code (PDF rendering, ONNX inference for layout, recognition and tables) r
 | Queue | PostgreSQL | PostgreSQL | NATS, RabbitMQ or Azure Service Bus |
 | Models | Prism Gateway, in process | The same | The same, or its own host as one point of egress |
 
-The Compose files and Kubernetes assets are reworked for the context layer in phase C7 (work package C7.3). See [Deployment profiles](../operate/deployment-profiles.md).
+The Compose files (profiles minimal and standard), the Kubernetes assets and the images `prism-rag`, `prism-rag-parser`, `prism-rag-migrator` and `prism-rag-cli` were reworked for the context layer in work package C7.3. See [Deployment profiles](../operate/deployment-profiles.md).
 
 ## Technology stack
 

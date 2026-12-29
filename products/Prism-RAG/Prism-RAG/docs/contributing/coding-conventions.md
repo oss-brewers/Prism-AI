@@ -68,7 +68,7 @@ Requests go through a small in-house dispatcher, not a third-party mediator ([`D
 - Repositories take no tenant parameter: the tenant is ambient, from the caller's credential or the job's envelope.
 - Every tenant-owned entity needs an isolation seeder for the security suite, or the suite fails.
 - Integration events, jobs and audit records are written through the outbox in the same save as the change.
-- A change of the schema is a migration of its own until C7.1, which replaces the set with one baseline.
+- Since C7.1 each module context starts from one `Baseline` migration; a change of the schema is a new migration on top of it, in the context that owns the table, and every module's model must equal its migrations (the `*ModelTests`).
 
 ## Identifiers and time
 

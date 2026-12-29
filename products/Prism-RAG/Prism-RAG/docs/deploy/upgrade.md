@@ -1,6 +1,6 @@
 # Upgrade
 
-**Level:** Intermediate · **Status:** Available — the migration step and the version check, the Compose and Kubernetes procedures, the compatibility policy, the release notes and the upgrade test. Open: `UpgradeTests` still suspends a run of the platform, which left with the re-scope; C7.4 and C7.6 rework it, and the first release (1.0) records the API description the compatibility check compares with
+**Level:** Intermediate · **Status:** Available — the migration step and the version check, the Compose and Kubernetes procedures, the compatibility policy, the release notes and the upgrade test, which passes rolling 0.1.0 onto itself as a first release does (C7.4). Open: the first release (1.0, C7.6) records the API description the compatibility check compares with
 
 ## In short
 
@@ -15,7 +15,7 @@ An upgrade is two steps: the migrator applies the new release's schema, then the
 ## On Docker Compose
 
 ```bash
-# in .env: PRISM_RAG_VERSION=<new version>
+# in .env: PRISM_RAG_VERSION=<new version>   (the tag of prism-rag, prism-rag-parser, prism-rag-migrator and prism-rag-cli)
 docker compose pull
 docker compose up -d --wait
 ```
@@ -25,7 +25,7 @@ The `migrator` service runs first and the hosts start on the new image only afte
 ## On Kubernetes
 
 ```bash
-# in the overlay's kustomization.yaml: the new tag of each image
+# in the overlay's kustomization.yaml: the new tag of each image (ghcr.io/oss-brewers/prism-rag, -parser, -migrator, -cli)
 kubectl -n prismrag delete job prismrag-migrator --ignore-not-found
 kubectl apply -k deploy/kubernetes/overlays/scale
 kubectl -n prismrag wait --for=condition=complete job/prismrag-migrator --timeout=15m
@@ -56,7 +56,7 @@ The job runs the new migrator; the deployments roll at the same time, and each n
 
 ## How an upgrade is tested
 
-`UpgradeTests` (`./build.ps1 test-release`, in the release pipeline) starts the Minimal profile at the previous release (`PRISM_RAG_UPGRADE_FROM`) with two API containers behind a load balancer, writes data and queues documents behind one worker slot. It then runs the new migrator while the old API serves, starts the new API, stops the old one gracefully, and checks that no request made through the load balancer failed, that every queued document is indexed, and that retrieval answers as before. It still suspends a run of the platform as well; that part leaves with its rework. `SchemaGuardTests` start the hosts and the migrator of a build against a database that a later release migrated.
+`UpgradeTests` (`./build.ps1 test-release`, in the release pipeline) starts the Minimal profile at the previous release (`PRISM_RAG_UPGRADE_FROM`) with two API containers behind a load balancer, writes data, publishes a template that a dataset pins, and queues documents behind one worker slot. It then runs the new migrator while the old API serves, starts the new API, stops the old one gracefully, and checks that no request made through the load balancer failed, that every queued document is indexed, that retrieval answers as before and an answer cites the same passage, and that the pinned template stays pinned and ingests a document uploaded after the upgrade. Without `PRISM_RAG_UPGRADE_FROM` it rolls the release under test onto itself, which is what a first release can do. `SchemaGuardTests` start the hosts and the migrator of a build against a database that a later release migrated.
 
 ## Related
 

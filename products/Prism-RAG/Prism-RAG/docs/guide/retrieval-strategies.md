@@ -20,11 +20,14 @@ Every strategy is **bounded**: rounds, model calls, tokens and time each have a 
 
 ## Choosing one
 
-1. Start with `hybrid`. Measure it on an [evaluation set](retrieval-and-search.md#evaluation) of your own questions.
-2. If answers cite the wrong passages, or the datasets often do not hold the answer, try `corrective`: it grades what it found and searches again when it is not enough.
-3. If questions are about people, organisations, products, clauses and how they connect, compile a graph (the `builtin/graph` compilation template, under an ontology of your domain) and use `graph` in `local` or `mixed` mode. For "what are the main themes across everything", use `global`.
-4. If a question needs a plan and several lookups, and your host runs agents, use `agentic`.
-5. For numbers in tables ("total spend by supplier in 2025"), put the table in a table dataset and use `sql`.
+A strategy is one part of a RAG architecture; a **profile** is the whole of one (ingestion, ontology, extraction, compilation and the retrieval template with its strategy), with a few parameters. There is a built-in profile for each strategy and for two shapes of content: `builtin/naive` (vector search only, a baseline) and `builtin/wiki` (compiled pages searched beside chunks). `POST /rag/v1/datasets/{id}:apply-profile` sets a dataset up from one and answers the retrieval template to ask with; see [Profiles and RAG architectures](templates-and-skills.md#profiles-and-rag-architectures), including what applying one does not do yet.
+
+1. Start with `hybrid` (the profile `builtin/hybrid`). Measure it on an [evaluation set](retrieval-and-search.md#evaluation) of your own questions; `builtin/naive` gives a vector-only baseline to measure it against.
+2. If answers cite the wrong passages, or the datasets often do not hold the answer, try `corrective` (`builtin/corrective`): it grades what it found and searches again when it is not enough.
+3. If questions are about people, organisations, products, clauses and how they connect, compile a graph (the `builtin/graph` compilation template, under an [ontology](templates-and-skills.md#ontologies) of your domain) and use `graph` in `local` or `mixed` mode. For "what are the main themes across everything", use `global`.
+4. If a question needs a plan and several lookups, and your host runs agents, use `agentic` (`builtin/agentic`).
+5. For numbers in tables ("total spend by supplier in 2025"), put the table in a table dataset and use `sql` (`builtin/structured`).
+6. If the answers are spread across many documents and a summary page would serve better than any one passage, compile a wiki (`builtin/wiki`) and search its pages beside the chunks.
 
 `GET /rag/v1/catalog/strategies` lists the strategies of this deployment, each with the JSON Schema of its settings, what it requires, and, when it is not available, why. The evaluation run takes a `strategy` and a `template`, so two strategies can be compared on the same questions for quality and cost together.
 
@@ -64,6 +67,30 @@ POST /rag/v1/answers
 ```
 
 The response says which strategy answered (`strategy`), whether it finished (`completeness`), and who it answered for and whether document access lists were applied (`identity`). With `includeTrace`, `trace.strategy.rounds` lists each round: its query, how many passages were graded, the confidence and the decision.
+
+## The built-in retrieval templates
+
+Seven retrieval templates ship with every deployment, one for each built-in profile. A request names one with its version (`"template": "builtin/graph@1"`); a built-in reference without a version is not found. Each turns citation markers on.
+
+| Template | Strategy | What it sets |
+|---|---|---|
+| `builtin/naive@1` | `hybrid` | `topN` 6, `keywordWeight` 0 |
+| `builtin/hybrid@1` | `hybrid` | `topN` 8 |
+| `builtin/graph@1` | `graph` | `topN` 8; `graph: { mode: mixed, share: 0.5, depth: 1 }` |
+| `builtin/corrective@1` | `corrective` | `topN` 8; `corrective: { maxRounds: 2, relevant: 0.7, irrelevant: 0.3, web: false }`; the answer's citation check on |
+| `builtin/agentic@1` | `agentic` | `topN` 10; `agentic: { effort: medium }` |
+| `builtin/structured@1` | `sql` | `topN` 8; `sql: { fallback: hybrid }` |
+| `builtin/wiki@1` | `hybrid` | `topN` 8 |
+
+**`builtin/naive`** is dense retrieval only. It runs the `hybrid` pipeline with the keyword similarity weight at 0, so relevance is the vector similarity alone, and has no reranker: the simplest RAG, worth keeping as the baseline that every other strategy must beat on your evaluation set.
+
+**`builtin/wiki`** is `hybrid` with nothing of its own. It does its work through what the dataset holds: the `builtin/wiki` compilation template writes topic pages from the documents, each with its sources, and every page is a searchable record of kind `wiki`. Since `wiki` is among the kinds retrieval searches by default, a question finds the compiled pages and the chunks together, ranked as one list; a page cites the chunks it was written from. Without compiled pages it behaves as `builtin/hybrid` with `topN` 8. A dataset gets the pages when its pinned ingestion template names `builtin/wiki@1` in `stages.compile` ([Enrichment and knowledge compilation](enrichment-and-knowledge-compilation.md)).
+
+**`builtin/corrective`** writes its settings under the names `maxRounds`, `relevant` and `irrelevant`; the strategy reads them as `rounds`, `sufficient` and `insufficient`. A template of your own may use either set of names.
+
+**`builtin/graph`** sets `mode: mixed`, where the strategy's own default is `local`, and gives half the results to the graph (`share` 0.5, against a default of 0.4).
+
+**`builtin/structured`** uses `sql`, which answers as `hybrid` when no dataset asked is a table dataset or the query fails, whatever `fallback` says.
 
 ## `hybrid`
 

@@ -104,7 +104,7 @@ When the manifest names an `OptionsType`, the host binds it from that section, v
 
 | Key | Default | Meaning |
 |---|---|---|
-| `ConnectionString` | — (required) | The platform database, whose migrator created the plugin's tables; the login needs only to read and write rows (the application role `prismrag_app`) |
+| `ConnectionString` | — (required) | The platform database, whose migrator created the plugin's tables; the login needs only to read and write rows (the application role `prism_rag_app`) |
 | `PollInterval` | `00:00:05` | How long a worker or subscription waits for a notification before it looks anyway |
 | `MaximumLeases` | `10` (1–1000) | Leases a job may have before the reaper sets it aside |
 | `ReaperInterval` | `00:00:30` | How often expired leases are returned and delivered events removed |
@@ -119,7 +119,7 @@ When the manifest names an `OptionsType`, the host binds it from that section, v
 | Key | Default | Meaning |
 |---|---|---|
 | `ConnectionString` | — (required) | The platform database, whose migrator installed the plugin's functions; it needs `pgvector` 0.8 or later |
-| `ApplicationRole` | `prismrag_app` | The role every transaction takes, under the collections' row-level security; empty for a login that is that role |
+| `ApplicationRole` | `prism_rag_app` | The role every transaction takes, under the collections' row-level security; empty for a login that is that role |
 | `Partitions` | `8` (1–256) | Hash partitions of a new collection |
 | `HnswM`, `HnswEfConstruction` | `16`, `64` | HNSW parameters of a new collection |
 | `HnswEfSearch` | `100` (1–1000) | Candidates a dense search considers; raised to the K asked for |

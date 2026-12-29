@@ -49,8 +49,8 @@ Both endpoints use the framework's health-check responses: the body is `Healthy`
   `Degraded` when another plugin has trouble.
 - **The parser host** check is `Degraded` while no child process can be started.
 - **Prism Gateway's providers** are not part of readiness (L11, section 4): one model provider being down does not stop
-  a host from taking work, and retrieval without model steps still answers. Their state is at
-  `GET /rag/v1/system/providers`.
+  a host from taking work, and retrieval without model steps still answers. Prism-RAG's API does not report
+  their state; Prism Gateway's own operations do ([Prism Gateway operations](../../../../Prism-Gateway/docs/operations.md)).
 
 Both the API host and the worker serve these endpoints; the worker's web server exists for them alone. A host is ready
 within 30 seconds of start.

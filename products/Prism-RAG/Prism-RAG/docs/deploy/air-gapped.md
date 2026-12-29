@@ -13,7 +13,7 @@ Prism-RAG runs without internet access when its model endpoints are local: Prism
 | Networks | `backend` routes out | `backend`, `egress` and `front` are internal; only the proxy's `edge` network routes out |
 | The API | Publishes a port, or sits behind the proxy | Reached through the proxy on `front` only |
 | Layout model pack | Downloaded by the `layout` profile's job | Copied from `PRISM_RAG_MODEL_BUNDLE` by the same job, with no network at all |
-| Models | Any Prism Gateway connection | A Prism Gateway connection to a model server on the backend network: the `ollama` profile with its models copied into its volume, or a server of the site that joins the network |
+| Models | Any Prism Gateway connection | A Prism Gateway connection, in `models.env`, to a model server of the site that joins the backend network |
 
 ## Make the bundle
 
@@ -21,10 +21,10 @@ On a machine with internet access, with the release's CLI (or its image):
 
 ```bash
 prism-rag admin models install c-balanced --dir ./model-bundle
-# or: docker run --rm -v "$PWD/model-bundle:/bundle" prismrag/cli:<version> admin models install c-balanced --dir /bundle
+# or: docker run --rm -v "$PWD/model-bundle:/bundle" ghcr.io/oss-brewers/prism-rag-cli:<version> admin models install c-balanced --dir /bundle
 ```
 
-Every file is checked against the SHA-256 in the pack's manifest. Carry `model-bundle/c-balanced` to the site, together with the images (`docker image save`) and the repository's `deploy/compose`.
+Every file is checked against the SHA-256 in the pack's manifest. Carry `model-bundle/c-balanced` to the site, together with the images `prism-rag`, `prism-rag-parser`, `prism-rag-migrator` and `prism-rag-cli` (`docker image save`, then `docker image load` at the site, under the names `PRISM_RAG_IMAGE_PREFIX` gives) and the repository's `deploy/compose`.
 
 ## Run it
 
@@ -36,7 +36,7 @@ docker compose -f deploy/compose/standard/compose.yaml -f deploy/compose/standar
   -f deploy/compose/standard/compose.airgap.yaml up -d --wait
 ```
 
-The proxy's certificate comes from its own internal authority (`PRISM_RAG_TLS=internal`) unless the site gives it one. Give Prism Gateway the local model server as a connection ([Models through Prism Gateway](../guide/models-through-prism-gateway.md)); its host must be in `Prism:Rag:Http:Outbound:AllowedHosts`, as it is on a private network. The issuer of the access tokens must be reachable from the backend network too, or the deployment accepts API keys alone.
+The proxy's certificate comes from its own internal authority (`PRISM_RAG_TLS=internal`) unless the site gives it one. Give Prism Gateway the local model server as a connection, in `deploy/compose/standard/models.env` copied from `models.env.example` ([Models through Prism Gateway](../guide/models-through-prism-gateway.md)); its host must be in `Prism:Rag:Http:Outbound:AllowedHosts`, as it is on a private network. The issuer of the access tokens must be reachable from the backend network too, or the deployment accepts API keys alone.
 
 ## How it is tested
 

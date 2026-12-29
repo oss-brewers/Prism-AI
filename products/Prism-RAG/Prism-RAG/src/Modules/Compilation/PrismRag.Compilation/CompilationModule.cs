@@ -32,7 +32,7 @@ public static class CompilationModule
         ArgumentNullException.ThrowIfNull(configuration);
         services.TryAddSingleton(TimeProvider.System);
         services.AddModuleDbContext<CompilationDbContext>();
-        services.AddTenantRowEraser("compilation", "artifact_edges", "artifacts", "compilation_cache", "compile_backlog", "compile_runs", "compilation_templates", "compilation_template_groups");
+        services.AddTenantRowEraser("compilation", "artifact_edges", "artifacts", "compilation_cache", "compile_backlog", "compile_runs");
         services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Abstractions.Operations.ITenantExportContributor, CompilationExportContributor>());
         services.AddPrismRagDispatching();
         services.AddRequestHandlersFrom(typeof(CompilationModule).Assembly);

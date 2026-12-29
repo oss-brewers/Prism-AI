@@ -1,6 +1,6 @@
 # Enrichment and knowledge compilation
 
-**Level:** Intermediate → Advanced · **Status:** Built: keyword, question, summary, metadata and tag enrichment; the compilers (tree, page index, mind map, graph with communities, timeline, wiki, skills directory), the dataset scheduler, artifacts and navigation; since phase C4 configured by ingestion and compilation templates, with extraction templates and skills in place of fixed prompts. Component tests that need PostgreSQL wait for Docker
+**Level:** Intermediate → Advanced · **Status:** Built: keyword, question, summary, metadata and tag enrichment; the compilers (tree, page index, mind map, graph with communities, timeline, wiki, skills directory), the dataset scheduler, artifacts and navigation; since phase C4 configured by ingestion and compilation templates, with extraction templates and skills in place of fixed prompts. Component tests that need PostgreSQL ran in C7.4 and pass
 
 ## In short
 
@@ -119,9 +119,7 @@ stages:
 | `builtin/graph` | The dataset's knowledge graph under an ontology, with communities |
 | `builtin/wiki` | Interlinked wiki pages for the dataset |
 
-A compilation template of your own lists its `compilers`, each `{ compiler, scope, … }` with the settings its compiler's schema allows (`GET /rag/v1/catalog/compilers` gives them), `model`, and `quietPeriodSeconds`. The profiles `graph` and `wiki` set this up in one call ([Templates and skills](templates-and-skills.md#compilation-retrieval-ontology-and-profile-templates)).
-
-The platform's compilation template groups (`/rag/v1/compilation-template-groups`) still answer until the one baseline of C7.1 converts each group into a tenant compilation template and removes them; use compilation templates.
+A compilation template of your own lists its `compilers`, each `{ compiler, scope, … }` with the settings its compiler's schema allows (`GET /rag/v1/catalog/compilers` gives them), `model`, and `quietPeriodSeconds`. A dataset compiles what its pinned ingestion template names in `stages.compile`; the profiles `graph` and `wiki` do not wire that yet ([what applying a profile does not do yet](templates-and-skills.md#what-applying-a-profile-does-not-do-yet)), so pin an ingestion template of your own that names your compilation template.
 
 ### When it runs
 

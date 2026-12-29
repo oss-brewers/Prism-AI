@@ -31,10 +31,10 @@ A knowledge backend with a REST API, an MCP server, clients and a command-line t
 | Answers | A stateless, streamed, cited answer; an answer check that removes unsupported sentences; attribution of a caller's own text | Built (C5) |
 | Memory | Messages and extracted items, searched by user, agent and session; an end user's data forgotten in one call | Built (C6) |
 | Access | Tenants and principals from any identity provider's tokens, `prk_` API keys, grants, document access on every path | Built (C6) |
-| Operations | Tenant limits, erasure and export, outbound webhooks, index migration and rebuild, re-embedding, health, telemetry | Built (C6); deployment assets and images in C7.3 |
-| Embedding | The server package: `AddPrismRag` and `MapPrismRag` in another host, with chosen route groups behind its policy | Built (C6.6); packing it waits for the engine's packages (C7) |
+| Operations | Tenant limits, erasure and export, outbound webhooks, index migration and rebuild, re-embedding, health, telemetry | Built (C6); deployment assets and images (C7.3) |
+| Embedding | The server package: `AddPrismRag` and `MapPrismRag` in another host, with chosen route groups behind its policy | Built (C6.6); packable with the engine's packages (C7.3), published with release 1.0 (C7.6) |
 
-Deployment: one container and PostgreSQL at the smallest, scaling out to separate workers and specialised stores. Licence: Apache 2.0. Release 1.0 is work package C7.6.
+Deployment: one container and PostgreSQL at the smallest, scaling out to separate workers and specialised stores. Licence: Apache 2.0. Release 1.0 is work package C7.6, which waits on the owner.
 
 ## The other components
 

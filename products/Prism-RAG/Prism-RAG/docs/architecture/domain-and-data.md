@@ -1,6 +1,6 @@
 # Domain and data
 
-**Level:** Advanced · **Status:** Built (phases C0 to C6, relational schema 3.1); the single baseline in the schema `prism_rag` is work package C7.1, and the new index fields on every search provider C7.2
+**Level:** Advanced · **Status:** Built (phases C0 to C6, C7.1 one migration baseline, relational schema 1.0, and C7.2 the index fields on every search provider); the tables do not live in the schema `prism_rag` yet (open item)
 
 ## In short
 
@@ -44,9 +44,9 @@ A resource that has an owner names it as `ownerSubject`, a string of 1 to 200 ch
 | Platform | `tenants`, `quotas`, `quota_usage`, `settings`, `tenant_settings`, `operations`, `webhook_subscriptions`, `webhook_deliveries` |
 | Infrastructure | `outbox_messages`, `inbox_messages`, `idempotency_records`, `schema_info`; the PostgreSQL queue plugin's `jobs`, `job_dead_letters`, `job_fair_keys`, `leases` and `bus_*` |
 
-The tables of the platform's run host, accounts and workspaces, model gateway, audit log, agents, conversations and channels are gone with those parts. Two platform tables are still present until the baseline converts them: `compilation_template_groups` and `compilation_templates`, which become tenant compilation templates in C7.1.
+The tables of the platform's run host, accounts and workspaces, model gateway, audit log, agents, conversations and channels are gone with those parts. The platform's compilation template groups went with the baseline (C7.1): the compile stage runs from the compilation template that an ingestion template names, and the backlog and runs record that template's version.
 
-**Schema versions.** The relational schema is versioned in `schema_info`: 2.0 made the tenant a string (C6.1), 3.0 made owners subjects (C6.2), 3.1 added the end-user index on memory (C6.4). A host refuses a schema older than it needs and accepts a newer minor version, for rolling upgrades. Work package C7.1 replaces the migration history with one baseline, `0001_Baseline`, in the schema `prism_rag`, with check constraints on every enumeration, and `schema_info` starts again at version 1. A development database made before it is recreated.
+**Schema versions.** Work package C7.1 replaced the platform's migration history (137 migration files) with one `Baseline` migration per module context, with the application role, the partitions, check constraints on every enumeration (stored as lower-case text) and forced `tenant_isolation`. The relational schema is versioned in `schema_info`, which starts at 1.0 ([`SchemaVersion.cs`](../../src/BuildingBlocks/PrismRag.Infrastructure/Persistence/SchemaVersion.cs)). A host refuses a schema older than it needs and accepts a newer minor version, for rolling upgrades. The migrator refuses a database made before the baseline: it is recreated, not upgraded in place. The tables stay in the connection's schema; moving them into the schema `prism_rag` is an open item.
 
 ## Tenancy in the data
 
@@ -54,7 +54,7 @@ The tables of the platform's run host, accounts and workspaces, model gateway, a
 |---|---|
 | The tenant | `tenant_id character varying(64)`: the caller's tenant, opaque, 1 to 64 characters of `[A-Za-z0-9._-]`, compared ordinally. A row in `tenants` exists only when a limit, a setting or the tenant's own domains are stored for it, or for every tenant when only known tenants are admitted |
 | The application | The tenant is ambient. Every tenant-owned entity (`ITenantOwned`) has a named query filter on it and a guard on save. No repository takes a tenant from its caller |
-| The database | Forced row-level security, policy `tenant_isolation`, on every tenant-owned table. Each transaction sets the session settings `prism.tenant_id` and `prism.system_scope`, under an application role that owns no table (`prismrag_app` today, `prism_rag_app` from C7.1). The in-process Prism Gateway refuses a role that can bypass row-level security |
+| The database | Forced row-level security, policy `tenant_isolation`, on every tenant-owned table. Each transaction sets the session settings `prism.tenant_id` and `prism.system_scope`, under an application role that owns no table, `prism_rag_app`. The in-process Prism Gateway refuses a role that can bypass row-level security |
 | The stores | `IndexScope(tenant, datasets)` on every search call, the tenant a keyword string in every provider; every blob key starts with `t/{tenant}/`, and a key that does not is refused before the store is called |
 | Crossing | Only maintenance work opens the system scope (`KnowledgeScope.BeginSystem`), with a reason. A request handler never does: an operator's request that acts on another tenant, such as an erasure, crosses through `TenantCrossing`, and an architecture rule holds it |
 
@@ -89,7 +89,7 @@ Subscribers are the modules, the API's event streams and outbound webhooks.
 
 **Generations.** A run builds a new generation of a document beside the active one and switches in one transaction: set `indexing_generation`, wait the guard delay (3 seconds), upsert the new records in batches of 500, make the new generation active, wait, delete every other generation's records, wait, clear `indexing_generation`. A search drops a hit of a document in the transition set whose generation is not the active one, so a search sees one whole generation of a document, never two halves, and a failed run leaves the previous generation searchable. Compiled records of dataset scope carry the generation of the compile run that wrote them and are switched the same way, with the dataset as the unit.
 
-The fields `acl_documents`, `entity_type`, `level` and `source_documents` of [L03](../../../design/low-level-design/L03-search-index-and-storage.md), section 2.1, reach every search provider with work package C7.2, which also gives `prism-rag admin search migrate --schema` for an existing collection.
+The fields `acl_documents`, `entity_type`, `level` and `source_documents` of [L03](../../../design/low-level-design/L03-search-index-and-storage.md), section 2.1, are on every search provider since work package C7.2; `prism-rag admin search migrate --schema` brings an existing collection to them, in place or by a resumable rebuild. Nothing writes `acl_documents` on compiled records yet (open item); retrieval filters those by `source_documents`.
 
 ## The blob store
 

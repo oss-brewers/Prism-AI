@@ -46,7 +46,7 @@ An employee asks a chat app that Studio serves. Prism-Agents runs the published 
 | Configuration | Keys under `Prism:<Component>:` | `Prism:Rag:` (environment variables `Prism__Rag__…`); the gateway it carries reads `Prism:Gateway:` |
 | Errors | Problem details with a stable code and a retry flag; model refusals with Prism Gateway's codes | `code` and `retryable` on every problem; `model.*`, `quota.*` and `gateway.*` passed through |
 | Health | `/health/live` and `/health/ready`; readiness reflects required dependencies only | The same; the gateway's providers are not part of readiness |
-| Database | One PostgreSQL database, one schema for each component, row-level security on every tenant-owned table | Row-level security on every tenant-owned table; its own schema `prism_rag` arrives with the baseline (C7.1) |
+| Database | One PostgreSQL database, one schema for each component, row-level security on every tenant-owned table | Row-level security on every tenant-owned table; its tables are in `public` for now, with the application role `prism_rag_app`; taking its own schema `prism_rag` is an open item (the baseline of C7.1 is built) |
 | Outbound guard | The same refusal rules and test vectors in every component | Prism-RAG's guard, also registered as the gateway's endpoint guard |
 | Audit record | One shape, one trail for the deployment | `IKnowledgeAuditSink`; the default writes a log record, the suite's host writes to Prism-Agents' store |
 

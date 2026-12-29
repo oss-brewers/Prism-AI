@@ -67,7 +67,7 @@ Every request takes an `IndexScope` (the tenant plus datasets) as a constructor 
 
 | Plugin | Key | Notes |
 |---|---|---|
-| `search.postgres` | `postgres` | The default: `pgvector` and full text in the database, with row-level security. Options include `ConnectionString`, `ApplicationRole` (`prismrag_app`), `Partitions`, the HNSW parameters and `StatementTimeout` |
+| `search.postgres` | `postgres` | The default: `pgvector` and full text in the database, with row-level security. Options include `ConnectionString`, `ApplicationRole` (`prism_rag_app`), `Partitions`, the HNSW parameters and `StatementTimeout` |
 | `search.qdrant` | `qdrant` | Qdrant |
 | `search.elasticsearch`, `search.opensearch` | `elasticsearch`, `opensearch` | Elasticsearch and OpenSearch |
 | `search.azure-ai-search` | `azure-ai-search` | Azure AI Search |

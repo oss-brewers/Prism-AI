@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-**Level:** Beginner → Intermediate · **Status:** Answers reflect Prism-RAG after phases C0 to C6 of the context-layer plan, with release 1.0 in preparation (C7)
+**Level:** Beginner → Intermediate · **Status:** Answers reflect Prism-RAG after phases C0 to C6 and C7.1 to C7.5 of the context-layer plan, with release 1.0 (C7.6) waiting on the owner
 
 ## In short
 
@@ -22,7 +22,7 @@ Yes. With PostgreSQL and a model endpoint, reached through Prism Gateway's packa
 
 ### Can I use Prism-RAG in production today?
 
-Release 1.0 is in preparation: phases C0 to C6 are done, and phase C7 makes the migration baseline, the deployment assets, the requirement suites and these documents. The [status file](../../../design/implementation/STATUS.md) says where each work package stands.
+Not as a release yet. Everything up to release 1.0 is built: the migration baseline, the deployment assets and images, the requirement suites (every test tier ran on 2026-12-28) and these documents. Release 1.0 (C7.6) waits on the owner: the merge, the tag, the packages, and Prism Gateway's stable packages. The load tier's latency gates are still to be measured on the reference deployment. See [What works today](../current-status.md); the [status file](../../../design/implementation/STATUS.md) says where each work package stands.
 
 ### What licence is it under?
 

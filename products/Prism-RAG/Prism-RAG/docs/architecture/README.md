@@ -1,6 +1,6 @@
 # Architecture
 
-**Level:** Intermediate → Advanced · **Status:** Reference — phases C0 to C6 of the context layer are built; each page says what is still open in phase C7
+**Level:** Intermediate → Advanced · **Status:** Reference — phases C0 to C6 and C7.1 to C7.5 of the context layer are built; each page says what is still open
 
 ## In short
 
