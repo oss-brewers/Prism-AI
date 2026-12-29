@@ -27,16 +27,13 @@
     <PrismComponentsSource Condition="'$(PrismComponentsSource)' == ''">local</PrismComponentsSource>
     <RestoreConfigFile Condition="'$(PrismComponentsSource)' == 'released'">$(MSBuildThisFileDirectory)build/nuget.released.config</RestoreConfigFile>
     <!-- The versions in the local feeds. -->
-    <PrismGatewayVersion Condition="'$(PrismGatewayVersion)' == '' and '$(PrismComponentsSource)' == 'local'">1.0.0-alpha.1</PrismGatewayVersion>
+    <PrismGatewayVersion Condition="'$(PrismGatewayVersion)' == '' and '$(PrismComponentsSource)' == 'local'">1.0.0</PrismGatewayVersion>
     <PrismWorkflowVersion Condition="'$(PrismWorkflowVersion)' == '' and '$(PrismComponentsSource)' == 'local'">1.0.0</PrismWorkflowVersion>
-    <PrismAgentsVersion Condition="'$(PrismAgentsVersion)' == '' and '$(PrismComponentsSource)' == 'local'">1.0.0-alpha.1</PrismAgentsVersion>
+    <PrismAgentsVersion Condition="'$(PrismAgentsVersion)' == '' and '$(PrismComponentsSource)' == 'local'">1.0.0</PrismAgentsVersion>
     <!-- The versions of the components' first releases, as their plans name them; correct one here if its release carries another. -->
     <PrismGatewayVersion Condition="'$(PrismGatewayVersion)' == ''">1.0.0</PrismGatewayVersion>
     <PrismWorkflowVersion Condition="'$(PrismWorkflowVersion)' == ''">1.0.0</PrismWorkflowVersion>
     <PrismAgentsVersion Condition="'$(PrismAgentsVersion)' == ''">1.0.0</PrismAgentsVersion>
-    <!-- While the components come from the local feeds, Studio's 1.0.0 packages depend on their pre-releases (NU5104); with their releases the
-         warning cannot arise, and is not silenced. -->
-    <NoWarn Condition="'$(PrismComponentsSource)' == 'local'">$(NoWarn);NU5104</NoWarn>
     <IsPrismStudioSource Condition="$(MSBuildProjectDirectory.Contains('$([System.IO.Path]::DirectorySeparatorChar)src$([System.IO.Path]::DirectorySeparatorChar)'))">true</IsPrismStudioSource>
     <IsPrismStudioTest Condition="$(MSBuildProjectDirectory.Contains('$([System.IO.Path]::DirectorySeparatorChar)tests$([System.IO.Path]::DirectorySeparatorChar)'))">true</IsPrismStudioTest>
     <IsPrismStudioHost Condition="$(MSBuildProjectDirectory.Contains('$([System.IO.Path]::DirectorySeparatorChar)hosts$([System.IO.Path]::DirectorySeparatorChar)'))">true</IsPrismStudioHost>

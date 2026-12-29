@@ -57,7 +57,7 @@ The reference rules of [design 01](../design/01-solution-structure-and-conventio
 
 | Name | What it is | Needed by | State on 2026-12-24 |
 |---|---|---|---|
-| `GW` | Prism Gateway's packages in a local feed: abstractions, engine, PostgreSQL store, `PrismAI.Gateway.Testing` | T0.4 | Built as 1.0.0-alpha.1 |
+| `GW` | Prism Gateway's packages in a local feed: abstractions, engine, PostgreSQL store, `PrismAI.Gateway.Testing` | T0.4 | Built as 1.0.0 (2026-12-29) |
 | `PW` | Prism AI Workflow's packages in a local feed, with its PostgreSQL stores and messaging | T0.4 | Built for 1.0.0, not released |
 | `AG` | Prism-Agents' packages in a local feed: abstractions, runtime, PostgreSQL stores, `PrismAI.Agents.PrismWorkflow`, `.Tools`, `.Mcp`, `.Testing` | T0.4 | Built, in review |
 | `RAG-TAG` | Prism-RAG's fixed-point tag (its work package C0.2) | T0.6 | Not started |

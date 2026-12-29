@@ -21,9 +21,9 @@
     <Product>Prism-Agents</Product>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
-    <Version>1.0.0-alpha.1</Version>
+    <Version>1.0.0</Version>
     <!-- The version of the suite's other components, taken as packages from build/local-feed (document 00, section 2). -->
-    <PrismGatewayVersion Condition="'$(PrismGatewayVersion)' == ''">1.0.0-alpha.1</PrismGatewayVersion>
+    <PrismGatewayVersion Condition="'$(PrismGatewayVersion)' == ''">1.0.0</PrismGatewayVersion>
     <!-- Prism AI Workflow, packed by build.ps1 workflow-feed from ../Prism-Workflow (WP-0.6). -->
     <PrismWorkflowVersion Condition="'$(PrismWorkflowVersion)' == ''">1.0.0</PrismWorkflowVersion>
     <IsPrismAgentsSource Condition="$(MSBuildProjectDirectory.Contains('$([System.IO.Path]::DirectorySeparatorChar)src$([System.IO.Path]::DirectorySeparatorChar)'))">true</IsPrismAgentsSource>

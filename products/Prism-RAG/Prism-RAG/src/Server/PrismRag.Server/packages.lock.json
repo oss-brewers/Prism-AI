@@ -265,7 +265,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.AI.Abstractions": "[11.1.0, )",
-          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.SharedKernel": "[1.0.0, )"
         }
       },
       "PrismAI.RAG.SharedKernel": {
@@ -276,46 +276,46 @@
         "dependencies": {
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.1, )",
           "Microsoft.Bcl.Cryptography": "[11.0.1, )",
-          "PrismRag.Access.Contracts": "[0.1.0, )",
-          "PrismRag.Infrastructure": "[0.1.0, )"
+          "PrismRag.Access.Contracts": "[1.0.0, )",
+          "PrismRag.Infrastructure": "[1.0.0, )"
         }
       },
       "prismrag.access.contracts": {
         "type": "Project",
         "dependencies": {
-          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.SharedKernel": "[1.0.0, )"
         }
       },
       "prismrag.compilation": {
         "type": "Project",
         "dependencies": {
-          "PrismRag.Compilation.Contracts": "[0.1.0, )",
-          "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Knowledge.Contracts": "[0.1.0, )",
-          "PrismRag.Templates.Contracts": "[0.1.0, )"
+          "PrismRag.Compilation.Contracts": "[1.0.0, )",
+          "PrismRag.Infrastructure": "[1.0.0, )",
+          "PrismRag.Knowledge.Contracts": "[1.0.0, )",
+          "PrismRag.Templates.Contracts": "[1.0.0, )"
         }
       },
       "prismrag.compilation.contracts": {
         "type": "Project",
         "dependencies": {
-          "PrismAI.RAG.Abstractions": "[0.1.0, )",
-          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.Abstractions": "[1.0.0, )",
+          "PrismAI.RAG.SharedKernel": "[1.0.0, )"
         }
       },
       "prismrag.connectors": {
         "type": "Project",
         "dependencies": {
           "Cronos": "[0.11.1, )",
-          "PrismRag.Connectors.Contracts": "[0.1.0, )",
-          "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Knowledge.Contracts": "[0.1.0, )"
+          "PrismRag.Connectors.Contracts": "[1.0.0, )",
+          "PrismRag.Infrastructure": "[1.0.0, )",
+          "PrismRag.Knowledge.Contracts": "[1.0.0, )"
         }
       },
       "prismrag.connectors.contracts": {
         "type": "Project",
         "dependencies": {
-          "PrismAI.RAG.Abstractions": "[0.1.0, )",
-          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.Abstractions": "[1.0.0, )",
+          "PrismAI.RAG.SharedKernel": "[1.0.0, )"
         }
       },
       "prismrag.infrastructure": {
@@ -331,104 +331,104 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )",
           "OpenTelemetry": "[1.21.0, )",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.21.0, )",
-          "PrismAI.Gateway": "[1.0.0-alpha.1, )",
-          "PrismAI.Gateway.Providers.Anthropic": "[1.0.0-alpha.1, )",
-          "PrismAI.Gateway.Providers.Ollama": "[1.0.0-alpha.1, )",
-          "PrismAI.Gateway.Providers.OpenAI": "[1.0.0-alpha.1, )",
-          "PrismAI.Gateway.Stores.PostgreSql": "[1.0.0-alpha.1, )",
-          "PrismAI.RAG.Abstractions": "[0.1.0, )"
+          "PrismAI.Gateway": "[1.0.0, )",
+          "PrismAI.Gateway.Providers.Anthropic": "[1.0.0, )",
+          "PrismAI.Gateway.Providers.Ollama": "[1.0.0, )",
+          "PrismAI.Gateway.Providers.OpenAI": "[1.0.0, )",
+          "PrismAI.Gateway.Stores.PostgreSql": "[1.0.0, )",
+          "PrismAI.RAG.Abstractions": "[1.0.0, )"
         }
       },
       "prismrag.ingestion": {
         "type": "Project",
         "dependencies": {
-          "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Ingestion.Contracts": "[0.1.0, )",
-          "PrismRag.Knowledge.Contracts": "[0.1.0, )",
-          "PrismRag.Platform.Contracts": "[0.1.0, )",
-          "PrismRag.Templates.Contracts": "[0.1.0, )"
+          "PrismRag.Infrastructure": "[1.0.0, )",
+          "PrismRag.Ingestion.Contracts": "[1.0.0, )",
+          "PrismRag.Knowledge.Contracts": "[1.0.0, )",
+          "PrismRag.Platform.Contracts": "[1.0.0, )",
+          "PrismRag.Templates.Contracts": "[1.0.0, )"
         }
       },
       "prismrag.ingestion.contracts": {
         "type": "Project",
         "dependencies": {
-          "PrismAI.RAG.Abstractions": "[0.1.0, )",
-          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.Abstractions": "[1.0.0, )",
+          "PrismAI.RAG.SharedKernel": "[1.0.0, )"
         }
       },
       "prismrag.knowledge": {
         "type": "Project",
         "dependencies": {
-          "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Knowledge.Contracts": "[0.1.0, )",
-          "PrismRag.Platform.Contracts": "[0.1.0, )",
-          "PrismRag.Templates.Contracts": "[0.1.0, )"
+          "PrismRag.Infrastructure": "[1.0.0, )",
+          "PrismRag.Knowledge.Contracts": "[1.0.0, )",
+          "PrismRag.Platform.Contracts": "[1.0.0, )",
+          "PrismRag.Templates.Contracts": "[1.0.0, )"
         }
       },
       "prismrag.knowledge.contracts": {
         "type": "Project",
         "dependencies": {
-          "PrismAI.RAG.Abstractions": "[0.1.0, )",
-          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.Abstractions": "[1.0.0, )",
+          "PrismAI.RAG.SharedKernel": "[1.0.0, )"
         }
       },
       "prismrag.memory": {
         "type": "Project",
         "dependencies": {
-          "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Memory.Contracts": "[0.1.0, )",
-          "PrismRag.Templates.Contracts": "[0.1.0, )"
+          "PrismRag.Infrastructure": "[1.0.0, )",
+          "PrismRag.Memory.Contracts": "[1.0.0, )",
+          "PrismRag.Templates.Contracts": "[1.0.0, )"
         }
       },
       "prismrag.memory.contracts": {
         "type": "Project",
         "dependencies": {
-          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.SharedKernel": "[1.0.0, )"
         }
       },
       "prismrag.platform": {
         "type": "Project",
         "dependencies": {
-          "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Platform.Contracts": "[0.1.0, )"
+          "PrismRag.Infrastructure": "[1.0.0, )",
+          "PrismRag.Platform.Contracts": "[1.0.0, )"
         }
       },
       "prismrag.platform.contracts": {
         "type": "Project",
         "dependencies": {
-          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.SharedKernel": "[1.0.0, )"
         }
       },
       "prismrag.retrieval": {
         "type": "Project",
         "dependencies": {
-          "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Knowledge.Contracts": "[0.1.0, )",
-          "PrismRag.Platform.Contracts": "[0.1.0, )",
-          "PrismRag.Retrieval.Contracts": "[0.1.0, )",
-          "PrismRag.Templates.Contracts": "[0.1.0, )"
+          "PrismRag.Infrastructure": "[1.0.0, )",
+          "PrismRag.Knowledge.Contracts": "[1.0.0, )",
+          "PrismRag.Platform.Contracts": "[1.0.0, )",
+          "PrismRag.Retrieval.Contracts": "[1.0.0, )",
+          "PrismRag.Templates.Contracts": "[1.0.0, )"
         }
       },
       "prismrag.retrieval.contracts": {
         "type": "Project",
         "dependencies": {
-          "PrismAI.RAG.Abstractions": "[0.1.0, )",
-          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.Abstractions": "[1.0.0, )",
+          "PrismAI.RAG.SharedKernel": "[1.0.0, )"
         }
       },
       "prismrag.templates": {
         "type": "Project",
         "dependencies": {
-          "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Templates.Contracts": "[0.1.0, )",
+          "PrismRag.Infrastructure": "[1.0.0, )",
+          "PrismRag.Templates.Contracts": "[1.0.0, )",
           "YamlDotNet": "[18.1.2, )"
         }
       },
       "prismrag.templates.contracts": {
         "type": "Project",
         "dependencies": {
-          "PrismAI.RAG.Abstractions": "[0.1.0, )",
-          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.Abstractions": "[1.0.0, )",
+          "PrismAI.RAG.SharedKernel": "[1.0.0, )"
         }
       },
       "Cronos": {
@@ -592,70 +592,70 @@
       },
       "PrismAI.Gateway": {
         "type": "CentralTransitive",
-        "requested": "[1.0.0-alpha.1, )",
-        "resolved": "1.0.0-alpha.1",
-        "contentHash": "gFgP9t+uiJ+WNQz0q0scOr57Mwttn8n7PnRLzWSBMp5U1HBtWKkN/YZKRTt8a8DfomG9Oi+xxXf1dnAqguiH3Q==",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "zY6TJ+9SwQkBV0wA8MHl6ofTGnxkuojLMPdLvW+ZF7myfjIhhxHoXk+DHk0AaVf95MDOaBfy7mlFUQSq3HmWlQ==",
         "dependencies": {
           "Microsoft.Extensions.AI": "11.1.0",
           "Microsoft.Extensions.AI.Abstractions": "11.1.0",
-          "PrismAI.Gateway.Abstractions": "1.0.0-alpha.1",
+          "PrismAI.Gateway.Abstractions": "1.0.0",
           "System.Numerics.Tensors": "11.0.1"
         }
       },
       "PrismAI.Gateway.Abstractions": {
         "type": "CentralTransitive",
-        "requested": "[1.0.0-alpha.1, )",
-        "resolved": "1.0.0-alpha.1",
-        "contentHash": "gqoxclO7I2b3Xka2JYUdPxPJq/tJisUs7Co2PMMyQ1CteNOUn07T+LYxKMrC0ZRSKXL2BAqbgJ9HDgGxNvZv+A==",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "lCmUNVsp2CM7e//lHJEh5GKldYhuPlaOUigERYy2wEdelLzZZCvbkR9535YbALdp5UpNQ2ZPaCEre1XF7Kjq6Q==",
         "dependencies": {
           "Microsoft.Extensions.AI.Abstractions": "11.1.0"
         }
       },
       "PrismAI.Gateway.Providers.Anthropic": {
         "type": "CentralTransitive",
-        "requested": "[1.0.0-alpha.1, )",
-        "resolved": "1.0.0-alpha.1",
-        "contentHash": "XYMFmXlCc7EjTMk1jU/30oENUmjEzYDhlWHKfxAmxFGxA8aPpNVaR4Vn3PW3hYu500jxj9Z018JkTvCEm+7tCA==",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "pe6gmpQgIX15mM+EDd0zkKI1H/8W+MWW6fUZgY7xm+EMI7wj1MzeL4JzM+KdYJMeFHmzCiF5Qo0ehqDUwYVgGQ==",
         "dependencies": {
           "Anthropic": "13.13.0",
           "Microsoft.Extensions.AI.Abstractions": "11.1.0",
-          "PrismAI.Gateway.Abstractions": "1.0.0-alpha.1"
+          "PrismAI.Gateway.Abstractions": "1.0.0"
         }
       },
       "PrismAI.Gateway.Providers.Ollama": {
         "type": "CentralTransitive",
-        "requested": "[1.0.0-alpha.1, )",
-        "resolved": "1.0.0-alpha.1",
-        "contentHash": "IGY5o/NsiuGAXb2M6rpEuANaq89iV3zwIb+CdlpF+ftUy5kZpnlJVoWuZ6NOJUpJ5gjG2aOZeiYsqsph+oSgmw==",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "sHLVDkuPS0SlH/bbxoycJzi4CYm5JJnB18vP/jAT+cMtM23qKpR+1Mrn1Yk/ioHXTS9YE9777qeylUxUrjjAwg==",
         "dependencies": {
           "Microsoft.Extensions.AI": "11.1.0",
           "Microsoft.Extensions.AI.Abstractions": "11.1.0",
           "OllamaSharp": "5.5.2",
-          "PrismAI.Gateway.Abstractions": "1.0.0-alpha.1",
+          "PrismAI.Gateway.Abstractions": "1.0.0",
           "System.Numerics.Tensors": "11.0.1"
         }
       },
       "PrismAI.Gateway.Providers.OpenAI": {
         "type": "CentralTransitive",
-        "requested": "[1.0.0-alpha.1, )",
-        "resolved": "1.0.0-alpha.1",
-        "contentHash": "Uy81swPJ37lOAgC76whDK+DdKip/hJsdDVK+j8qM7bbVsuhTRXGr3tJTQdNLwdg9Y7Tmm8Rc7WMMs7fgxyrPdA==",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "Vv4mmb8p1vGVitNwrZbegCHVX/PxvdT1RNo9t9ia0UE7bWTbKczi2A91quUMXrrlqZMFSVmMc8Iwbxf4laYSMQ==",
         "dependencies": {
           "Microsoft.Extensions.AI.Abstractions": "11.1.0",
           "Microsoft.Extensions.AI.OpenAI": "11.1.0",
           "OpenAI": "2.15.0",
-          "PrismAI.Gateway.Abstractions": "1.0.0-alpha.1"
+          "PrismAI.Gateway.Abstractions": "1.0.0"
         }
       },
       "PrismAI.Gateway.Stores.PostgreSql": {
         "type": "CentralTransitive",
-        "requested": "[1.0.0-alpha.1, )",
-        "resolved": "1.0.0-alpha.1",
-        "contentHash": "JD8zdwMRHVII80enjGHV1Wp7y8eZ3ddnVSrxXm7XDKPdb7HZgkmIdPkwjFI3LViBKruAGJYNQiDcDmmmfg54Bw==",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "kAh/x9hTUdHSMHEZK19PPWCvkbekEnSt2G2bJctYcqfOsuqOAn1qMOmNHvgyH6WqyBq1nmVxQVVTZm0RiqyU4Q==",
         "dependencies": {
           "Microsoft.Extensions.AI.Abstractions": "11.1.0",
           "Npgsql": "10.0.4",
-          "PrismAI.Gateway.Abstractions": "1.0.0-alpha.1"
+          "PrismAI.Gateway.Abstractions": "1.0.0"
         }
       },
       "YamlDotNet": {

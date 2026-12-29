@@ -9,7 +9,7 @@
     <!-- The framework version (PLT-5, WP-0.5): the nightly matrix sets FrameworkVersion to the lowest supported and the newest
          released version. The suite's pin is 1.29.0, which the probe of WP-0.5 confirmed. -->
     <FrameworkVersion Condition="'$(FrameworkVersion)' == ''">1.29.0</FrameworkVersion>
-    <!-- 11.1.0, not the suite's 11.0.1: Prism Gateway 1.0.0-alpha.1 needs at least 11.1.0 (STATUS.md, deviation of WP-0.1). -->
+    <!-- 11.1.0, not the suite's 11.0.1: Prism Gateway 1.0.0 needs at least 11.1.0 (STATUS.md, deviation of WP-0.1). -->
     <ExtensionsAiVersion Condition="'$(ExtensionsAiVersion)' == ''">11.1.0</ExtensionsAiVersion>
     <MsExtVersion>11.0.1</MsExtVersion>
   </PropertyGroup>
@@ -44,9 +44,8 @@
     <PackageVersion Include="PrismAI.Workflow.Messaging.PostgreSql" Version="$(PrismWorkflowVersion)" />
     <!-- Test only: the store contract classes, run against PostgreSQL as an external check of the stores the host stands on (WP-4.12). -->
     <PackageVersion Include="PrismAI.Workflow.Testing" Version="$(PrismWorkflowVersion)" />
-    <!-- Prism-RAG's .NET client, from build/local-feed (build.ps1 rag-feed): Prism.Agents.PrismRag alone (WP-5.5). 0.1.0 is Prism-RAG's current
-         code, not RAG-1.0; WP-9.5 re-checks it at the release (STATUS.md, section 2). -->
-    <PackageVersion Include="PrismAI.RAG.Client" Version="0.1.0" />
+    <!-- Prism-RAG's .NET client, from build/local-feed (build.ps1 rag-feed): Prism.Agents.PrismRag alone (WP-5.5), at Prism-RAG's release 1.0.0. -->
+    <PackageVersion Include="PrismAI.RAG.Client" Version="1.0.0" />
     <!-- Hosting -->
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MsExtVersion)" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(MsExtVersion)" />

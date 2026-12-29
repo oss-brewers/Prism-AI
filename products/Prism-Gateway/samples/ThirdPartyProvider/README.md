@@ -17,7 +17,7 @@ A third party adds a model provider without changing the gateway (GW-PRV-2). Thi
 A provider of your own references the published package, not the gateway's projects:
 
 ```xml
-<PackageReference Include="PrismAI.Gateway.Abstractions" Version="1.0.0-alpha.1" />
+<PackageReference Include="PrismAI.Gateway.Abstractions" Version="1.0.0" />
 ```
 
 and its conformance test references `PrismAI.Gateway.Conformance`. In this repository the sample uses a project reference, and

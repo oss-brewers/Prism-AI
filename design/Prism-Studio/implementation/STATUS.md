@@ -38,11 +38,11 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 [Document 00](00-solution-structure-and-bootstrap.md), section 3, says what each is.
 
-| Name | Needed by | State on 2026-12-27 |
+| Name | Needed by | State on 2026-12-29 |
 |---|---|---|
-| `GW` | T0.4 | Built as 1.0.0-alpha.1 |
-| `PW` | T0.4 | Built for 1.0.0, not released |
-| `AG` | T0.4 | Built, in review |
+| `GW` | T0.4 | Built as 1.0.0 (2026-12-29); in the local feed, not released |
+| `PW` | T0.4 | Built as 1.0.0; in the local feed, not released |
+| `AG` | T0.4 | Built as 1.0.0 (2026-12-29); in the local feed, not released |
 | `RAG-TAG` | T0.6 | Not started |
 | `RAG-C3.1` | No longer needed: the client is Studio's own (phase T13, owner's decision of 2026-12-25) | Not needed |
 | `RAG-C3.2` | T5.1, T7.1 | Arrived 2026-12-27 (618eca0f): the canvas library, the node pack and the node contracts wait in Received/ of Prism.Studio.Canvas and its tests |

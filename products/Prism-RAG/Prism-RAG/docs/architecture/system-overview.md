@@ -124,7 +124,7 @@ Pinned centrally in `Directory.Packages.props`. Highlights:
 | Runtime | .NET 11 (`net11.0`) | SDK 11.0.100 (`global.json`) |
 | Web framework | ASP.NET Core minimal APIs; `Microsoft.AspNetCore.OpenApi`; Scalar | 11.0.x; 3.2.0 |
 | Model abstractions | `Microsoft.Extensions.AI` | 11.1.0 |
-| Model access | Prism Gateway (`PrismAI.Gateway`, its PostgreSQL stores and its provider packages) | 1.0.0-alpha.1 |
+| Model access | Prism Gateway (`PrismAI.Gateway`, its PostgreSQL stores and its provider packages) | 1.0.0 |
 | MCP | `ModelContextProtocol`, `ModelContextProtocol.AspNetCore` | 2.4.0 |
 | Relational | PostgreSQL 17, EF Core with the Npgsql provider, `pgvector` | 11.0.x |
 | Tokenizers, ONNX | `Microsoft.ML.Tokenizers`; `Microsoft.ML.OnnxRuntime` (parser host only) | 3.0.0; 1.32.0 |

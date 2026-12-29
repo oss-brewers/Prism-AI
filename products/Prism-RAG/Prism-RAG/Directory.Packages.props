@@ -18,7 +18,7 @@
     <AspNetCoreVersion>11.0.1</AspNetCoreVersion>
     <EfCoreVersion>11.0.1</EfCoreVersion>
     <!-- Prism Gateway, from build/local-feed of products/Prism-Gateway (build/gateway-feed.ps1) until it is published. -->
-    <PrismGatewayVersion>1.0.0-alpha.1</PrismGatewayVersion>
+    <PrismGatewayVersion>1.0.0</PrismGatewayVersion>
     <AspireVersion>17.0.0</AspireVersion>
     <OpenTelemetryVersion>1.21.0</OpenTelemetryVersion>
     <McpVersion>2.4.0</McpVersion>

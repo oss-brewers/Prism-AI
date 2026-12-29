@@ -512,14 +512,18 @@ switch ($Target) {
         Remove-Item $staging -Recurse -Force
     }
     'rag-feed' {
-        # Prism-RAG's .NET client, PrismAI.RAG.Client, packed from ../Prism-RAG into build/local-feed (WP-5.5; document 00, section 2). Only the
-        # client project is packed, with its build output under build/local-feed/.rag, so that nothing is written inside Prism-RAG's tree.
+        # Prism-RAG's .NET client, PrismAI.RAG.Client, packed from ../Prism-RAG into build/local-feed (WP-5.5; document 00, section 2), with the
+        # two packages it depends on (PrismAI.RAG.Abstractions and PrismAI.RAG.SharedKernel). Only those projects are packed, with their build
+        # output under build/local-feed/.rag, so that nothing is written inside Prism-RAG's tree.
         $rag = Join-Path $PSScriptRoot '../Prism-RAG/Prism-RAG'
-        $client = Join-Path $rag 'src/Clients/PrismRag.Client/PrismRag.Client.csproj'
-        if (-not (Test-Path $client)) { throw "Prism-RAG's client is not at $client." }
+        $projects = 'src/Clients/PrismRag.Client/PrismRag.Client.csproj', 'src/BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj',
+            'src/BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj' | ForEach-Object { Join-Path $rag $_ }
+        foreach ($project in $projects) { if (-not (Test-Path $project)) { throw "Prism-RAG's $([IO.Path]::GetFileNameWithoutExtension($project)) is not at $project." } }
         $staging = Join-Path $PSScriptRoot 'build/local-feed/.rag'
         Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue
-        Invoke-Step 'pack Prism-RAG client' { dotnet pack $client -c Release -o (Join-Path $staging 'packages') --artifacts-path (Join-Path $staging 'artifacts') --nologo -v q }
+        foreach ($project in $projects) {
+            Invoke-Step "pack $([IO.Path]::GetFileNameWithoutExtension($project))" { dotnet pack $project -c Release -o (Join-Path $staging 'packages') --artifacts-path (Join-Path $staging 'artifacts') --nologo -v q }
+        }
         Publish-ToLocalFeed -Source (Join-Path $staging 'packages') -Prefix 'PrismAI.RAG'
         Remove-Item $staging -Recurse -Force
     }

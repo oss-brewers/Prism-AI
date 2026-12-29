@@ -15,7 +15,7 @@ namespace Prism.Studio.TestSupport;
 
 /// <summary>Prism-RAG's own host, in its minimal deployment profile (products/Prism-RAG/Prism-RAG/deploy/compose/minimal): PostgreSQL with pgvector, the
 /// migrator run once, and one application container with every role, started with Testcontainers from the images Prism-RAG's build tags locally
-/// (<c>prism-rag:0.1.0</c> and <c>prism-rag-migrator:0.1.0</c>; others by <c>PRISM_RAG_IMAGE</c> and <c>PRISM_RAG_MIGRATOR_IMAGE</c>). Its one issuer is
+/// (<c>prism-rag:1.0.0</c> and <c>prism-rag-migrator:1.0.0</c>; others by <c>PRISM_RAG_IMAGE</c> and <c>PRISM_RAG_MIGRATOR_IMAGE</c>). Its one issuer is
 /// Studio's, by the key a binding's credential holds (HS256, the path T10.1 built for a Prism-RAG that cannot read Studio's published keys), and it reads
 /// Studio's workspace roles from <c>prism_permission</c> by a role map: <c>reader</c> reads, <c>editor</c> (a builder) authors datasets and templates,
 /// <c>owner</c> administers. Its models are a small OpenAI-compatible endpoint on this machine, for the embedding model a new dataset needs. When the images
@@ -41,10 +41,10 @@ public sealed class PrismRagHost : IAsyncLifetime
     /// <summary>Why the host could not be started; null when it runs.</summary>
     public string? Unavailable { get; private set; }
 
-    private static string ApiImage => Present(Environment.GetEnvironmentVariable("PRISM_RAG_IMAGE"), "prism-rag:0.1.0", "ghcr.io/oss-brewers/prism-rag:0.1.0");
+    private static string ApiImage => Present(Environment.GetEnvironmentVariable("PRISM_RAG_IMAGE"), "prism-rag:1.0.0", "ghcr.io/oss-brewers/prism-rag:1.0.0");
 
     private static string MigratorImage =>
-        Present(Environment.GetEnvironmentVariable("PRISM_RAG_MIGRATOR_IMAGE"), "prism-rag-migrator:0.1.0", "ghcr.io/oss-brewers/prism-rag-migrator:0.1.0");
+        Present(Environment.GetEnvironmentVariable("PRISM_RAG_MIGRATOR_IMAGE"), "prism-rag-migrator:1.0.0", "ghcr.io/oss-brewers/prism-rag-migrator:1.0.0");
 
     // The first of the images that this machine has, by the names Prism-RAG's build tags them with; the first named when it has none.
     private static string Present(params string?[] names)

@@ -191,13 +191,13 @@
         "dependencies": {
           "Microsoft.Extensions.AI.Abstractions": "[11.1.0, )",
           "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": "[11.0.1, )",
-          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.SharedKernel": "[1.0.0, )"
         }
       },
       "PrismAI.RAG.Plugins.Sdk": {
         "type": "Project",
         "dependencies": {
-          "PrismAI.RAG.Abstractions": "[0.1.0, )"
+          "PrismAI.RAG.Abstractions": "[1.0.0, )"
         }
       },
       "PrismAI.RAG.SharedKernel": {
@@ -206,7 +206,7 @@
       "prismrag.fixtures.layoutgolden": {
         "type": "Project",
         "dependencies": {
-          "PrismAI.RAG.Abstractions": "[0.1.0, )",
+          "PrismAI.RAG.Abstractions": "[1.0.0, )",
           "SkiaSharp": "[4.157.0, )",
           "SkiaSharp.NativeAssets.Linux.NoDependencies": "[4.157.0, )"
         }
@@ -215,7 +215,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.ML.OnnxRuntime": "[1.32.0, )",
-          "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )",
+          "PrismAI.RAG.Plugins.Sdk": "[1.0.0, )",
           "SkiaSharp": "[4.157.0, )",
           "SkiaSharp.NativeAssets.Linux.NoDependencies": "[4.157.0, )"
         }

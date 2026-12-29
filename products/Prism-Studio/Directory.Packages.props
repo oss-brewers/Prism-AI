@@ -1,7 +1,7 @@
 <Project>
   <!-- Central package management with transitive pinning (document 00, section 5). A version is changed here and nowhere else.
        The suite's versions are Prism-Agents' (design/Prism-Agents/implementation/00-solution-structure-and-bootstrap.md, section 4.1):
-       Microsoft Agent Framework 1.29.0, Microsoft.Extensions 11.0.1, Microsoft.Extensions.AI 11.1.0 (as Prism Gateway 1.0.0-alpha.1 needs). -->
+       Microsoft Agent Framework 1.29.0, Microsoft.Extensions 11.0.1, Microsoft.Extensions.AI 11.1.0 (as Prism Gateway 1.0.0 needs). -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>

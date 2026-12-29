@@ -27,7 +27,7 @@
 
   <PropertyGroup Label="Product">
     <Product>Prism-RAG</Product>
-    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionPrefix>1.0.0</VersionPrefix>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
