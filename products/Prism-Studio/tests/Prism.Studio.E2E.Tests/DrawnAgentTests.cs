@@ -75,6 +75,7 @@ public sealed class DrawnAgentTests(PostgreSqlFixture postgres)
         await HandPublishedAgentTests.PublishAsync(owner, HandPublishedAgentTests.Plan(model), "first");
         await using var host = HostProcess.Start(HandPublishedAgentTests.Settings(connection, model, "all"));
         (await host.WaitForAsync("/health/ready", TimeSpan.FromSeconds(90), Ct)).Should().Be(HttpStatusCode.OK, host.Output);
+        await HandPublishedAgentTests.WaitForActiveAsync(host.Address);
         using var client = Client(host);
 
         // The catalogue: a credential whose value goes to the secret store, and two HTTP tools from one request each.

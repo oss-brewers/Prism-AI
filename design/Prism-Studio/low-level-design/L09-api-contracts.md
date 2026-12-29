@@ -105,6 +105,20 @@ The server computes the hash from the canonical form. It ignores a hash the clie
 
 `liveIn` lists the apps whose live version is this design, so that the client can offer "make it live".
 
+`GET /solutions/{solution}/releases` lists a solution's releases (`POST …/releases`, L04, section 7.1), newest first, paged as section 1 says, the cursor being the number to continue below. Whoever may read the solution reads its releases; a solution the caller may not read is `404`, as one that is not there. Each release names the designs it published, by slug and in the order of their slugs, each with the version it gave; a design deleted since keeps its place. The route is not in design 08's list, which has only the release's `POST`; the solution's page lists its releases with it.
+
+```json
+{
+  "items": [
+    {
+      "id": "0196…", "number": 2, "publishedAt": "…", "publishedBy": { "id": "…", "name": "Dana" }, "notes": "Adds the refund branch.",
+      "publications": [ { "design": "billing", "version": 4 }, { "design": "triage", "version": 9 } ]
+    }
+  ],
+  "nextCursor": "2"
+}
+```
+
 ### 2.4 The node catalogue
 
 `GET /catalog/nodes?kind=flow`

@@ -80,10 +80,13 @@ export function seed(): Record<string, Row[]> {
       { id: 'ver_intake_8', design: 'dsg_intake', number: 8, documentHash: 'h-intake-60', publishedAt: at(300), publishedBy: sam, notes: 'Adds the refund branch.' },
       { id: 'ver_intake_7', design: 'dsg_intake', number: 7, documentHash: 'h-intake-51', publishedAt: at(3_000), publishedBy: sam },
     ],
+    releases: [
+      { id: 'rel_support_1', workspace: ws, solution: 'sol_support', number: 1, publishedAt: at(300), publishedBy: sam, notes: 'Adds the refund branch.', publications: [{ design: 'intake', version: 8 }] },
+    ],
     apps: [
       { id: 'app_chat', slug: 'support-chat', workspace: ws, name: 'Support chat', kind: 'chat', design: { id: 'dsg_intake', slug: 'intake', kind: 'flow', solution: 'support' }, liveVersion: 8, enabled: true, updatedAt: at(300) },
       { id: 'app_api', slug: 'triage-api', workspace: ws, name: 'Triage API', kind: 'api', design: { id: 'dsg_triage', slug: 'triage-agent', kind: 'agent', solution: 'support' }, liveVersion: 7, enabled: true, updatedAt: at(2_000) },
-      { id: 'app_invoices', slug: 'invoice-intake', workspace: ws, name: 'Invoice intake', kind: 'flow', design: { id: 'dsg_invoice', slug: 'invoice-flow', kind: 'flow', solution: 'invoices' }, liveVersion: 2, enabled: false, updatedAt: at(1_500) },
+      { id: 'app_invoices', slug: 'invoice-intake', workspace: ws, name: 'Invoice intake', kind: 'schedule', design: { id: 'dsg_invoice', slug: 'invoice-flow', kind: 'flow', solution: 'invoices' }, liveVersion: 2, enabled: false, updatedAt: at(1_500) },
     ],
     'context-bindings': [{ id: 'main', workspace: ws, name: 'Main knowledge', url: 'https://context.internal', state: 'reachable', version: '5.0.3' }],
     ragDatasets: [

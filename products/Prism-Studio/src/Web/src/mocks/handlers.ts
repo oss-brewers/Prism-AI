@@ -490,7 +490,20 @@ const solutionRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
       const version = db.insert('versions', { design: row.id, number, documentHash: draftHash, publishedAt: now, publishedBy: person(), ...(notes ? { notes } : {}) });
       return { version, unchanged: false, entry: { kind: String(row.kind), name: String(row.slug), version: String(number) }, artefacts: [], pins: {}, warnings: [], liveIn: [] };
     }).filter(Boolean);
-    return HttpResponse.json({ publications }, { status: 201 });
+    const solution = db.find('solutions', p.solution!, p.workspace);
+    const number = db.list('releases', p.workspace, { solution: String(solution?.id) }).length + 1;
+    const release = db.insert('releases', {
+      workspace: p.workspace, solution: String(solution?.id), number, publishedAt: now, publishedBy: person(), ...(notes ? { notes } : {}),
+      publications: publications.map((x) => ({ design: x!.entry.name, version: Number(x!.entry.version) })),
+    });
+    return HttpResponse.json({ release: release.id, number, publications, unlisted: [] }, { status: 201 });
+  },
+  'GET /api/v1/workspaces/{workspace}/solutions/{solution}/releases': (_r, p) => {
+    const solution = db.find('solutions', p.solution!, p.workspace);
+    if (!solution) return problem('studio.not_found', 'There is no such solution or design.');
+    const items = db.list('releases', p.workspace, { solution: solution.id }).sort((a, b) => Number(b.number) - Number(a.number))
+      .map(({ workspace: _w, solution: _s, ...view }) => view);
+    return HttpResponse.json({ items });
   },
   'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish': async (request, p) => {
     const row = db.find('designs', p.design!, p.workspace);
@@ -1175,9 +1188,10 @@ for (const served of servedByT6_5) {
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
-// T6.6 serves releases and test runs from the canvas; the mock keeps answering them in mock mode.
+// T6.6 serves releases (and T13.4 their list) and test runs from the canvas; the mock keeps answering them in mock mode.
 const servedByT6_6 = [
   'POST /api/v1/workspaces/{workspace}/solutions/{solution}/releases',
+  'GET /api/v1/workspaces/{workspace}/solutions/{solution}/releases',
   'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:run',
   'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/nodes/{node}:run',
 ] as const;

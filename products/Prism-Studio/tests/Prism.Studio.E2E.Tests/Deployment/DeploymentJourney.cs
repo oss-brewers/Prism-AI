@@ -74,9 +74,13 @@ internal static class DeploymentJourney
         return client;
     }
 
-    /// <summary>Starts a run of the app, returns its identifier once it waits for the approval.</summary>
+    /// <summary>Waits until acme is active: the development command creates it through the lifecycle, and the deployment's saga makes it active (T4.5).</summary>
+    public static Task WaitForActiveAsync(Uri address, CancellationToken ct) => HandPublishedAgentTests.WaitForActiveAsync(address, MemberKey, "acme", ct);
+
+    /// <summary>Starts a run of the app, returns its identifier once it waits for the approval; first waits until acme is active.</summary>
     public static async Task<string> StartWaitingRunAsync(Uri address, string app, CancellationToken ct)
     {
+        await WaitForActiveAsync(address, ct);
         using var client = Client(address, AppKey);
         var started = await client.PostAsJsonAsync(new Uri($"/api/v1/workspaces/acme/apps/{app}/runs", UriKind.Relative),
             new { input = new { text = "Please cancel order A-1009." } }, ct);

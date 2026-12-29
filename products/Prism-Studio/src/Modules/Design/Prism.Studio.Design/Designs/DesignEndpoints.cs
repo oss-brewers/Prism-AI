@@ -82,6 +82,13 @@ public sealed class DesignEndpoints : IEndpointModule
         solutions.MapPost("/{solution}/designs/{design}/versions/{number:int}:restore", RestoreAsync)
             .WithName("RestoreDesignVersion").WithSummary("Makes a version's document the draft, against the draft's hash.").Produces<DraftSavedView>()
             .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status423Locked);
+
+        // A solution's releases (T13.4), beside the Publishing module's POST …/releases that makes them.
+        var releases = endpoints.MapWorkspaceGroup("solutions", "Publishing");
+        releases.MapGet("/{solution}/releases", async (VersionService versions, string solution, string? cursor, int? limit, CancellationToken ct) =>
+                (await versions.ReleasesAsync(solution, cursor, Math.Clamp(limit ?? 50, 1, 200), ct)).ToHttpResult())
+            .WithName("ListReleases").WithSummary("The releases of a solution, newest first, each with the designs it published and the version it gave each.")
+            .Produces<Page<SolutionReleaseView>>().ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     // The sample: the form's file, within the size the client allows, and the node of the route to try, when the form names one.

@@ -10,7 +10,8 @@ using Prism.Studio.Migrator;
 // Prism:Studio:Stores:PostgreSql:ConnectionString (appsettings.json beside the tool, then the environment, e.g.
 // Prism__Studio__Stores__PostgreSql__OwnerConnectionString).
 // prism-studio dev publish-plan <file> --workspace <slug> [--app <slug>] [--connection <connection string>]
-// writes a hand-written agent plan to the store and makes it the live entry of an API app (T3.1), for tests and the first milestone.
+// writes a hand-written agent plan to the store and makes it the live entry of an API app (T3.1), for tests and the first milestone; a workspace
+// that does not exist is created through the lifecycle, in the state provisioning, for a host's saga to make active (T4.5).
 if (args is not ["migrate", "--all", ..] and not ["dev", "publish-plan", _, ..])
 {
     await Console.Error.WriteLineAsync("usage: prism-studio migrate --all [--connection <owner connection string>] [--allow-insecure-transport] [--app-login <name>] [--management-login <name>]");

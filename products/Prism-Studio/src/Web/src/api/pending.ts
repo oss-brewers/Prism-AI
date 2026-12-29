@@ -299,6 +299,16 @@ export interface Version {
   notes?: string;
 }
 
+/** A release of a solution as its list shows it (L09, section 2.3): each design it published with the version it gave. */
+export interface Release {
+  id: string;
+  number: number;
+  publishedAt: string;
+  publishedBy: Person;
+  notes?: string;
+  publications: { design: string; version: number }[];
+}
+
 /** L09, section 2.3. */
 export interface Publication {
   version: Version;
@@ -350,7 +360,8 @@ export interface App {
   id: string;
   slug: string;
   name: string;
-  kind: 'chat' | 'api' | 'search' | 'flow';
+  /** The server's kinds (AppKind): a flow is served by a chat, API, schedule, webhook or channel app, never by a kind of its own. */
+  kind: 'chat' | 'api' | 'schedule' | 'webhook' | 'channel' | 'search';
   /** The design it runs, with its solution's slug for the design's versions. */
   design: { id: string; slug: string; kind: DesignKind; solution: string };
   liveVersion?: number;

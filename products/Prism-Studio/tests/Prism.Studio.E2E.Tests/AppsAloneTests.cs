@@ -23,6 +23,7 @@ public sealed class AppsAloneTests(PostgreSqlFixture postgres)
 
         await using var host = HostProcess.Start(HandPublishedAgentTests.Settings(connection, model, "apps,runtime"));
         (await host.WaitForAsync("/health/ready", TimeSpan.FromSeconds(90), ct)).Should().Be(HttpStatusCode.OK, host.Output);
+        await HandPublishedAgentTests.WaitForActiveAsync(host.Address);
         using var client = new HttpClient { BaseAddress = host.Address, Timeout = TimeSpan.FromSeconds(60) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", HandPublishedAgentTests.AppKey);
         var answer = await client.PostAsJsonAsync(new Uri("/api/v1/workspaces/acme/apps/triage/runs", UriKind.Relative),

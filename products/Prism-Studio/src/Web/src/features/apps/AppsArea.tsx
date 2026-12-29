@@ -19,7 +19,9 @@ import { StatusBadge } from '@/ui/StatusBadge';
 import { EmptyState, ErrorState, SkeletonRows, useDelayed } from '@/ui/States';
 import { AppPage } from './AppPage';
 
-export const appKinds: readonly App['kind'][] = ['chat', 'api', 'search', 'flow'];
+// The kinds the dialog makes. A flow is an app of one of these kinds (the server has no kind flow); a schedule, a webhook and a channel are
+// set up on an app's own page.
+export const appKinds: readonly App['kind'][] = ['chat', 'api', 'search'];
 
 const useStyles = makeStyles({
   cards: { listStyleType: 'none', margin: 0, padding: 0, display: 'grid', gap: tokens.spacingHorizontalM, gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' },

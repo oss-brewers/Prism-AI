@@ -83,6 +83,22 @@ describe('A solution', () => {
     await waitFor(() => expect(within(screen.getByRole('region', { name: 'Team' })).getByText('Published: version 1')).toBeInTheDocument());
   });
 
+  it('lists its releases, newest first, with the version each gave its designs', async () => {
+    const { user } = renderApp('/w/default/solutions/support?tab=releases');
+    const list = await screen.findByRole('list', { name: 'Releases of this solution' });
+    const first = within(list).getByText('Release 1').closest('li')!;
+    expect(first).toHaveTextContent('Adds the refund branch.');
+    expect(within(first).getByRole('link', { name: 'Intake: version 8' })).toHaveAttribute('href', '/w/default/solutions/support/designs/intake');
+    await expectAccessible();
+
+    await user.click(screen.getAllByRole('button', { name: 'Publish several' }).at(-1)!);
+    const dialog = await screen.findByRole('dialog', { name: 'Publish several designs' });
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Service desk team (Team)' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Publish 1 design' }));
+    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Releases of this solution' })).getAllByRole('listitem')[0]).toHaveTextContent('Release 2'));
+    expect(within(screen.getByRole('list', { name: 'Releases of this solution' })).getAllByRole('listitem')[0]).toHaveTextContent('Service desk team: version 1');
+  });
+
   it('renames in place and deletes only after its address is typed', async () => {
     const { user, router } = renderApp('/w/default/solutions/handbook');
     await user.click(await screen.findByRole('button', { name: 'Name: Staff handbook. Edit' }));

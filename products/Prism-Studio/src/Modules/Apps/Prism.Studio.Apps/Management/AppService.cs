@@ -459,7 +459,8 @@ public sealed class AppService(StudioDataSource source, IWorkspaceContext contex
         return Result.Success<IReadOnlyList<Guid>>(gates);
     }
 
-    /// <summary>Deletes an app, with its sessions and the history of its live version. The records of its runs stay, for the audit of what ran.</summary>
+    /// <summary>Deletes an app, with its sessions and their messages, its attachments and the history of its live version, in one transaction. The
+    /// records of its runs stay, for the audit of what ran.</summary>
     public async Task<Result<bool>> DeleteAsync(string app, CancellationToken ct)
     {
         var found = await AppRecords.RequireAsync(source, context, permissions, app, Permission.Delete, ct);
@@ -471,9 +472,24 @@ public sealed class AppService(StudioDataSource source, IWorkspaceContext contex
         var principal = context.RequirePrincipal();
         var now = AppRecords.Micro(time.GetUtcNow());
         await using var tx = await source.BeginForAsync(principal.Workspace, ct);
+
+        // What the app's rows take with them in the same transaction (L07, section 2): the messages of its sessions, which are partitioned by month
+        // and so have no foreign key to cascade from the sessions; and its attachments through the store, so that the blobs they counted are
+        // released. The sessions, schedules, webhooks, channels, embed tokens and live history go by their foreign keys' cascade.
+        await PostgreSqlAttachmentStore.DeleteForAppAsync(tx, principal.Workspace, found.Value!.App.Id, ct);
+        await using (var messages = tx.Command("""
+            DELETE FROM prism_studio.messages
+             WHERE workspace_id = @w AND session_id IN (SELECT id FROM prism_studio.sessions WHERE workspace_id = @w AND app_id = @id)
+            """))
+        {
+            messages.Parameters.AddWithValue("w", principal.Workspace.Value);
+            messages.Parameters.AddWithValue("id", found.Value.App.Id);
+            await messages.ExecuteNonQueryAsync(ct);
+        }
+
         await using (var delete = tx.Command("DELETE FROM prism_studio.apps WHERE id = @id"))
         {
-            delete.Parameters.AddWithValue("id", found.Value!.App.Id);
+            delete.Parameters.AddWithValue("id", found.Value.App.Id);
             await delete.ExecuteNonQueryAsync(ct);
         }
 

@@ -59,6 +59,8 @@ A secret scanner pattern for both prefixes is published with the product, so tha
 
 A header never names the workspace. In `single` tenancy mode, step 2 is replaced by the one configured workspace and an implicit owner.
 
+Every workspace comes into being the same way, so that step 3 holds for each: `WorkspaceLifecycle.CreateAsync` writes its row in `provisioning`, its owner's membership, the default policy, a provisioning row for each component and the operation `create` in one transaction, and queues the saga's job (L06, section 6). The saga makes it `active` once Prism Gateway and Prism-Agents have it, and records `studio.workspace.created`. `POST /workspaces` creates through it with the person signed in as the owner; the single-mode bootstrap with the implicit owner; and the development command `prism-studio dev publish-plan` (L11, section 6), for a workspace it names that does not exist, with the implicit owner and `system:dev-publish-plan` as the operation's requester. None of them writes a workspace `active` directly: the workspace serves requests once a host that runs the saga has carried it there.
+
 ## 3. Permissions
 
 ### 3.1 The check

@@ -37,6 +37,7 @@ internal static class TelemetryJourney
         await using (var host = HostProcess.Start(settings))
         {
             (await host.WaitForAsync("/health/ready", TimeSpan.FromSeconds(90), Ct)).Should().Be(HttpStatusCode.OK, host.Output);
+            await HandPublishedAgentTests.WaitForActiveAsync(host.Address);
             using var app = Client(host, HandPublishedAgentTests.AppKey);
             using var member = Client(host, HandPublishedAgentTests.MemberKey);
             var started = await app.PostAsJsonAsync(new Uri("/api/v1/workspaces/acme/apps/orders/runs", UriKind.Relative),

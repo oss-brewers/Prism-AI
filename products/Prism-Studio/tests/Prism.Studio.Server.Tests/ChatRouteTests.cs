@@ -130,6 +130,63 @@ public sealed class ChatRouteTests(PostgreSqlFixture postgres)
         transcript.GetProperty("items").EnumerateArray().Select(m => m.GetProperty("role").GetString()).Should().Equal("user", "notice", "user", "assistant");
     }
 
+    // T13.4: one conversation with an attachment in the app; its session.
+    private static async Task<Guid> ConverseAsync(ServerRig rig, StudioApp app)
+    {
+        var upload = rig.Request(HttpMethod.Post, $"apps/{app.Slug}/attachments");
+        var form = new MultipartFormDataContent();
+        var file = new ByteArrayContent(Encoding.UTF8.GetBytes($"Order of {app.Slug}"));
+        file.Headers.ContentType = new MediaTypeHeaderValue("text/plain");
+        form.Add(file, "file", "order.txt");
+        upload.Content = form;
+        var uploaded = await rig.Client.SendAsync(upload, Ct);
+        uploaded.StatusCode.Should().Be(HttpStatusCode.Created, await uploaded.Content.ReadAsStringAsync(Ct));
+        var blob = JsonElement.Parse(await uploaded.Content.ReadAsStringAsync(Ct)).GetProperty("blob").GetString()!;
+        var turn = rig.Request(HttpMethod.Post, $"apps/{app.Slug}/sessions/new/messages", body: new { text = "Where is it?", attachments = new[] { new { blob, name = "order.txt" } } });
+        turn.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
+        var events = Events(await (await rig.Client.SendAsync(turn, Ct)).Content.ReadAsStringAsync(Ct));
+        var session = events[0].Data.GetProperty("sessionId").GetGuid();
+        await FollowAsync(rig, app, events[0].Data.GetProperty("runId").GetString()!, session);
+        return session;
+    }
+
+    private static async Task<object?> ScalarAsync(ServerRig rig, string sql, object id)
+    {
+        await using var connection = new Npgsql.NpgsqlConnection(rig.Owner);
+        await connection.OpenAsync(Ct);
+        await using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("id", id);
+        return await command.ExecuteScalarAsync(Ct);
+    }
+
+    private static async Task<long> CountAsync(ServerRig rig, string sql, object id) =>
+        Convert.ToInt64(await ScalarAsync(rig, sql, id), System.Globalization.CultureInfo.InvariantCulture);
+
+    [Fact]
+    public async Task A_deleted_app_takes_its_sessions_messages_and_attachments_with_it_in_one_transaction_and_leaves_another_apps()
+    {
+        await using var rig = await ServerRig.CreateAsync(postgres);
+        var help = await ChatAppAsync(rig, "help", "support--plain");
+        var other = await ChatAppAsync(rig, "other", "support--plain");
+        var session = await ConverseAsync(rig, help);
+        var kept = await ConverseAsync(rig, other);
+        var blob = (string)(await ScalarAsync(rig, "SELECT blob_hash FROM prism_studio.attachments WHERE app_id = @id", help.Id))!;
+        var otherBlob = (string)(await ScalarAsync(rig, "SELECT blob_hash FROM prism_studio.attachments WHERE app_id = @id", other.Id))!;
+        (await CountAsync(rig, "SELECT count(*) FROM prism_studio.messages WHERE session_id = @id", session)).Should().Be(2);
+        (await CountAsync(rig, "SELECT reference_count FROM prism_studio.blobs WHERE hash = @id", blob)).Should().Be(1);
+
+        (await rig.SendAsync(HttpMethod.Delete, "apps/help", ServerRig.Admin)).Response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await CountAsync(rig, "SELECT count(*) FROM prism_studio.sessions WHERE app_id = @id", help.Id)).Should().Be(0);
+        (await CountAsync(rig, "SELECT count(*) FROM prism_studio.messages WHERE session_id = @id", session)).Should().Be(0, "the messages go with the app, not when the retention reaches them");
+        (await CountAsync(rig, "SELECT count(*) FROM prism_studio.attachments WHERE app_id = @id", help.Id)).Should().Be(0);
+        (await CountAsync(rig, "SELECT count(*) FROM prism_studio.blobs WHERE hash = @id", blob)).Should().Be(0, "the attachment released its blob, which no one else counts");
+
+        (await CountAsync(rig, "SELECT count(*) FROM prism_studio.messages WHERE session_id = @id", kept)).Should().Be(2, "another app's conversation stays");
+        (await CountAsync(rig, "SELECT reference_count FROM prism_studio.blobs WHERE hash = @id", otherBlob)).Should().Be(1);
+        (await rig.SendAsync(HttpMethod.Get, $"apps/other/sessions/{kept}/messages")).Response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
     [Fact]
     public async Task Each_refusal_has_its_code()
     {

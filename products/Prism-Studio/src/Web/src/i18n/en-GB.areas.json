@@ -351,8 +351,10 @@
       "kind": {
         "chat": "Chat",
         "api": "API",
-        "search": "Search",
-        "flow": "Flow"
+        "schedule": "Schedule",
+        "webhook": "Webhook",
+        "channel": "Channel",
+        "search": "Search"
       }
     },
     "gallery": {
@@ -444,6 +446,11 @@
     "noAppsBody": "Publish a design, then make an app from it.",
     "appOf": "From {{design}}",
     "releasesIntro": "A release publishes several designs of this solution together, each as its draft stands, so that they go out as one.",
+    "releaseList": "Releases of this solution",
+    "noReleases": "No release yet.",
+    "releaseNumber": "Release {{number}}",
+    "releasedBy": "Published {{when}} by {{name}}",
+    "releasedVersion": "{{design}}: version {{version}}",
     "newDesignTitle": "New design",
     "createDesign": "Create design",
     "kind": "Kind",
@@ -971,8 +978,10 @@
     "kind": {
       "chat": "Chat",
       "api": "API",
-      "search": "Search",
-      "flow": "Flow"
+      "schedule": "Schedule",
+      "webhook": "Webhook",
+      "channel": "Channel",
+      "search": "Search"
     },
     "liveVersion": "Live: version {{version}}",
     "notLive": "Not live yet",

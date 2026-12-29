@@ -113,6 +113,7 @@ public sealed class NodeRunTests(PostgreSqlFixture postgres)
         await HandPublishedAgentTests.PublishAsync(owner, HandPublishedAgentTests.Plan(model), "first");
         await using var host = HostProcess.Start(HandPublishedAgentTests.Settings(connection, model, "all"));
         (await host.WaitForAsync("/health/ready", TimeSpan.FromSeconds(90), Ct)).Should().Be(HttpStatusCode.OK, host.Output);
+        await HandPublishedAgentTests.WaitForActiveAsync(host.Address);
         using var client = new HttpClient { BaseAddress = host.Address, Timeout = TimeSpan.FromSeconds(120) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", HandPublishedAgentTests.MemberKey);
 

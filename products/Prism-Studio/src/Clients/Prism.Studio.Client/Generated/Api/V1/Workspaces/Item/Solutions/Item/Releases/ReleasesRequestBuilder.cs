@@ -22,7 +22,7 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Re
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public ReleasesRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/workspaces/{workspace}/solutions/{solution}/releases", pathParameters)
+        public ReleasesRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/workspaces/{workspace}/solutions/{solution}/releases{?cursor*,limit*}", pathParameters)
         {
         }
         /// <summary>
@@ -30,8 +30,31 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Re
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public ReleasesRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/workspaces/{workspace}/solutions/{solution}/releases", rawUrl)
+        public ReleasesRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/workspaces/{workspace}/solutions/{solution}/releases{?cursor*,limit*}", rawUrl)
         {
+        }
+        /// <summary>
+        /// The releases of a solution, newest first, each with the designs it published and the version it gave each.
+        /// </summary>
+        /// <returns>A <see cref="global::Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView"/></returns>
+        /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Prism.Studio.Client.Generated.Models.ProblemDetails">When receiving a 404 status code</exception>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public async Task<global::Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView?> GetAsync(Action<RequestConfiguration<global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder.ReleasesRequestBuilderGetQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#nullable restore
+#else
+        public async Task<global::Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView> GetAsync(Action<RequestConfiguration<global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder.ReleasesRequestBuilderGetQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#endif
+            var requestInfo = ToGetRequestInformation(requestConfiguration);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "404", global::Prism.Studio.Client.Generated.Models.ProblemDetails.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView>(requestInfo, global::Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
         /// Publishes several designs of a solution together, in the order they name each other, or none of them.
@@ -65,6 +88,25 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Re
             return await RequestAdapter.SendAsync<global::Prism.Studio.Client.Generated.Models.ReleaseView>(requestInfo, global::Prism.Studio.Client.Generated.Models.ReleaseView.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
+        /// The releases of a solution, newest first, each with the designs it published and the version it gave each.
+        /// </summary>
+        /// <returns>A <see cref="RequestInformation"/></returns>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder.ReleasesRequestBuilderGetQueryParameters>>? requestConfiguration = default)
+        {
+#nullable restore
+#else
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder.ReleasesRequestBuilderGetQueryParameters>> requestConfiguration = default)
+        {
+#endif
+            var requestInfo = new RequestInformation(Method.GET, UrlTemplate, PathParameters);
+            requestInfo.Configure(requestConfiguration);
+            requestInfo.Headers.TryAdd("Accept", "application/json");
+            return requestInfo;
+        }
+        /// <summary>
         /// Publishes several designs of a solution together, in the order they name each other, or none of them.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
@@ -94,6 +136,30 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Re
         public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder WithUrl(string rawUrl)
         {
             return new global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder(rawUrl, RequestAdapter);
+        }
+        /// <summary>
+        /// The releases of a solution, newest first, each with the designs it published and the version it gave each.
+        /// </summary>
+        [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
+        public partial class ReleasesRequestBuilderGetQueryParameters 
+        {
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+            #pragma warning disable CS1591
+            [QueryParameter("cursor")]
+            public string? Cursor { get; set; }
+            #pragma warning restore CS1591
+#nullable restore
+#else
+            #pragma warning disable CS1591
+            [QueryParameter("cursor")]
+            public string Cursor { get; set; }
+            #pragma warning restore CS1591
+#endif
+            #pragma warning disable CS1591
+            [QueryParameter("limit")]
+            public int? Limit { get; set; }
+            #pragma warning restore CS1591
         }
     }
 }

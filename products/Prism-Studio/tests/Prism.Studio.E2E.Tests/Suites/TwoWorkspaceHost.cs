@@ -68,6 +68,8 @@ internal sealed class TwoWorkspaceHost : IAsyncDisposable
         configure?.Invoke(settings);
         var host = HostProcess.Start(settings);
         (await host.WaitForAsync("/health/ready", TimeSpan.FromSeconds(90), Ct)).Should().Be(HttpStatusCode.OK, host.Output);
+        await HandPublishedAgentTests.WaitForActiveAsync(host.Address, AcmeMember, "acme");
+        await HandPublishedAgentTests.WaitForActiveAsync(host.Address, GlobexMember, "globex");
         return new TwoWorkspaceHost(host, model, owner, connection);
     }
 

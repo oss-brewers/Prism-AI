@@ -382,6 +382,7 @@ CREATE TABLE prism_studio.messages (                    -- the transcript; parti
     created_at timestamptz NOT NULL,
     PRIMARY KEY (id, created_at)) PARTITION BY RANGE (created_at);
 CREATE INDEX ix_messages_session ON prism_studio.messages (session_id, ordinal);
+-- no foreign key to sessions: a partitioned table's rows are deleted by session, in the transaction that deletes the session or its app
 
 CREATE TABLE prism_studio.run_links (                   -- partitioned by month on started_at
     run_id text NOT NULL, workspace_id text NOT NULL,
@@ -523,7 +524,7 @@ The evaluation tables hold a set in the form of Prism-Agents' evaluation package
 
 | Table | Partition | Kept |
 |---|---|---|
-| `messages` | Month, on `created_at`. A job makes the next two months' partitions | By the workspace's session retention: rows are deleted by session; a partition older than the longest retention of any workspace is dropped whole |
+| `messages` | Month, on `created_at`. A job makes the next two months' partitions | By the workspace's session retention: rows are deleted by session; a partition older than the longest retention of any workspace is dropped whole. A deleted session takes its rows in the same transaction, and so does a deleted app for every session it had (L07, section 2), since `messages` has no foreign key to cascade from |
 | `run_links` | Month, on `started_at` | As long as the workspace keeps runs. A link is deleted with its run in the component |
 | `draft_history` | — | The last 50 revisions and 30 days, for each design |
 | `published_artefacts` with `test_expires_at` | — | Deleted by a leased job every 5 minutes, one hour after they were made |

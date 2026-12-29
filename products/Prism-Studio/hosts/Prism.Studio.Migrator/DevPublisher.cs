@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using Prism.Studio.Apps;
 using Prism.Studio.Apps.Domain;
@@ -6,8 +7,11 @@ using Prism.Studio.Apps.Stores;
 using Prism.Studio.Artefacts;
 using Prism.Studio.Canvas;
 using Prism.Studio.Canvas.Validation;
+using Prism.Studio.Infrastructure.Tenancy;
 using Prism.Studio.Plans;
 using Prism.Studio.Stores.PostgreSql;
+using Prism.Studio.Workspaces;
+using Prism.Studio.Workspaces.Lifecycle;
 using Prism.Studio.Workspaces.Policy;
 
 namespace Prism.Studio.Migrator;
@@ -21,7 +25,9 @@ public sealed class PolicyCheckException(IReadOnlyList<Finding> findings)
 }
 
 /// <summary><c>prism-studio dev publish-plan</c> (T3.1): validates a hand-written agent plan, writes it to the store as an artefact of the workspace
-/// and makes it the live entry of an API app, for tests and the first milestone, before designs and the compiler exist (T5, T6).</summary>
+/// and makes it the live entry of an API app, for tests and the first milestone, before designs and the compiler exist (T5, T6). A workspace it
+/// names that does not exist is created through the lifecycle and its saga, as the API creates one (T4.5): a host must run the saga before the
+/// workspace serves requests.</summary>
 public static class DevPublisher
 {
     /// <summary>What was published.</summary>
@@ -83,19 +89,18 @@ public static class DevPublisher
         return new Published(app, artefact.Ref, NewApp: true);
     }
 
-    // The workspace's row, active, when it has none: the workspaces of the Workspaces module arrive with T4.2.
+    /// <summary>Who the development command creates a workspace as: its operation's requester, as the saga's records name it.</summary>
+    public const string RequestedBy = "system:dev-publish-plan";
+
+    // A workspace that does not exist is created as the API creates one (T4.5; L08, section 2): by the lifecycle, in the state provisioning, with
+    // the implicit owner as its member, the default policy, a provisioning row for each component and the operation create, and the saga's job.
+    // The saga of a host that holds the planes carries it on and makes it active once Prism Gateway and Prism-Agents have it, recording
+    // studio.workspace.created. A workspace that exists is left as it is, whatever its state.
     private static async Task EnsureWorkspaceAsync(StudioDataSource source, WorkspaceId workspace, TimeProvider time, CancellationToken ct)
     {
-        await using var tx = await source.BeginForAsync(workspace, ct);
-        await using var command = tx.Command("""
-            INSERT INTO prism_studio.workspaces (id, name, state, created_by, created_at, state_changed_at) VALUES (@w, @w, 'active', @by, @at, @at)
-            ON CONFLICT (id) DO NOTHING
-            """);
-        command.Parameters.AddWithValue("w", workspace.Value);
-        command.Parameters.AddWithValue("by", Guid.Empty);
-        command.Parameters.AddWithValue("at", time.GetUtcNow());
-        await command.ExecuteNonQueryAsync(ct);
-        await tx.CommitAsync(ct);
+        var lifecycle = new WorkspaceLifecycle(source, new PostgreSqlJobQueue(source, time), new SystemScope(new LoggingSystemScopeAuditor(
+            NullLogger<LoggingSystemScopeAuditor>.Instance), time), time);
+        await lifecycle.CreateAsync(workspace, workspace.Value, StudioTenancyOptions.ImplicitOwnerId, RequestedBy, ct);
     }
 
     /// <summary>The text of a finding of the policy check: its code and its arguments.</summary>

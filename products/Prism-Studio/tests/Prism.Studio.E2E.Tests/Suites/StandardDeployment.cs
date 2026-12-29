@@ -102,6 +102,7 @@ internal sealed class StandardDeployment : IAsyncDisposable
             (await DeploymentJourney.WaitReadyAsync(address, "/health/ready", ct)).Should().Be(HttpStatusCode.OK, "the load balancer reaches a ready studio instance");
             await DeploymentJourney.PublishAsync(project, ChatPlan(), "chat", ct);
             await DeploymentJourney.PublishAsync(project, HandPublishedAgentTests.Plan(model), "orders", ct);
+            await DeploymentJourney.WaitForActiveAsync(address, ct);
             return new StandardDeployment(project, model, address);
         }
         catch

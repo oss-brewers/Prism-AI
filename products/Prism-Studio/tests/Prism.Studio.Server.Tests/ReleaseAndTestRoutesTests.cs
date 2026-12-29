@@ -94,6 +94,67 @@ public sealed class ReleaseAndTestRoutesTests(PostgreSqlFixture postgres)
     }
 
     [Fact]
+    public async Task A_solutions_releases_are_listed_newest_first_with_the_version_each_gave_a_page_at_a_time_to_whoever_reads_the_solution()
+    {
+        await using var rig = await ServerRig.CreateAsync(postgres);
+        var (ada, adaId, hashes) = await ThreeAsync(rig);
+        var (empty, none) = await ada.SendAsync(HttpMethod.Get, $"{Support}/releases");
+        empty.StatusCode.Should().Be(HttpStatusCode.OK, none.ToString());
+        none.GetProperty("items").GetArrayLength().Should().Be(0);
+
+        (await ada.SendAsync(HttpMethod.Post, $"{Support}/releases", Release(hashes, "front", "triage", "billing"))).Response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var triage = await SaveAsync(ada, $"{Support}/designs/triage", Delegating("Sort the question well.", "billing"));
+        (await ada.SendAsync(HttpMethod.Post, $"{Support}/releases", new { designs = new[] { new { design = "triage", draftHash = triage } } })).Response.StatusCode
+            .Should().Be(HttpStatusCode.Created);
+
+        var (listed, list) = await ada.SendAsync(HttpMethod.Get, $"{Support}/releases");
+        listed.StatusCode.Should().Be(HttpStatusCode.OK, list.ToString());
+        var items = list.GetProperty("items").EnumerateArray().ToList();
+        items.Select(r => r.GetProperty("number").GetInt32()).Should().Equal(2, 1);
+        items[0].GetProperty("publications").EnumerateArray().Select(p => (p.GetProperty("design").GetString(), p.GetProperty("version").GetInt32()))
+            .Should().Equal(("triage", 2));
+        items[0].TryGetProperty("notes", out _).Should().BeFalse("the second release has no notes");
+        items[1].GetProperty("publications").EnumerateArray().Select(p => (p.GetProperty("design").GetString(), p.GetProperty("version").GetInt32()))
+            .Should().Equal(("billing", 1), ("front", 1), ("triage", 1));
+        items[1].GetProperty("notes").GetString().Should().Be("Together.");
+        items[1].GetProperty("publishedBy").GetProperty("id").GetString().Should().Be(adaId.ToString("D"));
+        items[1].GetProperty("publishedBy").GetProperty("name").GetString().Should().Be("Ada");
+        items[1].GetProperty("id").GetGuid().Should().Be(Guid.Parse((string)(await ScalarAsync(rig, "SELECT id::text FROM prism_studio.releases WHERE number = 1"))!));
+        list.TryGetProperty("nextCursor", out _).Should().BeFalse("the last page has no cursor");
+
+        var (first, page) = await ada.SendAsync(HttpMethod.Get, $"{Support}/releases?limit=1");
+        page.GetProperty("items").EnumerateArray().Select(r => r.GetProperty("number").GetInt32()).Should().Equal(2);
+        var cursor = page.GetProperty("nextCursor").GetString();
+        first.StatusCode.Should().Be(HttpStatusCode.OK);
+        var (_, next) = await ada.SendAsync(HttpMethod.Get, $"{Support}/releases?limit=1&cursor={cursor}");
+        next.GetProperty("items").EnumerateArray().Select(r => r.GetProperty("number").GetInt32()).Should().Equal(1);
+        next.TryGetProperty("nextCursor", out _).Should().BeFalse();
+
+        // Whoever may read the solution reads its releases: a member it is not shared with is told it is not there, a reader is answered.
+        var (vic, vicId) = await SignUpAsync(rig, "Vic");
+        await MemberAsync(rig, vicId, "viewer");
+        (await vic.SendAsync(HttpMethod.Get, $"{Support}/releases")).Response.StatusCode.Should().Be(HttpStatusCode.NotFound, "a private solution is hidden");
+        var solution = (string)(await ScalarAsync(rig, "SELECT id::text FROM prism_studio.solutions WHERE slug = 'support'"))!;
+        var (ann, annId) = await SignUpAsync(rig, "Ann");
+        await MemberAsync(rig, annId, "admin");
+        var (granted, grant) = await ann.SendAsync(HttpMethod.Post, "/api/v1/workspaces/acme/grants",
+            new { resourceKind = "solution", resourceId = solution, subjectKind = "user", subjectId = vicId, role = "reader" });
+        granted.StatusCode.Should().Be(HttpStatusCode.Created, grant.ToString());
+        var (read, readable) = await vic.SendAsync(HttpMethod.Get, $"{Support}/releases");
+        read.StatusCode.Should().Be(HttpStatusCode.OK, readable.ToString());
+        readable.GetProperty("items").GetArrayLength().Should().Be(2);
+        (await ada.SendAsync(HttpMethod.Get, "/api/v1/workspaces/acme/solutions/nowhere/releases")).Response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    private static async Task<object?> ScalarAsync(ServerRig rig, string sql)
+    {
+        await using var connection = new NpgsqlConnection(rig.Owner);
+        await connection.OpenAsync(Ct);
+        await using var command = new NpgsqlCommand(sql, connection);
+        return await command.ExecuteScalarAsync(Ct);
+    }
+
+    [Fact]
     public async Task A_failure_in_the_third_design_writes_nothing_and_two_releases_over_the_same_designs_do_not_deadlock()
     {
         await using var rig = await ServerRig.CreateAsync(postgres);

@@ -1,7 +1,7 @@
 // The Design module's answers (T5.6) as the client's types have them: the generated schema types a number as text or a number (the server
 // reads either), and a missing value as null; the canvas and the lists take numbers and leave a missing value out.
 import type { components } from './schema.gen';
-import type { Design, DesignDocument, DraftSaved, Finding, GalleryTemplate, Publication, Solution, ValidationResult, Version } from './pending';
+import type { Design, DesignDocument, DraftSaved, Finding, GalleryTemplate, Publication, Release, Solution, ValidationResult, Version } from './pending';
 
 type Schemas = components['schemas'];
 
@@ -54,6 +54,14 @@ export function asVersion(v: Schemas['DesignVersionView'] | Schemas['VersionView
   return {
     id: v.id, number: Number(v.number), documentHash: v.documentHash, publishedAt: v.publishedAt, publishedBy: v.publishedBy,
     ...(v.notes ? { notes: v.notes } : {}),
+  };
+}
+
+export function asRelease(r: Schemas['SolutionReleaseView']): Release {
+  return {
+    id: r.id, number: Number(r.number), publishedAt: r.publishedAt, publishedBy: r.publishedBy,
+    publications: r.publications.map((p) => ({ design: p.design, version: Number(p.version) })),
+    ...(r.notes ? { notes: r.notes } : {}),
   };
 }
 

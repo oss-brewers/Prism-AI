@@ -8,7 +8,7 @@ Every route answers JSON, and a refusal is a problem document whose `code` is li
 
 Authentication: a person's session cookie (with `X-CSRF-Token` on a request that changes something), or a workspace's API key as `Authorization: Bearer <key>`.
 
-277 operations on 210 paths, by area:
+278 operations on 210 paths, by area:
 
 - [Administration](#administration) (10)
 - [Apps](#apps) (19)
@@ -24,7 +24,7 @@ Authentication: a person's session cookie (with `X-CSRF-Token` on a request that
 - [Policy](#policy) (4)
 - [Profile](#profile) (15)
 - [Public](#public) (11)
-- [Publishing](#publishing) (3)
+- [Publishing](#publishing) (4)
 - [Runs](#runs) (12)
 - [Secrets](#secrets) (3)
 - [Workspaces](#workspaces) (25)
@@ -339,6 +339,7 @@ Authentication: a person's session cookie (with `X-CSRF-Token` on a request that
 |---|---|---|
 | POST | `/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate` | Makes a context layer's version current in Prism-RAG; for every document, first answers what would be ingested again unless confirmed. |
 | POST | `/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish` | Publishes a design's draft as its next version, or answers the latest when the draft equals it. |
+| GET | `/api/v1/workspaces/{workspace}/solutions/{solution}/releases` | The releases of a solution, newest first, each with the designs it published and the version it gave each. |
 | POST | `/api/v1/workspaces/{workspace}/solutions/{solution}/releases` | Publishes several designs of a solution together, in the order they name each other, or none of them. |
 
 ## Runs

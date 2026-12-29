@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using Prism.Studio.Migrator;
 using Prism.Studio.TestSupport;
@@ -105,6 +106,91 @@ public sealed class DevPublishPlanTests(PostgreSqlFixture postgres)
         finally
         {
             File.Delete(file);
+        }
+    }
+
+    [Fact]
+    public async Task A_workspace_the_command_names_is_created_through_the_lifecycle_and_made_active_by_the_saga_with_its_record()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (owner, app) = await postgres.CreateMigratedDatabaseAsync();
+        var file = Path.Combine(Path.GetTempPath(), $"plan-{Guid.NewGuid():N}.json");
+        await File.WriteAllTextAsync(file, """{ "plan": "prism.studio/agent/1", "name": "support--triage", "instructions": "Answer.", "model": { "target": "default:chat" } }""", ct);
+        try
+        {
+            var acme = new WorkspaceId("acme");
+            await DevPublisher.PublishPlanAsync(owner, acme, file, null, TimeProvider.System, ct);
+
+            // As the API creates a workspace (T4.5): provisioning, the implicit owner, the default policy, a row for each target, the operation
+            // create and the saga's job; not active until the components have it.
+            (await ScalarAsync(owner, "SELECT state FROM prism_studio.workspaces WHERE id = 'acme'", ct)).Should().Be("provisioning");
+            (await ScalarAsync(owner, "SELECT kind || ' ' || state || ' ' || requested_by FROM prism_studio.workspace_operations WHERE workspace_id = 'acme'", ct))
+                .Should().Be($"create running {DevPublisher.RequestedBy}");
+            (await ScalarAsync(owner, $"SELECT role FROM prism_studio.workspace_members WHERE workspace_id = 'acme' AND user_id = '{Workspaces.StudioTenancyOptions.ImplicitOwnerId}'", ct))
+                .Should().Be("owner");
+            (await ScalarAsync(owner, "SELECT count(*) FROM prism_studio.workspace_policies WHERE workspace_id = 'acme'", ct)).Should().Be(1L);
+            (await ScalarAsync(owner, "SELECT string_agg(target, ',' ORDER BY target) FROM prism_studio.workspace_provisioning WHERE workspace_id = 'acme'", ct))
+                .Should().Be(string.Join(',', Workspaces.Lifecycle.ProvisioningTargets.All.Order(StringComparer.Ordinal)));
+            (await ScalarAsync(owner, $"SELECT count(*) FROM prism_studio.jobs WHERE kind = '{Workspaces.Lifecycle.WorkspaceLifecycle.JobKind}'", ct)).Should().Be(1L);
+
+            // The saga, as a host that holds the planes runs it, makes it active and records studio.workspace.created.
+            await using var data = NpgsqlDataSource.Create(app);
+            var source = new Stores.PostgreSql.StudioDataSource(data);
+            var agents = new Testing.FakeAgentPlane();
+            var models = new Testing.FakeModelPlane();
+            var audit = new KeptAudit();
+            var saga = new Workspaces.Lifecycle.WorkspaceSaga(source,
+                new Infrastructure.Tenancy.SystemScope(new Infrastructure.Tenancy.LoggingSystemScopeAuditor(NullLogger<Infrastructure.Tenancy.LoggingSystemScopeAuditor>.Instance),
+                    TimeProvider.System),
+                new Workspaces.Lifecycle.ComponentProvisioningApplier(agents, models), agents, models, new Testing.FakeRunPlane(), audit,
+                new Stores.PostgreSql.OutboxWriter(TimeProvider.System), [], TimeProvider.System, NullLogger<Workspaces.Lifecycle.WorkspaceSaga>.Instance);
+            (await saga.AdvanceAsync(acme, ct)).Done.Should().BeTrue();
+            (await ScalarAsync(owner, "SELECT state FROM prism_studio.workspaces WHERE id = 'acme'", ct)).Should().Be("active");
+            (await ScalarAsync(owner, "SELECT state FROM prism_studio.workspace_operations WHERE workspace_id = 'acme'", ct)).Should().Be("completed");
+            audit.Actions.Should().Contain(Workspaces.Lifecycle.WorkspaceSaga.CreatedEvent);
+
+            // A second publication leaves the workspace as it is.
+            (await DevPublisher.PublishPlanAsync(owner, acme, file, null, TimeProvider.System, ct)).NewApp.Should().BeFalse();
+            (await ScalarAsync(owner, "SELECT state FROM prism_studio.workspaces WHERE id = 'acme'", ct)).Should().Be("active");
+            (await ScalarAsync(owner, "SELECT count(*) FROM prism_studio.workspace_operations WHERE workspace_id = 'acme'", ct)).Should().Be(1L);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    private static async Task<object?> ScalarAsync(string connectionString, string sql, CancellationToken ct)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(ct);
+        await using var command = new NpgsqlCommand(sql, connection);
+        return await command.ExecuteScalarAsync(ct);
+    }
+
+    private sealed class KeptAudit : Infrastructure.Audit.IStudioAuditor
+    {
+        private readonly List<string> _actions = [];
+
+        public IReadOnlyList<string> Actions
+        {
+            get
+            {
+                lock (_actions)
+                {
+                    return [.. _actions];
+                }
+            }
+        }
+
+        public ValueTask RecordAsync(WorkspaceId? workspace, Planes.AuditEntry entry, CancellationToken ct)
+        {
+            lock (_actions)
+            {
+                _actions.Add(entry.Action);
+            }
+
+            return ValueTask.CompletedTask;
         }
     }
 

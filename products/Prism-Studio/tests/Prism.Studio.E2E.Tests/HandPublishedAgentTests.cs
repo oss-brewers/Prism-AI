@@ -86,6 +86,37 @@ public sealed class HandPublishedAgentTests(PostgreSqlFixture postgres)
         }
     }
 
+    /// <summary>Waits until the workspace is active: the development command creates a workspace through the lifecycle, in the state provisioning, and
+    /// the host's saga makes it active once Prism Gateway and Prism-Agents have it (T4.5).</summary>
+    internal static async Task WaitForActiveAsync(Uri address, string key = MemberKey, string workspace = "acme", CancellationToken ct = default)
+    {
+        ct = ct.CanBeCanceled ? ct : Ct;
+        using var client = new HttpClient { BaseAddress = address, Timeout = TimeSpan.FromSeconds(30) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(90);
+        var last = string.Empty;
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            try
+            {
+                using var response = await client.GetAsync(new Uri($"/api/v1/workspaces/{workspace}/provisioning", UriKind.Relative), ct);
+                last = await response.Content.ReadAsStringAsync(ct);
+                if (response.IsSuccessStatusCode && JsonElement.Parse(last).GetProperty("state").GetString() == "active")
+                {
+                    return;
+                }
+            }
+            catch (HttpRequestException exception)
+            {
+                last = exception.Message;
+            }
+
+            await Task.Delay(500, ct);
+        }
+
+        throw new TimeoutException($"The workspace {workspace} did not become active: {last}");
+    }
+
     private static HttpClient Client(HostProcess host, string key)
     {
         var client = new HttpClient { BaseAddress = host.Address, Timeout = TimeSpan.FromSeconds(30) };
@@ -125,6 +156,7 @@ public sealed class HandPublishedAgentTests(PostgreSqlFixture postgres)
         await using (var first = HostProcess.Start(settings))
         {
             (await first.WaitForAsync("/health/ready", TimeSpan.FromSeconds(90), Ct)).Should().Be(HttpStatusCode.OK, first.Output);
+            await HandPublishedAgentTests.WaitForActiveAsync(first.Address);
             using var app = Client(first, AppKey);
             var started = await app.PostAsJsonAsync(new Uri("/api/v1/workspaces/acme/apps/orders/runs", UriKind.Relative),
                 new { input = new { text = "Please cancel order A-1009." } }, Ct);

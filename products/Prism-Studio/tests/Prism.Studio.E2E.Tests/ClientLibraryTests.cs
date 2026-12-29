@@ -34,6 +34,7 @@ public sealed class ClientLibraryTests(PostgreSqlFixture postgres)
         try
         {
             (await host.WaitForAsync("/health/ready", TimeSpan.FromSeconds(90), Ct)).Should().Be(HttpStatusCode.OK, host.Output);
+            await HandPublishedAgentTests.WaitForActiveAsync(host.Address);
         }
         catch
         {

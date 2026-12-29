@@ -1118,7 +1118,15 @@ Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.With
 Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.WithDesignPublish.WithDesignPublishRequestBuilder.ToPostRequestInformation(Prism.Studio.Client.Generated.Models.PublishBody! body, System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
 Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.WithDesignPublish.WithDesignPublishRequestBuilder.WithUrl(string! rawUrl) -> Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.WithDesignPublish.WithDesignPublishRequestBuilder!
 Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder.GetAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder.ReleasesRequestBuilderGetQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView?>!
 Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder.PostAsync(Prism.Studio.Client.Generated.Models.ReleaseBody! body, System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Studio.Client.Generated.Models.ReleaseView?>!
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder.ReleasesRequestBuilderGetQueryParameters
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder.ReleasesRequestBuilderGetQueryParameters.Cursor.get -> string?
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder.ReleasesRequestBuilderGetQueryParameters.Cursor.set -> void
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder.ReleasesRequestBuilderGetQueryParameters.Limit.get -> int?
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder.ReleasesRequestBuilderGetQueryParameters.Limit.set -> void
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder.ReleasesRequestBuilderGetQueryParameters.ReleasesRequestBuilderGetQueryParameters() -> void
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder.ToGetRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder.ReleasesRequestBuilderGetQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
 Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder.ToPostRequestInformation(Prism.Studio.Client.Generated.Models.ReleaseBody! body, System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
 Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder.WithUrl(string! rawUrl) -> Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Releases.ReleasesRequestBuilder!
 Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.WithSolutionItemRequestBuilder
@@ -3576,6 +3584,16 @@ Prism.Studio.Client.Generated.Models.PageOfSkillView.NextCursor.set -> void
 Prism.Studio.Client.Generated.Models.PageOfSkillView.PageOfSkillView() -> void
 Prism.Studio.Client.Generated.Models.PageOfSkillView.Total.get -> long?
 Prism.Studio.Client.Generated.Models.PageOfSkillView.Total.set -> void
+Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView
+Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView.HasMore.get -> bool?
+Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView.HasMore.set -> void
+Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView.Items.get -> System.Collections.Generic.List<Prism.Studio.Client.Generated.Models.SolutionReleaseView!>?
+Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView.Items.set -> void
+Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView.NextCursor.get -> string?
+Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView.NextCursor.set -> void
+Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView.PageOfSolutionReleaseView() -> void
+Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView.Total.get -> long?
+Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView.Total.set -> void
 Prism.Studio.Client.Generated.Models.PageOfSolutionView
 Prism.Studio.Client.Generated.Models.PageOfSolutionView.HasMore.get -> bool?
 Prism.Studio.Client.Generated.Models.PageOfSolutionView.HasMore.set -> void
@@ -4004,6 +4022,12 @@ Prism.Studio.Client.Generated.Models.ReleaseView.Release.set -> void
 Prism.Studio.Client.Generated.Models.ReleaseView.ReleaseView() -> void
 Prism.Studio.Client.Generated.Models.ReleaseView.Unlisted.get -> System.Collections.Generic.List<string!>?
 Prism.Studio.Client.Generated.Models.ReleaseView.Unlisted.set -> void
+Prism.Studio.Client.Generated.Models.ReleasedVersionView
+Prism.Studio.Client.Generated.Models.ReleasedVersionView.Design.get -> string?
+Prism.Studio.Client.Generated.Models.ReleasedVersionView.Design.set -> void
+Prism.Studio.Client.Generated.Models.ReleasedVersionView.ReleasedVersionView() -> void
+Prism.Studio.Client.Generated.Models.ReleasedVersionView.Version.get -> int?
+Prism.Studio.Client.Generated.Models.ReleasedVersionView.Version.set -> void
 Prism.Studio.Client.Generated.Models.RenameBody
 Prism.Studio.Client.Generated.Models.RenameBody.Description.get -> string?
 Prism.Studio.Client.Generated.Models.RenameBody.Description.set -> void
@@ -4526,6 +4550,20 @@ Prism.Studio.Client.Generated.Models.SolutionBody.Name.set -> void
 Prism.Studio.Client.Generated.Models.SolutionBody.Slug.get -> string?
 Prism.Studio.Client.Generated.Models.SolutionBody.Slug.set -> void
 Prism.Studio.Client.Generated.Models.SolutionBody.SolutionBody() -> void
+Prism.Studio.Client.Generated.Models.SolutionReleaseView
+Prism.Studio.Client.Generated.Models.SolutionReleaseView.Id.get -> System.Guid?
+Prism.Studio.Client.Generated.Models.SolutionReleaseView.Id.set -> void
+Prism.Studio.Client.Generated.Models.SolutionReleaseView.Notes.get -> string?
+Prism.Studio.Client.Generated.Models.SolutionReleaseView.Notes.set -> void
+Prism.Studio.Client.Generated.Models.SolutionReleaseView.Number.get -> int?
+Prism.Studio.Client.Generated.Models.SolutionReleaseView.Number.set -> void
+Prism.Studio.Client.Generated.Models.SolutionReleaseView.Publications.get -> System.Collections.Generic.List<Prism.Studio.Client.Generated.Models.ReleasedVersionView!>?
+Prism.Studio.Client.Generated.Models.SolutionReleaseView.Publications.set -> void
+Prism.Studio.Client.Generated.Models.SolutionReleaseView.PublishedAt.get -> System.DateTimeOffset?
+Prism.Studio.Client.Generated.Models.SolutionReleaseView.PublishedAt.set -> void
+Prism.Studio.Client.Generated.Models.SolutionReleaseView.PublishedBy.get -> Prism.Studio.Client.Generated.Models.PersonView?
+Prism.Studio.Client.Generated.Models.SolutionReleaseView.PublishedBy.set -> void
+Prism.Studio.Client.Generated.Models.SolutionReleaseView.SolutionReleaseView() -> void
 Prism.Studio.Client.Generated.Models.SolutionView
 Prism.Studio.Client.Generated.Models.SolutionView.Apps.get -> int?
 Prism.Studio.Client.Generated.Models.SolutionView.Apps.set -> void
@@ -5651,6 +5689,7 @@ static Prism.Studio.Client.Generated.Models.PageOfModelTargetView.CreateFromDisc
 static Prism.Studio.Client.Generated.Models.PageOfScheduleView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.PageOfScheduleView!
 static Prism.Studio.Client.Generated.Models.PageOfSkillVersionView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.PageOfSkillVersionView!
 static Prism.Studio.Client.Generated.Models.PageOfSkillView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.PageOfSkillView!
+static Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView!
 static Prism.Studio.Client.Generated.Models.PageOfSolutionView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.PageOfSolutionView!
 static Prism.Studio.Client.Generated.Models.PageOfToolCredentialView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.PageOfToolCredentialView!
 static Prism.Studio.Client.Generated.Models.PageOfToolView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.PageOfToolView!
@@ -5696,6 +5735,7 @@ static Prism.Studio.Client.Generated.Models.RegisteredPasskey.CreateFromDiscrimi
 static Prism.Studio.Client.Generated.Models.ReleaseBody.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.ReleaseBody!
 static Prism.Studio.Client.Generated.Models.ReleaseItem.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.ReleaseItem!
 static Prism.Studio.Client.Generated.Models.ReleaseView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.ReleaseView!
+static Prism.Studio.Client.Generated.Models.ReleasedVersionView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.ReleasedVersionView!
 static Prism.Studio.Client.Generated.Models.RenameBody.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.RenameBody!
 static Prism.Studio.Client.Generated.Models.ResendConfirmationRequest.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.ResendConfirmationRequest!
 static Prism.Studio.Client.Generated.Models.RestoreBody.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.RestoreBody!
@@ -5738,6 +5778,7 @@ static Prism.Studio.Client.Generated.Models.SkillVersionBody.CreateFromDiscrimin
 static Prism.Studio.Client.Generated.Models.SkillVersionView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.SkillVersionView!
 static Prism.Studio.Client.Generated.Models.SkillView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.SkillView!
 static Prism.Studio.Client.Generated.Models.SolutionBody.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.SolutionBody!
+static Prism.Studio.Client.Generated.Models.SolutionReleaseView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.SolutionReleaseView!
 static Prism.Studio.Client.Generated.Models.SolutionView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.SolutionView!
 static Prism.Studio.Client.Generated.Models.StartEvaluationRunBody.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.StartEvaluationRunBody!
 static Prism.Studio.Client.Generated.Models.StartRunBody.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.StartRunBody!
@@ -6183,6 +6224,8 @@ virtual Prism.Studio.Client.Generated.Models.PageOfSkillVersionView.GetFieldDese
 virtual Prism.Studio.Client.Generated.Models.PageOfSkillVersionView.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
 virtual Prism.Studio.Client.Generated.Models.PageOfSkillView.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
 virtual Prism.Studio.Client.Generated.Models.PageOfSkillView.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+virtual Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
 virtual Prism.Studio.Client.Generated.Models.PageOfSolutionView.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
 virtual Prism.Studio.Client.Generated.Models.PageOfSolutionView.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
 virtual Prism.Studio.Client.Generated.Models.PageOfToolCredentialView.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
@@ -6273,6 +6316,8 @@ virtual Prism.Studio.Client.Generated.Models.ReleaseItem.GetFieldDeserializers()
 virtual Prism.Studio.Client.Generated.Models.ReleaseItem.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
 virtual Prism.Studio.Client.Generated.Models.ReleaseView.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
 virtual Prism.Studio.Client.Generated.Models.ReleaseView.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+virtual Prism.Studio.Client.Generated.Models.ReleasedVersionView.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Prism.Studio.Client.Generated.Models.ReleasedVersionView.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
 virtual Prism.Studio.Client.Generated.Models.RenameBody.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
 virtual Prism.Studio.Client.Generated.Models.RenameBody.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
 virtual Prism.Studio.Client.Generated.Models.ResendConfirmationRequest.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
@@ -6357,6 +6402,8 @@ virtual Prism.Studio.Client.Generated.Models.SkillView.GetFieldDeserializers() -
 virtual Prism.Studio.Client.Generated.Models.SkillView.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
 virtual Prism.Studio.Client.Generated.Models.SolutionBody.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
 virtual Prism.Studio.Client.Generated.Models.SolutionBody.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+virtual Prism.Studio.Client.Generated.Models.SolutionReleaseView.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Prism.Studio.Client.Generated.Models.SolutionReleaseView.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
 virtual Prism.Studio.Client.Generated.Models.SolutionView.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
 virtual Prism.Studio.Client.Generated.Models.SolutionView.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
 virtual Prism.Studio.Client.Generated.Models.StartEvaluationRunBody.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
@@ -7582,6 +7629,8 @@ virtual Prism.Studio.Client.Generated.Models.WorkspaceView.Serialize(Microsoft.K
 ~Prism.Studio.Client.Generated.Models.PageOfSkillVersionView.AdditionalData.set -> void
 ~Prism.Studio.Client.Generated.Models.PageOfSkillView.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
 ~Prism.Studio.Client.Generated.Models.PageOfSkillView.AdditionalData.set -> void
+~Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Prism.Studio.Client.Generated.Models.PageOfSolutionReleaseView.AdditionalData.set -> void
 ~Prism.Studio.Client.Generated.Models.PageOfSolutionView.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
 ~Prism.Studio.Client.Generated.Models.PageOfSolutionView.AdditionalData.set -> void
 ~Prism.Studio.Client.Generated.Models.PageOfToolCredentialView.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
@@ -7676,6 +7725,8 @@ virtual Prism.Studio.Client.Generated.Models.WorkspaceView.Serialize(Microsoft.K
 ~Prism.Studio.Client.Generated.Models.ReleaseItem.AdditionalData.set -> void
 ~Prism.Studio.Client.Generated.Models.ReleaseView.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
 ~Prism.Studio.Client.Generated.Models.ReleaseView.AdditionalData.set -> void
+~Prism.Studio.Client.Generated.Models.ReleasedVersionView.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Prism.Studio.Client.Generated.Models.ReleasedVersionView.AdditionalData.set -> void
 ~Prism.Studio.Client.Generated.Models.RenameBody.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
 ~Prism.Studio.Client.Generated.Models.RenameBody.AdditionalData.set -> void
 ~Prism.Studio.Client.Generated.Models.RerunBody.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
@@ -7770,6 +7821,8 @@ virtual Prism.Studio.Client.Generated.Models.WorkspaceView.Serialize(Microsoft.K
 ~Prism.Studio.Client.Generated.Models.SkillView.AdditionalData.set -> void
 ~Prism.Studio.Client.Generated.Models.SolutionBody.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
 ~Prism.Studio.Client.Generated.Models.SolutionBody.AdditionalData.set -> void
+~Prism.Studio.Client.Generated.Models.SolutionReleaseView.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Prism.Studio.Client.Generated.Models.SolutionReleaseView.AdditionalData.set -> void
 ~Prism.Studio.Client.Generated.Models.SolutionView.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
 ~Prism.Studio.Client.Generated.Models.SolutionView.AdditionalData.set -> void
 ~Prism.Studio.Client.Generated.Models.StartEvaluationRunBody.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>

@@ -15,8 +15,18 @@ describe('Apps', () => {
     const chat = cards.find((c) => c.textContent?.includes('Support chat'))!;
     expect(chat).toHaveTextContent('Live: version 8');
     expect(within(chat).getByRole('link', { name: 'Chat with Support chat' })).toHaveAttribute('href', '/w/default/apps/support-chat/chat');
-    expect(cards.find((c) => c.textContent?.includes('Invoice intake'))).toHaveTextContent('Disabled');
+    const invoices = cards.find((c) => c.textContent?.includes('Invoice intake'))!;
+    expect(invoices).toHaveTextContent('Disabled');
+    expect(invoices).toHaveTextContent('Schedule');
     await expectAccessible(container);
+  });
+
+  it('offers only the kinds the server makes: a flow is served by an app of one of them', async () => {
+    const { user } = renderApp('/w/default/apps');
+    await user.click(await screen.findByRole('button', { name: 'New app' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New app' });
+    const kinds = within(within(dialog).getByRole('combobox', { name: /^Kind/ })).getAllByRole('option').map((o) => o.textContent);
+    expect(kinds).toEqual(['Chat', 'API', 'Search']);
   });
 
   it('makes a new app from a design and opens it', async () => {

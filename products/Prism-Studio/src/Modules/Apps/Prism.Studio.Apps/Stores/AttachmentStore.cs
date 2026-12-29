@@ -211,6 +211,10 @@ public sealed class PostgreSqlAttachmentStore(StudioDataSource source) : IAttach
         return deleted;
     }
 
+    /// <summary>Deletes the attachments of an app inside the transaction that deletes it, and the blobs no one else counts.</summary>
+    internal static ValueTask<int> DeleteForAppAsync(StudioTransaction tx, WorkspaceId workspace, Guid app, CancellationToken ct) =>
+        DeleteAsync(tx, workspace, "app_id = @app", c => c.Parameters.AddWithValue("app", app), ct);
+
     /// <summary>Deletes the attachments of sessions inside a transaction, and the blobs no one else counts.</summary>
     internal static ValueTask<int> DeleteForSessionsAsync(StudioTransaction tx, WorkspaceId workspace, Guid[] sessions, CancellationToken ct) =>
         DeleteAsync(tx, workspace, "session_id = ANY(@sessions)", c => c.Parameters.AddWithValue("sessions", sessions), ct);

@@ -4,7 +4,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { api } from '@/api/client';
 import { areaKey, key } from '@/api/keys';
 import { asApp } from '@/api/apps';
-import { asDesign, asGalleryTemplate, asSolution } from '@/api/designs';
+import { asDesign, asGalleryTemplate, asRelease, asSolution } from '@/api/designs';
 import { asModelEntry } from '@/api/models';
 import type { Design, DesignKind, Solution } from '@/api/pending';
 
@@ -32,6 +32,19 @@ export function useDesigns(workspace: string, solution: string) {
       const page = (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}/designs', { signal, params: { path: { workspace, solution }, query: { limit: 200 } } })).data!;
       return { ...page, items: page.items.map(asDesign) };
     },
+  });
+}
+
+/** A solution's releases, newest first (T13.4): kept under the designs' area, so that a new release, which invalidates the designs, reads them
+ * again. */
+export function useReleases(workspace: string, solution: string, enabled = true) {
+  return useQuery({
+    queryKey: key(workspace, 'designs', 'releases', solution),
+    queryFn: async ({ signal }) => {
+      const page = (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}/releases', { signal, params: { path: { workspace, solution }, query: { limit: 50 } } })).data!;
+      return { ...page, items: page.items.map(asRelease) };
+    },
+    enabled,
   });
 }
 

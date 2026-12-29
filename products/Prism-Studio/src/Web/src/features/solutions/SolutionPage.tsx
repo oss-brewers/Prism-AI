@@ -7,8 +7,8 @@ import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api } from '@/api/client';
 import { areaKey } from '@/api/keys';
-import { useApps, useDesigns, useSolution } from '@/api/hooks/solutions';
-import type { App, Design, DesignKind } from '@/api/pending';
+import { useApps, useDesigns, useReleases, useSolution } from '@/api/hooks/solutions';
+import type { App, Design, DesignKind, Release } from '@/api/pending';
 import { formatRelative } from '@/lib/format';
 import { usePreferences } from '@/lib/preferences';
 import { atLeast, useRequiredWorkspace } from '@/lib/session';
@@ -18,7 +18,7 @@ import { InlineEdit } from '@/ui/InlineEdit';
 import { Page } from '@/ui/Page';
 import { Badge, Button, Card, Checkbox, Field, Input, makeStyles, Radio, RadioGroup, Subtitle1, Subtitle2, Tab, TabList, Text, Textarea, tokens } from '@/ui/primitives';
 import { StatusBadge } from '@/ui/StatusBadge';
-import { EmptyState, ErrorState, SkeletonBlock, useDelayed } from '@/ui/States';
+import { EmptyState, ErrorState, SkeletonBlock, SkeletonRows, useDelayed } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
 
 const kinds: readonly DesignKind[] = ['agent', 'team', 'flow', 'context'];
@@ -113,6 +113,35 @@ function ReleaseDialog({ workspace, solution, designs, open, onClose }: {
       </fieldset>
       <Field label={t('form.optional', { label: t('solution.notes') })}><Textarea value={notes} onChange={(_, d) => setNotes(d.value)} /></Field>
     </FormDialog>
+  );
+}
+
+// The solution's releases, newest first: each with its number, who published it and when, its notes and the version it gave each design.
+function Releases({ workspace, solution, designs }: { workspace: string; solution: string; designs: readonly Design[] }) {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const releases = useReleases(workspace, solution);
+  const skeleton = useDelayed(releases.isPending);
+  if (releases.isError) return <ErrorState error={releases.error} onRetry={() => void releases.refetch()} />;
+  if (releases.isPending) return skeleton ? <SkeletonRows rows={3} label={t('app.loading')} /> : null;
+  const items: Release[] = releases.data.items;
+  if (items.length === 0) return <Text className={styles.muted}>{t('solution.noReleases')}</Text>;
+  const nameOf = (slug: string) => designs.find((d) => d.slug === slug)?.name ?? slug;
+  return (
+    <ul className={styles.list} aria-label={t('solution.releaseList')}>
+      {items.map((r) => (
+        <li key={r.id} className={styles.row}>
+          <span className={styles.name}>
+            <Text weight="semibold">{t('solution.releaseNumber', { number: r.number })}</Text>
+            <Text size={200} className={styles.muted}>{t('solution.releasedBy', { when: formatRelative(r.publishedAt), name: r.publishedBy.name })}</Text>
+            {r.notes && <Text size={200}>{r.notes}</Text>}
+          </span>
+          {r.publications.map((p) => (
+            <RouterLink key={p.design} to={`designs/${p.design}`} className={styles.link}>{t('solution.releasedVersion', { design: nameOf(p.design), version: p.version })}</RouterLink>
+          ))}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -240,6 +269,7 @@ export default function SolutionPage() {
           <Subtitle1 as="h2">{t('solution.releases')}</Subtitle1>
           <Text>{t('solution.releasesIntro')}</Text>
           {canBuild && all.length > 0 && <span><Button icon={<CloudArrowUpRegular />} onClick={() => setDialog('release')}>{t('solution.publishSeveral')}</Button></span>}
+          <Releases workspace={ws} solution={slug} designs={all} />
         </Card>
       )}
 

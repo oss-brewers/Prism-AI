@@ -97,6 +97,7 @@ public sealed class FlowMilestoneTests(PostgreSqlFixture postgres)
         await using (var first = HostProcess.Start(settings))
         {
             (await first.WaitForAsync("/health/ready", TimeSpan.FromSeconds(90), Ct)).Should().Be(HttpStatusCode.OK, first.Output);
+            await HandPublishedAgentTests.WaitForActiveAsync(first.Address);
             using var client = Client(first);
 
             // Drawn, validated and published through the API; an API app is made for it and set live.

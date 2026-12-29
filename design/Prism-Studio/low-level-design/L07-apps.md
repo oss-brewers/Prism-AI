@@ -80,6 +80,7 @@ StartAsync:
 | Conversation variables | Read from `sessions.variables` into the flow's start context, and written back from the instance's `conv` scope when the run ends or parks. An agent app has none |
 | Titles | After the first completed turn, a job asks a model for a title of at most 8 words, through the model plane with the feature `studio.session.title`, on the background lane. A failure leaves the first 60 characters of the first message |
 | Visitors | A visitor is identified by a random identifier in a cookie scoped to the embed origin, or by the embedding site's signed assertion. A visitor's sessions are theirs only while they hold it |
+| Deletion | A person deletes their own session: its attachments, its messages and its row, in one transaction, refused with `studio.session.busy` while a run holds it. Deleting an app (`DELETE …/apps/{app}`) takes, in the transaction that deletes its row, its attachments through the attachment store (so that the blobs they counted are released) and the messages of every session it had, which `messages`, partitioned by month, cannot cascade from; its sessions, schedules, webhook, channels, embed tokens and live history go by their foreign keys. The records of its runs (`run_links`) stay, for the audit of what ran |
 
 ## 3. The transcript
 

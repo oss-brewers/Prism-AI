@@ -103,6 +103,7 @@ public sealed class SolutionWithoutContextTests(PostgreSqlFixture postgres)
         await HandPublishedAgentTests.PublishAsync(owner, HandPublishedAgentTests.Plan(model), "first");
         await using var host = HostProcess.Start(HandPublishedAgentTests.Settings(connection, model, "all"));
         (await host.WaitForAsync("/health/ready", TimeSpan.FromSeconds(90), Ct)).Should().Be(HttpStatusCode.OK, host.Output);
+        await HandPublishedAgentTests.WaitForActiveAsync(host.Address);
         using var client = Client(host);
 
         var capabilities = await SendAsync(client, HttpMethod.Get, "catalog/capabilities", null, HttpStatusCode.OK, host);

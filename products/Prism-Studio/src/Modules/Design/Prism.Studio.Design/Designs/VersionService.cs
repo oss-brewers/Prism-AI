@@ -34,6 +34,23 @@ public sealed record RestoreBody
 /// <param name="Edges">Each edge added or removed.</param>
 public sealed record VersionDiffView(IReadOnlyList<DiffItem> Nodes, IReadOnlyList<DiffItem> Edges);
 
+/// <summary>A release of a solution, as its list shows it (L09, section 2.3): the designs it published together, each with the version it gave.</summary>
+/// <param name="Id">The release.</param>
+/// <param name="Number">Its number in the solution, from 1.</param>
+/// <param name="PublishedAt">When.</param>
+/// <param name="PublishedBy">By whom.</param>
+/// <param name="Publications">Each design it published, by slug, with the version it gave that design.</param>
+public sealed record SolutionReleaseView(Guid Id, int Number, DateTimeOffset PublishedAt, PersonView PublishedBy, IReadOnlyList<ReleasedVersionView> Publications)
+{
+    /// <summary>What it brings.</summary>
+    public string? Notes { get; init; }
+}
+
+/// <summary>A design a release published, and the version it gave it.</summary>
+/// <param name="Design">The design's slug.</param>
+/// <param name="Version">The version's number.</param>
+public sealed record ReleasedVersionView(string Design, int Version);
+
 /// <summary>The versions of a design (T6.5): listed newest first, read with their document, compared with another version or the draft, and restored
 /// as the draft, through the draft's own compare-and-set.</summary>
 public sealed class VersionService(StudioDataSource source, IWorkspaceContext context, SolutionService solutions, DraftService drafts)
@@ -52,6 +69,63 @@ public sealed class VersionService(StudioDataSource source, IWorkspaceContext co
         var names = await solutions.NamesAsync([.. rows.Select(r => r.By)], ct);
         var page = rows.Take(limit).Select(r => View(r, names)).ToList();
         return new Page<DesignVersionView>(page, rows.Count > limit ? page[^1].Number.ToString(CultureInfo.InvariantCulture) : null);
+    }
+
+    /// <summary>The releases of a solution (T13.4), newest first, a page at a time; the cursor is the number to continue below. Whoever may read the
+    /// solution reads its releases.</summary>
+    public async Task<Result<Page<SolutionReleaseView>>> ReleasesAsync(string solution, string? cursor, int limit, CancellationToken ct)
+    {
+        var found = await solutions.FindSolutionAsync(solution, Permission.Read, ct);
+        if (!found.IsSuccess)
+        {
+            return found.Error!;
+        }
+
+        var below = int.TryParse(cursor, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : int.MaxValue;
+        var releases = new List<(Guid Id, int Number, string? Notes, Guid By, DateTimeOffset At)>();
+        var publications = new Dictionary<Guid, List<ReleasedVersionView>>();
+        await using (var tx = await source.BeginForAsync(context.RequirePrincipal().Workspace, ct))
+        {
+            await using (var read = tx.Command("""
+                SELECT id, number, notes, published_by, published_at FROM prism_studio.releases
+                 WHERE solution_id = @solution AND number < @below ORDER BY number DESC LIMIT @limit
+                """))
+            {
+                read.Parameters.AddWithValue("solution", found.Value!.Id);
+                read.Parameters.AddWithValue("below", below);
+                read.Parameters.AddWithValue("limit", limit + 1);
+                await using var reader = await read.ExecuteReaderAsync(ct);
+                while (await reader.ReadAsync(ct))
+                {
+                    releases.Add((reader.GetGuid(0), reader.GetInt32(1), reader.IsDBNull(2) ? null : reader.GetString(2), reader.GetGuid(3), reader.GetFieldValue<DateTimeOffset>(4)));
+                }
+            }
+
+            // The versions of the page's releases, each with its design's slug; a design deleted since keeps its place in the releases it was in.
+            await using (var read = tx.Command("""
+                SELECT v.release_id, d.slug, v.number FROM prism_studio.design_versions v JOIN prism_studio.designs d ON d.id = v.design_id
+                 WHERE v.release_id = ANY(@releases) ORDER BY d.slug
+                """))
+            {
+                read.Parameters.AddWithValue("releases", releases.Take(limit).Select(r => r.Id).ToArray());
+                await using var reader = await read.ExecuteReaderAsync(ct);
+                while (await reader.ReadAsync(ct))
+                {
+                    var release = reader.GetGuid(0);
+                    if (!publications.TryGetValue(release, out var list))
+                    {
+                        publications[release] = list = [];
+                    }
+
+                    list.Add(new ReleasedVersionView(reader.GetString(1), reader.GetInt32(2)));
+                }
+            }
+        }
+
+        var names = await solutions.NamesAsync([.. releases.Select(r => r.By)], ct);
+        var page = releases.Take(limit).Select(r => new SolutionReleaseView(r.Id, r.Number, r.At, SolutionService.Person(r.By, names),
+            publications.TryGetValue(r.Id, out var list) ? list : []) { Notes = r.Notes }).ToList();
+        return new Page<SolutionReleaseView>(page, releases.Count > limit ? page[^1].Number.ToString(CultureInfo.InvariantCulture) : null);
     }
 
     /// <summary>A version, with its document.</summary>
