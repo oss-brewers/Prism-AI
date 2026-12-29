@@ -8,7 +8,7 @@ using Prism.Studio.Workspaces;
 namespace Prism.Studio.Apps.Running;
 
 /// <summary>Who a run acts for when its knowledge reads a context layer (T10.5; L07, section 8), from the run's link: the person who started it, as a
-/// reader whose grants Prism-RAG applies; or the app it runs in for a visitor, a key, a schedule or a channel, with the app's permissions and its
+/// reader with their directory groups, whose grants Prism-RAG applies; or the app it runs in for a visitor, a key, a schedule or a channel, with the app's permissions and its
 /// <c>app_principal_scope</c>, the datasets of the context layers its design uses. A delegate's or a flow's child run acts for its parent's.</summary>
 public sealed class RunIdentities(IRunLinkStore links, IAppStore apps, StudioDataSource source) : IRunIdentities
 {
@@ -46,7 +46,10 @@ public sealed class RunIdentities(IRunLinkStore links, IAppStore apps, StudioDat
         switch (link.StartedByKind)
         {
             case "user":
-                return new RunIdentity(new Principal(workspace, link.StartedBy, PrincipalKind.User).WithPermissions(Reader));
+                // The person with their directory groups, as a request of theirs carries them, so that a Prism-RAG grant to a group applies too.
+                return new RunIdentity(new Principal(workspace, link.StartedBy, PrincipalKind.User).WithPermissions(Reader)
+                    with
+                { Groups = await GroupsAsync(workspace, link.StartedBy, ct) });
             case "app" when (link.App ?? AppOf(link.StartedBy)) is { } id && await apps.GetAsync(workspace, id, ct) is { } app:
                 return new RunIdentity(new Principal(workspace, $"app:{app.Id}", PrincipalKind.App).WithPermissions(PermissionMap.ForApp(PermissionMap.Rag)))
                 {
@@ -55,6 +58,33 @@ public sealed class RunIdentities(IRunLinkStore links, IAppStore apps, StudioDat
             default:
                 return null;
         }
+    }
+
+    // The names of the person's directory groups (L06, section 2.1); none for a subject that names no person.
+    private async ValueTask<IReadOnlyList<string>> GroupsAsync(WorkspaceId workspace, string subject, CancellationToken ct)
+    {
+        if (!subject.StartsWith("user:", StringComparison.Ordinal) || !Guid.TryParse(subject.AsSpan(5), out var person))
+        {
+            return [];
+        }
+
+        var names = new List<string>();
+        await using var tx = await source.BeginForAsync(workspace, ct);
+        await using (var read = tx.Command("""
+            SELECT g.display_name FROM prism_studio.group_members gm JOIN prism_studio.groups g ON g.id = gm.group_id
+             WHERE gm.user_id = @u ORDER BY g.display_name
+            """))
+        {
+            read.Parameters.AddWithValue("u", person);
+            await using var reader = await read.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                names.Add(reader.GetString(0));
+            }
+        }
+
+        await tx.CommitAsync(ct);
+        return names;
     }
 
     private static Guid? AppOf(string subject) =>

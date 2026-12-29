@@ -259,5 +259,27 @@ public sealed class CitationTranscriptTests(PostgreSqlFixture postgres)
         (await identities.FindAsync(Make.Acme, new RunId("run_child"), Ct))!.Datasets.Should().Equal("ds_a", "ds_b");
         (await identities.FindAsync(Make.Acme, new RunId("run_unknown"), Ct)).Should().BeNull();
         (await identities.FindAsync(Make.Globex, user, Ct)).Should().BeNull();
+        person.Principal.Groups.Should().BeEmpty("a subject that names no account has no groups");
+
+        // A person in directory groups retrieves with them, so that a Prism-RAG grant to a group applies at run time as it does to a request.
+        var bea = Guid.NewGuid();
+        await using (var connection = new NpgsqlConnection(rig.Owner))
+        {
+            await connection.OpenAsync(Ct);
+            await using var seed = new NpgsqlCommand("""
+                INSERT INTO prism_studio.users (id, email, display_name, status, email_confirmed, locale, time_zone, theme, failed_sign_ins, created_at, mfa_state)
+                    VALUES (@u, 'bea@example.com', 'Bea', 'Active', true, 'en-GB', 'UTC', 'system', 0, now(), '{}');
+                INSERT INTO prism_studio.groups (id, display_name, created_at, updated_at) VALUES (@a, 'Support', now(), now()), (@b, 'Billing', now(), now());
+                INSERT INTO prism_studio.group_members (group_id, user_id) VALUES (@a, @u), (@b, @u);
+                """, connection);
+            seed.Parameters.AddWithValue("u", bea);
+            seed.Parameters.AddWithValue("a", Guid.NewGuid());
+            seed.Parameters.AddWithValue("b", Guid.NewGuid());
+            await seed.ExecuteNonQueryAsync(Ct);
+        }
+
+        var grouped = new RunId("run_bea");
+        await rig.Links.BeginAsync(Make.Link(app, grouped) with { StartedBy = $"user:{bea}" }, null, null, Ct);
+        (await identities.FindAsync(Make.Acme, grouped, Ct))!.Principal.Groups.Should().Equal("Billing", "Support");
     }
 }
