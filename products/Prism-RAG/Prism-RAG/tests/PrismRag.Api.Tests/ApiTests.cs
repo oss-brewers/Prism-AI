@@ -453,14 +453,17 @@ public sealed class SkeletonHostTests
         var problem = await client.GetAsync(new Uri("/rag/v1/nothing-here", UriKind.Relative), Cancellation);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var traceId = (await problem.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetProperty("traceId").GetString();
 
-        // An activity ends a moment after its response is sent, so the test waits for both.
+        // An activity ends a moment after its response is sent, so the test waits for both. The listener hears every
+        // test's requests in the process, so it waits for these two by route and by trace, not by count.
         await PrismRag.Testing.Infrastructure.Eventually.BecomesTrueAsync(
             () =>
             {
                 lock (recorded)
                 {
-                    return recorded.Count >= 2;
+                    return recorded.Any(activity => (string?)activity.GetTagItem("http.route") == "/rag/v1/system/info")
+                        && recorded.Any(activity => activity.TraceId.ToString() == traceId);
                 }
             },
             "the activities of both requests",
@@ -473,7 +476,7 @@ public sealed class SkeletonHostTests
 
         var served = activities.Should().Contain(activity => (string?)activity.GetTagItem("http.route") == "/rag/v1/system/info").Subject;
         served.Kind.Should().Be(ActivityKind.Server);
-        var traceId = (await problem.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetProperty("traceId").GetString();
-        activities.Select(activity => activity.TraceId.ToString()).Should().Contain(traceId, "the trace id in a problem document is the id of the request's trace");
+        activities.Where(activity => activity.TraceId.ToString() == traceId).Should().ContainSingle("the trace id in a problem document is the id of the request's trace")
+            .Which.Kind.Should().Be(ActivityKind.Server);
     }
 }
