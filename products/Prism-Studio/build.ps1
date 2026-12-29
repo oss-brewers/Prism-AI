@@ -8,7 +8,8 @@
     ./build.ps1 feeds                fills build/feeds from Prism Gateway, Prism AI Workflow and Prism-Agents in this repository
     ./build.ps1 restore; build; verify; test-unit
     ./build.ps1 test-unit -Project Prism.Studio.Canvas.Tests
-    ./build.ps1 test-component -NoBuild      runs what the last build produced (after ./build.ps1 build)
+    ./build.ps1 test-component -NoBuild      runs what the last build produced (after ./build.ps1 build); refused when a source has changed since
+    ./build.ps1 coverage; coverage-gate      merges every tier's report whose binaries were built from the sources as they are, however old
     ./build.ps1 format -Fix
     ./build.ps1 images [-Registry ghcr.io/oss-brewers -Tag 1.0.0]     the images prism-studio and prism-studio-migrator
     ./build.ps1 test-deployment              the profiles' Compose files and manifests against the images (after ./build.ps1 images)
@@ -63,7 +64,7 @@ $targets = [ordered]@{
     'arch'                 = @{ Does = 'The architecture tests'; From = 'T0.3'; Ready = $true }
     'openapi-check'        = @{ Does = 'The generated OpenAPI description against the committed one'; From = 'T3.5'; Ready = $true }
     'docs'                 = @{ Does = 'The documents under docs/ against the product (DocsBuildTests, ErrorMessageReviewTests); with -Fix, write their generated parts'; From = 'T12.6'; Ready = $true }
-    'coverage'             = @{ Does = 'Merge the coverage of the last test run'; From = 'T0.2'; Ready = $true }
+    'coverage'             = @{ Does = "Merge the tiers' coverage reports whose measured binaries were built from the current sources"; From = 'T0.2'; Ready = $true }
     'coverage-gate'        = @{ Does = 'Apply build/coverage-thresholds.json to the merged coverage'; From = 'T0.2'; Ready = $true }
     'mutation'             = @{ Does = 'Mutation testing of Canvas and Runtime'; From = 'T0.2'; Ready = $false }
     'scan'                 = @{ Does = 'Vulnerable packages, licences against build/licences.allow.json, secrets'; From = 'T0.2'; Ready = $true }
@@ -116,19 +117,41 @@ function Build-Tests {
     $script:testsBuilt = $true
 }
 
+# With -NoBuild, the binaries must have been built from the sources as they are: a run over binaries older than a change would report
+# coverage of lines that have since moved (Gates.psm1, Assert-CurrentBinaries, by the checksums of the sources each PDB names). Checked once.
+$script:binariesChecked = -not $NoBuild.IsPresent
+function Assert-TestBinaries([string[]] $TestProjects) {
+    if ($script:binariesChecked) { return }
+    $built = @($TestProjects | Where-Object { Test-Path (Get-TestExecutable $_) })
+    if ($built.Count -gt 0) { Invoke-Step 'binaries against the sources' { Assert-CurrentBinaries -Root $PSScriptRoot -TestProjects $built -Configuration $Configuration -Framework $framework } }
+    $script:binariesChecked = $true
+}
+
 function Invoke-Tests([string[]] $Arguments, [string] $Label) {
     $failed = @()
     Build-Tests
+    $testProjects = @(Get-TestProjects)
+    Assert-TestBinaries $testProjects
+    $assemblies = Get-ProductAssemblies -Root $PSScriptRoot
     $env:PRISM_STUDIO_TIER = $Label
     try {
-        foreach ($testProject in Get-TestProjects) {
+        foreach ($testProject in $testProjects) {
             if (-not (Test-Path "tests/$testProject/$testProject.csproj")) { throw "There is no test project tests/$testProject." }
             if (-not (Test-Path (Get-TestExecutable $testProject))) { throw "tests/$testProject is not built: run ./build.ps1 build, or leave out -NoBuild." }
             Write-Host "--- $testProject ($Label)"
             $results = Join-Path $PSScriptRoot "TestResults/$Label"
+            $report = Join-Path $results "$testProject.$Label.cobertura.xml"
+            # The sources of the binaries this run loads, read before it, are recorded beside its report for the merge (Write-CoverageSources).
+            # An earlier run's report and record go first, so that a run that writes no report leaves none behind to be merged.
+            $binaries = Get-RunBinaries -Root $PSScriptRoot -TestProject $testProject -Assemblies $assemblies -Configuration $Configuration -Framework $framework
+            Remove-Item -LiteralPath $report, (Get-CoverageSourcesPath $report) -ErrorAction SilentlyContinue
             & (Get-TestExecutable $testProject) @Arguments --progress off --results-directory $results --coverage --coverage-output-format cobertura --coverage-output "$testProject.$Label.cobertura.xml"
-            if ($LASTEXITCODE -eq 8) { Write-Host "    no test of this tier in $testProject" }
-            elseif ($LASTEXITCODE -ne 0) { $failed += $testProject }
+            $exitCode = $LASTEXITCODE
+            if (Test-Path -LiteralPath $report) {
+                Write-CoverageSources -Report $report -TestProject $testProject -Binaries $binaries -Assemblies $assemblies
+            }
+            if ($exitCode -eq 8) { Write-Host "    no test of this tier in $testProject" }
+            elseif ($exitCode -ne 0) { $failed += $testProject }
         }
     }
     finally { Remove-Item Env:PRISM_STUDIO_TIER -ErrorAction SilentlyContinue }

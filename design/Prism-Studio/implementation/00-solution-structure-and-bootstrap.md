@@ -94,10 +94,12 @@ From `products/Prism-Studio`. `./build.ps1` with no arguments lists every target
 | `test-load` | The performance requirements | T12.5 |
 | `arch` | Architecture tests | T0.3 |
 | `openapi-check` | The generated description against the committed one | T3.5 |
-| `coverage`, `coverage-gate`, `mutation` | As in the other components | T0.2 |
+| `coverage`, `coverage-gate`, `mutation` | As in the other components, but the merge takes a tier's report only while the binaries it measured were built from the sources as they are (below) | T0.2 |
 | `scan`, `notices`, `deps-check` | Vulnerabilities, licences, secrets; third-party notices; no pre-release package outside a short list | T0.2 |
 | `status` | Regenerates the matrix and checks the plan (`tools/prism-studio-plan.py` at the monorepo's root) | T0.2 |
 | `pack`, `images`, `release-check` | Packages, images, the release criteria | T12 |
+
+A test target builds first; with `-NoBuild` it runs what the last build left, and refuses to when a source has changed since: each assembly's portable PDB names the sources it was compiled from, each with a checksum of the file's bytes, and a run over an assembly whose sources no longer have those checksums is stopped before it starts, naming the changed files (`Assert-CurrentBinaries` in `build/scripts/Gates.psm1`). Beside each coverage report, `<project>.<tier>.cobertura.xml`, the run records in `<project>.<tier>.sources.json` the sources, with their checksums, of the assemblies the report measured and of the test project itself, read from the PDBs it loaded before it started: those in the test project's output and in the output of each of the product's programs it starts as a process (the end-to-end tier's host, migrator and command line). `coverage` merges a report only while every source so recorded still has its checksum, and lists each report it leaves out with the change that put it out. A report of a tier whose sources did not change is kept however old it is, so a phase end reruns only the tiers a change reached; and a report written after a change by a run over binaries built before it is left out, since its PDBs carry the older checksums. File times play no part, so a commit that changes no source changes nothing, and generated sources (under `obj/`) are left out of the record: the commit in each assembly's attributes rewrites them on every build. The build's own tests hold this (`tests/build/Coverage.Tests.ps1`).
 
 ## 5. Gates
 

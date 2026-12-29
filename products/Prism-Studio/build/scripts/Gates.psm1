@@ -1,6 +1,7 @@
 # The gates of Prism AI Studio's build (design/Prism-Studio/implementation/00-solution-structure-and-bootstrap.md, section 5; T0.2).
 # build.ps1 imports this module; tests/build/*.Tests.ps1 test it (Pester 3: Invoke-Pester tests/build).
-# The coverage and licence functions are Prism-Agents' (products/Prism-Agents/build/scripts/Gates.psm1), taken unchanged.
+# The coverage and licence functions are Prism-Agents' (products/Prism-Agents/build/scripts/Gates.psm1), taken unchanged, except which reports
+# the coverage merge takes: those whose measured binaries were built from the current sources (Test-CoverageReportCurrent, below).
 
 Set-StrictMode -Version Latest
 
@@ -256,18 +257,241 @@ function Get-SourceProjects {
     } | ForEach-Object { $_.BaseName }
 }
 
+# --- Which sources a test run's binaries were built from ---------------------------------------------------------------------------------
+# A coverage report counts lines of the sources its binaries were compiled from. Each portable PDB names those sources with a checksum of each
+# file's bytes (SHA-256 by default), so a binary is current exactly when every source its PDB names still has that checksum: no file time is
+# trusted, a commit that changes no source changes nothing, and a binary built before an edit is told apart from one built after it.
+# build.ps1 records, beside each report, the sources of the assemblies the report measured (Write-CoverageSources); the merge keeps a report
+# only while those sources are unchanged (Test-CoverageReportCurrent); and a tier run with -NoBuild refuses binaries built from sources that
+# have changed since (Get-OutdatedBinaries).
+
+$script:HashAlgorithms = @{ '8829d00f-11b8-4213-878b-770e8597ac16' = 'SHA256'; 'ff1816ec-aa5e-4d10-87f7-6f4963833460' = 'SHA1' }
+$script:DocumentCache = @{}
+$script:ChecksumCache = @{}
+
+# Every project of the product: its assembly's name (AssemblyName, else the project's) -> the project's folder. The walk skips bin, obj,
+# node_modules and hidden folders.
+function Get-ProductAssemblies {
+    param([Parameter(Mandatory)] [string] $Root)
+    $projects = @{}
+    $pending = [System.Collections.Generic.Stack[string]]::new()
+    foreach ($top in 'src', 'hosts', 'tests', 'samples') { $folder = Join-Path $Root $top; if (Test-Path $folder) { $pending.Push($folder) } }
+    while ($pending.Count -gt 0) {
+        $folder = $pending.Pop()
+        foreach ($file in [System.IO.Directory]::EnumerateFiles($folder, '*.csproj')) {
+            $name = [System.IO.Path]::GetFileNameWithoutExtension($file)
+            $declared = Select-String -LiteralPath $file -Pattern '<AssemblyName>\s*([^<\s]+)\s*</AssemblyName>' | Select-Object -First 1
+            if ($declared) { $name = $declared.Matches[0].Groups[1].Value }
+            $projects[$name] = $folder
+        }
+        foreach ($child in [System.IO.Directory]::EnumerateDirectories($folder)) {
+            $leaf = [System.IO.Path]::GetFileName($child)
+            if ($leaf -in 'bin', 'obj', 'node_modules' -or $leaf.StartsWith('.')) { continue }
+            $pending.Push($child)
+        }
+    }
+    return $projects
+}
+
+# The sources a portable PDB names, each with its checksum: Name (as compiled), Algorithm (SHA256 or SHA1), Hash (hexadecimal).
+function Get-SymbolDocuments {
+    param([Parameter(Mandatory)] [string] $Path)
+    $item = Get-Item -LiteralPath $Path
+    # The copies of one PDB in the test projects' outputs keep its size and time (a build's copy keeps the file's time): read once.
+    $key = "$($item.Name)|$($item.Length)|$($item.LastWriteTimeUtc.Ticks)"
+    if ($script:DocumentCache.ContainsKey($key)) { return $script:DocumentCache[$key] }
+    Add-Type -AssemblyName System.Reflection.Metadata
+    $documents = [System.Collections.Generic.List[object]]::new()
+    $stream = [System.IO.File]::OpenRead($item.FullName)
+    try {
+        $provider = [System.Reflection.Metadata.MetadataReaderProvider]::FromPortablePdbStream($stream)
+        try {
+            $reader = $provider.GetMetadataReader()
+            foreach ($handle in $reader.Documents) {
+                $document = $reader.GetDocument($handle)
+                $algorithm = $script:HashAlgorithms[$reader.GetGuid($document.HashAlgorithm).ToString()]
+                $documents.Add([pscustomobject]@{
+                        Name = $reader.GetString($document.Name); Algorithm = $algorithm
+                        Hash = if ($algorithm) { [Convert]::ToHexString($reader.GetBlobBytes($document.Hash)) } else { $null }
+                    })
+            }
+        }
+        finally { $provider.Dispose() }
+    }
+    finally { $stream.Dispose() }
+    $script:DocumentCache[$key] = $documents.ToArray()
+    return $script:DocumentCache[$key]
+}
+
+# A file's checksum now, by the algorithm a PDB recorded it with; $null when the file is gone.
+function Get-SourceChecksum {
+    param([Parameter(Mandatory)] [string] $Path, [Parameter(Mandatory)] [string] $Algorithm)
+    $item = [System.IO.FileInfo]::new($Path)
+    if (-not $item.Exists) { return $null }
+    $key = "$($item.FullName)|$($item.Length)|$($item.LastWriteTimeUtc.Ticks)|$Algorithm"
+    if (-not $script:ChecksumCache.ContainsKey($key)) {
+        $bytes = [System.IO.File]::ReadAllBytes($item.FullName)
+        $hash = if ($Algorithm -eq 'SHA1') { [System.Security.Cryptography.SHA1]::HashData($bytes) } else { [System.Security.Cryptography.SHA256]::HashData($bytes) }
+        $script:ChecksumCache[$key] = [Convert]::ToHexString($hash)
+    }
+    return $script:ChecksumCache[$key]
+}
+
+# A source's path as a PDB names it, made a path relative to the product (forward slashes). A deterministic build in CI maps the repository's
+# root to /_/ (ContinuousIntegrationBuild); that prefix is the repository, two levels above the product.
+function ConvertTo-ProductPath {
+    param([Parameter(Mandatory)] [string] $Root, [Parameter(Mandatory)] [string] $Name)
+    $full = if ($Name -match '^/_\d*/(.*)$') { Join-Path (Join-Path $Root '../..') $Matches[1] } else { $Name }
+    return ([System.IO.Path]::GetRelativePath($Root, [System.IO.Path]::GetFullPath($full)) -replace '\\', '/')
+}
+
+# The folders a test project's run loads the product's assemblies from: its own output, and the output of each of the product's programs it
+# starts as a process (a <program>.runtimeconfig.json beside its own, as a project reference to a host leaves: the end-to-end tier's host,
+# migrator and command line).
+function Get-TestRunFolders {
+    param([Parameter(Mandatory)] [string] $Root, [Parameter(Mandatory)] [string] $TestProject, [Parameter(Mandatory)] [hashtable] $Assemblies,
+        [string] $Configuration = 'Debug', [string] $Framework = 'net11.0')
+    $own = Join-Path $Root "tests/$TestProject/bin/$Configuration/$Framework"
+    if (-not (Test-Path $own)) { return @() }
+    $folders = @($own)
+    foreach ($config in Get-ChildItem $own -Filter '*.runtimeconfig.json') {
+        $program = $config.Name -replace '\.runtimeconfig\.json$', ''
+        if ($program -ne $TestProject -and $Assemblies.ContainsKey($program)) {
+            $folder = Join-Path $Assemblies[$program] "bin/$Configuration/$Framework"
+            if (Test-Path $folder) { $folders += $folder }
+        }
+    }
+    return $folders
+}
+
+# The product's assemblies a test project's run loads, each with the sources its PDB names: assembly -> (product path -> 'ALGORITHM:HASH').
+# An assembly found in several folders is taken from the first (the test project's own output). Generated sources (under obj/) are left out:
+# they are rewritten by every build (the commit is in the assembly's attributes) and come from the sources that are kept.
+function Get-RunBinaries {
+    param([Parameter(Mandatory)] [string] $Root, [Parameter(Mandatory)] [string] $TestProject, [hashtable] $Assemblies,
+        [string] $Configuration = 'Debug', [string] $Framework = 'net11.0')
+    if (-not $Assemblies) { $Assemblies = Get-ProductAssemblies -Root $Root }
+    $binaries = @{}
+    foreach ($folder in Get-TestRunFolders -Root $Root -TestProject $TestProject -Assemblies $Assemblies -Configuration $Configuration -Framework $Framework) {
+        foreach ($pdb in Get-ChildItem $folder -Filter '*.pdb') {
+            $name = $pdb.BaseName
+            if (-not $Assemblies.ContainsKey($name) -or $binaries.ContainsKey($name)) { continue }
+            $sources = @{}
+            foreach ($document in Get-SymbolDocuments -Path $pdb.FullName) {
+                $path = ConvertTo-ProductPath -Root $Root -Name $document.Name
+                if ($path -match '(^|/)obj/') { continue }
+                $sources[$path] = if ($document.Algorithm) { "$($document.Algorithm):$($document.Hash)" } else { 'unknown' }
+            }
+            $binaries[$name] = $sources
+        }
+    }
+    return $binaries
+}
+
+# The sources (product paths) whose checksum now differs from the one recorded, or that are gone. Sources: product path -> 'ALGORITHM:HASH'.
+function Get-ChangedSources {
+    param([Parameter(Mandatory)] [string] $Root, [Parameter(Mandatory)] [AllowEmptyCollection()] [hashtable] $Sources)
+    foreach ($path in ($Sources.Keys | Sort-Object)) {
+        $recorded = $Sources[$path]
+        if ($recorded -notmatch '^(SHA256|SHA1):([0-9A-F]+)$') { $path; continue }
+        $now = Get-SourceChecksum -Path ([System.IO.Path]::Combine($Root, $path)) -Algorithm $Matches[1]
+        if ($now -ne $Matches[2]) { $path }
+    }
+}
+
+# For each test project, the sources that changed since its binaries were built: test project -> product paths, only for those with any.
+# build.ps1 refuses a run with -NoBuild over such binaries: their coverage would count lines that are no longer where the source has them.
+function Get-OutdatedBinaries {
+    param([Parameter(Mandatory)] [string] $Root, [Parameter(Mandatory)] [string[]] $TestProjects, [string] $Configuration = 'Debug', [string] $Framework = 'net11.0')
+    $assemblies = Get-ProductAssemblies -Root $Root
+    # Each source is checked once, though most test projects load the same assemblies: the union of what they load, keyed by the checksum
+    # recorded as well as the path, since two copies of an assembly may have been built from different states of a file.
+    $byProject = [ordered]@{}
+    $all = @{}
+    foreach ($testProject in $TestProjects) {
+        $keys = [System.Collections.Generic.HashSet[string]]::new()
+        foreach ($assembly in (Get-RunBinaries -Root $Root -TestProject $testProject -Assemblies $assemblies -Configuration $Configuration -Framework $Framework).Values) {
+            foreach ($path in $assembly.Keys) { $key = "$path|$($assembly[$path])"; $all[$key] = @{ $path = $assembly[$path] }; [void] $keys.Add($key) }
+        }
+        $byProject[$testProject] = $keys
+    }
+    $changedKeys = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($key in $all.Keys) { if (@(Get-ChangedSources -Root $Root -Sources $all[$key]).Count -gt 0) { [void] $changedKeys.Add($key) } }
+    $outdated = [ordered]@{}
+    foreach ($entry in $byProject.GetEnumerator()) {
+        $changed = @($entry.Value | Where-Object { $changedKeys.Contains($_) } | ForEach-Object { $_.Substring(0, $_.LastIndexOf('|')) } | Sort-Object -Unique)
+        if ($changed.Count -gt 0) { $outdated[$entry.Key] = $changed }
+    }
+    return $outdated
+}
+
+# Throws, naming the changed sources, when any test project's binaries were built before a change of their sources.
+function Assert-CurrentBinaries {
+    param([Parameter(Mandatory)] [string] $Root, [Parameter(Mandatory)] [string[]] $TestProjects, [string] $Configuration = 'Debug', [string] $Framework = 'net11.0')
+    $outdated = Get-OutdatedBinaries -Root $Root -TestProjects $TestProjects -Configuration $Configuration -Framework $Framework
+    if ($outdated.Count -eq 0) { return }
+    $lines = foreach ($entry in $outdated.GetEnumerator()) {
+        $shown = @($entry.Value | Select-Object -First 3) -join ', '
+        $more = if ($entry.Value.Count -gt 3) { " and $($entry.Value.Count - 3) more" } else { '' }
+        "tests/$($entry.Key): built before a change of $shown$more"
+    }
+    throw ("The binaries are older than the source; run ./build.ps1 build, or leave out -NoBuild:`n  " + ($lines -join "`n  "))
+}
+
+# The file beside a report that records the sources of what it measured: <project>.<tier>.cobertura.xml -> <project>.<tier>.sources.json.
+function Get-CoverageSourcesPath([Parameter(Mandatory)] [string] $Report) { $Report -replace '\.cobertura\.xml$', '.sources.json' }
+
+# The packages (assemblies) a cobertura report measured.
+function Get-ReportPackages {
+    param([Parameter(Mandatory)] [string] $Report)
+    $text = [System.IO.File]::ReadAllText($Report)
+    @([regex]::Matches($text, '<package\b[^>]*?\bname="([^"]*)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+}
+
+# Records beside a report the sources of the product's assemblies it measured, and of the test project itself (a changed test changes what
+# runs): Binaries is what Get-RunBinaries read before the run. An assembly the report measured that is not among them is named, unresolved,
+# and the merge will not trust the report.
+function Write-CoverageSources {
+    param([Parameter(Mandatory)] [string] $Report, [Parameter(Mandatory)] [string] $TestProject, [Parameter(Mandatory)] [hashtable] $Binaries,
+        [Parameter(Mandatory)] [hashtable] $Assemblies)
+    $measured = @(@(Get-ReportPackages -Report $Report | Where-Object { $Assemblies.ContainsKey($_) }) + $TestProject | Sort-Object -Unique)
+    $sources = [ordered]@{}
+    $unresolved = @()
+    foreach ($name in $measured) {
+        if (-not $Binaries.ContainsKey($name)) { $unresolved += $name; continue }
+        foreach ($path in ($Binaries[$name].Keys | Sort-Object)) { $sources[$path] = $Binaries[$name][$path] }
+    }
+    $record = [ordered]@{ testProject = $TestProject; assemblies = $measured; unresolved = $unresolved; sources = $sources }
+    ConvertTo-Json -InputObject $record -Depth 4 | Set-Content -LiteralPath (Get-CoverageSourcesPath $Report) -Encoding utf8
+}
+
+# Why a report cannot be merged, or $null when it can: it was produced from binaries whose sources are all unchanged.
+function Test-CoverageReportCurrent {
+    param([Parameter(Mandatory)] [string] $Root, [Parameter(Mandatory)] [string] $Report)
+    $file = Get-CoverageSourcesPath $Report
+    if (-not (Test-Path -LiteralPath $file)) { return 'no record of the sources it measured (written before this build recorded them)' }
+    $record = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
+    if (@($record.unresolved).Count -gt 0) { return "no symbols of $(@($record.unresolved) -join ', ') to tell which sources it measured" }
+    $sources = @{}
+    foreach ($property in $record.sources.PSObject.Properties) { $sources[$property.Name] = [string] $property.Value }
+    $changed = @(Get-ChangedSources -Root $Root -Sources $sources)
+    if ($changed.Count -eq 0) { return $null }
+    $more = if ($changed.Count -gt 3) { " and $($changed.Count - 3) more" } else { '' }
+    return "measured binaries built before a change of $(@($changed | Select-Object -First 3) -join ', ')$more"
+}
+
 # Merges every cobertura report under TestResults into build/coverage/summary.json, and prints the summary.
 function Merge-Coverage {
     param([Parameter(Mandatory)] [string] $Root)
-    # A report older than the newest change of the code it measures would put lines that moved in the merge as uncovered ones: it is left out.
-    $sources = @(Get-ChildItem (Join-Path $Root 'src'), (Join-Path $Root 'hosts') -Recurse -Filter '*.cs' -ErrorAction SilentlyContinue |
-        Where-Object { $_.FullName -notmatch '[\\/](obj|bin|Received)[\\/]' })
-    $newest = if ($sources.Count -gt 0) { ($sources | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum } else { [datetime]::MinValue }
-    $all = @(Get-ChildItem (Join-Path $Root 'TestResults') -Recurse -Filter '*.cobertura.xml' -ErrorAction SilentlyContinue)
-    $stale = @($all | Where-Object { $_.LastWriteTimeUtc -lt $newest })
-    if ($stale.Count -gt 0) { Write-Host "    left out $($stale.Count) report(s) older than the code: $(($stale | ForEach-Object { $_.Directory.Name + '/' + $_.Name }) -join ', ')" }
-    $reports = @($all | Where-Object { $_.LastWriteTimeUtc -ge $newest } | ForEach-Object FullName)
-    if ($reports.Count -eq 0) { throw 'No coverage report under TestResults newer than the code: run a test target first.' }
+    # A report of binaries built from sources that have changed since would put lines that moved in the merge as uncovered ones: it is left
+    # out. A report of a tier whose sources did not change is kept, however old.
+    $all = @(Get-ChildItem (Join-Path $Root 'TestResults') -Recurse -Filter '*.cobertura.xml' -ErrorAction SilentlyContinue | Sort-Object FullName)
+    $reports = @()
+    foreach ($report in $all) {
+        $reason = Test-CoverageReportCurrent -Root $Root -Report $report.FullName
+        if ($reason) { Write-Host "    left out $($report.Directory.Name)/$($report.Name): $reason" } else { $reports += $report.FullName }
+    }
+    if ($reports.Count -eq 0) { throw 'No coverage report under TestResults of the current sources: run the test targets first.' }
     $summary = @(Get-CoverageSummary -Merged (Merge-CoverageReports -Reports $reports) | Where-Object { $_.Package -like 'Prism.Studio*' })
     New-Item -ItemType Directory -Force -Path (Join-Path $Root 'build/coverage') | Out-Null
     ConvertTo-Json -InputObject $summary -Depth 4 | Set-Content (Join-Path $Root 'build/coverage/summary.json') -Encoding utf8
