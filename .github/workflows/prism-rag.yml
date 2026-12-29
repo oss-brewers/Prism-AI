@@ -63,6 +63,15 @@ jobs:
         run: python3 tools/prism-rag-plan.py --check
       - name: Prism Gateway's packages into the local feed
         run: ./build/gateway-feed.ps1
+      # The PDF layout tests (component tier) need the model pack and the page set's fonts in .layout/, about 320 MB.
+      # layout-assets downloads only what is missing and checks every file's SHA-256, so a stale cache corrects itself.
+      - uses: actions/cache@v4
+        with:
+          path: products/Prism-RAG/Prism-RAG/.layout
+          key: layout-rag-${{ hashFiles('products/Prism-RAG/Prism-RAG/tests/fixtures/PrismRag.Fixtures.LayoutGolden/fonts.json', 'products/Prism-RAG/Prism-RAG/build/targets/layout-assets.ps1') }}
+          restore-keys: layout-rag-
+      - name: layout assets
+        run: ./build.ps1 layout-assets
       - name: ci-pr
         run: ./build.ps1 ci-pr
       - name: parity
