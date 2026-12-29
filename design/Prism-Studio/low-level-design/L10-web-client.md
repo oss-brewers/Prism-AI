@@ -364,6 +364,7 @@ Every text is a key in `i18n/en-GB.json`, looked up with `t()`; a lint rule refu
 | Secrets | `SecretField` is uncontrolled and write-only; a one-time value (a new key) lives only in its dialog's state and is dropped on close |
 | The embedded page | A separate bundle with its own entry that talks only to the public app routes, without the workspace's session |
 | Policy | The host sends a content security policy with script and style from self only, no inline script, `frame-ancestors` from the embed token's origins for the embed page and `'none'` for the application; the build emits no inline script |
+| Styles inserted at run time | Griffel, and Fluent's theme through it, insert `<style>` elements as components render, which `style-src 'self'` alone would refuse. Each page the host serves (`index.html` and `embed.html`) carries a meta element `csp-nonce`, whose build-time placeholder the host replaces with a nonce fresh for that response (16 random bytes, base64), and the page's policy becomes `style-src 'self' 'nonce-…'` for that nonce; nothing else in the policy changes, and script stays `'self'` only. `ui/styleRenderer.ts` reads the meta element and gives the nonce to Griffel's DOM renderer (`styleElementAttributes`), which `main.tsx` and `embed.tsx` pass to `RendererProvider`, so every style element carries it. A page without a nonce (development, tests) uses Griffel's own renderer. Since each response has its own nonce, a page is sent with `Cache-Control: no-store` and never cached; hashed assets keep their long-lived caching |
 
 ## 13. Performance
 
@@ -414,7 +415,7 @@ One reducer builds the chat view, the test pane, the run page and the canvas ove
 | `npm run build` | Types, then Vite's build into `dist/`, then the size budget |
 | `npm run e2e` | Playwright: the mock project, and with `STUDIO_E2E_HOST` the host project |
 
-`build.ps1` gains `test-web`, `web-lint` and `web-build`, which run these; the pipeline runs them on every change under `src/Web` or `openapi/`. `Prism.Studio.Host` serves `dist/` under the role `design`: static files with long-lived caching for hashed assets, `index.html` for any other path under `/` that is not an API route (a fallback that never shadows `/api`, `/health`, `/.well-known` or `/openapi`), and the content security policy of section 12.
+`build.ps1` gains `test-web`, `web-lint` and `web-build`, which run these; the pipeline runs them on every change under `src/Web` or `openapi/`. `Prism.Studio.Host` serves `dist/` under the role `design`: static files with long-lived caching for hashed assets, the pages never cached and each given its nonce (section 12), `index.html` for any other path under `/` that is not an API route (a fallback that never shadows `/api`, `/health`, `/.well-known` or `/openapi`), and the content security policy of section 12.
 
 ## 16. Tests
 

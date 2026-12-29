@@ -7,10 +7,16 @@ How Studio calls each component: the two bindings of every plane, how identity t
 | Package | Registers | References |
 |---|---|---|
 | `Prism.Studio.Planes.InProcess` | `InProcessModelPlane`, `InProcessAgentPlane`, `InProcessRunPlane` | `PrismAI.Gateway.Abstractions`, `PrismAI.Agents.Abstractions`, `PrismAI.Workflow` |
-| `Prism.Studio.Planes.Http` | `HttpModelPlane`, `HttpAgentPlane`, `HttpRunPlane` | Nothing of a component: generated clients of their OpenAPI descriptions |
-| `Prism.Studio.Planes.Context` | `ContextPlane`, over `PrismAI.RAG.Client`, which itself runs in process or over HTTP | `PrismAI.RAG.Client` |
+| `Prism.Studio.Planes.Http` | `HttpModelPlane`, `HttpAgentPlane`, `HttpRunPlane`, and `HttpPublishedArtifactReader` for the runtime pack | Nothing of a component: each plane maps its component's routes and JSON by hand |
+| `Prism.Studio.Planes.Context` | `ContextPlane`, one implementation for both bindings over one `ContextTransport`, which sends a request to the binding's address or, in process, through Prism-RAG's own request pipeline | Nothing of Prism-RAG: its routes are called with `HttpClient` and checked by hand against its published description |
 
-A plane is chosen by `Prism:Studio:Planes:<Plane>:Binding`. When the context plane is not enabled, `NullContextPlane` is registered: `IsAvailable` is false, `Bindings` is empty, and every other member returns the error `studio.context.not_installed`.
+A plane is chosen by `Prism:Studio:Planes:<Plane>:Binding`. When the context plane is not enabled, `NullContextPlane` is registered: `IsAvailable` is false, `Bindings` is empty, and every other member returns the error `studio.context.not_installed`. The host references `Prism.Studio.Planes.Context` (and the context nodes, section 7.3) only when it is built with `-p:PrismStudioContext=true`, and loads them only when the plane is enabled, so that a host without a context layer holds no context assembly at all.
+
+The wire mapping is written by hand rather than generated: the components' OpenAPI descriptions give few response schemas, so a generated client would type little and still need a mapping. Each HTTP plane maps the routes it calls, and turns its component's error form into Studio's (section 4); one transport for each plane carries the service token, `traceparent`, the time limits, the retries, the breaker and a limit of 64 calls in flight.
+
+Over HTTP, the components' APIs are served by a Studio host with the role `runtime`, not by the components' reference hosts: Prism AI Workflow's service has no authentication of its own, and Prism Gateway's reference authoriser reads a tenant claim it fixes itself. The runtime role maps each component's API with the component's own package, unchanged: Prism Gateway's at `/v1` and `/manage`, Prism-Agents' at `/agents-api`, Prism AI Workflow's at its root paths, so that one address serves the three planes. A call needs a service token of Studio's for that component's audience (section 2.2), verified by the design part's published keys; the token's principal becomes the same caller the in-process bindings give the component (`ComponentCallers`, section 2.1), so that Studio's authorisers decide over HTTP exactly as they do in process. The role replaces Prism Gateway's tenant resolver with one that reads `tenant_id` (STU-DEP-11), and raises Prism-Agents' limit of open streams for one caller (`Prism:Studio:Runtime:ComponentApis:MaxStreamsPerCaller`, 1,024 by default), since every caller there is a Studio instance acting for many people. A runtime host keeps Studio's schema for what the runtime pack writes itself, the effect ledger and the timers; it reads published artefacts and blobs from the design part's runtime routes (L09, section 7) with a token of the audience `prism-studio`.
+
+The run identifier stays Studio's on both bindings. The HTTP agent plane sends it as the start's idempotency key and in the metadata `prism.studio.run`; the runtime role wraps Prism-Agents' runner (`StudioRunIdRunner`) so that a start that names no run takes that identifier, as the in-process plane passes it in `RunRequest.Run`. Against a reference host of Prism-Agents, which makes its own identifier, the plane answers the component's identifier.
 
 One contract suite, `PlaneContractTests<TPlane>`, runs against both bindings of each plane with the real component in the test host. A member that one binding cannot offer is listed in section 9, and the suite expects `studio.plane.unsupported` from it.
 
@@ -48,7 +54,8 @@ internal sealed class StudioAgentsAuthorizer : Prism.Agents.Security.IPermission
 | Where permissions come from | `PermissionMap.For(role, component)` (L08, section 3), intersected with what the app's scope allows when the principal is an app |
 | The tenant check | The authoriser compares the claim with the tenant the component was asked about. A plane bug that passed the wrong workspace is refused by the component |
 | Prism AI Workflow | Its API takes one authorisation policy for the mapped groups. In process, Studio calls its services and passes `user` and `tenantId` to each; the tenant is enforced by its stores' row-level security under `TenantScope.Begin(tenant)`, which the binding opens around every call |
-| A system call | `Principal.Kind = System`, used only by the scheduler, retention, provisioning and offboarding, each with a named reason that goes into the audit record |
+| A system call | `Principal.Kind = System`, used only by the scheduler, retention, provisioning, offboarding and the model picker's names, each with a named reason that goes into the audit record |
+| The model picker's names | Prism Gateway lets only an administrator read a workspace's settings whole, yet a builder picks a model by the names of its connections, routes and defaults. `GET /models/catalogue` and the playground's picker therefore read the settings under the system reason `catalogue`, which `PermissionMap.ForSystem` grants Prism Gateway's `gateway.settings.read` and nothing else, after the route has checked the caller's own role. The routes answer the names alone, never a connection's endpoint, settings or secret |
 
 ### 2.2 Over HTTP
 
@@ -62,17 +69,21 @@ public interface IServiceTokenSource
 | Claim | Value |
 |---|---|
 | `iss` | The design part's public address |
-| `aud` | `prism-gateway`, `prism-agents`, `prism-workflow` or `prism-rag` |
+| `aud` | `prism-gateway`, `prism-agents`, `prism-workflow` or `prism-rag`; `prism-studio` for the design part's runtime routes, with no permission |
 | `sub`, `tenant_id`, `groups` | The principal's |
-| `prism_permission` | The permissions for that audience |
+| `prism_permission` | The principal's permissions that belong to that audience (`PermissionMap`) |
 | `prism_principal_kind` | `user`, `app`, `service` or `system` |
 | `prism_app` | The app's identifier, when the principal is an app |
+| `prism_tenant` | For `prism-gateway` only: the workspace again, which Prism Gateway's reference authoriser reads |
+| `role` | For `prism-agents` only, when the principal has groups: the groups again, which Prism-Agents reads a decider's groups from |
 | `iat`, `exp` | Now, and now plus at most 300 seconds |
 | `jti` | A new identifier |
 
-Signed with ES256 by a key of the host's key ring. The keys are published at `/.well-known/jwks.json` and rotated every 30 days, with the previous key accepted for one day. A token is cached for a principal and audience for at most half its lifetime.
+Signed with ES256 by a key of the host's key ring. The keys are published at `/.well-known/jwks.json`, with a discovery document at `/.well-known/openid-configuration`, and rotated every 30 days, with the previous key accepted for one day. A token is cached for a principal, audience, permission set, groups and signing key for at most half its lifetime.
 
-Each component's host validates the issuer, the audience, the signature and the expiry, and reads the tenant from `tenant_id`. Prism Gateway's reference host reads `prism_tenant` today (STU-DEP-11); a deployment that uses it over HTTP configures its tenant claim, which that host allows.
+A context binding over HTTP may name a credential instead (section 7): a key that Studio and that Prism-RAG share, for a Prism-RAG that does not read Studio's published keys. The token then carries the same claims and is signed HS256 by that key, read from the workspace's secret by its name at every call (a rotated key is used at the next call), in base64 and of at least 256 bits; anything else is `studio.context.unavailable`, not retried.
+
+A Studio runtime host validates the issuer, the audience, the signature by the published keys and the expiry (`ServiceTokenValidator`), and reads the tenant from `tenant_id`. The two claims that repeat others exist so that a component's reference host can validate Studio's tokens by its configuration alone.
 
 ## 3. In-process bindings
 
@@ -123,7 +134,7 @@ new RunRequest
     User = start.User is { } u ? new RunPrincipal(u) : null,
     Limits = start.Limits, Mode = start.Detached ? RunStartMode.Detached : RunStartMode.Interactive,
     DryRun = start.DryRun, WhenSessionBusy = SessionBusyBehavior.Refuse,
-    UserTokens = start.UserTokens,                               // audience -> token, for retrieval as the user
+    UserTokens = start.UserTokens,                               // left empty: knowledge retrieves through the context plane (section 7.3)
     Metadata = start.Metadata,                                   // prism.studio.app, .design, .version, .mode
 }
 ```
@@ -171,7 +182,8 @@ Nothing is interpreted here. L07, section 4, projects these onto Studio's own ev
 | Topic | Rule |
 |---|---|
 | Timeouts | 10 seconds for a read, 30 for a write, none for a stream. Configurable for each plane |
-| Retries | Reads only, twice, with jittered backoff from 200 ms. A write is not retried by the plane: its caller decides, with an idempotency key |
+| Retries | Reads, twice, with jittered backoff from 200 ms. A write is retried by an HTTP plane only when it carries an idempotency key, which the component honours (a run's start carries Studio's run identifier); any other write is not retried by the plane: its caller decides |
+| Calls in flight | At most 64 for each HTTP plane, a stream not counted once it has answered |
 | Model calls | Never retried by Studio. Prism Gateway retries at its one level |
 | A breaker | For each HTTP plane: open after 5 consecutive failures, half-open after 15 seconds. While open, calls fail at once with `studio.plane.unavailable`, and the health page shows it |
 | In process | No timeout, retry or breaker is added: the component's own apply |
@@ -232,7 +244,7 @@ every 30 seconds, under the lease 'projection-retry':
 
 | Target | `Desired` computes | `Merge` |
 |---|---|---|
-| `agents` | `Tools.Allowed`, `Tools.MaxRisk`, `Tools.HttpFetchHosts` from the policy; `Tools.McpServers` from `mcp_servers` (name, URL, header secret names, default risk, allowed tools, the accepted tools hash); `Sandbox` as the widest limits and least isolation among the profiles; `LimitCeiling`, `CaptureContent`, `Retention` from the policy; `PrismRag` from the workspace's default context binding | Replaces those fields and leaves every other field of the document as the component has it |
+| `agents` | `Tools.Allowed`, `Tools.MaxRisk`, `Tools.HttpFetchHosts` from the policy; `Tools.McpServers` from `mcp_servers` (name, URL, header secret names, default risk, allowed tools, the accepted tools hash); `Sandbox` as the widest limits and least isolation among the profiles; `LimitCeiling`, `CaptureContent`, `Retention` from the policy. `PrismRag` is not projected: an agent's knowledge reaches Prism-RAG through Studio's own providers and the context plane (section 7.3), not through Prism-Agents' own Prism-RAG settings | Replaces those fields and leaves every other field of the document as the component has it |
 | `agents-approvals` | The tenant's approval policy: which risk classes need approval, the assignees, the quorum, the expiry | Replaces the policy |
 | `workflow` | Gate overrides for the workspace: the assignees and expiry of approvals raised by tools and by `approval` nodes, where the workspace sets them | Through the node-configuration interface, for each live workflow version |
 | `context:<binding>` | The tenant's limits in Prism-RAG | Replaces the limits |
@@ -267,32 +279,73 @@ Every step records its outcome in the operation resource that the caller follows
 
 ## 7. The context plane
 
+Both bindings are one `ContextPlane` over one `ContextTransport`. The transport resolves the workspace's binding by its slug (`studio.not_found` when there is none) and sends each request as the principal Studio acts for, with a token for the audience `prism-rag` (section 2.2): signed HS256 by the binding's shared credential where a binding over HTTP names one, otherwise ES256 by the key ring. An address off the operator's list (`Prism:Studio:Planes:Context:AllowedEndpoints`) is refused at every call, so that a list narrowed after a binding was made is obeyed at once, and no redirect is followed. A read has 10 seconds and is tried twice more, a write 30 seconds and is never repeated, a forwarded request 100 seconds, a stream no limit. Each binding has a circuit of its own: open after 5 consecutive failures, tried again after 15 seconds, and the binding's error while it is open is `studio.context.unavailable`. Prism-RAG's refusals become Studio's errors: `401` and `403` are `studio.auth.component_refused`, `404` is `studio.not_found`, anything else keeps Prism-RAG's code, with `componentCode` in the details.
+
+An in-process binding sends the same requests through Prism-RAG's request pipeline (`PipelineMessageHandler` over `IEmbeddedContextHost`), in a scope of its services, with no socket; a response's body is read as the pipeline writes it, so that a stream arrives event by event. A host that does not embed Prism-RAG answers an in-process binding with `studio.plane.unsupported`. As built, no host embeds it: Prism-RAG is not yet packed into the suite's feeds, so the in-process transport is tested against a stand-in, Studio supplies none of Prism-RAG's host interfaces (`IPrincipalAccessor`, `IKnowledgeAuthorizer`, `IKnowledgeAuditSink`), and a deployment binds Prism-RAG over HTTP, to Prism-RAG's own images (L11, section 2).
+
+A binding's check (`CheckBindingAsync`) reads Prism-RAG's `GET /health/ready`, then the version in `GET /openapi/v1.json`, and goes round the binding's circuit so that an operator sees whether Prism-RAG is back. A version is supported when its major version is the one this Studio was tested against. The check is stored in L02's states `ready`, `unreachable`, `unsupported` and `unchecked`, which the API shows as `reachable`, `unreachable`, `unsupported` and `unknown`.
+
 ### 7.1 Members that Studio itself uses
+
+Prism-RAG serves its API under `/rag/v1`.
 
 | Member | Call on Prism-RAG's API |
 |---|---|
-| `GetCatalogueAsync` | `GET /catalog/parsers`, `/chunkers`, `/enrichers`, `/compilers`, `/functions`, `/strategies`, joined; cached for 60 seconds by the catalogue's entity tag |
-| `ValidateTemplatesAsync` | `POST /templates:validate` |
-| `TestTemplateAsync` | `POST /templates:test`, with the sample as a blob |
-| `PublishAsync` | In order: `PUT /skills/{name}/versions/{hash}` for each skill, with its files; `POST /templates` for each template as a published version; the dataset, source and memory requests. Each is idempotent by content hash or by name |
-| `ActivateAsync` | `PUT /datasets/{id}/templates` with the ordered pins, and `reapply` |
-| `AttributeCitationsAsync` | `POST /citations:attribute` |
-| `EnsureTenantAsync`, `EraseTenantAsync`, `ForgetUserAsync` | The tenant administration routes; `DELETE /memories/users/{subject}` |
+| `GetCatalogueAsync` | `GET /rag/v1/catalog/parsers`, `/chunkers`, `/enrichers`, `/compilers`, `/functions`, `/strategies`, each with `If-None-Match` on the entity tag it last gave, joined under one entity tag; kept for 60 seconds. A function is named `id@version` where the catalogue gives a version; a component that cannot be used in the deployment says why |
+| `ValidateTemplatesAsync` | `POST /rag/v1/templates:validate` for each template, at the stage `publish`. A finding is placed at `/templates/{index}` and its pointer. Two errors are lowered to information, since the publication stores what they name first: `TPL-401`, a template that names another template of the same layer, and `TPL-402`, a template that names a skill of Studio's catalogue (a bare name, or one at a version by hash). Prism-RAG judges both names again when it publishes the template |
+| `TestTemplateAsync` | `POST /rag/v1/templates:test`, with the sample as a file's content in base64 with its name and media type, as a text (a retrieval template's question), or as a blob Prism-RAG holds; a retrieval template answers its chunks and trace, the others their blocks, chunks and items, stage by stage |
+| `PublishAsync` | Returns `ContextPublication`: the templates' identities in the order they were stored, the datasets' and memories' identifiers by name, the skills' versions, and the pins by those identities. The calls are in the table below |
+| `PreviewActivationAsync` | `GET /rag/v1/datasets/{id}/stats` for each pinned dataset. Prism-RAG has no dry run of a change of pins, so the preview counts the documents a re-ingestion of every document would ingest again |
+| `ActivateAsync` | For each dataset, `PUT /rag/v1/datasets/{id}/templates` with the ordered pins and, when every document is to be re-ingested, `POST /rag/v1/datasets/{id}/documents:reapply`. Answers, for each dataset, the documents whose configuration the pins changed and the ingestion runs started. Re-ingestion is Prism-RAG's own operation, followed through the forwarded routes of the dataset |
+| `AttributeCitationsAsync` | `POST /rag/v1/citations:attribute` with the answer, its markers written `[ID:n]`, and the sources as the run's passage handles `{ id, ref }`. Answers the citations, the sources and the text without markers; Prism-RAG gives no warnings, so Studio decides what is unattributed (L07, section 5) |
+| `RetrieveAsync` | `POST /rag/v1/retrieval` with the question, the datasets, the pinned retrieval template and `settings.topN`. Answers the passages best first, each with its document, pages, positions, score and Prism-RAG's signed handle (`ref`) |
+| `SearchMemoryAsync` | `POST /rag/v1/memories/{id}/items/search` with the query, at most 50 items, the end user and the agent. A memory is named by its identifier or by its name, looked up in `GET /rag/v1/memories` |
+| `WriteMemoryAsync` | `POST /rag/v1/memories/{id}/messages` with the exchange's messages, each with its agent, session and end user; Prism-RAG extracts what it keeps |
+| `EnsureTenantAsync` | `PUT /rag/v1/admin/tenants/{workspace}` and `PUT …/limits` |
+| `EraseTenantAsync` | `POST /rag/v1/admin/tenants/{workspace}:erase`, followed as Prism-RAG's operation. `409`, an erasure already under way, is asked again at the saga's next pass |
+| `ForgetUserAsync` | `DELETE /rag/v1/memories/users/{subject}` |
+
+The publication of a context layer (L04, section 7, step 7) is `PublishAsync`:
+
+| Order | Call | Idempotent because |
+|---|---|---|
+| 1 | Each skill as a zip of its files, `SKILL.md` at its root: `PUT /rag/v1/skills/{name}/versions`. Prism-RAG versions the files by its own hash, and every template that names the skill at Studio's version is rewritten to the version Prism-RAG stored | The content hash |
+| 2 | Each template in the plan's order, so that an extraction template is published before the ingestion template that names it: `GET /rag/v1/templates/{kind}/{name}` for its draft's hash, `PUT …/draft` with that `baseHash` (a `409` reads the draft again, once), then `POST …:publish` with the draft's hash, which answers the version's identity. Publishing a draft that is already the latest version answers that version | The content hash |
+| 3 | Each dataset by name: one that exists is used; otherwise `POST /rag/v1/datasets` with the sharing scope `workspace`, so that every builder of the layer sees it, and the layer's embedding model as Prism-RAG's own model target | The name |
+| 4 | Each memory by name, with only what it keeps (its extraction types), its extraction template at the version just published, and the sharing scope `workspace` | The name |
+| 5 | Each source as a data source named after its dataset and connector, with its settings and no credentials, linked to its dataset with its schedule | The name, and the link |
+
+A refusal of Prism-RAG (`400`, `422`) of a skill or a template is `studio.context.rejected`, with Prism-RAG's findings as field errors at `/templates/{index}` and their pointers, or at `/skills/{name}`; the publication then lands them on the nodes (CNV-701). A publication repeated after a failure stores nothing twice and adopts what the failed one stored.
 
 ### 7.2 Forwarding
 
-`/api/v1/workspaces/{workspace}/context/{binding}/{**path}` forwards a request to Prism-RAG, for the screens of the Context area.
+`/api/v1/workspaces/{workspace}/context/{binding}/{**path}` forwards a request to Prism-RAG, for the screens of the Context area. The path after the binding is Prism-RAG's own, whole: `/context/main/rag/v1/datasets`.
 
 | Step | Rule |
 |---|---|
-| 1 | Authenticates the person and checks that the binding is the workspace's |
-| 2 | Matches the path against an allow-list of route templates generated from Prism-RAG's OpenAPI description at build time. A path that is not on it is `404`. Administration routes of Prism-RAG are never on it |
-| 3 | Maps the Studio permission the route needs (read, edit) and refuses without it |
-| 4 | Builds the outgoing request: the same method, path, query and body; headers limited to `Accept`, `Content-Type`, `If-Match`, `If-None-Match`, `Idempotency-Key`, `Last-Event-ID`, `Range`; `Authorization` replaced by a token for the audience `prism-rag` with the person's workspace, subject and groups; `traceparent` added |
-| 5 | Streams the response back, body and status unchanged, with headers limited to content, caching, range and entity-tag headers. A server-sent stream is passed through without buffering |
-| Limits | The request body up to the upload limit of the workspace; no request timeout for a stream; 100 seconds otherwise |
+| 1 | Authenticates the person, and checks that the binding is the workspace's. A key or an embedded app is refused: the Context area is a person's |
+| 2 | Matches the method and path against an allow-list of route templates. The build embeds Prism-RAG's published description; the list is made from it when it is first needed, leaving out the routes tagged `Administration`, `API keys`, `Webhooks`, `Access` (sharing, which Studio's grants decide) and `System`, and every path under `/rag/v1/admin/` and `/rag/v1/oauth/`. A literal segment wins over a parameter. A path that is not on the list is `404` |
+| 3 | Maps the Studio permission the route needs: read for `GET` and `HEAD`, which every member holds on the binding, edit otherwise; refuses without it before any call |
+| 4 | Builds the outgoing request: the same method, path, query and body; headers limited to `Accept`, `Content-Type`, `If-Match`, `If-None-Match`, `Idempotency-Key`, `Last-Event-ID`, `Range`; `Authorization` replaced by a token for the audience `prism-rag` with the person's workspace, subject, groups and the permissions of their role in Prism-RAG; `traceparent` added. A forwarded request is sent once |
+| 5 | Streams the response back, body and status unchanged, with headers limited to content, caching, range, entity-tag and `Location` headers. A server-sent stream is passed through without buffering |
+| Limits | The request body up to `Prism:Studio:Planes:Context:MaxRequestBytes`, 100 MiB by default; no request timeout for a stream; 100 seconds otherwise |
 
-In process, the same route calls Prism-RAG's request pipeline directly with the same substituted principal, so that no socket is opened.
+In process, the same route goes through the in-process transport above with the same substituted principal, so that no socket is opened.
+
+### 7.3 Knowledge and memory at run time
+
+An agent's knowledge and memory (the plan's `context[]`) reach Prism-RAG through the context plane, by Studio's own providers on Prism-Agents' abstractions, in the runtime package `Prism.Studio.Nodes.Context` (`AddContextNodes()`). Prism-Agents' own Prism-RAG package is not used: it calls an older API path, has no retrieval template, and needs a client package that is not in the suite's feeds.
+
+| Part | Design |
+|---|---|
+| Knowledge as a provider | Retrieves once for a run, before the model is called, with the pinned retrieval template and the layer's datasets, and gives the passages to the model as one block of reference data, each under its number, with the instruction to cite them as `[n]` |
+| Knowledge as a tool | `knowledge_search`, which the model calls with its own question; the plan may give both |
+| When Prism-RAG fails | By the plan's `onFailure`: `fail` ends the run with `knowledge.unavailable`; `continue` goes on without passages; `say` goes on and tells the model to say that the documents could not be consulted |
+| Memory | Read before the model is called (`SearchMemoryAsync`, five items) and written after the run (`WriteMemoryAsync`), as the plan's access allows; always at the user's level. An outage leaves the run without memory and never fails it |
+| Who retrieves | The run's identity, from its link (`IRunIdentities`): a person who started the run as themselves with Prism-RAG's `reader` permission only, so that Prism-RAG's grants and the datasets' sharing decide what they read; an app, for a visitor, a key, a schedule or a channel, as `app:<id>` with `reader`, its datasets narrowed to `app_principal_scope` (L07, section 8). A child run acts for its parent's. Never Studio's own identity: a run with neither retrieves nothing |
+| The token | Minted by the context transport for each call, as above; no token travels in the run's request (`UserTokens` stays empty) |
+| Datasets the caller cannot read | Prism-RAG answers a retrieval naming one with `not found`; each dataset is then asked alone and those refused are left out. A passage of a dataset not asked for is never shown |
+| What is recorded | Each passage given to the model is numbered in the run's source registry, and its number, binding, chunk and handle are written to `run_passages`, never its text, for the end of the turn (L07, section 5) |
 
 ## 8. Health
 
@@ -302,7 +355,7 @@ In process, the same route calls Prism-RAG's request pipeline directly with the 
 |---|---|---|
 | Model | The gateway's own health check | `GET /health/ready` |
 | Agent, run | Their health checks, and a read of the store | `GET /health/ready` |
-| Context | — | `GET /health/ready`, and the API version from the description |
+| Context | Never a readiness check: each binding is checked on its own (section 7), and the plane's health names the bindings whose circuit is open | The same |
 
 `Supported` compares the component's version with the range this Studio was tested against, which the build embeds from the suite's release table. An unsupported version is a warning on the health page and never a refusal to start.
 
@@ -312,6 +365,11 @@ In process, the same route calls Prism-RAG's request pipeline directly with the 
 |---|---|---|---|
 | Supplying agent and workflow definitions | Yes | — | The components call an interface in their own process. This is the runtime pack, not a plane |
 | `IAgentPlane.WriteAuditAsync` | Yes | Through `audit_outbox`, delivered by the runtime pack in the runtime host | Prism-Agents has no route that takes audit records |
+| `IAgentPlane.QueryAuditAsync`, `VerifyAuditAsync`, `ExportAuditAsync` | Yes | No: `studio.plane.unsupported` | No route reads, verifies or exports the audit chain; it is read where the agent plane is in process |
 | `IAgentPlane.ProbeSandboxAsync`, `RunInSandboxAsync` | Yes | No: `studio.plane.unsupported` | No route. The sandbox screen's "try" is then offered only where the runtime is in process |
-| `IModelPlane.GetChatClientAsync` | An `IChatClient` of the gateway | A client of the gateway's `/v1/chat/completions` | Both are `IChatClient` to the caller |
-| `IModelPlane.EstimateCostAsync`, `ResolveAsync` | Yes | From `GET /v1/models` and the settings; an estimate is null where the price is not exposed | No management route for the catalogue |
+| `IAgentPlane.ListMcpToolsAsync` | Yes | No: `studio.plane.unsupported` | No route |
+| `IAgentPlane.StartRunAsync` | The run takes Studio's identifier | The same on Studio's runtime role (section 1); a reference host of Prism-Agents makes its own, and Studio's goes as the idempotency key and in the metadata | The route takes no run identifier |
+| `IAgentPlane.ReadEventsAsync` | With the run's tree when asked | `includeTree` is ignored: a child run's events are read by its own identifier | The route streams one run |
+| `IRunPlane.StartAsync`, pending items, events | The instance knows the run's identifier | `FlowRunStarted.Duplicate` is always false, and a pending item or an event names the instance as its run; an instance's result and start context are null | The API does not give the idempotency key back, nor the result and context |
+| `IModelPlane.GetChatClientAsync` | An `IChatClient` of the gateway | A client of the gateway's `/v1/chat/completions`; a default is resolved from the settings first, since the route takes a route or a model | Both are `IChatClient` to the caller |
+| `IModelPlane.ListModelsAsync`, `DescribeAsync`, `EstimateCostAsync`, `ResolveAsync` | Yes | From `GET /v1/models` and the settings: every model listed is taken as a chat model with no price, so an estimate is null | No management route for the catalogue; the list names a model and its connection only |

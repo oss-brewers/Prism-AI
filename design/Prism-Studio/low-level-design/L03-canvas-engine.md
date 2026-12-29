@@ -64,7 +64,7 @@ The node ids `sys`, `conv`, `env`, `loop` and `item` are reserved, so a root is 
 | `conv` | The conversation variables the document declares | `variable-assigner`, and the session between turns |
 | `env` | The environment entries. A secret entry resolves only where the consuming field's schema is annotated `x-accepts: credential` | `IEnvironmentVariableSource`, at activation |
 | A node id | The outputs of that node: its `OutputValues`, and those its configuration adds (`ConfiguredValues`) | The node, when it completes |
-| `loop`, `item` | Inside a container whose descriptor has `BodyScope`: the loop's variables and index, or the current item and its index | The container |
+| `loop`, `item` | Inside a container whose descriptor has `BodyScope`: the loop's variables and index, or the current item and its index. A node whose descriptor names a root in the hint `ownScope` gives that root to its own configuration: a context layer's `route`, whose rule reads the document as `item` (`item.mediaType`, `item.path`, `item.metadata.<key>`) | The container; for a route, Prism-RAG, as each document arrives |
 
 At run time the roots are scopes of the workflow state, read and written through `VariableStore` (moved). A value larger than 64 KB is stored as a blob and the state holds its handle.
 
@@ -94,7 +94,7 @@ Reach(graph, begin):
 | A cycle | Only inside a `loop` body, where the graph for this analysis is the body with its back edge removed. A node may read its own previous iteration through `loop.<variable>`, never through its node id |
 | `parallel` | Each branch is analysed as its own graph. A branch cannot refer to a node of another branch (`CNV-406`) |
 | Entries | The document's graph is entered at `begin`; a body at its one source (a node no edge enters), or its first node when it has none; a body with several sources, as a `parallel`'s, has a branch for each (T5.4) |
-| Other kinds | Only a flow's nodes refer to one another. In every kind, `loop` and `item` need a container that provides them (`CNV-411`) |
+| Other kinds | Only a flow's nodes refer to one another. In every kind, `loop` and `item` need a container that provides them, or a node that gives the root to its own configuration (`ownScope`, section 2.2), and a reference to such a root is of type `any` (`CNV-411`) |
 
 ### 2.4 Types
 
@@ -157,7 +157,7 @@ public interface ICanvasRule
 
 public sealed record ValidationContext
 {
-    public required NodeCatalogue Nodes { get; init; }           // descriptors by type, for the document's kind
+    public required NodeCatalogue Nodes { get; init; }           // descriptors by type, for the document's kind; for a context layer, as its binding offers them
     public SolutionIndex? Solution { get; init; }                // designs of the solution: slug, kind, has a published version, references
     public CatalogueIndex? Catalogue { get; init; }              // tools, MCP servers, skills, prompts, guardrails, sandboxes, context bindings, secret names
     public IPolicyJudge? Policy { get; init; }                  // the policy in force, answered by PolicyCheck's own rules (PolicyJudge)
@@ -215,7 +215,7 @@ Pass 2 — Structure
 | CNV-231 | Context | Along a route the stages appear in the fixed order, each at most once; `parse`, `chunk` and `index` are present |
 | CNV-232 | Context | Exactly one route of a dataset has no condition, and it is the last in the order the compiler tries routes, their node ids |
 | CNV-233 | Context | At least one `dataset`; every route starts at one |
-| CNV-234 | Context | A route's rule says only what a template's `match` can: the media type, the path by a glob's pattern, metadata conditions under `all` or one group of `any` |
+| CNV-234 | Context | A route's rule says only what a template's `match` can: the media type equal to one or in a list, the path matching the pattern Prism-RAG makes of a glob, metadata conditions by the operators of Prism-RAG's filter under `all` or one group of `any` (L04, section 6). Each other part is reported where it is |
 
 Pass 3 — Configuration
 
@@ -228,6 +228,8 @@ Pass 3 — Configuration
 | CNV-305 | `onError` is well formed: `retries` 0 to 10, `delayMs` up to 300,000, `action` one of `fail`, `default`, `branch`; `branch` only where the node has an `error` port connected; `default` has `defaultOutputs` that match the node's output values |
 | CNV-306 | The type version the catalogue offers is one the runtime pack of this deployment supports |
 
+A context layer is validated against the node catalogue of its binding, which `GET /catalog/nodes?binding=<name>` also answers. A node type that names a plugin (a parser, chunker, enricher, compiler, function or strategy) lists the binding's choices in a `oneOf` of their identifiers with no `enum`, so that a plugin the binding lacks is pass 7's finding, not `CNV-303`; a function is listed as `id@version`. Each choice but a function brings its settings as a field of its own, named by the plugin's identifier and shown only while it is chosen: `x-visible-when`, a rule whose `left` is the name of the sibling field that chooses.
+
 Pass 4 — References
 
 | Code | Checks |
@@ -236,7 +238,7 @@ Pass 4 — References
 | CNV-408 | A secret is used only in a field that accepts a credential |
 | CNV-409 | A reference parses; a filter exists; a rule's operator fits its operand types |
 | CNV-410 | A `conv` or `env` key is declared; a `sys` key exists |
-| CNV-411 | A `loop` or `item` reference is inside a container that provides it |
+| CNV-411 | A `loop` or `item` reference is inside a container that provides it, or in the configuration of a node that gives the root to itself (`ownScope`: a route's rule reads `item`). Both validators, the server's and the client's, judge it so |
 
 Pass 5 — Solution
 
@@ -271,11 +273,11 @@ Pass 7 — Context
 
 | Code | Checks |
 |---|---|
-| CNV-701 | The templates the canvas compiles to pass Prism-RAG's validation. Each of its findings is mapped to the node its template path came from |
+| CNV-701 | The templates the canvas compiles to pass Prism-RAG's validation. Each of its findings is mapped to the node of the longest template path it came from, or to the document. `TPL-401` (a template naming another of the same layer) and `TPL-402` (one naming a skill of Studio's catalogue) are information, since the publication stores those before the template (L04, section 7) |
 | CNV-702 | The datasets a retrieval strategy reads share one embedding model |
 | CNV-703 | A retrieval strategy is available in the bound deployment: `agentic` needs Prism-Agents registered there |
 
-Pass 7 is the only one that needs a network call. It is performed by the Publishing module, which hands the findings to the report; the library itself only maps them.
+Pass 7 is the only one that needs a network call. The Publishing module performs it over the context plane (`IContextLayerCheck`), compiling the layer with the context compiler, and the Design module asks it at a draft's validation as well as at publication, so that what Prism-RAG would refuse is shown while the layer is drawn; the library itself only maps the findings. In a draft, a Prism-RAG that cannot be reached leaves the pass out; at publication it is `studio.context.unavailable`.
 
 ### 3.2 Severity by stage
 
@@ -283,7 +285,7 @@ Pass 7 is the only one that needs a network call. It is performed by the Publish
 |---|---|---|---|
 | 1 to 5 | As the rule says | The same | The same |
 | 6 | Warnings | Errors, unless the policy sets `testsObeyPolicy` to false | Errors |
-| 7 | Warnings | Not run: a context layer under test is tried, not validated | Errors |
+| 7 | Warnings, or not run when Prism-RAG cannot be reached | Not run: a context layer under test is tried, not validated | Errors, refused as `studio.context.rejected` (L04, section 7) |
 
 ### 3.3 Two implementations, one catalogue
 

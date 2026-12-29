@@ -189,12 +189,16 @@ CREATE TABLE prism_studio.published_artefacts (
 CREATE INDEX ix_artefacts_expiry ON prism_studio.published_artefacts (test_expires_at) WHERE test_expires_at IS NOT NULL;
 CREATE INDEX ix_artefacts_version ON prism_studio.published_artefacts (design_version_id);
 
-CREATE TABLE prism_studio.solution_templates (
-    id uuid PRIMARY KEY, workspace_id text,             -- null: built-in, visible to all
+CREATE TABLE prism_studio.solution_templates (       -- the gallery's templates of a workspace's own
+    id uuid PRIMARY KEY, workspace_id text,             -- null would be visible to all; the deployment's templates are not rows (below)
     slug text NOT NULL, name text NOT NULL, category text NOT NULL, description text,
     requires text[] NOT NULL DEFAULT '{}',              -- capabilities, e.g. {'context'}
-    package jsonb NOT NULL, created_at timestamptz NOT NULL);
+    package jsonb NOT NULL,                             -- {"format":"prism.studio/solution-package/1","blob":"<the package, base64>"}
+    created_at timestamptz NOT NULL);
+CREATE UNIQUE INDEX ux_solution_templates_slug ON prism_studio.solution_templates (coalesce(workspace_id, ''), slug);
 ```
+
+The gallery has four sources: Studio's own templates, embedded in the Design module as unpacked folders (a manifest and the designs' documents) that are zipped into a solution package at first use, with the documents' hashes computed then; the packages an operator names in `Prism:Studio:Gallery:Files`; the templates of extension packages (`ISolutionTemplateSource`, L01 section 8); and a workspace's own, the rows of `solution_templates`. Only the last are stored. A row keeps the package exactly as `POST /gallery` received it, the archive `POST /solutions/{solution}:export` writes, in base64 under `blob` beside the format's name, so that creating a solution from it imports the same bytes. `slug` is the template's identifier in the gallery: the manifest's `gallery.id`, or the solution's slug. An identifier that any source already holds, the deployment's included, is refused as `studio.validation` on the field `id`; the unique index catches two adds that race.
 
 `content` is `bytea` and not `jsonb`, because `jsonb` does not return the bytes it was given, and a runtime that reads an artefact over HTTP checks the bytes against `content_hash`. An update trigger on `published_artefacts` and on `design_versions` raises an exception: the application never updates either, and the database refuses if it tries.
 
@@ -410,25 +414,48 @@ CREATE TABLE prism_studio.webhook_calls (               -- moved; also the repla
 ## 7. Operate and infrastructure
 
 ```sql
-CREATE TABLE prism_studio.evaluation_sets (
-    id uuid PRIMARY KEY, workspace_id text NOT NULL, solution_id uuid NOT NULL,
-    slug text NOT NULL, name text NOT NULL, design_id uuid NOT NULL,
+CREATE TABLE prism_studio.evaluation_sets (           -- a set in the form of PrismAI.Agents.Evaluation, evaluating one design
+    id uuid PRIMARY KEY, workspace_id text NOT NULL,
+    solution_id uuid NOT NULL, solution_slug text NOT NULL, design_id uuid NOT NULL, design_slug text NOT NULL,
+    slug text NOT NULL CHECK (slug ~ '^[a-z][a-z0-9]*(-[a-z0-9]+)*$' AND length(slug) <= 60),
+    name text NOT NULL CHECK (length(name) BETWEEN 1 AND 200),
+    agent text CHECK (agent IS NULL OR length(agent) <= 200),          -- the agent the component's files name, kept for their export
+    graders text[] NOT NULL DEFAULT '{}',                               -- the component's named quality graders, which the model grader judges
     pass_rule jsonb NOT NULL DEFAULT '{"minPassRate":1.0}',
-    created_at timestamptz NOT NULL, UNIQUE (workspace_id, slug));
-CREATE TABLE prism_studio.evaluation_cases (
+    created_by text NOT NULL, created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL,
+    UNIQUE (workspace_id, slug));
+CREATE INDEX ix_evalsets_design ON prism_studio.evaluation_sets (workspace_id, design_id);
+CREATE TABLE prism_studio.evaluation_cases (            -- the component's case: input, conversation, tags and expectations as it writes them
     id uuid PRIMARY KEY, workspace_id text NOT NULL, set_id uuid NOT NULL REFERENCES prism_studio.evaluation_sets(id) ON DELETE CASCADE,
-    ordinal integer NOT NULL, name text, input jsonb NOT NULL, expect jsonb NOT NULL, enabled boolean NOT NULL DEFAULT true);
-CREATE TABLE prism_studio.evaluation_runs (
+    ordinal integer NOT NULL, key text NOT NULL CHECK (length(key) BETWEEN 1 AND 200),   -- key: the case's id in the component's files
+    input text NOT NULL CHECK (length(input) <= 100000), history jsonb NOT NULL DEFAULT '[]', tags text[] NOT NULL DEFAULT '{}',
+    expect jsonb, enabled boolean NOT NULL DEFAULT true,
+    source_run text,                                    -- the run a case was made from, for one made from a run
+    created_at timestamptz NOT NULL, UNIQUE (set_id, key));
+CREATE INDEX ix_evalcases_set ON prism_studio.evaluation_cases (set_id, ordinal);
+CREATE TABLE prism_studio.evaluation_runs (             -- the job evaluation-run
     id uuid PRIMARY KEY, workspace_id text NOT NULL, set_id uuid NOT NULL REFERENCES prism_studio.evaluation_sets(id) ON DELETE CASCADE,
-    design_version_id uuid, document_hash text NOT NULL,
+    design_version_id uuid, version integer CHECK (version IS NULL OR version > 0),     -- a version's run; both null for a draft's
+    document_hash text,                                 -- the draft's document, for a draft's run
+    entry jsonb NOT NULL,                               -- the entry artefact each case runs: the version's, or the test publication's
+    min_pass_rate numeric(5,4) NOT NULL CHECK (min_pass_rate BETWEEN 0 AND 1),
     state text NOT NULL CHECK (state IN ('queued','running','passed','failed','cancelled')),
-    passed integer NOT NULL DEFAULT 0, failed integer NOT NULL DEFAULT 0, total integer NOT NULL,
-    cost numeric(18,6), started_by uuid NOT NULL, started_at timestamptz NOT NULL, finished_at timestamptz);
-CREATE INDEX ix_evalruns_gate ON prism_studio.evaluation_runs (set_id, design_version_id, started_at DESC);
-CREATE TABLE prism_studio.evaluation_results (
+    passed integer NOT NULL DEFAULT 0, failed integer NOT NULL DEFAULT 0, not_graded integer NOT NULL DEFAULT 0,
+    total integer NOT NULL CHECK (total >= 0),
+    case_ids uuid[] NOT NULL,                           -- the cases it was started with: a case added while it goes is not run by it
+    cost numeric(18,6), cancel_requested boolean NOT NULL DEFAULT false,
+    error text CHECK (error IS NULL OR length(error) <= 1000),
+    started_by text NOT NULL, started_at timestamptz NOT NULL, finished_at timestamptz,
+    CHECK ((version IS NULL) = (design_version_id IS NULL)),
+    CHECK (version IS NOT NULL OR document_hash IS NOT NULL));
+CREATE INDEX ix_evalruns_gate ON prism_studio.evaluation_runs (set_id, version, finished_at DESC) WHERE state IN ('passed','failed');
+CREATE INDEX ix_evalruns_set ON prism_studio.evaluation_runs (workspace_id, set_id, started_at DESC);
+CREATE TABLE prism_studio.evaluation_results (          -- written case by case, so that a run taken up again repeats no finished case
     run_id uuid NOT NULL REFERENCES prism_studio.evaluation_runs(id) ON DELETE CASCADE, case_id uuid NOT NULL,
-    workspace_id text NOT NULL, outcome text NOT NULL CHECK (outcome IN ('passed','failed','error')),
-    checks jsonb NOT NULL, component_run_id text, cost numeric(18,6), duration_ms integer,
+    workspace_id text NOT NULL, case_key text NOT NULL, input text NOT NULL,           -- the case as it was run, should it change after
+    outcome text NOT NULL CHECK (outcome IN ('passed','failed','not_graded','error')),
+    checks jsonb NOT NULL, output text CHECK (output IS NULL OR length(output) <= 4000),
+    component_run_id text, cost numeric(18,6), duration_ms integer, finished_at timestamptz NOT NULL,
     PRIMARY KEY (run_id, case_id));
 
 CREATE TABLE prism_studio.jobs (                        -- moved: the queue
@@ -466,6 +493,8 @@ CREATE INDEX ix_audit_outbox_pending ON prism_studio.audit_outbox (workspace_id,
 --                  operations, settings, workspace_settings, retention_rules, webhook_subscriptions, webhook_deliveries
 ```
 
+The evaluation tables hold a set in the form of Prism-Agents' evaluation package, so that a set exported as JSON Lines reads back unchanged; the Operate module mirrors that form, since a module references no component package, and only a test reads the component's package to prove the round trip. A set carries the slugs of its solution and design beside their identifiers, so that its files and a run's view name them without a join. A run is either of a version (`version` and `design_version_id`) or of a draft (`document_hash`); a draft's run uses the test publication made when it starts, whose artefacts expire after an hour as every test publication's do, and `entry` keeps the artefact the cases run either way. A run keeps the cases it started with in `case_ids`, and writes each case's result as it finishes, so that a run taken up again after a restart repeats no finished case; cancelling sets `cancel_requested`, which the job reads before each case starts and every two seconds while cases run, stopping those in flight. A run copies the set's threshold into `min_pass_rate` when it starts. A case's outcome is `not_graded` when the model grader could not judge it and `error` when the case could not be run; a run passes when its passed cases, over all its cases, reach `min_pass_rate`, so a case not graded or in error does not count as passed, and `failed` counts the errors with the failures. The gate of an app's live version reads the latest finished run of a named set against the version through `ix_evalruns_gate`.
+
 ## 8. Partitions and retention
 
 | Table | Partition | Kept |
@@ -479,6 +508,7 @@ CREATE INDEX ix_audit_outbox_pending ON prism_studio.audit_outbox (workspace_id,
 | `audit_outbox` | — | Delivered rows are deleted after a day |
 | `run_effects` | — | Deleted with the run's link, and at the latest 30 days after the run ended |
 | `runtime_timers` | — | Fired rows are deleted after a day |
+| `evaluation_runs` and `evaluation_results` | — | As long as the workspace keeps runs, except the latest finished run of each set against each version, which a gate reads. A set an app's gate names is not deleted (`studio.evaluation.set_in_use`) |
 
 ## 9. Tables without a workspace
 
@@ -494,3 +524,4 @@ CREATE INDEX ix_audit_outbox_pending ON prism_studio.audit_outbox (workspace_id,
 | Due schedules | `ix_schedules_due` | A range scan of what is due |
 | A session's transcript | `ix_messages_session` | By session, in order |
 | Pending provisioning | `ix_provisioning_due` | A partial index of what is not applied |
+| The gate's latest finished run of a set against a version | `ix_evalruns_gate` | One index probe |

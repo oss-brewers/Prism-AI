@@ -53,7 +53,7 @@ StartAsync:
 |---|---|
 | The run identifier | Made by Studio and given to the component: as `RunRequest.Run` to Prism-Agents, and as the idempotency key of the Prism AI Workflow instance, from which the flow's definition reads it. So one identifier names the run everywhere, and a repeated start finds the first |
 | `Metadata` | `prism.studio.app`, `prism.studio.design`, `prism.studio.version`, `prism.studio.mode`, `prism.studio.trigger`. The components record it with the run, and Prism Gateway's tags carry the run, so usage can be grouped by app |
-| The user's token for knowledge | For a signed-in member, a token for the audience `prism-rag` (L06, section 2.2) in `UserTokens`. For a visitor or a key, none: Prism-Agents then retrieves with the tenant's service identity, which the binding must allow (`AllowServiceIdentity`), and the app's own scope applies |
+| Who knowledge retrieves as | No token travels in the start: `UserTokens` stays empty. The run's knowledge and memory ask for the run's identity from its link, and the context transport mints a token for the audience `prism-rag` at each call (L06, section 7.3): a signed-in member as themselves with Prism-RAG's `reader` permission only; a visitor, a key, a schedule or a channel as the app's principal, narrowed to `app_principal_scope` (section 8). Never a service identity |
 | Detached | A chat turn is interactive. A schedule, a webhook that does not wait, and a channel are detached: no caller holds a stream |
 | A flow's start context | `{ query, fields, files, user, session, app, conversation: <the session's variables> }`. `begin` writes it into `sys` and `conv` |
 
@@ -110,9 +110,11 @@ Two projectors, one for each component, write one vocabulary.
 | `guardrail.verdict` | The same | `guardrail`, `stage`, `verdict` |
 | `delegation.started`, `delegation.completed`, `handoff` | `agent.delegated`, `agent.returned`, `agent.handoff` | The agents' display names |
 | `run.suspended` | `run.suspended` | `reason` |
-| `run.completed` | `usage`, then `citations` where there are sources, then `message.completed`, then `run.completed` | Section 5 |
+| `run.completed` | `usage`; where the run's knowledge retrieved passages, `retrieval.completed` for each step and origin, then `citations` and a `warning` for each statement no source supports; then `message.completed`, then `run.completed` | Section 5 |
 | `run.failed`, `run.cancelled` | The same | `code`, `message`, `retryable` |
 | `events.dropped` | `events.dropped` | The client reloads the run's state |
+
+What a run's knowledge retrieved is not an event Studio maps: Prism-Agents keeps each step's sources, with the provider or tool that supplied them, in the run's record. The end of the turn reads them there, so `retrieval.completed` comes at the end of the turn, with `step`, `origin`, the number of passages and their numbers, rather than when the retrieval happened.
 
 ### 4.2 From Prism AI Workflow
 
@@ -139,7 +141,7 @@ As built (T7.6): Prism AI Workflow names the node pack's events `custom.node-sta
 
 | Rule | Detail |
 |---|---|
-| A Studio event's id | `<component sequence>.<index>`: the sequence of the component event it came from, and its position among the events that one component event produced. `run.completed` after `usage`, `citations` and `message.completed` gives four ids with one sequence |
+| A Studio event's id | `<component sequence>.<index>`: the sequence of the component event it came from, and its position among the events that one component event produced. `run.completed`, with the `usage`, `retrieval.completed`, `citations`, `warning` and `message.completed` events before it, gives one id to each, all with one sequence |
 | Reconnection | The client sends `Last-Event-ID`. The projector reads the component's events after that sequence, and skips the first `index + 1` events it derives from the next one where the sequence is equal |
 | Stateless | The projector holds no state between connections. What it accumulates (usage, the final text, the open tool calls) it rebuilds by reading the run's events from the start, without emitting, up to the resume point. For a long run this is bounded by reading only the event types it accumulates from |
 | Which instance | Any. The sequence is the component's, stored with the run |
@@ -153,22 +155,40 @@ As built (T7.6): Prism AI Workflow names the node pack's events `custom.node-sta
 | A member with `runs.read` and not `runs.read_content` | Lifecycle, node and tool events without arguments, results or text |
 | A builder or administrator with content permission | Everything, with tool arguments and results, redacted of secrets by the components |
 
+`retrieval.completed` carries numbers only and is shown to every caller who sees the run. `citations`, the citation warnings and the citations of `message.completed` are shown only to a caller who may read content.
+
 ## 5. The end of a turn
 
 ```
 on run.completed (or workflow.terminated with success), with result R:
   1. usage = sum of model.completed (agents) or the instance's usage scope (workflow); cost from the events' own figures
      emit usage
-  2. if R.sources is not empty and the app shows citations:
-        if the design's answer came from an `answer` node: citations = R.citations          // Prism-RAG made them
-        else: citations = IContextPlane.AttributeCitationsAsync(binding, { text: R.text, sources: R.sources, embeddingModel })
-              on failure: citations = the markers that name a supplied source, validated locally; a warning event
-        emit citations
-  3. text = R.text with citation markers removed
-     write the transcript (section 3); release the session; UPDATE run_links SET final_status, finished_at, cost
+  2. passages = SELECT number, binding, chunk, ref FROM run_passages WHERE run = R.run      // what the run's knowledge gave the model
+     if passages is not empty:                                                            // whatever the app's settings: citations are always shown
+        sources = the run record's sources (step, origin, number, document, pages, positions, score)
+        emit retrieval.completed for each (step, origin) { step, origin, passages, sources: the numbers }
+        principal = the run's identity (L06, section 7.3)
+        cited = IContextPlane.AttributeCitationsAsync(principal, binding,
+                    { text: R.text with each [n] of a passage written [ID:n], sources: the passages' { id: number, ref } })
+        text = cited.text; citations = cited.citations; sources = cited.sources, completed from the run's record and given the binding
+        warnings = each sentence of at least 12 letters that no citation covers: studio.citations.unattributed
+        on failure: the markers that name a passage of the run stand, each over its sentence, and nothing else;
+                    one warning studio.citations.unchecked
+        emit citations; emit warning for each
+     for a flow whose answer came from an `answer` node (T10.6): citations = R.citations   // Prism-RAG made them
+  3. text = the answer without its markers
+     write the transcript (section 3), with the citations and sources; release the session; UPDATE run_links SET final_status, finished_at, cost
      emit message.completed { messageId, text, citations, attachments }
   4. emit run.completed
 ```
+
+| Topic | Design |
+|---|---|
+| What is attributed | Prism-RAG attributes the answer's statements to the passages by their signed handles: the markers the model wrote, and the sentences it left unmarked by similarity. It returns no warnings, so Studio decides what is unattributed: a sentence that no citation covers is a warning, never an invented source |
+| `run_passages` | Written by the runtime pack as each retrieval gives passages to the model: the number, the binding, the chunk and Prism-RAG's handle, never the text. Deleted with the run's other records by retention, and with the workspace |
+| One attribution for each turn | The result is kept for the run in the process, so that the follower and a client's stream do not ask Prism-RAG twice. A failure to read what the run retrieved leaves the answer without citations, never without its text |
+| The run's sources afterwards | `GET /runs/{run}` lists a run's sources, by number, with their step, origin, dataset, document, chunk, pages and score; it does not list model calls. A citation chip opens the Context area's document page at the passage (`?passage=`) and its page; positions are not drawn |
+| The app's scope | `app_principal_scope` is replaced at each publication of a design with the datasets of the knowledge entries of the version's agent plans, on every app of the design (section 8) |
 
 Steps 2 and 3 run in the projector that is attached to the run. For a run that no client follows, a background follower is attached instead: every run that an app starts has exactly one follower in the apps part that performs these steps, held by a lease on the run id for 30 seconds and renewed, so that a second instance takes over if the first dies. A client's stream is a second, read-only projection that emits and writes nothing.
 

@@ -30,6 +30,7 @@ public sealed record ResolvedReferences
     public IReadOnlyDictionary<string, ToolPlan> Tools { get; init; }
     public IReadOnlyDictionary<string, ResolvedMcpServer> McpServers { get; init; }
     public IReadOnlyDictionary<string, SkillPlan> Skills { get; init; }
+    public IReadOnlyDictionary<string, IReadOnlyList<SkillFile>> SkillFiles { get; init; }  // a skill's files at its pinned version, which a context layer sends
     public IReadOnlyDictionary<string, ResolvedPrompt> Prompts { get; init; }
     public IReadOnlyDictionary<string, GuardrailPlan> Guardrails { get; init; }
     public IReadOnlyList<GuardrailPlan> RequiredGuardrails { get; init; } = [];
@@ -190,23 +191,46 @@ A flow's version number is in its plan, so a flow plan differs from one publicat
 
 ## 6. The context compiler
 
-Input: a document of kind `context`. Output: a `ContextPlan`. Templates are written in the form of Prism-RAG's change document, section 5.
+Input: a document of kind `context`. Output: a `ContextPlan`, with the origin of each part of its templates (`ContextCompilation`, in `CompilationResult.Context`). A context layer has nothing for the runtime pack to build, so it compiles to no artefact. Templates are written in Prism-RAG's own format, `prism.rag/1.0`, the form of its change document, section 5. `ContextCompiler` references nothing of Prism-RAG and interprets nothing of a template: a plugin's settings, a function's reference and a model target are copied as the canvas holds them, and Prism-RAG's validation (pass 7) judges them.
 
 | From | Produces |
 |---|---|
-| Each `dataset` node | A `DatasetRequest`: create with the node's name and embedding model, or use the existing dataset it names |
-| Each `source` node | A `SourceRequest`: the connector, its settings, its schedule, linked to its dataset |
-| Each `route`, with the stage nodes after it | One ingestion template named `<design>-<route node id>`: `match` from the route's rule (media types, path pattern, metadata conditions); `stages` from the stage nodes' configurations; `apply` from `function` nodes attached to a stage |
-| Each `extract` node | One extraction template named `<design>-<node id>`: `scope`, `output.target`, `output.schema` built from the node's field list, `skill` at its pinned version, `map`, `tools` and `validate` from attached `function` nodes, `onInvalid`, `model`. The ingestion template's `extract` stage lists it |
-| Each `compile` node | One compilation template: the compilers and their settings |
-| Each `strategy` node, with `answer-settings` | One retrieval template named `<design>-<node id>`, or by the node's own `config.name` where the builder gave one, since agents refer to it |
-| Each `memory` node | A `MemoryRequest`, and its extraction template where the node replaces the built-in one |
-| Each skill named | A `SkillPackage`: the files of the pinned version, from Studio's store |
-| The routes of a dataset, in order | A `DatasetPin`: the ordered list of that dataset's ingestion templates |
+| Each `dataset` node | A `DatasetRequest` named by the node's `dataset` (its id when it has none), with its embedding model. Two nodes of one name are one request. The publication uses a dataset of that name where one exists (section 7, step 7) |
+| Each `source` node | A `SourceRequest` for each dataset it feeds: the connector (the source's `type`, or for a type `connector` the one chosen), its settings (for `urls` the URL list, otherwise the section held under the connector's id), its schedule. An `upload` source makes none, and a source carries no credential |
+| Each `route`, with the stage nodes after it | One ingestion template named `<design>-<route node id>`, or by the node's `config.name`: `match` from the route's rule (below); a stage for each stage node, the next being the stage with the lowest id among the successors of the last; `apply` from the `function` nodes attached to a stage whose use is `apply`, in node id order. A stage that names a plugin is written as the plugin's id followed by the settings the canvas holds under that id (`config[config.parser]`); `enrich` may add further enrichers (`config.enrichers`); the `extract` stage lists the node's extraction template, then those of `config.also`; `embed` and `index` copy the node's configuration. A route that names an existing template (`config.template`) makes none, and its dataset pins that name. A dataset with stages and no route is one route |
+| Each `extract` node | One extraction template named `<design>-<node id>`, or by `config.name`: `scope`, `instructions`, `output.target` (`artifact:<artifactKind>` for an artefact), `output.schema` built from the node's field list, or `config.schema` where the field list cannot say it, `skill` at its pinned version (`name@sha256:<version>`), `map` (by field), `tools` and `validate` from attached `function` nodes in node id order, `onInvalid`, `model`. The ingestion template's `extract` stage lists it. A node that names an existing template (`config.template`) makes none |
+| Each `compile` node | One compilation template: the compiler chosen with its settings and `scope`, then those of `config.compilers`; `model`; `quietPeriodSeconds` |
+| Each `strategy` node, with `answer-settings` | One retrieval template named `<design>-<node id>`, or by the node's own `config.name` where the builder gave one, since agents refer to it: `strategy`, `datasets`, `settings` (with `topK` as `settings.topN`), the strategy's own section; `answer` with the model, the instructions and the citation rules (`config.citationRules`, or those the node's choice stands for) |
+| Each `memory` node | A `MemoryRequest` named by `config.name`, or `<design>-<node id>`, with the name of its extraction template where the node replaces the built-in one, and the node's own settings |
+| Each skill of Studio's catalogue named | A `SkillPackage`: the files of the pinned version, from Studio's store, which the resolver gives with the version (`SkillFiles`). A skill of Prism-RAG's own, a reference with `/` or `@` such as `builtin/claims`, is written into the template as it is, and neither resolved nor packaged |
+| The routes of a dataset, in the order of their node ids | A `DatasetPin`: the ordered list of that dataset's ingestion templates |
 
-A field list becomes a JSON Schema by one function: each field has a name, a type (`text`, `number`, `date`, `boolean`, `choice`, `list of …`, `group`), whether it is required, a description that the model reads, and for a choice its allowed values. A builder never sees the schema.
+A node that makes a template may hold, under `config.extra`, members the canvas has no field for, which are merged over its template last, as Prism-RAG merges a template over the one it extends. A template's name is lower-case letters, digits and hyphens, at most 64 characters; a longer one is cut and ends with eight characters of the hash of the node id (`TemplateForm.Name`). Templates are listed, and sent, extraction first, then compilation, ingestion and retrieval, each kind in node id order, so that a template comes after those it names. Each part of a template carries the node and pointer it came from, so that what Prism-RAG says of a template path lands on its node: pass 7's findings (`CNV-701`) and a refusal at publication (section 7).
 
-The same mapping runs backwards in `ContextCanvasImporter`, which draws a canvas from templates that exist in Prism-RAG. It is total over what a template can express, because the canvas can express nothing more.
+A function is chosen at its version: the binding's catalogue offers each function as `id@version`, the canvas holds that pin, and the template names the function by it, so that a function's behaviour cannot change under a published template.
+
+**A route's rule.** A route's rule is a rule structure (L03, section 2.5) that reads the document as `item` (L03, section 2.2). The compiler turns it into the template's `match`:
+
+| Leaf of the rule | Part of `match` |
+|---|---|
+| `{{item.mediaType}}` `equals` a text, or `in` a list of texts | `mediaTypes` |
+| `{{item.path}}` `matches` a pattern that a glob gives | `path`, that glob |
+| `{{item.metadata.<key>}}` with an operator of Prism-RAG's metadata filter | A metadata condition: in `all` when it is under the rule's `all` (or the rule is that one leaf), in `any` when it is in the one group of `any` the rule holds |
+
+A path is compared as Prism-RAG compares it. The rule holds the regular expression Prism-RAG makes of a glob (`TemplateForm.GlobPattern`): anchored at both ends, `**/` as any folders or none, `**` as anything, `*` and `?` within one folder, every other character as itself. The compiler reads the glob back from the pattern (`TemplateForm.GlobOf`); a pattern no glob gives is one a `match` cannot say. Each part of the rule that a `match` cannot say (another value, operator or nesting, a second media type or path condition, either of them under `any`, a second group of `any`) is left out of the template, and validation reports it as `CNV-234`, so that a published template never takes more documents than the canvas shows. Routes are tried in the order of their node ids, and `CNV-232` judges which route is last in that order.
+
+A field list becomes a JSON Schema by one function, `FieldSchema`, which also reads a schema back: each field has a name, a type (`text`, `number`, `date`, `boolean`, `choice`, `list of …`, `group`), whether it is required, a description that the model reads, for a choice its allowed values, for a list its items and for a group its fields. A builder sees the schema only where the field list cannot say it, as the extract node's advanced field `schema`.
+
+The same mapping runs backwards in `ContextCanvasImporter`, which draws a canvas from templates that exist in Prism-RAG, resolved over the templates they extend. A template's parts that a node has a field for become that field; what remains is kept on its node under `config.extra`, so that the canvas compiles back to the same template, member for member, and therefore to the same identity. The importer is total over Prism-RAG's built-in templates, which are the tests' fixtures: the context descriptors carry the fields this needs (a template's `name`, an existing `template`, `extra`, further enrichers and compilers, an extraction's `also`, `instructions`, `schema` and `artifactKind`, the targets `memory` and `artifact` and the scope `message`, a compilation's model and quiet period, a retrieval's `settings`, an answer's `citationRules`, a memory's `name` and `extraction`). A template that extends one not given cannot be drawn.
+
+### 6.1 Trying a draft
+
+A context layer is not test-published (section 9). Its draft is tried in Prism-RAG, which keeps nothing of a trial, through `IContextPlane.TestTemplateAsync`. Both routes compile the draft without resolution (`ContextCompiler.Draft`: a catalogue skill named unpinned and sent with no files), need the right to run the design's tests, and answer `studio.context.not_installed` without Prism-RAG.
+
+| Route | Does |
+|---|---|
+| `POST …/draft:sample` | A multipart form with the sample as `file` (at most 50 MB) and, optionally, `node`. Tries the ingestion template of the route the sample takes: the route of `node` (the route, one of its stages, or a dataset with no route), otherwise the first route of the first dataset whose media types take the sample. Answers each stage's result on its node, in order: status (`succeeded`, `failed` or `skipped`), what it counted or why it failed, what it made (at most 50 items), its warnings and duration |
+| `POST …/draft:try-retrieval` | A question, the `strategy` node to try (the first in node id order when none is named) and, optionally, a second to `compare` side by side. Tries each retrieval template against the datasets it names, or the layer's, and answers each step with its passages and trace |
 
 ## 7. The publication
 
@@ -232,7 +256,7 @@ public sealed record PublishResult
 | 4 | Validates, passes 1 to 6, at the stage of the mode | `studio.design.invalid`, with the findings |
 | 5 | Resolves references (section 8) | `studio.publish.unresolved` |
 | 6 | Compiles | `studio.design.invalid`, with the compiler's findings |
-| 7 | Context only: pass 7 through the context plane; then `PublishAsync`, which stores skills and templates and returns their identities | `studio.context.rejected`; `studio.context.unavailable` (retryable) |
+| 7 | Context only: `PublishAsync` through the context plane, which stores the skills, the templates and the dataset, memory and source requests, and returns a `ContextPublication` (below) | `studio.context.rejected`, with Prism-RAG's findings landed on the nodes; `studio.context.unavailable` (retryable) |
 | 8 | The transaction below | Rolled back; `studio.publish.conflict` (retryable) on a serialisation failure |
 | 9 | After commit: the outbox delivers `studio.design.published`; the audit outbox delivers the record | Both are retried until delivered |
 
@@ -267,7 +291,19 @@ COMMIT;
 | Isolation | Read committed, with the row lock on `designs`. Two publications of one design run one after the other, and the second finds a draft hash that no longer matches if the first changed nothing it depends on, or publishes the next number |
 | Idempotency | A request with an `Idempotency-Key` that was seen returns the stored result. Without one, step 2's comparison makes a repeated publication of an unchanged draft answer with the same version |
 | Size | A transaction inserts one version and at most a few dozen artefacts. A team in the `handoff` pattern with 8 members is 8 artefacts |
-| What is outside the transaction | Step 7, the context layer's templates. They are content-addressed in Prism-RAG, so a publication that fails after step 7 leaves templates that nothing pins, and a repeat stores nothing twice |
+| What is outside the transaction | Step 7, what a context layer stores in Prism-RAG. Skills and templates are content-addressed there, and datasets, memories and sources are found by name, so a publication that fails after step 7 leaves templates that nothing pins, and a repeat stores nothing twice and adopts what the failed one stored |
+
+**A context layer.** Its publication runs the same steps in a different order, because Prism-RAG must judge the layer before anything is stored:
+
+| Step | For a context layer |
+|---|---|
+| 4 | Passes 1 to 6, then pass 7 through the context plane. An error of passes 1 to 6 is `studio.design.invalid`, with pass 7's findings beside it; an error of pass 7 alone is `studio.context.rejected`, its findings landed on the nodes (`CNV-701`). Pass 7 lowers two of Prism-RAG's findings to information: `TPL-401`, a template naming another template of the same layer, and `TPL-402`, a template naming a skill of Studio's catalogue (a bare name, or one at a version by hash). Neither is in Prism-RAG when the layer is validated, since step 7 stores them first, and Prism-RAG's publication of the template judges the name again |
+| 5, then 2 | Resolution; then step 2's comparison, of the draft's hash and the resolved pins with the latest version's. An unchanged layer answers with that version and stores nothing |
+| 6 | The context compiler (section 6) gives the plan and its origins |
+| 7 | The skills' files are read from Studio's blobs, and `PublishAsync` stores, in order: each skill with its files, which Prism-RAG versions by its own hash, each template that names the skill being rewritten to that version; each template in the plan's order, as a draft saved and then published, so that a template is published after those it names; the datasets by name, one that exists being used, a new one made with its embedding model and the sharing scope `workspace`; the memories by name, with the sharing scope `workspace`, their extraction types and their extraction template at the version just published; each source as a data source named after its dataset and connector, linked to its dataset with its schedule, and sent no credential. A refusal is `studio.context.rejected`, Prism-RAG's findings landed by the template paths' origins |
+| 8 | `design_versions.artefacts` holds the `ContextPublication` as an object, where another kind holds a list: the binding, the templates with the identities Prism-RAG gave them, the datasets' and memories' identifiers by name, the skills' versions, and the pins, each dataset by its identifier and each template by the reference of its stored version, `name@sha256:<identity>`. Nothing is inserted into `published_artefacts`: the runtime pack builds nothing from a context layer. The version's entry is the layer itself (kind `context`, its slug and number), and its artefacts are shown as the templates (`<kind>-template`, with the identity as version and hash) |
+
+A layer's model targets are Prism-RAG's, written into its templates as the canvas holds them: resolution does not look them up in Studio's model plane (section 8), and pass 7 judges them. A new version changes nothing that runs until it is activated (section 10). A publication that waits for a second person runs steps 1 to 6 only; step 7 runs when it is published.
 
 ### 7.1 A release
 
@@ -279,6 +315,8 @@ COMMIT;
 4. Runs step 8 once: one transaction that locks all the listed designs in identifier order (so that two releases cannot deadlock), inserts the `releases` row, then every version and artefact.
 
 If any design fails in step 3, nothing is written.
+
+A context layer in a release is published as alone, step 7 included, but a design of the release that attaches it still resolves it to its live version: a release does not activate a layer (section 10).
 
 A design that refers to one that changed but is not listed is published against that design's latest version. The release's answer lists such designs, so that a builder sees that their flow still runs last week's agent.
 
@@ -298,19 +336,19 @@ public sealed record ResolutionScope(ResolutionMode Mode, string Solution)      
 }
 ```
 
-It walks every field of the document whose schema has an `x-accepts` annotation (L03, section 2.4), bodies included (`AcceptedValues.Of` in the canvas library), and looks each value up once. `IDesignReader` (Design.Contracts) and `ICatalogueReader` (Catalogue.Contracts) answer a `Lookup<T>`: found, missing, not permitted to the caller, or (a design) unpublished. A refusal is `studio.publish.unresolved` with `details` `kind`, `name` and `reason` for the first name and a field error for each, by pointer; a context layer outranks the rest with `studio.context.not_installed`, then an MCP server's moved list with `studio.mcp.tools_changed`. The policy is not read here: pass 6 of the validator has judged the document already. Until T8.2 to T8.4 the catalogue has no tools, MCP servers or skills, and a document that names one does not resolve.
+It walks every field of the document whose schema has an `x-accepts` annotation (L03, section 2.4), bodies included (`AcceptedValues.Of` in the canvas library), and looks each value up once. `IDesignReader` (Design.Contracts) and `ICatalogueReader` (Catalogue.Contracts) answer a `Lookup<T>`: found, missing, not permitted to the caller, or (a design) unpublished. A refusal is `studio.publish.unresolved` with `details` `kind`, `name` and `reason` for the first name and a field error for each, by pointer; a context layer named where the deployment has no context plane outranks the rest with `studio.context.not_installed`, then an MCP server's moved list with `studio.mcp.tools_changed`. The policy is not read here: pass 6 of the validator has judged the document already. Until T8.2 to T8.4 the catalogue has no tools, MCP servers or skills, and a document that names one does not resolve.
 
 | Reference | Source | Pinned as |
 |---|---|---|
 | `design:<kinds>` | `design_versions` at `designs.latest_version`, or the release's map, or for a test "with my other drafts" a test publication of that draft | The version number and its artefacts |
 | `catalogue:tool` | `tools` | A `ToolPlan` with the row's descriptor, source and `registration_hash` |
 | `catalogue:mcp-server` | `mcp_servers` | The slug and `accepted_tools_hash`. Refused when `tools_hash` differs from it |
-| `catalogue:skill` | `skill_versions` at the version named, or `skills.latest_version` | Name and version |
+| `catalogue:skill` | `skill_versions` at the version named, or `skills.latest_version` | Name and version, with the version's files for a context layer. A skill of Prism-RAG's own that a context layer names (a reference with `/` or `@`) is not looked up |
 | `catalogue:prompt` | `prompt_versions` | The text |
 | `catalogue:guardrail` | `guardrail_choices` | A `GuardrailPlan` with `registration_hash`; and separately every row with `required` |
 | `catalogue:sandbox` | `sandbox_profiles` | A `SandboxPlan` with `registration_hash` |
-| `catalogue:context` | The context layer design's version at `designs.live_version` | The binding and the identities in that version's `artefacts` |
-| `model:<kind>` | The model plane's `ResolveAsync`, to check that it exists | The text as written |
+| `catalogue:context` | The context layer design's version at `designs.live_version` | The version's number. The compiler is given, from that version's `artefacts`, the binding, the reference of its first retrieval template, and the datasets' and memories' identifiers. A version whose `artefacts` are not a layer's is `unpublished` |
+| `model:<kind>` | The model plane's `ResolveAsync`, to check that it exists; not looked up in a context layer, whose model targets are Prism-RAG's and judged by pass 7 | The text as written |
 | `credential` | `tool_credentials` or `secrets` | The name |
 
 A test publication resolves a context layer that has no live version to its latest published one, and fails only if it has none.
@@ -323,7 +361,7 @@ A test publication resolves a context layer that has no live version to its late
 |---|---|
 | Step 2 | No comparison with the latest version: a test always runs the draft |
 | Step 4 | The stage is `Test` (L03, section 3.2) |
-| Step 7 | Skipped. A context design is not test-published at all: its test is `TestTemplateAsync` on a sample |
+| Step 7 | Skipped. A context design is not test-published at all (a test publication of one is `studio.plane.unsupported`): its draft is tried on a sample or a question, section 6.1 |
 | Step 8 | No `design_versions` row, no change to `designs`, no outbox event. Only artefacts, with `test_expires_at = now + 1 hour` and `design_version_id` null |
 
 A workflow's test version is `0.0.0-test.<hash16>`. An agent's version is its hash as always, so a test of an unchanged agent reuses the published artefact, and the insert does nothing. In that case the row keeps its null `test_expires_at` and is never swept.
@@ -343,12 +381,26 @@ A test run that is still waiting for a person keeps its artefact.
 
 ## 10. Activation of a context layer
 
-`POST …/designs/{design}:activate` with a version number and `reapply` (`new-documents` or `all-documents`).
+`POST …/designs/{design}:activate` with `version`, `reapply` (`new-documents`, the default, or `all-documents`) and `confirm`. The caller needs the right to publish the design; only a context layer is activated (another kind's version is made live by an app), and without Prism-RAG the answer is `studio.context.not_installed`.
 
-1. Reads the version's `artefacts`: the template identities and the dataset pins.
-2. For `all-documents`, asks Prism-RAG how many documents each dataset would re-ingest, and returns that as a preview unless the request carries `confirm: true`.
-3. Calls `IContextPlane.ActivateAsync(binding, pins, reapply)`. Prism-RAG pins the templates on the datasets, and for `all-documents` starts the re-ingestion as its own operation.
-4. `UPDATE designs SET live_version = $n`, with an audit record.
+```csharp
+ValueTask<IReadOnlyList<DatasetActivation>> PreviewActivationAsync(Principal by, string binding, IReadOnlyList<DatasetPin> pins, CancellationToken ct);
+ValueTask<IReadOnlyList<DatasetActivation>> ActivateAsync(Principal by, string binding, IReadOnlyList<DatasetPin> pins, ReapplyMode reapply, CancellationToken ct);
+
+public sealed record DatasetActivation(string Dataset)          // the dataset's identifier
+{
+    public long Documents { get; init; }                         // the documents it holds
+    public long Affected { get; init; }                          // the documents whose configuration the pins changed
+    public int Reingesting { get; init; }                        // the ingestion runs started, which Prism-RAG follows
+}
+```
+
+1. Reads the version's `artefacts` (section 7): the binding and the pins, each dataset by its identifier and each template by the reference of its stored version. A number the layer has no version of is `studio.not_found`.
+2. For `all-documents` without `confirm: true`, calls `PreviewActivationAsync` and answers the preview, changing nothing. Prism-RAG has no dry run of a change of pins, so the preview counts each dataset's documents: every document is what re-ingesting every document may ingest again.
+3. Calls `ActivateAsync(binding, pins, reapply)`. Prism-RAG pins the templates on each dataset and answers how many documents the change affects; for `all-documents` it starts the re-ingestion as its own operation, whose runs are followed through the Context area's forwarded routes.
+4. In one transaction: `UPDATE designs SET live_version = $n`, and the audit record `studio.context.activated` with the number, `reapply` and the version that was live before.
+
+The answer is 200 with the activation's view: `version`, `reapply`, `activated` (false for a preview), the datasets with `documents`, `affected` and `reingesting`, and `previous`, the version that was live before (null for a layer's first activation). It is not an operation: Studio's part finishes within the request, and re-ingestion is Prism-RAG's operation, not Studio's.
 
 Step 3 before step 4: if step 4 fails, a repeat of the request finds the datasets already pinned and completes. If step 3 fails, nothing changed.
 
@@ -360,7 +412,9 @@ Step 3 before step 4: if step 4 fails, a repeat of the request finds the dataset
 | Validation or compilation findings | Nothing written | Fix the draft |
 | A referenced design has no version | Nothing written | Publish it first, or use a release |
 | Prism-RAG unreachable at step 7 | Nothing written | Retry |
-| Prism-RAG stored templates, then the transaction failed | Unpinned templates in Prism-RAG | Retry: the templates are found, the transaction runs |
+| Prism-RAG refused a template at step 7 | Skills and templates stored before it, which nothing pins | Fix the node the refusal lands on (`studio.context.rejected`) |
+| Prism-RAG stored templates, then the transaction failed | Unpinned templates in Prism-RAG; datasets, memories and sources made | Retry: the skills and templates are found by content, the rest by name, and the transaction runs |
+| Prism-RAG unreachable at activation, or the pins set and then `live_version` not moved | Nothing changed, or the datasets pinned and the version not yet live | Retry: a repeat pins the same templates and completes |
 | The transaction committed and the response was lost | The version exists | Retry with the same idempotency key, or without one: step 2 answers `Unchanged` |
 | The outbox event was not delivered | The version exists; subscribers do not know yet | Nothing: the dispatcher retries |
 | A runtime host cannot read the new artefact yet | Not possible when it shares the database. With the HTTP reader, the design part must be reachable for the first read of a version | The component treats the exception as "try later" |
