@@ -62,7 +62,7 @@ SELECT version, schema, content, content_hash FROM prism_studio.published_artefa
 | Topic | Design |
 |---|---|
 | Key | Workspace, kind, name, version |
-| Entries | The artefact, and separately the definition built from it (sections 3 and 4) |
+| Entries | The artefact, and separately the agent definition built from it (section 3). A flow's workflow is not kept: it is built for each instance (section 4), and what is kept once per artefact is its read plan, in `FlowPlanCache` |
 | Bound | 256 MB of artefact bytes and 2,000 built definitions by default (`Prism:Studio:Artefacts:Cache`), least recently used out first |
 | Expiry | None for a published artefact: it never changes. A test artefact's entry leaves at its `ExpiresAt` |
 | A miss | One flight for each key: concurrent callers wait for the first read |
@@ -91,11 +91,11 @@ A name with no version that is not a pinned name answers null. Studio always sta
 ### 3.1 The builder for `prism.studio/agent/1`
 
 ```csharp
-internal sealed class AgentPlanBuilderV1(ToolSourceRegistry tools, GuardrailRegistry guardrails, IEnumerable<IAgentPlanContributor> contributors,
-                                         McpToolProviders mcp, StudioSkills skills, IServiceProvider services) : IAgentPlanBuilder
+public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contributors, ToolSourceRegistry? tools = null, ISecretReader? secrets = null,
+                                       IInstructionValues? values = null, IServiceProvider? services = null, GuardrailRegistry? guardrails = null) : IAgentPlanBuilder
 {
     public string Schema => AgentPlan.Schema;
-    public async ValueTask<AgentDefinition> BuildAsync(PublishedArtefact artefact, WorkspaceId workspace, CancellationToken ct);
+    public async ValueTask<AgentDefinition> BuildAsync(PublishedArtefact artefact, CancellationToken ct);     // the workspace is the artefact's
 }
 ```
 
@@ -104,23 +104,23 @@ internal sealed class AgentPlanBuilderV1(ToolSourceRegistry tools, GuardrailRegi
 | `name` | `new AgentBuilder(plan.Name)` | — |
 | The artefact's version | `WithVersion(artefact.Ref.Version)` | Prism-Agents records its own hash of the definition under this version |
 | `description` | `WithDescription` | — |
-| `instructions` | `WithInstructions` | The template's `sys`, `conv` and plain `env` references are bound for each run by `InstructionsContextProvider`, an `AIContextProvider` added with `AddContextProvider`; the builder passes the template text with the references left in place, and the provider supplies the rendered text as the run's instructions |
+| `instructions` | `WithInstructions` | The template text, with its `sys`, `conv` and plain `env` references left in place. When it has references, `InstructionsContextProvider` (key `studio.instructions`, asked at each step, a failure ignored) supplies their values. Prism-Agents gives a provider's output to the model as data after the history, never as instructions (its SEC-3), so the provider cannot replace the instructions: it sends the values as one message, `{{reference}} = value` for each. The values come from an `IInstructionValues`; the default gives `sys.query`, the user's last message |
 | `model.target` | `UseRoute(name)` for `route:<name>`; `UseModel(ModelTarget.Default(kind))` for `default:<kind>`; `UseModel(text)` for `connection/model` | — |
 | `model.fallbacks` | `WithFallback(params string[])` | — |
-| `model.parameters` | `WithParameters(p => p with { … })` | Only the values the plan sets |
+| `model.parameters` | `WithParameters(p => p with { … })` | Only the values the plan sets. Presence and frequency penalties, which Prism-Agents' parameters lack, travel in `Additional` under the names `ChatOptions` gives them |
 | `limits` | `WithLimits(l => l with { MaxSteps, MaxTokens, MaxCost, MaxActiveTime, MaxDepth, MaxAgents })` | Prism-Agents caps them at the tenant's ceiling |
-| `tools[]` | `AddTool(function, risk, options => …)` | Section 6. `function` is a `PlannedFunction` whose name, description and schema are the plan's; `options` takes timeout, result limit, overflow, parallel safety, sandbox need and credential kinds from the plan's descriptor |
-| `tools[].approval == Always` | `RequireApproval(rule => …)` naming the tool | Beyond what the tenant's policy asks for the tool's risk |
+| `tools[]` | `AddTools(new PlannedToolProvider(workspace, tools, secrets))` | Section 7. One tool provider for the agent, not one `AddTool` each: it describes every tool with the plan's descriptor (timeout, result limit, overflow as Prism-Agents' `Truncate` or `Store`, parallel safety, credential kinds) and makes each `PlannedFunction` for each run through its source, with the run's `ToolActivation` (which carries the agent), since the built-in tools need Prism-Agents' per-run services. A source the runtime lacks fails the build with `studio.runtime.unknown_tool_source` |
+| `tools[].approval == Always` | `RequireApproval(rule => rule.ForTool(names).AssignTo("group:studio-deciders"))` | Beyond what the tenant's policy asks for the tool's risk. Prism-Agents refuses a rule without approvers and a plan names none, so the rule is assigned to the workspace's deciders, a group the component caller gives every principal that holds `approvals.decide` (L06, section 2.1) |
 | `mcp[]` | `AddTools(provider, tools)` with a provider from `McpToolProvider.CreateAsync(registration, pool, tenant, ct)` | The registration is the tenant's `TenantMcpServer` of that name. If its current tool list's hash is not `pinnedToolsHash`, Prism-Agents withholds the tools, which is the intended behaviour |
 | `context[]` | Not handled here | A contributor of `Prism.Studio.Nodes.Context` handles it (section 3.2). With no contributor, the build fails with `studio.context.unavailable` |
 | `skills[]` | `AddContextProvider(skills.ProviderFor(workspace, plan.Skills, sandbox))` | Section 8 |
-| `guardrails[]` | `AddGuardrail(IInputGuardrail)`, `AddGuardrail(IToolCallGuardrail, escalateTo)`, `AddGuardrail(IOutputGuardrail)` | Section 7. An `escalate` finding of a tool-call guardrail goes to the approvers the plan names |
+| `guardrails[]` | `AddGuardrail(IInputGuardrail)`, `AddGuardrail(IToolCallGuardrail, escalateTo)`, `AddGuardrail(IOutputGuardrail)` | Section 8. An `escalate` finding of a tool-call guardrail goes to the approvers the plan names, or to `group:studio-deciders` when it names none |
 | `outputRelease` | `ReleaseOutput(OutputRelease.Streaming or AfterGuardrails)` | The compiler sets `AfterGuardrails` when an output guardrail may change or block |
 | `sandbox` | `WithSandbox(new SandboxPolicy { … })`; and the code tool of Prism-Agents when `codeExecution` | — |
-| `output` | `WithOutput(name, schema, mode)` for `schema` | — |
+| `output` | `WithOutput(name, schema, mode)` for `schema` | `schemaMode` takes Prism-Agents' output modes, `Native` or `Validated` |
 | `delegates[]` | `DelegateTo(new DelegateBinding { Agent = d.Agent, Description, Risk, PassConversation, FailureEndsRun, MaxResultBytes })` | `d.Agent` is a pinned name (section 3.3) |
-| `handoffs[]` | `HandOffTo(names)`, `WithHandoffHistory` | Pinned names. A handoff's description is the target's own, which the target's definition carries |
-| `compaction` | `WithContextStrategy(IChatReducer)` | `summarise` and `sliding-window` map to the reducers of `Microsoft.Extensions.AI` that Prism-Agents documents |
+| `handoffs[]` | `HandOffTo(names)`, `WithHandoffHistory` | Pinned names. A handoff's description is the target's own, which the target's definition carries. `handoffHistory` is the rule of the agent whose plan it is: Prism-Agents applies it to the agent that reads the stored conversation, so the target sees only the user's message on the turn of the handoff, and on the session's next turn the agent the request names reads the history under its own rule (`DropHandoffCalls` hides the handoff call, `KeepAll` keeps it) |
+| `compaction` | `WithContextStrategy(IChatReducer)` | Prism-Agents' context strategies: `none`; `drop-oldest` and `sliding-window` keep `keepTurns`; `summarise` keeps `keepTurns` and summarises the rest; `automatic`. A summary is written by the agent's own model target; any other strategy fails the build with `studio.runtime.unsupported_part` |
 
 The build is deterministic: two builds of one artefact give definitions that Prism-Agents hashes alike. What could break that is ordering and object identity, so every list is added in the plan's order, which the compiler sorted, and no value of the build comes from the clock, the machine or the request.
 
@@ -171,17 +171,18 @@ public static bool IsPinned(string name) => PinnedPattern.IsMatch(name);      //
 ## 4. The workflow source
 
 ```csharp
-internal sealed class StudioWorkflowSource(IPublishedArtifactReader artefacts, FlowPlanBuilders builders) : IWorkflowDefinitionSource
+internal sealed class StudioWorkflowSource(IPublishedArtifactReader artefacts, FlowPlanBuilders builders, FlowPlanCache plans) : IWorkflowDefinitionSource
 {
     public async ValueTask<ResolvedWorkflow?> FindAsync(WorkflowLookup lookup, CancellationToken ct)
     {
         if (lookup.Version is null || lookup.TenantId is null || !WorkspaceIds.TryParse(lookup.TenantId, out var workspace)) return null;
         var artefact = await artefacts.FindAsync(workspace, new ArtefactRef(ArtefactKind.Workflow, lookup.Name, lookup.Version), ct);
-        return artefact is null ? null : new ResolvedWorkflow(new StudioFlowDefinition(artefact, builders)) { TenantId = lookup.TenantId };
+        return artefact is null ? null
+            : new ResolvedWorkflow(new StudioFlowDefinition(artefact, plans.Get(artefact), lookup.Version, builders.For(artefact.Schema))) { TenantId = lookup.TenantId };
     }
 }
 
-internal sealed class StudioFlowDefinition(PublishedArtefact artefact, FlowPlanBuilders builders)
+internal sealed class StudioFlowDefinition(PublishedArtefact artefact, FlowPlan plan, string version, IFlowPlanBuilder builder)
     : IWorkflowDefinition<JsonElement, JsonElement>, INotifyingWorkflow
 {
     public string Name => artefact.Ref.Name;
@@ -189,9 +190,11 @@ internal sealed class StudioFlowDefinition(PublishedArtefact artefact, FlowPlanB
     public NotificationPolicy Notifications { get; } = new() { LogAgentUpdates = true };
     public FailureDisposition Classify(WorkflowFailure failure) => FlowFailures.Classify(failure);
     public ValueTask<Workflow> BuildAsync(WorkflowBuildContext context, CancellationToken ct) =>
-        builders.For(artefact.Schema).BuildAsync(artefact, context, ct);
+        builder.BuildAsync(artefact, plan, version, context, ct);
 }
 ```
+
+`BuiltDefinitionCache` is not extended to workflows: a flow's workflow is built for each instance from its build context, since the gates and the attachments are the instance's. What is kept once per artefact is the plan (`FlowPlanCache`, which `StudioWorkflowSource` passes to the definition), beside the caching reader (section 2), which reads each artefact once.
 
 This is the shape of `SourceBackedWorkflowRegistry` and `SourcedWorkflowDefinition`, with which Prism-RAG's host plugin runs a compiled canvas on Prism AI Workflow today. The context and result types are `JsonElement`: the start context is the run's input, and the result is the flow's output.
 
@@ -202,9 +205,8 @@ This is the shape of `SourceBackedWorkflowRegistry` and `SourcedWorkflowDefiniti
 ```csharp
 internal sealed class FlowPlanBuilderV1(NodeCatalogue catalogue, IServiceProvider services) : IFlowPlanBuilder
 {
-    public async ValueTask<Workflow> BuildAsync(PublishedArtefact artefact, WorkflowBuildContext context, CancellationToken ct)
-    {
-        var plan = FlowPlan.Read(artefact.Content);
+    public async ValueTask<Workflow> BuildAsync(PublishedArtefact artefact, FlowPlan plan, string version, WorkflowBuildContext context, CancellationToken ct)
+    {                                                                           // the plan comes from FlowPlanCache, read once per artefact
         var run = await RunActivation.FromInstanceAsync(context, ct);           // the run id is the instance's idempotency key
         var attach = new HostAttacher(context);
         return new FlowWiring(catalogue, services, attach, run).Wire(plan);     // the back half of the moved CanvasCompiler
@@ -282,20 +284,21 @@ HandleAsync(activation):
 
 | Topic | Rule |
 |---|---|
-| Effects | A node that changes anything outside the run calls `IRunEffectLedger.BeginAsync(run, key)` first, with `IdempotencyKeys.For(run, nodeId, step, callIndex)`. `false` means the effect was begun before: the node then asks the target for the earlier result by the same key where the target supports that, and otherwise fails with `node.effect_uncertain`, which is not retried. The key is also sent to the target as its idempotency key |
-| The ledger | `prism_studio.run_effects (workspace_id, run_id, key, state, begun_at, completed_at)`, primary key on the first three. It is the one table the pack writes. It is outside the workflow's state on purpose: a superstep that is replayed after a crash must find the effect it began |
+| Effects | A node that changes anything outside the run calls `IRunEffectLedger.BeginAsync(workspace, run, key)` first, with `IdempotencyKeys.For(run, nodeId, step, callIndex)`. Both are in the Abstractions, so that the store implements the ledger without referencing the runtime; each call takes the workspace for the table's row-level security. `false` means the effect was begun before: the node then asks the target for the earlier result by the same key where the target supports that, and otherwise fails with `node.effect_uncertain`, which is not retried. The key is also sent to the target as its idempotency key |
+| The ledger | `prism_studio.run_effects (workspace_id, run_id, key, state, begun_at, completed_at)`, primary key on the first three, made by migration `0005_runtime.sql`. It is the one table the pack writes. It is outside the workflow's state on purpose: a superstep that is replayed after a crash must find the effect it began. An agent's HTTP tools do not write it: they send the stable `Idempotency-Key` of section 7, and Prism-Agents journals a tool call itself |
+| Validation | A factory validates nothing: the validator (L03, section 3) has judged the document before it was published |
 | Cancellation | The token of the activation. A node passes it to everything it awaits, and must return within 2 seconds of cancellation |
 | Events | `NodeStartedEvent`, `NodeCompletedEvent`, `NodeFailedEvent` and `NodeAttachmentEvent` are workflow events. Prism AI Workflow records them as `custom.*` events of the instance, from where the apps part reads them (L07, section 4) |
 | Content in events | The summaries hold at most 2,000 characters of each input and output, and are left out where the workspace does not capture content |
 
 ## 6. Node types
 
-Every type's descriptor is in code beside its executor. `Ports` lists output ports other than `default` and `error`. All are `TypeVersion` 1.
+A type's descriptor is the built-in one of the canvas library (`Nodes/Descriptors/flow.json`, L01, section 3); an executor's factory (`IWorkflowNodeFactory`) names the type it makes, and only an extension's factory carries a descriptor of its own (`IDescribedNodeFactory`). `GET /catalog/nodes?kind=flow` offers every built-in type; one the host has no factory for fails at build. `begin` is repeatable. `Ports` lists output ports other than `default` and `error`. All are `TypeVersion` 1.
 
 | Type | Configuration | Outputs | Ports and waiting | Effects |
 |---|---|---|---|---|
 | `begin` | `mode`, `greeting`, `fields[]` (name, type, required, options) | `query`, `fields.*`, `files` | — | Writes `run` and `sys` |
-| `message` | `text` (template), `attachments[]`, `saveToMemory` | `text` | — | Streams `content.delta`; none outside the run |
+| `message` | `text` (template), `attachments[]` | `text` | — | Streams `content.delta`; none outside the run |
 | `await-response` | `prompt`, `fields[]` | The answer's fields | Waits on `input:<id>` | None |
 | `approval` | `question`, `details` (template), `assignTo[]`, `requireApprovers`, `expiresAfter`, `onExpiry`, `onRejection`, `allowModification` | `decision`, `decidedBy[]`, `comment`, `modified` | `approved`, `rejected`, `expired`. It is a gate of Prism AI Workflow | None |
 | `delay` | `duration`, or `until` | `firedAt` | Parks | None |
@@ -304,14 +307,14 @@ Every type's descriptor is in code beside its executor. `Ports` lists output por
 | `switch` | `cases[]` (id, rule), in order | `case` | One for each case, and `else` | None |
 | `categorize` | `model`, `input`, `categories[]` (id, description, examples) | `category`, `confidence` | One for each category, and `other` | One model call, structured output |
 | `loop` | `variables[]`, `until` (rule), `maxIterations` (1 to 100, default 10) | The loop variables | Container; body scope `loop` | — |
-| `iteration` | `items` (reference to an array), `concurrency` (0 or 1 sequential; up to 10), `collect[]` | `results[]` | Container; body scope `item` | Each item's body is a child instance when `concurrency` > 1 |
+| `iteration` | `items` (reference to an array), `parallelism` (default 1), `onItemError` (`fail` or `skip`) | `results[]`, `errors[]` | Container; body scope `item` | Every item's body is a child run (section 4.1), at most `parallelism` at once, also for a parallelism of 1. Under `fail` no item starts after one has failed, and those running are waited for |
 | `parallel` | `branches[]` | Each branch's last outputs, by branch id | Container; joins when all complete, or by `join: any` | — |
 | `agent` | `agent`, `agentVersion`, `input` (template), `session` (`shared` with the flow's, or `own`), `showOutput` | `output`, `structured`, `sources[]`, `usage` | Composite. The agent's own approvals and questions park the instance | A governed run of Prism-Agents |
 | `model` | `model`, `system`, `prompt`, `output` (text or fields), `parameters` | `text` or the fields | — | One model call through `IModelGateway`, feature `studio.flow.model`, tagged with the run and the node |
-| `retrieval` | `binding`, `retrieval`, `query`, `topN` | `passages[]`, `context` (formatted), `sources[]` | `empty` | One call to Prism-RAG `POST /retrieval`, as the run's user |
-| `answer` | `binding`, `retrieval`, `question`, `history` | `text`, `citations[]`, `sources[]` | `unsupported` | One call to `POST /answers`, streamed to the user when `showOutput` |
-| `memory-read` | `binding`, `memory`, `query`, `types[]`, `topN` | `items[]` | `empty` | One call |
-| `memory-write` | `binding`, `memory`, `messages` or `items` | `written` | — | Writes memory; idempotency key sent |
+| `retrieval` | `layer`, `query` (the run's question by default), `topK`, `history` | `passages[]`, `context` (formatted), `sources[]` | `empty` | One call to Prism-RAG `POST /retrieval` with the layer's pinned retrieval template, as the run's user, or its app within the app's datasets. The passages are numbered after those the run retrieved before |
+| `answer` | `layer`, `question`, `history`, `showOutput` | `text`, `citations[]`, `sources[]` | `unsupported` | One call to `POST /answers` with the layer's pinned template, streamed to the user when `showOutput` |
+| `memory-read` | `memory`, `query`, `topN` | `items[]`, `text` | `empty` | One search of the layer's memory |
+| `memory-write` | `memory`, `content` (template), `role` (`user` or `assistant`) | `written` (the number of messages) | — | Writes memory, its effect begun in the ledger and its key sent. Prism-RAG's memory route ignores `Idempotency-Key`, so a write begun before a recovery and not known to have finished fails with `node.effect_uncertain` and is not retried |
 | `text` | `operation` (`split` or `merge`), `delimiters`, `template` | `parts[]` or `text` | — | None |
 | `variable-assigner` | `assignments[]` (target, operation `set`, `append`, `add`, `subtract`, `clear`, value) | — | — | Writes `conv` or `loop` |
 | `variable-aggregator` | `sources[]` (references, in order of preference) | `value` | — | None. Its references never raise `CNV-402` |
@@ -323,6 +326,8 @@ Every type's descriptor is in code beside its executor. `Ports` lists output por
 | `code` | An inline `SandboxPlan`, `language` (Python or JavaScript), `source`, `inputs`, `outputs[]` | The declared outputs, `stdout` | — | One execution in the sandbox, through Prism-Agents' `ISandboxProvider` |
 
 Node types of the agent, team and context canvases have descriptors and no executor: they are compiled away. `INodeDescriptorSource` supplies them.
+
+The context nodes are `Prism.Studio.Nodes.Context`'s and require the capability `context`. A message's `saveToMemory` and a retrieval over memories, which the moved nodes had, are not kept: a flow writes and reads memory with `memory-write` and `memory-read`.
 
 **The effects, as built (T7.5).** The node pack's nodes with an effect reach their components through interfaces the runtime pack fills: `INodeModels` (Prism Gateway: the run's workspace as the tenant, the feature `studio.flow.model`, the run, the step and the node as the call's tags), `INodeHttp` (the guarded client; a host the workspace allows, through `IFlowHostPolicy`, which the host fills over the workspace's policy and which allows every host until it does; the credential read at the call and replaced by `[redacted]` wherever the answer echoes it), `INodeSandbox` (a sandbox of Prism-Agents of its own for each execution, at the inlined plan's isolation, without a network) and `IRunBlobStore` (in memory until a durable store of run files comes). Each node begins its effect in the ledger (`run_effects`, through `IRunEffectLedger`) with the key `<run>/<node>/<step>/<call>`. A key begun before a recovery goes on where repeating is safe or the target takes the key: model and categorize calls, HTTP requests (a method that is not safe carries `Idempotency-Key`), documents (written under the key), read-only tools. Any other, code and tools with an effect, fails with `node.effect_uncertain`, which the error policy handles and never retries. The tool node is the runtime pack's: a tool the plan marks `always`, or a destructive one, waits behind a locked gate assigned to the workspace's deciders, as an agent's tool does; a rejection gives `approved` false.
 
@@ -338,7 +343,7 @@ internal sealed class PlannedFunction(ToolDescriptorPlan descriptor, Func<AIFunc
 }
 ```
 
-A source supplies `invoke`. The descriptor is always the plan's.
+A source supplies `invoke`. The descriptor is always the plan's. An agent's planned tools reach Prism-Agents as one `PlannedToolProvider` (section 3.1), which asks each source for its function at each run with a `ToolActivation` naming the workspace, the agent and the run's services.
 
 **`http`.** Settings: `method`, `url` with `{placeholders}`, `headers`, `query`, `body` (a JSON template), `responsePath`, `credentialPlacement`.
 
@@ -354,22 +359,24 @@ A source supplies `invoke`. The descriptor is always the plan's.
 
 **`builtin`.** Settings: the tool's name. `http_fetch`, `file_read`, `file_write` and `file_list` come from `PrismAI.Agents.Tools`. `web_search`, `web_page`, `send_email`, `scholar_search` and `execute_sql` are the moved tool plugins, each now an `IToolSource`.
 
-**`context`.** In `Prism.Studio.Nodes.Context`: the retrieval tools of `PrismAI.Agents.PrismRag`, for a `tool` node of a flow. An agent gets them through its `knowledge` attachment instead.
+**`context`.** In `Prism.Studio.Nodes.Context`: Studio's own retrieval tool over the context plane (`ContextToolSource`, through `KnowledgeRuntime`), not that of `PrismAI.Agents.PrismRag`, for a `tool` node of a flow. Settings: the `binding`, the pinned `retrieval` template and the layer's `datasets`; the tool takes a `question` and at most `top_n`, retrieves as the run's user or its app, and is read-only. An agent gets the same through its `knowledge` attachment instead.
 
 `TestAsync` runs a tool's own check (for `http`, the request with the test arguments the registration holds; for a credential, the cheapest authenticated call the source knows) and reports the outcome and the status, never a secret and never a response body beyond 2,000 characters.
 
 ## 8. Guardrails and skills
 
-**Guardrails.** `GuardrailRegistry.Create(plan)` finds the factory by `plan.Id` and returns an object that implements one of Prism-Agents' three guardrail interfaces. Every guardrail's `Id` is `<plan.Id>@<plan.Hash[..8]>`, so that an audit record names the exact settings.
+**Guardrails.** `GuardrailRegistry.Create(plan, activation)` finds the factory by `plan.Id` and returns an object that implements one of Prism-Agents' three guardrail interfaces, chosen by the plan's stage. `IGuardrailFactory.Create` takes the settings alone, so the rest reaches the factory through `GuardrailActivation` (L01, section 8): the identifier, the action on a finding (`onFinding`) and the agent's output schema. Every guardrail's `Id` is `<plan.Id>@<plan.Hash[..8]>`, so that an audit record names the exact settings.
 
 | Id | Settings | Verdicts |
 |---|---|---|
-| `pii.mask` | `kinds[]` (email, phone, card, iban, national-id, ip), `action` | `Change` with the masked text, or `Block` |
+| `pii.mask` | `kinds[]` (email, phone, card, iban, national-id, ip), `action` | `Change` with the masked text, or `Block`. The patterns are Prism-RAG's personal-data patterns, forked as `PiiPatterns` (ORIGIN.md), not as a redactor |
 | `pattern.block` | `patterns[]`, `ignoreCase` | `Block`, naming the pattern's label, never the match |
 | `topic.allow` | `topics[]` with descriptions, `model`, `threshold` | `Allowed`, `Block` or `Escalate`. One model call, feature `agents.guardrail.topic` |
-| `injection.detect` | `model`, `rules` (on by default), `threshold` | `Allowed`, `Block` or `Escalate`. Rules first; the model only when they are inconclusive |
+| `injection.detect` | `model`, `rules` (on by default), `threshold` | `Allowed`, `Block` or `Escalate`. Rules first; the model only when they are inconclusive, and without a model an inconclusive text passes. It judges the input and tool calls' arguments: Prism-Agents has no stage for a tool's result, so injected data is caught when it would leave in a call |
 | `output.schema` | — | `Block` when the answer does not match the agent's declared output |
-| `length.limit` | `maxCharacters`, `maxTokens` | `Block`, or `Change` by truncation |
+| `length.limit` | `maxCharacters`, `maxTokens` | `Block`, or `Change` by truncation. Tokens are estimated at four characters each |
+
+A guardrail of the pack judges texts: the input's text, each string of a tool call's arguments, the answer (each string of a structured one). An escalation is a tool call's; at the input or the output it blocks. An input guardrail's block refuses the run at its start (`RunRefusedException`, `guardrail.blocked`), which is Prism-Agents' behaviour.
 
 A guardrail that calls a model takes the client from `Prism.Gateway.IModelGateway` with the run's tenant and tags, so its cost is the run's. A guardrail that fails (its model is unreachable) follows `onError` of its settings: `block` by default.
 

@@ -38,7 +38,9 @@ products/Prism-Studio/
 | `Prism.Studio.Planes.InProcess` | New | T1.6 | T11.4 |
 | `Prism.Studio.Runtime` | New | T1.3 | T8.4 |
 | `Prism.Studio.Apps` + `.Contracts` | New in T3; the moved Conversations module and the session, schedule and webhook parts of Agents join in T9 | T3.1 | T9.6 |
-| `Prism.Studio.Server`, `Prism.Studio.Host`, `Prism.Studio.Migrator` | New, on the forked API conventions | T0.4 | T12.4 |
+| `Prism.Studio.Host`, `Prism.Studio.Migrator` | New | T0.4 | T12.4 |
+| `Prism.Studio.Server` | New, on the forked API conventions: the endpoint modules and the problem mapping are forked into `Prism.Studio.Infrastructure/Api` with the run routes (T3.5); paging, entity tags, request protection and web security with the packages that first need them | T3.5 | T12.4 |
+| `Prism.Studio.Testing` | New: the planes' fakes, for tests only (rule 11 of design 01) | T1.7 | T12.1 |
 | `Prism.Studio.Identity` + `.Contracts` | Moved (module Identity) | T4.1 | T4.7 |
 | `Prism.Studio.Workspaces` + `.Contracts` | New, around moved workspace code | T1.4 | T4.8 |
 | `Prism.Studio.Design`, `.Publishing` + contracts | New, around the authoring parts of the moved Agents module | T5.6 | T6.6 |

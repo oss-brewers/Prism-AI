@@ -65,7 +65,7 @@ public static class ArtefactNames
 }
 ```
 
-A name is at most 64 characters, lower-case letters, digits and hyphens, and starts with a letter. That fits what Prism-Agents allows for an agent's name and the pattern Prism AI Workflow asks of a workflow's name. Slugs never hold two hyphens in a row, so a name is read back to its parts without ambiguity.
+A name is at most 64 characters, lower-case letters, digits and hyphens, and starts with a letter. That fits what Prism-Agents allows for an agent's name and the pattern Prism AI Workflow asks of a workflow's name. Slugs never hold two hyphens in a row, so a name is read back to its parts without ambiguity, and a slug may not end with a segment of the pinned form (`p` and 12 hexadecimal digits), so that a pinned name never meets an ordinary one (`IsPinned`). `ArtefactNames` is in `Prism.Studio.Abstractions` (namespace `Prism.Studio.Artefacts`), not the canvas library, because the runtime, which references no canvas, needs `IsPinned`.
 
 ## 3. The agent compiler
 

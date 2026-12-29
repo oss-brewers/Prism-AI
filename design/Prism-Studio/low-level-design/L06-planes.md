@@ -29,16 +29,22 @@ Every member takes a `Principal`. A binding never takes the tenant from anywhere
 The components' management interfaces take the caller as a `ClaimsPrincipal` and authorise it themselves, through an authoriser that the host supplies and whose default denies. Studio's host supplies them.
 
 ```csharp
-internal static class ComponentCallers
+public static class ComponentCallers
 {
-    public static ClaimsPrincipal For(Principal principal, string component) => new(new ClaimsIdentity(
-    [
-        new Claim("tenant_id", principal.Workspace.Value),
-        new Claim("sub", principal.Subject),
-        new Claim("prism_principal_kind", principal.Kind.ToString().ToLowerInvariant()),
-        .. principal.Groups.Select(g => new Claim("groups", g)),
-        .. principal.Permissions.Select(p => new Claim("prism_permission", p)),
-    ], authenticationType: "prism-studio"));
+    public static ClaimsPrincipal For(Principal principal, string component)
+    {
+        var own = principal.Permissions.Where(ComponentPermissions.Of(component).Contains);   // only this component's permissions
+        return new(new ClaimsIdentity(
+        [
+            new Claim("tenant_id", principal.Workspace.Value),
+            new Claim("sub", principal.Subject),
+            new Claim("prism_principal_kind", principal.Kind.ToString().ToLowerInvariant()),
+            .. principal.Groups.Select(g => new Claim("groups", g)),          // also the identity's role claim, which Prism AI Workflow's IsInRole reads
+            .. principal.Groups.Select(g => new Claim("role", g)),            // Prism-Agents reads a decider's groups from claims of the literal type "role"
+            .. own.Select(p => new Claim("prism_permission", p)),
+            .. (component == "prism-workflow" ? own.Select(p => new Claim("permission", p)) : []),   // Prism AI Workflow reads "permission" claims
+        ], authenticationType: "prism-studio", nameType: "sub", roleType: "groups"));
+    }
 }
 
 internal sealed class StudioAgentsAuthorizer : Prism.Agents.Security.IPermissionAuthorizer
@@ -51,9 +57,11 @@ internal sealed class StudioAgentsAuthorizer : Prism.Agents.Security.IPermission
 
 | Rule | Detail |
 |---|---|
-| Where permissions come from | `PermissionMap.For(role, component)` (L08, section 3), intersected with what the app's scope allows when the principal is an app |
+| Where permissions come from | `PermissionMap` (L08, section 3.3), a public table of the Workspaces contracts. A principal carries its role's permissions in every component at once, `PermissionMap.For(role)`, since they never collide (Prism Gateway's start with `gateway.`, Prism AI Workflow's with `prism.workflow.`, Prism-RAG's are its roles), so that the in-process planes need no module to compute them; `ComponentCallers` gives each component only its own, by `ComponentPermissions`. An app's are `PermissionMap.ForApp(component)` |
 | The tenant check | The authoriser compares the claim with the tenant the component was asked about. A plane bug that passed the wrong workspace is refused by the component |
-| Prism AI Workflow | Its API takes one authorisation policy for the mapped groups. In process, Studio calls its services and passes `user` and `tenantId` to each; the tenant is enforced by its stores' row-level security under `TenantScope.Begin(tenant)`, which the binding opens around every call |
+| The deciders | For Prism-Agents, a principal that holds `approvals.decide` also carries the group `studio-deciders` (as `groups` and as `role`). A plan names no approvers, and Prism-Agents refuses an approval rule without them, so the runtime assigns a tool marked `always`, and a tool-call guardrail's escalation that names nobody, to `group:studio-deciders` (L05, section 3.1) |
+| Prism AI Workflow | Its API takes one authorisation policy for the mapped groups. In process, Studio calls its services and passes `user` and `tenantId` to each; the tenant is enforced by its stores' row-level security under `TenantScope.Begin(tenant)`, which the binding opens around every call. It checks an approver by assignee (the subject, or `group:<name>` as a role) and by a role, a `permission` claim or a `scope` claim, which is why a workflow caller carries its groups as roles and its permissions as `permission` claims too. Its permission strings are defaults of its options (`ApprovalOptions.ApproverPermission`, `WorkflowApiOptions.ErasePermission` and `.TenantErasePermission`), not constants |
+| Prism-Agents' deciders | Prism-Agents reads a decider's groups from claims of the literal type `role`, not from the identity's role claim type, so a caller carries its groups both as `groups` and as `role` claims |
 | A system call | `Principal.Kind = System`, used only by the scheduler, retention, provisioning, offboarding and the model picker's names, each with a named reason that goes into the audit record |
 | The model picker's names | Prism Gateway lets only an administrator read a workspace's settings whole, yet a builder picks a model by the names of its connections, routes and defaults. `GET /models/catalogue` and the playground's picker therefore read the settings under the system reason `catalogue`, which `PermissionMap.ForSystem` grants Prism Gateway's `gateway.settings.read` and nothing else, after the route has checked the caller's own role. The routes answer the names alone, never a connection's endpoint, settings or secret |
 
@@ -115,7 +123,7 @@ A target is parsed once, in one place: `route:<name>` → `ModelTarget.Route(nam
 | `UpdateApprovalPolicyAsync` | `UpdateApprovalPolicyAsync(caller, tenant, TenantApprovalPolicy, ct)` |
 | `StartRunAsync` | `IAgentRunner.StartAsync(request, ct)` → `RunHandle`, with the request below |
 | `GetRunAsync` | `IRunHost.GetStateAsync(tenant, run, ct)` |
-| `ReadEventsAsync` | `(await IAgentRunner.AttachAsync(tenant, run, ct)).ReadEventsAsync(afterSequence, includeTree, ct)`; with `follow` false, the host's `ReadEventsAsync(..., follow: false, ...)` |
+| `ReadEventsAsync` | With the tree: `(await IAgentRunner.AttachAsync(tenant, run, ct)).ReadEventsAsync(afterSequence, includeTree: true, ct)`, the run's handle, which follows the tree to its end whatever `follow` says. Without it: the run reader's `ReadEventsAsync(caller, run, afterSequence, follow, ct)`, which honours `follow` |
 | `AnswerAsync`, `DecideAsync` | `IRunHost.AnswerAsync(tenant, run, new RequestAnswer(requestId, approval, input, answeredBy, answeredAt), ct)`: an approval outcome for a decision, an input for a question |
 | `CancelAsync`, `SuspendAsync`, `ResumeAsync` | The same names on `IRunHost` |
 | `WriteAuditAsync` | `IAuditWriter.WriteAsync(tenant, new AuditRecordDraft { ActorKind, ActorId, Action, TargetKind, TargetId, Outcome, Run, TraceId, Details, At }, ct)`. A null workspace writes to the system chain |
@@ -147,7 +155,7 @@ new RunRequest
 |---|---|
 | `StartAsync` | `IInstanceLauncher.StartAsync(name, version, new StartInstanceRequest { Context, CorrelationId, InitiatorId, MaxLifetime, ClaimImmediately }, tenantId, idempotencyKey, ct)` → `StartResult`. The idempotency key is the run id, as in the moved host plugin: the flow's definition reads it back from the instance (L05, section 4.1) |
 | `GetAsync` | `IInstanceStore.GetAsync(instanceId, ct)` under `TenantScope.Begin(tenant)` |
-| `ReadEventsAsync` | `IEventStore` from a sequence; with `follow`, the host's subscription |
+| `ReadEventsAsync` | `IEventStore` from a sequence; with `follow`, the log is read again every 250 ms until the instance ends, since Prism AI Workflow has no public in-process reader of its live stream |
 | `GetRequestsAsync`, `RespondAsync` | The pending requests of the instance; `IInstanceControl.RespondAsync(instanceId, requestId, response, user, tenantId, ct)` |
 | `ListApprovalsAsync`, `DecideAsync` | `IApprovalStore` by tenant and assignee; `IApprovalService.ApplyDecisionAsync(approvalId, input, user, tenantId, ct)` |
 | `CancelAsync`, `SuspendAsync`, `ResumeAsync` | `IInstanceControl.CancelAsync`, `SuspendAsync`, `ResumeSuspendedAsync` |
@@ -163,7 +171,7 @@ Both event sources are turned into `ComponentEvent(Sequence, Type, At, Payload)`
 
 | From | `Sequence` | `Type` | `Payload` |
 |---|---|---|---|
-| `Prism.Agents.RunEvent` | The event's own sequence; null for an event that Prism-Agents marks as dropped-on-reconnect | The event's wire name: `run.started`, `content.delta`, `tool.started`, `approval.requested`, … | The event, serialised with Prism-Agents' own serialiser |
+| `Prism.Agents.RunEvent` | The event's own sequence; null for an event that Prism-Agents marks as dropped-on-reconnect | The event's wire name: `run.started`, `content.delta`, `tool.started`, `approval.requested`, … | The event, serialised by its runtime type with the JSON options of Prism-Agents' server, which has no public event serialiser |
 | An event envelope of Prism AI Workflow | The envelope's sequence; null for a transient event (`llm.delta`, and by default `agent.update`) | `EventType`: `workflow.started`, `executor.invoked`, `request.pending`, `custom.<type>`, … | `PayloadJson`, parsed |
 
 Nothing is interpreted here. L07, section 4, projects these onto Studio's own events.
@@ -174,7 +182,10 @@ Nothing is interpreted here. L07, section 4, projects these onto Studio's own ev
 |---|---|
 | A refusal by its authoriser | `Error(studio.auth.component_refused, Forbidden)`, with the component and the permission. It means the role map and the component disagree, and is logged as a defect |
 | Not found | A null, or `Error(…, NotFound)` where the member has no nullable result |
-| A version conflict on settings | `Error(studio.plane.version_conflict, Conflict)` with the current version, `Retryable` |
+| A version conflict on settings (the code `settings.version_conflict` of both Prism Gateway and Prism-Agents, neither of which has an exception of its own for it) | `Error(studio.plane.version_conflict, Conflict)` with the current version, `Retryable` |
+| Settings beyond the deployment's (both components' `settings.exceeds_deployment`) | `Error(studio.policy.exceeds_deployment, Validation)` |
+| A request the plane cannot pass on as it stands (an approval with modification and no arguments, an unknown isolation, a malformed destination) | `Error(studio.plane.invalid_request, Validation)` |
+| A refusal of Prism AI Workflow by an instance's state | The component's terms as `workflow.<kind>`: `workflow.already_terminal`, `workflow.invalid_state`, `workflow.running`; over HTTP its problem's title, which carries no code, made the code (`workflow.instance_already_terminal`) |
 | A validation failure | `Error` with the component's code and field errors, unchanged |
 | A code of the component (`model.*`, `quota.*`, `gateway.*`, an agent's, a workflow's) | The same code, with the component's own `retryable` flag |
 | Unreachable, a timeout, a 5xx | `Error(studio.plane.unavailable, Unavailable)`, `Retryable`, naming the plane |
@@ -353,11 +364,11 @@ An agent's knowledge and memory (the plan's `context[]`) reach Prism-RAG through
 
 | Plane | In process | Over HTTP |
 |---|---|---|
-| Model | The gateway's own health check | `GET /health/ready` |
-| Agent, run | Their health checks, and a read of the store | `GET /health/ready` |
+| Model | The gateway's own health checks, run by name: those named `prism-gateway-*` | `GET /health/ready` |
+| Agent, run | Every other registered check that is not Studio's own (`prism-studio-*`): Prism-Agents' and the workflow host's beneath it, so the two planes share one set; and a read of the store | `GET /health/ready` |
 | Context | Never a readiness check: each binding is checked on its own (section 7), and the plane's health names the bindings whose circuit is open | The same |
 
-`Supported` compares the component's version with the range this Studio was tested against, which the build embeds from the suite's release table. An unsupported version is a warning on the health page and never a refusal to start.
+`Supported` compares the component's version with the version this Studio was tested against, which the build embeds in the plane's assembly from `Directory.Build.props` (`PrismStudio.Tested.<component>`): a version of the same major, not older, is supported. An unsupported version is a warning on the health page and never a refusal to start.
 
 ## 9. What a binding cannot do
 

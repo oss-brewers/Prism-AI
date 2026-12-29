@@ -20,11 +20,19 @@ public sealed record AppRunRequest
     public RunMode Mode { get; init; } = RunMode.Live;            // Live, Test, Evaluation
     public RunTrigger Trigger { get; init; }
     public bool DryRun { get; init; }
+    public bool Detached { get; init; }                           // a schedule, a webhook that does not wait, a channel
     public string? IdempotencyKey { get; init; }
+    public bool Stateless { get; init; }                          // no session: the input's history is the conversation (section 9)
 }
 
-public sealed record StartedRun(RunId Run, SessionId? Session, string Component, IAsyncEnumerable<StudioEvent> Events);
+public sealed record StartedRun(RunId Run, Guid? Session, RunComponent Component)
+{
+    public bool Duplicate { get; init; }                          // a repeated request under the same key
+    public Principal Principal { get; init; }
+}
 ```
+
+`StartedRun` carries no events: a caller that wants them reads the projection of the run's component events (section 4) through the stream (section 6), and the follower (section 5) attaches its own.
 
 ```
 StartAsync:
@@ -32,21 +40,24 @@ StartAsync:
  2. principal = Authorise(caller, app)                                      // section 8
  3. Admit:
       rate limit for (app) and (app, caller)                                // L08, section 6
-      idempotency: a seen key returns the run it started
+      idempotency: a seen key with the same body returns the run it started (Duplicate);
+                   with a different body, studio.idempotency.mismatch (409)
  4. version = request.Version ?? app.live_version
     entry = the entry artefact of that design version                       // design_versions.artefacts[0]; for a test, the result of a test publication
- 5. session = open or create; for a conversational run, take the session:
-      UPDATE sessions SET busy_run = $run WHERE id = $session AND busy_run IS NULL
-      no row updated -> studio.session.busy (409), unless the app queues turns
- 6. run = new RunId()                                                       // made here, so that the link exists before the run does
-    INSERT INTO run_links (…) ; INSERT INTO messages (the user's message)   // one transaction
+ 5. run = new RunId()                                                       // made here, so that the link exists before the run does
+ 6. IRunLinkStore.BeginAsync(link, the user's message, a new session or none), in one transaction:
+      INSERT INTO sessions (…) when the session is new
+      take the session for a conversational run:
+        UPDATE sessions SET busy_run = $run WHERE id = $session AND busy_run IS NULL
+        no row updated -> nothing is written; studio.session.busy (409), unless the app queues turns
+      INSERT INTO messages (the user's message); INSERT INTO run_links (…)
  7. Start in the component:
       agent:    IAgentPlane.StartRunAsync(principal, { Agent = entry.Name, Version = entry.Version, Input, Session = session.component_session,
                                                       Run = run, IdempotencyKey = run, User, UserTokens, Detached, DryRun, Metadata })
       workflow: IRunPlane.StartAsync(principal, { Name = entry.Name, Version = entry.Version, Context = FlowContext(input, session, app),
                                                   IdempotencyKey = run, InitiatorId = principal.Subject, MaxLifetime = limits.maxActiveTime })
     on failure: mark the link 'failed_to_start', release the session, return the component's error
- 8. Return StartedRun with Events = Projector.Project(component events from sequence 0)
+ 8. Return StartedRun (run, session, component, principal)
 ```
 
 | Topic | Rule |
@@ -81,7 +92,7 @@ StartAsync:
 | `input.requested`, `approval.requested` | A `notice` row that says what is asked, so that the transcript reads correctly later |
 | A run that fails or is cancelled | A `notice` row with the reason's code. Text streamed before the failure is not stored as an answer |
 
-A turn's rows are written once: the insert carries the run id and the ordinal, and a unique index on (`session_id`, `ordinal`) makes a repeated projection harmless.
+A turn's rows are written once: each row's identifier is derived from the run and the component's event that produced it, and `AppendOnceAsync` does not write an identifier that is there already, so a repeated projection, or a follower that takes over from another, is harmless.
 
 ## 4. The event projection
 
@@ -103,7 +114,7 @@ Two projectors, one for each component, write one vocabulary.
 | `run.started`, `run.resumed` | `run.started`, `run.resumed` | `runId`, `version` |
 | `step.started`, `step.completed` | `node.started`, `node.completed` | `nodeId` = the agent's name; `step` |
 | `content.delta`, `reasoning.delta` | The same | `text`. Transient: no id |
-| `model.completed` | Accumulated into `usage` | — |
+| `model.completed` | Not mapped: the turn's `usage` comes from `run.completed`'s totals | — |
 | `tool.started`, `tool.completed` | The same | `toolCallId`, a display name from the tool's registration, `status`, `durationMs`. Arguments and results only for a caller who may read content |
 | `approval.requested`, `approval.decided`, `approval.escalated` | `approval.requested`, `approval.decided` | `requestId`, what is asked, the assignees, `expiresAt` |
 | `input.requested`, `input.received` | The same | `requestId`, the form's schema |
@@ -113,6 +124,8 @@ Two projectors, one for each component, write one vocabulary.
 | `run.completed` | `usage`; where the run's knowledge retrieved passages, `retrieval.completed` for each step and origin, then `citations` and a `warning` for each statement no source supports; then `message.completed`, then `run.completed` | Section 5 |
 | `run.failed`, `run.cancelled` | The same | `code`, `message`, `retryable` |
 | `events.dropped` | `events.dropped` | The client reloads the run's state |
+
+Prism-Agents keeps a run's final text and structured answer on its record, not in its events, and does not store its transient deltas. The projector reads the outcome at `run.completed` through a function of its context (`ProjectionContext.Outcome`), which reads the agent plane's run info (`Output`, `StructuredOutput`, `Cost`); the text of the step in progress, built from the deltas it has read, stands in only when there is no outcome.
 
 What a run's knowledge retrieved is not an event Studio maps: Prism-Agents keeps each step's sources, with the provider or tool that supplied them, in the run's record. The end of the turn reads them there, so `retrieval.completed` comes at the end of the turn, with `step`, `origin`, the number of passages and their numbers, rather than when the retrieval happened.
 
@@ -145,7 +158,7 @@ As built (T7.6): Prism AI Workflow names the node pack's events `custom.node-sta
 | Reconnection | The client sends `Last-Event-ID`. The projector reads the component's events after that sequence, and skips the first `index + 1` events it derives from the next one where the sequence is equal |
 | Stateless | The projector holds no state between connections. What it accumulates (usage, the final text, the open tool calls) it rebuilds by reading the run's events from the start, without emitting, up to the resume point. For a long run this is bounded by reading only the event types it accumulates from |
 | Which instance | Any. The sequence is the component's, stored with the run |
-| Transient events | Deltas have no id and are not replayed. A client that reconnects mid-answer gets `message.snapshot` first: the text produced so far, which the projector takes from the component's record of the run |
+| Transient events | Deltas have no id and are not replayed. A client that reconnects inside a step that has produced text in the events read gets `message.snapshot` first: that text, built from the deltas the projector read. Prism-Agents' record holds no text of an answer in progress, so a step whose deltas were not read gives no snapshot |
 
 ### 4.4 Content and the caller
 
@@ -161,7 +174,7 @@ As built (T7.6): Prism AI Workflow names the node pack's events `custom.node-sta
 
 ```
 on run.completed (or workflow.terminated with success), with result R:
-  1. usage = sum of model.completed (agents) or the instance's usage scope (workflow); cost from the events' own figures
+  1. usage = run.completed's totals (agents) or the instance's usage scope (workflow); cost from the events' own figures, else the run's record
      emit usage
   2. passages = SELECT number, binding, chunk, ref FROM run_passages WHERE run = R.run      // what the run's knowledge gave the model
      if passages is not empty:                                                            // whatever the app's settings: citations are always shown
@@ -190,7 +203,7 @@ on run.completed (or workflow.terminated with success), with result R:
 | The run's sources afterwards | `GET /runs/{run}` lists a run's sources, by number, with their step, origin, dataset, document, chunk, pages and score; it does not list model calls. A citation chip opens the Context area's document page at the passage (`?passage=`) and its page; positions are not drawn |
 | The app's scope | `app_principal_scope` is replaced at each publication of a design with the datasets of the knowledge entries of the version's agent plans, on every app of the design (section 8) |
 
-Steps 2 and 3 run in the projector that is attached to the run. For a run that no client follows, a background follower is attached instead: every run that an app starts has exactly one follower in the apps part that performs these steps, held by a lease on the run id for 30 seconds and renewed, so that a second instance takes over if the first dies. A client's stream is a second, read-only projection that emits and writes nothing.
+Steps 2 and 3 run in the projector that is attached to the run. For a run that no client follows, a background follower is attached instead: every run that an app starts has exactly one follower in the apps part that performs these steps. The follower's hold is a job of the queue `apps.follow` (kind `run.follow`), leased and renewed while it follows, so that a second instance takes the job over if the first dies; a job whose component stream closes before the run ends (a run that waits for an answer or an approval) goes back to the queue and is followed again. A client's stream is a second, read-only projection that emits and writes nothing.
 
 ## 6. Streams
 
@@ -200,7 +213,7 @@ Steps 2 and 3 run in the projector that is attached to the run. For a run that n
 | Start | `POST …/messages` and `POST …/runs` with `stream: true` answer with the stream directly. `GET /runs/{run}/events` attaches to a run that exists |
 | Buffering | Response buffering is off, compression is off for this content type, and each event is flushed |
 | Limits | 20 open streams for a user and 2,000 for an instance by default. Beyond: `429` with `Retry-After` |
-| Leaving | A chat app with `cancelOnLeave` cancels the run 10 seconds after its only stream closes, unless one reconnects. Every other run continues |
+| Leaving | A chat app with `cancelOnLeave` (an option in the app's settings) cancels the run 10 seconds after its only stream closes, unless one reconnects. Every other run continues. A run's open streams are counted across instances in `run_watch` (L02, section 6); the apps role's maintenance sweeps a run whose last stream was on an instance that stopped within the grace |
 | Shutdown | The host sends `event: reconnect` and closes. The client reconnects, to another instance |
 
 ## 7. Triggers
@@ -273,7 +286,7 @@ Authorise(caller, app) -> Principal, or refuse:
       require edit on the design; principal = User
 ```
 
-An app principal's subject is `app:<id>`. Its permissions are the least that running needs (`runs.start`, `runs.read`, `runs.answer`), and for knowledge the scope stored in `app_principal_scope`: the datasets of the context layers its design uses.
+An app principal's subject is `app:<id>`. Its permissions are the least that running needs: in Prism-Agents `runs.start`, `runs.read`, `runs.answer` and `runs.read_content`, the last so that an API app returns to its caller the answer of the run it started (`PermissionMap.ForApp`); and for knowledge the scope stored in `app_principal_scope`: the datasets of the context layers its design uses.
 
 ## 9. The OpenAI form
 
@@ -283,18 +296,21 @@ An app principal's subject is `app:<id>`. Its permissions are the least that run
 |---|---|
 | `model` = `app/<slug>` | The app. Any other value is `404 model_not_found`: models themselves are served by Prism Gateway's host |
 | The last `user` message | `AppInput.Text`. Image and file parts become attachments |
-| Earlier messages | With no `session`: passed as the turn's history, and no session is created. Studio's extension field `session` continues one |
+| Earlier messages | With no `session`: passed as the turn's history, and no session is created. Studio's extension field `session` continues one by its identifier, or with `new` starts one |
 | `stream` | A stream of chunks, or one response |
 | `user` | The visitor's identifier |
-| `temperature`, `max_tokens` and other sampling fields | Ignored, with a response header that says so. The app's design decides them |
+| `temperature`, `max_tokens` and other sampling fields, and system messages | Ignored, and named in the response header `X-Prism-Ignored-Fields`. The app's design decides them |
 | `tools`, `tool_choice` | Refused with `400`: an app's tools are its design's |
+| Any other field | Refused with `400`, naming the extensions: `session`, `include_reasoning` and `citations` (`inline`, the default, or `none`) |
+
+Every answer, a response or the last chunk, carries the extension fields `prism.run` and, when there is one, `prism.session`, beside `prism.citations` and `prism.pending` when the run gave them. Prism-RAG's embeddings and its raw model, `assistant/` and `agent/` targets are not part of this form: a model that is not an app is `model_not_found`.
 
 | Studio event | Chunk |
 |---|---|
 | `content.delta` | `choices[0].delta.content` |
 | `reasoning.delta` | Left out, unless the request asks for it with the extension field `include_reasoning` |
-| `citations` | Inline `[n]` markers are already in the text when `citations: inline`, the default here. The structured form is in the extension field `prism.citations` of the last chunk |
-| `approval.requested`, `input.requested` | `finish_reason: "requires_action"` is not used. The run parks, and the last chunk carries `prism.pending` with the request. A client of this form cannot answer it: the app's design should not ask in an API app, and validation warns when it does |
+| `citations` | Inline `[n]` markers are already in the text when `citations: inline`, the default here, and left out with `none`. The structured form is in the extension field `prism.citations` of the last chunk either way |
+| `approval.requested`, `input.requested` | `finish_reason: "requires_action"` is not used. The run parks, and the last chunk carries `prism.pending` with the request and where it is answered. A parked run that produced no text answers with its question as the content. A client of this form cannot answer it: the app's design should not ask in an API app, and validation warns when it does |
 | `run.completed` | The final chunk with `finish_reason: "stop"` and `usage` |
 | `run.failed` | An error object with the code |
 
@@ -325,12 +341,14 @@ A platform user is a visitor of the app, unless the workspace linked the platfor
 
 ## 11. Search apps
 
-No run. `GET /public/apps/{token}/search?q=` and its member counterpart call the context plane.
+No run. `GET /public/apps/{token}/search?q=` and its member counterpart `GET …/apps/{app}/search?q=` call the context plane, within the layer of the app's live version.
 
 | Section of the page | Call |
 |---|---|
-| Results | `POST /retrieval` with the app's retrieval template, the query, the page |
-| Summary | `POST /answers`, streamed, with the same template |
-| Related searches, mind map | The moved search service's two model calls, through the model plane, features `studio.search.related` and `studio.search.mindmap` |
+| Results | `POST /retrieval` with the app's retrieval template (the layer's first when the settings name none), the query, the page, grouped by document |
+| Summary | `POST /answers`, streamed, with the same template; first page only |
+| Related searches, mind map | One model call each through the model plane, features `studio.search.related` and `studio.search.mindmap`; first page only |
 
-Each section is its own stream, so that results appear before the summary. The page requires the capability `context`; without it the app kind is not offered.
+Retrieval is made as the member, with Prism-RAG's reader permission, or as the app for a visitor or a key; a dataset the person may not read is left out. No search route reads `app_principal_scope`. The model calls run as the app, with the model of the app's settings (`default:chat` when it names none), tagged with the app.
+
+One search is one event stream: `results` first, then on the first page `summary.delta` and `summary.completed`, `related` and `mindmap` for the sections the app has on (or `section.failed` for one that failed, and the next goes on), and `done`. The results thus appear before the summary. The page requires the capability `context`; without it the app kind is not offered.

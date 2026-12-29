@@ -101,8 +101,12 @@ public static StudioHostSettings AddPrismStudioHost(this WebApplicationBuilder b
         services.AddPrismAgents(b.Configuration).AddPostgreSqlStores(..)
                 .AddMcpTools(b.Configuration)                     // the catalogue's MCP servers
                 .UsePrismWorkflowHost(..)                         // Prism AI Workflow's durable run host, its stores and messaging
-                .UseStudioComponentIdentity();
-        if (Runtime) services.AddPrismStudioRuntime(r => { r.UsePostgreSqlArtefacts() or the HTTP reader; r.AddPlugin(tool plugins); });
+                .UseStudioComponentIdentity()
+                .UseKeyProvider<StudioContentKeyProvider>();      // Prism-Agents' durable host encrypts content at rest: Studio's content keys
+                                                                  // (content_keys); with Prism:Studio:Runtime:ContentKey set (base64, at least 32 bytes),
+                                                                  // Prism-Agents' development provider instead, which Production refuses
+        if (Runtime) services.AddPrismStudioRuntime(r => { r.UsePostgreSqlArtefacts() or the HTTP reader; r.ConfigureOutbound(Prism:Studio:Http:Outbound);
+                                                          r.AddPlugin(tool plugins); });
         services.AddStudioInProcessPlanes();
         // and, where design or apps is beside them, the workspace saga; with design, Prism AI Workflow's format routes
     }
@@ -143,7 +147,7 @@ All of it is leased in `prism_studio.leases` or queued in `prism_studio.jobs`, s
 | `workspace-saga` | `design` | Job | On demand | Creation and deletion of a workspace, step by step |
 | `schedule-dispatch` | `scheduler` | Lease | 15 s | L07, section 7.1 |
 | `timer-dispatch` | `scheduler` | Lease | 5 s | Fires `runtime_timers` for the `delay` node |
-| `run-follower` | `apps` | Lease for each run | While the run lives | L07, section 5: writes the transcript and the final link |
+| `run-follower` | `apps` | Job (`apps.follow`), one for each run | While the run lives | L07, section 5: writes the transcript and the final link |
 | `run-reconcile` | `apps` | Lease | 60 s | For `run_links` with no final status older than 5 minutes: asks the component; writes the final status where the run ended and no follower recorded it; releases a session whose run is terminal |
 | `artefact-sweep` | `design` | Lease | 5 min | Deletes expired test artefacts (L04, section 9) |
 | `session-title` | `apps` | Job | After a first turn | A title from a model |
@@ -202,9 +206,10 @@ Logs are structured, with a scope that carries the tenant, the run and the trace
 
 | Topic | Rule |
 |---|---|
-| Form | Numbered SQL files in `Prism.Studio.Stores.PostgreSql/Migrations`, embedded, one or more for each work package that changed the schema. Together they are L02. Squashing them into one `0001_baseline.sql` for the release, with a test that the squashed schema equals the one the files build, is left to the release (T12.7) |
+| Form | Numbered SQL files in `Prism.Studio.Stores.PostgreSql/Migrations`, embedded, one or more for each work package that changed the schema. Together they are L02 |
+| Baseline | Beside the scripts, not in their place: `Migrations/Baseline/NNNN_baseline.sql` (1.0: `0033_baseline.sql`) is the schema the scripts 1 to NNNN make, and names their digest. It is used only on a database with no script applied, in one transaction that records each of those scripts in `schema_info` with its own name and checksum, as applying them one by one would; a database with any script applied goes on script by script, so a deployed database keeps its checksums. `BaselineEqualsIncrementalTests` holds the two schemas equal, allowing CHECK expressions to differ only in parentheses and casts |
 | Applying | `Prism.Studio.Migrator`, a console host, in one transaction for each file, under an advisory lock, recording each in `schema_info` |
-| The suite's host | `prism-studio migrate --all` applies, in order, Prism Gateway's, Prism AI Workflow's, Prism-Agents', then Studio's, under one suite-wide advisory lock. Each component's own migrator is called; Studio does not hold their scripts. Prism-RAG's are not among them while the host embeds no Prism-RAG (section 2): Prism-RAG's own migrator image runs them beside its own images (section 7.2) |
+| The suite's host | `prism-studio migrate --all` applies, in order, Prism Gateway's, Prism AI Workflow's, Prism-Agents', then Studio's, under one suite-wide advisory lock. Each component's own migrator is called; Studio does not hold their scripts. Prism-RAG's are not among them while the host embeds no Prism-RAG (section 2): Prism-RAG's own migrator image runs them beside its own images (section 7.2). `--allow-insecure-transport` lets the owner's connection run without verified TLS, which Prism-Agents' migrator otherwise refuses; it is for a local or test database |
 | A host and its schema | On start, a host reads `schema_info`. A schema older than the build needs is refused with the command to run. A schema newer by a compatible step is accepted, so that hosts can be upgraded one after another |
 | Compatible steps | Within a minor version a migration only adds: a table, a nullable column, an index built concurrently. A change that an older host cannot live with waits for the next minor version and is announced |
 | Roles | The migrator's database role owns the schema. The hosts' role has `SELECT, INSERT, UPDATE, DELETE` on the tables and nothing else, and row-level security is forced for it. `--app-login` creates the hosts' login when it is missing and grants it every component's application role; `--management-login` does the same for Prism-Agents' management login, which reads across tenants for its retention pass and a workspace's deletion and writes nothing. Their passwords come from files named in configuration (`AppPasswordFile`, `ManagementPasswordFile`), never the command line |

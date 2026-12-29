@@ -41,6 +41,7 @@ CREATE POLICY tenant_isolation ON prism_studio.<t>
 |---|---|
 | Setting the tenant | `SET LOCAL prism.tenant_id = $1` as the first statement of every transaction, from the ambient workspace. A connection is never returned to the pool with a tenant set, because the setting is local to the transaction |
 | The system scope | `SET LOCAL prism.system_scope = 'on'`, only inside `SystemScope.Begin(reason)`, which writes an audit record with the reason. Used by the scheduler, retention, the operator's views and the runtime artefact route |
+| The infrastructure transaction | The store's own lease polls, job queue, outbox and audit-outbox deliveries and artefact sweep see every workspace through a system transaction that writes no audit record, since an audited scope opened every second would flood the trail. Only `Prism.Studio.Stores.PostgreSql` can open one (`StudioDataSource.BeginInfrastructureAsync`, internal) |
 | The application's role | Owns no table and is not a superuser, so `FORCE` applies to it. The migrator's role owns the tables |
 | The two setting names | Those Prism-Agents proposes for the suite. They are constants of `Prism.Studio.Stores.PostgreSql`, to change in one place when the suite contract fixes them |
 | A table without `workspace_id` | Must be on the list of section 9. A convention test compares the catalogue with that list |
@@ -66,17 +67,21 @@ CREATE TABLE prism_studio.workspaces (                 -- moved; the slug become
                                AND id NOT IN ('default','0','system','admin','api','public')),
     name text NOT NULL CHECK (length(name) BETWEEN 1 AND 100),
     state text NOT NULL DEFAULT 'provisioning' CHECK (state IN ('provisioning','active','suspended','deleting')),
-    created_by uuid NOT NULL REFERENCES prism_studio.users(id),
+    created_by uuid NOT NULL,                           -- no foreign key: single mode's implicit owner is no account
     created_at timestamptz NOT NULL, state_changed_at timestamptz NOT NULL);
+-- Row-level security runs on id, the slug, since the table has no workspace_id column (section 9).
 
 CREATE TABLE prism_studio.workspace_members (          -- moved; role values change
     workspace_id text NOT NULL REFERENCES prism_studio.workspaces(id) ON DELETE CASCADE,
-    user_id uuid NOT NULL REFERENCES prism_studio.users(id) ON DELETE CASCADE,
+    user_id uuid NOT NULL,                              -- no foreign key to users, as created_by
     role text NOT NULL CHECK (role IN ('viewer','builder','admin','owner')),
     joined_at timestamptz NOT NULL,
     PRIMARY KEY (workspace_id, user_id));
 CREATE INDEX ix_members_user ON prism_studio.workspace_members (user_id);
--- moved, with workspace_id as text: invitations, group_workspace_roles, api_keys, embed_tokens
+-- moved, with workspace_id as text: invitations (email, role, token_hash, expiry, accepted, revoked), group_workspace_roles,
+-- api_keys, embed_tokens
+-- memberships_of(person), role_of(person, workspace) and invitation_by_token(hash): SECURITY DEFINER functions that read across
+-- workspaces for one person or one token, opening the system scope for their own query only (L08, section 2)
 
 CREATE TABLE prism_studio.resource_grants (            -- moved; resource kinds change
     id uuid PRIMARY KEY, workspace_id text NOT NULL,
@@ -85,8 +90,15 @@ CREATE TABLE prism_studio.resource_grants (            -- moved; resource kinds 
     principal_kind text NOT NULL CHECK (principal_kind IN ('user','group')),
     principal_id uuid NOT NULL,
     role text NOT NULL CHECK (role IN ('reader','editor','owner')),
-    granted_by uuid NOT NULL, granted_at timestamptz NOT NULL,
+    granted_by text NOT NULL,                           -- the granting principal's subject
+    granted_at timestamptz NOT NULL,
     UNIQUE (workspace_id, resource_kind, resource_id, principal_kind, principal_id));
+
+CREATE TABLE prism_studio.workspace_groups (           -- new; the directory groups a workspace shows, with a role or none
+    workspace_id text NOT NULL REFERENCES prism_studio.workspaces(id) ON DELETE CASCADE,
+    group_id uuid NOT NULL REFERENCES prism_studio.groups(id) ON DELETE CASCADE,
+    added_by text NOT NULL, added_at timestamptz NOT NULL,
+    PRIMARY KEY (workspace_id, group_id));
 
 CREATE TABLE prism_studio.workspace_policies (         -- new
     workspace_id text PRIMARY KEY REFERENCES prism_studio.workspaces(id) ON DELETE CASCADE,
@@ -311,12 +323,15 @@ CREATE TABLE prism_studio.context_bindings (
     PRIMARY KEY (workspace_id, slug),
     CHECK ((mode = 'http') = (endpoint IS NOT NULL)));
 
-CREATE TABLE prism_studio.blobs (                       -- content-addressed; the bytes are in the blob store
+CREATE TABLE prism_studio.blobs (                       -- content-addressed; the bytes are kept here (STU-PLT-2)
     workspace_id text NOT NULL, hash text NOT NULL CHECK (length(hash) = 64),
     size_bytes bigint NOT NULL, media_type text NOT NULL,
+    content bytea NOT NULL,
     reference_count integer NOT NULL DEFAULT 0, created_at timestamptz NOT NULL,
     PRIMARY KEY (workspace_id, hash));
 ```
+
+A blob's bytes are in its row (`blobs.content`), not in a separate blob store, so that Studio needs PostgreSQL and nothing else.
 
 ## 6. Apps
 
@@ -409,7 +424,16 @@ CREATE TABLE prism_studio.webhook_calls (               -- moved; also the repla
     outcome text NOT NULL, run_id text,
     UNIQUE (app_id, signature_hash));
 -- moved unchanged apart from app_id: channels, channel_conversations, attachments
+
+CREATE TABLE prism_studio.run_watch (                   -- the open streams of a run whose app cancels on leave, on any instance
+    workspace_id text NOT NULL, run_id text NOT NULL, app_id uuid NOT NULL,
+    streams integer NOT NULL DEFAULT 0 CHECK (streams >= 0),
+    left_at timestamptz,                                -- set when the last stream closes, cleared when one opens
+    PRIMARY KEY (workspace_id, run_id));
+CREATE INDEX ix_run_watch_left ON prism_studio.run_watch (left_at) WHERE left_at IS NOT NULL;
 ```
+
+As built (T3.1, T3.4): the apps tables arrive with `0006_apps.sql` and `run_watch` with `0007_following.sql`. Each monthly partition of `messages` and `run_links` gets the parent's forced row-level security, since default privileges would otherwise give the application role a partition as a table of its own. There is no default partition: a row beyond the partitions made is refused, so that a missing partition job is seen. `create_month_partitions` runs as the schema's owner (`SECURITY DEFINER`), so that the apps role, which cannot create tables, keeps two months ahead by calling it. A turn's rows are written once by an identifier derived from the run and the component's event (L07, section 3), not by session and ordinal.
 
 ## 7. Operate and infrastructure
 
@@ -512,7 +536,7 @@ The evaluation tables hold a set in the form of Prism-Agents' evaluation package
 
 ## 9. Tables without a workspace
 
-`users`, `user_logins`, `user_passkeys`, `user_tokens`, `user_sessions`, `scim_tokens`, `scim_users`, `groups` (deployment groups) and `group_members`, `settings`, `host_data_protection_keys`, `schema_info`, `leases`, `rate_counters`, and the nullable-workspace tables `solution_templates`, `jobs` and `audit_outbox`. On the last three the policy allows a row whose `workspace_id` is null to the system scope only for writes, and for `solution_templates` to everyone for reads.
+`workspaces` (its key is the slug, and its row-level security runs on that key), `users`, `user_logins`, `user_passkeys`, `user_tokens`, `user_sessions`, `scim_tokens`, `scim_users`, `groups` (deployment groups) and `group_members`, `settings`, `host_data_protection_keys`, `signing_keys`, `schema_info`, `leases`, `rate_counters`, and the nullable-workspace tables `solution_templates`, `jobs` and `audit_outbox`. On the last three the policy allows a row whose `workspace_id` is null to the system scope only for writes, and for `solution_templates` to everyone for reads.
 
 ## 10. Queries that must stay fast
 

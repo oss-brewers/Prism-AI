@@ -8,7 +8,6 @@ The public types of `Prism.Studio.Abstractions`. Everything else in Studio is wr
 namespace Prism.Studio;
 
 public readonly record struct WorkspaceId(string Value);          // the slug; the suite's tenant identifier
-public readonly record struct UserId(Guid Value);
 public readonly record struct SolutionId(Guid Value);
 public readonly record struct DesignId(Guid Value);
 public readonly record struct DesignVersionId(Guid Value);
@@ -29,10 +28,28 @@ public sealed record Error(string Code, string Message, ErrorKind Kind)
     public bool Retryable { get; init; }
     public IReadOnlyList<FieldError> Fields { get; init; } = [];
 }
-public enum ErrorKind { Validation, NotFound, Forbidden, Conflict, Unprocessable, Unavailable, Limit }
+public sealed record FieldError(string Field, string Code, string Message);
+public enum ErrorKind                                              // one for each status of L09, section 6
+{
+    Unexpected,        // 500
+    Validation,        // 400
+    Unauthenticated,   // 401
+    Forbidden,         // 403
+    NotFound,          // 404
+    Conflict,          // 409
+    PreconditionFailed,// 412
+    TooLarge,          // 413
+    Unprocessable,     // 422
+    Locked,            // 423
+    Limit,             // 429
+    NotSupported,      // 501
+    Unavailable,       // 503
+}
 ```
 
 `WorkspaceId` is validated on construction: `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, 3 to 40 characters. The values `default` and `0` are refused, because Prism AI Workflow gives both a meaning of its own (`Tenancy.Default`, `Tenancy.AllTenants`).
+
+There is no `UserId` here: the kernel's strongly typed `UserId` (`Prism.Studio.Kernel`) serves the modules, and `Principal` carries the subject as text.
 
 ## 2. The canvas document
 
@@ -281,7 +298,7 @@ public sealed record ModelPlan(string Target)                             // "ro
 public sealed record ModelParametersPlan
 {
     public double? Temperature { get; init; }  public double? TopP { get; init; }
-    public double? PresencePenalty { get; init; }  public double? FrequencyPenalty { get; init; }
+    public double? PresencePenalty { get; init; }  public double? FrequencyPenalty { get; init; }   // additional options, as ChatOptions names them
     public int? MaxOutputTokens { get; init; }  public string? ReasoningEffort { get; init; }
 }
 
@@ -301,7 +318,7 @@ public sealed record ToolDescriptorPlan                                   // mir
     public required string Risk { get; init; }                            // ReadOnly, StateChanging, Destructive
     public int TimeoutSeconds { get; init; } = 60;
     public int MaxResultBytes { get; init; } = 65536;
-    public string OnOverflow { get; init; } = "Truncate";
+    public string OnOverflow { get; init; } = "Truncate";                 // Prism-Agents' values: Truncate, Store
     public bool ErrorsEndRun { get; init; }
     public bool? ParallelSafe { get; init; }
     public IReadOnlyList<string> CredentialKinds { get; init; } = [];
@@ -336,14 +353,15 @@ public sealed record SandboxPlan(string Profile, string Hash)
 public sealed record OutputPlan(string Mode)                              // "text" or "schema"
 {
     public static OutputPlan Text { get; } = new("text");
-    public string? Name { get; init; }  public JsonElement? Schema { get; init; }  public string SchemaMode { get; init; } = "Native";
+    public string? Name { get; init; }  public JsonElement? Schema { get; init; }  public string SchemaMode { get; init; } = "Native";   // Prism-Agents' output modes: Native, Validated
 }
 public sealed record DelegatePlan(string Agent, string Version, string Description, string Risk)    // Agent is a pinned name: L05, section 3.3
 {
     public bool PassConversation { get; init; }  public bool FailureEndsRun { get; init; }  public int MaxResultBytes { get; init; } = 65536;
 }
 public sealed record HandoffPlan(string Agent, string Version, string Description);                 // Agent is a pinned name
-public sealed record CompactionPlan(string Strategy) { public int KeepTurns { get; init; } = 12;  public int? TargetTokens { get; init; } }
+public sealed record CompactionPlan(string Strategy)                      // none, drop-oldest (or sliding-window), summarise, automatic
+{ public int KeepTurns { get; init; } = 12;  public int? TargetTokens { get; init; } }
 ```
 
 ### 5.2 Flow plan

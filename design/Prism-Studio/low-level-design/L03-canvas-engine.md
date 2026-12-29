@@ -4,16 +4,20 @@ The algorithms of `Prism.Studio.Canvas`: how a document is made canonical and ha
 
 ## 1. Canonical form and hashing
 
-The same function makes the canonical form of a canvas document, a plan and a catalogue registration.
+The same function makes the canonical form of a canvas document, a plan and a catalogue registration. It is in `Prism.Studio.Abstractions` (namespace `Prism.Studio.Canvas` kept), not the canvas library, so that the runtime, which references no canvas, can version plans.
 
 ```csharp
+public enum CanonicalForm { Plain, CanvasDocument }              // Plain: RFC 8785 alone; CanvasDocument: also the document rules below
 public static class Canonical
 {
-    public static byte[] Bytes(JsonNode? value);                 // UTF-8, no byte-order mark, no whitespace
-    public static string Hash(JsonNode? value);                  // SHA-256 of Bytes, lower-case hexadecimal, 64 characters
-    public static string Hash(WorkspaceId workspace, JsonNode? value);   // SHA-256 of workspace + 0x00 + Bytes
+    public static byte[] Bytes(JsonNode? value, CanonicalForm form = CanonicalForm.Plain);   // UTF-8, no byte-order mark, no whitespace
+    public static string Text(JsonNode? value, CanonicalForm form = CanonicalForm.Plain);
+    public static string Hash(JsonNode? value, CanonicalForm form = CanonicalForm.Plain);    // SHA-256 of Bytes, lower-case hexadecimal, 64 characters
+    public static string HashFor(WorkspaceId workspace, JsonNode? value, CanonicalForm form = CanonicalForm.Plain);   // SHA-256 of workspace + 0x00 + Bytes
 }
 ```
+
+The workspace's hash is a method of its own, `HashFor`, because the public-API analyser refuses two overloads with optional parameters. A plan is validated against its embedded JSON Schema by `PlanSchema` in the Abstractions, an interpreter of the keywords those schemas use, since rule 2 of [design 01](../design/01-solution-structure-and-conventions.md) allows the Abstractions no validation package.
 
 | Rule | Detail |
 |---|---|
@@ -28,7 +32,7 @@ public static class Canonical
 
 Because the compilers iterate nodes and edges in canonical order, two documents with the same hash give the same plans, however their arrays were ordered on the canvas.
 
-`Hash(workspace, value)` is used for an agent artefact's version only ([design 04](../design/04-compilation-and-publishing.md), section 2).
+`HashFor(workspace, value)` is used for an agent artefact's version only ([design 04](../design/04-compilation-and-publishing.md), section 2).
 
 ## 2. References
 

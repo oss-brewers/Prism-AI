@@ -2,8 +2,8 @@
 
 A fork, by copy, of Prism-RAG's `PrismRag.SharedKernel` (`products/Prism-RAG/Prism-RAG/src/BuildingBlocks/PrismRag.SharedKernel`) and its
 tests (`tests/PrismRag.Kernel.Tests`), taken on 2026-12-24 at the monorepo's commit `401861c2` (the last commit that touched
-`products/Prism-RAG`). Prism-RAG's fixed-point tag (its work package C0.2, `RAG-TAG` in Studio's plan) does not exist yet; when it does,
-the files are compared with it and any difference is carried here by hand. Prism-RAG keeps its own kernel: from here on each product owns
+`products/Prism-RAG`). Prism-RAG's fixed-point tag (its work package C0.2, `RAG-TAG` in Studio's plan), `prism-rag-platform-fixed-point` on 3c02b3e1,
+has the same `products/Prism-RAG` tree as that commit, so there is no difference to carry. Prism-RAG keeps its own kernel: from here on each product owns
 its copy, and a fix in one is carried to the other by hand (Studio's work package T0.6).
 
 | Changed on arrival | Why |

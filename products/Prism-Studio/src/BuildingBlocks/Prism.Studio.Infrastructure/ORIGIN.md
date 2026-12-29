@@ -1,7 +1,7 @@
 # Origin: Prism.Studio.Infrastructure
 
 Forked in part from Prism-RAG's `PrismRag.Infrastructure` (`products/Prism-RAG/Prism-RAG/src/BuildingBlocks/PrismRag.Infrastructure`) at
-the monorepo's commit `401861c2`, on 2026-12-24 (Studio's work package T0.6; Prism-RAG's fixed-point tag does not exist yet). Prism-RAG keeps
+the monorepo's commit `401861c2`, on 2026-12-24 (Studio's work package T0.6; Prism-RAG's fixed-point tag, `prism-rag-platform-fixed-point`, has the same `products/Prism-RAG` tree). Prism-RAG keeps
 its own; a fix in either is carried to the other by hand.
 
 | Part | Origin | Changed on arrival |

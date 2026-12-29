@@ -15,6 +15,7 @@ The wire shapes of the routes that carry the product: drafts, validation, public
 | Long work | `202` with `{ "operation": { "id", "state", "progress", "result", "error" } }` and a `Location` |
 | Versioning | `/api/v1`. A field is added without notice. A field is removed, renamed or retyped only in a new version |
 | Tracing | `traceparent` is accepted and continued. Every answer has `X-Trace-Id` |
+| The description | OpenAPI 3.1, pinned since .NET 11 writes 3.2 by default, served at `/openapi/v1.json` and committed as `openapi/v1.json` |
 
 ## 2. Design
 
@@ -134,6 +135,18 @@ A node whose requirement the workspace lacks is present with `"enabled": false` 
 
 The schema annotations the client understands: `x-accepts` (L03, section 2.4), `x-editor` (`textarea`, `template`, `code`, `rule`, `fields`, `secret`, `duration`, `cron`, `json`), `x-order`, `x-group`, `x-visible-when` (a rule over sibling fields), `x-options-from` (a catalogue route whose items are the choices), `x-advanced` (the field sits in the panel's collapsed section). `SchemaAnnotations` of the canvas library is the one reading of them; a descriptor with another `x-` member fails the conformance cases (T5.3).
 
+### 2.5 A flow as a Prism AI Workflow document
+
+`POST /solutions/{solution}/designs/{design}:export-workflow` with `{ "version"? }` (the draft when absent), for any member who may read the design, always answers `200`, never a problem for a flow the format cannot express:
+
+```json
+{ "exportable": true, "version": "8.0.0", "blockers": [], "fileName": "intake.workflow.json", "document": { "dsl": "prism.workflow/1.0", "…": "…" } }
+```
+
+A draft's version is `0.0.0-draft.<hash>`. When `exportable` is false, `blockers` lists `{ "node"?, "reason" }` for each node that prevents it, and there is no document. A flow's limits are not carried into the document. A written document is audited as `studio.design.exported` (L08, section 7). The command line's `flow export --format prism-workflow` calls this route.
+
+Prism AI Workflow's routes that describe its format (`/dsl/schema`, `/dsl/nodes`, `/dsl/functions`, `/dsl/documents`, `/dsl/validate`, as its `MapDslApi` maps them) are mounted under a workspace at `/api/v1/workspaces/{workspace}/workflow/dsl/*`, need `Create`, and are served only by a host of the role `design` with the components in process. They are the component's own routes, described by its schema and left out of Studio's description.
+
 ## 3. Apps and runs
 
 ### 3.1 A chat turn
@@ -166,7 +179,7 @@ The answer is the event stream of section 4, whose first event is `run.started` 
 }
 ```
 
-`202`, otherwise, with the run and `events`. A run's `status` is one of `queued`, `running`, `waiting`, `suspended`, `completed`, `failed`, `cancelled`, `expired`.
+`202`, otherwise, with the run and `events`; the `200` carries `events` too, beside `output`. `wait` is at most `PT2M`. A run's `status` is one of `queued`, `running`, `waiting`, `suspended`, `completed`, `failed`, `cancelled`, `expired`.
 
 ### 3.3 A run
 
@@ -198,7 +211,9 @@ The answer is the event stream of section 4, whose first event is `run.started` 
 ] }
 ```
 
-`POST /inbox/{id}/decision` with `{ "decision": "approve" | "reject" | "approve_with_modification", "comment": "…", "modified": {…} }`, and `POST /inbox/{id}/answer` with `{ "values": {…} }`. The identifier's prefix says which queue the item is in (`wf:` Prism AI Workflow's approvals and requests, `ag:` Prism-Agents' pending items, `st:` Studio's own pending changes), and the route forwards the decision there. `409 studio.inbox.already_decided` when another approver was first.
+`POST /inbox/{id}/decision` with `{ "decision": "approve" | "reject" | "approve_with_modification", "comment": "…", "modified": {…} }`, and `POST /inbox/{id}/answer` with `{ "values": {…} }`. The identifier's prefix says which queue the item is in (`wf:` Prism AI Workflow's approvals and requests, `ag:` Prism-Agents' pending items, `st:` Studio's own pending changes), and the route forwards the decision there. After an `ag:` or `wf:` prefix come the run and the component's request, base64url-encoded, so that the identifier is one path segment whatever the request's identifier holds. `409 studio.inbox.already_decided` when another approver was first.
+
+A run's own questions are also answered at `POST /runs/{run}/inputs/{requestId}` with `{ "values": {…} }`; a second answer is `409 studio.inbox.already_decided`.
 
 ### 3.5 An app's live version
 
@@ -355,6 +370,8 @@ A draft's test run uses the same stream. The overlay needs nothing else.
 
 | Code | Status | When |
 |---|---|---|
+| `studio.validation` | 400, 422 | A refused body, with `errors` by field: 400 for a malformed value, 422 for one that is well formed and cannot be taken (a slug already taken) |
+| `studio.internal` | 500 | An error nobody foresaw. The body carries the trace identifier and nothing of the cause |
 | `studio.auth.required`, `studio.auth.mfa_required` | 401 | No credential, or the second factor is pending |
 | `studio.auth.sign_in_failed` | 401 | The email and password, or the code, do not match. The same for an account that does not exist (L08, section 1.1) |
 | `studio.auth.forbidden` | 403 | The caller lacks the permission. The body names the permission, never the resource's existence |
@@ -376,17 +393,19 @@ A draft's test run uses the same stream. The overlay needs nothing else.
 | `studio.context.rejected` | 422 | Prism-RAG refused the templates |
 | `studio.catalogue.in_use` | 409 | Deleting an item that a live version pins. The body lists the versions |
 | `studio.mcp.tools_changed` | 409 | A server's tool list differs from the accepted one |
-| `studio.policy.exceeds_deployment` | 422 | The rule, the value asked, the value allowed |
+| `studio.policy.exceeds_deployment` | 422 | The rule, the value asked, the value allowed. Also a component's `settings.exceeds_deployment` (L06, section 4) |
 | `studio.model.bad_target` | 422 | A model target that does not parse |
 | `studio.app.not_live`, `studio.app.disabled` | 409 | — |
 | `studio.app.gate_failed`, `studio.app.version_unknown` | 409, 422 | Section 3.5 |
 | `studio.session.busy`, `studio.session.waiting` | 409 | L07, section 2 |
 | `studio.inbox.already_decided`, `studio.inbox.not_assigned` | 409, 403 | — |
 | `studio.rate_limited` | 429 | With `Retry-After` |
+| `studio.idempotency.mismatch` | 409 | A start repeated under its `Idempotency-Key` with a different body; the same body answers the run the key started (L07, section 1) |
 | `studio.plane.unavailable`, `studio.plane.unsupported`, `studio.plane.version_conflict` | 503, 501, 409 | L06, section 4 |
+| `studio.plane.invalid_request` | 400 | A request a plane cannot pass on to its component as it stands (L06, section 4) |
 | `studio.webhook.signature`, `studio.webhook.replay` | 401, 409 | L07, section 7.2 |
 | `studio.import.unmapped` | 422 | A package needs something the target lacks; the body lists what |
-| A component's code (`model.*`, `quota.*`, `gateway.*`, a run's end reason, a node's `node.*` and `run.*` code) | The component's | Passed through unchanged, with its `retryable` |
+| A component's code (`model.*`, `quota.*`, `gateway.*`, Prism AI Workflow's `workflow.*`, a run's end reason, a node's `node.*` and `run.*` code) | The component's | Passed through unchanged, with its `retryable`, and `Retry-After` when the component names one. Prism AI Workflow's refusals by an instance's state keep its terms (`workflow.already_terminal`, `workflow.invalid_state`, `workflow.running`) |
 
 Codes are stable. A message is for a person, in the caller's language, and may change. A client decides by `code` and `retryable`, never by `status` alone or by text.
 
