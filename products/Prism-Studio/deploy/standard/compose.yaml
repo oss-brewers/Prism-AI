@@ -44,6 +44,8 @@ x-environment: &environment
   Prism__Studio__Host__PublicAddress: ${PRISM_STUDIO_PUBLIC_URL:-http://localhost:8080}
   Prism__Studio__Stores__PostgreSql__ConnectionString: Host=${PRISM_STUDIO_DB_HOST:-db};Database=prism;Username=prism_app;Passfile=/run/secrets/pgpass
   Prism__Studio__Host__KeyRing__KeyFile: /run/secrets/key_ring_key
+  # Credentials over plain HTTP, for a deployment reached on this machine only at an http:// address (.env); never over a network.
+  Prism__Studio__Security__AllowPlainHttp: ${PRISM_STUDIO_ALLOW_PLAIN_HTTP:-false}
   Prism__Gateway__Stores__PostgreSql__AllowInsecureTransport: ${PRISM_STUDIO_DB_ALLOW_INSECURE:-true}
   Prism__Agents__Stores__PostgreSql__AllowInsecureTransport: ${PRISM_STUDIO_DB_ALLOW_INSECURE:-true}
   OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}

@@ -74,6 +74,8 @@ services:
       Prism__Studio__Tenancy__Mode: ${PRISM_STUDIO_TENANCY:-Multi}
       Prism__Studio__Tenancy__SingleWorkspace: ${PRISM_STUDIO_SINGLE_WORKSPACE:-}
       Prism__Studio__Tenancy__AllowSingleOutsideLoopback: ${PRISM_STUDIO_SINGLE_OUTSIDE_LOOPBACK:-false}
+      # Credentials over plain HTTP, for a deployment reached on this machine only at an http:// address (.env); never over a network.
+      Prism__Studio__Security__AllowPlainHttp: ${PRISM_STUDIO_ALLOW_PLAIN_HTTP:-false}
       Prism__Studio__Planes__Context__Enabled: 'false'
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     secrets: [pgpass, key_ring_key]
