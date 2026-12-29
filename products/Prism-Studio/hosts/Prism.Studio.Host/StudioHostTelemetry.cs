@@ -55,7 +55,8 @@ public static class StudioHostTelemetry
     }
 }
 
-/// <summary>Writes each finished span of the suite's sources as one log line: its name, its source, its trace and its attributes. A span's
+/// <summary>Writes each finished span of the suite's sources as one log line: its name, its source, its trace, its parent, the traces it links to,
+/// its start and its attributes. A span's
 /// attributes hold no content by the rule of L11, section 5, so neither does the line; <c>LogContentTests</c> holds the rule.</summary>
 public sealed partial class SpanLog(ILoggerFactory loggers) : IHostedService, IDisposable
 {
@@ -97,10 +98,17 @@ public sealed partial class SpanLog(ILoggerFactory loggers) : IHostedService, ID
             tags[key] = Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        LogSpan(_logger, activity.OperationName, activity.Source.Name, activity.TraceId.ToString(), activity.Status.ToString(), activity.Duration.TotalMilliseconds,
+        // The span's place in its trace, its start and the traces it links to: what the trace-shape suite (STU-OBS-1) and the overhead of an app
+        // (STU-PERF-4) read from a deployment without a collector.
+        var parent = activity.ParentSpanId == default ? string.Empty : activity.ParentSpanId.ToString();
+        var links = string.Join(',', activity.Links.Select(l => l.Context.TraceId.ToString()));
+        LogSpan(_logger, activity.OperationName, activity.Source.Name, activity.TraceId.ToString(), activity.SpanId.ToString(), parent, links,
+            new DateTimeOffset(activity.StartTimeUtc, TimeSpan.Zero).ToString("O", System.Globalization.CultureInfo.InvariantCulture), activity.Status.ToString(), activity.Duration.TotalMilliseconds,
             JsonSerializer.Serialize(tags));
     }
 
-    [LoggerMessage(EventId = 1, Level = LogLevel.Information, Message = "Span {Span} of {Source} in trace {Trace}: {Status} in {Milliseconds} ms; attributes {Attributes}")]
-    private static partial void LogSpan(ILogger logger, string span, string source, string trace, string status, double milliseconds, string attributes);
+    [LoggerMessage(EventId = 1, Level = LogLevel.Information,
+        Message = "Span {Span} of {Source} in trace {Trace} (span {SpanId}, parent {ParentId}, links {Links}) from {Start}: {Status} in {Milliseconds} ms; attributes {Attributes}")]
+    private static partial void LogSpan(ILogger logger, string span, string source, string trace, string spanId, string parentId, string links, string start, string status,
+        double milliseconds, string attributes);
 }

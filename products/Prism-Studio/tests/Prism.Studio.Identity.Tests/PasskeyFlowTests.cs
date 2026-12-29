@@ -152,6 +152,44 @@ public sealed class PasskeyFlowTests(PostgresFixture server) : IAsyncLifetime
         (await IdentityApiHost.ReadAsync<JsonElement>(password)).TryGetProperty("mfaRequired", out _).Should().BeFalse("the password alone signs in");
     }
 
+    [Fact]
+    public async Task Discoverable__a_passkey_signs_in_without_an_address_and_names_its_account_itself()
+    {
+        using var authenticator = new SoftwareAuthenticator();
+        var account = await _host.SignUpAsync("Keyholder");
+        await RegisterAsync(account.Browser, authenticator);
+
+        var browser = await _host.BrowserAsync();
+        var options = await IdentityApiHost.ReadAsync<JsonElement>(await browser.PostAsync("/api/v1/auth/passkey/options", new { }));
+        var signedIn = await browser.PostAsync("/api/v1/auth/passkey", new { assertion = (JsonNode)authenticator.Assert(options) });
+        signedIn.StatusCode.Should().Be(HttpStatusCode.OK, await signedIn.Content.ReadAsStringAsync(Cancellation));
+        var me = await IdentityApiHost.ReadAsync<JsonElement>(await browser.GetAsync("/api/v1/me"));
+
+        (options.TryGetProperty("allowCredentials", out var allowed) ? allowed.GetArrayLength() : 0).Should().Be(0, "without an address no credential is listed");
+        me.GetProperty("email").GetString().Should().Be(account.Email, "the passkey's user handle names the account");
+        (await IdentityApiHost.ReadAsync<PasskeyPage>(await browser.GetAsync("/api/v1/me/passkeys"))).Items.Single().LastUsedAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Discoverable__an_assertion_from_another_sites_origin_or_without_the_ceremony_signs_nobody_in()
+    {
+        using var authenticator = new SoftwareAuthenticator();
+        var account = await _host.SignUpAsync("Keyholder");
+        await RegisterAsync(account.Browser, authenticator);
+
+        var browser = await _host.BrowserAsync();
+        var options = await IdentityApiHost.ReadAsync<JsonElement>(await browser.PostAsync("/api/v1/auth/passkey/options", new { }));
+        authenticator.Origin = "https://evil.example";
+        var forged = await browser.PostAsync("/api/v1/auth/passkey", new { assertion = (JsonNode)authenticator.Assert(options) });
+        authenticator.Origin = IdentityApiHost.Origin;
+        var stranger = await _host.BrowserAsync();
+        var unasked = await stranger.PostAsync("/api/v1/auth/passkey", new { assertion = (JsonNode)authenticator.Assert(options) });
+
+        forged.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        unasked.StatusCode.Should().Be(HttpStatusCode.Unauthorized, "an assertion is checked only against the ceremony this browser began");
+        (await browser.GetAsync("/api/v1/me")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
     private static async Task<JsonElement> OptionsAsync(BrowserClient browser, string path)
     {
         return await IdentityApiHost.ReadAsync<JsonElement>(await browser.PostAsync(path, null));

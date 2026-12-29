@@ -81,8 +81,10 @@ public static partial class StudioServer
     [GeneratedRegex(@"\{([^}]+)\}")]
     private static partial Regex TemplateParameter();
 
-    /// <summary>Answers an exception that no route handled as the problem <c>studio.internal</c>, with nothing of the exception in it. Put it first
-    /// in the pipeline.</summary>
+    /// <summary>Answers an exception that no route handled as the problem <c>studio.internal</c>, with nothing of the exception in it; a request the
+    /// framework could not bind to a route's parameters (a missing query value, a body that is not the route's), which Development throws where
+    /// Production answers 400, as <c>studio.validation</c> (T12.5: the isolation suite's sweep of every route found it a 500 in Development). Put it
+    /// first in the pipeline.</summary>
     public static IApplicationBuilder UsePrismStudioProblems(this IApplicationBuilder app)
     {
         ArgumentNullException.ThrowIfNull(app);
@@ -90,9 +92,13 @@ public static partial class StudioServer
         {
             ExceptionHandler = async context =>
             {
-                var error = context.Features.Get<IExceptionHandlerFeature>()?.Error is Planes.PlaneException plane
-                    ? plane.Error
-                    : new Error(ProblemMapping.UnexpectedCode, "An unexpected error occurred.", ErrorKind.Unexpected);
+                var error = context.Features.Get<IExceptionHandlerFeature>()?.Error switch
+                {
+                    Planes.PlaneException plane => plane.Error,
+                    BadHttpRequestException { StatusCode: StatusCodes.Status400BadRequest } =>
+                        new Error("studio.validation", "The request is not valid: a value the route needs is missing or is not of its type.", ErrorKind.Validation),
+                    _ => new Error(ProblemMapping.UnexpectedCode, "An unexpected error occurred.", ErrorKind.Unexpected),
+                };
                 await error.ToProblem().ExecuteAsync(context);
             },
         });

@@ -75,7 +75,7 @@ internal sealed record SecondFactorMethodsResponse(IReadOnlyList<string> Methods
 /// <summary>The state of a WebAuthn ceremony between its options and the browser's answer, kept sealed in a cookie.</summary>
 /// <param name="User">The user the ceremony is for.</param>
 /// <param name="State">The passkey handler's state: the challenge and, for a registration, the user entity.</param>
-internal sealed record PasskeyCeremony(UserId User, string State);
+internal sealed record PasskeyCeremony(UserId? User, string State);
 
 /// <summary>The errors of the second factors.</summary>
 internal static class MfaErrors
@@ -361,6 +361,52 @@ internal sealed class MfaService(
         var request = await passkeys.MakeRequestOptionsAsync(user, http).ConfigureAwait(false);
         using var options = JsonDocument.Parse(request.RequestOptionsJson);
         return (options.RootElement.Clone(), new PasskeyCeremony(user.Id, request.AssertionState ?? string.Empty));
+    }
+
+    /// <summary>
+    /// The options of an assertion for any discoverable passkey of this relying party (T12.5; L08, section 1.1): no address is asked, no credential
+    /// is listed, and the authenticator offers the person the passkeys it holds for the site. The ceremony names no user until the assertion does.
+    /// </summary>
+    public async Task<(JsonElement Options, PasskeyCeremony Ceremony)> BeginDiscoverablePasskeyAssertionAsync(HttpContext http)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        var request = await passkeys.MakeRequestOptionsAsync(null, http).ConfigureAwait(false);
+        using var options = JsonDocument.Parse(request.RequestOptionsJson);
+        return (options.RootElement.Clone(), new PasskeyCeremony(null, request.AssertionState ?? string.Empty));
+    }
+
+    /// <summary>
+    /// Checks the assertion of a discoverable passkey: the framework finds the passkey by its credential and the user by the handle the
+    /// authenticator returned, and checks the challenge, the origin, the signature and the counter. The user must be able to sign in; the counter
+    /// is recorded. A passkey nobody holds, or a failed check, signs nobody in and counts against nobody.
+    /// </summary>
+    public async Task<Kernel.Result<User>> VerifyDiscoverablePasskeyAsync(PasskeyCeremony ceremony, string credentialJson, HttpContext http, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(ceremony);
+        ArgumentNullException.ThrowIfNull(http);
+        if (ceremony.User is not null)
+        {
+            return MfaErrors.SecondFactorInvalid;
+        }
+
+        var asserted = await passkeys.PerformAssertionAsync(new PasskeyAssertionContext { HttpContext = http, CredentialJson = credentialJson, AssertionState = ceremony.State }).ConfigureAwait(false);
+        if (!asserted.Succeeded)
+        {
+            return MfaErrors.SecondFactorInvalid;
+        }
+
+        var id = asserted.User.Id;
+        var user = await context.Users.SingleOrDefaultAsync(candidate => candidate.Id == id, cancellationToken).ConfigureAwait(false);
+        var now = timeProvider.GetUtcNow();
+        if (user is null || !user.CanSignIn(now))
+        {
+            return MfaErrors.SecondFactorInvalid;
+        }
+
+        var credential = asserted.Passkey.CredentialId;
+        var stored = await context.Passkeys.SingleAsync(passkey => passkey.UserId == id && passkey.CredentialId == credential, cancellationToken).ConfigureAwait(false);
+        stored.RecordUse(asserted.Passkey.SignCount, asserted.Passkey.IsBackedUp, now);
+        return await ConcludeAsync(user, accepted: true, now, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

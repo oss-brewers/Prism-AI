@@ -151,8 +151,9 @@ internal static class AuthEndpoints
         return Results.NoContent();
     }
 
-    // The options of a passkey's assertion: for the sign-in waiting in this browser for its second factor, or, with an address, for an account
-    // whose passkey is its only credential (L08, section 1.1).
+    // The options of a passkey's assertion: for the sign-in waiting in this browser for its second factor; with an address, for an account whose
+    // passkey is its only credential; and without one, for any discoverable passkey of the site, which names its account itself (L08, section
+    // 1.1; T12.5).
     private static async Task<IResult> PasskeyOptionsAsync(PasskeyOptionsRequest? request, HttpContext context, MfaService mfa, IdentityDbContext users)
     {
         if (await MfaEndpoints.PendingPasskeyOptionsAsync(context, mfa).ConfigureAwait(false) is { } pending)
@@ -161,7 +162,14 @@ internal static class AuthEndpoints
         }
 
         var email = request?.Email?.Trim();
-        var user = string.IsNullOrEmpty(email) ? null : await users.Users.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.Email == email && candidate.Status == UserStatus.Active, context.RequestAborted).ConfigureAwait(false);
+        if (string.IsNullOrEmpty(email))
+        {
+            var (options, ceremony) = await mfa.BeginDiscoverablePasskeyAssertionAsync(context).ConfigureAwait(false);
+            MfaCookies.Write(context, MfaCookies.Ceremony, ceremony);
+            return Results.Ok(options);
+        }
+
+        var user = await users.Users.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.Email == email && candidate.Status == UserStatus.Active, context.RequestAborted).ConfigureAwait(false);
         if (user is null)
         {
             return Error.Unauthenticated(IdentityErrorCodes.InvalidCredentials, "No passkey of this account can sign in.").ToProblem();
@@ -187,8 +195,15 @@ internal static class AuthEndpoints
             return Error.Unauthenticated(IdentityErrorCodes.InvalidCredentials, "The passkey could not sign in.").ToProblem();
         }
 
-        context.SetAuditActor(ceremony.User);
-        var verified = await mfa.VerifyPasskeyAsync(ceremony.User, ceremony, request.Assertion.GetRawText(), context, context.RequestAborted).ConfigureAwait(false);
+        // A ceremony of an account (an address was given) names its user; a discoverable one names none until the passkey does.
+        if (ceremony.User is { } named)
+        {
+            context.SetAuditActor(named);
+        }
+
+        var verified = ceremony.User is { } account
+            ? await mfa.VerifyPasskeyAsync(account, ceremony, request.Assertion.GetRawText(), context, context.RequestAborted).ConfigureAwait(false)
+            : await mfa.VerifyDiscoverablePasskeyAsync(ceremony, request.Assertion.GetRawText(), context, context.RequestAborted).ConfigureAwait(false);
         if (verified.IsFailure)
         {
             context.SetAuditFailure(verified.Error.Code);
@@ -196,6 +211,7 @@ internal static class AuthEndpoints
         }
 
         var user = verified.Value;
+        context.SetAuditActor(user.Id);
         var principal = await StartSessionAsync(context, new SignedInUser(user.Id, user.Email, user.DisplayName, user.IsPlatformAdmin, []), ["passkey", AuthenticationMethods.MultiFactor], context.RequestAborted).ConfigureAwait(false);
         return Results.Ok(await MeResponse.ForAsync(context, principal, user.Id).ConfigureAwait(false));
     }

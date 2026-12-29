@@ -1,0 +1,46 @@
+{
+  "plan": "prism.studio/flow/1",
+  "name": "support--intake",
+  "version": "1.0.0",
+  "documentHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "mode": "task",
+  "graph": {
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin",
+        "typeVersion": "1",
+        "config": {
+          "mode": "task"
+        }
+      },
+      {
+        "id": "greet",
+        "type": "text",
+        "typeVersion": "1",
+        "config": {
+          "operation": "merge",
+          "text": "Hello {{sys.query}}"
+        }
+      },
+      {
+        "id": "say",
+        "type": "message",
+        "typeVersion": "1",
+        "config": {
+          "text": "{{greet.text}}"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "greet"
+      },
+      {
+        "from": "greet",
+        "to": "say"
+      }
+    ]
+  }
+}

@@ -31,9 +31,9 @@ Describe 'build.ps1' {
     }
 
     It 'says which work package brings a target that has not arrived' {
-        $result = Invoke-Build $root 'test-load'
+        $result = Invoke-Build $root 'release-check'
         $result.ExitCode | Should Not Be 0
-        $result.Output | Should Match 'arrives with T12\.5'
+        $result.Output | Should Match 'arrives with T12\.7'
     }
 
     It 'refuses an unknown target' {

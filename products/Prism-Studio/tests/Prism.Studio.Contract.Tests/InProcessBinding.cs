@@ -169,9 +169,10 @@ public sealed class InProcessBinding : IPlaneBinding, IAsyncLifetime
     }
 }
 
-/// <summary>Whether this run is of the contract tier: the build's targets name it with <c>--filter-trait Category=Contract</c>, which the
-/// fixture cannot see, so the target also sets <c>PRISM_STUDIO_TIER</c>; a run of the whole assembly without a filter starts the host too.</summary>
+/// <summary>Whether this run is of the contract tier, or of the security tier, whose <c>PlaneIdentitySuite</c> (T12.5) runs against the same host:
+/// the build's targets name it with <c>--filter-trait Category=…</c>, which the fixture cannot see, so the target also sets <c>PRISM_STUDIO_TIER</c>;
+/// a run of the whole assembly without a filter starts the host too.</summary>
 public static class ContractTier
 {
-    public static bool Selected => Environment.GetEnvironmentVariable("PRISM_STUDIO_TIER") is null or "contract";
+    public static bool Selected => Environment.GetEnvironmentVariable("PRISM_STUDIO_TIER") is null or "contract" or "security";
 }

@@ -12,6 +12,7 @@
     ./build.ps1 format -Fix
     ./build.ps1 images [-Registry ghcr.io/oss-brewers -Tag 1.0.0]     the images prism-studio and prism-studio-migrator
     ./build.ps1 test-deployment              the profiles' Compose files and manifests against the images (after ./build.ps1 images)
+    ./build.ps1 test-load                    the performance requirements against the Standard profile (after ./build.ps1 images)
 #>
 [CmdletBinding()]
 param(
@@ -48,7 +49,7 @@ $targets = [ordered]@{
     'web-lint'             = @{ Does = "The web client's lint and type check"; From = 'T13.1'; Ready = $true }
     'web-build'            = @{ Does = "The web client's build, its size budgets and the production bundle's check"; From = 'T13.1'; Ready = $true }
     'test-browser'         = @{ Does = 'Browser journeys: against the mock server, the timed canvas against the optimised build, and against the end-to-end host when STUDIO_E2E_HOST is set'; From = 'T13.13'; Ready = $true }
-    'test-load'            = @{ Does = 'The performance requirements'; From = 'T12.5'; Ready = $false }
+    'test-load'            = @{ Does = 'The performance requirements: the tier Load against the Standard profile (after ./build.ps1 images) and the timed canvas in the browser'; From = 'T12.5'; Ready = $true }
     'arch'                 = @{ Does = 'The architecture tests'; From = 'T0.3'; Ready = $true }
     'openapi-check'        = @{ Does = 'The generated OpenAPI description against the committed one'; From = 'T3.5'; Ready = $true }
     'coverage'             = @{ Does = 'Merge the coverage of the last test run'; From = 'T0.2'; Ready = $true }
@@ -185,15 +186,22 @@ function Build-Images {
             Copy-Item $notices (Join-Path $licences 'THIRD-PARTY-NOTICES.txt')
             if ($image.Name -eq 'prism-studio' -and -not (Test-Path (Join-Path $app 'web/index.html'))) { throw "The published host holds no web client (web/index.html)." }
             # Every staged file takes the commit's time, so that the layers' bytes do not depend on when the build ran; BuildKit takes the same
-            # time for the image's own dates from SOURCE_DATE_EPOCH.
+            # time for the image's own dates from SOURCE_DATE_EPOCH. The context is a copy in a folder of this build's own: BuildKit sends a folder
+            # it has seen before by difference, and a file of the same size and time (an assembly whose size its sections' alignment kept, under
+            # the commit's time) would not be sent again, leaving the image with the older one (found by T12.5's performance suite).
             $when = [DateTimeOffset]::FromUnixTimeSeconds([long]$epoch).UtcDateTime
-            Get-ChildItem $root -Recurse -Force | ForEach-Object { $_.LastWriteTimeUtc = $when }
+            $context = Join-Path ([System.IO.Path]::GetTempPath()) "prism-studio-image-$($image.Name)-$([Guid]::NewGuid().ToString('N').Substring(0, 12))"
+            Copy-Item $root $context -Recurse
+            Get-ChildItem $root, $context -Recurse -Force | ForEach-Object { $_.LastWriteTimeUtc = $when }
             # Not $name: Invoke-Step's own $Name would shadow it inside the step.
             $reference = "$Registry/$($image.Name):$Tag"
-            Invoke-Step "image $reference" {
-                docker buildx build -f (Join-Path $PSScriptRoot "images/$($image.Name)/Dockerfile") --build-arg "VERSION=$version" --build-arg "SOURCE_REVISION=$revision" `
-                    --build-arg "SOURCE_DATE_EPOCH=$epoch" --provenance=false --load -t $reference $root | Out-Host
+            try {
+                Invoke-Step "image $reference" {
+                    docker buildx build -f (Join-Path $PSScriptRoot "images/$($image.Name)/Dockerfile") --build-arg "VERSION=$version" --build-arg "SOURCE_REVISION=$revision" `
+                        --build-arg "SOURCE_DATE_EPOCH=$epoch" --provenance=false --load -t $reference $context | Out-Host
+                }
             }
+            finally { Remove-Item $context -Recurse -Force -ErrorAction SilentlyContinue }
         }
     }
     finally { Remove-Item $notices -ErrorAction SilentlyContinue }
@@ -259,6 +267,22 @@ switch ($Target) {
             Invoke-Tier 'Runtime'
         }
         finally { Remove-Item Env:PRISM_STUDIO_CONTEXT -ErrorAction SilentlyContinue }
+    }
+    'test-load' {
+        # The tier Load (T12.5, PerformanceSuite and the benchmarks of T3.4, T5.5 and T6.5): the suite runs against the Standard profile with a
+        # simulated model, on the images ./build.ps1 images made (PRISM_STUDIO_IMAGE_PREFIX and PRISM_STUDIO_VERSION name others); a budget set for
+        # the reference environment is asserted with PRISM_STUDIO_REFERENCE_ENV=1. Then STU-PERF-1 in the browser: the timed canvas journey
+        # against the optimised build. Each suite writes its evidence under TestResults/records (PRISM_STUDIO_RECORDS).
+        $env:PRISM_STUDIO_IMAGE_PREFIX ??= $Registry
+        $env:PRISM_STUDIO_VERSION ??= $Tag
+        Invoke-Tier 'Load'
+        Push-Location (Join-Path $PSScriptRoot 'src/Web')
+        try {
+            if (-not (Test-Path node_modules)) { Invoke-Step 'npm ci' { npm ci --no-audit --no-fund | Out-Host } }
+            Invoke-Step 'playwright install chromium' { npx playwright install chromium | Out-Host }
+            Invoke-Step 'CanvasScaleJourney (STU-PERF-1)' { npx playwright test --project perf --no-deps | Out-Host }
+        }
+        finally { Pop-Location }
     }
     'test-web' { Invoke-Web 'test' }
     'web-lint' { Invoke-Web 'lint' }

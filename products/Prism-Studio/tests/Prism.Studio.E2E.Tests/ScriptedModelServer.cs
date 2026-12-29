@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -24,8 +25,38 @@ public sealed class ScriptedModelServer : IAsyncDisposable
         Address = address;
     }
 
-    /// <summary>A scripted turn: a tool call, or a text.</summary>
-    public sealed record Turn(string? Text, string? Tool = null, string? Arguments = null);
+    /// <summary>A scripted turn: a tool call, or a text. A text with <see cref="Tokens"/> streams each token as a chunk of its own, <see cref="Delay"/>
+    /// apart, and records when each was written (T12.5, STU-PERF-5).</summary>
+    public sealed record Turn(string? Text, string? Tool = null, string? Arguments = null)
+    {
+        /// <summary>The tokens of a streamed text, written one chunk each.</summary>
+        public IReadOnlyList<string>? Tokens { get; init; }
+
+        /// <summary>The pause before each token after the first.</summary>
+        public TimeSpan Delay { get; init; }
+    }
+
+    /// <summary>Answers each request by its body instead of the script's queue, for runs that go on at once (T12.5's suites): what a request
+    /// needs depends on its own conversation, not on the order requests arrive in.</summary>
+    public Func<JsonNode, Turn>? Responder { get; set; }
+
+    /// <summary>When each streamed token was written, by the token's text (<see cref="Stopwatch"/> timestamps of this process).</summary>
+    public ConcurrentDictionary<string, long> Emitted { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>When each chat request arrived, by the text of its last user message (<see cref="Stopwatch"/> timestamps of this process).</summary>
+    public ConcurrentDictionary<string, long> Arrived { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The text of a request's last user message.</summary>
+    public static string LastUserText(JsonNode body) =>
+        body["messages"]?.AsArray().LastOrDefault(m => m?["role"]?.GetValue<string>() == "user")?["content"] switch
+        {
+            JsonValue value when value.TryGetValue<string>(out var text) => text,
+            JsonArray parts => string.Concat(parts.Select(p => p?["text"]?.GetValue<string>())),
+            _ => string.Empty,
+        };
+
+    /// <summary>Whether a request's conversation already holds a tool's result: the turn after a tool call.</summary>
+    public static bool HasToolResult(JsonNode body) => body["messages"]?.AsArray().Any(m => m?["role"]?.GetValue<string>() == "tool") == true;
 
     /// <summary>The address, with <c>/v1/</c> for the gateway and <c>/orders/</c> for the tools.</summary>
     public Uri Address { get; }
@@ -41,6 +72,9 @@ public sealed class ScriptedModelServer : IAsyncDisposable
 
     /// <summary>The order identifiers looked up.</summary>
     public ConcurrentQueue<string> Lookups { get; } = new();
+
+    /// <summary>The Authorization header of each lookup, in order.</summary>
+    public ConcurrentQueue<string> LookupAuthorizations { get; } = new();
 
     /// <summary>Adds turns to the script.</summary>
     public ScriptedModelServer Then(params Turn[] turns)
@@ -73,8 +107,9 @@ public sealed class ScriptedModelServer : IAsyncDisposable
             server.Cancelled.Enqueue(id);
             return Results.Json(new { id, status = "cancelled" });
         });
-        app.MapGet("/orders/{id}", (string id) =>
+        app.MapGet("/orders/{id}", (string id, HttpContext http) =>
         {
+            server.LookupAuthorizations.Enqueue(http.Request.Headers.Authorization.ToString());
             server.Lookups.Enqueue(id);
             return Results.Json(new { id, status = "shipped" });
         });
@@ -85,9 +120,10 @@ public sealed class ScriptedModelServer : IAsyncDisposable
     private async Task ChatAsync(HttpContext http)
     {
         var body = (await JsonNode.ParseAsync(http.Request.Body))!;
+        Arrived.TryAdd(LastUserText(body), Stopwatch.GetTimestamp());
         Requests.Enqueue(body);
         var model = body["model"]?.GetValue<string>() ?? "gpt-test";
-        var turn = _turns.TryDequeue(out var next) ? next : new Turn("(the script has no more turns)");
+        var turn = Responder is { } responder ? responder(body) : _turns.TryDequeue(out var next) ? next : new Turn("(the script has no more turns)");
         var id = "chatcmpl-" + Guid.NewGuid().ToString("N")[..12];
         var created = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var usage = new JsonObject { ["prompt_tokens"] = 40, ["completion_tokens"] = 12, ["total_tokens"] = 52 };
@@ -124,6 +160,27 @@ public sealed class ScriptedModelServer : IAsyncDisposable
                 }, null));
                 await Send(Chunk([], "tool_calls"));
             }
+            else if (turn.Tokens is { Count: > 0 } tokens)
+            {
+                for (var i = 0; i < tokens.Count; i++)
+                {
+                    if (i > 0 && turn.Delay > TimeSpan.Zero)
+                    {
+                        await Task.Delay(turn.Delay);
+                    }
+
+                    var delta = new JsonObject { ["content"] = tokens[i] };
+                    if (i == 0)
+                    {
+                        delta["role"] = "assistant";
+                    }
+
+                    Emitted.TryAdd(tokens[i].Trim(), Stopwatch.GetTimestamp());
+                    await Send(Chunk(delta, null));
+                }
+
+                await Send(Chunk([], "stop"));
+            }
             else
             {
                 await Send(Chunk(new JsonObject { ["role"] = "assistant", ["content"] = turn.Text }, null));
@@ -138,7 +195,7 @@ public sealed class ScriptedModelServer : IAsyncDisposable
             return;
         }
 
-        var message = new JsonObject { ["role"] = "assistant", ["content"] = turn.Tool is null ? turn.Text : null };
+        var message = new JsonObject { ["role"] = "assistant", ["content"] = turn.Tool is null ? turn.Text ?? string.Concat(turn.Tokens ?? []) : null };
         if (turn.Tool is { } called)
         {
             message["tool_calls"] = new JsonArray(new JsonObject

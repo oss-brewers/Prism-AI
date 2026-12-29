@@ -604,7 +604,8 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
     const now = new Date().toISOString();
     let session = p.session === 'new' ? undefined : db.find('sessions', p.session!, p.workspace);
     session ??= db.insert('sessions', { app: app.id, workspace: p.workspace, title: String(text ?? '').slice(0, 60) || 'New conversation', startedAt: now, lastMessageAt: now, state: 'idle' });
-    const answer = 'Your refund was issued on 12 December.';
+    // "Repeat: …" has the made-up model answer with what follows, as a model may repeat what it was given: the browser's HostileContentSuite.
+    const answer = typeof text === 'string' && text.startsWith('Repeat: ') ? text.slice('Repeat: '.length) : 'Your refund was issued on 12 December.';
     db.insert('messages', { session: session.id, role: 'user', text: String(text ?? ''), at: now });
     db.insert('messages', { session: session.id, role: 'assistant', text: answer, at: now });
     return runStream(answer, 0, { sessionId: session.id });

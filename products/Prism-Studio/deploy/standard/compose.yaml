@@ -109,6 +109,12 @@ services:
       Prism__Studio__Planes__Agent__Address: http://runtime:8080
       Prism__Studio__Planes__Run__Binding: Http
       Prism__Studio__Planes__Run__Address: http://runtime:8080
+      # The calls each instance's plane may have waiting on the runtime at once (streams apart); past it a call fails at once with
+      # studio.plane.unavailable, so that a slow runtime cannot hold the instance. 64 by default; this profile serves two hundred people at once
+      # (STU-PERF-4: T12.5's performance suite found 64 refusing starts when two hundred came within two seconds).
+      Prism__Studio__Planes__Model__MaxConcurrentCalls: ${PRISM_STUDIO_PLANE_CALLS:-256}
+      Prism__Studio__Planes__Agent__MaxConcurrentCalls: ${PRISM_STUDIO_PLANE_CALLS:-256}
+      Prism__Studio__Planes__Run__MaxConcurrentCalls: ${PRISM_STUDIO_PLANE_CALLS:-256}
       # Context layers: Prism-RAG's own deployment at an address, which a workspace's binding names (L11, section 7.3).
       Prism__Studio__Planes__Context__Enabled: ${PRISM_STUDIO_CONTEXT_ENABLED:-false}
       Prism__Studio__Planes__Context__AllowedEndpoints__0: ${PRISM_RAG_URL:-http://prism-rag.invalid}

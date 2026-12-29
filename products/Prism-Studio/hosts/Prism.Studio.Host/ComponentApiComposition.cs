@@ -61,9 +61,17 @@ internal static class ComponentApiComposition
         gateway.MapPrismGatewayManagement().RequireAuthorization(ComponentPermissions.Gateway);
         Prefixed(gateway, "Gateway");
 
-        // Studio's host maps the health routes itself: the component's would collide with them.
+        // Studio's host maps the health routes itself: the component's would collide with them. Every caller of these routes is a studio instance's
+        // plane, acting for an app's key or visitor, whose streams Studio itself limits (L07, section 5): Prism-Agents' own limit of eight open
+        // streams for one caller would cap an app at eight streams across the deployment (T12.5: the performance suite's two hundred streams of
+        // one app were refused from the ninth). The limit is Prism:Studio:Runtime:ComponentApis:MaxStreamsPerCaller, 1,024 by default.
+        var streams = app.Configuration.GetValue<int?>("Prism:Studio:Runtime:ComponentApis:MaxStreamsPerCaller") ?? 1024;
         var agents = app.MapGroup(string.Empty);
-        agents.MapPrismAgents("/" + HttpPlaneComposition.AgentsPath, o => o.MapHealthChecks = false).RequireAuthorization(ComponentPermissions.Agents);
+        agents.MapPrismAgents("/" + HttpPlaneComposition.AgentsPath, o =>
+        {
+            o.MapHealthChecks = false;
+            o.MaxStreamsPerCaller = streams;
+        }).RequireAuthorization(ComponentPermissions.Agents);
         Prefixed(agents, "Agents");
 
         var workflow = app.MapGroup(string.Empty);
